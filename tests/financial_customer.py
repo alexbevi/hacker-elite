@@ -12,10 +12,12 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack, no_offers
 from public_service_entry import prepare as public_assets
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
     public_assets(root, base)
+    reload_fixture(root, "teller")
     (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
     (root / 'data').mkdir(exist_ok=True)
     (root / 'data/companya.txt').write_text('Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi discarded\n')

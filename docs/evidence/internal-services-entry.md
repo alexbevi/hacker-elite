@@ -86,7 +86,7 @@ callbacks when the current security exceeds the row threshold. Other rows bind
 both icon and text. Eight rows use successive 125 ms arrival intervals.
 `ClickMenuScreenOption` at `0x080a5060` carries the internal page and host,
 then calls RunScreen; labels are not lookup keys. The existing
-[C++ bank/public menu evidence](bank-menu.md) records shared geometry/art.
+[Bank menu evidence](bank-menu.md) records shared geometry/art.
 In Linux x86 revision `1792877132011:0c9fe5fc:47`, the x87 conversion at
 `0x080a49d9`–`0x080a49fe` sets truncation before converting 1000 divided
 by the number of options to an integer. Both disabled and enabled branches

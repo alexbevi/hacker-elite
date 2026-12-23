@@ -9,7 +9,7 @@
 #include "game/game_session.h"
 #include "ui/bank_account.h"
 #include "app/bank_transfer_page.h"
-#include "ui/bank_menu.h"
+#include "app/bank_menu.h"
 #include "app/voice_phone_page.h"
 #include "app/voice_analysis_page.h"
 #include "app/company_contact_page.h"
@@ -156,7 +156,9 @@ private:
     void installBank(Connection &connection, std::uint32_t now);
     void installCustomerBank(std::uint32_t now, SessionAuthentication *authentication = nullptr);
     RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
-    BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
+    BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
+                                      SessionAuthentication *pending = nullptr);
+    std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
     struct DialCompletion {};
     struct LanNodePassword {};
@@ -401,7 +403,6 @@ private:
         }
     };
     using LinksPage = PairedPage<Links, LinksView>;
-    using BankPage = PairedPage<BankMenu, BankMenuView>;
     using AccountPage = PairedPage<BankAccountPage, BankAccountView>;
     class ActiveRemotePage {
     public:
@@ -480,7 +481,7 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>, LinksPage, BankPage, AccountPage,
+                     std::unique_ptr<PublicServicePage>, LinksPage, std::unique_ptr<BankMenu>, AccountPage,
                      std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
     std::map<std::string_view, std::unique_ptr<const ContentSet>> _viewSources;
@@ -491,7 +492,7 @@ private:
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     Links *linksPage() const { return _remotePage.controller<LinksPage>(); }
-    BankMenu *bankMenu() const { return _remotePage.controller<BankPage>(); }
+    BankMenu *bankMenu() const { return _remotePage.get<BankMenu>(); }
     BankAccountPage *bankAccount() const { return _remotePage.controller<AccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;

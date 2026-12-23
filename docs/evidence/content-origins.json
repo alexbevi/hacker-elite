@@ -208,7 +208,7 @@
       }
     },
     "bank-menu": {
-      "evidence": "docs/evidence/cpp-bank-menu.md",
+      "evidence": "docs/evidence/bank-menu.md",
       "native": {
         "click": "FinanceInterface::ClickAccountButton 0x08068aa0",
         "callback": "FinanceInterface::AfterPhoneDialler 0x080687c0",

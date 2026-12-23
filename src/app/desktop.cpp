@@ -1201,7 +1201,7 @@ void Desktop::handleAction(BankAction action, FailureRoute &failure) {
             return;
         }
         break;
-    case LoansUnavailable:
+    case Unavailable:
         break;
     }
     showNavigationMessage("desktop.bank.unavailable", MessageOwner::Bank);
@@ -1440,12 +1440,17 @@ bool Desktop::BankCustomerAccess::current(GameSession &session) const {
            session.remoteAccessEpoch() == epoch && !model->route.empty() && model->route.back() == bank &&
            identity && *identity == principal;
 }
-BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope) {
-    const bool read = _session->permitsRemote(RemoteOperation::ReadBankAccount);
-    const bool manage = _session->permitsRemote(RemoteOperation::ManageBankAccount);
-    const bool statement = _session->permitsRemote(RemoteOperation::ReadBankStatement);
-    return {{read && manage, statement && manage, manage, manage, manage},
-            [session = _session, scope] { return scope->current(*session); }};
+BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
+                                            SessionAuthentication *pending) {
+    const auto permits = [&](RemoteOperation operation) {
+        return pending ? _session->permitsRemote(*pending, operation) : _session->permitsRemote(operation);
+    };
+    return {permits(RemoteOperation::ReadBankAccount), permits(RemoteOperation::ManageBankAccount),
+            permits(RemoteOperation::ReadBankStatement), [session = _session, scope] { return scope->current(*session); }};
+}
+std::unique_ptr<BankMenu> Desktop::prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access) {
+    return std::make_unique<BankMenu>(*_renderer, *_shared, _buttons, _messages, bank, now, std::move(access),
+                                      _viewSources[BankMenu::target].get());
 }
 void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
     prepareNavigationPublication();
@@ -1466,18 +1471,9 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
     if (!principal)
         throw std::logic_error("Customer menu requires an authenticated principal");
 
-    const auto acceptedPrincipal = *principal;
-    const auto permits = [&](RemoteOperation operation) {
-        return authentication ? _session->permitsRemote(*authentication, operation) : _session->permitsRemote(operation);
-    };
-    const bool readAccount = permits(RemoteOperation::ReadBankAccount);
-    const bool manageAccount = permits(RemoteOperation::ManageBankAccount);
-    const bool readStatement = permits(RemoteOperation::ReadBankStatement);
     auto scope = std::make_shared<BankCustomerAccess>(
-        BankCustomerAccess{_session->state()->route.back(), acceptedPrincipal, _session->revision()});
-    BankMenuAccess access{
-        {readAccount && manageAccount, readStatement && manageAccount, manageAccount, manageAccount, manageAccount},
-        [session = _session, scope] { return scope->current(*session); }};
+        BankCustomerAccess{_session->state()->route.back(), *principal, _session->revision()});
+    auto access = customerMenuAccess(scope, authentication);
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -1489,13 +1485,7 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto menu = std::make_unique<BankMenu>(
-        _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _buttons, _messages,
-        *_shared->resources, _session->state()->findHost(scope->bank)->owner, now, _shared->localized,
-        _menuImages, ScriptCancellation{}, std::move(access));
-    auto view =
-        std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
-    view->draw(*menu);
+    auto menu = prepareBankMenu(*_session->state()->findHost(scope->bank), now, std::move(access));
     if (authentication)
         _session->commitAuthentication(*authentication);
     scope->epoch = _session->remoteAccessEpoch();
@@ -1506,9 +1496,7 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
     _expandedActive = false;
     clearRemote();
     _bankCustomer = std::move(scope);
-    auto &published = _remotePage.install(BankPage{std::move(menu), std::move(view)});
-    _menuImages = published.images();
-    published.start();
+    _remotePage.install(std::move(menu)).start();
     _attachTaskViews = true;
     replacement.commit();
 }
@@ -1541,7 +1529,6 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         _mapView->draw(*_map);
     }
     std::unique_ptr<BankMenu> menu;
-    std::unique_ptr<BankMenuView> menuView;
     std::unique_ptr<BankAccountPage> account;
     std::unique_ptr<BankAccountView> accountView;
     std::unique_ptr<LogScreenPage> statement;
@@ -1573,12 +1560,8 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         accountView = std::make_unique<BankAccountView>(*_renderer, shared.assets->fonts, shared.assets->theme);
         accountView->draw(*account);
     } else {
-        menu = std::make_unique<BankMenu>(
-            shared.data, *shared.content, shared.locale, shared.assets->fonts, _buttons, _messages,
-            *shared.resources, _session->state()->findHost(address)->owner, now, shared.localized,
-            _menuImages, ScriptCancellation{}, customer ? customerMenuAccess(customer) : BankMenuAccess{});
-        menuView = std::make_unique<BankMenuView>(*_renderer, shared.assets->fonts, shared.assets->theme, *menu);
-        menuView->draw(*menu);
+        menu = prepareBankMenu(*_session->state()->findHost(address), now,
+                               customer ? customerMenuAccess(customer) : BankMenuAccess{});
     }
     clearRemote();
     _bankAccess = std::move(access);
@@ -1590,10 +1573,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     } else if (statement) {
         _remotePage.install(std::move(statement)).start();
     } else {
-        auto &bank = _remotePage.install(BankPage{std::move(menu), std::move(menuView)});
-        _menuImages = bank.images();
-        if (_bankCustomer)
-            bank.start();
+        _remotePage.install(std::move(menu)).start();
     }
     if (_expandedActive) {
         _map->setAnimation(animation);
@@ -1678,18 +1658,10 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
     if (const auto *identity = connection.change.bankIdentity()) {
         customer = std::make_shared<BankCustomerAccess>(
             BankCustomerAccess{access.bank, identity->principal, _session->revision()});
-        permissions = {{identity->readAccount && identity->manageAccount,
-                        identity->readStatement && identity->manageAccount, identity->manageAccount,
-                        identity->manageAccount, identity->manageAccount},
+        permissions = {identity->readAccount, identity->manageAccount, identity->readStatement,
                        [session = _session, customer] { return customer->current(*session); }};
     }
-    auto menu = std::make_unique<BankMenu>(_shared->data, *_shared->content, _shared->locale,
-                                           _shared->assets->fonts, _buttons, _messages, *_shared->resources,
-                                           host->owner, now, _shared->localized, _menuImages,
-                                           ScriptCancellation{}, std::move(permissions));
-    auto view =
-        std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
-    view->draw(*menu);
+    auto menu = prepareBankMenu(*host, now, std::move(permissions));
     _session->commitConnection(connection.change);
     if (customer)
         customer->epoch = _session->remoteAccessEpoch();
@@ -1705,10 +1677,7 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
         _bankCustomer = std::move(customer);
     else
         _bankAccess = std::move(access);
-    auto &published = _remotePage.install(BankPage{std::move(menu), std::move(view)});
-    if (_bankCustomer)
-        published.start();
-    _menuImages = published.images();
+    _remotePage.install(std::move(menu)).start();
     replacement.commit();
     if (_dialler)
         _dialler->raise();
@@ -1872,7 +1841,7 @@ bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
     return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
            get<VoicePhonePage>() || get<PasswordScreenPage>() || get<RemoteComputerPage>() ||
-           get<PublicServicePage>();
+           get<PublicServicePage>() || get<BankMenu>();
 }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() const {
     if (const auto *page = presentation<const PanePresentation>(_page))
@@ -2649,6 +2618,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*password, PasswordScreenPage::target);
         } else if (auto *service = publicService(); service && !service->viewTarget().empty()) {
             reload(*service, service->viewTarget());
+        } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
+            reload(*bank, BankMenu::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -3501,7 +3472,7 @@ void Desktop::consume(std::uint32_t now) {
         if (auto r = _expanded->takeRequest())
             request(r->action, now);
     if (auto *bank = bankMenu()) {
-        if (auto error = bank->takeError())
+        if (auto error = bank->takeError(now))
             record("desktop.bank-menu", *error);
         if (auto action = bank->takeRequest())
             request(*action, now);
@@ -3655,8 +3626,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_layout)
         _layout->setEventTime(now);
-    if (auto *bank = bankMenu())
-        bank->setEventTime(now);
     if (auto *account = bankAccount())
         account->setEventTime(now);
     if (auto *contact = _remotePage.get<MissionContactPage>()) contact->setEventTime(now);
@@ -3784,8 +3753,6 @@ void Desktop::update(std::uint32_t now) {
         links->update(now);
     if (auto *page = publicPage())
         page->update(now, _buttonAnimations);
-    if (auto *bank = bankMenu())
-        bank->update(now);
     if (_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
     if (_lanNavigation) _lanNavigation->update(now);

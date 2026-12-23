@@ -179,6 +179,9 @@ For [Contact](../tests/lua/ui/screens/mission_contact_test.lua), use
 `host.resolve(state, action, running, outcome)` to check questions and terminal navigation.
 For [public welcomes](../tests/lua/ui/screens/public_welcome_test.lua), use
 `host.resolve(state, action, running, site)` to check the destination and pause policy.
+For [customer bank menus](../tests/lua/ui/screens/bank_menu_test.lua), use
+`host.permissions(state, action, customer, manage, account, statement)` to check
+independent denials and legacy Finance navigation.
 For [company contacts](../tests/lua/ui/screens/company_contacts_test.lua), use
 `host.handle(state, action, bank)` to check role selection and bank-only navigation.
 For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
@@ -239,6 +242,10 @@ On a bank, InterNIC or stock market menu, edit
 Press F5 while the rows move. Check that the slide continues and that
 returning from a child page shows the edited menu. On an administrator
 menu, verify that denied rows still ignore clicks on their icons and labels.
+On Manage Existing Account, edit
+[`bank_menu.lua`](../packs/hacker-elite/src/ui/screens/bank_menu.lua) and press F5
+during the slide. Open a statement and close it. Check that the edited menu
+returns on the same account and that denied rows remain inert.
 On bank About Us, add one phone, edit
 [`company_contacts.lua`](../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 and press F5. The other available Add button should remain usable, even for a

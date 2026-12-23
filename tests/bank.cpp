@@ -139,10 +139,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en",
                             1024, 768);
-        const auto owner = model.findHost(model.account.bank)->owner;
         constexpr std::uint32_t start = 0xffffff00U;
-        BankMenu menu(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                      *shared->resources, owner, start);
+        auto page = std::make_unique<BankMenu>(*renderer, *shared, buttons, messages, *model.findHost(model.account.bank), start);
+        auto &menu = *page;
+        menu.start();
         menu.update(start - 1);
         require(buttons.get("bank_icon0")->bounds.x == -350, "Backward clock moved bank row");
         menu.update(start + 100);
@@ -164,24 +164,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.activate("bank_option1");
         require(menu.takeRequest() == BankAction::Account && !menu.takeRequest(),
                 "Pending bank action was overwritten");
-        constexpr std::array otherActions{BankAction::Statement, BankAction::Transfer, BankAction::LoansUnavailable,
-                                          BankAction::Leave};
-        for (std::size_t i = 0; i < otherActions.size(); ++i) {
-            buttons.activate("bank_option" + std::to_string(i + 1));
-            require(menu.takeRequest() == otherActions[i], "Bank option emitted the wrong action");
-        }
         const auto retained = buttons.get("bank_option0");
         buttons.remove(retained);
         const auto foreign = buttons.add("bank_option0", {1, 1, 2, 2});
         menu.update(start + 1002);
-        require(menu.takeError() && !menu.takeError() && messages.visible() && !menu.animating(),
+        require(menu.takeError(start + 1002) && !menu.takeError(start + 1002) && messages.visible() && !menu.animating(),
                 "Lost bank registration did not fail once");
         buttons.activate("bank_icon0");
         require(!menu.takeRequest(), "Failed menu emitted navigation");
         messages.close();
         require(messages.show(label, label, start + 1003), "Cannot replace bank failure dialog");
         const auto foreignDialog = buttons.get("msgbox_title");
-        menu.cancel();
+        page.reset();
         require(buttons.contains(foreign) && buttons.contains(foreignDialog) && messages.visible() &&
                     !buttons.get("bank_icon0"),
                 "Bank cancellation removed foreign controls or dialog");

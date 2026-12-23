@@ -174,13 +174,14 @@ Target IDs use the prefix `hacker-elite:`. Use the
 
 ## Selected views
 
-Welcome, UserID, password forms, menus, challenges, cyphers, voice and Security share the [remote title resolver](../packs/hacker-elite/src/ui/remote.lua).
+Remote welcomes, UserID, password forms, remote computer menus, challenges, cyphers, voice and Security share the [remote title resolver](../packs/hacker-elite/src/ui/remote.lua).
 [Selection tests](../tests/behavior_selection.py) cover [private imports](content/runtime.md#private-view-modules).
 The [menu replacement](../tests/fixtures/view-packs/shortcuts/manifest.json)
 exercises shared dependencies and F5 recovery.
 
 | Target | Screen and host | Focused checks | Contract |
 | --- | --- | --- | --- |
+| hacker-elite:bank-menu | [Customer menu](../packs/hacker-elite/src/ui/screens/bank_menu.lua), [adapter](../src/app/bank_menu.cpp) | [Permissions](../tests/lua/ui/screens/bank_menu_test.lua), [Finance dial](../tests/bank.cpp), [reload and returns](../tests/financial_customer.cpp) | [Customer bank pages](content/authentication.md#customer-bank-pages) |
 | hacker-elite:public-menu | [Public menus](../packs/hacker-elite/src/ui/screens/public_menu.lua), [shared widget](../packs/hacker-elite/src/ui/widgets/menu.lua), [adapter](../src/app/public_service_page.cpp) | [Routing](../tests/lua/ui/screens/public_menu_test.lua), [reload](../tests/company_contact.cpp), [permissions and motion](../tests/public_service_entry.cpp), [bank administration](../tests/bank_administration.py) | [Public menus](content/authentication.md#public-service-menus) |
 | hacker-elite:public-welcome | [Public welcome](../packs/hacker-elite/src/ui/screens/public_welcome.lua), [shared widget](../packs/hacker-elite/src/ui/widgets/welcome.lua), [adapter](../src/app/public_service_page.cpp) | [Routing](../tests/lua/ui/screens/public_welcome_test.lua), [replacement](../tests/fixtures/view-packs/reception/src/ui/screens/reception.lua), [reload](../tests/company_contact.cpp), [InterNIC and stock market](../tests/public_service_entry.py) | [Entry](content/authentication.md#public-company-bank-and-internic-entry) |
 | hacker-elite:company-contacts | [Contacts](../packs/hacker-elite/src/ui/screens/company_contacts.lua), [adapter](../src/app/company_contact_page.cpp) | [Routing](../tests/lua/ui/screens/company_contacts_test.lua), [replacement](../tests/fixtures/view-packs/addressbook/src/ui/screens/addressbook.lua), [reload and restore](../tests/company_contact.cpp) | [Phone discovery](content/authentication.md#company-contact-discovery) |

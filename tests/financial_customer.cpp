@@ -42,6 +42,8 @@ struct Fixture {
                                       "--pack", path(root / "no-offers")};
         if (name != "default")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "deny")
+            args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))
             Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         std::vector<char *> argv;
@@ -261,6 +263,45 @@ void seedStatement(Fixture &f) {
     logs = AccessLogBank::restore(std::move(pairs));
     bank = FinancialBank::restore(std::move(accounts), bank.previousNumber());
 }
+void previewBankMenu(Tour &t, const fs::path &pack) {
+    const auto reload = [&](const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer));
+        event.key.key = SDLK_F5;
+        t.desktop.event(event, ++t.f.now);
+    };
+    t.frame(300);
+    const auto principal = *t.f.session.remotePrincipal();
+    const auto before = t.f.record();
+    const auto unchanged = [&] {
+        const auto *current = t.f.session.remotePrincipal();
+        return current && *current == principal && t.f.record() == before;
+    };
+    const auto original = t.button("bank_option4");
+    require(original->bounds.x > -300 && original->bounds.x < 140, "Expected a moving bank menu");
+    reload("invalid.json");
+    require(t.desktop.takeError() && t.desktop.messages().visible() && t.desktop.buttons().contains(original) &&
+                !t.desktop.buttons().get("partial") && unchanged(),
+            "Failed reload lost the customer's controls or grant");
+    t.click("msgbox_close");
+    reload("replacement.json");
+    const auto history = t.button("history");
+    require(history->bounds.x >= 80 && history->bounds.x < 85 && !t.desktop.buttons().contains(original) && unchanged(),
+            "Bank menu replacement restarted motion or changed the account");
+    t.click("invalid");
+    require(t.desktop.takeError().value_or("").find("Invalid bank menu destination") != std::string::npos &&
+                t.desktop.messages().visible() && !t.desktop.buttons().get("accountscreen_close") && unchanged(),
+            "A custom bank menu bypassed a denied account read");
+    t.click("msgbox_close");
+    t.click("history");
+    t.click("logscreen_close");
+    require(t.button("history") != history && unchanged(), "Statement return lost the selected menu or account");
+    reload("original.json");
+    require(t.desktop.buttons().get("bank_option4") && unchanged(), "Restoring the default menu lost authentication");
+}
+
 void statement(Tour &t, const std::string &name) {
     auto &f = t.f;
     const auto option = t.button("bank_option1");
@@ -423,6 +464,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     f.session.remotePrincipal()->name == f.session.state()->findComputer(f.target.bank)->records.first(
                         "Account Number", std::to_string(f.target.number))->fields.at("Name"),
                 "Customer menu has the wrong stored login name");
+        if (name == "deny") previewBankMenu(t, root / "teller");
         t.wait(12);
         if (name == "default") {
             const auto before = f.record();

@@ -369,9 +369,10 @@ Unknown/malformed records do not fabricate a standalone account or silently
 select the Player's current one. The query returns no result for unknown/empty
 financial facts, a missing account record, partial/stale authority or denial.
 [Login evidence](../content/logs.md#selected-access-log-writes) publishes separately
-with authentication. C++ PublicServicePage, RemoteComputerPage, BankMenu and
-BankAccountPage implement the public/UserID/management/account path. Bank Records, [account opening](#opening-an-additional-account), closure and
-loan operations have separate entry paths.
+with authentication. The [customer pages](../content/authentication.md#customer-bank-pages)
+connect public entry, UserID, management and account overview. Bank Records,
+[account opening](#opening-an-additional-account), closure and loan operations
+have separate entry paths.
 
 [The focused access check](../../tests/financial_access.py) exercises canonical
 numeric and renamed credentials, duplicate-Name query order, inclusive default
@@ -390,13 +391,14 @@ task targets its stored account Name and selected credential. A public connectio
 or discovered password supplies no account grant. Login preflights the management
 menu and selected read/manage permissions before publishing authentication.
 
-BankMenu applies native threshold presentation: enabled icons use alpha .85 and
-normal hover/click variants; denied rows use alpha .5, dimmed text and no callbacks.
+The [shared menu widget](../../packs/hacker-elite/src/ui/widgets/menu.lua)
+uses alpha .85 and normal hover/click variants for enabled icons. Denied
+rows use alpha .5, dimmed text and no callbacks.
 The default permits all five management destinations through security 10. Read is
 separately required for View Account, so a custom denial need not disable Done.
 This separation is the authoring API's deliberate adaptation of the native uniform
 threshold. Statement rows additionally require selected statement-read permission.
-Unsupported transfer/loans destinations retain explicit dialogs.
+The customer Transfer row opens the transfer form. Loans gives unavailable feedback.
 
 The menu and account page capture session revision, endpoint, access epoch and full
 principal. Account reads/polls resolve that principal's canonical account and selected

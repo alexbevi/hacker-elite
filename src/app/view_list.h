@@ -32,6 +32,9 @@ public:
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
+    void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+        _canvas._controls.showError(title, body, now);
+    }
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;

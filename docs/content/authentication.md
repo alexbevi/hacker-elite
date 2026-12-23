@@ -419,20 +419,28 @@ and the [access check](../../tests/financial_access.py) cover this boundary.
 
 ### Customer bank pages
 
-Desktop routes declared financial banks through the [public menu](#public-service-menus),
-the [UserID form](#remote-userid-form), BankMenu and BankAccountPage. Canonical
-bank/company names come from the prepared world. The new catalog ID
-`hacker-elite:public-service.bank.userid.subtitle` owns the login subtitle;
-the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
-The existing password task can target the stored customer Name using selected
-credentials, work and security rules. Discovering a password supplies no grant.
+The [public menu](#public-service-menus) opens the [UserID form](#remote-userid-form)
+with subtitle `hacker-elite:public-service.bank.userid.subtitle`. The password
+task can target the stored customer Name using selected credentials, work and
+security rules. Discovering a password supplies no grant.
 
-Successful login prepares the menu and its selected account-read, statement-read
-and manage permissions before
-publishing authentication. Manage permits all five navigation rows; View Account
-also requires account Read and View Statement requires statement Read. Disabled rows use dimmed text/icons and have no callbacks.
-Default thresholds match the native five-row menu. Custom providers may deny Read
-while allowing Done, or admit security levels above the default threshold.
+The [customer menu](../../packs/hacker-elite/src/ui/screens/bank_menu.lua)
+targets `hacker-elite:bank-menu`. Login, account creation and Finance dialling
+prepare the same [form](runtime.md#sheets-and-forms) with five extra arguments.
+`bank` is the formatted host owner. `customer` distinguishes authenticated
+access from the legacy Finance route. `manage`, `account` and `statement`
+carry the three selected permissions. Login preflights the menu before
+publishing authentication.
+
+`handle(state, action, customer, manage, account, statement)` can request
+`account`, `statement`, `transfer`, `done` or `unavailable` with an empty argument.
+The [adapter](../../src/app/bank_menu.cpp) checks each command against the
+prepared permissions and live grant. Manage gates the whole menu. Account and
+Statement also require their respective read permissions. A denied row has
+dimmed text and icon with no action. Loans gives unavailable feedback. The
+legacy route opens only Account and gives the same feedback for other rows.
+F5 preserves the grant, permissions and elapsed slide time. The last accepted
+provider is used again when a child page closes.
 
 The customer menu and account page capture the session revision, connection endpoint,
 access epoch and full principal. Account polls requery the authenticated reference
