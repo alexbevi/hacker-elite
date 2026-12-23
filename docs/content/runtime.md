@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `public-server.registration` | [Agent registration](#agent-registration) | None |
+| `onboarding.connect`, `gateway.connect` | [Connection sequences](#connection-sequences) | None |
 | `gateway.select` | [Nearest gateway](#nearest-gateway) | None |
 | `gateway.selected` | [Gateway explanation](#gateway-explanation) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
@@ -429,6 +430,49 @@ Only this operation can request `host.command("open", "gateway.connect")`.
 It cannot select another location. Connection preparation must succeed before
 the explanation closes. F5 replaces the view and discards pending input without
 advancing the checkpoint. See [failure and retry behavior](../evidence/gateway-explanation.md#source-and-standalone-mapping).
+
+### Connection sequences
+
+The entry resolves `onboarding.connect` for [New User](../../packs/hacker-elite/src/ui/screens/initial_loading.lua)
+and `gateway.connect` for [Done](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua).
+Each view imports the [connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+for shared diagram geometry, digit scanning and sound choices. Replacements
+use the same bindings. Relaunch with the edited source pack to pick up changes.
+F5 does not replace a sequence in flight.
+
+- `open()` returns a nonempty initial state of at most 256 bytes.
+  `compose(state, now, mac)` builds the opening frame. Each due timer invokes
+  `handle(state, now, mac)` once. `now` is the unsigned 32-bit millisecond tick.
+  `mac` identifies the resource set, independently of the host OS.
+- Call `host.wait(ms)` once and return the next nonempty state (same limit).
+  Delays range from 0 through 2147483646. Dispatch is strictly after the
+  deadline, before sampling movement. A delayed frame starts the next wait
+  at the actual dispatch time. Return an empty string without a timer to
+  hold the scene. Call `host.finish()` and return an empty string to request
+  the authorized destination, About for initial loading or checked gateway
+  completion for a selected profile. The view cannot write the checkpoint.
+- `host.preload_image(path)` and `host.image(id, path, x, y, w, h)` select a
+  relative TIFF under `graphics/`. The host clips natural-size images and
+  limits a sequence to 16 images and 16 MiB decoded. Use `host.link(id, x, y, w, 4)`
+  and `host.diagonal(id, x, y, size)` for the connection lines. A scene holds
+  up to 64 elements. Use lowercase letters, digits, underscores and hyphens
+  for IDs of 1–64 bytes.
+- Read `host.bound(id, field)` with `x`, `y`, `w` or `h`. Use
+  `host.move(id, x, y, ms)`, `host.remove(id)` and `host.send_back(id)`.
+  `host.caption(key, ms)` reveals one scoped catalog message per step.
+  Move and reveal durations range from 1 through 2147483647 ms.
+- `host.preload_keypad()` prepares the shared keypad without displaying it.
+  Use `host.keypad(x, y)`, `host.highlight(prefix, digit)` and
+  `host.hide_keypad()`. The prefix is printable ASCII, at most 63 bytes,
+  and the highlighted key is 1–9. `host.cache(name)` and `host.play(name, percent)`
+  take relative WAV names under `sounds/`. Gain ranges from 0 through 100.
+
+The [host](../../src/ui/loading_sequence.cpp) stages scene, caption, keypad,
+timer, sounds and completion together. A rejected call discards pending
+effects and stops movement. Return remains available. C++ still owns the
+status and recovery controls, keypad drawing, texture lifetime and storage.
+See [initial loading](../evidence/initial-loading.md) and
+[gateway movement](../evidence/gateway-connection.md) for native ordering.
 
 ### Gateway dialogs
 

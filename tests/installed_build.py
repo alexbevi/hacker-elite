@@ -102,7 +102,7 @@ assert not (base_pack / "scripts" / "login_load_feedback.lua").exists()
 assert not (base_pack / "scripts" / "onboarding_startup.lua").exists()
 loading_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_loading.py"
 subprocess.run([sys.executable, str(loading_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
-assert not (base_pack / "scripts" / "initial_loading.lua").exists()
+assert (base_pack / "src/ui/screens/initial_loading.lua").is_file()
 intro_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "initial_loading.py"
 subprocess.run([sys.executable, str(intro_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
 assert (base_pack / "src/ui/screens/public_server_about.lua").is_file()
@@ -225,7 +225,7 @@ assert (base_pack / "src/ui/screens/gateway_selection.lua").is_file()
 gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
 subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
 connection_contract = contract_dir / ("gateway-connection-contract.exe" if os.name == "nt" else "gateway-connection-contract")
-assert not (base_pack / "scripts" / "gateway_connection.lua").exists()
+assert (base_pack / "src/ui/screens/gateway_connection.lua").is_file()
 assert not (base_pack / "scripts" / "gateway_boot.lua").exists()
 assert not (base_pack / "scripts" / "desktop_header.lua").exists()
 assert not (base_pack / "scripts" / "desktop_toolbar.lua").exists()

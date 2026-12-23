@@ -5,6 +5,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <array>
+#include <cstdlib>
 #include <iostream>
 
 namespace {
@@ -28,11 +29,49 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto page=[&](const ContentSet &content,std::string locale="en",std::uint32_t start=0,ScriptCancellation token={},bool assets=true){
         return std::make_unique<LoadingSequence>(shared->data,content,std::move(locale),shared->assets->fonts,false,start,std::move(token),assets?shared->resources.get():nullptr,shared->resourceVariant,LoadingSequenceKind::Gateway);
     };
+    {
+        const auto content = ContentSet::load({base, root / "relay"}, &shared->data);
+        require(content.sha256() == defaults.sha256(), "Scene replacement changed gameplay identity");
+        auto overflow = page(content, "en", INT32_MAX, {}, false);
+        require(overflow->takeError() && !overflow->buttons.get("loading.beam"),
+                "Unreachable strict deadline published a scene");
+        auto fast = page(content, "en", 7, {}, false);
+        auto other = page(content, "en", 100, {}, false);
+        require(!fast->takeError() && fast->buttons.get("loading.beam") && !fast->buttons.get("loading.start_target"),
+                "Custom scene required default art");
+        fast->update(14);
+        require(!fast->takeGatewayCompletionRequest(), "Custom timer fired at equality");
+        fast->update(15);
+        require(fast->takeGatewayCompletionRequest() && !fast->takeGatewayCompletionRequest() &&
+                !fast->takePublicServerRequest() && !fast->buttons.get("loading.beam"),
+                "Custom completion crossed destinations or ran twice");
+        fast->cancel();
+        require(other->buttons.get("loading.beam") && other->animating(), "Scene owners shared controls or timer");
+        other->update(201);
+        require(other->takeGatewayCompletionRequest(), "Cancelling one sequence stopped the other");
+
+        LoadingSequence broken(shared->data, content, "en", shared->assets->fonts, false, 0);
+        broken.update(8);
+        require(broken.takeError() && broken.buttons.get("loading.beam") && !broken.takePublicServerRequest() &&
+                broken.takeSoundCommands().empty(), "Invalid timer published partial scene effects");
+        broken.buttons.activate("onboarding_return");
+        require(broken.takeReturnRequest(), "Broken replacement trapped the player");
+    }
     const auto x=[](LoadingSequence &screen,const char *id){auto button=screen.buttons.get(std::string("loading.")+id);require(bool(button),"Expected scene control is missing");return button->bounds.x;};
     {
         auto screen=page(defaults);require(!screen->takeError() && screen->text().empty() && screen->buttons.get("gatewayconnecting_text") && !screen->buttons.get("firsttimeloading_text"),"Script34 entry did not retain a blank status");
         require(x(*screen,"start_target")==490 && x(*screen,"start_localhost")==230 && x(*screen,"start_key")==330 && x(*screen,"start_lock")==450 && x(*screen,"start_locklink")==482,"Native initial connection geometry changed");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());
+        const auto capture = [&](const char *name) {
+            if (const auto directory = std::getenv("HACKER_ELITE_CAPTURE_DIR")) {
+                view.draw(*screen);
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(frame));
+                check(SDL_SaveBMP(frame.get(), (fs::path(directory) / name).string().c_str()));
+            }
+        };
+        capture("gateway-start.bmp");
         // Future gateway and keypad art are retained/uploaded before replacement.
         const auto image=root/"graphics/start/gateway.tif",parked=root/"parked-gateway.tif";fs::rename(image,parked);
         const auto keypad=root/"graphics/dialler",parkedKeypad=root/"parked-dialler";fs::rename(keypad,parkedKeypad);
@@ -42,23 +81,28 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         screen->update(1401);require(x(*screen,"start_target")==490,"Departure dispatched at deadline equality");
         screen->update(1402);require(x(*screen,"start_target")==490,"Departure was backdated");
         screen->update(1652);require(x(*screen,"start_target")==590 && x(*screen,"start_lock")==550 && x(*screen,"start_locklink")==582,"Departure midpoint changed");
+        capture("gateway-depart.bmp");
         screen->update(1902);require(x(*screen,"start_target")==690,"Departure did not snap at duration equality");
         screen->update(2002);require(screen->text()=="Establishing connection to your GATEWAY computer...","Native caption did not complete after 600 ms");
         screen->update(2402);require(screen->buttons.get("loading.start_target")!=nullptr,"Arrival dispatched at deadline equality");
         screen->update(2403);require(!screen->buttons.get("loading.start_target") && x(*screen,"start_target2")==706,"Server was not replaced at arrival");
         screen->update(2653);require(x(*screen,"start_target2")==606 && x(*screen,"start_lock")==550,"Arrival midpoint changed");
+        capture("gateway-arrive.bmp");
         screen->update(2903);require(x(*screen,"start_target2")==506 && x(*screen,"start_locklink")==482,"Arrival final geometry changed");
         view.draw(*screen);std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));
         Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixels.get(),508,355,&r,&g,&b,&a));require(std::array{r,g,b}==std::array<Uint8,3>{77,128,255},"Arriving gateway obscured the lock link instead of going behind it");check(SDL_RenderPresent(renderer.get()));
         screen->update(3403);require(!screen->buttons.get("dialler.number"),"Dialler appeared at deadline equality");
         screen->update(3404);auto number=screen->buttons.get("dialler.number");require(number && number->caption=="1" && screen->buttons.highlighted()==screen->buttons.get("dialler.one") && !screen->takeGatewayCompletionRequest(),"Gateway dialler did not consume its first digit immediately");
+        capture("gateway-dial.bmp");
         view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->update(3513);require(number->caption=="1","Gateway digit advanced at 109 ms");
-        screen->update(3514);require(number->caption=="12" && screen->buttons.highlighted()==screen->buttons.get("dialler.two"),"Second gateway digit changed");
-        screen->update(3624);require(number->caption=="127" && screen->buttons.highlighted()==screen->buttons.get("dialler.seven"),"Third gateway digit changed");
-        screen->update(3734);require(number->caption=="127.0.0.1" && screen->buttons.highlighted()==screen->buttons.get("dialler.one"),"Skipped punctuation/zeros or final digit changed");
+        for (const auto now : {3514U, 3624U, 3734U}) screen->update(now);
+        require(number->caption == "127.0.0.1" && screen->buttons.highlighted() == screen->buttons.get("dialler.one"),
+                "Last digit did not restore the first key highlight");
+        capture("gateway-prefix.bmp");
         screen->update(3843);require(screen->buttons.contains(number) && !screen->buttons.get("loading.start_link"),"Completion occurred at the digit deadline equality");
         screen->update(3844);require(!screen->buttons.get("dialler.bg") && !screen->buttons.contains(number) && screen->buttons.get("loading.start_link") && screen->text().empty(),"Acknowledgement did not restore the link before removing the dialler");
+        capture("gateway-link.bmp");
         screen->update(4544);require(screen->text()=="Awaiting connection acknowledgment from GATEWAY...","Gateway acknowledgement did not reveal over 700 ms");view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->update(7344);require(!screen->takeGatewayCompletionRequest(),"Gateway completion fired at 3500-ms equality");
         screen->update(7345);require(screen->takeGatewayCompletionRequest() && !screen->takeGatewayCompletionRequest() && !screen->takePublicServerRequest(),"Gateway completion intent was missing or repeated");

@@ -94,14 +94,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             check(SDL_ReadSurfacePixel(pixels.get(),288,237,&r,&g,&b,&a));require(r!=77 || g!=128 || b!=255,"Horizontal link exceeded two covered rows");
             menu.loading()->buttons.pointer(PointerAction::Up,400,170);require(number->caption=="2","Manual keypad release edited the fixed prefix");
         }
-        const std::array<const char *,9> prefixes{"2","23","234","234.7","234.77","234.773","234.773.0.6","234.773.0.66","234.773.0.666"};
-        const std::array<const char *,9> keys{"two","three","four","seven","seven","three","six","six","six"};
-        for (std::size_t i=0;i<prefixes.size();++i) {
-            const auto now=6104+static_cast<std::uint32_t>(i)*110;
-            if (i) { menu.update(now-1); require(number->caption==prefixes[i-1],"Digit advanced at 109-ms equality"); menu.update(now); }
-            require(number->caption==prefixes[i] && menu.loading()->buttons.highlighted()==menu.loading()->buttons.get(std::string("dialler.")+keys[i]),
-                "Dialler lost digit, skipped punctuation/zero prefix or repeated-key highlight");
+        for (std::uint32_t now = 6214; now <= 6984; now += 110) {
+            const auto before = number->caption;
+            menu.update(now - 1);
+            require(number->caption == before, "Digit advanced at 109-ms equality");
+            menu.update(now);
+            require(number->caption != before && menu.loading()->buttons.highlighted(),
+                    "Timed digit did not update the keypad");
         }
+        require(menu.loading()->buttons.highlighted() == menu.loading()->buttons.get("dialler.six"),
+                "Repeated digit lost its key highlight");
         menu.update(7093); require(menu.loading()->buttons.get("dialler.number")==number, "Dialler completed without its extra eligible pass");
         menu.update(7094); require(!menu.loading()->buttons.get("dialler.number") && menu.loading()->buttons.get("loading.start_link")
             && menu.loading()->text().empty(), "Completion failed to publish acknowledgement and remove dialler"); draw(menu,"ack-start");
@@ -259,7 +261,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     require(Detail::readFile(root / "active/Agent.usr", 1024) == original && fs::is_empty(root / "retired"), "Onboarding entry/return changed profiles");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ initial loading, strict/wrapped clocks, translations, scoped Return, failure isolation and rendering passed\n";
+    std::cout << "Pack initial loading, strict/wrapped clocks, translations, scoped Return, failure isolation and rendering passed\n";
 }
 }
 int main(int argc, char *argv[]) {

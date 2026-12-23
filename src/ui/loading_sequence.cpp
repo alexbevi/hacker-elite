@@ -2,6 +2,8 @@
 
 #include "ui/loading_sequence.h"
 #include "ui/legacy_text.h"
+#include "app/view_audio.h"
+#include "content/view_route.h"
 
 #include <algorithm>
 #include <utility>
@@ -19,12 +21,9 @@ struct Prepared {
 }
 struct LoadingSequence::State {
     struct Timer { std::uint32_t start, delay; };
-    enum class GatewayPhase { Disconnect, Depart, Arrive, ShowDialler, Dial, Complete, Finished };
-    GatewayPhase gatewayPhase = GatewayPhase::Disconnect;
-    enum class InitialPhase { Connecting, Local, Arrival, ShowDialler, Dial, Complete, Finished };
-    InitialPhase initialPhase = InitialPhase::Connecting;
     LoadingSequenceKind kind;
-    std::size_t digitIndex = 0;
+    bool mac;
+    std::string view, phase;
     struct Caption { CatalogSelection message; std::uint32_t duration; Prepared full; };
     IcuData data;
     const ContentSet *content;
@@ -38,13 +37,8 @@ struct LoadingSequence::State {
     CaptionReveal caption;
     LoadingScene scene;
     PhoneDialler dialler;
-    std::optional<PhoneDialler> stagedDialler;
-    std::optional<LoadingScene> stagedScene;
-    std::uint32_t transitionTime = 0;
     std::optional<Timer> timer;
     SoundCommandQueue sounds;
-    std::optional<Caption> stagedCaption;
-    std::optional<std::uint32_t> stagedDelay;
     std::optional<CatalogSelection> selected;
     std::optional<Prepared> target;
     Prepared shown{{}, true, {}, {}}, returnLabel;
@@ -52,14 +46,14 @@ struct LoadingSequence::State {
     std::optional<Prepared> retryLabel;
     std::string retryTooltip;
     bool completionFailed = false, completionRetry = false, completed = false;
-    bool transitioning = false, cancelled = false, failed = false, returning = false, publicServer = false, stagedPublicServer = false;
-    bool gatewayCompletion = false, stagedGatewayCompletion = false;
+    bool cancelled = false, failed = false, returning = false;
+    bool publicServer = false, gatewayCompletion = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
           LoadingSequenceKind sequenceKind, const char *status)
-        : kind(sequenceKind), data(runtime), content(&packs), fonts(&faces), statusId(status), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources, variant), dialler(resources, faces.get(FontRole::Small)), returnLabel{{}, false, {}, {}} {}
+        : kind(sequenceKind), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), statusId(status), locale(std::move(language)), reference(!force && locale == "en"),
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources), dialler(resources, faces.get(FontRole::Small)), returnLabel{{}, false, {}, {}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
         if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
@@ -79,23 +73,6 @@ struct LoadingSequence::State {
         }
         return value;
     }
-    void active() const {
-        if (!transitioning || stopped()) throw std::runtime_error("Loading sequence requires an active transition");
-    }
-    LoadingScene &candidate() {
-        active();
-        if (!stagedScene) stagedScene = scene;
-        return *stagedScene;
-    }
-    PhoneDialler &diallerCandidate() {
-        active();
-        if (!stagedDialler) stagedDialler = dialler;
-        return *stagedDialler;
-    }
-    void stageSound(SoundCommand command) {
-        active();
-        sounds.stage(std::move(command));
-    }
     void reject(const std::exception &failure, std::uint32_t now) {
         sounds.clear();
         timer.reset(); caption.cancel(); scene.cancel();
@@ -104,193 +81,157 @@ struct LoadingSequence::State {
         messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
             content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
     }
-    void statusCaption(std::string_view id, std::uint32_t duration) {
-        auto message = content->catalogs().lookup(locale, std::string("hacker-elite:") + std::string(id));
-        auto full = prepare(message, statusBounds, false);
-        stagedCaption = Caption{std::move(message), duration, std::move(full)};
-    }
-    void startGateway() {
-        stageSound(CacheSound{"sounds/newmailreverse.wav"});
-        stageSound(CacheSound{"sounds/newmail.wav"});
-        for (int digit = 1; digit <= 9; ++digit) stageSound(CacheSound{"sounds/" + std::to_string(digit) + ".wav"});
-        auto &next = candidate();
-        next.preload("gateway-computer");
-        diallerCandidate().preload();
-        next.image("start_target", "public-server", {490,320,100,100});
-        next.image("start_localhost", "local-computer", {230,200,64,78});
-        next.image("start_key", "key", {330,220,32,32});
-        next.link("start_keylink", {287,235,42,4});
-        next.image("start_lock", "lock", {450,340,32,32});
-        next.link("start_locklink", {482,355,31,4});
-        next.diagonal("start_link",354,244,104);
-        stagedDelay = 800;
-    }
-    void departGateway() {
-        auto &next = candidate();
-        const auto lock = next.bounds("start_lock");
-        next.move("start_target",690,320,transitionTime,500);
-        next.move("start_lock",650,340,transitionTime,500);
-        next.move("start_locklink",lock.x+200+lock.w,lock.y-1+lock.h/2,transitionTime,500);
-        stageSound(PlaySound{"sounds/newmailreverse.wav",0.25f});
-        statusCaption("gateway.connection.establishing",600);
-        stagedDelay = 1000;
-        gatewayPhase = GatewayPhase::Arrive;
-    }
-    void dial() {
-        const bool initial = kind == LoadingSequenceKind::Initial;
-        const std::string_view number = initial ? "234.773.0.666" : "127.0.0.1";
-        if (digitIndex == number.size()) {
-            auto &next = candidate();
-            const auto key = next.bounds("start_key"), lock = next.bounds("start_lock");
-            next.diagonal("start_link",key.x+8+key.w/2,key.y+8+key.h/2,lock.x-key.x-16);
-            statusCaption(initial ? "onboarding.loading.acknowledging" : "gateway.connection.acknowledging",initial ? 800 : 700);
-            if (initial) stageSound(PlaySound{"sounds/ringout.wav",0.25f});
-            stagedDelay = initial ? 900 : 3500;
-            diallerCandidate().hide();
-            if (initial) initialPhase = InitialPhase::Complete;
-            else gatewayPhase = GatewayPhase::Complete;
-            return;
+    struct Frame {
+        State &owner;
+        std::uint32_t now;
+        std::optional<LoadingScene> scene;
+        std::optional<PhoneDialler> keypad;
+        std::optional<Caption> caption;
+        std::optional<Timer> timer;
+        bool finished = false;
+
+        Frame(State &state, std::uint32_t ticks) : owner(state), now(ticks) {}
+
+        LoadingScene &art() {
+            if (!scene) scene = owner.scene;
+            return *scene;
         }
-        char digit;
-        do { digit = number[digitIndex++]; }
-        while ((digit < '1' || digit > '9') && digitIndex < number.size());
-        if (digit >= '1' && digit <= '9') {
-            diallerCandidate().display(std::string(number.substr(0,digitIndex)),digit-'0');
-            stageSound(PlaySound{std::string("sounds/")+digit+".wav",0.25f});
+
+        PhoneDialler &keys() {
+            if (!keypad) keypad = owner.dialler;
+            return *keypad;
         }
-        stagedDelay = 109;
-    }
-    void startInitial() {
-        for (const auto cue : {"newmail", "ringout", "phonepickup"})
-            stageSound(CacheSound{std::string("sounds/")+cue+".wav"});
-        for (int digit = 1; digit <= 9; ++digit) stageSound(CacheSound{"sounds/"+std::to_string(digit)+".wav"});
-        stagedDelay = 2000;
-    }
-    void advanceInitial() {
-        switch (initialPhase) {
-        case InitialPhase::Connecting:
-            statusCaption("onboarding.loading.connecting",1500);
-            stagedDelay = 1500;
-            initialPhase = InitialPhase::Local;
-            break;
-        case InitialPhase::Local: {
-            auto &next = candidate();
-            next.image("start_localhost","local-computer",{230,200,64,78});
-            next.image("start_key","key",{330,220,32,32});
-            next.link("start_keylink",{287,235,42,4});
-            stagedDelay = 800;
-            initialPhase = InitialPhase::Arrival;
-            break;
+
+        std::vector<ScriptHostFunction> bindings() {
+            using Args = std::span<const ScriptValue>;
+            using enum ScriptKind;
+            using namespace ViewArguments;
+            return {
+                ViewAudio::cache(owner.sounds),
+                ViewAudio::play(owner.sounds),
+                {"wait", {Integer}, Nil, [this](Args a) -> ScriptValue {
+                    if (timer) throw std::runtime_error("Only one timer is allowed per step");
+                    timer = Timer{now, static_cast<std::uint32_t>(number(a[0], 0, INT32_MAX - 1))};
+                    return {};
+                }},
+                {"finish", {}, Nil, [this](Args) -> ScriptValue {
+                    if (finished) throw std::runtime_error("Duplicate completion");
+                    finished = true;
+                    return {};
+                }},
+                {"caption", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    if (caption) throw std::runtime_error("Only one caption is allowed per step");
+                    auto message = owner.content->viewText(owner.view, owner.locale, string(a[0]));
+                    auto full = owner.prepare(message, statusBounds, false);
+                    caption = Caption{std::move(message), static_cast<std::uint32_t>(number(a[1], 1, INT32_MAX)),
+                                      std::move(full)};
+                    return {};
+                }},
+                {"preload_image", {String}, Nil, [this](Args a) -> ScriptValue {
+                    art().preload(string(a[0]));
+                    return {};
+                }},
+                {"image", {String, String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    art().image(string(a[0]), string(a[1]), region(a.subspan(2)));
+                    return {};
+                }},
+                {"link", {String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    art().link(string(a[0]), region(a.subspan(1)));
+                    return {};
+                }},
+                {"diagonal", {String, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    art().diagonal(string(a[0]), number(a[1], 0, 4096), number(a[2], 0, 4096), number(a[3], 3, 2048));
+                    return {};
+                }},
+                {"bound", {String, String}, Integer, [this](Args a) -> ScriptValue {
+                    const auto rect = art().bounds(string(a[0]));
+                    const auto &field = string(a[1]);
+                    if (field == "x") return rect.x;
+                    if (field == "y") return rect.y;
+                    if (field == "w") return rect.w;
+                    if (field == "h") return rect.h;
+                    throw std::runtime_error("Invalid bounds field");
+                }},
+                {"move", {String, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    art().move(string(a[0]), number(a[1], 0, 4096), number(a[2], 0, 4096), now, number(a[3], 1, INT32_MAX));
+                    return {};
+                }},
+                {"remove", {String}, Nil, [this](Args a) -> ScriptValue {
+                    art().remove(string(a[0]));
+                    return {};
+                }},
+                {"send_back", {String}, Nil, [this](Args a) -> ScriptValue {
+                    art().sendToBack(string(a[0]));
+                    return {};
+                }},
+                {"preload_keypad", {}, Nil, [this](Args) -> ScriptValue {
+                    keys().preload();
+                    return {};
+                }},
+                {"keypad", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    keys().show(number(a[0], 10, 4096), number(a[1], 10, 4096));
+                    return {};
+                }},
+                {"highlight", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
+                    keys().display(string(a[0]), number(a[1], 1, 9));
+                    return {};
+                }},
+                {"hide_keypad", {}, Nil, [this](Args) -> ScriptValue {
+                    keys().hide();
+                    return {};
+                }},
+            };
         }
-        case InitialPhase::Arrival: {
-            auto &next = candidate();
-            next.image("start_target","public-server",{690,320,100,100});
-            next.image("start_lock","lock",{650,340,32,32});
-            next.link("start_locklink",{682,355,31,4});
-            next.move("start_target",490,320,transitionTime,500);
-            next.move("start_lock",450,340,transitionTime,500);
-            next.move("start_locklink",482,355,transitionTime,500);
-            stageSound(PlaySound{"sounds/newmail.wav",0.25f});
-            stagedDelay = 800;
-            initialPhase = InitialPhase::ShowDialler;
-            break;
-        }
-        case InitialPhase::ShowDialler:
-            diallerCandidate().show(400,170);
-            initialPhase = InitialPhase::Dial;
-            if (transitionTime > 109) dial();
-            else stagedDelay = 109-transitionTime;
-            break;
-        case InitialPhase::Dial:
-            dial();
-            break;
-        case InitialPhase::Complete:
-            stageSound(PlaySound{"sounds/phonepickup.wav",0.25f});
-            stagedPublicServer = true;
-            initialPhase = InitialPhase::Finished;
-            break;
-        case InitialPhase::Finished:
-            break;
-        }
-    }
-    void advanceGateway() {
-        switch (gatewayPhase) {
-        case GatewayPhase::Disconnect:
-            candidate().remove("start_link");
-            stagedDelay = 600;
-            gatewayPhase = GatewayPhase::Depart;
-            break;
-        case GatewayPhase::Depart:
-            departGateway();
-            break;
-        case GatewayPhase::Arrive: {
-            auto &next = candidate();
-            const auto x = next.bounds("start_target").x;
-            if (x < 640) departGateway();
-            else if (x > 640) {
-                const auto lock = next.bounds("start_lock");
-                next.remove("start_target");
-                next.image("start_target2","gateway-computer",{706,320,64,80});
-                next.sendToBack("start_target2");
-                next.move("start_target2",506,320,transitionTime,500);
-                next.move("start_lock",450,340,transitionTime,500);
-                next.move("start_locklink",450+lock.w,339+lock.h/2,transitionTime,500);
-                stageSound(PlaySound{"sounds/newmail.wav",0.25f});
-                stagedDelay = 1000;
-                gatewayPhase = GatewayPhase::ShowDialler;
+
+        void publish() {
+            owner.sounds.preparePublication();
+            if (scene) {
+                owner.scene = std::move(*scene);
+                owner.scene.publish(*owner.buttons);
             }
-            break;
+            if (caption) {
+                owner.caption.start(caption->message.message.text, now, caption->duration);
+                owner.selected = std::move(caption->message);
+                owner.target = std::move(caption->full);
+            }
+            owner.timer = timer;
+            if (keypad) owner.dialler = std::move(*keypad);
+            if (keypad || scene) owner.dialler.publish(*owner.buttons);
+            if (finished) {
+                if (owner.kind == LoadingSequenceKind::Initial) owner.publicServer = true;
+                else owner.gatewayCompletion = true;
+            }
+            owner.sounds.publish();
         }
-        case GatewayPhase::ShowDialler:
-            diallerCandidate().show(400,170);
-            gatewayPhase = GatewayPhase::Dial;
-            if (transitionTime > 109) dial();
-            else stagedDelay = 109-transitionTime;
-            break;
-        case GatewayPhase::Dial:
-            dial();
-            break;
-        case GatewayPhase::Complete:
-            stagedGatewayCompletion = true;
-            gatewayPhase = GatewayPhase::Finished;
-            break;
-        case GatewayPhase::Finished:
-            break;
-        }
-    }
+    };
+
     void transition(bool starting, std::uint32_t now) {
         if (stopped() || failed || completionFailed || completed) return;
-        if (transitioning) throw std::logic_error("Loading sequence is already running");
-        sounds.discardStaged();
-        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; transitionTime = now; transitioning = true;
-        struct Transition {
-            State *state;
-            explicit Transition(State &value) : state(&value) {}
-            Transition(const Transition &) = delete;
-            Transition &operator=(const Transition &) = delete;
-            ~Transition() { state->sounds.discardStaged(); state->transitioning = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
-        } transition(*this);
         try {
-            if (kind == LoadingSequenceKind::Initial) {
-                if (starting) startInitial(); else advanceInitial();
-            } else {
-                if (starting) startGateway(); else advanceGateway();
+            if (starting) {
+                const auto operation = kind == LoadingSequenceKind::Initial ? "onboarding.connect" : "gateway.connect";
+                auto route = lookupView(*content, "hacker-elite:entry", operation);
+                if (route.target.empty() || !route.collection.empty() || !route.parent.empty() || !route.snapshot.empty())
+                    throw std::runtime_error("Expected a standalone loading view");
+                view = std::move(route.target);
+                phase = content->invokeView(view, "open", {}, {});
+                if (phase.empty() || phase.size() > 256) throw std::runtime_error("Invalid initial loading state");
             }
-            if (stopped()) return;
-            sounds.preparePublication();
-            if (stagedScene) { scene = std::move(*stagedScene); scene.publish(*buttons); }
-            if (stagedCaption) {
-                caption.start(stagedCaption->message.message.text, now, stagedCaption->duration);
-                selected = std::move(stagedCaption->message);
-                target = std::move(stagedCaption->full);
+            Frame frame(*this, now);
+            const std::array<ScriptValue, 3> args{phase, std::int64_t(now), mac};
+            auto next = content->invokeView(view, starting ? "compose" : "handle", args, frame.bindings());
+            if (frame.timer) {
+                if (frame.finished || next.empty() || next.size() > 256)
+                    throw std::runtime_error("A timer requires one nonterminal loading state");
+            } else if (!next.empty()) {
+                throw std::runtime_error("A loading state requires a timer");
             }
-            if (stagedDelay) timer = Timer{now, *stagedDelay};
-            // Completion publishes its scene/caption/timer before dialler removal.
-            if (stagedDialler) dialler = std::move(*stagedDialler);
-            if (stagedDialler || stagedScene) dialler.publish(*buttons);
-            if (stagedPublicServer) publicServer = true;
-            if (stagedGatewayCompletion) gatewayCompletion = true;
-            sounds.publish();
+            if (stopped()) {
+                sounds.clear();
+                return;
+            }
+            frame.publish();
+            phase = std::move(next);
         } catch (const std::exception &failure) {
             reject(failure, now);
         }

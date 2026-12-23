@@ -55,6 +55,13 @@ struct RuleCalls {
     std::deque<Effect> expected;
     std::map<std::string, std::map<ScriptValue, ScriptValue>> answers;
 
+    auto expect() {
+        return [this](Args args) -> ScriptValue {
+            expected.push_back({std::get<std::string>(args[0]), {args.begin() + 1, args.end()}});
+            return {};
+        };
+    }
+
     void verify() const {
         if (!expected.empty()) throw std::runtime_error("Missing rule call to " + expected.front().name);
     }
@@ -130,9 +137,20 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
         {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
-        {"expect_text", {String, String}, Nil, [&](Args args) -> ScriptValue {
-            cues.expected.push_back({std::get<std::string>(args[0]), {args[1]}});
+        {"expect_text", {String, String}, Nil, cues.expect()},
+        {"expect_call", {String}, Nil, cues.expect()},
+        {"expect_integer", {String, Integer}, Nil, cues.expect()},
+        {"expect_integers", {String, Integer, Integer}, Nil, cues.expect()},
+        {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
+        {"expect_position", {String, String, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"expect_bound", {String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"bound", {args[0], args[1]}, args[2]});
             return {};
+        }},
+        {"step", {String, String, Integer, Boolean}, String, [&](Args args) {
+            auto result = content.invokeView(test.target, std::get<std::string>(args[0]), args.subspan(1), cues.bindings());
+            cues.verify();
+            return result;
         }},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"format", {args[0]}, args[1]});
@@ -177,10 +195,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     using enum ScriptKind;
     using Args = RuleCalls::Args;
     RuleCalls calls;
-    const auto expect = [&](Args args) -> ScriptValue {
-        calls.expected.push_back({std::get<std::string>(args[0]), std::vector<ScriptValue>(args.begin() + 1, args.end())});
-        return {};
-    };
+    const auto expect = calls.expect();
     const auto stub = [&](Args args) -> ScriptValue {
         calls.answers[std::get<std::string>(args[0])][args.size() == 2 ? ScriptValue{} : args[1]] = args.back();
         return {};

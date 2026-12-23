@@ -1,13 +1,7 @@
-# M10d4a initial connection sounds
+# Initial connection sounds
 
-Historical implementation record: L1c8 [moves cue policy into C++](initial-loading.md)
-and retires these Initial presentation hosts. Earlier versioned results remain below.
-
-The selected initial-loading rule now stages preloads and one-shot sound requests.
-Default Lua selects the server-arrival, accepted-digit, ringout and pickup cues
-with native quarter gain. Frontend consumes accepted commands through the same
-AudioOutput cache and fifteen voices used by clicks. Gateway/boot effects and
-saved audio settings remain later slices.
+The [initial view](../../packs/hacker-elite/src/ui/screens/initial_loading.lua)
+chooses cache requests, cue timing and gain. The host owns playback.
 
 ## Native and source evidence
 
@@ -52,20 +46,10 @@ within presentation publication are not claimed.
 
 ## Policy and mechanism
 
-The existing org.hackerelite.base:onboarding.initial-loading provider declares
-initial-loading-sounds-v1, which requires initial-loading-v1. It retains transient
-start/advance() -> nil exports. This context adds cache_sound(string) -> nil and
-play_sound(string, number) -> nil; gateway contexts do not receive those grants.
-Lua owns resource keys, gain and when each cue is requested. C++ owns validation,
-queue publication, resource loading and voice/device lifetime.
-
-Commands accept canonical relative resource keys up to 1,024 bytes. Gain is a
-finite Lua float 0..1. Each invocation can stage at most sixteen sound commands;
-at most sixty-four accepted commands may remain undrained. Only a successful
-nil-result export and presentation publication append the staged commands.
-Invalid inputs/results, feature denial, budget errors, queue overflow and
-cancellation publish no new audio. Failure/cancel clears undrained requests.
-No audio resource/device work runs within a Lua host call or on SDL's callback.
+The [sequence API](../content/runtime.md#connection-sequences) validates WAV
+keys and integer gain percentages. Each call stages up to sixteen commands.
+Up to sixty-four accepted commands may remain undrained. Failure or cancellation
+clears the queue. Requesting a cue performs no device I/O inside Lua.
 
 Frontend drains initial-entry preloads and each update's accepted requests before
 consuming the public-server handoff. A queued request discarded by Return is not
@@ -83,31 +67,15 @@ Lua stages all twelve preloads. A full shared pool skips without stealing; music
 and per-sample/master gains remain independent. Resources precedence stays
 separate from pack selection, with no pack-relative audio contribution format.
 
-Base 0.34.0/runtime org.hackerelite.lua-5.5.1.v34 add these grants. API 1, save wire
-versions and catalog compatibility remain fixed. Resolved base gameplay SHA-256
-is `04969d175a565a93e3358c92a934b69624575a8c71018c5b0cbf097efc4d6c7e`.
-Older gameplay identities reject read-only. No display strings, persisted command
-queue or provider-state transport are added. [Base provenance](initial-loading.md)
-records the mapping.
+The [Lua test](../../tests/lua/ui/screens/connection_test.lua) checks the
+preload order, digit sounds, ringout and pickup.
 
 ## Checks and limits
 
-The [driver](../../tests/loading_sounds.py) authors WAVs, UN05 music, frontend
-artwork and replacement packs. Its [contract](../../tests/loading_sounds.cpp)
-traces native/default preload and cue order, strict timer equality, digit filtering,
-late-frame behavior, transactional failure, bounded queues and cancellation.
+The [driver](../../tests/loading_sounds.py) authors WAVs, UN05 music and frontend
+artwork. Its [contract](../../tests/loading_sounds.cpp) checks cache requests,
+cue order and gain, timer equality, late frames and cancellation.
 Shared playback checks cover reuse without stopping a live sample, owned PCM,
 exact gain products through SDL dummy postmix, pool exhaustion without stealing,
-music independence and unavailable-key bounds/retry suppression.
-
-Frontend checks consume preloads, execute one cue per accepted phase/digit,
-preserve pickup across About handoff and discard a queued cue on Return. The
-installed app checks automatic first-time startup, custom/silent/unavailable
-providers and sanitized failures. The shared login fixture now supplies these
-authored sounds; cloned default-number fixtures explicitly declare the new feature.
-[historical slice log](../STATUS.md#historical-checks) records exact builds, installation and old-save checks.
-
-Runtime checks use synthetic resources and disposable storage. Physical playback,
-listening, native sample/mix/latency parity, long scheduling stalls and other
-platforms remain unverified. No native executable was run. Gateway/boot effects,
-other UI sound consumers and persisted volume/mute settings remain M10 work.
+music independence and unavailable-key bounds. Dummy playback does not
+establish audible output, physical latency or native mixer parity.

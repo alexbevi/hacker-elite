@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/loading_scene.h"
+#include "ui/view_image.h"
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -26,18 +27,11 @@ void LoadingScene::add(std::string id, SDL_Rect bounds, std::shared_ptr<const Im
     _elements.push_back({std::move(id), bounds, std::move(image), {}});
 }
 std::shared_ptr<const Image> LoadingScene::loadImage(std::string_view asset) {
-    std::string path;
-    if (asset == "local-computer") path = _variant == ResourceVariant::MacOS ? "start/localhost_mac.tif" : "start/localhost_linux.tif";
-    else if (asset == "key") path = "analyser/nonsecure.tif";
-    else if (asset == "public-server") path = "start/publicaccessserver.tif";
-    else if (asset == "lock") path = "analyser/secure.tif";
-    else if (asset == "gateway-computer") path = "start/gateway.tif";
-    else throw std::invalid_argument("Unknown loading image");
+    const std::string path(asset);
     if (!_resources) throw std::runtime_error("Loading images require the selected retail resources");
     auto found = _images.find(path);
     if (found == _images.end()) {
-        auto image = std::make_shared<Image>(decodeTiff(_resources->read("graphics/" + path), path));
-        image->setAlpha(0.85f);
+        auto image = std::make_shared<Image>(loadViewImage(*_resources, path, 85, _images.size(), _bytes));
         found = _images.emplace(path, std::move(image)).first;
     }
     return found->second;
@@ -114,7 +108,7 @@ void LoadingScene::update(ButtonManager &buttons, std::uint32_t now) {
 }
 void LoadingScene::clear(ButtonManager &buttons) {
     for (const auto &item : _elements) buttons.remove(control(item.id));
-    _elements.clear(); _images.clear(); _removed.clear();
+    _elements.clear(); _images.clear(); _bytes = 0; _removed.clear();
 }
 void LoadingScene::cancel() { for (auto &item : _elements) item.movement.reset(); }
 bool LoadingScene::animating() const {

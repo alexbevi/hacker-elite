@@ -1,13 +1,8 @@
 # Gateway disconnect and movement
 
-This record covers the gateway connection sequence and its checked handoff. The
-retained Lua presentation contract is historical.
-
-M8b7a makes Done prepare the selected disconnect/departure/arrival scene. Its
-original terminal intent marked the then-pending dialler boundary.
-[M8b7b](gateway-dialling.md) now extends that boundary through dialling and
-acknowledgement, leaving checked completion pending. Neither slice writes completion
-or starts a world session.
+Done opens the [gateway sequence](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua).
+After arrival the [dialler](gateway-dialling.md) runs through acknowledgement
+before [checked completion](gateway-completion.md).
 
 ## Native evidence
 
@@ -25,7 +20,7 @@ queries succeed. No Ghidra mutation or native executable run was performed.
 | `DialogScreenInterface::ScriptButtonClick` | `0x08098820` | Done calls Script34 before page 6 creates the status control. |
 | `ScriptLibrary::Script34` | `0x0805f940` | Add local/key/lock/link scene if localhost is absent, request an ineffective disconnect caption, then schedule 800 ms. A later call removes the diagonal and schedules Script35 after 600 ms. |
 | `EclRegisterCaptionChange` | `0x08178710` | Missing control returns -1; it queues no animation. The initial gateway status is blank. |
-| `ScriptLibrary::Script35` | `0x08060610` | Existing server x<640 departs; x>640 replaces it with the arriving gateway; x=640 schedules nothing. After arrival, absent old server creates PhoneDialler at 400,170 for 127.0.0.1. This last operation is deferred. |
+| `ScriptLibrary::Script35` | `0x08060610` | Existing server x<640 departs; x>640 replaces it with the arriving gateway; x=640 schedules nothing. After arrival, absent old server creates PhoneDialler at 400,170 for 127.0.0.1. |
 | `GciMainLoop` / `GciTimerFunc` | `0x08176200` / `0x08176570` | Strict timer expiry dispatches before movement idle work; a new deadline begins at current dispatch time. |
 | `EclRegisterMovement` | `0x081788e0` / `0x08178870` | Existing shared movement contract uses stored float rates, signed truncation and final snap at duration equality. |
 
@@ -46,7 +41,7 @@ CMP/JG compares against 640. LEA at `0x0806072c` adds the current lock x, width 
 Arrival removes start_target, adds start_target2 at 706,320,64x80 and sends it to
 the back. It moves to 506,320, with lock 450,340 and lock link 450+width,
 339+height/2, over 500 ms. The next timer is 1000 ms. Native departure/arrival
-sound requests exist, but M10 owns their implementation and audible acceptance.
+sound requests are documented in [gateway sounds](gateway-sounds.md).
 [Scene evidence](loading-scene.md) records the reused interpolation/pen/rendering.
 
 ## Source and standalone mapping
@@ -54,22 +49,12 @@ sound requests exist, but M10 owns their implementation and audible acceptance.
 Standalone departure uses the native current-lock formula for repeated
 gateway movement. This deliberately corrects an earlier fixed x=682 adaptation.
 
-[LoadingSequence](../../src/ui/loading_sequence.h), renamed from FirstLoading,
-shares selected VM ownership, timer-before-movement order, caption reveal, Return,
-errors and staged effects between explicit Initial and Gateway kinds. The two
-behavior targets and host sets stay separate. LoadingScene adds cached images,
-scoped bounds, removal and ordering. Removing/recreating an ID replaces its control;
-reordering preserves accepted controls. The view draws the gateway behind the link.
-
-`org.hackerelite.base:onboarding.gateway-connection` uses
-`scripts/gateway_connection.lua`, exactly start/advance() -> nil and null persistent
-state. Lua owns phase geometry, delays, position branches and terminal intent.
-The one visible native caption is `org.hackerelite.base:gateway.connection.establishing`.
-Failure/pending messages are authored and kept in both English and the authored
-LTR pseudo-locale. Native evidence
-and the [public API](../script-boundary.md#accepted-ownership)
-record text ownership and bounded operations. Custom providers use the same selected
-activation path and may suppress the scene without resources. No default fallback.
+The [connection view](../content/runtime.md#connection-sequences) chooses
+geometry, artwork, caption IDs, timing, position branches and completion.
+[LoadingSequence](../../src/ui/loading_sequence.cpp) dispatches timers before
+updating movement. [LoadingScene](../../src/ui/loading_scene.cpp) retains the
+decoded images and orders the gateway behind the link. Reordering preserves
+control identity. Removing and recreating an ID replaces its control.
 
 Frontend constructs the selected model, validates requested text/images and uploads
 cached textures before releasing explanation. Default startup caches the future
@@ -78,10 +63,8 @@ retry Done after restoring resources. Return prepares fresh login before releasi
 connection owners. Provider failure discards pending scene/caption/delay/request
 changes, stops accepted movement and leaves controls and Return usable.
 
-Base 0.17.0/runtime v17 version the added hosts. Lua 5.5.1/numeric patches, API 1
-and dependency/toolchain pins are unchanged. HEONBD01's schema stays fixed; v16
-identity receives no automatic conversion or playable restoration. The selected
-checkpoint is not rewritten and no `.tmp` completion companion is created here.
+The sequence has no saved state. Returning during dialling preserves the
+selected checkpoint and creates no completion companion.
 
 ## Verification boundary
 
@@ -89,18 +72,8 @@ checkpoint is not rewritten and no `.tmp` completion companion is created here.
 and movement equality, midpoint/final positions, caption completion, rollover,
 late dispatch, repeated departure's dynamic offset, exact-640 stop, link layering
 and one terminal intent. It retains future art after deleting the loose source.
-Custom checks cover French text, frozen source/VM locals, suppression, scene order,
-remove/recreate identity, rollback, cancellation, wrong types/results, module-only
-host calls, undeclared features, unknown roles/fields/controls and bounded work.
-Frontend checks cover missing future art, Done retry, unchanged checkpoint bytes,
-explicit pending dialling, Return and unrelated opaque profile preservation.
-
-Initial-loading contracts exercise the shared refactor. Explanation and neighboring
-onboarding/profile checks exercise ownership and destination integration. M8b7a
-retail checks captured disconnect, departure, arrival and pending dialling using
-both Linux DEFCON and macOS original-map resources; M8b7b extends that route.
-They use disposable profiles and installed ICU/base from a different working directory.
-These are resource and standalone-rendering checks on the host, not native executable
-or cross-platform parity. PROGRESS records executed commands/results separately
-from configured CI. M8b7b supplies dialling/acknowledgement. Checked completion,
-session/startup, audio and whole-language support remain pending.
+The [replacement fixture](../../tests/fixtures/view-packs/relay/manifest.json)
+checks an independent schedule without artwork, two live owners, an unreachable
+deadline and rollback of contradictory effects. Frontend checks cover failed
+preparation, retry, Return and preservation of unrelated profile bytes.
+Synthetic rendering does not establish native raster or physical audio parity.

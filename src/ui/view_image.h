@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "resources/resources.h"
+#include "ui/image_texture.h"
+
+namespace HackerElite {
+inline Image loadViewImage(const Resources &resources, const std::string &name, int opacity,
+                           std::size_t count, std::size_t &bytes) {
+    if (count >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
+        name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
+        name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/") != name.npos)
+        throw std::runtime_error("Invalid view image or image budget exceeded");
+    const auto path = "graphics/" + name;
+    auto decoded = decodeTiff(resources.read(path), path);
+    if (bytes + decoded.rgba.size() > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
+    bytes += decoded.rgba.size();
+    decoded.setAlpha(float(opacity) / 100.0f);
+    return decoded;
+}
+} // namespace HackerElite

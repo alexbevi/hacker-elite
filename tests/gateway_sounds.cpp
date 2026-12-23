@@ -168,7 +168,7 @@ void sequences(CatalogLoginData &shared) {
 void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
               const fs::path &base) {
     unsigned serial = 0;
-    const auto sharedData = [&](std::string_view context, std::string_view variant) {
+    const auto sharedData = [&] {
         const auto profiles = root / ("sounds-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
@@ -177,10 +177,6 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        std::vector<fs::path> packs{base};
-        if (!variant.empty())
-            packs.push_back(root / (std::string(context) + "-sound-" + std::string(variant)));
-        shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
     const auto click = [&](Frontend &f, const ButtonManager &buttons, std::string_view id, std::uint32_t now) {
@@ -219,7 +215,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         f.audioOutput().stopEffects();
     };
     {
-        auto [shared, profiles] = sharedData("connection", {});
+        auto [shared, profiles] = sharedData();
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
@@ -243,14 +239,23 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         f.update(start + 3043);
         voices(f, 0);
         require(!f.connection()->buttons.get("dialler.bg"), "Gateway acknowledgement did not run");
+        const auto beforeBoot = SDL_GetTicks();
         f.update(start + 6544);
         voices(f, 0);
         require(f.boot() && f.session(), "Gateway audio prevented boot handoff");
-        f.update(start + 7000);
+        const auto bootStart = start + 6544 + static_cast<std::uint32_t>(SDL_GetTicks() - beforeBoot);
+        f.update(bootStart + 1000);
         require(f.audioOutput().hasEffect("sounds/done.wav"), "Published boot preload was not serviced");
+
+        // Stage the first row before Frontend can drain its cue.
+        for (const auto elapsed : {6000U, 6101U, 6602U}) f.boot()->update(bootStart + elapsed);
+        require(f.boot()->buttons.get("syscheckUOS_0") != nullptr, "Return fixture did not stage a real boot cue");
+        click(f, f.boot()->buttons, "onboarding_return", bootStart + 6603);
+        require(f.login(), "Boot Return failed");
+        voices(f, 0);
     }
     {
-        auto [shared, profiles] = sharedData("connection", {});
+        auto [shared, profiles] = sharedData();
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
@@ -262,7 +267,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         voices(f, 0);
     }
     {
-        auto [shared, profiles] = sharedData("boot", {});
+        auto [shared, profiles] = sharedData();
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         // POSIX rejects the actual first write after boot preparation. Windows
@@ -310,20 +315,6 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         f.event(enter, 50003);
         require(f.desktop() && !f.boot() && f.session()->bootComplete, "Completed restoration replayed boot");
         voices(f, 2);
-    }
-    {
-        auto [shared, profiles] = sharedData("boot", {});
-        Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
-        navigate(f, *shared);
-        click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
-        Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
-        require(f.boot(), "Boot did not publish");
-        // Stage a real first-row cue, then Return before Frontend services it.
-        for (const auto elapsed : {1000U,6000U,6101U,6602U}) f.boot()->update(1107+elapsed);
-        require(f.boot()->buttons.get("syscheckUOS_0")!=nullptr,"Return fixture did not stage a real boot cue");
-        click(f, f.boot()->buttons, "onboarding_return", 7710);
-        require(f.login(), "Boot Return failed");
-        voices(f, 0);
     }
     std::cout
         << "Frontend gateway cues, publication silence, save retry without replay and Return cancellation passed\n";

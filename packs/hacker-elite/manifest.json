@@ -219,6 +219,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus"] },
   "view_modules": {
+    "connection": { "script": "src/ui/widgets/connection.lua" },
     "remote_menus": { "script": "src/app/remote_menus.lua" },
     "log_description": { "script": "src/ui/log_description.lua" },
     "console_commands": { "script": "src/ui/console_commands.lua", "imports": ["log_description"] },
@@ -232,6 +233,8 @@
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
   "views": {
+    "initial-loading": { "script": "src/ui/screens/initial_loading.lua", "imports": ["connection"] },
+    "gateway-connection": { "script": "src/ui/screens/gateway_connection.lua", "imports": ["connection"] },
     "remote-cypher": { "script": "src/ui/screens/remote_cypher.lua", "imports": ["remote"] },
     "remote-challenges": { "script": "src/ui/screens/remote_challenges.lua", "imports": ["remote"] },
     "remote-security": { "script": "src/ui/screens/remote_security.lua", "imports": ["remote"] },

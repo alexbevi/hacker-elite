@@ -1,15 +1,8 @@
-# M10d4b gateway and boot sounds
+# Gateway and boot sounds
 
-Historical implementation record: L1c7 and L1c9 move connection/boot cues into C++.
-[The current boot record](gateway-boot.md) supersedes these Lua sound grants.
-
-L1c7 retires the historical gateway provider API. [C++ gateway connection](gateway-connection.md)
-records current ownership and checks; boot remains separately selected.
-
-Selected gateway/boot Lua now requests native one-shot cues through the shared
-sound command transport. C++ publishes successful requests, prepares resources
-and plays them through the existing fifteen voices. This adds no game state,
-new display text or persisted audio options.
+The [gateway view](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua)
+requests connection sounds. [Gateway boot](gateway-boot.md) still owns the
+subsequent system-check cues in C++.
 
 ## Native and source evidence
 
@@ -53,20 +46,9 @@ moving native world/interface operations into Lua sound hosts.
 
 ## Selected content and lifetime
 
-The existing providers remain org.hackerelite.base:onboarding.gateway-connection
-and org.hackerelite.base:session.boot. Each retains transient start/advance() ->
-nil exports. Features gateway-connection-sounds-v1 and gateway-boot-sounds-v1
-require their respective context features and grant cache_sound(string) -> nil
-and play_sound(string, number) -> nil only in that context. Merely declaring
-initial-loading-sounds-v1 does not grant either context these hosts.
-
-Lua owns keys, gain and cue timing. SoundCommandQueue centralizes the shared
-16-command invocation and 64-command pending limits. It reserves before UI
-publication and appends after success. Validation, export failure, queue overflow,
-script error or cancellation drops undrained requests. Loading completion/failure
-also clears queued requests before retained retry. Keys/gains and unavailable/
-no-voice outcomes follow the [existing sound contract](../script-boundary.md#accepted-ownership).
-No host performs resource or device I/O inside Lua.
+The [connection sequence](../content/runtime.md#connection-sequences) stages
+commands in the [sound queue](../../src/audio/sound_command.h) with its visual
+changes. Validation failure or cancellation drops undrained commands.
 
 Frontend checks Return before draining connection/boot requests, then consumes
 completion/save intents. Entry preloads for a connection run only after it is
@@ -74,17 +56,11 @@ installed. A prepared boot screen holds commands through preflight draw and
 session save. Only the installed boot's next service pass executes them; no
 candidate produces audio on failed preparation or publication. Recreating a
 candidate on retry does not replay its discarded commands. Completion requests
-freeze Lua, so retrying desktop preparation/save cannot replay accepted sounds.
+freeze the sequence, so retrying desktop preparation/save cannot replay accepted sounds.
 Restoring an already completed session constructs Desktop directly and requests
 no boot cues. Active one-shots remain owned by shared output across handoff.
 
-Base 0.35.0/runtime org.hackerelite.lua-5.5.1.v35 add these context grants.
-The resolved base gameplay SHA-256 is
-`24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
-API 1, save wire versions and catalog compatibility stay fixed. Previous gameplay
-records reject read-only. No persistent sound queue or provider state is added.
-[Base provenance](gateway-boot.md)
-records the policy/mechanism mapping.
+Storage retries retain the accepted presentation without persisting an audio queue.
 
 ## Checks and limits
 
@@ -92,8 +68,7 @@ The [synthetic driver](../../tests/gateway_sounds.py) supplies authored WAVs,
 frontend resources and replacement packs. Its [contract](../../tests/gateway_sounds.cpp)
 checks default preload/cue order, gains, timer equality, repeated departure,
 the exact-640 branch, digit filtering and fourteen boot rows with silent terminal
-phases. Independent replacements check custom/silent behavior, feature denial,
-invalid input/results, module-time calls, bounded queues, rollback and cancellation.
+phases.
 
 Frontend checks use the shared SDL dummy output. They verify gateway cues and
 handoff, prepared boot silence on a rejected save, explicit publication retry,
@@ -103,5 +78,4 @@ an occupied slot and checks earlier rejection. Installed shell startup/close is
 separate from the contract's direct Frontend navigation.
 
 Physical/listening, native sample/mix/latency parity, scheduling under sustained
-stalls and other OS execution remain unverified. Other UI sound consumers and
-persisted volume/mute settings remain later M10 slices.
+stalls and other OS execution remain unverified.

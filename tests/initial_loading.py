@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""C++ initial loading, translation and retired pack API contracts."""
+"""Pack initial loading, translation and retired pack API contracts."""
 import subprocess
 import sys
 import tempfile

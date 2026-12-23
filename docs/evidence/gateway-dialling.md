@@ -1,13 +1,7 @@
 # Gateway dialling and acknowledgement
 
-This record covers the gateway dial sequence. The [connection
-record](gateway-connection.md) describes its checked handoff and current C++ ownership.
-
-M8b7b extends the selected gateway rule through the existing phone widget and
-acknowledgement, originally holding at a pending completion request.
-[M8b7c](gateway-completion.md) now supplies checked completion and retry. Session
-startup and audio remain later work. The unchanged-checkpoint results below describe
-the M8b7b checkpoint before that consumer landed.
+The [gateway sequence](gateway-connection.md) dials after arrival and requests
+[checked completion](gateway-completion.md) after acknowledgement.
 
 ## Native evidence
 
@@ -30,7 +24,7 @@ No Ghidra mutation or native executable run was performed.
 | `PhoneDialler::UpdateDisplay` | `0x0807cc60` | Scan to one digit 1..9, display its original prefix, highlight and request its sound. At end, nextscene 2 calls Script93 before marking index -1. |
 | `ScriptLibrary::Script93` | `0x0805cac0` | Restore diagonal from current key/lock geometry; reveal gateway acknowledgement over 700 ms; schedule Script36 after 3500 ms. No ringout request. |
 | `App::Update` | `0x0804dad0` | Update the registered dialler, then unregister after completion. Callback effects precede widget teardown. |
-| `ScriptLibrary::Script36` | `0x08060500` | Remove scene, disconnect/reset player connection, enter new remote location/page 5 and schedule Script40 after 100 ms. No pickup request or native completion-save operation here. These actions are deferred. |
+| `ScriptLibrary::Script36` | `0x08060500` | Remove scene, disconnect/reset player connection, enter new remote location/page 5 and schedule Script40 after 100 ms. No pickup request or native completion-save operation here. |
 
 UpdateSpecial disassembly sets truncation at `0x0807cfbb`, FISTP at `0x0807cfc4`,
 then CMP/JLE at `0x0807cfcd`/`0x0807cfd0` excludes 109-ms equality. The existing
@@ -49,29 +43,18 @@ geometry is 354,244,size104. The native acknowledgement wording is preserved exa
 Gateway dialling reuses [phone presentation](../../src/ui/phone_dialler.h),
 decoded images, controls, texture ownership and scoped LoadingSequence preparation.
 
-The same `org.hackerelite.base:onboarding.gateway-connection` behavior retains
-start/advance() -> nil and null state schema. Its Lua rule owns address/index,
-scanning, pace, acknowledgement geometry/timing, caption ID and completion intent.
-C++ exposes the existing uptime/show/set/hide presentation, cache_dialler and
-request_completion behind gateway-connection-dialler-v1. This requires the existing
-gateway-connection-v1. The temporary request_dialler host and pending-dialler message
-are removed. Defaults and custom providers use the same selected activation and
-failure path; there is no default fallback.
+The [shared connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+scans the address supplied by the gateway screen. It retains the byte index in
+the next timer state. [Sequence bindings](../content/runtime.md#connection-sequences)
+stage the highlight, sound, acknowledgement and keypad removal.
 
 PhoneDialler::preload retains all eighteen CPU images without controls. Its view's
 prepare uploads those cached textures even while the widget is hidden. Default
 startup caches the keypad alongside gateway art, before Frontend releases explanation.
 Missing/corrupt future art therefore leaves Done retryable. A custom provider loads
 only requested art and may suppress the scene without resources. Existing initial
-loading keeps its public API and lazy show behavior.
-
-`gateway.connection.acknowledging` is native text with an authored LTR pseudo entry.
-`gateway.connection.completion-unavailable` is authored temporary feedback after the
-strict acknowledgement delay. Network prefix text is ASCII protocol data, separate
-from localizable prose. The [pack API](../script-boundary.md#accepted-ownership)
-defines bounds and publication order. Base 0.18.0/runtime v18 version these changes;
-HEONBD01, Lua/numeric patches, script API 1 and dependency/toolchain pins stay fixed.
-No automatic v17 identity conversion or playable restoration is supplied.
+loading prepares the keypad lazily on first display. The address prefix is
+ASCII protocol data. The acknowledgement uses `gateway.connection.acknowledging`.
 
 ## Verification boundary
 
@@ -79,15 +62,7 @@ The gateway contract checks exact default prefixes/highlights, first-update beha
 109/110-ms equality, delayed single steps and zero-uptime after wrap. It checks link
 restoration/widget removal, 700-ms reveal, strict 3500-ms continuation, one completion
 intent, cancellation, retained art after source removal and missing future keypad
-retry before replacement. Custom cases check independent widget geometry/prefix,
-French caption, transactional hide/request rollback, missing feature, retired host,
-invalid prefix/digit/types, suppression and existing execution limits. Pseudo
-acknowledgement draws through Unicode/fallback layout and cancels before completion. Initial-loading
-checks exercise the shared presentation unchanged.
-
-Frontend checks keep checkpoint bytes/stage and unrelated opaque storage unchanged
-through pending completion and Return. Optional retail routes capture live dialling,
-acknowledgement and complete pending feedback using installed ICU/base, Linux DEFCON
-and macOS original-map resource layouts on the host. PROGRESS records actual commands
-and results separately from configured CI. These checks do not establish native
-runtime/raster/audio parity, other-platform execution or whole-language support.
+retry before replacement. [Lua cases](../../tests/lua/ui/screens/connection_test.lua)
+check both addresses, including punctuation and skipped zeros. The integration
+test covers fallback captions and cancellation. These checks do not establish
+native runtime, raster or audio parity.

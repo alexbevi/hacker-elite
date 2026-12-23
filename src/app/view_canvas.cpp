@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_canvas.h"
+#include "ui/view_image.h"
 #include "app/view_arguments.h"
 
 #include <algorithm>
@@ -100,15 +101,7 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
     const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
-    if (_images.textures.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
-        name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
-        name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/") != name.npos)
-        throw std::runtime_error("Invalid view image or image budget exceeded");
-    const auto path = "graphics/" + name;
-    auto decoded = decodeTiff(_shared.resources.read(path), path);
-    _images.bytes += decoded.rgba.size();
-    if (_images.bytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
-    decoded.setAlpha(float(opacity) / 100.0f);
+    auto decoded = loadViewImage(_shared.resources, name, opacity, _images.textures.size(), _images.bytes);
     auto texture = std::make_shared<ImageTexture>(_renderer, decoded, sampling);
     return _images.textures.emplace(key, std::move(texture)).first->second.get();
 }

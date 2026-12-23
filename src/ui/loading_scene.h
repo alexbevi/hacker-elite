@@ -15,7 +15,7 @@ namespace HackerElite {
 // Resources are borrowed; decoded images are shared immutable values.
 class LoadingScene {
 public:
-    LoadingScene(const Resources *resources, ResourceVariant variant) : _resources(resources), _variant(variant) {}
+    explicit LoadingScene(const Resources *resources) : _resources(resources) {}
     void image(std::string id, std::string_view asset, SDL_Rect bounds);
     void link(std::string id, SDL_Rect bounds);
     void diagonal(std::string id, int x, int y, int size);
@@ -42,7 +42,7 @@ private:
     void add(std::string id, SDL_Rect bounds, std::shared_ptr<const Image> image);
     std::shared_ptr<const Image> loadImage(std::string_view asset);
     const Resources *_resources;
-    ResourceVariant _variant;
+    std::size_t _bytes = 0;
     std::map<std::string, std::shared_ptr<const Image>> _images;
     std::vector<Element> _elements;
     std::set<std::string> _removed;

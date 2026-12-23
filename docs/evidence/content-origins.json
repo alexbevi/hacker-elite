@@ -591,7 +591,7 @@
       ]
     },
     "gateway-connection": {
-      "evidence": "docs/evidence/cpp-gateway-connection.md",
+      "evidence": "docs/evidence/gateway-connection.md",
       "native": {
         "disconnect": "ScriptLibrary::Script34 0x0805f940",
         "movement": "ScriptLibrary::Script35 0x08060610",
@@ -599,7 +599,7 @@
         "missing_caption": "EclRegisterCaptionChange 0x08178710",
         "dialler": "PhoneDialler::DialNumber 0x0807d460, UpdateDisplay 0x0807cc60, UpdateSpecial 0x0807cfa0",
         "acknowledgement": "ScriptLibrary::Script93 0x0805cac0",
-        "next_native": "ScriptLibrary::Script36 0x08060500; connection/world/startup work remains deferred"
+        "next_native": "ScriptLibrary::Script36 0x08060500"
       },
       "catalogs": {
         "gateway.connection.establishing": "Native Script35 establishing caption, revealed over 600 ms on each departure.",
@@ -617,7 +617,7 @@
         "Future gateway/keypad art prepares at this consumer rather than the earlier explanation.",
         "Initial missing-status disconnect caption stays invisible.",
         "Return and checked standalone completion/session/save formats remain source-engine extensions. No native Script36 world mutation is added.",
-        "Catalog-only contributions translate fixed captions without replacing choreography."
+        "The gateway.connect entry selects hacker-elite:gateway-connection. Only its checked completion can advance the selected profile."
       ]
     },
     "gateway-explanation": {
@@ -728,7 +728,7 @@
       ]
     },
     "gateway-sounds": {
-      "evidence": "docs/evidence/cpp-gateway-boot.md",
+      "evidence": "docs/evidence/gateway-sounds.md",
       "native": {
         "ScriptLibrary::Script34": "0x0805f940",
         "ScriptLibrary::Script35": "0x08060610",
@@ -831,7 +831,7 @@
       "text_origin": "Native toolbar captions/tooltips belong to Introversion Software; en-xa is authored. Resource names and action IDs are untranslated."
     },
     "initial-loading": {
-      "evidence": "docs/evidence/cpp-initial-loading.md",
+      "evidence": "docs/evidence/initial-loading.md",
       "native": {
         "entry": "LoginInterface::NewGameClick 0x080ec110",
         "create": "FirstTimeLoadingInterface::Create 0x080e90f0",
@@ -841,7 +841,7 @@
         "scene": "ScriptLibrary::Script31 0x080609d0 / DrawConnection 0x08061560",
         "movement": "EclRegisterAnimation 0x08178450 / EclRegisterMovement 0x081788e0 (type-1 wrapper), 0x08178870 / EclUpdateAllAnimations 0x08178a20",
         "dialler": "PhoneDialler::Create 0x0807d0a0 / DialNumber 0x0807d460 / UpdateDisplay 0x0807cc60 / UpdateSpecial 0x0807cfa0 / Remove 0x0807cff0",
-        "acknowledgement": "ScriptLibrary::Script92 0x0805cc80 / Script32 0x0805fce0 (deferred destination/world)"
+        "acknowledgement": "ScriptLibrary::Script92 0x0805cc80 / Script32 0x0805fce0"
       },
       "catalogs": {
         "onboarding.loading.connecting": "Native Script30 caption; native wording is not re-licensed.",
@@ -2631,7 +2631,7 @@
       "adaptations": "Grapheme-safe editing, masking, field bounds and 50-ms reveal; localized catalog panel replaces baked English and widens to 340 pixels while keeping field positions. C++ permission preview never authorizes a live operation. No persisted grant or page state."
     },
     "loading-sounds": {
-      "evidence": "docs/evidence/cpp-initial-loading.md",
+      "evidence": "docs/evidence/loading-sounds.md",
       "native": {
         "ScriptLibrary::Script31": "0x080609d0",
         "ScriptLibrary::Script92": "0x0805cc80",

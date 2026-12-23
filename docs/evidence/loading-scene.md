@@ -1,11 +1,7 @@
 # Initial connection diagrams and movement
 
-Historical implementation record: L1c8 [moves this flow into C++](initial-loading.md)
-and retires the UI Lua API. Versioned contracts below describe the earlier slice.
-
-M8a3 extends selected New User loading through the local computer/key and arriving
-server/lock with their links and movement. It holds after movement, before the
-dialler. No preference, profile, world/session or audio service is added.
+The [initial sequence](initial-loading.md) and [gateway sequence](gateway-connection.md)
+share movement, diagram drawing and resource selection.
 
 ## Identity and recovered behavior
 
@@ -40,41 +36,32 @@ rounding the final coordinate would differ for negative fractional movement.
 | `start_lock` | 650,340,32,32 | 450,340 | `analyser/secure.tif` |
 | `start_locklink` | 682,355,31,4 | 482,355 | horizontal connection |
 
-The three destination moves use 500 ms. Native server arrival requests
-newmail.wav; audio remains M10. Native's following 800-ms timer enters dialling,
-which remains M8a4. The current rule deliberately schedules neither operation.
-Strict timer equality and actual-dispatch time remain the M8a2 contract.
+The three destination moves use 500 ms. Server arrival requests
+`newmail.wav` and the following 800 ms timer enters [dialling](loading-dialler.md).
 
 ## Source and standalone mapping
 
-The same selected `org.hackerelite.base:onboarding.initial-loading` behavior owns
-phase order, waits, geometry and movement in the retired Lua module.
-No new string or persistent-state schema is introduced. Base `0.9.0`, scene
-feature `initial-loading-scene-v1` and runtime v9 describe the added hosts. The
-[pack guide](../script-boundary.md#accepted-ownership) specifies signatures,
-ID/range/count limits, staging and custom replacement. Earlier v1-only custom
-rules retain their caption/wait capability without scene hosts.
+The [shared Lua module](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+chooses relative TIFF paths according to the selected resource variant.
+The [view API](../content/runtime.md#connection-sequences) limits image paths,
+decoded sizes, element IDs and bounds.
 
 [LoadingScene](../../src/ui/loading_scene.h) owns candidate elements and movement,
 with shared decoded images and a borrowed retained resource mount. Host calls
-validate/decode before successful explicit nil return publishes any new controls.
+validate and decode before publishing controls.
 Failed calls discard all staged commands, cancel accepted movement at the last
 visible position and preserve common feedback/Return without default fallback.
 The view owns SDL textures and retains their source images. Return is raised in
 the shared control manager so custom art cannot cover its pointer route.
 
-The four symbolic assets map to known resource paths, with no arbitrary filename
-or script filesystem API. macOS resource sets select localhost_mac; Windows/Linux
-sets select localhost_linux regardless of host OS. This does not claim macOS
-executable parity. Images use existing 0.85 alpha preparation but opaque RGB draw,
-clipped at natural size. Retail raster labels remain English asset bytes and are
-not added to string tables. Custom image packaging remains future work.
+macOS resources select `localhost_mac.tif` and Windows/Linux resources select
+`localhost_linux.tif` regardless of host OS. The host sets alpha to 0.85 and
+draws opaque RGB clipped at natural size. Retail raster labels stay in the art.
 
 Horizontal connection coverage follows the source adaptation: x+1 through
 x+width-1 inclusive, at y and y+1, under the control clip. Adopted RGB is
 77,128,255. The earlier source OpenGL comparison reported red 76; neither that
 comparison nor this slice establishes native Linux runtime raster parity.
-Vertical/diagonal link APIs are not added for this horizontal-only use case.
 
 ## Checks and remaining limits
 
@@ -84,15 +71,5 @@ coordinates, late frames without phase skipping/backdating and wrapped clocks.
 It exercises the app's actual controller, early Return, fresh login, queued Exit
 termination and unchanged disposable profile bytes.
 
-Custom cases check image clipping and opaque RGB, exact horizontal pixels and
-viewport clipping, pointer defaults/passive links, overlapping-art Return,
-missing scene feature, unknown/missing/corrupt assets, resource variant selection,
-invalid IDs/ranges, duplicate commands,
-element/command bounds and complete rollback. A later failing call preserves
-accepted elements and stops their pending movement. Existing localized caption,
-grapheme, provider failure and owner-cancellation checks remain in the driver.
-
-Synthetic checks use original generated TIFFs;
-retail resources and captures remain outside Git. No audible validation, native
-runtime comparison, full onboarding, save compatibility or whole-language
-localization is established. Other platform execution remains unverified.
+The contracts use synthetic TIFFs for movement, clipping, link color and
+missing artwork. These checks do not establish native timing or raster parity.

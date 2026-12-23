@@ -412,6 +412,8 @@ local function missions()
 end
 
 local function gateways()
+    check_dialog("onboarding.connect", "initial-loading", "")
+    check_dialog("gateway.connect", "gateway-connection", "")
     check_dialog("gateway.select", "gateway-selection", "")
     check_dialog("gateway.selected", "gateway-explanation", "return")
     assert(event("gateway.select", "action", "london") == "london")

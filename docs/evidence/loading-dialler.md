@@ -1,7 +1,7 @@
 # Initial dialling and acknowledgement
 
-This record covers keypad digits, link animation and the acknowledgement timer before
-the public-server handoff. See [initial loading](initial-loading.md) for C++ ownership.
+[Initial loading](initial-loading.md) shares [dialling](gateway-dialling.md)
+with the gateway connection.
 
 ## Native evidence
 
@@ -25,7 +25,7 @@ The retail resource executable hash matches. No Ghidra mutation was made.
 | `App::RegisterPhoneDialler` / `UnRegisterPhoneDialler` | `0x0804cea0` / `0x0804cda0` | Replaces one global dialler; unregister checks identity, removes controls, destroys owner and clears pointer. Standalone uses screen ownership instead. |
 | `App::Update` | `0x0804dad0` | Updates dialler in screen 3, then unregisters only after UpdateSpecial reports completion. |
 | `ScriptLibrary::Script92` | `0x0805cc80` | Creates central connection, reveals acknowledgement over 800 ms, requests ringout and schedules Script32 after 900 ms. |
-| `ScriptLibrary::Script32` | `0x0805fce0` | Generates a new world, requests pickup audio and removes old UI. This destination is not implemented by this slice. |
+| `ScriptLibrary::Script32` | `0x0805fce0` | Generates a new world, requests pickup audio and removes old UI. |
 | `ScriptLibrary::DrawConnection` | `0x08061560` | Clipped width-2 down-right GL_LINES for the square central link. |
 | `LocalInterfaceScreen::BackgroundDraw` | `0x0807a570` | Theme panel gradient and border. |
 
@@ -59,51 +59,33 @@ derives this from the key/lock geometry. It reveals
 `Awaiting connection acknowledgment from UPLINK...` over 800 ms and schedules a
 strict 900-ms continuation, then hides the widget. Candidate publication orders
 scene/caption/timer before removal, matching callback-before-unregister. The
-current continuation consumes the timer and holds the view. It creates no world,
-profile or successful public-server destination.
+continuation requests the public server and plays the pickup cue.
 
 ## Pack and ownership mapping
 
-Base `0.10.0` adds `initial-loading-dialler-v1`, requiring the existing scene/
-loading features. The same selected initial-loading behavior still exports
-start/advance() -> nil. Runtime v10 records the added clock/presentation hosts;
-script API 1/Lua/numeric patches are unchanged. No saved schema is introduced.
-The acknowledgement catalog ID is `onboarding.loading.acknowledging`, with native
-provenance and an authored pseudo-locale. Address/prefix/digit names are protocol
-or resource identifiers, not translated prose. Retail raster labels stay in art.
+The [Lua widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+scans one eligible digit per callback. The initial view selects the address
+and `onboarding.loading.acknowledging` message.
 
 [PhoneDialler](../../src/ui/phone_dialler.h) is copyable candidate presentation.
-Show/set/hide decode/validate before successful nil publication alongside scene,
+Show, highlight and hide publish alongside scene,
 caption and wait commands. Failed calls discard the batch and retain accepted
 widget state while cancelling selected work, with common feedback and no default
 fallback. Retained control identities protect other registrations during removal.
 Visible redial retains geometry/caption; hide/show creates fresh controls. The
 view retains its images/textures. Return has priority above scene/widget art.
 
-The [pack guide](../script-boundary.md#accepted-ownership) specifies
-host signatures and bounds. Uptime exposes only the caller's uint32 tick during
-an exported invocation. Prefixes are limited to 63 printable ASCII bytes, avoiding
-native's 64-byte buffer assertion and separating protocol rendering from localized
-catalog text. This API does not support Unicode network addresses. Square diagonal
+The [sequence API](../content/runtime.md#connection-sequences) restricts prefixes
+to printable ASCII, respecting the native 64-byte buffer. Square diagonal
 coverage follows the source's two-row pen at x+1,y+1 through x+size-2,y+size-2,
 with clipping and RGB 77,128,255. No native OpenGL raster parity is claimed.
 
 ## Checks and limits
 
-The real frontend/controller contract now follows strict arrival/digit/ack timers,
-all default prefixes/highlights including repeated digits and skipped zeroes,
+The frontend contract follows strict arrival, digit and acknowledgement timers,
+key highlights including repeated digits,
 the extra completion pass, widget removal, 800-ms caption and 900-ms equality.
 It checks fresh reentry, Return during pending dialling and Exit, with disposable
-profile bytes unchanged. The same Lua source is tested with empty and invalid
-suffix numbers, plus wrapped-clock first eligibility and late updates.
-
-Custom checks cover staging/rollback, duplicate/feature/range/prefix failures,
-accepted-state retention after failed hide, missing/corrupt art, highlighted art, manual
-key releases without editing, visible redial, hide/show identity replacement and diagonal pixels/
-clipping. The pseudo acknowledgement passes catalog/reveal/layout/drawing. Existing
-caption, source snapshot, glyph/layout and cancellation checks remain in the driver.
-
-No digit/click/ring/pickup audio is implemented or audibly checked. Native world
-creation and public-server handoff, persistence, whole-language typography,
-Unicode address rendering and original-runtime timing/raster parity remain
-unverified. Linux, Windows, arm64 macOS and remote CI execution remain untested.
+profile bytes unchanged. [Lua tests](../../tests/lua/ui/screens/connection_test.lua)
+check the prefixes and sound choices. See [loading sounds](loading-sounds.md)
+for the audio verification boundary. Native runtime parity remains unverified.

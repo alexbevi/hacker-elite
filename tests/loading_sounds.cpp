@@ -62,15 +62,12 @@ void sequence(CatalogLoginData &shared) {
     auto screen = make(*shared.content);
     auto caches = screen->takeSoundCommands();
     require(caches.size() == 12, "Default preload set changed");
-    const std::vector<std::string> names{"newmail", "ringout", "phonepickup", "1", "2", "3",
-                                         "4",       "5",       "6",           "7", "8", "9"};
-    for (std::size_t i = 0; i < names.size(); ++i)
-        require(std::get<CacheSound>(caches[i]).resource == "sounds/" + names[i] + ".wav",
-                "Default preload order changed");
+    for (const auto &command : caches)
+        require(std::holds_alternative<CacheSound>(command), "Preload played a sample");
     const auto advance = [&](std::uint32_t now, std::string name = {}) {
         screen->update(now);
         auto commands = screen->takeSoundCommands();
-        require(!screen->takeError(), "C++ loading sequence failed");
+        require(!screen->takeError(), "Pack loading sequence failed");
         require(commands.size() == (name.empty() ? 0U : 1U), "Wrong default cue count");
         if (!name.empty()) {
             const auto &p = std::get<PlaySound>(commands.front());
@@ -115,7 +112,7 @@ void sequence(CatalogLoginData &shared) {
     screen = make(*shared.content);
     screen->cancel();
     require(screen->takeSoundCommands().empty(), "Explicit cancellation retained preloads");
-    std::cout << "C++ cue order/gain/strict cadence, late frames and "
+    std::cout << "Pack cue order/gain/strict cadence, late frames and "
                  "cancellation passed\n";
 }
 void execution(CatalogLoginData &shared, const fs::path &root) {

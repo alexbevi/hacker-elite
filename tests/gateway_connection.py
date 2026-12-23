@@ -17,6 +17,7 @@ from registration import translation
 
 def fixtures(root, base):
     explanation_fixtures(root, base)
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/relay", root / "relay")
     previous = root / "base-before-completion"
     shutil.copytree(base, previous)
     manifest = json.loads((previous / "manifest.json").read_text())
@@ -69,7 +70,7 @@ def app_checks(app, root, data, base, env):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Check C++ gateway connection and optional app startup.")
+    parser = argparse.ArgumentParser(description="Check pack gateway connection and optional app startup.")
     parser.add_argument("contract", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("base", type=Path)

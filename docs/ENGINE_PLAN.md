@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway connection timing and artwork into Lua.**
-Use the [disconnect and movement](evidence/gateway-connection.md) and
-[dialling](evidence/gateway-dialling.md) evidence. Start with the blank status
-and strict deadlines through arrival. Share the scene primitives with initial
-loading. Preserve sound order, cancellation and the checked handoff to storage.
-Test fresh and restored choices, failed preparation and Return. Retire the
-gateway phase switch from [LoadingSequence](../src/ui/loading_sequence.cpp).
+**Move the gateway boot sequence into Lua.**
+Use the [download and system check evidence](evidence/gateway-boot.md) for
+progress sampling, package bands, row placement, sounds and the final delay.
+Reuse the [connection sequence](content/runtime.md#connection-sequences) timer
+and staged effects where they fit. Keep save publication and retries in the host.
+Check cancellation, preflight failure, a fresh session and a completed restore.
+Retire the phase switch in [GatewayBoot](../src/ui/gateway_boot.cpp).
 
 ## Delivery order
 
