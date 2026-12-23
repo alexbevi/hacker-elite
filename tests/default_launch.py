@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory(prefix="hacker élite default launch ") as fold
         result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
         assert result.returncode == 0 and not result.stderr, result.stderr
         assert not list(profiles.iterdir()) and (preferences / "preferences.json").read_bytes() == before
+    result = subprocess.run([*args, "--dev-pack", base], cwd=root,
+                            capture_output=True, encoding="utf-8", timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
     shell = subprocess.run([app, "--smoke-test"], cwd=root, capture_output=True, encoding="utf-8", timeout=10)
     assert shell.returncode == 0 and not shell.stderr, shell.stderr
     print("Default game startup passed for both resource layouts; explicit smoke shell passed")

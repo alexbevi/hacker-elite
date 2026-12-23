@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/public_server_controls.h"
@@ -11,7 +11,7 @@ namespace HackerElite {
 class ViewCanvas {
 public:
     using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
-    ViewCanvas(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+    ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings();
     const auto &registrations() const { return _controls.registrations(); }
@@ -39,7 +39,7 @@ private:
     void showPrefix(Item &item);
     void render(bool complete);
     SDL_Renderer &_renderer;
-    const CatalogLoginData &_shared;
+    ViewSource _shared;
     PublicServerControls _controls;
     RemoteTextPainter _painter;
     ButtonBackgrounds _backgrounds;

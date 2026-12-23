@@ -14,7 +14,7 @@ public:
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
-    ViewList(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+    ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
              std::string target, Dispatch dispatch);
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();

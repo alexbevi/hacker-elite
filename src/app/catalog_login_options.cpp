@@ -12,6 +12,7 @@ std::filesystem::path path(std::string_view value) { return std::filesystem::pat
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool useDefaultPreferences) {
     std::string locale = "en";
+    bool development = false;
     bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
     std::optional<Preferences> preferences;
@@ -39,6 +40,10 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         } else if (option == "--retired-profiles") {
             if (retired) throw std::invalid_argument("Live login accepts one --retired-profiles directory");
             retired = std::filesystem::absolute(path(argv[i++]));
+        } else if (option == "--dev-pack") {
+            if (development) throw std::invalid_argument("Login accepts one --dev-pack");
+            development = true;
+            packs.front() = path(argv[i++]);
         } else if (option == "--pack") {
             if (packs.size() == 128) throw std::invalid_argument("Login exceeds 128 packs");
             packs.push_back(path(argv[i++]));
@@ -80,7 +85,9 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     resources->load(path(argv[first + 2]), variant);
     auto assets = std::make_unique<LoginAssets>(*resources, fallbacks, fontPointAdjustments[options.fontSize]);
     assets->loadPointerImages(*resources);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
+    auto login = std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
+    if (development) login->developmentPacks = std::move(packs);
+    return login;
 }
 
 } // namespace HackerElite

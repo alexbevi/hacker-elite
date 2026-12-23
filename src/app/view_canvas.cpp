@@ -38,17 +38,17 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 }
 } // namespace
 
-ViewCanvas::ViewCanvas(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+ViewCanvas::ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons,
                        MessageBox &messages, std::string target, std::uint32_t now, Bind bind)
     : _renderer(renderer), _shared(shared),
-      _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
+      _controls(shared.data, shared.content.catalogs(), shared.assets.fonts, shared.locale, shared.localized,
                 {&buttons, &messages}),
-      _painter(renderer, shared.assets->fonts, shared.assets->theme), _backgrounds(renderer, shared.assets->theme),
+      _painter(renderer, shared.assets.fonts, shared.assets.theme), _backgrounds(renderer, shared.assets.theme),
       _target(std::move(target)), _started(now), _bind(std::move(bind)),
       _localized(shared.localized || shared.locale != "en") {}
 
 CatalogSelection ViewCanvas::lookup(const std::string &key) const {
-    return _shared.content->viewText(_target, _shared.locale, key);
+    return _shared.content.viewText(_target, _shared.locale, key);
 }
 
 ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t action) {
@@ -86,7 +86,7 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
         name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != name.npos)
         throw std::runtime_error("Invalid view image or image budget exceeded");
     const auto path = "graphics/" + name;
-    auto decoded = decodeTiff(_shared.resources->read(path), path);
+    auto decoded = decodeTiff(_shared.resources.read(path), path);
     _imageBytes += decoded.rgba.size();
     if (_imageBytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
     decoded.setAlpha(float(opacity) / 100.0f);
@@ -106,13 +106,13 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             const auto value = lookup(string(a[0]));
             const SDL_Rect bounds{0, 0, number(a[1], 1, 1024), number(a[2], 1, 768)};
             const auto box = prepareTextLine(_shared.data, value.message.text, value.message.locale, "view.width",
-                                             _shared.assets->fonts, bounds, FontRole::Small);
+                                             _shared.assets.fonts, bounds, FontRole::Small);
             if (box.above + box.below > bounds.h) throw std::runtime_error("View font is too tall");
             return std::int64_t(box.lines.front().right - box.lines.front().left);
         }},
         {"height", {String, Integer, Integer}, Integer, [this](Args a) -> ScriptValue {
             const SDL_Rect bounds{0, 0, number(a[1], 21, 1024), number(a[2], 5, 768)};
-            const auto text = prepareRemoteText(_shared.data, _shared.assets->fonts, lookup(string(a[0])),
+            const auto text = prepareRemoteText(_shared.data, _shared.assets.fonts, lookup(string(a[0])),
                                                 Style::Body, bounds, false);
             const auto &box = *text.shaped;
             return std::int64_t(box.above + box.below + int(box.lines.size() - 1) * box.lineHeight + 4);
@@ -128,7 +128,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             const auto style = textStyle(string(a[2]));
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
-            item.text = prepareRemoteText(_shared.data, _shared.assets->fonts, *item.source, style,
+            item.text = prepareRemoteText(_shared.data, _shared.assets.fonts, *item.source, style,
                                           item.destination, !_localized);
             item.control->caption = item.text->text;
             return {};
@@ -164,7 +164,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
 void ViewCanvas::showPrefix(Item &item) {
     auto value = *item.source;
     value.message.text = item.caption->text();
-    auto shown = prepareRemoteText(_shared.data, _shared.assets->fonts, value, Style::Body, item.destination,
+    auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, Style::Body, item.destination,
                                    item.text->legacy);
     if (shown.shaped) {
         const auto &full = *item.text->shaped;

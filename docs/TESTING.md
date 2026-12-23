@@ -166,9 +166,26 @@ provider and source line without writing the profile. Timings include process
 startup, restore, dummy SDL presentation and exit. They exclude fixture setup
 and do not measure physical display latency.
 
-For interactive edits use `--login` with the editable pack **root** as the base
-directory and separate development profiles and preferences. Relaunch after
-each edit. Normal launch reads the staged pack, and `--pack` adds a provider.
+For interactive work, run from the checkout with retail data in `game-data/`.
+Point `--dev-pack` at the editable base pack **root**. Use dedicated directories
+to keep ordinary profiles and settings separate.
+
+```sh
+mkdir -p build/play/profiles build/play/preferences
+./hacker-elite --play --dev-pack packs/hacker-elite \
+  --profiles build/play/profiles --preferences build/play/preferences
+```
+
+Open Internal Services → Help or News. Edit the corresponding Lua file in
+`src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
+and press **F5**. The screen opens at its initial state. A failed edit leaves
+the last working screen available. Read the terminal diagnostic, dismiss the
+dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
+
+Normal launch reads the staged pack. `--pack` adds a provider in either mode.
+The [reload contract](content/runtime.md#development-reload) is exercised by
+`python3 tools/check.py help-page-contract news-reader-contract` with disposable
+packs and profiles.
 
 ## Played-save benchmark
 

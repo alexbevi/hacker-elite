@@ -80,9 +80,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     std::map<int, Json> nodes;
     for (const auto &page : ledger.at("pages"))
         nodes.emplace(page.at("page").get<int>(), page);
-    const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied", "guide", "empty-news"} :
+    const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied", "guide", "empty-news", "reload"} :
         std::vector{"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
-                    "stale", "mail-preflight", "guide"};
+                    "stale", "mail-preflight", "guide", "reload"};
     for (const auto scenario : scenarios) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -93,6 +93,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test != "default" && test != "fallback" && test != "stale" && test != "empty-news")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
+        if (test == "reload")
+            arguments.insert(arguments.end(), {"--dev-pack", utf8(root / "editable")});
         std::vector<char *> argv;
         for (auto &value : arguments)
             argv.push_back(value.data());
@@ -150,7 +152,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                          desktop.takeError().value_or("no controller error"));
             return b;
         };
-        const auto click = [&](std::string_view id) {
+        const auto press = [&](std::string_view id) {
             const auto b = button(id);
             float x, y;
             check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
@@ -168,7 +170,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             e.button.y = y;
             desktop.event(e, ++now);
             e.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            desktop.event(e, ++now);
+            return e;
+        };
+        const auto click = [&](std::string_view id) {
+            const auto release = press(id);
+            desktop.event(release, ++now);
         };
         const auto advance = [&](std::uint32_t elapsed) {
             desktop.update(now += elapsed);
@@ -202,6 +208,71 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(5000);
         click("useridscreen_proceed");
         advance(1500);
+        if (test == "reload") {
+            namespace fs = std::filesystem;
+            const auto windowId = SDL_GetWindowID(window.get());
+            const auto menu = newsMode ? "menuscreentext 0 11 128.185.0.8" : "menuscreentext 6 20 128.185.0.8";
+            const auto source = root / "reload/live.lua";
+            const auto catalog = root / "editable/locales/en.json";
+            const auto manifest = root / "editable/manifest.json";
+            const auto copy = [&](const char *file, const fs::path &destination) {
+                fs::copy_file(root / file, destination, fs::copy_options::overwrite_existing);
+            };
+            session.state()->speed = 0;
+            const auto before = snapshot();
+            click(menu);
+            const auto original = button(newsMode ? "bulletin_0" : "guide.read");
+            copy("preview.lua", source);
+            copy("edited.json", catalog);
+            key(SDLK_F5, windowId + 1);
+            require(desktop.buttons().contains(original), "Reload accepted input from another window");
+            const auto release = press(original->id());
+            desktop.takeSoundCommands();
+            key(SDLK_F5, windowId);
+            const auto accepted = button("preview.exit");
+            desktop.event(release, ++now);
+            require(desktop.buttons().contains(accepted), "Old mouse release closed the new view");
+            require(!desktop.buttons().contains(original) && accepted->bounds.x == 40 &&
+                        accepted->caption == "Live edit" && (!newsMode || button("preview_0")->caption == "Live edit") &&
+                        desktop.takeSoundCommands().empty() && !desktop.messages().visible(),
+                    "Reload lost edited geometry or text, replayed a cue or delivered the old release");
+            const auto reject = [&](std::string_view expected) {
+                key(SDLK_F5, windowId);
+                const auto reason = desktop.takeError().value_or("no error");
+                if (reason.find(expected) == reason.npos) throw std::runtime_error("Unexpected reload failure: " + reason);
+                require(desktop.messages().visible() && desktop.buttons().contains(accepted) &&
+                            !desktop.buttons().get("partial") && snapshot() == before && diskSnapshot(home) == disk,
+                        "Rejected view leaked controls, world state or writes");
+                key(SDLK_F5, windowId);
+                require(!desktop.takeError() && desktop.messages().visible(), "Reload bypassed modal input");
+                click("msgbox_close");
+            };
+            copy("broken.lua", source);
+            reject("live.lua");
+            copy("rejected.lua", source);
+            reject("failed preview");
+            copy("preview.lua", source);
+            copy("broken.lua", catalog);
+            reject("locales/en.json");
+            copy("edited.json", catalog);
+            copy("changed.json", manifest);
+            reject("Gameplay changed");
+            fs::copy_file(base / "manifest.json", manifest, fs::copy_options::overwrite_existing);
+            fs::copy_file(base / "locales/en.json", catalog, fs::copy_options::overwrite_existing);
+            key(SDLK_F5, windowId);
+            require(!desktop.buttons().contains(accepted) && button("preview.exit")->caption ==
+                        shared->content->catalogs().lookup("en", "hacker-elite:remote.help.gateways.title").message.text,
+                    "Catalog-only reload did not recover");
+            copy("broken.lua", source);
+            click("preview.exit");
+            advance(1500);
+            click(menu);
+            require(bool(desktop.buttons().get("preview.exit")), "Reopening lost the accepted view");
+            click("preview.exit");
+            require(desktop.buttons().get(menu) && !desktop.takeError() && snapshot() == before && diskSnapshot(home) == disk,
+                    "Reopen lost accepted routing or reload changed simulation or storage");
+            continue;
+        }
         if (newsMode) {
             if (test == "empty-news") session.state()->news.reset();
             const auto menu = button("menuscreentext 0 11 128.185.0.8");
@@ -243,6 +314,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             };
             if (test == "guide") {
                 const auto first = button("bulletin_0");
+                key(SDLK_F5, SDL_GetWindowID(window.get()));
+                require(desktop.buttons().contains(first) && !desktop.messages().visible(), "Reload active without opt-in");
                 const auto article = button("story box");
                 require(first->bounds.x == 44 && first->bounds.y == 92 && first->caption == "Archive report 0" &&
                             button("bulletin_1")->caption == caption(story.headline) &&
@@ -463,7 +536,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Denied Help row retained an action");
             bool rejected = false;
             try {
-                HelpPage forbidden(*renderer, *shared, desktop.buttons(), desktop.messages(), session, now);
+                HelpPage forbidden(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(), session, now);
             } catch (const std::exception &why) {
                 rejected = std::string_view(why.what()).find("requires current Internal Services access") !=
                            std::string_view::npos;

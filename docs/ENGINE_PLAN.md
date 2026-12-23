@@ -16,12 +16,9 @@ Use the [source pack check](TESTING.md#edit-a-source-pack-without-rebuilding)
 to measure the same saved action across a catalog edit and a gameplay edit.
 Reuse checkpoints for subsequent screens so iteration skips onboarding.
 
-Add explicit development reload for the [Help](content/services.md#internal-services-help)
-and [News](content/services.md#internal-services-news-reader) views and their catalogs.
-Resolve and prepare the complete replacement off to the side. Swap between
-dispatches, retire old callbacks and invalidate changed assets. Reject a failed
-reload visibly and keep the last accepted view. No duplicate cues or actions.
-For simulation code, its dependencies or schema changes, restore the session from
+Extend [development reload](content/runtime.md#development-reload) as screens
+move. Keep view replacement independent of the running simulation. For
+simulation code, its dependencies or schema changes, restore the session from
 a checkpoint with a fresh selection. Never patch closures in a running world.
 
 ## Lua source layout
@@ -170,7 +167,6 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Presentation reload | Edit the running Help and News views and their catalogs. Verify replacement layout and routing, stale input cancellation, failed reload recovery and unchanged world state. |
 | Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
 | Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
 | Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |

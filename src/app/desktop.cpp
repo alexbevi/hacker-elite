@@ -1001,9 +1001,9 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
         installBoard(_now);
     else if (operation == RemoteOperation::ReadNews && destination() == Destination::InternalServices)
-        installNews();
+        installView<NewsPage>();
     else if (operation == RemoteOperation::ReadHelp && destination() == Destination::InternalServices)
-        installHelp(_now);
+        installView<HelpPage>();
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
         auto access = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
@@ -2620,20 +2620,52 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         }
     }
 }
-void Desktop::installHelp(std::uint32_t now) {
+template <typename Page>
+void Desktop::installView(bool reload) {
+    auto &accepted = _viewSources[Page::target];
+    std::unique_ptr<const ContentSet> candidate;
+    if (reload) {
+        candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
+        if (!_session->usesGameplay(*candidate))
+            throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
+    }
+    const auto &source = candidate ? candidate : accepted;
+    const ViewSource view(*_shared, source ? *source : *_shared->content);
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<HelpPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
-    next->draw();
+    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now);
     replacement.publish(std::move(next));
+    if (candidate) accepted = std::move(candidate);
 }
-void Desktop::installNews() {
-    prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<NewsPage>(*_renderer, *_shared, _buttons, _messages, *_session);
-    next->draw();
-    replacement.publish(std::move(next));
+
+bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
+    if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
+        event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT) {
+        _pointerDown = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        if (std::exchange(_discardRelease, false) && !_pointerDown) return true;
+    }
+    if (event.type != SDL_EVENT_KEY_DOWN || event.key.windowID != window || event.key.key != SDLK_F5 ||
+        event.key.repeat || _messages.visible() || _expandedActive)
+        return false;
+    if (_pointerDown && std::ranges::none_of(_remotePage.registrations(), [&](const auto &button) {
+            return _buttons.state(button) == ButtonState::Pressed;
+        }))
+        return false;
+
+    try {
+        if (_remotePage.get<HelpPage>()) installView<HelpPage>(true);
+        else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
+        else return false;
+        _discardRelease = _pointerDown;
+    } catch (const std::exception &error) {
+        record("desktop.reload", error.what());
+        const auto &catalogs = _shared->content->catalogs();
+        _messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                            catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), _now);
+    }
+    return true;
 }
+
 void Desktop::installGateways(std::uint32_t now) {
     prepareNavigationPublication();
     if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
@@ -3571,6 +3603,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         event.button.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_renderer)) &&
         _session->state()->speed && _session->tasks()) _session->tasks()->deselect();
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
+    if (!_shared->developmentPacks.empty() && developmentInput(event, window)) return;
     const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
         (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
     if (capturedEvent && std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) {

@@ -8,12 +8,8 @@
 #include <utility>
 
 namespace HackerElite {
-namespace {
-constexpr std::string_view target = "hacker-elite:news";
-}
-
 struct NewsPage::State {
-    const CatalogLoginData &shared;
+    ViewSource shared;
     GameSession &session;
     ButtonManager &buttons;
     MessageBox &messages;
@@ -29,13 +25,13 @@ struct NewsPage::State {
     bool refreshFailed = false, started = false, returning = false;
     std::optional<std::string> error;
 
-    State(const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game)
+    State(ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game)
         : shared(s), session(game), buttons(b), messages(m), revision(game.revision()), access(game.remoteAccessEpoch()),
           route(game.state() ? game.state()->route : std::vector<std::string>{}) {
         const auto *active = game.remotePrincipal();
         const auto *state = game.state();
         if (!active || !state || !state->bootComplete || !state->connected || route.size() < 2 ||
-            !state->isInternalServices(route.back()) || !game.usesGameplay(*s.content) ||
+            !state->isInternalServices(route.back()) || !game.usesGameplay(s.content) ||
             !game.permitsRemote(RemoteOperation::ReadNews))
             throw std::logic_error("News requires current Internal Services access");
         principal = *active;
@@ -55,12 +51,12 @@ struct NewsPage::State {
     }
     CatalogSelection caption(const SessionNewsText &value) const {
         if (const auto *recipe = std::get_if<SessionText>(&value))
-            return formatSessionTextSelection(*shared.content, shared.locale, *recipe);
+            return formatSessionTextSelection(shared.content, shared.locale, *recipe);
         return {{std::get<std::string>(value), shared.locale, false}, {}, {}};
     }
     std::optional<CatalogSelection> cell(const SessionNews &story, std::string_view field) const {
         if (field == "date")
-            return formatGameDate(shared.content->catalogs(), shared.locale, GameDate(story.date)).shortText;
+            return formatGameDate(shared.content.catalogs(), shared.locale, GameDate(story.date)).shortText;
         if (field == "headline") return caption(story.headline);
         if (field == "details") {
             if (!story.details) return {};
@@ -96,7 +92,7 @@ struct NewsPage::State {
         try {
             const std::array<ScriptValue, 5> args{page, action, bool(session.state()->speed),
                                                   std::int64_t(value), std::int64_t(count())};
-            auto [next, command] = handleView(*shared.content, target, args);
+            auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 if (command->name == "close" && command->argument.empty()) {
                     returning = true;
@@ -139,15 +135,16 @@ struct NewsPage::State {
     }
 };
 
-NewsPage::NewsPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                   MessageBox &messages, GameSession &session)
+NewsPage::NewsPage(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons,
+                   MessageBox &messages, GameSession &session, std::uint32_t now)
     : _state(std::make_shared<State>(shared, buttons, messages, session)) {
     ButtonManager::Replacement replacement(buttons, {});
+    _state->now = now;
     _state->view = std::make_unique<ViewList>(renderer, shared, buttons, messages, std::string(target),
         [weak = std::weak_ptr(_state)](const std::string &event, int value) {
             if (auto owner = weak.lock()) owner->dispatch(event, value);
         });
-    _state->compose(shared.content->invokeView(target, "open", {}, {}));
+    _state->compose(shared.content.invokeView(target, "open", {}, {}));
     _state->view->draw();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

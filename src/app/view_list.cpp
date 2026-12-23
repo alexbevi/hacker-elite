@@ -20,7 +20,7 @@ SDL_Rect region(Args args) {
 }
 } // namespace
 
-ViewList::ViewList(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                    std::string target, Dispatch dispatch)
     : _canvas(renderer, shared, buttons, messages, std::move(target), 0,
               [dispatch](const std::shared_ptr<Button> &button, std::string action) {
@@ -61,21 +61,21 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
             if (_scroll || _slots.empty() || string(a[4]).size() > 128)
                 throw std::runtime_error("Expected one scrollbar after list creation");
             _scroll = std::make_unique<ScrollBar>(_canvas._controls.buttons(), string(a[0]), SDL_Rect{x, y, 15, h},
-                static_cast<int>(_slots.size()), loadScrollBarImages(*_canvas._shared.resources),
+                static_cast<int>(_slots.size()), loadScrollBarImages(_canvas._shared.resources),
                 [this, action = string(a[4])](int index) {
                     if (index == _offset) return;
                     _scroll->publishRange(_count, _offset);
                     _dispatch(action, index);
                 }, tips(a.subspan(5)));
-            _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets->theme, *_scroll);
+            _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *_scroll);
             return {};
         }});
     host.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String}, Nil,
         [this, tips](Args a) -> ScriptValue {
             if (_document) throw std::runtime_error("Duplicate document");
             const auto &shared = _canvas._shared;
-            _document = std::make_unique<ScrollText>(_canvas._renderer, shared.data, shared.assets->fonts,
-                shared.assets->theme, _canvas._controls.buttons(), *shared.resources, string(a[0]), region(a.subspan(1)),
+            _document = std::make_unique<ScrollText>(_canvas._renderer, shared.data, shared.assets.fonts,
+                shared.assets.theme, _canvas._controls.buttons(), shared.resources, string(a[0]), region(a.subspan(1)),
                 WrappedTextInput{"", shared.locale, !_canvas._localized}, tips(a.subspan(5)),
                 ScrollTextOptions{.panelBackground = true});
             return {};
@@ -113,7 +113,7 @@ struct ViewList::Batch {
     void addRow(Args a) {
         const auto slot = number(a[0], 1, static_cast<int>(list._slots.size()));
         if (slot != int(rows.size()) + 1) throw std::runtime_error("List rows must be consecutive");
-        const auto &theme = canvas._shared.assets->theme;
+        const auto &theme = canvas._shared.assets.theme;
         const auto &area = list._bounds.front();
         const auto colors = std::pair{string(a[2]), string(a[3])};
         auto &background = gradients[colors];
@@ -134,7 +134,7 @@ struct ViewList::Batch {
         if (box.x + box.w > row.x + row.w || box.y + box.h > 768 || box.w <= 10)
             throw std::runtime_error("Line exceeds list region");
         const auto &shared = canvas._shared;
-        auto line = prepareRemoteText(shared.data, shared.assets->fonts, lookup(a[0]), RemoteTextStyle::ClippedText,
+        auto line = prepareRemoteText(shared.data, shared.assets.fonts, lookup(a[0]), RemoteTextStyle::ClippedText,
                                       box, !canvas._localized);
         rows.back().lines.push_back({std::move(line), static_cast<std::uint8_t>(number(a[5], 0, 255))});
     }
@@ -218,7 +218,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     batch.bindings(host);
     const std::array<ScriptValue, 6> args{state, address, initial, std::int64_t(model.count),
                                           model.hasSelection, model.selectionChanged};
-    if (_canvas._shared.content->invokeView(_canvas._target, "compose", args, std::move(host)) != "list")
+    if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != "list")
         throw std::runtime_error("Expected a list view");
     batch.publish(now);
     if (initial) {

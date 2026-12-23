@@ -72,6 +72,9 @@ selection and smoke testing. With the checkout launcher, for example:
 ./hacker-elite -vv --debug graphics,sound 2>debug.log
 ```
 
+To iterate on Help or News, [launch with an editable pack](docs/TESTING.md#edit-a-source-pack-without-rebuilding)
+and press **F5** in the open screen.
+
 See the [logging guide](docs/DEBUG_LOGGING.md) for component names and levels.
 
 ## Contribute

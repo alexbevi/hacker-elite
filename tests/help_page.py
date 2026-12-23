@@ -17,6 +17,35 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
+def reload_fixture(root, base, sources, news):
+    editable = root / "editable"
+    shutil.copytree(base, editable)
+    original = json.loads((editable / "locales/en.json").read_text())
+    original["messages"]["remote.help.gateways.title"] = "Live edit"
+    write_json(root / "edited.json", original)
+
+    rule = behavior_script(editable, "bank.loan-interest")
+    (editable / "changed.lua").write_bytes(rule.read_bytes() + b"\n-- changed\n")
+    manifest = json.loads((editable / "manifest.json").read_text())
+    manifest["behaviors"]["bank.loan-interest"]["script"] = "changed.lua"
+    write_json(root / "changed.json", manifest)
+
+    pack = root / "reload"
+    shutil.copytree(sources / "guide", pack)
+    manifest = json.loads((pack / "manifest.json").read_text())
+    entry = manifest["views"]["bulletins" if news else "panel"]
+    shutil.copyfile(pack / entry["script"], pack / "live.lua")
+    entry["script"] = "live.lua"
+    write_json(pack / "manifest.json", manifest)
+    shutil.copyfile(sources / "preview.lua", root / "preview.lua")
+    (root / "broken.lua").write_text("return {")
+    (root / "rejected.lua").write_text(
+        'return {open = function() return "view" end, handle = function() return "" end, '
+        'compose = function() host.region("partial", 60, 90, 50, 50, "", "") '
+        'error("failed preview") end}'
+    )
+
+
 def variants(root, base):
     replacements = {
         "translated": {
@@ -126,7 +155,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite Help ") as directory:
         root = Path(directory)
         variants(root, base)
-        shutil.copytree(repository / "tests/fixtures/view-packs/guide", root / "guide")
+        sources = repository / "tests/fixtures/view-packs"
+        shutil.copytree(sources / "guide", root / "guide")
+        reload_fixture(root, base, sources, "--news" in sys.argv)
         if not retail:
             fixtures(root, base)
             if "--news" in sys.argv:

@@ -22,7 +22,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, [reload the open Help and News views after pack edits](ENGINE_PLAN.md#start-with-the-edit-loop).
+  loop. Next, [move the Software Market page into Lua](ENGINE_PLAN.md#delivery-order)
+  and verify changed quotes before migrating purchase composition.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

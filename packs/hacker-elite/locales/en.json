@@ -543,6 +543,7 @@
     "login.password.label": "Code",
     "ui.input.rejected.title": "Input rejected",
     "ui.input.rejected.body": "This text cannot be entered. Try different text or a font that supports it.",
+    "desktop.reload.failed": "View unchanged. Check the terminal for details, fix the pack and press F5 again.",
     "ui.action.failed.title": "Action failed",
     "log-deleter.error.title": "Log Deleter stopped",
     "log-deleter.error.body": "Check the target's current logs before retrying.",

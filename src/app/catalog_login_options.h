@@ -26,6 +26,7 @@ struct CatalogLoginData {
     bool defconMap = true;
     std::optional<SessionStorage> sessions{};
     std::optional<Preferences> preferences{};
+    std::vector<std::filesystem::path> developmentPacks{};
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first,

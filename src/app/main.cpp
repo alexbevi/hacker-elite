@@ -84,6 +84,7 @@ int runApp(int argc, char *argv[]) {
                    "  --fallback FONT_FILE          Add a fallback font, repeatable\n"
                    "  --localized                   Force measured text layout\n"
                    "\nDevelopment:\n"
+                   "  --dev-pack DIRECTORY          Use an editable base pack and enable F5 view reload\n"
                    "  --login windows-linux|macos DATA_DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [OPTIONS]\n"
                    "  --smoke-test                  Present and close, without assets when used alone\n"
                    "\nDebug: -v through -vvvvv; --debug [NAME,NAME] selects components.\nComponents:\n", stderr);

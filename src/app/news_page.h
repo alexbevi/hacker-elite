@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
@@ -9,8 +9,9 @@ namespace HackerElite {
 class MessageBox;
 class NewsPage final : public RemotePageInput {
 public:
-    NewsPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-             MessageBox &messages, GameSession &session);
+    static constexpr std::string_view target = "hacker-elite:news";
+    NewsPage(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons,
+             MessageBox &messages, GameSession &session, std::uint32_t now);
     NewsPage(const NewsPage &) = delete;
     NewsPage &operator=(const NewsPage &) = delete;
     void start() noexcept;

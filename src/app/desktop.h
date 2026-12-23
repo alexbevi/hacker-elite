@@ -69,6 +69,7 @@
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
 #include <functional>
+#include <map>
 #include <span>
 #include <variant>
 
@@ -292,8 +293,9 @@ private:
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
-    void installHelp(std::uint32_t now);
-    void installNews();
+    template <typename Page>
+    void installView(bool reload = false);
+    bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     void installGateways(std::uint32_t now);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
@@ -480,6 +482,8 @@ private:
                      std::unique_ptr<PublicServicePage>, LinksPage, BankPage, AccountPage,
                      std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
+    std::map<std::string_view, std::unique_ptr<const ContentSet>> _viewSources;
+    bool _pointerDown = false, _discardRelease = false;
     ActiveRemotePage _remotePage;
     Gateway *gatewayPage() const { return _remotePage.get<Gateway>(); }
     PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }

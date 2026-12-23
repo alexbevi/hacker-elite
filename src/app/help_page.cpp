@@ -7,8 +7,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:help";
-
 HelpPage::Kind pageKind(const std::string &role) {
     if (role == "root") return HelpPage::Kind::Root;
     if (role == "menu") return HelpPage::Kind::Menu;
@@ -18,7 +16,7 @@ HelpPage::Kind pageKind(const std::string &role) {
 } // namespace
 struct HelpPage::State {
     SDL_Renderer *renderer;
-    const CatalogLoginData *shared;
+    ViewSource shared;
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
@@ -35,12 +33,12 @@ struct HelpPage::State {
     std::optional<PreparedSessionCommand> mailRequest;
     std::uint64_t mailFrame = 0;
     bool started = false, returning = false;
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+    State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time)
-        : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
+        : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
-        if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
+        if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
             state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
             !game.permitsRemote(RemoteOperation::ReadHelp))
             throw std::logic_error("Help requires current Internal Services access");
@@ -82,7 +80,7 @@ struct HelpPage::State {
         const auto token = generation + 1;
         auto removed = frame ? frame->registrations() : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(*buttons, removed);
-        auto next = std::make_unique<ViewCanvas>(*renderer, *shared, *buttons, *messages, std::string(target), now,
+        auto next = std::make_unique<ViewCanvas>(*renderer, shared, *buttons, *messages, std::string(target), now,
             [this, token](const std::shared_ptr<Button> &button, std::string event) {
                 action(button, token, [weak = self, token, event = std::move(event)](Button &) {
                     if (auto owner = weak.lock()) owner->dispatch(event, token);
@@ -97,7 +95,7 @@ struct HelpPage::State {
             return session->canMailDocument(std::get<std::string>(args[1]));
         }});
         const std::array<ScriptValue, 2> args{nextPage, route.back()};
-        const auto role = pageKind(shared->content->invokeView(target, "compose", args, std::move(host)));
+        const auto role = pageKind(shared.content.invokeView(target, "compose", args, std::move(host)));
         if (next->registrations().empty()) throw std::runtime_error("Empty Help page");
         next->draw(true);
         next->draw();
@@ -113,7 +111,7 @@ struct HelpPage::State {
         if (token != generation || !interactive()) return false;
         try {
             const std::array<ScriptValue, 3> args{page, event, bool(session->state()->speed)};
-            auto [next, command] = handleView(*shared->content, target, args);
+            auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 mailRequest.reset();
                 if (command->name == "close" && command->argument.empty()) {
@@ -135,11 +133,11 @@ struct HelpPage::State {
         return true;
     }
 };
-HelpPage::HelpPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+HelpPage::HelpPage(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                    GameSession &session, std::uint32_t now)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
     _state->self = _state;
-    _state->prepare(shared.content->invokeView(target, "open", {}, {}));
+    _state->prepare(shared.content.invokeView(target, "open", {}, {}));
 }
 HelpPage::~HelpPage() = default;
 void HelpPage::start() noexcept { _state->started = true; }

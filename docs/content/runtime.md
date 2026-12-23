@@ -114,9 +114,10 @@ bytes; future host operations must validate text/IDs and catalog ownership.
 [Runtime evidence](../evidence/lua-runtime.md) defines limits, supported libraries,
 source-only loading and C/C++ error separation. A failure or cancellation closes
 the context, and reentry rejects. There is no default-provider fallback, rollback
-of prior host effects, coroutine serialization or live reload. Stage compound
-mutations in the relevant host operation. Time/RNG are absent from the script
-surface; gameplay ordering must not depend on unspecified `pairs` order.
+of prior host effects, coroutine serialization or live replacement of a running
+rule. Stage compound mutations in the relevant host operation. Time and RNG
+are absent from the script surface. Gameplay ordering must be independent of
+unspecified `pairs` order.
 
 The pinned Lua 5.5.1 build and its two upstream numeric fixes are part of
 the [runtime contract](../../src/scripts/contract.h) used in gameplay fingerprints.
@@ -146,6 +147,24 @@ View selection is separate from `ContentSet::activate`. View declarations,
 scripts and view-only packs stay outside the gameplay record. In a mixed
 pack, dependencies on other gameplay packs still count toward gameplay
 identity. Use a view-only pack for a purely visual replacement.
+
+### Development reload
+
+[Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
+to enable F5 in Help and News. This standalone developer shortcut runs on
+the SDL thread between ordinary input events. Desktop resolves the enabled
+pack roots again and requires the running session's gameplay fingerprint.
+The open view starts from `open` so new providers can change their local
+state format. Desktop prepares the initial composition, text, images and
+controls before retiring old callbacks. It discards a release from a retired
+button and leaves unrelated gestures and modal dialogs alone.
+
+Desktop retains the accepted selection per screen until the next successful
+reload or the end of that Desktop. Other screens, mounted retail resources,
+simulation, workers and saves keep their original inputs. A load or initial
+composition error leaves the previous screen and selection in place. Desktop
+reports it using the startup catalog and terminal. Later actions still use
+normal view error handling. F5 does not preflight every possible action.
 
 <a id="implemented-m5b1-behavior-candidates"></a>
 
