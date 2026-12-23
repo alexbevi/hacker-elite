@@ -2031,7 +2031,7 @@ if(BUILD_TESTING)
     add_test(NAME desktop-recovery-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"
         "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --recovery)
     add_test(NAME desktop-gateway-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"
-        "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --gateway)
+        "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --gateway --runner "$<TARGET_FILE:desktop-scenario>")
     add_test(NAME desktop-clock-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"
         "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --clock)
     set_tests_properties(desktop-contract desktop-recovery-contract desktop-gateway-contract desktop-clock-contract

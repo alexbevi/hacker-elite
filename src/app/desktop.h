@@ -120,11 +120,8 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class GatewayKind { Started, Setup, Login };
-    enum class GatewayAction { Continue, SkipTutorial, RunTutorial };
     enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
-    struct Gateway;
-    struct Notice;
+    struct GatewayForm;
     struct Disconnection;
     struct PublicPage;
     struct Connection;
@@ -171,7 +168,7 @@ private:
         LinkList, StockQuotes, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         View
     };
-    using NavigationRequest = std::variant<Entry, GatewayAction, ViewForm::Event, PublicNavigation,
+    using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
                                            CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
@@ -179,7 +176,6 @@ private:
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
-    void handleAction(GatewayAction action, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
     void handleAction(PublicNavigation action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
@@ -210,9 +206,7 @@ private:
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
-    std::unique_ptr<Gateway> prepareGateway(GatewayKind kind);
     void installLinks(bool runTutorial);
-    void installGateway(std::unique_ptr<Gateway> gateway);
     struct DialogText {
         CatalogSelection title;
         CatalogSelection body;
@@ -222,7 +216,6 @@ private:
     Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
     void disconnect(std::optional<SessionConnectionChange> prepared = {});
-    void registerGateway(Gateway &page);
     enum class Destination {
         Unavailable, Gateway, PublicServer, VoicePhone, BankPublic, InternalServices, CompanyInternal,
         TestMachine, FileServer, PlotPersonal, Academic, SocialSecurity, Criminal, Mainframe, StockMarket,
@@ -234,7 +227,7 @@ private:
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
-    std::unique_ptr<Notice> prepareNotice(ViewForm::Model model);
+    std::unique_ptr<GatewayForm> prepareGatewayForm(ViewForm::Model model);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     void clearRemote();
@@ -321,7 +314,7 @@ private:
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
     void publishMail(PreparedSessionCommand &change);
-    void updateNotice(std::uint32_t now);
+    void updateGatewayForm(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installMap(bool expanded);
     void installLocal(HudAction pane);
@@ -473,12 +466,11 @@ private:
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
-                     std::unique_ptr<Gateway>, std::unique_ptr<Notice>, std::unique_ptr<PublicPage>> _page;
+                     std::unique_ptr<GatewayForm>, std::unique_ptr<PublicPage>> _page;
     };
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
     bool _pointerDown = false, _discardRelease = false;
     ActiveRemotePage _remotePage;
-    Gateway *gatewayPage() const { return _remotePage.get<Gateway>(); }
     PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
@@ -573,10 +565,9 @@ private:
     std::unique_ptr<HudHeaderView> _headerView;
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
-    RemoteTextPainter _gatewayPainter;
+    RemoteTextPainter _lanTogglePainter;
     std::optional<RemoteText> _lanViewToggle;
-    TextRenderer _gatewayLegacy;
-    ButtonBackgrounds _gatewayBackgrounds;
+    ButtonBackgrounds _lanToggleBackgrounds;
     TooltipView _tooltips;
     MessageBoxView _messageView;
     std::optional<std::string> _error;

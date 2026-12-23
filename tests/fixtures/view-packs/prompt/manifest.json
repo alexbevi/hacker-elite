@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "views-v1"],
+  "id": "prompt",
+  "version": "1.0.0",
+  "title": "Gateway dialog fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "entry": {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"},
+    "prompt": {"script": "src/ui/screens/prompt.lua", "replaces": "hacker-elite:gateway-setup"},
+    "orientation": {"script": "src/ui/screens/orientation.lua"}
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

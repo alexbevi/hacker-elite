@@ -13,7 +13,7 @@ public:
         std::optional<std::string> initial{};
     };
     struct Model {
-        std::string_view operation;
+        std::string operation;
         std::string address;
         std::vector<ScriptValue> extra;
         std::vector<Editor> editors;

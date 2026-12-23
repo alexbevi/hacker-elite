@@ -54,7 +54,7 @@ AccountRegistrationPage::AccountRegistrationPage(SDL_Renderer &renderer, const C
         std::uint32_t now, const ContentSet *views)
     : _state(std::make_unique<State>(renderer, buttons, messages, game, service, confirmation)) {
     ButtonManager::Replacement replacement(buttons, {});
-    ViewForm::Model model{operation(service), _state->route.back(), _state->context(), {}, now};
+    ViewForm::Model model{std::string(operation(service)), _state->route.back(), _state->context(), {}, now};
     if (!confirmation) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
     _state->form = std::make_unique<ViewForm>(renderer, shared, views ? *views : *shared.content, buttons, messages,
         std::move(model), [this](const ViewForm::Event &event) { _state->activate(event); });

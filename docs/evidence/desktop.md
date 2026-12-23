@@ -25,7 +25,7 @@ runtime execution was performed.
 | WorldGenerator::GenerateLocalMachine | 0x081557a0 | Generated pages 3 Login, 6 Started and 7 Setup define text, geometry and next-page/script values. |
 | DialogScreenInterface::NextPageClick | 0x08098940 | Parse retained next-page/computer identity and route unless page is -1. |
 | DialogScreenInterface::ScriptButtonClick | 0x08098820 | Run the selected script before the next page. |
-| ScriptLibrary::Script43 | 0x0805f430 | Request Tutorial through TaskManager::RunSoftware with scale 1.0. Task execution is unavailable here. |
+| ScriptLibrary::Script43 | 0x0805f430 | Request Tutorial through TaskManager::RunSoftware with scale 1.0. The standalone publishes the task with Links. |
 | HUDInterface::CloseGame | 0x0806c7a0 | Sound, disconnect/reset, local page/location, unchecked SaveGame, pause/reset and main menu. Standalone deliberately uses checked save-before-retire. |
 
 Started uses blank default headings, body at (100,210,340,15), and OK at
@@ -42,7 +42,7 @@ Standalone checked logoff prepares login, saves a disconnected copy and retains
 Desktop on failure. These storage protections are deliberate engine contracts,
 not evidence of native checked storage.
 
-[Desktop](../../src/app/desktop.h) owns the shared controls/dialog, HUD/map/remote
+[Desktop](../../src/app/desktop.h) owns the shared controls, HUD/map/remote
 components and views. Preparation sees a completed candidate and draws its first
 frame before active state changes. Registration/drawing order follows the adopted
 HUD-before-remote contracts. Textures for a later remote page prepare at that page
@@ -74,36 +74,15 @@ autosave is introduced.
 
 ## Pack mapping
 
-Target `org.hackerelite.base:desktop.navigation` uses desktop-navigation-v1 and
-transient `start(string)/request(string,string) -> nil`. Scoped show_gateway,
-show_links and show_message hosts stage one effect, committing after a valid nil
-result. Failed requests discard prepared page/view ownership and cancel navigation;
-other providers retain their own scopes. Silence suppresses default transitions.
-Custom start must supply a supported page or Links before entry can be saved.
-Allocation failure during final control registration is not a tested rollback
-contract. See the [authoring contract](../script-boundary.md#accepted-ownership).
-
-`desktop.gateway.*` carries native prompts/tooltips and authored tutorial feedback;
-`desktop.unavailable.*` owns default unavailable navigation text. Engine-owned
-retry/logoff/clock errors use base IDs. en-xa expands authored and native text.
-No route, read flag, task or mission execution is invented. API 1 and wire versions
-remain fixed. Base 0.29.0/runtime v29 reject preceding v28 gameplay records unchanged;
-catalog-only contributions remain compatible. Required-feature capacity rises
-from 32 to 64 for the base's 33 flags, preserving known/duplicate/name checks.
+The [gateway dialogs](../content/runtime.md#gateway-dialogs) use the
+`desktop.gateway.*` catalog keys. Lua binds the native controls to commands.
+Desktop prepares the next form or Links and checks task publication.
 
 ## Checks and limits
 
-The public desktop journey uses authored image/font fixtures and temporary profiles.
-It checks native prompt order, component presence, selected custom text/navigation,
-shared modal blocking, one input/clock pass, paused scheduling, completion save-before-
-entry, retained retry without source images, POSIX partial writes, failed logoff
-preservation, stale/canceled completion and disconnected saved state. Custom checks
-cover silence, retained locals, alternate start, duplicate effects, staged page/Links
-errors, wrong results, text authority, module scope and instruction exhaustion.
-Session-startup checks still cover failed destination preparation and Return.
-
-CI configuration is separate from platform execution. No retail-resource rendering,
-native runtime/pixel/timing/audio/gameplay comparison, Linux/Windows execution,
-arm64 macOS or minimum-compiler execution was performed in this slice. Tutorial,
-full map/navigation/readers, world/task simulation, autosave, audio, native saves and
-provider-state transport remain outside this result.
+The [Lua scenarios](../../tests/lua/scenarios/gateway_dialogs.lua) exercise
+Started, Setup, Login, both tutorial choices, translated text, failed control
+registration and custom navigation with F5. The [frontend checks](../../tests/desktop.cpp)
+cover the boot handoff, task launch failure, save retry, logoff and cancellation.
+Authored image and font fixtures test the standalone flow. They do not establish
+retail pixel, timing or audio parity.

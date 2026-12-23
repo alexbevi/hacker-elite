@@ -11,6 +11,7 @@ using Style = RemoteTextStyle;
 using namespace ViewArguments;
 
 Style textStyle(const std::string &name) {
+    if (name == "text") return Style::Text;
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;

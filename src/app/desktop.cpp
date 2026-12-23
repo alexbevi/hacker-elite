@@ -3,7 +3,6 @@
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
-#include "ui/caption_reveal.h"
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
 #include <ctime>
@@ -90,28 +89,12 @@ private:
     std::unique_ptr<LoginInput> _input;
 };
 } // namespace
-struct Desktop::Gateway final : PanePresentation {
-    explicit Gateway(Desktop &owner) : desktop(owner) { controls.reserve(6); }
-    ~Gateway() override {
-        for (const auto &control : controls)
-            desktop._buttons.remove(control);
-    }
-    std::vector<std::shared_ptr<Button>> registrations() const override { return controls; }
-    void draw() override;
-
-    Desktop &desktop;
-    GatewayKind kind;
-    std::array<RemoteText, 5> text;
-    std::array<std::string, 2> tips;
-    std::vector<std::shared_ptr<Button>> controls;
-    bool second = false;
-};
-struct Desktop::Notice final : PanePresentation {
+struct Desktop::GatewayForm final : PanePresentation {
     std::optional<ViewForm::Event> pending;
     ViewForm form;
     bool failed = false;
 
-    Notice(Desktop &desktop, const ContentSet &content, ViewForm::Model model)
+    GatewayForm(Desktop &desktop, const ContentSet &content, ViewForm::Model model)
         : form(*desktop._renderer, *desktop._shared, content, desktop._buttons, desktop._messages,
                std::move(model), [this](ViewForm::Event event) { pending = std::move(event); }) {}
 
@@ -218,9 +201,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
       _quicksaves(renderer, shared, _buttons, _messages, QuicksaveBar::Placement::Desktop),
-      _gatewayPainter(renderer, shared.assets->fonts, shared.assets->theme),
-      _gatewayLegacy(renderer, shared.assets->fonts.get(FontRole::Small)),
-      _gatewayBackgrounds(renderer, shared.assets->theme),
+      _lanTogglePainter(renderer, shared.assets->fonts, shared.assets->theme),
+      _lanToggleBackgrounds(renderer, shared.assets->theme),
       _tooltips(renderer, shared.assets->fonts, shared.assets->theme),
       _messageView(renderer, shared.assets->fonts, shared.assets->theme) {
     if (!initial.bootComplete || !shared.resources)
@@ -369,40 +351,44 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
 void Desktop::handleAction(Entry entry, FailureRoute &) {
     if (!_candidate)
         throw std::logic_error("Desktop entry requires a candidate");
-    if (entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered) {
-        _sounds.preparePublication();
-        _remotePage.install(prepareNotice({"gateway.upgrade", _candidate->route.front(), {}, {}, _now}));
-        return;
-    }
-    installGateway(prepareGateway(entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started));
-}
-void Desktop::handleAction(GatewayAction action, FailureRoute &) {
-    const auto *gateway = gatewayPage();
-    if (!gateway)
-        throw std::runtime_error("Gateway action requires its current page");
-    if (action == GatewayAction::Continue) {
-        if (gateway->kind == GatewayKind::Started) {
-            installGateway(prepareGateway(GatewayKind::Setup));
-        } else if (gateway->kind == GatewayKind::Login) {
-            installLinks(false);
-        }
-    } else if (gateway->kind == GatewayKind::Setup) {
-        installLinks(action == GatewayAction::RunTutorial);
-    }
+    std::string operation = "gateway.upgrade";
+    if (entry == Entry::Booted) operation = "gateway.boot";
+    if (entry == Entry::Restored) operation = "gateway.restore";
+    _sounds.preparePublication();
+    _remotePage.install(prepareGatewayForm({std::move(operation), _candidate->route.front(), {}, {}, _now}));
 }
 void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) {
-    const auto *notice = _remotePage.get<Notice>();
-    if (!notice) return;
+    const auto *gateway = _remotePage.get<GatewayForm>();
+    if (!gateway) return;
     const auto &state = *_session->state();
-    const auto result = notice->form.handle(event, {state.speed != 0, state.connected});
+    const auto result = gateway->form.handle(event, {state.speed != 0, state.connected});
     if (!result.command) return;
     const auto &command = *result.command;
-    if (command.name == "open" && command.argument == LinkSource::saved && !state.connected)
-        installLinks(false);
-    else if (command.name == "open" && command.argument == "public-server.menu")
+    if (command.name == "open" && command.argument == "public-server.menu") {
         handleAction(PublicNavigation::Menu, failure);
-    else
-        throw std::runtime_error("Invalid notice destination");
+        return;
+    }
+    if (command.name == "open" && command.argument == LinkSource::saved) {
+        installLinks(false);
+        return;
+    }
+    if (state.connected)
+        throw std::runtime_error("Gateway dialogs and tutorial launch require a disconnected session");
+    if (command.name == "tutorial" && command.argument == LinkSource::saved) {
+        installLinks(true);
+        return;
+    }
+    if (command.name == "dialog" && !command.argument.empty() && command.argument.size() <= 128) {
+        prepareNavigationPublication();
+        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
+        auto next = prepareGatewayForm({command.argument, state.route.front(), {}, {}, _now});
+        installMap(false);
+        clearRemote();
+        _remotePage.install(std::move(next));
+        replacement.commit();
+        return;
+    }
+    throw std::runtime_error("Invalid gateway destination");
 }
 void Desktop::handleAction(PublicNavigation action, FailureRoute &) {
     if (!_session->state()->connected || destination() != Destination::PublicServer)
@@ -462,7 +448,7 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _dialTarget.clear();
     _dialAccount.reset();
     _dialMode = DialMode::Map;
-    if (auto *notice = _remotePage.get<Notice>()) notice->failed = true;
+    if (auto *gateway = _remotePage.get<GatewayForm>()) gateway->failed = true;
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"),
@@ -1230,44 +1216,6 @@ void Desktop::handleAction(DialCompletion, FailureRoute &) {
     auto connection = prepareConnection(kind);
     prepareNavigationPublication();
     installConnection(connection, _now);
-}
-std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
-    auto page = std::make_unique<Gateway>(*this);
-    page->kind = kind;
-    const bool setup = kind == GatewayKind::Setup, started = kind == GatewayKind::Started;
-    if (!started && !setup && kind != GatewayKind::Login)
-        throw std::runtime_error("Unknown gateway page kind");
-    const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
-                            setup ? SDL_Rect{50, 120, 400, 280}
-                                  : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
-                            SDL_Rect{300, 350, 50, 20}, SDL_Rect{200, 350, 50, 20}};
-    const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
-                            setup ? RemoteTextStyle::Body : RemoteTextStyle::Text,
-                            RemoteTextStyle::Button, RemoteTextStyle::Button};
-    page->second = setup;
-    std::array<std::string_view, 5> keys;
-    if (started)
-        keys = {"blank", "blank", "started", "ok"};
-    else if (setup)
-        keys = {"title", "setup.subtitle", "setup.body", "yes", "no"};
-    else
-        keys = {"title", "login.subtitle", "login.body", "ok"};
-    const auto lookup = [&](std::string_view suffix) {
-        return _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:desktop.gateway." +
-                                                                        std::string(suffix));
-    };
-    for (unsigned i = 0; i < (setup ? 5U : 4U); ++i)
-        page->text[i] = prepareRemoteText(_shared->data, _shared->assets->fonts, lookup(keys[i]), styles[i],
-                                          bounds[i], !_shared->localized && _shared->locale == "en");
-    for (unsigned i = 0; i < (setup ? 2U : 1U); ++i) {
-        const auto key = i              ? "skip.tooltip"
-                         : setup        ? "tutorial.tooltip"
-                                        : "continue.tooltip";
-        page->tips[i] = lookup(key).message.text;
-        _buttons.validateTooltip(page->tips[i]);
-    }
-    page->draw();
-    return page;
 }
 void Desktop::installMap(bool expanded) {
     if (_layout) {
@@ -2425,8 +2373,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
-        } else if (auto *notice = _remotePage.get<Notice>()) {
-            reload(notice->form, notice->form.operation());
+        } else if (auto *gateway = _remotePage.get<GatewayForm>()) {
+            reload(gateway->form, gateway->form.operation());
         } else if (auto *links = linksPage()) {
             reloadLinks(*links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
@@ -2907,61 +2855,9 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
         throw;
     }
 }
-void Desktop::installGateway(std::unique_ptr<Gateway> gateway) {
-    _sounds.preparePublication();
-    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-    registerGateway(*gateway);
-    installMap(false);
-    clearRemote();
-    _remotePage.install(std::move(gateway));
-    replacement.commit();
-}
-void Desktop::registerGateway(Gateway &page) {
-    const auto create = [this, &page](std::string id, SDL_Rect bounds) {
-        if (_buttons.get(id))
-            throw std::runtime_error("Gateway control is already owned");
-        auto b = _buttons.add(std::move(id), bounds);
-        page.controls.push_back(b);
-        return b;
-    };
-    const auto passive = [&create](std::string id, SDL_Rect bounds, std::string text) {
-        auto b = create(std::move(id), bounds);
-        b->caption = std::move(text);
-        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-            b->on(action, {});
-        return b;
-    };
-    passive("dialogscreen", {0, 0, 0, 0}, " ");
-    passive("dialogscreen_maintitle", page.text[0].bounds, page.text[0].text);
-    passive("dialogscreen_subtitle", page.text[1].bounds, page.text[1].text);
-    passive(page.second ? "caption 0 0" : "text2 0 0", page.text[2].bounds, page.text[2].text);
-    std::array<std::string, 2> ids;
-    if (page.second)
-        ids = {"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"};
-    else
-        ids[0] = page.kind == GatewayKind::Started ? "okbutton 7 0 127.0.0.1" : "okbutton 0 0 127.0.0.1";
-    for (unsigned i = 0; i < (page.second ? 2U : 1U); ++i) {
-        auto b = create(ids[i], page.text[i + 3].bounds);
-        b->caption = page.text[i + 3].text;
-        b->tooltip = page.tips[i];
-        b->on(PointerAction::Down, [this](Button &button) {
-            if (live() && !_messages.visible())
-                _buttons.press(_buttons.get(button.id()));
-        });
-        b->on(PointerAction::Move, [this](Button &button) {
-            if (live() && !_messages.visible()) {
-                _buttons.highlight(_buttons.get(button.id()));
-                _buttons.requestTooltip(button.tooltip, _now);
-            }
-        });
-        const auto action = page.second ? (i ? GatewayAction::SkipTutorial : GatewayAction::RunTutorial) :
-                                          GatewayAction::Continue;
-        b->on(PointerAction::Up, [this, action](Button &) { request(action, _now); });
-    }
-}
-std::unique_ptr<Desktop::Notice> Desktop::prepareNotice(ViewForm::Model model) {
+std::unique_ptr<Desktop::GatewayForm> Desktop::prepareGatewayForm(ViewForm::Model model) {
     const auto *views = selectedView(model.operation);
-    return std::make_unique<Notice>(*this, views ? *views : *_shared->content, std::move(model));
+    return std::make_unique<GatewayForm>(*this, views ? *views : *_shared->content, std::move(model));
 }
 void Desktop::installConnectionFailure(Connection &connection) {
     const auto outcome = connection.change.outcome();
@@ -2974,7 +2870,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
     }
     ButtonManager::Replacement replacement(_buttons, removed);
     const std::string reason = outcome == ConnectionOutcome::Offline ? "offline" : "private";
-    auto notice = prepareNotice({"gateway.connection-failure", connection.candidate.route.front(), {reason}, {}, _now});
+    auto notice = prepareGatewayForm({"gateway.connection-failure", connection.candidate.route.front(), {reason}, {}, _now});
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         replacement.attach(_map->registrations());
@@ -2997,7 +2893,7 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto notice = prepareNotice(std::move(disconnect.notice));
+    auto notice = prepareGatewayForm(std::move(disconnect.notice));
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         if (publishRemote) {
@@ -3043,50 +2939,12 @@ void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
         _consoleFailure = true;
     }
 }
-void Desktop::updateNotice(std::uint32_t now) {
+void Desktop::updateGatewayForm(std::uint32_t now) {
     if (_navigationFailed) return;
     try {
-        if (auto *notice = _remotePage.get<Notice>()) notice->form.update(now);
+        if (auto *gateway = _remotePage.get<GatewayForm>()) gateway->form.update(now);
     } catch (const std::exception &why) {
         navigationFailure(why, now);
-    }
-}
-void Desktop::Gateway::draw() {
-    auto *renderer = desktop._renderer;
-    const bool clipped = SDL_RenderClipEnabled(renderer);
-    SDL_Rect old{};
-    check(SDL_GetRenderClipRect(renderer, &old));
-    SDL_BlendMode blend;
-    check(SDL_GetRenderDrawBlendMode(renderer, &blend));
-    struct Restore {
-        SDL_Renderer *r;
-        bool clipped;
-        SDL_Rect clip;
-        SDL_BlendMode blend;
-        ~Restore() {
-            SDL_SetRenderClipRect(r, clipped ? &clip : nullptr);
-            SDL_SetRenderDrawBlendMode(r, blend);
-        }
-    } restore{renderer, clipped, old, blend};
-    check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
-
-    for (unsigned i = 0; i < (second ? 5U : 4U); ++i) {
-        const auto &part = text[i];
-        if (i < 3) {
-            desktop._gatewayPainter.draw(part);
-            continue;
-        }
-        const auto b = part.bounds;
-        const auto button = controls.empty() ? std::shared_ptr<Button>{} : controls[i + 1];
-        const auto appearance = desktop._buttons.state(button);
-        check(SDL_SetRenderClipRect(renderer, &b));
-        desktop._gatewayBackgrounds.button(b, appearance);
-        if (part.legacy) {
-            const auto width = desktop._shared->assets->fonts.get(FontRole::Small).layoutLegacy(part.text).width;
-            desktop._gatewayLegacy.drawLegacy(part.text, b.x + b.w / 2 - width / 2, b.y + b.h / 2 + 2,
-                                              desktop._shared->assets->theme.color("DefaultText").rgb());
-        } else
-            desktop._gatewayPainter.draw(part);
     }
 }
 template <typename Page>
@@ -3100,7 +2958,7 @@ void Desktop::consumeMenuRequest(RemoteMenuReturn action, std::string_view compo
         request(action, now);
 }
 void Desktop::consumeRemoteRequests(std::uint32_t now) {
-    if (auto event = _remotePage.take(&Notice::takeRequest))
+    if (auto event = _remotePage.take(&GatewayForm::takeRequest))
         request(*event, now);
     if (auto error = _remotePage.take(&VoiceAnalysisPage::takeError))
         record("desktop.voice-analysis", *error);
@@ -3433,8 +3291,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         }
         return;
     }
-    if (auto *notice = _remotePage.get<Notice>(); notice && event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
-        notice->form.event(event);
+    if (auto *gateway = _remotePage.get<GatewayForm>(); gateway && event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
+        gateway->form.event(event);
         consume(now);
         return;
     }
@@ -3522,7 +3380,7 @@ void Desktop::update(std::uint32_t now) {
     serviceRevelationRelease();
     serviceErrors(now);
     updateDialler(now);
-    updateNotice(now);
+    updateGatewayForm(now);
     serviceTasks(now);
     if (!live()) return;
     serviceDeferredCampaignTasks();
@@ -3948,9 +3806,9 @@ void Desktop::draw() {
     if (_lanNavigation) _lanNavigation->draw();
     if (_lanViewToggle) {
         const auto state = _buttons.state(_buttons.get("hud_lanview"));
-        _gatewayBackgrounds.button(_lanViewToggle->bounds,
+        _lanToggleBackgrounds.button(_lanViewToggle->bounds,
             _session->lanPursuit().hudHighlighted && state == ButtonState::Normal ? ButtonState::Highlighted : state);
-        _gatewayPainter.draw(*_lanViewToggle);
+        _lanTogglePainter.draw(*_lanViewToggle);
     }
     if (_expandedActive)
         _expanded->draw();
@@ -3983,8 +3841,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = files->observation();
     } else if (const auto *console = _remotePage.get<ConsolePage>()) {
         page = console->observation();
-    } else if (const auto *notice = _remotePage.get<Notice>()) {
-        page = notice->form.observation();
+    } else if (const auto *gateway = _remotePage.get<GatewayForm>()) {
+        page = gateway->form.observation();
     } else if (const auto *links = linksPage()) {
         page = links->form().observation;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {

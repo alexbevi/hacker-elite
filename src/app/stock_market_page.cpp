@@ -156,7 +156,7 @@ struct StockMarketPage::State {
         Display next;
         next.location = std::move(where);
         const auto &selected = next.location.selected;
-        ViewForm::Model model{operation, route.back(), {bool(selected), std::int64_t(next.location.offset), trading}, {}, now};
+        ViewForm::Model model{std::string(operation), route.back(), {bool(selected), std::int64_t(next.location.offset), trading}, {}, now};
         if (selected) {
             next.matches.push_back(selected->company);
             model.extra.emplace_back(std::int64_t(selected->year));

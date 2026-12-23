@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway dialogs into the pack entry.**
-Route [ordinary restore](evidence/booted-restore.md) to Login and
-[fresh boot](evidence/desktop.md) to Started, then Setup. Lua owns the
-layout, tooltips, decision to run the tutorial and navigation to Links.
-Keep the first frame ready before session publication. Exercise both
-tutorial choices, rollback, paused input and F5 without repeating boot,
-restore or tutorial startup. Retire the dedicated C++ gateway dialog renderer.
+**Move the Uplink public server About page into the pack entry.**
+Share one [About page](evidence/public-server-about.md) between first-time
+onboarding and live Desktop connections. Lua selects the text, layout, reveal
+and transition to the public menu. Keep the entry and connection checks in
+their hosts. Check early dismissal, pause, failed preparation and F5 without
+repeating world creation or the connection. Retire the old About renderer.
 
 ## Delivery order
 

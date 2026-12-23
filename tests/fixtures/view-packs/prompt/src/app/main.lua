@@ -1,0 +1,19 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local routes = {
+    ["gateway.restore"] = "hacker-elite:gateway-login",
+    ["gateway.boot"] = "hacker-elite:gateway-started",
+    ["gateway.setup"] = "hacker-elite:gateway-setup",
+    ["orientation"] = "prompt:orientation",
+    ["gateway.links"] = "hacker-elite:links",
+}
+
+local function open(operation)
+    if operation == "gateway.links" then host.collection("links") end
+    return assert(routes[operation])
+end
+
+local function handle(operation, kind, key)
+    return kind == "action" and key or ""
+end
+
+return { open = open, handle = handle, compose = function() return "none" end }

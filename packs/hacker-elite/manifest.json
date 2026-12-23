@@ -226,6 +226,7 @@
     "remote": { "script": "src/ui/remote.lua" },
     "remote_list": { "script": "src/ui/widgets/remote_list.lua" },
     "menu": { "script": "src/ui/widgets/menu.lua" },
+    "gateway_dialog": { "script": "src/ui/widgets/gateway_dialog.lua" },
     "gateway_notice": { "script": "src/ui/widgets/gateway_notice.lua", "imports": ["welcome"] },
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
@@ -242,6 +243,9 @@
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },
     "remote-files": { "script": "src/ui/screens/remote_files.lua", "imports": ["remote", "remote_list"] },
+    "gateway-started": { "script": "src/ui/screens/gateway_started.lua", "imports": ["gateway_dialog"] },
+    "gateway-setup": { "script": "src/ui/screens/gateway_setup.lua", "imports": ["gateway_dialog"] },
+    "gateway-login": { "script": "src/ui/screens/gateway_login.lua", "imports": ["gateway_dialog"] },
     "gateway-upgrade": { "script": "src/ui/screens/gateway_upgrade.lua", "imports": ["gateway_notice"] },
     "connection-failure": { "script": "src/ui/screens/connection_failure.lua", "imports": ["gateway_notice"] },
     "disconnected": { "script": "src/ui/screens/disconnected.lua", "imports": ["gateway_notice"] },

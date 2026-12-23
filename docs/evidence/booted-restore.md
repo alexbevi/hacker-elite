@@ -26,11 +26,9 @@ Login then routes to Links. Saved world facts remain intact.
 ## Standalone and content mapping
 
 [Frontend](../../src/app/frontend.cpp) retains SessionOpening while constructing
-Desktop against its completed candidate. Desktop::Entry::Restored invokes the
-existing selected desktop.navigation start("login"). The default provider uses
-the already implemented Login page; a replacement can choose another supported
-page or fail. login.load-feedback still owns opt-in/suppress/defer policy.
-Credentials, file paths and raw state never enter either behavior.
+Desktop against its completed candidate. The [gateway dialog](../content/runtime.md#gateway-dialogs)
+for `gateway.restore` shows Login before Links. Credentials, paths and saved
+state stay outside the dialog.
 
 First-frame drawing precedes GameSession::publish. Restored publication rechecks
 its saved canonical snapshot before moving allocated owners. Failure leaves login,
@@ -47,11 +45,8 @@ updates preserve saved speed/date and the existing transient zero boundary, appl
 one selected step without catch-up. Checked logoff later saves supported changes;
 Proceed can restore that completed record again without boot/delivery.
 
-The new engine error key session.open.desktop-failed is authored, with en/en-xa
-entries. The existing native Login text and selected hosts are unchanged. Base
-0.29.0/runtime v29, API 1, both wire versions and all pins remain fixed. The gameplay
-SHA-256 remains `fc70797a0e4da693879726afcac2effff7800c47a1dff0c5b21bf9698bf13385`.
-See the [pack contract](../script-boundary.md#accepted-ownership).
+The engine reports a failed desktop preparation through
+`session.open.desktop-failed`.
 
 ## Checks and limits
 
@@ -61,17 +56,6 @@ paused speed, repeated restart, native Login -> Links, stepped resume, checked l
 and another Proceed. An always-failing boot provider and absent creation mask prove
 that completed entry bypasses boot/generation. Missing assets retain login/fields;
 explicit retry succeeds. An intervening save rejects stale publication, and changing
-agents releases the cached owner. Custom selected start asserts the login argument,
-uses its own catalog and navigates; a staged start failure preserves login/files
-without fallback. Existing custom login suppression/defer and compatibility checks
-remain in the same contract.
-
-Session-startup also checks completed restore from connection with en-xa. Its driver
-now uses the existing calendar-fallback fixture font, covering the accented month
-characters absent from pseudo-fallback. No font bytes or text engine changes are
-needed. Both fonts are authored geometry fixtures, not native typography.
-
-Linux/Windows CI configuration is not execution. Native world import, special native
-load flags, autosave/quit-time saving, audio, persistent Lua state and native raster/
-timing/gameplay parity remain outside this slice. Public tests use authored assets
-and temporary profiles; retail inputs, personal profiles and source remain unchanged.
+agents releases the cached owner. [Translated Login and failed page preparation](../../tests/login_restore.cpp)
+exercise the same path without a fallback screen. Public checks use temporary
+profiles and authored fonts. They do not establish retail typography or timing.

@@ -1,0 +1,119 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local login = "okbutton 0 0 127.0.0.1"
+local started = "okbutton 7 0 127.0.0.1"
+local yes = "runtutorial 43 0 127.0.0.1"
+local no = "dontruntutorial 0 0 127.0.0.1"
+local title, subtitle = "dialogscreen_maintitle", "dialogscreen_subtitle"
+local text, body = "text2 0 0", "caption 0 0"
+local links = "linksscreen_link 0"
+
+local function cases()
+    for _, name in ipairs({"login", "tutorial", "skip", "conflict"}) do
+        host.scenario(name, "en", "", "", "", 12345, false)
+    end
+    for _, name in ipairs({"custom", "bad-setup", "bad-tip"}) do
+        host.scenario(name, "en", "desktop-" .. name, "", "", 12345, false)
+    end
+    host.scenario("preview", "en", "", "", "prompt", 12345, false)
+    return nil
+end
+
+local function click(id)
+    host.mouse(id, true)
+    host.mouse(id, false)
+end
+
+local function failed_setup(name)
+    local previous = host.control(started)
+    local foreign
+    if name == "conflict" then
+        host.reserve(body)
+        foreign = host.control(body)
+    end
+    click(started)
+    assert(host.modal() and host.diagnostic() ~= "")
+    assert(host.control(started) == previous and not host.exists(no))
+    host.dismiss()
+    click(started)
+    assert(not host.modal() and not host.exists(yes))
+    if foreign then assert(host.control(body) == foreign) end
+end
+
+local function reload(name)
+    host.manifest(name)
+    host.key("F5", false)
+    local error = host.diagnostic()
+    if name == "invalid" then
+        assert(host.contains(error, "Rejected layout") and host.modal(), error)
+        assert(not host.exists("partial"))
+        host.dismiss()
+    else
+        assert(error == "", error)
+    end
+end
+
+local function preview()
+    local old, world = host.control(yes), host.record()
+    reload("invalid")
+    assert(host.control(yes) == old)
+    reload("replacement")
+    assert(host.exists("more") and not host.exists(yes))
+    host.activate_retired(old)
+    host.tick(1)
+    assert(host.fact("tasks") == 0 and host.record() == world)
+    click("more")
+    assert(host.exists("finish") and not host.exists("more"))
+    local finish = host.control("finish")
+    reload("original")
+    assert(host.control("finish") ~= finish and host.record() == world)
+    click("finish")
+end
+
+local function run(name)
+    local disk = host.disk()
+    if name ~= "login" then host.boot_desktop() end
+    host.set("speed", 0)
+    if name == "login" then
+        assert(host.caption(title) == "Gateway" and host.caption(subtitle) == "Log on complete")
+        assert(host.caption(text) == "Welcome back to your Gateway" and not host.exists(started))
+        host.capture("login")
+        host.key("Return", false)
+        assert(host.exists(login) and host.tooltip(login) == "Click to continue")
+        click(login)
+    else
+        assert(host.caption(title) == " " and host.caption(subtitle) == " ")
+        if name == "custom" then
+            assert(host.same_gameplay() and host.caption(text) == "Écran du Gateway e\u{301}")
+            host.capture("custom")
+        else
+            assert(host.caption(text) == "UPLINK Operating System successfully started on Gateway")
+            host.capture("started")
+        end
+        assert(host.tooltip(started) == "Click to continue")
+        if name == "bad-setup" or name == "bad-tip" or name == "conflict" then
+            failed_setup(name)
+            assert(host.disk() == disk)
+            return nil
+        end
+        click(started)
+        assert(host.caption(title) == "Gateway" and host.caption(subtitle) == "Set up complete")
+        assert(host.contains(host.caption(body), "WOULD YOU LIKE TO RUN THE TUTORIAL?"))
+        assert(not host.exists(started) and not host.exists(text))
+        assert(host.tooltip(yes) == "Run the tutorial")
+        assert(host.tooltip(no) == "Skip the tutorial and return to the main screen")
+        host.capture("setup")
+        if name == "preview" then
+            preview()
+        else
+            click(name == "tutorial" and yes or no)
+        end
+    end
+    assert(host.exists(links) and not host.exists(title) and not host.exists("dialogscreen"))
+    local tutorial = name == "tutorial"
+    assert(host.fact("tasks") == (tutorial and 1 or 0))
+    assert(host.exists("svb_priority 0") == tutorial and host.exists("tutorial_title 1") == tutorial)
+    assert(host.disk() == disk and host.diagnostic() == "")
+    return nil
+end
+
+return { cases = cases, run = run }

@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
 | `gateway.disconnected` | [Disconnection notice](security.md#disconnection-notice) | None |
@@ -318,6 +319,31 @@ screen can query or submit commands. F5 resolves the operation again and
 retains the last accepted selection per operation. A missing route during
 reload leaves the old view live.
 
+### Gateway dialogs
+
+A fresh boot opens `gateway.boot` and an ordinary restore opens
+`gateway.restore`. The [entry](../../packs/hacker-elite/src/app/main.lua)
+selects Started and Login respectively. Started opens `gateway.setup`.
+Login and Setup lead to saved Links. See the [native layout and sequence](../evidence/desktop.md#native-identity-and-scope)
+and the separate [upgrade notice](services.md#gateway-upgrade-notice).
+
+The [dialog widget](../../packs/hacker-elite/src/ui/widgets/gateway_dialog.lua)
+creates a [form](#sheets-and-forms) with the local address, no rows and
+no editors. `handle(page, action, running, connected)` receives button actions
+even while paused. The default dialogs ignore keys. Each action can request
+one command.
+
+| Command | Host behavior |
+| --- | --- |
+| `host.command("dialog", operation)` | While disconnected, resolve another registered form with no data source or parent. Supply a nonempty operation of at most 128 bytes. |
+| `host.command("open", "gateway.links")` | Show saved Links without changing the current route. |
+| `host.command("tutorial", "gateway.links")` | While disconnected, prepare Links and start Tutorial before replacing the dialog. |
+
+The first frame must succeed before boot or restore is published. A failed
+transition keeps the previous controls, reports an error and stops navigation.
+F5 restarts only the current form. The [test pack](../../tests/fixtures/view-packs/prompt/manifest.json)
+adds a dialog between Setup and Links without changing C++.
+
 ### Private view modules
 
 Declare shared presentation code in the provider pack. For example, several
@@ -366,7 +392,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [File Server](security.md#authorized-remote-file-server),
 [bank and company records](records.md#record-browser-view),
 [saved and remote Links](authentication.md#links-browser),
-[gateway upgrades](services.md#gateway-upgrade-notice),
+[gateway dialogs](#gateway-dialogs), [gateway upgrades](services.md#gateway-upgrade-notice),
 [rejected dials](authentication.md#connection-admission),
 [disconnection notices](security.md#disconnection-notice),
 [computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
@@ -430,7 +456,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |

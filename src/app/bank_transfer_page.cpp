@@ -91,7 +91,7 @@ struct BankTransferPage::State {
     }
 
     std::unique_ptr<ViewForm> prepare(const ContentSet &content, const Presentation &stage) {
-        ViewForm::Model model{operation, customer.reference.bank,
+        ViewForm::Model model{std::string(operation), customer.reference.bank,
             {mode(), stage.phase, customer.company, std::int64_t(customer.balance),
              std::int64_t(stage.principal), available, std::int64_t(stage.paid)}, {}, stage.start};
         if (stage.phase == "edit") {

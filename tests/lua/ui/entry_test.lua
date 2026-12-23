@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("gateway_dialogs", "hacker-elite:entry", "")
     host.test("gateway_notices", "hacker-elite:entry", "")
     host.test("links", "hacker-elite:entry", "")
     host.test("records", "hacker-elite:entry", "")
@@ -44,20 +45,28 @@ local function report(operation, target, snapshot, exit)
     assert(host.observe(operation, "form") == "main-menu")
 end
 
+local function check_gateway(name, view, enter)
+    local operation = "gateway." .. name
+    assert(host.lookup(operation) == "hacker-elite:" .. view)
+    assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+    assert(host.observe(operation, "form") == "none")
+    assert(event(operation, "action", "ok") == "ok")
+    assert(event(operation, "key", "Return") == enter)
+    assert(event(operation, "key", "Keypad Enter") == enter)
+    assert(event(operation, "key", "Escape") == "")
+end
+
+local function gateway_dialogs()
+    check_gateway("boot", "gateway-started", "")
+    check_gateway("setup", "gateway-setup", "")
+    check_gateway("restore", "gateway-login", "")
+    return nil
+end
+
 local function gateway_notices()
-    local function check(name, view)
-        local operation = "gateway." .. name
-        assert(host.lookup(operation) == "hacker-elite:" .. view)
-        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
-        assert(host.observe(operation, "form") == "none")
-        assert(event(operation, "action", "ok") == "ok")
-        assert(event(operation, "key", "Return") == "return")
-        assert(event(operation, "key", "Keypad Enter") == "return")
-        assert(event(operation, "key", "Escape") == "")
-    end
-    check("disconnected", "disconnected")
-    check("connection-failure", "connection-failure")
-    check("upgrade", "gateway-upgrade")
+    check_gateway("disconnected", "disconnected", "return")
+    check_gateway("connection-failure", "connection-failure", "return")
+    check_gateway("upgrade", "gateway-upgrade", "return")
     return nil
 end
 
@@ -434,7 +443,8 @@ local function shop()
 end
 
 return {
-    cases = cases, gateway_notices = gateway_notices, links = links, records = records, console = console,
+    cases = cases, gateway_dialogs = gateway_dialogs, gateway_notices = gateway_notices,
+    links = links, records = records, console = console,
     sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     quotes = quotes, registration = registration, payment = payment,

@@ -16,6 +16,7 @@ from gateway_layout_fixture import layout_images
 from links import scroll_images
 from session_startup import fixtures as startup_fixtures
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def behavior_pack(root, target, feature, exports, source):
@@ -144,5 +145,11 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--runner" in sys.argv:
+            runner = Path(sys.argv[sys.argv.index("--runner") + 1]).resolve()
+            tests = Path(__file__).parent.resolve()
+            reload_fixture(Path(temp), "prompt")
+            subprocess.run([runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf", temp,
+                            tests / "lua/scenarios/gateway_dialogs.lua"], cwd=temp, check=True, timeout=120)
         if "--app" in sys.argv:
             app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

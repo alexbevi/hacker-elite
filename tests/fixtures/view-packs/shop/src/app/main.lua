@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function open(operation)
+    if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
     if operation == "gateway.links" then
         host.collection("links")
         return "hacker-elite:links"
@@ -18,7 +19,7 @@ local function handle(operation, kind, key)
 end
 
 local function compose(operation, role)
-    if operation == "gateway.links" then return "none" end
+    if operation == "gateway.restore" or operation == "gateway.links" then return "none" end
     assert(operation == "software.purchase" and role == "list")
     return "software-sales"
 end

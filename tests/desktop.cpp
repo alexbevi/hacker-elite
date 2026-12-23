@@ -163,21 +163,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Boot did not hand off after checked completion save");
     };
     const auto links = [&](Frontend &frontend, bool tutorial = false) {
-        require(frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
-                    !frontend.desktop()->buttons().get("linksscreen_link 0"),
-                "Native started acknowledgement was skipped");
         desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-        require(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1") &&
-                    !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1"),
-                "Native setup prompt was skipped or old controls survived");
         desktopClick(frontend, tutorial ? "runtutorial 43 0 127.0.0.1" : "dontruntutorial 0 0 127.0.0.1", 1121);
-        require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
-                    !frontend.desktop()->buttons().get("dialogscreen_maintitle"),
-                "Gateway prompt did not install initial Links");
-        if (!tutorial)
-            require(!frontend.desktop()->buttons().get("svb_priority 0") &&
-                        !frontend.desktop()->buttons().get("tutorial_title 1"),
-                    "Gateway No launched a tutorial");
     };
     const auto draw = [&](Frontend &frontend) {
         frontend.draw(0);
@@ -493,47 +480,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::cout << "Desktop tutorial, completion recovery, logoff recovery and draft saves passed\n" << std::flush;
     };
     const auto gateway = [&] {
-        for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
-            auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
+        {
+            auto [shared, profiles] = sharedData();
             Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
             enter(frontend);
             const auto files = snapshot(profiles);
-            if (std::string_view(variant) == "custom") {
-                require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                        "Gateway translation changed gameplay identity");
-                require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway e\u0301",
-                        "Gateway translation was not selected");
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-                require(bool(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1")),
-                        "Translation changed gateway progression");
-                desktopClick(frontend, "dontruntutorial 0 0 127.0.0.1", 1121);
-                require(bool(frontend.desktop()->buttons().get("linksscreen_link 0")), "Setup did not open Links");
-            } else if (std::string_view(variant) == "bad-tutorial") {
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-                const auto &buttons = frontend.desktop()->buttons();
-                const auto page = buttons.get("runtutorial 43 0 127.0.0.1");
-                const auto image = root / "graphics/close_h.tif", parked = root / "parked-gateway-tutorial-close.tif";
-                fs::rename(image, parked);
-                desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
-                fs::rename(parked, image);
-                require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                            buttons.get("runtutorial 43 0 127.0.0.1") == page && !buttons.get("linksscreen_link 0") &&
-                            !buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1"),
-                        "Failed Tutorial launch retired Setup or left a task running");
-            } else {
-                const auto page = frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1");
-                const auto foreign = std::string_view(variant) == "control-conflict"
-                    ? frontend.desktop()->buttons().add("caption 0 0", {1, 700, 2, 2}) : nullptr;
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-                require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") == page &&
-                            !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
-                        "Failed setup preparation replaced Started");
-                frontend.desktop()->messages().close();
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
-                require(!frontend.desktop()->messages().visible(), "Failed navigation retried");
-                if (foreign) require(frontend.desktop()->buttons().contains(foreign), "Gateway rollback removed a foreign control");
-            }
+            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+            const auto &buttons = frontend.desktop()->buttons();
+            const auto page = buttons.get("runtutorial 43 0 127.0.0.1");
+            const auto image = root / "graphics/close_h.tif", parked = root / "parked-gateway-tutorial-close.tif";
+            fs::rename(image, parked);
+            desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
+            fs::rename(parked, image);
+            require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                        buttons.get("runtutorial 43 0 127.0.0.1") == page && !buttons.get("linksscreen_link 0") &&
+                        !buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1"),
+                    "Failed Tutorial launch retired Setup or left a task running");
             require(snapshot(profiles) == files, "Gateway navigation changed storage");
             draw(frontend);
         }
@@ -551,7 +513,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(frontend.login() && !frontend.session() && snapshot(profiles) == before,
                     "Canceling desktop preparation changed saved state");
         }
-        std::cout << "Desktop gateway translations and preparation rollback passed\n" << std::flush;
+        std::cout << "Desktop boot and tutorial rollback passed\n" << std::flush;
     };
     const auto clock = [&] {
         {

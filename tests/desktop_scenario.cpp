@@ -121,11 +121,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::unique_ptr<Desktop> desktop;
         std::uint32_t now = 1000;
         DesktopInput input{renderer.get(), window.get(), nullptr, now, {}};
-        const auto reopen = [&] {
+        const auto reopen = [&](bool booted = false) {
             auto opening = prepareSession(*shared->sessions, content, profile, {});
             auto next = std::make_unique<GameSession>();
-            auto page = std::make_unique<Desktop>(*renderer, *shared, *next, *opening.state(), 0,
-                                                  Desktop::restoredEntry(opening));
+            const auto entry = booted ? Desktop::Entry::Booted : Desktop::restoredEntry(opening);
+            auto page = std::make_unique<Desktop>(*renderer, *shared, *next, *opening.state(), 0, entry);
             next->publish(opening, content);
             desktop = std::move(page);
             active = std::move(next);
@@ -432,6 +432,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             {"save", {}, Nil, [&](Args) -> ScriptValue {
                 active->save(*shared->sessions, content);
                 return {};
+            }},
+            {"boot_desktop", {}, Nil, [&](Args) -> ScriptValue {
+                reopen(true);
+                return {};
+            }},
+            {"same_gameplay", {}, Boolean, [&](Args) {
+                return content.sha256() == ContentSet::load({base}, &shared->data).sha256();
             }},
             {"reopen", {}, Nil, [&](Args) -> ScriptValue {
                 reopen();
