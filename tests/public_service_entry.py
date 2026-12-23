@@ -518,6 +518,12 @@ if __name__ == '__main__':
                 topical_service_entry(command, root, base, site, operation, secret)
                 copy_captures(root)
                 sys.exit(0)
+        if '--bank-opening' in sys.argv or '--stock-market' in sys.argv:
+            reload_fixture(root, "enroll")
+            pack = root / "enroll"
+            manifest = json.loads((pack / "replacement.json").read_text())
+            manifest["views"]["enroll"]["script"] = "src/ui/screens/unmasked.lua"
+            write_json(pack / "unmasked.json", manifest)
         if '--bank-opening' in sys.argv:
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)

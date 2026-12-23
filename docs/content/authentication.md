@@ -957,6 +957,24 @@ Logs and Back.
 [Native route](../evidence/initialized-computers.md#stock-market-administration-and-trading)
 [Default and replacement checks](../../tests/public_service_entry.py).
 
+### Account registration view
+
+The [registration screen](../../packs/hacker-elite/src/ui/screens/account_registration.lua)
+targets `hacker-elite:account-registration` for both public services.
+`compose` receives two extra arguments after the standard form arguments.
+`confirmed` distinguishes the acknowledgment from the entry form and
+`service` is `bank` or `stock`. The [editors](runtime.md#editable-forms) are
+`name`, `password` and `confirm`. The last two are private. Use `rejected`
+for feedback when the selected rule declines.
+
+`handle(state, action, confirmed, service)` can request `submit` or `cancel`
+on entry and `continue` on confirmation, each with an empty argument.
+The [adapter](../../src/app/account_registration_page.cpp) keeps entered text
+out of the view calls. On submission the selected [bank opening](financial-world.md#opening-an-additional-bank-account)
+or [market registration](#stock-market-registration) rule receives the fields.
+A rejected confirmation layout leaves the original form usable for retry.
+F5 on an acknowledgment keeps the current grant without submitting again.
+
 ### Stock market registration
 
 The public market menu offers an editable Name and two password fields.

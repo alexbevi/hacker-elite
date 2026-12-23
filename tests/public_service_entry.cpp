@@ -83,6 +83,8 @@ struct Fixture {
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
+        if (!restore && (name == "bank-opening" || name == "stock-registration"))
+            args.insert(args.end(), {"--pack", path(root / "enroll"), "--dev-pack", path(base)});
         if (name == "password-denied") args.insert(args.end(), {"--dev-pack", path(base)});
         if (name == "password-tool" && retail.empty())
             args.insert(args.end(), {"--pack", path(root / "passcode"), "--dev-pack", path(base)});
@@ -458,6 +460,10 @@ struct Tour {
         SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.key.key=key;
         desktop.event(event,++f.now);
     }
+    void reload(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        key(SDLK_F5);
+    }
     void text(const std::string &text) {
         SDL_Event event{};event.type=SDL_EVENT_TEXT_INPUT;event.text.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.text.text=text.c_str();
         desktop.event(event,++f.now);
@@ -521,22 +527,18 @@ void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
 void reloadPassword(Tour &tour, const fs::path &pack) {
-    const auto reload = [&](const char *manifest) {
-        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
-        tour.key(SDLK_F5);
-    };
     auto &desktop = tour.desktop;
     const auto old = tour.button("passwordscreen_password");
     const auto before = tour.f.record();
     tour.text("pending");
     require(old->caption == "pending", "Expected a partially typed password");
-    reload("moving.json");
+    tour.reload(pack, "moving.json");
     require(desktop.takeError().value_or("").find("Missing stationary password field") != std::string::npos &&
                 desktop.messages().visible() && !desktop.buttons().get("moving") &&
                 desktop.buttons().contains(old) && old->caption == "pending",
             "Failed reload lost the existing password or leaked a moving field");
     tour.click("msgbox_close");
-    reload("replacement.json");
+    tour.reload(pack, "replacement.json");
     const auto field = tour.button("passcode_entry");
     require(!desktop.buttons().contains(old) && field->bounds.x == 180 && field->caption.empty() &&
                 !desktop.messages().visible() && !tour.f.session.remotePrincipal() && tour.f.record() == before,
@@ -1414,6 +1416,10 @@ void stockRegistrationJourney(SDL_Renderer &renderer, const fs::path &root, cons
         const auto old = accounts();
         const auto codes = session.state()->codes;
         t.click(registerButton);
+        require(t.button("stock_registration_name")->caption == "New market user" &&
+                    t.button("stock_registration_password")->caption.empty() &&
+                    t.button("stock_registration_confirm")->caption.empty(),
+                "Stock form did not isolate the initial name from the two masked editors");
         t.click("stock_registration_cancel");
         t.wait(12);
         require(!session.remotePrincipal() && accounts() == old && session.state()->codes == codes &&
@@ -1456,7 +1462,19 @@ void stockRegistrationJourney(SDL_Renderer &renderer, const fs::path &root, cons
         require(session.state()->codes.back() == SessionCode{market, code} &&
                     !t.desktop.buttons().get("stock_registration_password"),
                 "Market registration lost the code or retained the password form");
-        t.click("stock_registration_continue");
+        if (custom) {
+            t.click("stock_registration_continue");
+        } else {
+            const auto before = f.record();
+            t.reload(root / "enroll", "replacement.json");
+            require(t.desktop.buttons().get("finish") && !t.desktop.buttons().get("join-password") &&
+                        f.record() == before && session.remotePrincipal() && *session.remotePrincipal() == expected,
+                    "Reloading confirmation repeated registration or lost the grant");
+            t.reload(root / "enroll", "original.json");
+            require(t.desktop.buttons().get("stock_registration_continue") && f.record() == before,
+                    "Restoring confirmation repeated registration");
+            t.key(SDLK_RETURN);
+        }
         t.wait(12);
         require(t.button("menuscreentext 0 7 " + market)->caption == "Browse quotes",
                 "Registration confirmation did not open the signed-in menu");
@@ -1594,6 +1612,34 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.home();
     session.save(*f.shared->sessions, *f.shared->content);
 }
+void previewRegistration(Tour &t, const fs::path &pack) {
+    const auto before = t.f.record();
+    const auto original = t.button("bank_registration_confirm");
+    auto &desktop = t.desktop;
+    t.reload(pack, "unmasked.json");
+    require(desktop.takeError().value_or("").find("Incorrect masking") != std::string::npos &&
+                desktop.messages().visible() && desktop.buttons().contains(original) &&
+                !desktop.buttons().get("visible") && t.f.record() == before,
+            "An unmasked replacement accepted the password or lost the form");
+    t.click("msgbox_close");
+    t.click("bank_registration_confirm");
+    t.reload(pack, "replacement.json");
+    require(!desktop.buttons().contains(original) && desktop.buttons().highlighted() == t.button("join-confirm") &&
+                t.button("join-name")->caption == "Reserve Fund" && t.f.record() == before,
+            "Replacement lost the focused registration field or changed the world");
+    t.key(SDLK_TAB);
+    require(desktop.buttons().highlighted() == t.button("join-name"), "Replacement lost its Tab order");
+    t.key(SDLK_RETURN);
+    require(desktop.takeError().value_or("").find("Incomplete bank confirmation") != std::string::npos &&
+                desktop.messages().visible() && desktop.buttons().get("join") && !t.f.session.remotePrincipal() &&
+                t.f.record() == before,
+            "Broken confirmation published a grant, consumed RNG or lost editable controls");
+    t.click("msgbox_close");
+    t.reload(pack, "original.json");
+    require(desktop.buttons().get("bank_registration_submit") && !desktop.buttons().get("join") &&
+                t.f.record() == before, "Failed confirmation prevented a retry");
+}
+
 void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool custom, bool restore) {
     Fixture f(root, data, base, font, custom ? "bank-opening-custom" : "bank-opening", {},
@@ -1647,6 +1693,7 @@ void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         t.desktop.messages().close();
 
         enter("bank_registration_confirm", password);
+        if (!custom) previewRegistration(t, root / "enroll");
         SessionRandom expected(initialSeed);
         const auto increment = custom ? 0u : static_cast<std::uint32_t>(expected.draw(0, INT32_MAX) * (999999.0 / 0x1p31));
         const auto number = custom ? 7 : std::bit_cast<std::int32_t>(

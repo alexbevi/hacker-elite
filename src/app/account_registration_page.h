@@ -11,13 +11,19 @@ class MessageBox;
 
 class AccountRegistrationPage final : public PanePresentation {
 public:
+    static constexpr std::string_view target = "hacker-elite:account-registration";
     enum class Request { Submit, Cancel, Continue };
     enum class Service { StockMarket, Bank };
     AccountRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                            MessageBox &messages, const GameSession &session, Service service, bool confirmation);
+                            MessageBox &messages, const GameSession &session, Service service, bool confirmation,
+                            std::uint32_t now, const ContentSet *views);
     ~AccountRegistrationPage() override;
     void start();
     void event(const SDL_Event &event);
+    void update(std::uint32_t now);
+    void reload(const ContentSet &content, std::uint32_t now);
+    void reject(std::uint32_t now);
+    std::optional<std::string> takeError();
     void draw() override;
     bool current() const;
     bool animating() const override;
@@ -29,6 +35,6 @@ public:
 
 private:
     struct State;
-    std::shared_ptr<State> _state;
+    std::unique_ptr<State> _state;
 };
 } // namespace HackerElite

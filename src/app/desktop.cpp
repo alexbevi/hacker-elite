@@ -432,7 +432,8 @@ void Desktop::handleAction(HighSecurityPage::Request action, FailureRoute &failu
     failure = FailureRoute::Desktop;
     prepareHighSecurity(action);
 }
-void Desktop::handleAction(AccountRegistrationPage::Request action, FailureRoute &) {
+void Desktop::handleAction(AccountRegistrationPage::Request action, FailureRoute &failure) {
+    failure = FailureRoute::Desktop;
     prepareAccountRegistration(action);
 }
 void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
@@ -852,7 +853,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     throw std::logic_error("Unsupported high-security navigation");
 }
 void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action) {
-    const auto *registration = _remotePage.get<AccountRegistrationPage>();
+    auto *registration = _remotePage.get<AccountRegistrationPage>();
     if (!registration || !registration->current())
         throw std::logic_error("Registration requires its current page");
     const auto service = registration->service();
@@ -878,7 +879,8 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
         if (change) {
             installAccountRegistration(service, &*change);
         } else {
-            showNavigationMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
+            prepareNavigationPublication();
+            registration->reject(_now);
         }
     } else {
         throw std::logic_error("Unsupported account registration navigation");
@@ -2484,8 +2486,7 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          kind, confirm);
-    next->draw();
+                                                          kind, confirm, _now, _viewSources[AccountRegistrationPage::target].get());
     if (confirm) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
@@ -2620,6 +2621,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*account, BankAccountPage::target);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
             reload(*form, BankTransferPage::target);
+        } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
+            reload(*registration, AccountRegistrationPage::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -3389,6 +3392,10 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
     }
     consumeMenuRequest<HostRecordPage>(RemoteMenuReturn::HostRecords, "desktop.host-records", _fileFailure, now);
     consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", _fileFailure, now);
+    if (auto error = _remotePage.take(&AccountRegistrationPage::takeError)) {
+        record("desktop.account-registration", *error);
+        _fileFailure = true;
+    }
     if (const auto action = _remotePage.take(&AccountRegistrationPage::takeRequest))
         request(*action, now);
     if (auto *transfer = _remotePage.get<BankTransferPage>()) {

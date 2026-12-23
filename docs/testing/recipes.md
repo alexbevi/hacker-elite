@@ -952,9 +952,10 @@ retail pixels, physical input or IME delivery.
 
 bank-account-opening-contract uses the public bank form on the local SDL
 backend. It checks default number allocation, duplicate and invalid input,
-stale publication, replacement terms, confirmation and saved customer login.
-Use stock-market-browsing-contract for the shared form and financial-access-contract
-for current customer authority. Use session-record-contract for old save
+stale publication, replacement terms, masked editor reload, failed confirmation
+and retry, and saved customer login. Use stock-market-browsing-contract for the
+market prompt, empty credentials and confirmation reload without a second record.
+Use financial-access-contract for current customer authority. Use session-record-contract for old save
 versions and base-catalog-contract for English lookup.
 
 ## Remove-computer claims

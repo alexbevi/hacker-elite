@@ -191,6 +191,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
 [account overviews](banking.md#account-overview),
+[account registration](authentication.md#account-registration-view),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
@@ -426,6 +427,28 @@ field immediately or reveal it over time. The first reveal starts from
 clips it to the field. Each composition can decode up to 16 MiB of images.
 Omitted fields retain their contents. The engine validates complete captions,
 pictures and the proposed frame before accepting a command.
+
+### Editable forms
+
+[ViewForm](../../src/app/view_form.cpp) adds editors to a form when its
+caller supplies field roles. [Registration](authentication.md#account-registration-view)
+and [payments](financial-world.md#customer-transfer-controls) share these operations.
+
+- Declare a stationary `host.region` for each role. Call
+  `host.editor(role, id, style)` once per role in Tab order. Use `text` or
+  `boxed` for visible fields. Private fields require `password`. The host
+  rejects missing roles, duplicate controls and attempts to change masking.
+- Call `host.inputs(placeholderKey, submitId)` once. The placeholder initializes
+  visible fields without a supplied value. An empty key leaves them blank.
+  Passwords start empty. Return activates the specified form control. An empty
+  submit ID selects newline entry instead.
+- Use `host.feedback(reason, titleKey, bodyKey)` for up to eight distinct
+  errors. The active view's catalog selection supplies the dialog text.
+
+F5 copies committed text and focus by role, so new control IDs and a different
+Tab order are safe. It preserves the start time of timed captions. The replacement
+must compose and draw before it takes over. The host passes only the arguments
+listed by each view contract to Lua.
 
 ## Behavior candidates
 

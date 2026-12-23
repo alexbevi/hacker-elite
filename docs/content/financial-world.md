@@ -133,8 +133,8 @@ needed for this storage/edit adapter.
 ### Opening an additional bank account
 
 Choose Create New Account at a public bank with a known number cursor and a
-known Player account list. The form starts with blank holder, password and
-confirmation fields. Cancel returns to the bank menu. After creation, Continue
+known Player account list. The [registration view](authentication.md#account-registration-view)
+starts with blank holder, password and confirmation fields. Cancel returns to the bank menu. After creation, Continue
 opens the signed-in customer menu for the new account. The Finance selection
 stays on the previous account until the Player changes it there.
 
@@ -1046,17 +1046,13 @@ extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
 name, opening cash, principal, available credit for borrowing and the amount
 of a completed loan operation. Loan results show the new principal.
 
-- Declare each stationary `host.region` and call `host.editor(role, id, style)`
-  in Tab order. Use `text` or `boxed`. Transfers require `source`,
-  `destination-bank`, `destination-account` and `amount`. Loans require just
-  `amount`. The authenticated account supplies the editable source.
-- Call `host.inputs(placeholderKey, submitId)` once on the edit page. An empty
-  placeholder starts blank. An empty submit ID makes Return append a newline
-  to the focused field. The default transfer source is keyboard-only.
-  Escape clears the focused field. Unfocused Return does nothing on Transfer.
-- Use `host.feedback(reason, titleKey, bodyKey)` for errors. Both modes of loan
-  use `invalid`, `stale` and `declined`. Transfers use `invalid`, `access`,
-  `proxy` and `unsupported`.
+The [editable form](runtime.md#editable-forms) requires `source`,
+`destination-bank`, `destination-account` and `amount` for a transfer.
+The authenticated account supplies the keyboard-only source. Escape clears
+the focused field. Return inserts a newline there and does nothing without
+focus. Loans require just `amount`. Both loan forms use `invalid`, `stale`
+and `declined` feedback. Transfers use `invalid`, `access`, `proxy` and
+`unsupported`.
 
 `handle(state, action, running, mode, phase, amount, destination, placeholder)`
 receives the amount text, destination account text and resolved placeholder
@@ -1065,10 +1061,8 @@ decimal amount. `invalid`, `placeholder` (transfer only) and `menu` take an
 empty argument. Cancel and result acknowledgment return to management on the
 same grant. The default transfer result reveals over 2000 UI milliseconds.
 
-F5 restores text and focus by role even when control IDs or layout change.
-It keeps the original quote and the start time of a result reveal. A pending
-command prevents replacement. Reloading a result never repeats settlement.
-An invalid replacement leaves the previous form active.
+F5 keeps the original quote. A pending command prevents replacement.
+Reloading a result never repeats settlement.
 
 The [adapter](../../src/app/bank_transfer_page.cpp) keeps exact protocol
 prefixes of 23 bytes for destination bank and 15 for account keys. The

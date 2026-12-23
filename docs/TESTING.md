@@ -185,6 +185,9 @@ independent denials and legacy Finance navigation.
 For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
 `host.actions(state, action, running, repay, borrow)` to check Escape and
 the two independent loan offers.
+For [registration](../tests/lua/ui/screens/account_registration_test.lua), use
+`host.resolve(state, action, confirmed, service)` to check actions before and
+after account creation for both services.
 For [transfer and loan forms](../tests/lua/ui/screens/bank_transfer_test.lua),
 use `host.form(state, action, running, mode, phase, amount, destination, placeholder)`
 to check parsing, loan pause guards and result navigation.
@@ -257,6 +260,10 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+On Create Account, edit the field layout in
+[`account_registration.lua`](../packs/hacker-elite/src/ui/screens/account_registration.lua)
+and press F5. Verify that focus stays with the same field, both passwords
+remain masked and Return submits once. Reload the confirmation and continue.
 On Transfer, type part of an amount, edit the field position in
 [`bank_transfer.lua`](../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
 and press F5. Continue typing without clicking again. Reload during result
