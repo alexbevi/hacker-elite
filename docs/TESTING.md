@@ -177,6 +177,8 @@ For the [Mission Board](../tests/lua/ui/screens/mission_board_test.lua),
 use `host.list_input(state, action, running, value, count, selected)` with a boolean selection.
 For [Contact](../tests/lua/ui/screens/mission_contact_test.lua), use
 `host.resolve(state, action, running, outcome)` to check questions and terminal navigation.
+For [public welcomes](../tests/lua/ui/screens/public_welcome_test.lua), use
+`host.resolve(state, action, running, site)` to check the destination and pause policy.
 For [company contacts](../tests/lua/ui/screens/company_contacts_test.lua), use
 `host.handle(state, action, bank)` to check role selection and bank-only navigation.
 For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
@@ -228,6 +230,10 @@ while Decypher runs. Check that F5 preserves locked cells, countdown and work.
 During voice playback, edit [`remote_voice.lua`](../packs/hacker-elite/src/ui/screens/remote_voice.lua)
 and press F5. Check that the waveform and sentence continue and that a
 match still requires clicking Access.
+On a company, InterNIC or stock market welcome, edit
+[`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
+and press F5 during the reveal. Text should continue from the original start
+time. Try Return before the last character appears.
 On bank About Us, add one phone, edit
 [`company_contacts.lua`](../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 and press F5. The other available Add button should remain usable, even for a
@@ -242,13 +248,13 @@ Other supported screens include
 Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
 Mission list, Contact, Rankings and the unlocked campaign report. Edit the Lua
 file in `src/ui/screens/` or a message in `locales/en.json`. Save it
-and press **F5**. The screen opens at its initial state. A failed edit leaves
+and press **F5**. These screens reopen at their initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the
 dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-browsing-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

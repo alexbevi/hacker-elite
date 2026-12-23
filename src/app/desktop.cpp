@@ -2096,7 +2096,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
 
     auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
                                                     now, landing.entry, std::move(landing.administration),
-                                                    std::move(landing.topic));
+                                                    std::move(landing.topic), _viewSources[PublicServicePage::welcomeTarget].get());
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2645,6 +2645,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             accepted = std::move(candidate);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, PasswordScreenPage::target);
+        } else if (auto *service = publicService(); service && service->hasWelcomeView()) {
+            reload(*service, PublicServicePage::welcomeTarget);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -3713,7 +3715,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         menu->event(event,now); consume(now); serviceErrors(now); return;
     }
     if (auto *service = publicService(); service && (service->isWelcome() || service->isTopic()) && enter && !_messages.visible()) {
-        if (_session->state()->speed) {service->event(event,now);consume(now);serviceErrors(now);}
+        if (service->hasWelcomeView() || _session->state()->speed) {
+            service->event(event, now);
+            consume(now);
+            serviceErrors(now);
+        }
         return;
     }
     if (auto *password = _remotePage.get<PasswordScreenPage>(); password && password->event(event, now)) {

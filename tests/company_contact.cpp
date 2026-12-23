@@ -33,8 +33,10 @@ struct Fixture {
             "--profiles", path(home), "--fallback", path(font)};
         if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
             args.insert(args.end(), {"--pack", path(root / name)});
-        if (name == "shared")
-            args.insert(args.end(), {"--pack", path(root / "addressbook"), "--dev-pack", path(base)});
+        if (name == "shared" || name == "public-preview") {
+            const auto pack = name == "shared" ? "addressbook" : "reception";
+            args.insert(args.end(), {"--pack", path(root / pack), "--dev-pack", path(base)});
+        }
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "contact-private-marker"}, {3, true},
@@ -184,7 +186,7 @@ struct Tour {
     void key(SDL_Keycode key) {
         SDL_Event e{};e.type=SDL_EVENT_KEY_DOWN;e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));e.key.key=key;desktop->event(e,++now);
     }
-    void reloadContacts(const fs::path &pack, const char *manifest) {
+    void reload(const fs::path &pack, const char *manifest) {
         fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
         key(SDLK_F5);
     }
@@ -226,12 +228,12 @@ void sharedNumber(Tour &t, const fs::path &pack) {
     auto &desktop = *t.desktop;
     const auto original = t.button("companyscreen_mdadd");
     const auto saved = t.f.record();
-    t.reloadContacts(pack, "invalid.json");
+    t.reload(pack, "invalid.json");
     require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(original) &&
             !desktop.buttons().get("partial") && t.f.record() == saved,
             "Failed reload changed the remaining Add control or saved phone");
     t.click("msgbox_close");
-    t.reloadContacts(pack, "replacement.json");
+    t.reload(pack, "replacement.json");
     const auto director = t.button("save_director");
     require(!desktop.buttons().contains(original) && director->caption == "M. Director" &&
             !desktop.buttons().get("save_admin") && t.f.record() == saved,
@@ -260,9 +262,47 @@ void sharedNumber(Tour &t, const fs::path &pack) {
     require(desktop.buttons().get("return_to_bank") && !desktop.buttons().get("save_director") &&
             !desktop.buttons().get("save_admin"),
             "Reopening restored an already linked phone");
-    t.reloadContacts(pack, "original.json");
+    t.reload(pack, "original.json");
     require(!desktop.buttons().get("companyscreen_mdadd") && !desktop.buttons().get("companyscreen_adminadd") &&
             desktop.buttons().get("companyscreen_back"), "Default layout lost the saved phone on reload");
+}
+void previewWelcome(Tour &t, const fs::path &pack) {
+    auto &desktop = *t.desktop;
+    t.dial(Test::companyPublic);
+    t.advance(800);
+    const auto original = t.button("messagescreen_message");
+    const auto prefix = original->caption;
+    require(!prefix.empty() && prefix != "Fixture Public", "Expected a partial welcome caption");
+    t.f.game.state()->speed = 0;
+    t.key(SDLK_RETURN);
+    require(desktop.buttons().contains(original), "Paused Return opened contacts");
+    t.f.game.state()->speed = 1;
+    const auto connected = t.f.record();
+
+    t.reload(pack, "invalid.json");
+    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(original) &&
+                original->caption == prefix && !desktop.buttons().get("partial") && t.f.record() == connected,
+            "Failed welcome reload replaced the live page or changed the connection");
+    t.click("msgbox_close");
+    t.reload(pack, "replacement.json");
+    const auto replacement = t.button("intro");
+    require(!desktop.buttons().contains(original) && replacement->caption == prefix &&
+                t.button("visit")->bounds.x == 80 && t.f.record() == connected,
+            "Replacement restarted the reveal or changed the connection");
+    t.key(SDLK_KP_ENTER);
+    require(desktop.buttons().contains(replacement), "Replacement inherited default Return behavior");
+    t.click("invalid");
+    require(desktop.takeError().value_or("").find("Invalid public welcome destination") != std::string::npos &&
+                desktop.messages().visible() && desktop.buttons().contains(replacement) && t.f.record() == connected,
+            "Public-company replacement opened an unavailable menu");
+    t.click("msgbox_close");
+    t.advance(1250);
+    require(replacement->caption == "Fixture Public", "Welcome missed its original reveal deadline");
+    const auto before = t.f.record();
+    t.click("visit");
+    require(t.button("companyscreen_admin")->caption == "Admin O'Neil" &&
+                !desktop.buttons().contains(replacement) && !t.f.game.remotePrincipal() && t.f.record() == before,
+            "Replacement did not reach contacts on the original connection");
 }
 void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     if (restore) {
@@ -278,6 +318,11 @@ void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path 
                 "Restored public-company discovery did not reach the administrator call");
         }
         return;
+    }
+    {
+        Fixture f(root, data, base, font, "public-preview");
+        Tour t(renderer, f);
+        previewWelcome(t, root / "reception");
     }
     for (const auto name:{"public-persist","public-custom","public-bad-welcome","public-bad-contact"}) {
         Fixture f(root,data,base,font,name);Tour t(renderer,f);const auto before=f.record();

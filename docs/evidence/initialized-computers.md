@@ -822,8 +822,10 @@ analysis mutation was performed. Function responses retain revision
 | MenuScreenInterface::DrawMenuOption 0x080a5170; button_assignbitmaps 0x08053400 | Text uses font 7 and MenuText at y+20 without a hover color/background. Filename-based normal/highlight/pressed menu images each receive alpha 0.85. |
 | MessageScreenInterface::Create 0x080a5400; ReturnKeyPressed 0x080a5890; Click 0x080a59e0 | Passive headings, body at 50,120,400,245 and a 2000-ms reveal. OK gives 40x20 at 300,370. Return and click immediately target page 1 independently of reveal. |
 
+The [public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
+selects InterNIC's text and requests its menu.
 [PublicServicePage](../../src/app/public_service_page.cpp) owns the public bank
-menu and InterNIC welcome/menu. Desktop binds known initialized roles before
+and InterNIC menus. Desktop binds known initialized roles before
 legacy compatibility, preserves the chosen map/link route, and publishes connection,
 header/map state and prepared controls only after the new frame succeeds. InterNIC
 welcome-to-menu replacement also collapses the map. Revision, route, preparation
@@ -837,21 +839,10 @@ names remain authoritative rather than being inferred from captions or a fixed
 Uplink name. Existing selected connection admission still owns running/private
 outcomes. Entry creates no authentication grant, finance identity or new saved fact.
 
-Nineteen public-service.internic/public-service.bank English catalog IDs add the
-native captions/tooltips and parameterized bank title, for 1308 messages. This is
-C++ UI/navigation with catalog additions, not a Lua UX behavior. Base 0.161.0,
-runtime v154, providers/exports/files, feature tags, null schemas, body 20 and
-resolved gameplay identity are unchanged. The selection probe retains the pack
-guide's 0.161.0 SHA-256. Retail resource selection remains separate.
+The [public entry contract](../content/authentication.md#public-company-bank-and-internic-entry)
+tracks the available destinations and current controller boundaries.
 
-Public entry does not implement its bank About/Create/Manage/Admin or InterNIC
-Browse/Admin destinations. Their native identities stay enabled, with explicit
-unavailable feedback that retains the current page and world/access state. Finance
-continues to use its separate owned-account route/menu. PasswordScreen secrets,
-financial/account mutation and InterNIC search/discovery remain separate work.
-Full bank/InterNIC Proxy, reset and fresh-process acceptance remains c3c.
-
-Local macOS verification:
+Original macOS verification used base 0.161.0, runtime v154 and save body 20.
 
 - Built hacker-elite, public-service-entry-contract, desktop-contract,
   bank-contract, base-catalog-contract and internal-services-contract.
@@ -871,7 +862,7 @@ Local macOS verification:
   passes after the fix. The Python/CTest watchdogs allow 420/450 seconds after an
   earlier 280-second timeout; no assertions were removed from the default matrix.
 - bank-contract, base-catalog-contract and the Internal Services default scenario
-  pass. The current selection probe retains gameplay SHA-256
+  passed. The selection probe reported gameplay SHA-256
   36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440.
 
 SDL software/dummy video/audio checks and retail asset rendering do not prove

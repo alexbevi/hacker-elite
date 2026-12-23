@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
+#include "app/view_list.h"
+#include "content/view_action.h"
 #include "game/high_security.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -257,7 +259,10 @@ struct PublicServicePage::State {
     std::optional<SimulationLauncher> launcher;
     std::optional<Simulation> simulation;
     std::optional<LanView> lan;
-    std::string company,server;
+    std::string company;
+    std::unique_ptr<ViewList> view;
+    const ContentSet *views = nullptr;
+    std::string page;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
@@ -309,8 +314,8 @@ struct PublicServicePage::State {
             throw std::logic_error("Site requires its authorized menu or topic");
         passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
             !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
-        if (kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) {
-            company=computer->company;server=computer->name;
+        if (kind == PublicServiceKind::LanRouter) {
+            company=computer->company;
             const auto *location = snapshot.findHost(route.back());
             dialUpEntry = location->lanDialUp.has_value();
             if (computer->lanTopology && std::ranges::find(snapshot.gateway.upgrades, "HUD_LANView") !=
@@ -329,8 +334,11 @@ struct PublicServicePage::State {
             company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
         }
     }
+    const auto &registrations() const {
+        return view ? view->registrations() : controls.registrations();
+    }
     bool registered() const {
-        return std::ranges::all_of(controls.registrations(),[&](const auto &b){return buttons.contains(b);});
+        return std::ranges::all_of(registrations(), [&](const auto &b){return buttons.contains(b);});
     }
     bool current() const {
         const auto *state=session.state();
@@ -367,7 +375,6 @@ struct PublicServicePage::State {
     bool messagePage() const { return welcome || topicPage(); }
     PublicServiceRequest messageAction() const {
         if (personalMailPage() && topicAccess->personalMessage) return PublicServiceRequest::BackToPersonalMail;
-        if (kind == PublicServiceKind::Company) return PublicServiceRequest::About;
         if (kind == PublicServiceKind::Introversion && welcome) return PublicServiceRequest::Password;
         return PublicServiceRequest::Menu;
     }
@@ -390,15 +397,12 @@ struct PublicServicePage::State {
                 std::string(siteKey()) + "." + std::string(key));
         }
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
-            kind==PublicServiceKind::Company?"public-service.company.":
             kind==PublicServiceKind::LanRouter?"public-service.lan-router.":
             kind==PublicServiceKind::AccessTerminal?"public-service.access-terminal.":
             kind==PublicServiceKind::StockMarket?"public-service.stock-market.":"public-service.bank.";
         const auto id=std::string("hacker-elite:")+prefix+std::string(key);
         if (kind != PublicServiceKind::InterNic && kind != PublicServiceKind::StockMarket && key == "title")
             return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
-        if (kind == PublicServiceKind::Company && key == "welcome.body")
-            return shared.content->catalogs().format(shared.locale,id,{{"server",server}});
         return shared.content->catalogs().lookup(shared.locale,id);
     }
     RemoteText prepare(std::string_view key,RemoteTextStyle style,SDL_Rect bounds) const {
@@ -609,7 +613,49 @@ struct PublicServicePage::State {
         }
         paintButton(text.back(), simulation->close);
     }
-    void present(const SessionState &snapshot) {
+    std::string welcomeSite() const {
+        if (!welcome) return {};
+        if (kind == PublicServiceKind::Company) return "company";
+        if (kind == PublicServiceKind::InterNic) return "internic";
+        if (kind == PublicServiceKind::StockMarket) return "stock-market";
+        return {};
+    }
+    void welcomeAction(const std::string &action) {
+        if (!live() || controls.messages().visible() || request) return;
+        try {
+            const std::array<ScriptValue, 4> args{page, action, session.state()->speed > 0, welcomeSite()};
+            const auto [next, command] = handleView(*views, welcomeTarget, args);
+            if (!command) {
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected public welcome state");
+                return;
+            }
+            const bool contacts = kind == PublicServiceKind::Company;
+            if (command->name != (contacts ? "contacts" : "menu") || !command->argument.empty())
+                throw std::runtime_error("Invalid public welcome destination");
+            request = contacts ? PublicServiceRequest::About : PublicServiceRequest::Menu;
+        } catch (const std::exception &failure) {
+            error = failure.what();
+        }
+    }
+    void presentWelcome(const SessionState &snapshot, const ContentSet &content, const std::string &site) {
+        views = &content;
+        page = content.invokeView(welcomeTarget, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid public welcome state");
+        view = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, controls.messages(),
+            std::string(welcomeTarget), [weak = self](const std::string &action, int) {
+                if (const auto owner = weak.lock()) owner->welcomeAction(action);
+            });
+        const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
+        ViewList::Model form{0, false, false, {}, {}};
+        form.layout = ViewList::Layout::Form;
+        form.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+        view->compose(page, route.back(), form, now);
+    }
+    void present(const SessionState &snapshot, const ContentSet *selection) {
+        if (const auto site = welcomeSite(); !site.empty()) {
+            presentWelcome(snapshot, selection ? *selection : *shared.content, site);
+            return;
+        }
         if (simulationPage()) {
             presentSimulation();
             return;
@@ -661,7 +707,7 @@ struct PublicServicePage::State {
             reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,duration);
             if (staticNotice()) return;
             const auto key = topicPage() ? "topic.back" : "welcome.ok";
-            const auto bounds = !topics(kind).empty() ? SDL_Rect{288, 365, 134, 27} : SDL_Rect{300,370,40,20};
+            const SDL_Rect bounds{288, 365, 134, 27};
             auto button=label("messagescreen_click 1 "+route.back(),prepare(key,RemoteTextStyle::Button,bounds));
             button->tooltip=lookup(key).message.text;buttons.validateTooltip(button->tooltip);
             action(button,messageAction());
@@ -1518,12 +1564,13 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<TopicAccess> topicAccess)
+    std::optional<TopicAccess> topicAccess, const ContentSet *views)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess))) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
-    _state->present(snapshot);replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    _state->present(snapshot, views);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 PublicServicePage::~PublicServicePage() { _state->started=false; }
 void PublicServicePage::start() noexcept {
@@ -1575,6 +1622,21 @@ void PublicServicePage::resetLanView() {
     s.syncLanPage();
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
+bool PublicServicePage::hasWelcomeView() const { return bool(_state->view); }
+void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.view || !s.live() || s.controls.messages().visible() || s.request)
+        throw std::logic_error("Public welcome is unavailable");
+    ButtonManager::Replacement replacement(s.buttons, registrations());
+    PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
+                           *s.session.state(), s.startedAt, Entry::Initial, {}, {}, &content);
+    next._state->view->update(now);
+    next._state->now = now;
+    next.draw();
+    _state.swap(next._state);
+    start();
+    replacement.commit();
+}
 bool PublicServicePage::isAdministration() const { return _state->administration; }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 void PublicServicePage::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -1607,6 +1669,10 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     }
     if (s.live() && s.messagePage() && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
+        if (s.view) {
+            s.welcomeAction("return");
+            return true;
+        }
         if (s.staticNotice()) return true;
         s.request=s.messageAction();return true;
     }
@@ -1626,6 +1692,10 @@ void PublicServicePage::dispatchLanRadioTimers(std::uint32_t now) {
 void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
+        if (s.view) {
+            s.view->update(now);
+            return;
+        }
         if (s.personalMailPage()) {
             if (!s.controls.messages().visible() && s.personalMailNeedsRefresh())
                 s.request = PublicServiceRequest::BackToPersonalMail;
@@ -1667,6 +1737,7 @@ void PublicServicePage::update(std::uint32_t now) {
 }
 bool PublicServicePage::animating() const {
     const auto &s=*_state;
+    if (s.view) return s.live() && s.view->animating();
     const auto *page = s.nodeStatusPage();
     return s.live() && ((s.reveal && s.reveal->active()) ||
         (s.launcher && s.launcher->reveal.active()) ||
@@ -1735,9 +1806,13 @@ std::optional<std::string> PublicServicePage::takeError() {
         s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }
-std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const { return _state->registrations(); }
 void PublicServicePage::draw() {
     auto &s=*_state;if(!s.registered() || (s.started && !s.current()))return;
+    if (s.view) {
+        s.view->draw();
+        return;
+    }
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
     struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
     if (s.simulation) { s.drawSimulation(); return; }

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local remote = (...).remote
+local remote, welcome = (...).remote, (...).welcome
 
 local function open()
   return "welcome"
@@ -13,14 +13,13 @@ end
 
 local function compose(state, address, initial, count, selected, changed, site, computer)
   local prefix = remote.prefix .. site .. ".welcome."
-  host.text("messagescreen_maintitle", remote.title(site, computer), "title", 80, 60, 350, 25, "", "")
-  host.text("messagescreen_subtitle", prefix .. "subtitle", "subtitle", 80, 80, 350, 20, "", "")
-  host.text("messagescreen_message", prefix .. "body", "body", 50, 120, 400, 245, "", "")
-  host.reveal(2000)
-
+  local message = {
+    title = remote.title(site, computer),
+    subtitle = prefix .. "subtitle",
+    body = prefix .. "body",
+  }
   local width = site == "test" and 160 or 80
-  local label = prefix .. "start"
-  host.text("messagescreen_click 1 " .. address, label, "button", 320 - width // 2, 370, width, 20, "start", label)
+  welcome.draw(address, message, { label = prefix .. "start", width = width, action = "start" })
   return "form"
 end
 

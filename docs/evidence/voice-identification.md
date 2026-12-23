@@ -301,9 +301,10 @@ reveals the body over 2,000 ms, and makes OK 40 by 20 at 300,370. Click
 0x080a5890 dispatches the same next page without waiting for reveal completion.
 No permission or account screen appears between the welcome and contacts.
 
-PublicServicePage now maps this C++ flow through public-service.company.*.
-company:string and server:string format captured canonical company and computer
-names. Desktop retains financial/initialized-service routing precedence, applies
+The [public welcome view](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
+formats the canonical company and computer names through `public-service.company.*`
+and requests contacts on OK or Return. Desktop retains financial and initialized
+service routing precedence, applies
 selected connection admission, and preflights the welcome before committing the
 connection. It preflights contacts before retiring the welcome. The contact
 view omits Back on this family and uses the same checked Add mechanism as

@@ -22,9 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [ordinary company welcome](content/authentication.md#public-company-bank-and-internic-entry)
-  into Lua. Reuse the existing welcome presentation where possible. Check F5
-  during the reveal, early Return and failed navigation into contacts.
+  loop. Next, move the [public menus](content/authentication.md#public-company-bank-and-internic-entry)
+  for banks, InterNIC and the stock market into Lua. Share row layout with
+  remote menus. Check F5 during motion, unavailable destinations and return
+  from contacts, directory search and market Information.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

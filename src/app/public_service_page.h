@@ -15,6 +15,7 @@ enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, R
                                   Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail };
 class PublicServicePage final : public PanePresentation {
 public:
+    static constexpr std::string_view welcomeTarget = "hacker-elite:public-welcome";
     enum class Entry { Initial, Menu, Administration };
     struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
     struct TopicAccess {
@@ -31,7 +32,8 @@ public:
     PublicServicePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                       MessageBox &messages, GameSession &session, const SessionState &snapshot,
                       std::uint32_t now, Entry entry = Entry::Initial,
-                      std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {});
+                      std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {},
+                      const ContentSet *views = nullptr);
     ~PublicServicePage() override;
     PublicServicePage(const PublicServicePage &) = delete;
     PublicServicePage &operator=(const PublicServicePage &) = delete;
@@ -45,6 +47,8 @@ public:
     void openLanView();
     void resetLanView();
     bool isWelcome() const;
+    bool hasWelcomeView() const;
+    void reload(const ContentSet &content, std::uint32_t now);
     bool isAdministration() const;
     bool isTopic() const;
     bool isPersonalMail() const;

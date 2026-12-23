@@ -995,26 +995,33 @@ value through the initializer.
 
 ### Public company, bank and InterNIC entry
 
-PublicServicePage is a C++ UI owner for ordinary-company welcomes, the bank's
-public menu and InterNIC's welcome/menu. Desktop selects banks by canonical financial declaration or initialized
-role, and InterNIC by initialized role, preserving
-fixed-address compatibility only for unknown preparation. Known absence suppresses
-that fallback. Selected world.authentication connection admission remains in force.
-Entry adds no Guest record, authentication grant or financial identity.
+Desktop selects banks by canonical financial declaration or initialized role,
+and InterNIC by initialized role. Fixed-address compatibility applies only
+when preparation is unknown. A type-1 computer with a known owning company
+uses the ordinary welcome after those checks. Selected `world.authentication`
+connection admission still applies. Entry creates no Guest record, authentication
+grant or financial identity.
 
-Canonical type-1 computers with a known owning company use the ordinary welcome
-after bank and initialized-role routing. Known initialized roles retain their
-own destinations. The title formats raw computer.company and the body formats raw
-computer.name through public-service.company.title and welcome.body, with
-company:string and server:string respectively. welcome.subtitle and welcome.ok
-own the native Public Access Server and OK captions. The body reveals over
-2,000 ms; the 40-by-20 OK control at 300,370 and Return/keypad Return open
-CompanyContactPage directly. No menu or authentication step is inserted.
-Selected connection admission and preflight rendering precede publication.
-Invalid welcome text leaves Links and the disconnected world intact; failed
+The [public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
+targets `hacker-elite:public-welcome`. The [form](runtime.md#sheets-and-forms)
+receives three extra arguments, `site`, `company` and `server`. For `company`,
+the last two values are the raw company and computer names. The view formats
+`public-service.company.title` and `public-service.company.welcome.body`
+with the corresponding named arguments. For `internic` and `stock-market`,
+both names are empty and the view selects fixed messages.
+
+The [shared welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
+starts a two-second body reveal. Public sites place OK at 300,370 with a
+40×20 button. `handle(state, action, running, site)` accepts `ok` immediately
+and `return` while running, including keypad Return. Only `contacts` is valid
+for an ordinary company. InterNIC and the [stock market](#stock-market-quotes)
+accept `menu`. Both commands require an empty argument. F5 keeps elapsed
+reveal time on the public welcome. A failed reload keeps the old controls.
+
+Invalid welcome text leaves Links and the disconnected world intact. Failed
 contact preparation retains the connected welcome. The
 [native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
-also records the contact page's absent return destination.
+records the contact page's absent return destination.
 
 The bank title formats the canonical computer.company through
 hacker-elite:public-service.bank.title with company:string. Lua supplies
@@ -1023,9 +1030,8 @@ computers use the host's existing owner text. The controller never infers a comp
 from its displayed caption. The ordinary company generator's name-token sources
 also remain selected Lua policy.
 
-Catalog IDs under public-service.company, public-service.internic and public-service.bank own
-welcome/menu captions, login subtitle and tooltips. C++ owns reveal,
-row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
+[PublicServicePage](../../src/app/public_service_page.cpp) still owns the
+bank and InterNIC menus, row motion, icon hover art and callback lifetime.
 Connection and page publication preflight text/images/rendering before retiring
 the old view. Manage opens customer UserID for a declared financial bank. Without
 that declaration, Manage remains unavailable. Bank About opens CompanyContactPage
@@ -1852,8 +1858,9 @@ host is added.
 
 The [welcome view](../../packs/hacker-elite/src/ui/screens/remote_welcome.lua)
 targets `hacker-elite:remote-welcome`. It serves the Test Machine, Academic,
-Social Security and Criminal databases. Public sites and LAN nodes have
-separate entry screens.
+Social Security and Criminal databases. It shares a layout widget with
+[public welcomes](#public-company-bank-and-internic-entry). Each view owns
+its actions and button labels.
 
 `compose(state, address, initial, count, selected, changed, site, computer)`
 returns `"form"`. The [form](runtime.md#sheets-and-forms) has zero records.

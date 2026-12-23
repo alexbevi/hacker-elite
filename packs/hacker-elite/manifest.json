@@ -218,7 +218,8 @@
   "dependencies": {},
   "replacements": {},
   "view_modules": {
-    "remote": { "script": "src/ui/remote.lua" }
+    "remote": { "script": "src/ui/remote.lua" },
+    "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
   "views": {
     "remote-cypher": { "script": "src/ui/screens/remote_cypher.lua", "imports": ["remote"] },
@@ -229,7 +230,8 @@
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
-    "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote"] },
+    "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
+    "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote"] },
     "help": { "script": "src/ui/screens/help.lua" },
     "news": { "script": "src/ui/screens/news.lua" },
