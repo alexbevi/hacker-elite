@@ -194,8 +194,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
         const bool reloadRankings = retail.empty() && caseName == "rankings";
         const bool reloadMenu = !testMachine && retail.empty() && caseName == "default";
-        const auto preview = root / (reloadMenu ? "shortcuts" : "podium");
-        if (reloadRankings || reloadMenu) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
+        const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
+        fs::path preview;
+        if (reloadRankings) preview = root / "podium";
+        if (reloadMenu) preview = root / "shortcuts";
+        if (reloadWelcome) preview = root / "greeting";
+        if (!preview.empty()) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -369,6 +373,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             event.key.key = value;
             desktop.event(event, ++now);
         };
+        const auto reload = [&](const char *manifest) {
+            fs::copy_file(preview / manifest, preview / "manifest.json", fs::copy_options::overwrite_existing);
+            key(SDLK_F5);
+        };
         const auto type = [&](std::string_view value) {
             const std::string text(value);
             SDL_Event event{};
@@ -491,10 +499,37 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
             check(SDL_RenderPresent(renderer.get()));
             if (std::string_view(scenario) == "no-known-code") key(SDLK_RETURN);
-            else {
-                desktop.update(now += 1000);
-                require(desktop.buttons().get("messagescreen_message")->caption.size() > prefix.size(),
-                        "Test welcome reveal did not complete over two seconds");
+            else if (reloadWelcome) {
+                const auto body = desktop.buttons().get("messagescreen_message");
+                const auto world = encodeSessionRecord(*session.state(), *shared->content);
+                reload("replacement.json");
+                const auto skip = desktop.buttons().get("skip");
+                require(skip && !desktop.buttons().contains(body), "Welcome reload left the old reveal active");
+                key(SDLK_RETURN);
+                require(desktop.buttons().contains(skip) && !desktop.messages().visible(),
+                        "Default Return bypassed the selected welcome");
+                click("skip");
+                require(desktop.takeError().value_or("").find("Invalid remote view action") != std::string::npos &&
+                            desktop.messages().visible() && desktop.buttons().contains(skip) && !session.remotePrincipal(),
+                        "Welcome could select services without login");
+                click("msgbox_close");
+                reload("invalid.json");
+                require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
+                            desktop.messages().visible() && !desktop.buttons().get("partial") && desktop.buttons().contains(skip),
+                        "Failed welcome replacement displaced the accepted controls");
+                click("msgbox_close");
+                require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
+                        "Welcome preview changed the world or storage");
+                key(SDLK_ESCAPE);
+            } else {
+                const auto body = desktop.buttons().get("messagescreen_message");
+                const auto full = shared->content->catalogs()
+                                      .lookup(shared->locale, "hacker-elite:remote.test.welcome.body").message.text;
+                desktop.update(now += 999);
+                require(body->caption.size() > prefix.size() && body->caption != full,
+                        "Test welcome reveal stalled or finished before two seconds");
+                desktop.update(++now);
+                require(body->caption == full, "Test welcome reveal did not finish at two seconds");
                 click("messagescreen_click 1 128.185.0.4");
             }
             if (std::string_view(scenario) == "form-failure") {
@@ -1424,10 +1459,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                           return sound && sound->resource == "sounds/login.wav" && sound->gain == .25f;
                                       }) == 1,
                 "Successful login did not publish exactly one native-gain cue");
-        const auto reload = [&](const char *manifest) {
-            fs::copy_file(preview / manifest, preview / "manifest.json", fs::copy_options::overwrite_existing);
-            key(SDLK_F5);
-        };
         const auto firstMenuId = "menuscreentext 0 " + std::string(testMachine ? "4 " : "11 ") + address;
         if (rankings) {
             desktop.update(now += 1100);

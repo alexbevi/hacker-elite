@@ -151,7 +151,8 @@ identity. Use a view-only pack for a purely visual replacement.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [remote computer menus](authentication.md#remote-computer-menus),
+to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
+[remote computer menus](authentication.md#remote-computer-menus),
 Help, News, both markets, the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled

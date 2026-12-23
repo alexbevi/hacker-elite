@@ -44,7 +44,8 @@ class RemoteComputerPage final : public PanePresentation {
         std::variant<AgentRankings, Versions> rows;
     };
     static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
-    static std::string_view reportTarget(Entry entry);
+    static bool isReportEntry(Entry entry);
+    static std::string_view targetFor(Entry entry);
     // Shared services, renderer and stable session outlive this embedded page.
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,

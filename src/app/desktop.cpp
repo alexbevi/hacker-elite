@@ -2208,8 +2208,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     std::optional<SessionRankings> rankings;
     using Report = RemoteComputerPage::Report;
     std::optional<Report> report;
-    const auto target = RemoteComputerPage::reportTarget(entry);
-    if (!target.empty()) {
+    if (RemoteComputerPage::isReportEntry(entry)) {
         if (!fromMenu || !menu->isMainMenu())
             throw std::logic_error("Report requires the current authenticated menu");
         access->grantEpoch = _session->remoteAccessEpoch();
@@ -2230,7 +2229,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     else if (securityChange)
         snapshot = &securityChange->state();
 
-    const auto &views = _viewSources[target.empty() ? RemoteComputerPage::menuTarget : target];
+    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry)];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, access, entry, std::move(report), views.get());
     next->draw();

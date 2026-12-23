@@ -1811,6 +1811,28 @@ vectors separately from custom rules, publication, failure and save/restore.
 remaining record-bank, log and trace work. No UI flow, widget or presentation
 host is added.
 
+### Remote welcome screens
+
+The [welcome view](../../packs/hacker-elite/src/ui/screens/remote_welcome.lua)
+targets `hacker-elite:remote-welcome`. It serves the Test Machine, Academic,
+Social Security and Criminal databases. Public sites and LAN nodes have
+separate entry screens.
+
+`compose(state, address, initial, count, selected, changed, site, computer)`
+returns `"form"`. The [form](runtime.md#sheets-and-forms) has zero records.
+`site` is `test`, `academic`, `social-security` or `criminal`. Academic and
+Criminal supply the computer name for the title. The others pass an empty
+string. The view chooses catalog keys, starts the two-second body reveal
+and centers Start the test or Log in below it.
+
+`handle(state, action, running)` accepts `start` or `return` immediately,
+including while paused. It requests `host.command("continue", "")`.
+The host checks the connection and opens UserID or the Criminal Database
+high-security gate. A welcome has no menu permissions. It cannot select
+a service or issue a grant. Failed entry leaves the prior page in place.
+[Reload](runtime.md#development-reload) restarts the selected welcome
+without reconnecting.
+
 ### Remote computer menus
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
@@ -1884,10 +1906,9 @@ separate work. Neither these transient permissions nor translated UI close L3.
 
 ### Test-machine presentation
 
-Dialling the test machine from Links or a bounced map route opens its welcome
-page. Start the test or
-Return reaches an empty UserID form, without authentication or fabricated known
-codes. The welcome text reveals over two seconds and can be advanced earlier.
+Dialling the test machine from Links or a bounced map route opens its
+[welcome](#remote-welcome-screens). Continuing reaches an empty UserID form
+without authentication or fabricated known codes.
 Native form behavior and connection-scoped grants are shared with Internal
 Services.
 

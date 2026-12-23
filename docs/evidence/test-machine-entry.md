@@ -23,7 +23,14 @@ succeed. No Ghidra mutation or native runtime execution was performed.
 | MenuScreenInterface::Create | 0x080a4830 | Three choices: Access fileserver → 4, View Logs → 3, Console → 5. All require security ≤10; their tooltips are empty. Integer 1000/3 gives arrivals at 333, 666 and 999 ms. |
 | RemoteInterface::RunScreen | 0x080ae120 | Reject an explicitly supplied computer different from the connected host. Replace the remote screen and collapse an expanded map; show task interfaces afterward. |
 
-The generator sets UserID subtitle Test machine and menu subtitle Test machine
+The other three users of the [welcome view](../content/authentication.md#remote-welcome-screens)
+also set Log in on page 0 to advance to page 1. In the same binary,
+`GenerateInternationalAcademicDatabase` at `0x0815cf60` and
+`GenerateInternationalSocialSecurityDatabase` at `0x0815dbe0` install UserID
+there. `GenerateGlobalCriminalDatabase` at `0x0815e470` installs the
+[high-security parent](criminal-authentication.md) there.
+
+The Test Machine generator sets UserID subtitle Test machine and menu subtitle Test machine
 Main Menu. The welcome subtitle is Welcome to the Uplink Test Machine. Its full
 native message and button caption map to `remote.test.welcome.*`. The common
 UserID form still uses the existing `remote.internal.userid.*` catalog IDs;
@@ -41,12 +48,12 @@ the access-log model; showing the menu does not claim those effects exist.
 
 ## Standalone ownership
 
-`src/app/remote_computer.*` extends the former InternalServicesPage into one
-shared C++ RemoteComputerPage. It owns the two host-specific layouts, the welcome
-reveal, editable fields, saved-code prefill, menu movement, controls and intents.
-There is no UX Lua behavior. Desktop stages a complete page before replacing the
-old one; a failed welcome preserves the previous connection/page, a failed form
-preserves the connected welcome, and a failed menu publishes no grant or cue.
+The pack composes the [welcome](../content/authentication.md#remote-welcome-screens)
+and [menu](../content/authentication.md#remote-computer-menus).
+RemoteComputerPage owns editable fields and saved-code prefill. Desktop
+stages a complete page before replacing the old one. A failed welcome
+preserves the previous connection and page, a failed form preserves the
+connected welcome, and a failed menu publishes no grant or cue.
 Saved-link and expanded-map connections use the same session publication API;
 chosen bounce routes survive map collapse. Existing grant revocation applies to
 disconnect, reconnect and session replacement.
@@ -103,10 +110,9 @@ the manager doctor still has the known basename/exact-path reporting mismatch.
 
 RemoteComputerPage drew the background while the preceding message-body clip,
 50,120,400,245, was active. That region ends above the button. The caption painter
-then changed the clip, leaving visible text without its background. The C++ draw
-path now sets the button's own clip before drawing the state palette; its existing
-outer clip restoration remains in force. Catalog IDs, button identity, geometry,
-Lua APIs and save contracts are unchanged.
+then changed the clip, leaving visible text without its background. The shared
+[canvas](../../src/app/view_canvas.cpp) clears the previous clip before
+drawing the state palette and restores the outer clip afterward.
 
 The existing test-machine driver now checks rendered background pixels outside
 the caption for default, custom-account and localized paths. The focused default

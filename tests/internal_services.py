@@ -57,6 +57,8 @@ def variants(root, base, test_machine=False):
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
         reload_fixture(root, "shortcuts")
+    else:
+        reload_fixture(root, "greeting")
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",

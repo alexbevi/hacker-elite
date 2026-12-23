@@ -38,7 +38,7 @@ constexpr std::array uplinkAdminOperations{RemoteOperation::ListFiles, RemoteOpe
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-std::string menuSite(RemoteComputerKind kind) {
+std::string siteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
     switch (kind) {
     case Uplink: return "internal";
@@ -166,7 +166,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<std::string> error;
     bool userIdRequest = false, mainMenuRequest = false;
     std::optional<PasswordTarget> passwordTarget;
-    CatalogSelection revealedBody;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry,
           std::optional<Report> snapshotReport, const ContentSet *views)
@@ -188,7 +187,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
-        if (data.has_value() != !reportTarget(entry).empty() ||
+        if (data.has_value() != isReportEntry(entry) ||
             (data && (!access || kind != RemoteComputerKind::Uplink)))
             throw std::logic_error("Report requires the current Internal Services selection");
         if (entry == Entry::Rankings && !game.permitsRemote(RemoteOperation::ReadRankings))
@@ -361,28 +360,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         image.setAlpha(1.f);
         textures[index] = std::make_unique<ImageTexture>(*renderer, image);
     }
-    void opening() {
-        label("messagescreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label("messagescreen_subtitle", siteText("welcome.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        revealedBody = siteLookup("welcome.body");
-        // Validate the full caption before starting its two-second reveal.
-        (void)prepareRemoteText(shared->data, shared->assets->fonts, revealedBody, RemoteTextStyle::Body,
-                                {50, 120, 400, 245}, reference);
-        auto empty = revealedBody;
-        empty.message.text.clear();
-        label("messagescreen_message", prepareRemoteText(shared->data, shared->assets->fonts, empty,
-                                                         RemoteTextStyle::Body, {50, 120, 400, 245}, reference));
-        caption = std::make_unique<CaptionReveal>(shared->data);
-        caption->start(revealedBody.message.text, now, 2000);
-        auto start = label("messagescreen_click 1 " + route.back(),
-                           siteText("welcome.start", RemoteTextStyle::Button, kind==RemoteComputerKind::TestMachine?SDL_Rect{240,370,160,20}:SDL_Rect{280,370,80,20}));
-        start->tooltip = siteLookup("welcome.start").message.text;
-        buttons->validateTooltip(start->tooltip);
-        action(start, [weak = self](Button &) {
-            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                s->userIdRequest = true;
-        });
-    }
     ViewList::Model versionsModel() const {
         const auto &rows = std::get<Report::Versions>(data->rows);
         ViewList::Model model{
@@ -417,14 +394,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     }
     ViewList::Model menuModel() const {
         ViewList::Model model{0, false, false, {}, {}};
-        model.extra = {menuSite(kind), administration, company, std::int64_t(versionReportEntries)};
+        model.extra = {siteName(kind), administration, company, std::int64_t(versionReportEntries)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
             return allowedOperation(std::get<std::string>(args[0])).has_value();
         }});
         return model;
     }
     bool viewAction(const std::string &action) {
-        if (!canSelectMenu() || controls.messages().visible() || mainMenuRequest || request) return false;
+        if (!canSelectMenu() || controls.messages().visible() || userIdRequest || mainMenuRequest || request) return false;
         try {
             const std::array<ScriptValue, 3> args{page, action, session->state()->speed > 0};
             auto [next, command] = handleView(content, target(), args);
@@ -433,9 +410,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 if (next == page) return true;
                 throw std::runtime_error("Remote view cannot change state");
             }
-            if (command->name == "close" && command->argument.empty() && (data || administration))
+            if (command->name == "continue" && command->argument.empty() && welcome)
+                userIdRequest = true;
+            else if (command->name == "close" && command->argument.empty() && (data || administration))
                 mainMenuRequest = true;
-            else if (command->name == "select" && !data) {
+            else if (command->name == "select" && access && !data) {
                 request = allowedOperation(command->argument);
                 if (!request) throw std::runtime_error("Unavailable menu operation");
             } else throw std::runtime_error("Invalid remote view action");
@@ -445,7 +424,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return true;
     }
     std::string_view target() const {
-        return data ? reportTarget(pageEntry) : menuTarget;
+        return targetFor(pageEntry);
     }
     void showView() {
         page = content.invokeView(target(), "open", {}, {});
@@ -462,6 +441,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         view->compose(page, route.back(), model, now);
     }
     ViewList::Model viewModel() const {
+        if (welcome) return {0, false, false, {}, {}, {}, {siteName(kind), company}};
         if (pageEntry == Entry::Rankings) return rankingsModel();
         if (pageEntry == Entry::CampaignVersions) return versionsModel();
         return menuModel();
@@ -649,10 +629,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         });
     }
 };
-std::string_view RemoteComputerPage::reportTarget(Entry entry) {
+bool RemoteComputerPage::isReportEntry(Entry entry) {
+    return entry == Entry::Rankings || entry == Entry::CampaignVersions;
+}
+std::string_view RemoteComputerPage::targetFor(Entry entry) {
+    if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
     if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
     if (entry == Entry::CampaignVersions) return "hacker-elite:campaign-versions";
-    return {};
+    return menuTarget;
 }
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
@@ -664,8 +648,7 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     if (_state->security) _state->securitySettings();
-    else if (_state->welcome) _state->opening();
-    else if (_state->access) _state->showView();
+    else if (_state->welcome || _state->access) _state->showView();
     else _state->userId();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -707,13 +690,6 @@ bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
         _state->mainMenuRequest = true;
         return true;
     }
-    if (_state->live() && _state->welcome && !_state->controls.messages().visible() &&
-        event.type == SDL_EVENT_KEY_DOWN &&
-        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer)) &&
-        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
-        _state->userIdRequest = true;
-        return true;
-    }
     return _state->buttons->event(*_state->renderer, event);
 }
 void RemoteComputerPage::update(std::uint32_t now) {
@@ -725,15 +701,14 @@ void RemoteComputerPage::update(std::uint32_t now) {
         if (s.input) s.input->updateCaptions(now);
         if (s.caption && s.caption->active()) {
             s.caption->update(now);
-            auto value = s.welcome ? s.revealedBody : s.invalid;
+            auto value = s.invalid;
             value.message.text = s.caption->text();
-            const SDL_Rect bounds = s.welcome ? SDL_Rect{50, 120, 400, 245} : SDL_Rect{168, 280, 120, 15};
+            const SDL_Rect bounds{168, 280, 120, 15};
             auto next = prepareRemoteText(s.shared->data, s.shared->assets->fonts, value,
-                                          s.welcome ? RemoteTextStyle::Body : RemoteTextStyle::ClippedText, bounds,
-                                          s.reference);
+                                          RemoteTextStyle::ClippedText, bounds, s.reference);
             auto &shown = *std::ranges::find_if(
                 s.text, [&](const auto &part) { return part.bounds.x == bounds.x && part.bounds.y == bounds.y; });
-            s.buttons->get(s.welcome ? "messagescreen_message" : "useridscreen_message")->caption = next.text;
+            s.buttons->get("useridscreen_message")->caption = next.text;
             shown = std::move(next);
         }
     } catch (...) {
@@ -797,15 +772,14 @@ void RemoteComputerPage::draw() {
         SDL_Rect previous;
         ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
     } restore{s.renderer, clipped, previous};
-    if (s.welcome || s.security) {
+    if (s.security) {
         for (std::size_t i = 0; i < s.text.size(); ++i) {
             const auto &part = s.text[i];
             if (part.style == RemoteTextStyle::Button) {
                 check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
                 const auto device = s.securityButtons.find(i);
                 const auto control = device != s.securityButtons.end() ? device->second :
-                    s.buttons->get(s.security ? "securityscreen_close" :
-                                   "messagescreen_click 1 " + s.route.back());
+                    s.buttons->get("securityscreen_close");
                 s.backgrounds.button(part.bounds, s.buttons->state(control));
             }
             s.painter.draw(part);

@@ -210,7 +210,8 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-After signing in to Internal Services, edit `remote_menu.lua` on the main
+Connect to the Test Machine and edit `remote_welcome.lua` before login,
+or sign in to Internal Services and edit `remote_menu.lua` on the main
 menu. You can also open Help, News, Software upgrades, Hardware upgrades,
 Gateway upgrades, Mission list, Contact, Rankings or the unlocked campaign
 report. Edit the corresponding Lua file in
@@ -221,7 +222,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark
