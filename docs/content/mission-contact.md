@@ -289,7 +289,9 @@ providers. The [Contact view](#contact-presentation) presents this runtime. See
 
 ### Contact presentation
 
-The Mission Board opens the [Contact screen](../../packs/hacker-elite/src/ui/screens/mission_contact.lua).
+The Mission Board requests `missions.contact` from the [game entry](runtime.md#game-entry)
+after eligibility succeeds. The [Contact screen](../../packs/hacker-elite/src/ui/screens/mission_contact.lua)
+receives the selected offer's `replies` collection under the board's access grant.
 Replace `hacker-elite:mission-contact` through the [view API](runtime.md#view-execution).
 The [rule](../../packs/hacker-elite/src/game/missions/contact.lua) owns eligibility,
 terms, attempts and agreement or refusal.

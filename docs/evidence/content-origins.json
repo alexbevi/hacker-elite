@@ -4421,7 +4421,7 @@
         "remote.contact.unsupported/denied": "Authored standalone feedback for selected semantic outcomes without replies.",
         "mission.board.ui.unsupported.body": "Authored standalone unsupported-mission notice replacing the obsolete Accept/Contact-not-implemented text."
       },
-      "mapping": "C++ MissionContactPage owns transcript, reveal, choices and context-bound callbacks. Desktop preflights text, controls, board and notifications before publishing selected game outcomes. No Lua UI API or saved transcript is added.",
+      "mapping": "The Lua Contact screen queues the transcript, sets reveal timing and maps choices to questions. The shared remote view prepares text, controls, board and notifications before publishing selected game outcomes. The transcript is transient.",
       "adaptations": "UTF-8 grapheme-safe reveal retains byte-count duration. Fixed native row bounds use existing clipped remote text. Theme Background overrides the grey set before native clear_draw; white border and hover/press TextBorder follow their reachable draw helpers."
     },
     "file-delete-mission": {

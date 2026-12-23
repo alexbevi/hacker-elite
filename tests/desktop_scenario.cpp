@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "debug/session_encoding.h"
+#include "i18n/text_buffer.h"
+#include <fstream>
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -181,6 +184,27 @@ struct DesktopInput {
                 desktop->buttons().add(text(a[0]), {0, 0, 1, 1});
                 return {};
             }},
+            {"release", {String}, Nil, [this](Args a) -> ScriptValue {
+                desktop->buttons().remove(text(a[0]));
+                return {};
+            }},
+            {"interact", {String, String}, Nil, [this](Args a) -> ScriptValue {
+                auto &buttons = desktop->buttons();
+                if (text(a[0]) == "reset") buttons.resetInteraction();
+                else if (text(a[0]) == "hover") buttons.highlight(button(text(a[1])));
+                else if (text(a[0]) == "press") buttons.press(button(text(a[1])));
+                else throw std::invalid_argument("Unknown interaction");
+                return {};
+            }},
+            {"rgb", {Integer, Integer}, Integer, [this](Args a) -> std::int64_t {
+                Uint8 r, g, b, alpha;
+                check(SDL_ReadSurfacePixel(frame().get(), number(a[0]), number(a[1]), &r, &g, &b, &alpha));
+                return (r << 16) | (g << 8) | b;
+            }},
+            {"color", {String}, Integer, [&theme](Args a) -> std::int64_t {
+                const auto c = theme.color(text(a[0])).rgb();
+                return (c.r << 16) | (c.g << 8) | c.b;
+            }},
             {"modal", {}, Boolean, [this](Args) { return desktop->messages().visible(); }},
             {"dismiss", {}, Nil, [this](Args) -> ScriptValue {
                 desktop->messages().close();
@@ -207,7 +231,7 @@ struct DesktopInput {
 
 void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
          const std::filesystem::path &font, const std::filesystem::path &examples, std::string variant,
-         const std::filesystem::path &retail, const std::filesystem::path &file) {
+         const std::filesystem::path &retail, const std::filesystem::path &file, std::string_view resume) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -222,8 +246,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 
     const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
     const std::string script(bytes.begin(), bytes.end());
+    bool ran = false;
     for (const auto &test : discover(script, retail.empty())) {
-        std::cout << "Checking " << test.name << std::endl;
+        if (!resume.empty() && test.name != resume) continue;
+        ran = true;
+        const auto expected = root / (test.name + ".expected");
+        std::cout << (resume.empty() ? "Checking " : "Restoring ") << test.name << std::endl;
         const auto home = root / (test.name + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test", "--login", variant, utf8(retail.empty() ? root : retail),
@@ -244,15 +272,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
                                   captureOnboardingIdentity(*shared->content)};
-        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
-                "Cannot create scenario profile");
-        profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto state =
-            createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
-                          SessionRandom(test.seed));
-        if (test.contributions) state = prepareMissionContributions(*shared->content, state);
-        state.bootComplete = true;
-        shared->sessions->save(state, *shared->content);
+        if (resume.empty()) {
+            require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                    "Cannot create scenario profile");
+            profile.stage = OnboardingProfile::Stage::GatewayConnected;
+            auto state = createSession(*shared->content, profile,
+                Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(test.seed));
+            if (test.contributions) state = prepareMissionContributions(*shared->content, state);
+            state.bootComplete = true;
+            shared->sessions->save(state, *shared->content);
+        } else {
+            require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot load scenario profile");
+        }
         const auto &content = *shared->content;
         std::unique_ptr<GameSession> active;
         DesktopInput input{renderer.get(), window.get(), {}, 1000, {}};
@@ -284,6 +315,30 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         Snapshots<SessionMissionBoard> boards;
         const auto record = [&] { return encodeSessionRecord(world(), content); };
         host.insert(host.end(), {
+            {"theme", {String}, Nil, [&](Args a) -> ScriptValue {
+                shared->assets->theme.load(text(a[0]));
+                return {};
+            }},
+            {"lines", {String, Integer, Integer}, String, [&](Args a) {
+                std::string lines;
+                for (int i = 0; i < number(a[2]); ++i)
+                    lines += input.button(text(a[0]) + std::to_string(number(a[1]) + i))->caption + '\n';
+                (void)TextBuffer(shared->data, lines);
+                return lines;
+            }},
+            {"encodes", {}, Integer, [](Args) { return std::int64_t(Debug::sessionRecordEncodes()); }},
+            {"checkpoint", {}, Nil, [&](Args) -> ScriptValue {
+                active->save(*shared->sessions, content);
+                const auto bytes = record();
+                std::ofstream out(expected, std::ios::binary);
+                out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+                out.close();
+                require(!out.fail(), "Cannot write scenario checkpoint");
+                return {};
+            }},
+            {"expected", {}, Integer, [&](Args) {
+                return records.capture(Detail::readFile(expected, maxSessionRecordBytes));
+            }},
             {"contains", {String, String}, Boolean, [](Args a) {
                 return text(a[0]).find(text(a[1])) != std::string::npos;
             }},
@@ -345,6 +400,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto &name = text(a[0]);
+                if (name == "date") return world().date;
+                if (name == "connected") return world().connected;
+                if (name == "contact") return active->missionContactId().value_or(0);
+                if (name == "contactEpoch") return active->missionContactEpoch();
                 if (name == "balance") return world().account.balance;
                 if (name == "speed") return world().speed;
                 if (name == "rating") return world().uplinkRating;
@@ -358,6 +417,38 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (text(a[0]) == "rating") world().uplinkRating = number(a[1]);
                 else if (text(a[0]) == "speed") world().speed = number(a[1]);
                 else throw std::invalid_argument("Unknown scenario setting");
+                return {};
+            }},
+            {"convictions", {String}, Nil, [&](Args a) -> ScriptValue {
+                world().playerConvictions = text(a[0]);
+                return {};
+            }},
+            {"populate_hosts", {String, Integer, Integer, Integer, String}, Nil, [&](Args a) -> ScriptValue {
+                for (int n = 1; n <= number(a[1]); ++n) {
+                    auto host = world().hosts.front();
+                    host.address = text(a[0]) + std::to_string(n);
+                    host.files.emplace(number(a[2]));
+                    for (int i = 0; i < number(a[3]); ++i)
+                        require(host.files->insert({text(a[4]) + std::to_string(i), 1, 2}).has_value(), "File did not fit");
+                    world().hosts.push_back(std::move(host));
+                }
+                return {};
+            }},
+            {"reschedule", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                auto &schedule = world().worldSchedule.value();
+                const auto event = std::ranges::find_if(schedule.events, [&](const auto &item) {
+                    return worldEventKindName(item.kind) == text(a[0]);
+                });
+                require(event != schedule.events.end(), "Missing event to reschedule");
+                const auto kind = event->kind;
+                std::erase_if(schedule.events, [kind](const auto &item) { return item.kind == kind; });
+                schedule.insert(kind, number(a[1]));
+                world().worldNextUpdate = number(a[1]);
+                return {};
+            }},
+            {"world_update", {}, Nil, [&](Args) -> ScriptValue {
+                auto update = active->prepareWorldUpdate();
+                active->commitSecurity(update);
                 return {};
             }},
             {"assignments", {}, Integer, [&](Args) { return assignments.capture(world().missions); }},
@@ -380,9 +471,30 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 return formatSessionText(content, shared->locale, offer(a).publicDetails);
             }},
             {"offer_date", {Integer}, Integer, [&](Args a) { return std::int64_t(offer(a).date); }},
+            {"add_offer", {Integer, Integer, Integer, Integer, String, String}, Nil, [&](Args a) -> ScriptValue {
+                const auto &base = world().missions.at(number(a[0]) - 1);
+                SessionMissionOffer item{base, world().date, base.description, std::int32_t(number(a[2])),
+                                         std::int32_t(number(a[3]))};
+                item.mission.id = number(a[1]);
+                item.mission.description = {text(a[4]), text(a[5]), {}};
+                board().nextMissionId = std::max(board().nextMissionId, std::uint64_t(item.mission.id) + 1);
+                board().offers.push_back(std::move(item));
+                return {};
+            }},
+            {"offer_value", {Integer, String}, Integer, [&](Args a) -> std::int64_t {
+                if (text(a[1]) == "payment") return offer(a).mission.payment;
+                if (text(a[1]) == "paymentStatus") return offer(a).mission.paymentStatus;
+                throw std::invalid_argument("Unknown offer field");
+            }},
             {"set_offer", {Integer, String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (text(a[1]) == "date") offer(a).date = number(a[2]);
-                else if (text(a[1]) == "paymentStatus") offer(a).mission.paymentStatus = number(a[2]);
+                else if (text(a[1]) == "difficulty") offer(a).mission.difficulty = number(a[2]);
+                else if (text(a[1]) == "payment") offer(a).mission.payment = number(a[2]);
+                else if (text(a[1]) == "maximum") {
+                    auto &terms = offer(a).mission.contactTerms;
+                    if (!terms) terms.emplace();
+                    terms->maximumPayment = number(a[2]);
+                } else if (text(a[1]) == "paymentStatus") offer(a).mission.paymentStatus = number(a[2]);
                 else throw std::invalid_argument("Unknown offer setting");
                 return {};
             }},
@@ -402,17 +514,23 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 catch (const std::invalid_argument &) { return "invalid"; }
             }}
         });
-        ScriptProgram suite(script, utf8(file.filename()), std::move(host), {.hostCalls = 2048});
-        const std::array<ScriptValue, 1> args{test.name};
-        std::get<std::monostate>(suite.invoke("run", args));
+        ScriptProgram suite(script, utf8(file.filename()), std::move(host), {.hostCalls = 4096});
+        const std::array<ScriptValue, 2> args{test.name, retail.empty()};
+        std::get<std::monostate>(suite.invoke(resume.empty() ? "run" : "resume", args));
     }
+    require(ran, "Unknown scenario requested");
 }
 } // namespace
 
 int main(int argc, char **argv) {
     try {
+        std::string_view resume;
+        if (argc >= 9 && std::string_view(argv[argc - 2]) == "--resume") {
+            resume = argv[argc - 1];
+            argc -= 2;
+        }
         require(argc == 7 || argc == 9, "Expected root, ICU, base, font, examples, scenario and optional retail layout/root");
-        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 9 ? argv[7] : "macos", argc == 9 ? argv[8] : "", argv[6]);
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 9 ? argv[7] : "macos", argc == 9 ? argv[8] : "", argv[6], resume);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

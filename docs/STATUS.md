@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move Contact to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Keep negotiation state across reloads and return to a fresh board.
+- [Route the Internal Services main menu through Lua](ENGINE_PLAN.md#next-checkpoint).
+  Preserve login and access checks when entering and returning from a child page.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

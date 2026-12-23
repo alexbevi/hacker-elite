@@ -40,7 +40,6 @@ protected:
 
 class WorldRows {
 public:
-    virtual bool available() const = 0;
     virtual void pointer(bool down) = 0;
     virtual void publishWorld(ViewList &list, std::string &page, const std::string &address, std::uint32_t now,
                               const SessionState &preview, const std::function<void()> &publish) = 0;
@@ -57,7 +56,8 @@ public:
                                             std::optional<RemoteActions> checkout, SoundCommandQueue &sounds);
     virtual ~RemoteRows() = default;
     virtual WorldRows *world() { return nullptr; }
-    virtual std::optional<RemoteContact> takeContact() { return {}; }
+    virtual std::optional<RemoteTransition> takeTransition() { return {}; }
+    virtual bool available() const { return true; }
     virtual bool stopsOnError() const { return false; }
     virtual bool suspended() const { return false; }
     virtual void rejectUpdate() {}

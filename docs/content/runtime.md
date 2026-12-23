@@ -233,11 +233,16 @@ can request one data source for the authorized operation.
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |
 | `missions.list` | [Mission Board](missions.md#mission-board-presentation) | `host.collection("missions")` |
+| `missions.contact` | [Contact](mission-contact.md#contact-presentation) | `host.collection("replies")` |
 | `hardware.purchase` | [Hardware Market](services.md#hardware-market-view) | `host.collection("hardware")` |
 | `software.purchase` | [Software Market](software.md#software-market-view) | `host.collection("software")` |
 | `gateway.exchange` | [Gateway Catalogue](services.md#gateway-catalogue-presentation) | `host.collection("gateways")` |
 | `rankings.read` | [Agent Rankings](services.md#agent-rankings) | `host.snapshot("rankings")` |
 | `campaign.versions.read` | [Version report](services.md#campaign-program-version-report) | `host.snapshot("campaign.versions")` |
+
+The board alone can open `missions.contact` for an admitted offer.
+This route uses the parent grant and keeps its own F5 selection.
+The form receives button actions and ignores Return and Escape.
 
 Collections supply live rows. For snapshots, F5 keeps the rows captured
 on entry, rejects a change of source and never repeats entry effects.

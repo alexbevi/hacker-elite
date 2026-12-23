@@ -8,6 +8,98 @@
 
 namespace HackerElite {
 namespace {
+struct Conversation {
+    GameSession &session;
+    std::uint32_t id;
+    MissionContactOutcome eligibility;
+    std::optional<std::uint64_t> epoch;
+
+    bool current() const {
+        return epoch && session.missionContactEpoch() == epoch && session.missionContactId() == id;
+    }
+    ~Conversation() {
+        if (current()) session.interruptMissionContact();
+    }
+};
+
+class Replies final : public RemoteRows {
+public:
+    Replies(Conversation &conversation, const ViewSource &view, const ViewRoute &route)
+        : chat(conversation), source(view), target(route.target) {
+        if (route.collection != "replies") throw std::runtime_error("Expected a conversation transcript");
+    }
+
+    bool available() const override { return !chat.epoch || chat.current(); }
+    bool tracksHover() const override { return true; }
+    Update update() const override { return Update::None; }
+    void arguments(std::vector<ScriptValue> &args) const override { args.emplace_back(std::string{}); }
+    std::optional<RemoteTransition> takeTransition() override { return std::exchange(next, {}); }
+
+    void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
+                 const ViewCommand *command) override {
+        auto &session = chat.session;
+        const auto &world = *session.state();
+        std::optional<SessionContactChange> change;
+        std::string question, outcome;
+        if (command) {
+            if (command->name != "ask") throw std::runtime_error("Invalid Contact action");
+            question = command->argument;
+            try {
+                change.emplace(session.prepareMissionContactQuestion(missionQuestion(question)));
+            } catch (...) {
+                if (!session.missionContactActive()) next.emplace();
+                throw;
+            }
+            outcome = missionContactName(change->outcome());
+            if (change->outcome() == MissionContactOutcome::Agreed || change->outcome() == MissionContactOutcome::Refused) {
+                const std::array<ScriptValue, 4> args{state, std::string{}, bool(world.speed), outcome};
+                const auto response = handleView(source.content, target, args);
+                if (!response.command || response.command->name != "board" || !response.command->argument.empty())
+                    throw std::runtime_error("Expected a return to the board");
+                auto pending = std::make_shared<SessionContactChange>(std::move(*change));
+                next.emplace(RemoteBranch{}, [&session, pending] { session.commitMissionContact(*pending); },
+                             &pending->state());
+                return;
+            }
+        }
+
+        ViewList::Model model{
+            change ? int(change->replies().size()) : 0, false, false, [](int) { return false; },
+            [&](int row, std::string_view field) -> std::optional<CatalogSelection> {
+                if (!row && field == "player")
+                    return CatalogSelection{{world.profile.registration.name, "en", false}, {}, {}};
+                if (!row || field != "reply" || !change) throw std::runtime_error("Invalid Contact field");
+                return formatSessionTextSelection(source.content, source.locale, change->replies().at(row - 1));
+            }, {},
+            {std::string(missionContactName(chat.eligibility)), std::move(question), std::move(outcome)}};
+        model.layout = ViewList::Layout::Form;
+        model.queue = command || list.registrations().empty() ? ViewList::Queue::Append : ViewList::Queue::Advance;
+        if (change) model.accept = [&] {
+            session.commitMissionContact(*change);
+            chat.epoch = session.missionContactEpoch();
+        };
+        list.compose(state, address, model, now);
+    }
+
+private:
+    Conversation &chat;
+    const ViewSource &source;
+    std::string target;
+    std::optional<RemoteTransition> next;
+};
+
+RemoteTransition startConversation(GameSession &session, std::uint32_t id, SessionContactChange start) {
+    auto chat = std::make_shared<Conversation>(session, id, start.outcome(), std::nullopt);
+    auto pending = std::make_shared<SessionContactChange>(std::move(start));
+    RemoteBranch branch{"missions.contact", [chat](const ViewSource &source, const ViewRoute &route) {
+        return std::make_unique<Replies>(*chat, source, route);
+    }};
+    return {std::move(branch), [chat, pending] {
+        chat->session.commitMissionContact(*pending);
+        chat->epoch = chat->session.missionContactEpoch();
+    }};
+}
+
 class MissionOffers final : public RemoteRows, public WorldRows {
     struct Page {
         ViewList &list;
@@ -45,11 +137,9 @@ public:
         render({list, state, address, now}, preview, selected, false, {}, {}, publish);
     }
 
-    std::optional<RemoteContact> takeContact() override {
-        auto request = std::move(contact);
-        contact.reset();
-        if (!request || request->id != selected || !session.state() || !available() || changed(*session.state()))
-            return {};
+    std::optional<RemoteTransition> takeTransition() override {
+        auto request = std::exchange(contact, {});
+        if (!request || !selected || !session.state() || !available() || changed(*session.state())) return {};
         return request;
     }
 
@@ -80,7 +170,7 @@ public:
             auto start = session.prepareMissionContact(*selected, rules);
             const auto outcome = start.outcome();
             if (outcome == MissionContactOutcome::Eligible || outcome == MissionContactOutcome::CriminalRefusal)
-                contact.emplace(*selected, std::move(start));
+                contact.emplace(startConversation(session, *selected, std::move(start)));
             else
                 render(page, world, selected, false, "contact", std::string(missionContactName(outcome)));
         } else {
@@ -97,7 +187,7 @@ private:
     SessionMissionBoard bank;
     unsigned rank = 0;
     std::optional<std::uint32_t> selected;
-    std::optional<RemoteContact> contact;
+    std::optional<RemoteTransition> contact;
     bool selectedVisible = false, held = false, stalePress = false;
 
     bool changed(const SessionState &world) const {

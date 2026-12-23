@@ -71,6 +71,14 @@ local function missions()
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "list") == "mission-board")
+
+    operation = "missions.contact"
+    assert(host.lookup(operation) == "hacker-elite:mission-contact")
+    assert(host.collection() == "replies" and host.snapshot() == "")
+    assert(event(operation, "action", "refuse") == "refuse")
+    assert(event(operation, "key", "Escape") == "")
+    assert(event(operation, "key", "Return") == "")
+    assert(host.observe(operation, "form") == "none")
     return nil
 end
 

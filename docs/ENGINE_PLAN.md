@@ -185,16 +185,15 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move [Contact](content/mission-contact.md#contact-presentation) to the
-[game entry](content/runtime.md#game-entry).** Open the negotiation from
-the selected mission. Preserve terms, attempts and RNG across F5, keep a
-failed answer from advancing the conversation and return to a fresh
-board on agreement or refusal. Retire the dedicated
-[controller](../src/app/mission_contact_page.cpp) and Desktop route.
-Move the [Contact scenarios](../tests/mission_contact_page.cpp) to the
-[desktop runner](TESTING.md#gameplay-tests-in-lua). Verify the transcript,
-questions, rollback, reload, the Mission Board and the
-[standalone engine](TESTING.md#standalone-pack-engine).
+**Route the [Internal Services main menu](content/authentication.md#remote-computer-menus)
+through the [game entry](content/runtime.md#game-entry).** Use the prepared
+grant at login and recheck it on selection. Keep disabled choices inert.
+Return from a child page to the selected menu, preserving report availability
+and tutorial observations. Remove the main menu's dedicated path in
+[RemoteComputerPage](../src/app/remote_computer.cpp) for this site.
+Move the affected [login and navigation scenarios](../tests/internal_services.cpp)
+to the [desktop runner](TESTING.md#gameplay-tests-in-lua). Check login
+rollback, F5, replacement, child return and the standalone engine.
 
 ## Delivery order
 

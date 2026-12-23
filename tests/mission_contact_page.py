@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import copy
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -80,9 +81,25 @@ if __name__=='__main__':
         for name,color in [('menuscreenoption',(40,60,80)),('menuscreenoption_h',(80,120,160)),
                            ('menuscreenoption_c',(160,60,40))]:
             (root/f'graphics/{name}.tif').write_bytes(tiff(16,16,4,bytes([*color,0])*16*16))
-        for resume in [[],['default'],['custom']]:
-            result=subprocess.run([str(binary),directory,str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf'),*resume],
-                cwd=root,capture_output=True,text=True,timeout=180)
-            assert 'contact-ui-private-key' not in result.stdout+result.stderr
-            print(result.stdout,end='')
-            assert result.returncode==0,result.stderr
+        tests = Path(__file__).resolve().parent
+        command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf",
+                   tests / "fixtures/rule-packs", tests / "lua/scenarios/mission_contact.lua"]
+        if retail := os.environ.get("HE_CONTACT_UI_RETAIL_ROOT"):
+            command.extend([os.environ.get("HE_CONTACT_UI_RETAIL_LAYOUT", "macos"), retail])
+
+        def run(*extra):
+            result = subprocess.run([*command, *extra], cwd=root, capture_output=True,
+                                    encoding="utf-8", timeout=180, check=False)
+            assert "scenario-private-key" not in result.stdout + result.stderr
+            print(result.stdout, end="")
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+
+        run()
+        for checkpoint in sorted(root.glob("*.expected")):
+            run("--resume", checkpoint.stem)
+        if "--capture" in sys.argv:
+            target = Path(sys.argv[sys.argv.index("--capture") + 1])
+            target.mkdir(exist_ok=True)
+            for image in root.glob("*.bmp"):
+                shutil.copy2(image, target)

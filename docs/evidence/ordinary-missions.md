@@ -3053,8 +3053,9 @@ session effects. It reads existing results without adding a second policy or
 draw. Focused checks compare logging off/on replies, terms and RNG, exercise
 publication rejection, and reject private history or Lua-error text in output.
 
-Desktop captures the board's selected stable ID, prepares eligibility and
-constructs/preflights the complete page before publishing the start. Nonterminal
+The [offer adapter](../../src/app/mission_offers.cpp) prepares eligibility
+for the selected stable ID. The [remote view](../../src/app/remote_view.cpp)
+prepares the Contact form before publishing the start. Nonterminal
 answer text is fully prepared before commit. Agreement/refusal prepare both the
 replacement board and affected notifications before publishing the candidate.
 The page binds session revision, access epoch, route, conversation epoch and
@@ -3082,7 +3083,7 @@ synthetic driver exercised choices during greeting, five-ms byte cadence,
 14-row eviction, failed notification retry and fresh-process readback of
 negotiated terms. Finance polled only after the driver resumed positive speed.
 
-The same controller matrix also passes on macOS with retail resources selected
+The earlier C++ driver also passed on macOS with retail resources selected
 by HE_CONTACT_UI_RETAIL_ROOT and HE_CONTACT_UI_RETAIL_LAYOUT=windows-linux. This
 loads the local GOG archives/fonts into the standalone SDL application; it never
 executes the Linux retail program. Default/custom framebuffer captures were

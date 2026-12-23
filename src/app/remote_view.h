@@ -21,24 +21,34 @@ struct RemoteActions {
     std::function<void(SessionMissionAdmission &)> admit;
 };
 
-struct RemoteContact {
-    std::uint32_t id;
-    SessionContactChange start;
+class RemoteRows;
+struct RemoteBranch {
+    std::string_view name;
+    std::function<std::unique_ptr<RemoteRows>(const ViewSource &, const ViewRoute &)> open;
+};
+
+struct RemoteTransition {
+    RemoteBranch branch;
+    std::function<void()> publish;
+    // The pending command owns the preview until publication.
+    const SessionState *preview = nullptr;
 };
 
 class RemoteView final : public RemotePageInput {
   public:
-    static ViewRoute lookup(const ContentSet &content, RemoteOperation operation);
+    static ViewRoute lookup(const ContentSet &content, RemoteOperation operation, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
-               const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {});
+               const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {},
+               RemoteBranch branch = {});
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
     void commitEntry();
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
-    std::optional<RemoteContact> takeContact();
+    std::optional<RemoteTransition> takeTransition();
+    const RemoteBranch &branch() const;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);

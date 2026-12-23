@@ -21,6 +21,7 @@ struct RemoteView::State final : RemotePanels {
     std::optional<RemoteSnapshot> snapshot;
     std::string page;
     RemoteOperation operation;
+    RemoteBranch branch;
     std::string target;
     std::unique_ptr<RemoteRows> rows;
     TutorialRemotePage observation = TutorialRemotePage::Other;
@@ -35,9 +36,9 @@ struct RemoteView::State final : RemotePanels {
     bool started = false, returning = false, failed = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, RemoteOperation op, ViewRoute view, const State *previous,
-          std::optional<RemoteActions> purchases)
-        : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
-          operation(op), target(std::move(view.target)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          std::optional<RemoteActions> purchases, RemoteBranch child)
+        : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m), operation(op),
+          branch(std::move(child)), target(view.target), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
             state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
@@ -55,11 +56,17 @@ struct RemoteView::State final : RemotePanels {
             if (previous->snapshot.has_value() != wantsSnapshot)
                 throw std::runtime_error("Cannot change a snapshot during reload");
         }
+        if (branch.open) {
+            rows = branch.open(shared, view);
+            return;
+        }
         if (wantsSnapshot)
             snapshot.emplace(view.snapshot, operation, game, previous ? &previous->snapshot.value() : nullptr);
         if (!view.collection.empty())
             rows = RemoteRows::open(view.collection, operation, game, shared, target, *this, std::move(purchases), sounds);
     }
+    std::string_view routeName() const { return branch.open ? branch.name : remoteOperationName(operation); }
+
     void failure(const std::exception &why) {
         error = why.what();
         failed = world() || (rows && rows->stopsOnError());
@@ -70,7 +77,7 @@ struct RemoteView::State final : RemotePanels {
     bool scope() const {
         const auto *state = session->state();
         const auto *active = session->remotePrincipal();
-        return state && state->bootComplete && state->connected && (!world() || world()->available()) &&
+        return state && state->bootComplete && state->connected && (!rows || rows->available()) &&
                session->revision() == revision &&
                session->remoteAccessEpoch() == access && state->route == route &&
                state->profile.registration == registration && active && *active == principal;
@@ -98,7 +105,7 @@ struct RemoteView::State final : RemotePanels {
         b->on(PointerAction::Move, hover(token));
     }
     TutorialRemotePage observe(const std::string &role) const {
-        const std::array<ScriptValue, 2> args{std::string(remoteOperationName(operation)), role};
+        const std::array<ScriptValue, 2> args{std::string(routeName()), role};
         return tutorialRemotePage(shared.content.invokeView(entry, "compose", args, {}));
     }
 
@@ -160,7 +167,7 @@ struct RemoteView::State final : RemotePanels {
         if (rows && command && command->name == "browse") return browse(command->argument);
         if (rows || snapshot) {
             if (!frame) {
-                if (snapshot) observation = observe("form");
+                if (snapshot || branch.open) observation = observe("form");
                 else observation = observe(rows->selector() ? "selector" : "list");
                 frame = makeList(0, snapshot || rows->tracksHover());
                 rootFrame = frame;
@@ -201,19 +208,19 @@ struct RemoteView::State final : RemotePanels {
         if (token != generation || !interactive()) return false;
         const bool refresh = rows && input.kind == "action" && input.key == "refresh";
         try {
-            const std::array<ScriptValue, 6> context{std::string(remoteOperationName(operation)), input.kind,
+            const std::array<ScriptValue, 6> context{std::string(routeName()), input.kind,
                                                      input.key, input.x, input.y, repeated};
             const auto event = shared.content.invokeView(entry, "handle", context, {});
             if (event.empty()) return false;
             std::vector<ScriptValue> args{page, event, bool(session->state()->speed)};
             if (rows) {
-                args.emplace_back(std::int64_t(value));
+                if (!branch.open) args.emplace_back(std::int64_t(value));
                 rows->arguments(args);
             }
             auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 request.reset();
-                if (command->name == "close" && command->argument.empty()) {
+                if (!branch.open && command->name == "close" && command->argument.empty()) {
                     returning = true;
                 } else if (failed || (error && command->name == "purchase")) {
                     return false;
@@ -228,7 +235,7 @@ struct RemoteView::State final : RemotePanels {
             } else if (failed || next.empty()) {
                 return false;
             } else if (next != page || refresh) {
-                if (snapshot) throw std::runtime_error("Unexpected snapshot view transition");
+                if (snapshot || branch.open) throw std::runtime_error("Unexpected form transition");
                 prepare(std::move(next));
             }
         } catch (const std::exception &why) {
@@ -238,15 +245,15 @@ struct RemoteView::State final : RemotePanels {
         return true;
     }
 };
-ViewRoute RemoteView::lookup(const ContentSet &content, RemoteOperation operation) {
-    return lookupView(content, entry, remoteOperationName(operation));
+ViewRoute RemoteView::lookup(const ContentSet &content, RemoteOperation operation, std::string_view branch) {
+    return lookupView(content, entry, branch.empty() ? remoteOperationName(operation) : branch);
 }
 
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                        GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
-                       const RemoteView *previous, std::optional<RemoteActions> checkout)
+                       const RemoteView *previous, std::optional<RemoteActions> checkout, RemoteBranch branch)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(route),
-                                     previous ? previous->_state.get() : nullptr, std::move(checkout))) {
+                                     previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch))) {
     _state->self = _state;
     ButtonManager::Replacement replacement(buttons, {});
     _state->prepare(_state->initial());
@@ -264,12 +271,13 @@ void RemoteView::publishWorld(const SessionState &preview, const std::function<v
     if (!s.current() || s.failed) throw std::logic_error("Cannot publish through a stale view");
     world->publishWorld(*s.frame, s.page, s.route.back(), s.now, preview, publish);
 }
-std::optional<RemoteContact> RemoteView::takeContact() {
+const RemoteBranch &RemoteView::branch() const { return _state->branch; }
+std::optional<RemoteTransition> RemoteView::takeTransition() {
     auto &s = *_state;
     if (!s.rows) return {};
-    auto contact = s.rows->takeContact();
-    if (!contact || s.failed || !s.interactive()) return {};
-    return contact;
+    auto next = s.rows->takeTransition();
+    if (s.failed || !s.interactive()) return {};
+    return next;
 }
 void RemoteView::start() noexcept { _state->started = true; }
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
@@ -290,6 +298,7 @@ void RemoteView::update(std::uint32_t now) {
     s.now = now;
     if (!s.started || !s.current() || s.failed || (s.rows && s.rows->suspended())) return;
     try {
+        if (s.frame->queued() && !s.frame->animating()) return s.prepare(s.page);
         s.frame->update(now);
         if (!s.rows) return;
         switch (s.rows->update()) {
@@ -306,6 +315,7 @@ void RemoteView::update(std::uint32_t now) {
     } catch (const std::exception &why) {
         if (s.rows) s.rows->rejectUpdate();
         s.failure(why);
+        if (s.frame->queued()) s.failed = true;
     }
 }
 void RemoteView::draw() {
@@ -313,7 +323,7 @@ void RemoteView::draw() {
 }
 bool RemoteView::animating() const {
     if (_state->rows && _state->rows->suspended()) return false;
-    return !_state->failed && _state->current() && _state->frame->animating();
+    return !_state->failed && _state->current() && (_state->frame->animating() || _state->frame->queued());
 }
 RemoteOperation RemoteView::operation() const { return _state->operation; }
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }

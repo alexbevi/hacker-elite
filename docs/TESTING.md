@@ -192,15 +192,19 @@ in TestLabels.cmake.
 Follow the [test retirement criteria](ENGINE_PLAN.md#retire-superseded-gameplay-tests)
 when moving a feature into Lua.
 
-For a desktop scenario, run `python3 tools/check.py mission-board-page-contract`.
-The [fixture driver](../tests/mission_board_page.py) prepares disposable packs
-and assets. The [desktop runner](../tests/desktop_scenario.cpp) loads
-[Lua scenarios](../tests/lua/scenarios/mission_board.lua) from disk.
-`cases(synthetic)` selects packs, locale and seed. Each `run(name)` gets
+Run `python3 tools/check.py mission-board-page-contract mission-contact-page-contract`
+for desktop scenarios. The [desktop runner](../tests/desktop_scenario.cpp) loads
+[Mission Board](../tests/lua/scenarios/mission_board.lua) and
+[Contact](../tests/lua/scenarios/mission_contact.lua) cases from disk.
+`cases(synthetic)` selects packs, locale and seed. Each `run(name, synthetic)` gets
 its own profile, game session and test VM. Drive SDL input and elapsed time
 from Lua. Compare opaque snapshot IDs within one case to check for changes
-to the record, files, offers or assignments. Reopening starts a new session
-and desktop from the saved profile.
+to the record, files, offers or assignments. `host.reopen()` creates a new session
+and desktop from the saved profile. For a process restart, `host.checkpoint()`
+saves the session and an independent copy of the encoded record. The
+[Contact driver](../tests/mission_contact_page.py) invokes `resume(name)` in a
+fresh process for each checkpoint. Compare `host.record()` with `host.expected()`
+there.
 
 For headless rule and view tests, select a case with the usual helper.
 

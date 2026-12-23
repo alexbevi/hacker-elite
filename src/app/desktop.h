@@ -59,7 +59,6 @@
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
 #include "app/console_page.h"
-#include "app/mission_contact_page.h"
 #include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
 #include "app/person_record_page.h"
@@ -287,11 +286,9 @@ private:
     void installStockQuotes();
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);
-    void installContact(RemoteContact &request, std::uint32_t now);
-    void answerContact(MissionContactQuestion question, std::uint32_t now);
     std::unique_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
-    bool installRemoteView(RemoteOperation operation, bool reload = false);
+    bool installRemoteView(RemoteOperation operation, bool reload = false, RemoteTransition *transition = nullptr);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
@@ -463,7 +460,7 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
+                     std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
                      std::unique_ptr<HostRecordPage>, std::unique_ptr<StockMarketPage>,
