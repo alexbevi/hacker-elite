@@ -32,6 +32,8 @@ public:
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;
+    bool inputRegion(std::string_view id) const;
+    bool localized() const { return _canvas._localized; }
     bool queued() const { return !_queue.empty(); }
     int offset() const { return _offset; }
     bool slot(int index) const { return index > _offset && index <= _offset + int(_bounds.size()); }

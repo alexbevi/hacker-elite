@@ -48,9 +48,9 @@ the access-log model; showing the menu does not claim those effects exist.
 
 ## Standalone ownership
 
-The pack composes the [welcome](../content/authentication.md#remote-welcome-screens)
-and [menu](../content/authentication.md#remote-computer-menus).
-RemoteComputerPage owns editable fields and saved-code prefill. Desktop
+The pack composes the [welcome](../content/authentication.md#remote-welcome-screens),
+[UserID form](../content/authentication.md#remote-userid-form) and
+[menu](../content/authentication.md#remote-computer-menus). Desktop
 stages a complete page before replacing the old one. A failed welcome
 preserves the previous connection and page, a failed form preserves the
 connected welcome, and a failed menu publishes no grant or cue.

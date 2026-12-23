@@ -30,6 +30,13 @@ ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &but
               }),
       _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
+bool ViewList::inputRegion(std::string_view id) const {
+    return std::ranges::any_of(_canvas._items, [&](const auto &item) {
+        return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&
+               item.control->id() == id;
+    });
+}
+
 void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
     using enum ScriptKind;
     const auto tips = [this](Args a) {
@@ -314,6 +321,12 @@ struct ViewList::Batch {
             tableBytes += value.message.text.size();
             if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
             return retain(std::move(value));
+        }});
+        host.push_back({"measure_caption", {String, String}, Integer, [this](Args a) {
+            auto value = lookup(a[1]);
+            countText(value);
+            previews.push_back(list.fieldText(fields.at(string(a[0])), value));
+            return std::int64_t(TextBuffer(canvas._shared.data, value.message.text).graphemes());
         }});
         host.push_back({"caption", {String, String, String, Integer}, Nil, [this](Args a) -> ScriptValue {
             const auto &id = string(a[0]);

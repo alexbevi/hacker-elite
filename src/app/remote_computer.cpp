@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_computer.h"
 #include "app/view_list.h"
+#include "app/view_arguments.h"
 #include "content/view_action.h"
 #include "game/security_system_text.h"
 #include <map>
@@ -12,14 +13,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "hacker-elite:remote.internal.";
-constexpr std::string_view testPrefix = "hacker-elite:remote.test.";
-constexpr std::string_view socialPrefix = "hacker-elite:remote.social-security.";
-constexpr std::string_view academicPrefix = "hacker-elite:remote.academic.";
-constexpr std::string_view companyPrefix = "hacker-elite:remote.company.";
-constexpr std::string_view criminalPrefix = "hacker-elite:remote.criminal.";
-constexpr std::string_view mainframePrefix = "hacker-elite:remote.mainframe.";
-constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
                                         RemoteOperation::PurchaseSoftware, RemoteOperation::PurchaseHardware,
                                         RemoteOperation::ExchangeGateway,  RemoteOperation::ReadRankings,
@@ -50,6 +43,8 @@ std::string siteName(RemoteComputerKind kind) {
     case SocialSecurity: return "social-security";
     case Criminal: return "criminal";
     case StockMarket: return "stock-market";
+    case Bank: return "bank";
+    case FileServer: return "files";
     default: throw std::logic_error("Computer has no service menu");
     }
 }
@@ -156,11 +151,19 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::vector<RemoteText> text;
     std::map<std::size_t, std::shared_ptr<Button>> securityButtons;
     std::vector<SecuritySystemState> securitySlots;
-    std::array<std::unique_ptr<ImageTexture>, 4> textures;
+    struct LoginFields {
+        std::string name, code, submit;
+        int pace = 0;
+    } fields;
+    struct Shortcut {
+        std::size_t index;
+        std::string fallback;
+        int pace;
+    };
+    std::vector<std::string> codes;
+    std::map<std::string, Shortcut> shortcuts;
     std::unique_ptr<LoginInput> input;
     std::unique_ptr<FieldCaptions> prefill;
-    std::unique_ptr<CaptionReveal> caption;
-    CatalogSelection invalid;
     std::optional<AgentRegistration> credentials;
     std::optional<RemoteOperation> request;
     std::optional<std::string> error;
@@ -185,6 +188,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             (kind == RemoteComputerKind::LanMainServer && !access) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
+        if (entry == Entry::UserId && !access) {
+            for (const auto &code : snapshot.codes)
+                if (!code.lanNode && code.address == route.back()) codes.push_back(code.value);
+        }
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
         if (data.has_value() != isReportEntry(entry) ||
@@ -259,11 +266,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                                                         std::optional<std::string_view> code) override {
         if (!active()) throw std::runtime_error("Password target form is no longer current");
         std::vector<InputFieldReplacement> values;
-        if (name) values.push_back({fields[0], std::string(*name)});
+        if (name) values.push_back({fields.name, std::string(*name)});
         std::optional<InputFieldReveal> reveal;
         if (code)
             reveal =
-                InputFieldReveal{fields[1], std::string(*code), static_cast<std::uint32_t>(code->size() * 50), now};
+                InputFieldReveal{fields.code, std::string(*code), static_cast<std::uint32_t>(code->size() * fields.pace), now};
         struct Commit final : PasswordPresentationCommit {
             std::unique_ptr<InputFieldPublication> fields;
             explicit Commit(std::unique_ptr<InputFieldPublication> value) : fields(std::move(value)) {}
@@ -277,61 +284,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (!session->passwordBreaker(task)) return;
         try {
             if (!passwordTarget) passwordTarget.emplace(session->openUserIdPasswordTarget(self.lock()));
-            session->targetPasswordBreaker(task, *passwordTarget, buttons->get(fields[0])->caption);
+            session->targetPasswordBreaker(task, *passwordTarget, buttons->get(fields.name)->caption);
         } catch (...) {
             error = "Password targeting failed";
         }
-    }
-    CatalogSelection lookup(std::string_view key) const {
-        return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
-    }
-    CatalogSelection siteLookup(std::string_view key) const {
-        if (kind == RemoteComputerKind::StockMarket)
-            return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.stock-market." + std::string(key));
-        if (kind == RemoteComputerKind::Mainframe) {
-            if (key == "title") return shared->content->catalogs().format(shared->locale,
-                "hacker-elite:remote.company.title", {{"company", company}});
-            return shared->content->catalogs().lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
-        }
-        if (kind == RemoteComputerKind::FileServer) {
-            if (key == "title") return shared->content->catalogs().format(shared->locale,
-                "hacker-elite:remote.company.title", {{"company", company}});
-            if (key == "userid.subtitle") return shared->content->catalogs().lookup(shared->locale,
-                "hacker-elite:remote.files.subtitle");
-            throw std::logic_error("Dedicated file servers have only their UserID entry");
-        }
-        if (kind == RemoteComputerKind::Bank) {
-            if (key == "title")
-                return shared->content->catalogs().format(
-                    shared->locale, "hacker-elite:public-service.bank.title", {{"company", company}});
-            if (key == "userid.subtitle")
-                return shared->content->catalogs().lookup(
-                    shared->locale, "hacker-elite:public-service.bank.userid.subtitle");
-            throw std::logic_error("Customer bank uses a separate management menu");
-        }
-        if (kind==RemoteComputerKind::Criminal) {
-            if (key=="title") return shared->content->catalogs().format(shared->locale,std::string(criminalPrefix)+"title",{{"computer",company}});
-            return shared->content->catalogs().lookup(shared->locale,std::string(criminalPrefix)+std::string(key));
-        }
-        if (kind==RemoteComputerKind::SocialSecurity) return shared->content->catalogs().lookup(shared->locale,std::string(socialPrefix)+std::string(key));
-        if (kind == RemoteComputerKind::Academic && key == "title")
-            return shared->content->catalogs().format(shared->locale, std::string(academicPrefix) + "title", {{"computer",company}});
-        if (key == "title") {
-            if (kind == RemoteComputerKind::CompanyInternal)
-                return shared->content->catalogs().format(shared->locale, std::string(companyPrefix) + "title",
-                                                         {{"company", company}});
-            return lookup(key);
-        }
-        return shared->content->catalogs().lookup(shared->locale,
-            std::string(kind == RemoteComputerKind::Academic ? academicPrefix :
-                        kind == RemoteComputerKind::CompanyInternal ? companyPrefix :
-                        kind == RemoteComputerKind::TestMachine ? testPrefix : prefix) + std::string(key));
-    }
-    RemoteText siteText(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
-        return prepareRemoteText(shared->data, shared->assets->fonts, siteLookup(key), style, bounds, reference);
-    }
-    RemoteText prepare(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
-        return prepareRemoteText(shared->data, shared->assets->fonts, lookup(key), style, bounds, reference);
     }
     std::shared_ptr<Button> label(std::string id, RemoteText value) {
         auto button = controls.add(std::move(id), value.bounds);
@@ -341,11 +297,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         text.push_back(std::move(value));
         return button;
     }
-    void tip(const std::shared_ptr<Button> &button, std::string_view key) {
-        auto value = lookup(key).message.text;
-        buttons->validateTooltip(value);
-        button->tooltip = std::move(value);
-    }
     void action(const std::shared_ptr<Button> &button, Button::Callback callback) {
         button->on(PointerAction::Up, std::move(callback));
         button->on(PointerAction::Down, [weak = self](Button &b) {
@@ -354,11 +305,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         button->on(PointerAction::Move, [weak = self](Button &b) {
             if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->hover(s->buttons->get(b.id()), s->now);
         });
-    }
-    void texture(unsigned index, const char *path) {
-        auto image = decodeTiff(shared->resources->read(std::string("graphics/") + path), path);
-        image.setAlpha(1.f);
-        textures[index] = std::make_unique<ImageTexture>(*renderer, image);
     }
     ViewList::Model versionsModel() const {
         const auto &rows = std::get<Report::Versions>(data->rows);
@@ -410,7 +356,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 if (next == page) return true;
                 throw std::runtime_error("Remote view cannot change state");
             }
-            if (command->name == "continue" && command->argument.empty() && welcome)
+            if (input)
+                loginAction(*command);
+            else if (command->name == "continue" && command->argument.empty() && welcome)
                 userIdRequest = true;
             else if (command->name == "close" && command->argument.empty() && (data || administration))
                 mainMenuRequest = true;
@@ -424,7 +372,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return true;
     }
     std::string_view target() const {
-        return targetFor(pageEntry);
+        return targetFor(pageEntry, access.has_value());
     }
     void showView() {
         page = content.invokeView(target(), "open", {}, {});
@@ -439,105 +387,81 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         auto model = viewModel();
         model.layout = ViewList::Layout::Form;
         view->compose(page, route.back(), model, now);
+        if (!access && !welcome) bindInput();
     }
-    ViewList::Model viewModel() const {
+    ViewList::Model viewModel() {
         if (welcome) return {0, false, false, {}, {}, {}, {siteName(kind), company}};
+        if (!access) return loginModel(false);
         if (pageEntry == Entry::Rankings) return rankingsModel();
         if (pageEntry == Entry::CampaignVersions) return versionsModel();
         return menuModel();
     }
-    void userId() {
-        for (const auto key : {"userid.panel.heading", "userid.name.label", "userid.code.label", "userid.proceed"}) {
-            const auto selected = lookup(key);
-            reference = reference && selected.provider == "hacker-elite" && selected.message.locale == "en";
+    ViewList::Model loginModel(bool denied) {
+        using namespace ViewArguments;
+        ViewList::Model model{int(codes.size()), false, false, {}, [this](int index, std::string_view field) {
+            if (field != "value") throw std::runtime_error("Unknown shortcut field");
+            return CatalogSelection{{codes.at(index - 1), "en", false}, {}, {}};
+        }};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {siteName(kind), company, denied};
+        if (!denied) {
+            using enum ScriptKind;
+            model.bindings.push_back({"inputs", {String, String, String, Integer}, Nil, [this](auto a) -> ScriptValue {
+                LoginFields next{string(a[0]), string(a[1]), string(a[2]), number(a[3], 1, 60000)};
+                if (!fields.name.empty() || next.name.empty() || next.code.empty() || next.submit.empty() ||
+                    next.name == next.code || next.name == next.submit || next.code == next.submit)
+                    throw std::runtime_error("Expected three distinct form controls");
+                fields = std::move(next);
+                return {};
+            }});
+            model.bindings.push_back({"shortcut", {String, Integer, String, Integer}, Nil, [this](auto a) -> ScriptValue {
+                const auto &key = string(a[0]);
+                const auto index = number(a[1], 1, int(codes.size()));
+                const auto &fallback = string(a[2]);
+                const int pace = number(a[3], 0, 60000);
+                if (key.empty() || key.size() > 128 || fallback.size() > 127 || shortcuts.size() >= 256 ||
+                    !shortcuts.emplace(key, Shortcut{std::size_t(index - 1), fallback, pace}).second)
+                    throw std::runtime_error("Invalid or duplicate shortcut");
+                return {};
+            }});
         }
-        label("useridscreen_maintitle", siteText("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
-        label("useridscreen_subtitle", siteText("userid.subtitle", RemoteTextStyle::Subtitle, {130, 110, 320, 20}));
-        auto image = controls.add("useridscreen_image", {168, 155, 220, 120});
-        action(image, [weak = self](Button &) {
-            if (const auto s = weak.lock()) s->targetSelected();
-        });
-        if (reference) {
-            texture(0, "userid.tif");
-            texture(1, "proceed.tif");
-            texture(2, "proceed_h.tif");
-            texture(3, "proceed_c.tif");
-        } else {
-            label("useridscreen_panel_heading",
-                  prepare("userid.panel.heading", RemoteTextStyle::Subtitle, {140, 165, 320, 25}));
-            label("useridscreen_name_label",
-                  prepare("userid.name.label", RemoteTextStyle::LocalText, {130, 210, 90, 15}));
-            label("useridscreen_code_label",
-                  prepare("userid.code.label", RemoteTextStyle::LocalText, {130, 236, 90, 15}));
-        }
-        for (unsigned i = 0; i < fields.size(); ++i) {
-            auto field = controls.add(fields[i], {227, i ? 236 : 210, 148, 15});
-            tip(field, i ? "userid.code.tooltip" : "userid.name.tooltip");
-            buttons->makeEditable(fields[i]);
-            action(field, [weak = self](Button &) {
-                if (const auto s = weak.lock()) s->targetSelected();
-            });
-        }
-        invalid = lookup("userid.invalid");
-        auto empty = invalid;
-        empty.message.text.clear();
-        label("useridscreen_message", prepareRemoteText(shared->data, shared->assets->fonts, empty,
-                                                        RemoteTextStyle::ClippedText, {168, 280, 120, 15}, reference));
-        caption = std::make_unique<CaptionReveal>(shared->data);
-        // Validate the full failure caption before accepting a connection.
-        (void)prepareRemoteText(shared->data, shared->assets->fonts, invalid, RemoteTextStyle::ClippedText,
-                                {168, 280, 120, 15}, reference);
-        auto proceed =
-            label("useridscreen_proceed", prepare("userid.proceed", RemoteTextStyle::Button, {308, 280, 80, 15}));
-        tip(proceed, "userid.proceed.tooltip");
-        action(proceed, [weak = self](Button &) {
-            if (auto s = weak.lock(); s && s->live() && !s->controls.messages().visible() && !s->credentials) {
-                const auto bounded = [&](const char *id, std::size_t limit) {
-                    const auto &value = s->buttons->get(id)->caption;
-                    const TextBuffer text(s->shared->data, value);
-                    const auto end = std::upper_bound(text.byteOffsets().begin(), text.byteOffsets().end(), limit);
-                    return value.substr(0, *std::prev(end));
-                };
-                AgentRegistration value{bounded(fields[0], 127), bounded(fields[1], 63)};
-                if (s->input->replace(fields[0], value.name) && s->input->replace(fields[1], value.password))
-                    s->credentials = std::move(value);
-            }
-        });
+        return model;
+    }
+    void bindInput() {
+        if (!view->inputRegion(fields.name) || !view->inputRegion(fields.code) ||
+            std::ranges::find(view->registrations(), buttons->get(fields.submit)) == view->registrations().end())
+            throw std::runtime_error("Missing UserID controls");
+        buttons->makeEditable(fields.name);
+        buttons->makeEditable(fields.code);
         input = std::make_unique<LoginInput>(
             *SDL_GetRenderWindow(renderer), *renderer, shared->data, shared->assets->fonts, *buttons,
-            controls.messages(), shared->content->catalogs(), shared->assets->theme, shared->locale, reference,
-            InputConfiguration{{{fields[0], InputFieldStyle::LoginName}, {fields[1], InputFieldStyle::LoginCode}},
-                               "useridscreen_proceed"});
-        unsigned index = 0;
-        for (const auto &code : session->state()->codes)
-            if (!code.lanNode && code.address == route.back()) {
-                if (!index)
-                    label("useridscreen_codestitle",
-                          prepare("userid.known-codes", RemoteTextStyle::ClippedText, {200, 310, 250, 15}));
-                if (330 + static_cast<int>(index) * 15 + 15 > 768)
-                    throw std::runtime_error("Known access codes exceed the viewport");
-                const auto selected = shared->content->catalogs().format(
-                    shared->locale, std::string(prefix) + "userid.known-code", {{"code", code.value}});
-                auto row =
-                    label("useridscreen_code " + std::to_string(index),
-                          prepareRemoteText(shared->data, shared->assets->fonts, selected, RemoteTextStyle::ClippedText,
-                                            {200, 330 + static_cast<int>(index) * 15, 250, 15}, reference));
-                tip(row, "userid.known-code.tooltip");
-                action(row, [weak = self, value = code.value](Button &) {
-                    const auto s = weak.lock();
-                    if (!s || !s->live() || s->controls.messages().visible()) return;
-                    try {
-                        const auto parsed = parseAccessCode(value);
-                        if (!parsed) return;
-                        auto name = parsed->hasName ? std::string(parsed->key) : std::string("admin");
-                        s->prefill = s->input->animateFields(std::move(name), std::string(parsed->code), 50, s->now);
-                    } catch (...) {
-                        s->failed = true;
-                        s->error = "Remote credential prefill failed";
-                    }
-                });
-                ++index;
-            }
+            controls.messages(), content.catalogs(), shared->assets->theme, shared->locale, !view->localized(),
+            InputConfiguration{{{fields.name, InputFieldStyle::LoginName}, {fields.code, InputFieldStyle::LoginCode}},
+                               fields.submit});
+    }
+    void loginAction(const ViewCommand &command) {
+        if (credentials) return;
+        if (command.name == "target" && command.argument.empty()) return targetSelected();
+        if (command.name == "prefill") {
+            const auto &shortcut = shortcuts.at(command.argument);
+            const auto parsed = parseAccessCode(codes[shortcut.index]);
+            if (!parsed) return;
+            auto name = parsed->hasName ? std::string(parsed->key) : shortcut.fallback;
+            prefill = input->animateFields(std::move(name), std::string(parsed->code), shortcut.pace, now);
+            return;
+        }
+        if (command.name != "submit" || !command.argument.empty())
+            throw std::runtime_error("Invalid UserID command");
+
+        const auto bounded = [&](const std::string &id, std::size_t limit) {
+            const auto &value = buttons->get(id)->caption;
+            const TextBuffer buffer(shared->data, value);
+            const auto end = std::upper_bound(buffer.byteOffsets().begin(), buffer.byteOffsets().end(), limit);
+            return value.substr(0, *std::prev(end));
+        };
+        AgentRegistration value{bounded(fields.name, 127), bounded(fields.code, 63)};
+        if (input->replace(fields.name, value.name) && input->replace(fields.code, value.password))
+            credentials = std::move(value);
     }
     CatalogSelection securityText(std::string_view key) const {
         return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.security." + std::string(key));
@@ -584,7 +508,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         const auto *computer = session->securityComputer();
         if (!computer)
             throw std::logic_error("Current remote computer has no security description");
-        label("securityscreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 400, 25}));
+        const auto title = [&] {
+            if (kind == RemoteComputerKind::CompanyInternal)
+                return catalogs.format(shared->locale, "hacker-elite:remote.company.title", {{"company", company}});
+            if (kind == RemoteComputerKind::Criminal)
+                return catalogs.format(shared->locale, "hacker-elite:remote.criminal.title", {{"computer", company}});
+            return catalogs.lookup(shared->locale, "hacker-elite:remote.internal.title");
+        };
+        show("securityscreen_maintitle", title(), {80, 60, 400, 25}, RemoteTextStyle::Title);
         show("securityscreen_subtitle", read("subtitle"), {80, 80, 400, 20}, RemoteTextStyle::Subtitle);
         if (computer->systems.empty())
             show("securityscreen_none", read("none"), {80, 125, 400, 20});
@@ -632,7 +563,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
 bool RemoteComputerPage::isReportEntry(Entry entry) {
     return entry == Entry::Rankings || entry == Entry::CampaignVersions;
 }
-std::string_view RemoteComputerPage::targetFor(Entry entry) {
+std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
+    if (entry == Entry::UserId && !hasAccess) return "hacker-elite:remote-userid";
     if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
     if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
     if (entry == Entry::CampaignVersions) return "hacker-elite:campaign-versions";
@@ -648,8 +580,7 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     if (_state->security) _state->securitySettings();
-    else if (_state->welcome || _state->access) _state->showView();
-    else _state->userId();
+    else _state->showView();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 RemoteComputerPage::~RemoteComputerPage() {
@@ -699,18 +630,6 @@ void RemoteComputerPage::update(std::uint32_t now) {
     try {
         if (s.view) s.view->update(now);
         if (s.input) s.input->updateCaptions(now);
-        if (s.caption && s.caption->active()) {
-            s.caption->update(now);
-            auto value = s.invalid;
-            value.message.text = s.caption->text();
-            const SDL_Rect bounds{168, 280, 120, 15};
-            auto next = prepareRemoteText(s.shared->data, s.shared->assets->fonts, value,
-                                          RemoteTextStyle::ClippedText, bounds, s.reference);
-            auto &shown = *std::ranges::find_if(
-                s.text, [&](const auto &part) { return part.bounds.x == bounds.x && part.bounds.y == bounds.y; });
-            s.buttons->get("useridscreen_message")->caption = next.text;
-            shown = std::move(next);
-        }
     } catch (...) {
         s.failed = true;
         s.error = "Remote presentation failed";
@@ -718,15 +637,12 @@ void RemoteComputerPage::update(std::uint32_t now) {
 }
 bool RemoteComputerPage::animating() const {
     const auto &s = *_state;
-    return s.canUpdatePresentation() && ((s.view && s.view->animating()) ||
-            (s.input && s.input->animating()) || (s.caption && s.caption->active()));
+    return s.canUpdatePresentation() && ((s.view && s.view->animating()) || (s.input && s.input->animating()));
 }
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
     auto &s = *_state;
-    if (!s.live() || !s.caption) throw std::logic_error("Invalid credentials require the live UserID form");
-    const auto graphemes = TextBuffer(s.shared->data, s.invalid.message.text).graphemes();
-    if (graphemes > UINT32_MAX / 50) throw std::runtime_error("Invalid-credential caption exceeds its animation bound");
-    s.caption->start(s.invalid.message.text, now, static_cast<std::uint32_t>(graphemes * 50));
+    if (!s.active()) throw std::logic_error("Invalid credentials require the live UserID form");
+    s.view->compose(s.page, s.route.back(), s.loginModel(true), now);
 }
 std::optional<AgentRegistration> RemoteComputerPage::takeCredentials() {
     auto value = std::exchange(_state->credentials, {});
@@ -762,7 +678,11 @@ std::vector<std::shared_ptr<Button>> RemoteComputerPage::registrations() const {
 void RemoteComputerPage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !s.current())) return;
-    if (s.view) return s.view->draw();
+    if (s.view) {
+        s.view->draw();
+        if (s.input) s.input->draw(std::time(nullptr));
+        return;
+    }
     const bool clipped = SDL_RenderClipEnabled(s.renderer);
     SDL_Rect previous{};
     check(SDL_GetRenderClipRect(s.renderer, &previous));
@@ -772,41 +692,16 @@ void RemoteComputerPage::draw() {
         SDL_Rect previous;
         ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
     } restore{s.renderer, clipped, previous};
-    if (s.security) {
-        for (std::size_t i = 0; i < s.text.size(); ++i) {
-            const auto &part = s.text[i];
-            if (part.style == RemoteTextStyle::Button) {
-                check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
-                const auto device = s.securityButtons.find(i);
-                const auto control = device != s.securityButtons.end() ? device->second :
-                    s.buttons->get("securityscreen_close");
-                s.backgrounds.button(part.bounds, s.buttons->state(control));
-            }
-            s.painter.draw(part);
+    for (std::size_t i = 0; i < s.text.size(); ++i) {
+        const auto &part = s.text[i];
+        if (part.style == RemoteTextStyle::Button) {
+            check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
+            const auto device = s.securityButtons.find(i);
+            const auto control = device != s.securityButtons.end() ? device->second :
+                s.buttons->get("securityscreen_close");
+            s.backgrounds.button(part.bounds, s.buttons->state(control));
         }
-    } else if (!s.access) {
-        if (s.reference) {
-            const SDL_Rect area{168, 155, 220, 120};
-            check(SDL_SetRenderClipRect(s.renderer, &area));
-            s.textures[0]->draw(area.x, area.y, ImageDrawMode::Opaque);
-            const auto proceed = s.buttons->get("useridscreen_proceed");
-            check(SDL_SetRenderClipRect(s.renderer, &proceed->bounds));
-            s.textures[1 + static_cast<unsigned>(s.buttons->state(proceed))]->draw(308, 280, ImageDrawMode::Opaque);
-        } else {
-            const SDL_FRect panel{130, 155, 340, 120};
-            const auto color = s.shared->assets->theme.color("PasswordBoxBackground").rgb();
-            check(SDL_SetRenderClipRect(s.renderer, nullptr));
-            check(SDL_SetRenderDrawColor(s.renderer, color.r, color.g, color.b, 255));
-            check(SDL_RenderFillRect(s.renderer, &panel));
-            const auto proceed = s.buttons->get("useridscreen_proceed");
-            s.backgrounds.button(proceed->bounds, s.buttons->state(proceed));
-        }
-        for (const auto &part : s.text) {
-            if (s.reference && part.bounds.x == 308 && part.bounds.y == 280) continue;
-            s.painter.draw(part);
-        }
-        check(SDL_SetRenderClipRect(s.renderer, nullptr));
-        s.input->draw(std::time(nullptr));
+        s.painter.draw(part);
     }
 }
 } // namespace HackerElite

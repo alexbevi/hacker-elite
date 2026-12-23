@@ -15,6 +15,7 @@ Style textStyle(const std::string &name) {
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
     if (name == "link" || name == "clipped-text") return Style::ClippedText;
+    if (name == "local-text") return Style::LocalText;
     if (name == "option") return Style::MenuOption;
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
@@ -133,7 +134,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return std::int64_t(box.above + box.below + int(box.lines.size() - 1) * box.lineHeight + 4);
         }},
         {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
-            add(a, 1, 5);
+            add(a, 1, 5).region = true;
             return {};
         }},
         {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -167,6 +168,12 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             if (item.destination.w < 5 || item.destination.h < 5) throw std::runtime_error("Icon frame is too small");
             item.shape = Shape::Icon;
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), 100);
+            return {};
+        }},
+        {"fill", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            auto &item = add(a, 2, 6);
+            item.fill = _shared.assets.theme.color(string(a[1])).rgb();
             return {};
         }},
         {"shape", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -251,7 +258,10 @@ bool ViewCanvas::animating(std::uint32_t now) const {
 }
 
 void ViewCanvas::clear(SDL_Rect bounds) {
-    const auto color = _shared.assets.theme.color("Background").rgb();
+    fill(bounds, _shared.assets.theme.color("Background").rgb());
+}
+
+void ViewCanvas::fill(SDL_Rect bounds, Rgb color) {
     const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
@@ -294,7 +304,9 @@ void ViewCanvas::render(bool complete) {
         const auto &bounds = complete ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
         const auto state = _controls.buttons().state(item.control);
-        if (item.shape != Shape::None) {
+        if (item.fill) {
+            fill(bounds, *item.fill);
+        } else if (item.shape != Shape::None) {
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));

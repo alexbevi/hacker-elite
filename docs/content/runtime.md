@@ -152,7 +152,7 @@ identity. Use a view-only pack for a purely visual replacement.
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
-[remote computer menus](authentication.md#remote-computer-menus),
+[UserID](authentication.md#remote-userid-form), [remote computer menus](authentication.md#remote-computer-menus),
 Help, News, both markets, the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
@@ -203,11 +203,12 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `clipped-title`, `clipped-button`, `clipped-text` or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `clipped-title`, `clipped-button`, `local-text`, `clipped-text` or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
+| `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
 
@@ -342,7 +343,10 @@ independently. The first column supplies the row's control caption.
   joins two text references or keys, retaining the first locale.
 - `host.field(id, x, y, w, h, border)` creates one of up to 16 passive fields.
   Use a theme border, `white`, an empty string to clear the background alone,
-  or `none` to leave the background visible. Use `line` for clipped transcript text.
+  or `none` to leave the background visible. Use `line` for a clipped line.
+- `host.measure_caption(id, ref)` prepares the complete message in a passive
+  field and returns its grapheme count. Use it to check feedback before
+  displaying the form and choose a duration for `host.caption`.
 
 A form can enable a queue of up to 256 captions. The
 [Contact view](mission-contact.md#contact-presentation) uses it for a transcript.

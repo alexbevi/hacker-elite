@@ -2229,7 +2229,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     else if (securityChange)
         snapshot = &securityChange->state();
 
-    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry)];
+    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry, access.has_value())];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, access, entry, std::move(report), views.get());
     next->draw();

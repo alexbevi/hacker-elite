@@ -23,9 +23,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
   loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
-  continuing with the [shared UserID form](content/authentication.md#internal-services-presentation).
-  Move layout, art selection and feedback into Lua. Check focus, saved-code
-  prefill, submission during reveal and failed menu preparation without a grant.
+  continuing with the shared [Security screen](content/authentication.md#internal-services-administrator-security).
+  Move device layout, status labels and Close/Escape routing into Lua.
+  Check denied toggles, stale grants and return to the correct menu.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

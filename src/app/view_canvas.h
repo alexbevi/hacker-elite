@@ -24,7 +24,8 @@ private:
     enum class Shape { None, Icon, Panel, Up, Down, Frame, Highlight };
     struct Item {
         Shape shape = Shape::None;
-        bool link = false;
+        bool link = false, region = false;
+        std::optional<Rgb> fill;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
         SDL_Point origin{};
@@ -42,6 +43,7 @@ private:
     const ImageTexture *image(const std::string &name, int opacity);
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
+    void fill(SDL_Rect bounds, Rgb color);
     void border(SDL_Rect bounds, Rgb color);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete);

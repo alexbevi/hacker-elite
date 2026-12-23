@@ -1866,21 +1866,54 @@ menu provider. It restarts row motion and keeps the current login. During
 login the menu and sound must prepare before the grant is published.
 A failed composition leaves the previous page in place.
 
-### Internal Services presentation
+### Remote UserID form
 
-The [UserID controller](../../src/app/remote_computer.cpp) passes credentials
-to `world.authentication`. The `remote.internal.*` catalog IDs provide
-UserID and menu headings, labels, tooltips and feedback. The named string argument
-`code` in `remote.internal.userid.known-code` is literal saved prefill data.
-Changing that caption, including its quotes, does not change parsing or login.
+The [UserID view](../../packs/hacker-elite/src/ui/screens/remote_userid.lua)
+targets `hacker-elite:remote-userid`. It chooses the headings, panel art,
+editable regions, shortcuts, submission control and denial feedback.
+Reference English uses the retail panel and Proceed images. Translated labels
+use a 340-pixel panel and a text button. Both keep the 148×15 input fields.
+
+`compose(state, address, initial, count, selected, changed, site, name, denied)`
+returns `"form"`. The [form](runtime.md#sheets-and-forms) receives the
+[menu site and title data](#remote-computer-menus). The additional sites
+`files` and `bank` receive the company name. LAN nodes use separate challenges. Records 1 through
+`count` are the connection's remembered codes in storage order, excluding
+LAN entries. On initial composition, use the following operations.
+
+- `host.inputs(name, code, submit, pace)` binds two distinct stationary
+  regions and a third control on this form. Tab follows the declared order.
+  The second field is masked. Return activates the third control after IME
+  handling. A discovered password reveals at `pace` ms per stored byte.
+- `host.cell(i, "value")` returns a text reference. Pass it to `host.text_arg`
+  as `code` for `remote.internal.userid.known-code`. The caption clips
+  horizontally. Changing its wording or quotes leaves the stored value intact.
+- `host.shortcut(key, i, fallback, pace)` associates a key with one record,
+  a default name for a password-only record and a pace in ms per grapheme.
+  A [replacement form](../../tests/fixtures/view-packs/signin/src/ui/screens/signin.lua)
+  can change the controls, names and pace without changing authentication.
+
+`handle(state, action, running)` requests `prefill` with the shortcut key.
+The other commands take an empty argument. `target` assigns the selected
+task to this form. `submit` passes the visible fields to `world.authentication`.
+The view script cannot read entered values. A denial calls `compose` again
+with `denied` true to update feedback. [F5](runtime.md#development-reload)
+starts a fresh form on success. Failed preparation keeps the existing form
+and fields available.
 
 Known-code clicks retain the native two-quote admin and four-quote name/code
 branches. Other quote counts leave fields alone. They animate whole graphemes
 at 50 ms each, without an authentication call or forced focus. Proceed/Return
 submits the current visible fields, bounded to 127/63 bytes without splitting
 graphemes. It does not finish pending prefill. A denied login reveals the
-native failure caption; an accepted grant and its menu publish together after
-all fallible presentation work. The login cue publishes only on success.
+failure caption at the same pace. An accepted grant and its destination
+publish together after all fallible presentation work. The login cue
+publishes only on success.
+
+### Internal Services presentation
+
+The [UserID form](#remote-userid-form) and [menu](#remote-computer-menus)
+use the `remote.internal.*` catalog IDs.
 
 GameSession::permitsRemote(prepared, operation) evaluates a current unpublished
 grant for menu preparation. Stale, foreign or inactive values reject. This is
@@ -1895,10 +1928,6 @@ to keep the final control inside the 768-pixel canvas.
 The [Rankings page](services.md#agent-rankings) uses the selected Rankings
 permission and returns to this menu. Permission failure does not publish a grant.
 
-Reference English retains retail UserID/Proceed art. Translated panel labels use
-a 340-pixel C++ panel and plain button rendering; the 148×15 fields keep their
-native positions. Other text uses the existing shaping/fallback rules. Known
-codes clip horizontally rather than rejecting an otherwise valid long code.
 The [evidence record](../evidence/internal-services-entry.md#userid-and-main-menu-route)
 maps native callbacks, clocks, art and explicit adaptations. Tool targeting,
 login logs, administrator records/traces and later destination pages remain

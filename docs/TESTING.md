@@ -210,12 +210,13 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-Connect to the Test Machine and edit `remote_welcome.lua` before login,
-or sign in to Internal Services and edit `remote_menu.lua` on the main
-menu. You can also open Help, News, Software upgrades, Hardware upgrades,
-Gateway upgrades, Mission list, Contact, Rankings or the unlocked campaign
-report. Edit the corresponding Lua file in
-`src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
+Connect to the Test Machine and edit `remote_welcome.lua`, or continue
+to the [UserID form](content/authentication.md#remote-userid-form) and
+edit `remote_userid.lua`. A successful form reload clears both inputs.
+After login, edit `remote_menu.lua` on the main menu. Other supported screens
+include Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
+Mission list, Contact, Rankings and the unlocked campaign report. Edit the Lua
+file in `src/ui/screens/` or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the
 dialog and retry. For gameplay changes, relaunch and restore your checkpoint.

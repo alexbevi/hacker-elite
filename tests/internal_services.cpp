@@ -195,7 +195,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool reloadRankings = retail.empty() && caseName == "rankings";
         const bool reloadMenu = !testMachine && retail.empty() && caseName == "default";
         const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
+        const bool reloadLogin = !testMachine && retail.empty() && caseName == "admin-code";
         fs::path preview;
+        if (reloadLogin) preview = root / "signin";
         if (reloadRankings) preview = root / "podium";
         if (reloadMenu) preview = root / "shortcuts";
         if (reloadWelcome) preview = root / "greeting";
@@ -551,6 +553,39 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
+        if (reloadLogin) {
+            const auto world = encodeSessionRecord(*session.state(), *shared->content);
+            click("useridscreen_code 0");
+            desktop.update(now += 100);
+            reload("replacement.json");
+            const auto account = desktop.buttons().get("account");
+            require(account && !desktop.buttons().get("useridscreen_code"), "UserID replacement retained old fields");
+            desktop.update(now += 1000);
+            require(account->caption.empty(), "Retired prefill wrote the new form");
+            click("recall");
+            desktop.update(now += 49);
+            require(account->caption == "gues", "Shortcut ignored the selected pace");
+            desktop.update(now += 81);
+            require(account->caption == "guest" && desktop.buttons().get("pin")->caption == "administrator" &&
+                        !session.remotePrincipal(), "Custom prefill changed the credential source or submitted it");
+            reload("invalid.json");
+            require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
+                        desktop.messages().visible() && desktop.buttons().contains(account) && !desktop.buttons().get("partial"),
+                    "Rejected login layout replaced the live form");
+            click("msgbox_close");
+            key(SDLK_RETURN);
+            require(!session.remotePrincipal() && !desktop.buttons().get("notice")->caption.empty(),
+                    "Return missed the replacement's submit control or denial feedback");
+            click("bypass");
+            require(desktop.takeError().value_or("").find("Invalid UserID command") != std::string::npos &&
+                        desktop.messages().visible() && desktop.buttons().contains(account) && !session.remotePrincipal(),
+                    "Login replacement opened a service without a grant");
+            click("msgbox_close");
+            reload("original.json");
+            require(!desktop.buttons().contains(account) && desktop.buttons().get("useridscreen_name") &&
+                        files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
+                    "UserID reload changed the session or failed to restore the original form");
+        }
         if (logs) require(!session.remoteComputerLogs(),"Unauthenticated connection exposed computer logs");
         if (administration) {
             const auto capture = [&](const char *name) {

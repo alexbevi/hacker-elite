@@ -164,10 +164,11 @@ control lifetime, drag capture and full-text measurement.
 ## Standalone implementation boundary
 
 The selected authentication rule owns credential matching, security and
-permissions. The [remote menu](../content/authentication.md#remote-computer-menus)
-chooses the layout, resources, arrival times and requested actions. C++
-retains UserID editing, grant lifetime, control registration, animation
-execution and transactional page publication.
+permissions. The [UserID form](../content/authentication.md#remote-userid-form)
+and [remote menu](../content/authentication.md#remote-computer-menus) choose
+layout, resources, controls, timing and requested actions. C++ retains text
+editing, grant lifetime, control registration, animation execution and
+transactional page publication.
 
 ## Session-owned authentication
 
@@ -237,8 +238,9 @@ English. The panel labels share the retail login form's native wording.
 New unavailable/denied feedback is standalone text, not a native quotation.
 
 Desktop's map and saved-link routes dial 128.185.0.8 and stage the
-unauthenticated form before committing the connection. Known-code callbacks carry the stored protocol value;
-they never parse a translated caption or provide an account record. Native
+unauthenticated form before committing the connection. Lua maps each
+shortcut to a stored record and chooses the two-quote fallback name.
+The adapter parses that record independently of its translated caption. Native
 two/four-quote extraction and current-prefix submission are preserved. UserID
 input and caption timing use the shared C++ mechanisms; field/prefill bounds and
 masking adapt native bytes to whole UTF-8 graphemes. Cursor blinking uses the
