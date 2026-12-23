@@ -1548,6 +1548,14 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
         t.pixelCount(control->bounds, [&](SDL_Color color) { sum += color.r + color.g + color.b; return false; });
         return sum;
     };
+    SDL_Event motion{};
+    motion.type = SDL_EVENT_MOUSE_MOTION;
+    motion.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    require(SDL_RenderCoordinatesToWindow(&renderer, 0, 0, &motion.motion.x, &motion.motion.y),
+            "Pointer conversion failed");
+    t.desktop.event(motion, ++f.now);
+    require(t.desktop.buttons().state(control) == ButtonState::Normal,
+            "Pointer interaction already highlighted the LAN View control");
     const auto beforeHighlight = brightness();
     for (auto &event : game.state()->worldSchedule->events) {
         event.date += 86400;
