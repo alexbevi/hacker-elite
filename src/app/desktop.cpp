@@ -2394,34 +2394,13 @@ void Desktop::installMarket(bool reload) {
             if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
         });
 }
-void Desktop::installHardwareMarket() {
-    prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
-    auto next = std::make_unique<HardwareMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+void Desktop::installHardwareMarket(bool reload) {
+    installView<HardwareMarketPage>(reload, *_shared->content,
         [this](SessionHardwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(purchase.state());
             _session->commitHardwarePurchase(purchase, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
         });
-    next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next));
-    replacement.commit();
 }
 void Desktop::prepareNavigationPublication() {
     if (_candidate)
@@ -2652,6 +2631,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         if (_remotePage.get<HelpPage>()) installView<HelpPage>(true);
         else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
         else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
+        else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
         else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {

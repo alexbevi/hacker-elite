@@ -84,8 +84,8 @@ anchors, row pitch and details/side-action arrangement. The
 height and uses a scroll box. The hardware view has a fixed twelve-row list.
 
 The default pack preserves the supported numeric sale order, balance check,
-capacity checks and scheduled mutations. The C++ market follows the two-level
-navigation with a two-column selector and a category market. The category
+capacity checks and scheduled mutations. The [Lua view](../content/services.md#hardware-market-view)
+follows the two-level navigation with a two-column selector and a category market. The category
 market uses the header, row and panel anchors above with Hacker Elite's arrow
 glyphs and control widths. The side actions are labelled Purchase and Exit
 Market. The scroll rail stays visible for short lists. The details panel

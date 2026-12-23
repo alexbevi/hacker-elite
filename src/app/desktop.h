@@ -279,7 +279,7 @@ private:
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(bool reload = false);
     RemoteText prepareLanViewToggle();
-    void installHardwareMarket();
+    void installHardwareMarket(bool reload = false);
     void prepareNavigationPublication();
     void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                       const RetainedLanMenuChoice *choice = nullptr);

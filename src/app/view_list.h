@@ -19,7 +19,7 @@ public:
     using Dispatch = std::function<void(const std::string &, int)>;
 
     ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-             std::string target, Dispatch dispatch);
+             std::string target, Dispatch dispatch, Button::Callback hover = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();
     void event(const SDL_Event &event);
@@ -39,6 +39,7 @@ private:
         Rgb border;
         std::vector<Line> lines;
         bool framed = false;
+        std::string id{};
     };
     struct Column {
         std::string field;
@@ -60,7 +61,13 @@ private:
     void drawRows(std::span<const Row> rows, const RemoteText *panel);
     ViewCanvas _canvas;
     Dispatch _dispatch;
+    Button::Callback _hover;
     std::vector<std::shared_ptr<Button>> _registrations, _slots;
+    struct Keyed {
+        std::string action, tooltip;
+        std::unique_ptr<PublicServerControls> controls;
+    };
+    std::optional<Keyed> _keyed;
     std::vector<SDL_Rect> _bounds;
     std::vector<Row> _rows;
     using Gradients = std::map<std::pair<std::string, std::string>, std::shared_ptr<ImageTexture>>;

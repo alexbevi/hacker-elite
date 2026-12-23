@@ -218,9 +218,10 @@ See [native receipt evidence](../evidence/internal-services-help.md).
 ## Hardware upgrades
 
 The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
-under the current PurchaseHardware grant. The selector puts Processors and
-Modems on the left, Memory and Security on the right, and Exit below the right
-column. The selector loads normal, hover and pressed icons from the mounted
+under the current PurchaseHardware grant. The
+[pack view](../../packs/hacker-elite/src/ui/screens/hardware_market.lua)
+puts Processors and Modems on the left, Memory and Security on the right,
+and Exit below the right column. The selector loads normal, hover and pressed icons from the mounted
 `graphics/upgrades/` assets. The labels beside the icons are passive. Hovering
 an icon shows its tooltip in the shared bottom bar. Clicking an icon opens
 its category or returns to Internal Services. Each supported category opens a
@@ -236,6 +237,32 @@ controls after preparation succeeds. It prepares feedback and the resulting
 notifications before publishing an authorized order. Session revision, access
 epoch and the captured world bind the order candidate. Stale, consumed or
 unauthorized candidates cannot charge or queue work.
+
+### Hardware Market view
+
+Replace `hacker-elite:hardware-market` through the
+[view API](runtime.md#presentation-views). The game keeps the selected
+[hardware rule](#selected-hardware-market) across a view reload.
+
+- `handle(state, action, running, slot, count, selected, category)` receives a
+  one-based row slot, a zero-based offset for a scrollbar, or zero for
+  other controls and Escape. The selected
+  offer is a one-based model index or zero. Send `browse` with `cpu`,
+  `memory`, `modem` or `security` to open a table, or an empty argument to
+  restore the selector. Each browse resets state through `open()`.
+  `inspect` takes a visible model index as decimal text. `purchase` orders the
+  retained selection. Both `purchase` and `close` take an empty argument.
+- `compose(state, address, initial, count, selected, changed, category, amount, balance, outcome)`
+  returns `"selector"` for an empty category. Only the
+  [canvas](runtime.md#view-execution) is available there. For a category,
+  return `"list"` and compose a [table](runtime.md#table-views) with integer
+  fields `amount` and `price`. The selection flags are booleans. The selected
+  amount is zero before inspection.
+- After a selection, scroll or balance change, compose the visible rows again.
+  During purchase preview, use the proposed balance and outcome of `ordered`,
+  `credits`, `capacity`, `denied`, `security-slot` or `driver-space`.
+  Otherwise the outcome is empty. A failed preview keeps the last accepted
+  controls, feedback, funds and event queue.
 
 ### Selected hardware market
 

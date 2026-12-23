@@ -21,7 +21,9 @@ public:
 
 private:
     friend class ViewList;
+    enum class Shape { None, Icon, Panel, Up, Down };
     struct Item {
+        Shape shape = Shape::None;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
         SDL_Point origin{};
@@ -37,6 +39,7 @@ private:
     Item &add(Args args, std::size_t geometry, std::size_t action);
     const ImageTexture *image(const std::string &name, int opacity);
     void showPrefix(Item &item);
+    void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete);
     SDL_Renderer &_renderer;
     ViewSource _shared;

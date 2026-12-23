@@ -60,6 +60,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
         {"handle", {String, String, Boolean}, String, handle},
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
+        {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
         {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
         {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},

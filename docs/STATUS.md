@@ -23,8 +23,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
   loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
-  starting with the Hardware Market. Preserve selection, ordering and the
-  delayed installation across save and restart.
+  continuing with the [Gateway Catalogue](evidence/gateway-catalogue.md).
+  Preserve scroll position across visits and pending exchanges across restore.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

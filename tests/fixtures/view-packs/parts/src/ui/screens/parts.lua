@@ -1,0 +1,48 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local ui = "hacker-elite:hardware.market.ui."
+
+local function open()
+  return "0"
+end
+
+local function handle(state, action, running, value)
+  if action == "processors" then
+    host.command("browse", "cpu")
+  elseif action == "scroll" then
+    return tostring(value)
+  elseif action == "select" then
+    host.command("inspect", tostring(tonumber(state) + value))
+  elseif action == "buy" then
+    host.command("purchase", "")
+  else
+    return ""
+  end
+  return state
+end
+
+local function compose(state, address, initial, count, selected, changed, category, amount, balance, outcome)
+  if category == "" then
+    host.text("processors", ui .. "cpu", "button", 40, 80, 200, 20, "processors", "")
+    return "selector"
+  end
+  if initial then
+    host.list("part_", 40, 80, 330, 20, 17, 1, "select")
+    host.scrollbar("parts", 380, 80, 120, "scroll",
+      ui .. "scroll.up", ui .. "details.tooltip", ui .. "scroll.down")
+    host.column("price", 0, 100, ui .. "price", "price")
+    host.panel("preview", 40, 130, 330, 100)
+    host.text("buy", ui .. "order", "button", 40, 260, 140, 20, "buy", "")
+  end
+  host.range(count, tonumber(state))
+  host.record(1, false, "", "", "PanelBorder", selected)
+  if outcome ~= "" then
+    assert(outcome == "ordered")
+    host.display(ui .. "ordered", 0)
+    error("rejected hardware preview")
+  elseif changed then
+    host.display(ui .. "cpu", 0)
+  end
+  return "list"
+end
+
+return { open = open, handle = handle, compose = compose }

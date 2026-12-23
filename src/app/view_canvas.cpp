@@ -12,6 +12,7 @@ using namespace ViewArguments;
 
 Style textStyle(const std::string &name) {
     if (name == "title") return Style::Title;
+    if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
     if (name == "option") return Style::MenuOption;
     if (name == "body") return Style::Body;
@@ -84,7 +85,8 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
     const auto key = std::pair{name, opacity};
     if (const auto it = _images.find(key); it != _images.end()) return it->second.get();
     if (_images.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
-        name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != name.npos)
+        name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
+        name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/") != name.npos)
         throw std::runtime_error("Invalid view image or image budget exceeded");
     const auto path = "graphics/" + name;
     auto decoded = decodeTiff(_shared.resources.read(path), path);
@@ -142,6 +144,24 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             auto &item = add(a, 4, 9);
             const int opacity = number(a[8], 0, 100);
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
+            return {};
+        }},
+        {"icon", {String, String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            auto &item = add(a, 4, 8);
+            if (item.destination.w < 5 || item.destination.h < 5) throw std::runtime_error("Icon frame is too small");
+            item.shape = Shape::Icon;
+            for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), 100);
+            return {};
+        }},
+        {"shape", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            auto &item = add(a, 2, 6);
+            if (string(a[1]) == "panel") item.shape = Shape::Panel;
+            else if (item.destination.w < 10 || item.destination.h < 8) throw std::runtime_error("Arrow is too small");
+            else if (string(a[1]) == "up") item.shape = Shape::Up;
+            else if (string(a[1]) == "down") item.shape = Shape::Down;
+            else throw std::runtime_error("Unknown view shape");
             return {};
         }},
         {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
@@ -213,12 +233,38 @@ bool ViewCanvas::animating(std::uint32_t now) const {
     });
 }
 
+void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    const bool icon = item.shape == Shape::Icon;
+    if (item.shape == Shape::Panel || (icon && state == ButtonState::Normal))
+        _backgrounds.panel(bounds);
+    else
+        _backgrounds.button(bounds, state);
+    if (icon)
+        item.images[static_cast<unsigned>(state)]->draw(bounds.x + 2, bounds.y + 2, bounds.w - 4, bounds.h - 4,
+                                                        ImageDrawMode::Opaque);
+    const auto color = _shared.assets.theme.color(icon && state != ButtonState::Normal
+                                                ? "PanelHighlightBorder" : "PanelBorder").rgb();
+    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+    if (icon || item.shape == Shape::Panel) {
+        const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        check(SDL_RenderRect(&_renderer, &frame));
+    } else {
+        const float x = bounds.x + bounds.w / 2.f, y = bounds.y + bounds.h / 2.f;
+        const float rise = item.shape == Shape::Up ? 3.f : -3.f;
+        const SDL_FPoint points[]{{x - 4.f, y + rise}, {x, y - rise}, {x + 4.f, y + rise}};
+        check(SDL_RenderLines(&_renderer, points, 3));
+    }
+}
+
 void ViewCanvas::render(bool complete) {
     for (const auto &item : _items) {
         const auto &bounds = complete ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
         const auto state = _controls.buttons().state(item.control);
-        if (item.images.front()) {
+        if (item.shape != Shape::None) {
+            drawShape(item, bounds, state);
+        } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
             item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }

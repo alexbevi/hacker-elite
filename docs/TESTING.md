@@ -153,8 +153,10 @@ command and argument with `host.command()` and `host.argument()`. For a
 [list view](content/runtime.md#list-views), use
 `host.input(state, action, running, value, count)` as in the
 [News suite](../tests/lua/ui/screens/news_test.lua). For the
-[market](../tests/lua/ui/screens/software_market_test.lua), use
+[Software Market](../tests/lua/ui/screens/software_market_test.lua), use
 `host.choice(state, action, running, value, count, selected, version, versions)`.
+For the [Hardware Market](../tests/lua/ui/screens/hardware_market_test.lua),
+use `host.browse(state, action, running, slot, count, selected, category)`.
 The runner never submits the command. Try
 `python3 tools/check.py lua-gameplay --case ui/screens/software_market.checkout`.
 The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
@@ -188,7 +190,8 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-Open Help, News or Software upgrades in Internal Services. Edit the corresponding Lua file in
+Open Help, News, Software upgrades or Hardware upgrades in Internal Services.
+Edit the corresponding Lua file in
 `src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the
@@ -196,7 +199,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

@@ -382,7 +382,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     std::filesystem::create_directory(profiles);
     std::vector<std::string> arguments{"test", "--login", "macos", utf8(root), utf8(icu), utf8(base),
                                        "--profiles", utf8(profiles), "--fallback", utf8(font), "--locale", "en"};
-    if (custom) arguments.insert(arguments.end(), {"--pack", utf8(root / "custom")});
+    if (custom)
+        arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
+                                           "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
@@ -703,6 +705,45 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         }
         click("hardware_market_back");
         selector();
+
+        if (custom) {
+            const auto reload = [&](const char *manifest) {
+                std::filesystem::copy_file(root / manifest, root / "parts/manifest.json",
+                                           std::filesystem::copy_options::overwrite_existing);
+                SDL_Event event = escape;
+                event.key.key = SDLK_F5;
+                desktop.event(event, ++now);
+            };
+            const auto original = desktop.buttons().get("hardware_market_category_cpu");
+            const auto before = encodeSessionRecord(state, content);
+            reload("replacement.json");
+            require(!desktop.buttons().contains(original) && boundsOf("processors").x == 40,
+                    "Reload kept the original hardware selector");
+            click("processors");
+            const auto offer = desktop.buttons().get("part_0");
+            require(offer && offer->caption == "250c", "Replacement did not start at the first price");
+            const auto track = boundsOf("scrollbar parts");
+            mouseButton(moveTo(track.x + 2.f, track.y + 1.f), SDL_EVENT_MOUSE_BUTTON_DOWN);
+            moveTo(track.x + 2.f, track.y + track.h - 1.f);
+            require(offer->caption == "100c", "Dragging the replacement scrollbar did not reach the added offers");
+            mouseButton(moveTo(track.x + 30.f, track.y - 15.f), SDL_EVENT_MOUSE_BUTTON_UP);
+            click("scrolldown parts");
+            require(offer->caption == "777c", "Replacement lost the selected gameplay provider's price");
+            click("part_0");
+            const auto preview = desktop.buttons().get("preview");
+            require(preview && preview->caption == "Processors", "Edited preview did not select the offer");
+            click("buy");
+            const auto error = desktop.takeError().value_or("no diagnostic");
+            if (error.find("rejected hardware preview") == error.npos)
+                throw std::runtime_error("Unexpected hardware order error: " + error);
+            require(desktop.messages().visible() && desktop.buttons().contains(offer) &&
+                        preview->caption == "Processors" && encodeSessionRecord(state, content) == before,
+                    "Failed preview published feedback, debit or delivery");
+            click("msgbox_close");
+            reload("original.json");
+            selector();
+            require(!desktop.buttons().contains(offer), "Reload retained the replacement offer");
+        }
 
         const auto order = [&](std::string_view category, std::string_view id, int price) {
             const auto count = hardwareEvents(state).size();

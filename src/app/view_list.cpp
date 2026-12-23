@@ -21,12 +21,13 @@ SDL_Rect region(Args args) {
 } // namespace
 
 ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-                   std::string target, Dispatch dispatch)
+                   std::string target, Dispatch dispatch, Button::Callback hover)
     : _canvas(renderer, shared, buttons, messages, std::move(target), 0,
-              [dispatch](const std::shared_ptr<Button> &button, std::string action) {
+              [dispatch, hover](const std::shared_ptr<Button> &button, std::string action) {
+                  if (hover) button->on(PointerAction::Move, hover);
                   button->on(PointerAction::Up, [dispatch, action = std::move(action)](Button &) { dispatch(action, 0); });
               }),
-      _dispatch(std::move(dispatch)) {}
+      _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
 void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
     using enum ScriptKind;
@@ -34,25 +35,36 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         return ScrollBarText{_canvas.lookup(string(a[0])).message.text, _canvas.lookup(string(a[1])).message.text,
                              _canvas.lookup(string(a[2])).message.text};
     };
+    const auto layout = [this](Args a) {
+        if (!_bounds.empty()) throw std::runtime_error("Duplicate list");
+        const int x = number(a[0], 0, 1023), y = number(a[1], 0, 767), w = number(a[2], 1, 1024);
+        const int pitch = number(a[3], 1, 768), h = number(a[4], 1, pitch), size = number(a[5], 1, 64);
+        if (x + w > 1024 || y + pitch * (size - 1) + h > 768 || string(a[6]).size() > 128)
+            throw std::runtime_error("Invalid list geometry or action");
+        for (int i = 0; i < size; ++i) _bounds.push_back({x, y + i * pitch, w, h});
+    };
     host.push_back({"list", {String, Integer, Integer, Integer, Integer, Integer, Integer, String}, Nil,
-        [this](Args a) -> ScriptValue {
-            if (!_slots.empty()) throw std::runtime_error("Duplicate list");
+        [this, layout](Args a) -> ScriptValue {
             const auto &prefix = string(a[0]);
-            const int x = number(a[1], 0, 1023), y = number(a[2], 0, 767), w = number(a[3], 1, 1024);
-            const int pitch = number(a[4], 1, 768), h = number(a[5], 1, pitch), size = number(a[6], 1, 64);
-            if (prefix.empty() || prefix.size() > 128 || prefix.find('\0') != prefix.npos ||
-                x + w > 1024 || y + pitch * (size - 1) + h > 768 || string(a[7]).size() > 128)
-                throw std::runtime_error("Invalid list geometry or identity");
-            for (int i = 0; i < size; ++i) {
-                const auto id = prefix + std::to_string(i);
+            if (prefix.empty() || prefix.size() > 128 || prefix.find('\0') != prefix.npos)
+                throw std::runtime_error("Invalid list identity");
+            layout(a.subspan(1));
+            for (const auto &bounds : _bounds) {
+                const auto id = prefix + std::to_string(_slots.size());
                 if (_canvas._controls.buttons().get(id)) throw std::runtime_error("Duplicate list control");
-                _bounds.push_back({x, y + i * pitch, w, h});
-                auto button = _canvas._controls.add(id, _bounds.back());
-                button->on(PointerAction::Up, [send = _dispatch, action = string(a[7]), i](Button &) {
+                auto button = _canvas._controls.add(id, bounds);
+                if (_hover) button->on(PointerAction::Move, _hover);
+                button->on(PointerAction::Up, [send = _dispatch, action = string(a[7]), i = int(_slots.size())](Button &) {
                     send(action, i + 1);
                 });
                 _slots.push_back(std::move(button));
             }
+            return {};
+        }});
+    host.push_back({"keyed_list", {Integer, Integer, Integer, Integer, Integer, Integer, String}, Nil,
+        [this, layout](Args a) -> ScriptValue {
+            layout(a);
+            _keyed.emplace(Keyed{string(a[6]), {}, {}});
             return {};
         }});
     host.push_back({"scrollbar", {String, Integer, Integer, Integer, String, String, String, String}, Nil,
@@ -62,23 +74,24 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
                 throw std::runtime_error("Expected one scrollbar after list creation");
             _scroll = std::make_unique<ScrollBar>(_canvas._controls.buttons(), string(a[0]), SDL_Rect{x, y, 15, h},
                 static_cast<int>(_slots.size()), loadScrollBarImages(_canvas._shared.resources),
-                [this, action = string(a[4])](int index) {
+                [this, send = _dispatch, action = string(a[4])](int index) {
                     if (index == _offset) return;
                     _scroll->publishRange(_count, _offset);
-                    _dispatch(action, index);
+                    send(action, index);
                 }, tips(a.subspan(5)));
             _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *_scroll);
             return {};
         }});
     host.push_back({"row_tip", {String}, Nil, [this](Args a) -> ScriptValue {
-        if (_slots.empty()) throw std::runtime_error("Expected a list before the row tooltip");
+        if (_bounds.empty()) throw std::runtime_error("Expected a list before the row tooltip");
         const auto tip = _canvas.lookup(string(a[0])).message.text;
         _canvas._controls.buttons().validateTooltip(tip);
+        if (_keyed) _keyed->tooltip = tip;
         for (const auto &slot : _slots) slot->tooltip = tip;
         return {};
     }});
     host.push_back({"column", {String, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
-        if (_slots.empty() || _columns.size() >= 8) throw std::runtime_error("Invalid table column");
+        if (_bounds.empty() || _columns.size() >= 8) throw std::runtime_error("Invalid table column");
         const int x = number(a[1], 0, _bounds.front().w - 1);
         _columns.push_back({string(a[0]), x, number(a[2], 1, _bounds.front().w - x), string(a[3]), string(a[4])});
         return {};
@@ -112,6 +125,7 @@ struct ViewList::Batch {
     const Model &model;
     std::map<std::string, CatalogSelection> values;
     Gradients gradients;
+    MessageArguments arguments;
     std::vector<Row> rows;
     std::optional<CatalogSelection> document;
     int offset = -1, duration = 0;
@@ -131,12 +145,12 @@ struct ViewList::Batch {
     }
     int visibleIndex(const ScriptValue &value) const {
         const int index = number(value, 1, model.count);
-        if (offset < 0 || index <= offset || index > offset + int(list._slots.size()))
+        if (offset < 0 || index <= offset || index > offset + int(list._bounds.size()))
             throw std::runtime_error("List cell outside the visible range");
         return index;
     }
     Row &addRow(Args a) {
-        const auto slot = number(a[0], 1, static_cast<int>(list._slots.size()));
+        const auto slot = number(a[0], 1, static_cast<int>(list._bounds.size()));
         if (offset < 0 || slot != int(rows.size()) + 1 || offset + slot > model.count)
             throw std::runtime_error("List rows must be consecutive and visible");
         const auto &theme = canvas._shared.assets.theme;
@@ -166,10 +180,12 @@ struct ViewList::Batch {
             tableBytes += value.message.text.size();
             if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
             const SDL_Rect bounds{area.x + column.x, area.y, column.width, area.h};
-            auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value, style, bounds, !canvas._localized);
-            if (!row.caption.empty()) row.caption += "    ";
+            auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value,
+                list._keyed ? RemoteTextStyle::ClippedText : style, bounds, !canvas._localized);
+            if (!row.caption.empty()) row.caption += list._keyed ? "  " : "    ";
             row.caption += value.message.text;
-            row.lines.push_back({std::move(cell), 255});
+            const bool dimmed = list._keyed && std::get<bool>(a[1]);
+            row.lines.push_back({std::move(cell), static_cast<std::uint8_t>(dimmed ? 128 : 255)});
         }
     }
     void addLine(Args a) {
@@ -185,13 +201,45 @@ struct ViewList::Batch {
                                       box, !canvas._localized);
         rows.back().lines.push_back({std::move(line), static_cast<std::uint8_t>(number(a[5], 0, 255))});
     }
+    void argument(const std::string &name, MessageArgument value) {
+        if (name.empty() || name.size() > 64 || arguments.size() >= 16 || !arguments.emplace(name, std::move(value)).second)
+            throw std::runtime_error("Invalid or duplicate message argument");
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
         using enum ScriptKind;
+        host.push_back({"integer_arg", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
+            argument(string(a[0]), std::get<std::int64_t>(a[1]));
+            return {};
+        }});
+        host.push_back({"string_arg", {String, String}, Nil, [this](Args a) -> ScriptValue {
+            argument(string(a[0]), string(a[1]));
+            return {};
+        }});
+        host.push_back({"text_arg", {String, String}, Nil, [this](Args a) -> ScriptValue {
+            argument(string(a[0]), lookup(a[1]).message.text);
+            return {};
+        }});
+        host.push_back({"format", {String}, String, [this](Args a) {
+            const auto &shared = canvas._shared;
+            auto result = shared.content.viewText(canvas._target, shared.locale, string(a[0]), arguments);
+            arguments.clear();
+            tableBytes += result.message.text.size();
+            if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+            return retain(std::move(result));
+        }});
+        host.push_back({"row_id", {String}, Nil, [this](Args a) -> ScriptValue {
+            const auto &id = string(a[0]);
+            if (!list._keyed || rows.empty() || !rows.back().id.empty() || id.empty() || id.size() > 256 ||
+                id.find('\0') != id.npos)
+                throw std::runtime_error("Invalid row identity");
+            rows.back().id = id;
+            return {};
+        }});
         host.push_back({"range", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
             const int count = std::max(0, model.count);
-            if (offset >= 0 || list._slots.empty() || number(a[0], 0, count) != count)
+            if (offset >= 0 || list._bounds.empty() || number(a[0], 0, count) != count)
                 throw std::runtime_error("Expected one range matching the model");
-            offset = number(a[1], 0, std::max(0, count - int(list._slots.size())));
+            offset = number(a[1], 0, std::max(0, count - int(list._bounds.size())));
             return {};
         }});
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
@@ -260,12 +308,45 @@ struct ViewList::Batch {
             list._body = std::move(next);
         }
     }
+    void publishKeyed(std::uint32_t now) {
+        auto &keyed = *list._keyed;
+        if (std::ranges::equal(rows, list._rows, {}, &Row::id, &Row::id)) {
+            publishPanel(now);
+            return;
+        }
+        auto &buttons = canvas._controls.buttons();
+        ButtonManager::Replacement replacement(buttons, list._slots);
+        const auto &shared = canvas._shared;
+        auto controls = std::make_unique<PublicServerControls>(shared.data, shared.content.catalogs(), shared.assets.fonts,
+            shared.locale, shared.localized, PublicServerPageHost{&buttons, &canvas._controls.messages()});
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            const auto &id = rows[i].id;
+            if (id.empty() || buttons.get(id)) throw std::runtime_error("Missing or duplicate row identity");
+            auto button = controls->add(id, list._bounds[i]);
+            button->tooltip = keyed.tooltip;
+            if (list._hover) button->on(PointerAction::Move, list._hover);
+            button->on(PointerAction::Up, [send = list._dispatch, action = keyed.action, i](Button &) {
+                send(action, int(i + 1));
+            });
+        }
+        auto slots = controls->registrations();
+        auto registrations = canvas.registrations();
+        registrations.insert(registrations.end(), slots.begin(), slots.end());
+        publishPanel(now);
+        list._slots.swap(slots);
+        list._registrations.swap(registrations);
+        keyed.controls = std::move(controls);
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
     void publish(std::uint32_t now) {
         const int count = std::max(0, model.count);
-        if (offset < 0 || !list._scroll || (model.number ? !list._panel : !list._document) ||
-            int(rows.size()) != std::min(count - offset, int(list._slots.size())))
+        if (offset < 0 || !arguments.empty() || (!list._keyed && !list._scroll) || (list._keyed && !model.number) ||
+            (model.number ? !list._panel : !list._document) ||
+            int(rows.size()) != std::min(count - offset, int(list._bounds.size())))
             throw std::runtime_error("Incomplete list composition");
-        if (list._panel) {
+        if (list._keyed) {
+            publishKeyed(now);
+        } else if (list._panel) {
             publishPanel(now);
         } else if (document) {
             auto input = wrappedTextInput(*document, !canvas._localized);
@@ -289,7 +370,7 @@ struct ViewList::Batch {
         list._gradients = std::move(gradients);
         list._count = count;
         list._offset = offset;
-        list._scroll->publishRange(count, offset);
+        if (list._scroll) list._scroll->publishRange(count, offset);
     }
 };
 
@@ -311,7 +392,8 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != "list")
         throw std::runtime_error("Expected a list view");
     batch.publish(now);
-    if (initial) {
+    if (initial && _keyed && _registrations.empty()) _registrations = _canvas.registrations();
+    if (initial && !_keyed) {
         if (_document) _registrations = _document->registrations();
         const auto &rail = _scroll->registrations();
         _registrations.insert(_registrations.end(), rail.begin(), rail.end());
@@ -321,7 +403,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
 }
 
 void ViewList::event(const SDL_Event &event) {
-    _scroll->event(_canvas._renderer, event);
+    if (_scroll) _scroll->event(_canvas._renderer, event);
     if (_document) _document->event(event);
 }
 
@@ -356,7 +438,7 @@ bool ViewList::animating() const {
 
 RemoteText ViewList::panelText(const CatalogSelection &value) const {
     const auto &shared = _canvas._shared;
-    return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::PanelText,
+    return prepareRemoteText(shared.data, shared.assets.fonts, value, _keyed ? RemoteTextStyle::Body : RemoteTextStyle::PanelText,
                              _panel->bounds, !_canvas._localized);
 }
 
@@ -372,12 +454,21 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
         const auto bounds = _bounds[i];
         if (row.background) row.background->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         const auto &buttons = _canvas._controls.buttons();
-        const bool hovered = _panel ? buttons.highlighted() == _slots[i] : buttons.state(_slots[i]) == ButtonState::Highlighted;
-        if (row.framed || hovered)
+        if (_keyed) {
+            auto state = ButtonState::Normal;
+            if (row.framed) state = ButtonState::Highlighted;
+            else if (i < _slots.size() && _slots[i]->id() == row.id) state = buttons.state(_slots[i]);
+            if (state != ButtonState::Normal) {
+                check(SDL_SetRenderClipRect(&renderer, nullptr));
+                _canvas._backgrounds.button(bounds, state);
+            }
+        } else if (row.framed || (_panel ? buttons.highlighted() == _slots[i] :
+                   buttons.state(_slots[i]) == ButtonState::Highlighted)) {
             border(bounds, row.border);
+        }
         for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
     }
-    _rail->draw(*_scroll);
+    if (_rail) _rail->draw(*_scroll);
     check(SDL_SetRenderClipRect(&renderer, nullptr));
     if (_document) _document->draw();
     if (_panel) {

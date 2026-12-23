@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,15 @@ def fixture(root, base):
     (root / "graphics/mainmenu").mkdir(exist_ok=True)
     for suffix in ("", "_h", "_c"):
         (root / f"graphics/mainmenu/exitgame{suffix}.tif").write_bytes(tiff(40, 40, 3, bytes([30, 60, 90]) * 1600))
+    parts = root / "parts"
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/parts", parts)
+    replacement = parts / "manifest.json"
+    shutil.copyfile(replacement, root / "replacement.json")
+    views = json.loads(replacement.read_text())
+    del views["views"]["parts"]["replaces"]
+    write_json(replacement, views)
+    shutil.copyfile(replacement, root / "original.json")
+
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
