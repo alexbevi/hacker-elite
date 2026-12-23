@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <functional>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
@@ -105,38 +107,67 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         throw std::runtime_error("World schedule requires prepared interest and board facts");
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
-    const auto has = [&](WorldEventKind kind) {
-        return result.worldSchedule->firstDeadline(kind).has_value();
+    auto &queue = *result.worldSchedule;
+    using Kind = WorldEventKind;
+    using Deadline = std::function<std::optional<std::uint32_t>()>;
+    struct Registration {
+        Kind kind;
+        Deadline seed;
     };
-    if (!has(WorldEventKind::CompanyGrowth) && companyGrowthFactsKnown(state))
-        result.worldSchedule->insert(WorldEventKind::CompanyGrowth, companyGrowthDeadline(content, state.date, newWorld, cancellation));
-    if (state.companyWorld && !has(WorldEventKind::MissionGeneration)) {
-        MissionGeneration generation(content, cancellation);
-        result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
+    std::map<std::string_view, Registration> available;
+    const auto offer = [&](Kind kind, Deadline deadline) {
+        if (!queue.firstDeadline(kind))
+            available.emplace(worldEventKindName(kind), Registration{kind, std::move(deadline)});
+    };
+    if (companyGrowthFactsKnown(state))
+        offer(Kind::CompanyGrowth, [&] { return companyGrowthDeadline(content, state.date, newWorld, cancellation); });
+    if (state.companyWorld) {
+        offer(Kind::MissionGeneration, [&] {
+            return MissionGeneration(content, cancellation).nextDeadline(state.date, newWorld);
+        });
+        offer(Kind::RecentHackCheck, [&] { return recentHackDeadline(content, state.date, true, cancellation); });
     }
-    if (!has(WorldEventKind::SecurityReset)) {
-        SecurityResetRule reset(content,cancellation);
-        result.worldSchedule->insert(WorldEventKind::SecurityReset,reset.nextDeadline(state.date,newWorld));
+    offer(Kind::SecurityReset, [&] { return SecurityResetRule(content, cancellation).nextDeadline(state.date, newWorld); });
+    if (!queue.missionDueEnabled.has_value())
+        offer(Kind::MissionDueCheck, [&] { return fineExpiryInitialDeadline(content, state.date, newWorld, cancellation); });
+    if (state.npcWorld)
+        offer(Kind::NpcMissionDispatch, [&] {
+            return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, newWorld);
+        });
+    if (!queue.firstDeadline(Kind::MembershipFee) && membershipFeeFactsKnown(state))
+        offer(Kind::MembershipFee, [&] { return membershipFeeDeadline(content, state.date, true, cancellation); });
+    offer(Kind::OfferExpiry, [&] { return MissionExpiry(content, cancellation).nextDeadline(state.date, newWorld); });
+    offer(Kind::LoanInterest, [&] { return *state.loanInterestNext; });
+
+    constexpr std::string_view target = "hacker-elite:world.schedule";
+    const auto &contract = content.behavior(target).declaration;
+    const auto prepare = contract.exports.find("prepare");
+    if (contract.stateSchema || contract.exports.size() != 1 || prepare == contract.exports.end() ||
+        !prepare->second.arguments.empty() || prepare->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Invalid world schedule rule");
+    using enum ScriptKind;
+    std::vector<Registration> requests;
+    bool preparing = false;
+    auto rule = content.activate(target, {
+        {"available", {String}, Boolean, [&](auto args) -> ScriptValue {
+            if (!preparing) throw std::runtime_error("World schedule is inactive");
+            return available.contains(std::get<std::string>(args[0]));
+        }},
+        {"register", {String}, Nil, [&](auto args) -> ScriptValue {
+            auto request = available.extract(std::get<std::string>(args[0]));
+            if (!preparing || request.empty()) throw std::runtime_error("Unavailable world event registration");
+            requests.push_back(std::move(request.mapped()));
+            return {};
+        }},
+    }, cancellation);
+    preparing = true;
+    rule->invoke("prepare", {}, cancellation);
+    for (const auto &[kind, seed] : requests) {
+        const auto deadline = seed();
+        if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
+        if (deadline) queue.insert(kind, *deadline);
     }
-    if (!result.worldSchedule->missionDueEnabled.has_value()) {
-        const auto deadline = fineExpiryInitialDeadline(content, state.date, newWorld, cancellation);
-        result.worldSchedule->missionDueEnabled = deadline.has_value();
-        if (deadline) result.worldSchedule->insert(WorldEventKind::MissionDueCheck, *deadline);
-    }
-    if (state.companyWorld && !has(WorldEventKind::RecentHackCheck))
-        result.worldSchedule->insert(WorldEventKind::RecentHackCheck, recentHackDeadline(content, state.date, true, cancellation));
-    if (state.npcWorld && !has(WorldEventKind::NpcMissionDispatch)) {
-        NpcMissionDispatchRule dispatch(content,cancellation);
-        result.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatch.nextDeadline(state.date,newWorld));
-    }
-    if (!has(WorldEventKind::MembershipFee) && membershipFeeFactsKnown(state))
-        result.worldSchedule->insert(WorldEventKind::MembershipFee, membershipFeeDeadline(content, state.date, true, cancellation));
-    if (!has(WorldEventKind::OfferExpiry)) {
-        MissionExpiry expiry(content, cancellation);
-        result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
-    }
-    if (!has(WorldEventKind::LoanInterest))
-        result.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
     result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     result.validate(content);
     return result;

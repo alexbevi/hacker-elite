@@ -86,7 +86,10 @@ connection and its access grants intact.
 [Scheduled dispatch](src/game/scheduled_world_dispatch.cpp) borrows the session's rules
 and detaches the candidate's queue while it evaluates due events. It restores
 the queue and validates the candidate before returning effects. Opening and
-live updates use the same dispatcher. The module also seeds the opening schedule.
+live updates use the same dispatcher. The selected
+[Lua schedule](docs/content/mission-scheduling.md#opening-registration) chooses
+which missing recurring events to register and their insertion order. C++ resolves
+the selected deadline providers and validates the resulting queue.
 
 [World updates](src/game/session_world_updates.h) keep one prepared proposal
 with a session revision and sequence. Desktop borrows its preview for

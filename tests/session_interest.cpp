@@ -88,6 +88,29 @@ void armCaught(GameSession &session, const ContentSet &content) {
     session.commitSecurity(target);
     session.state()->date += 3;
 }
+void registration(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "registration");
+    auto seed = *fixture.session.state();
+    seed.worldSchedule.reset();
+    seed.loanInterestNext = seed.date;
+    const auto original = seed;
+    const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
+    const auto opened = prepareWorldSchedule(custom, seed, true);
+    require(opened.worldSchedule->events == std::vector<WorldEvent>{
+                {WorldEventKind::LoanInterest, seed.date, 1}, {WorldEventKind::OfferExpiry, seed.date, 2}},
+            "Selected schedule lost equal-date order or added unrequested events");
+    require(prepareWorldSchedule(custom, opened, false).sameWorld(opened),
+            "Registration changed saved deadlines or insertion identities");
+    const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);
+    rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
+    for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration"}) {
+        const auto broken = ContentSet::load({base, root / name}, &data);
+        rejects([&] { prepareWorldSchedule(broken, seed, true); });
+    }
+    const auto cancelled = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { prepareWorldSchedule(custom, seed, true, cancelled); });
+    require(seed.sameWorld(original), "Schedule preparation changed the caller's world");
+}
 void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default-session");
     auto &state = *f.session.state();
@@ -539,6 +562,7 @@ int main(int argc, char *argv[]) {
             benchmark(content, root);
             return 0;
         }
+        registration(data, content, base, root);
         defaults(content, root);
         catchUp(content, root);
         pairedInterest(content, root);

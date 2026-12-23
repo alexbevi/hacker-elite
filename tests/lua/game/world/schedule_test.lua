@@ -1,0 +1,48 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  local target = "hacker-elite:world.schedule"
+  host.test("opening", target, "")
+  host.test("partial", target, "")
+  host.test("restored", target, "")
+  return nil
+end
+
+local opening_order = {
+  "company-growth", "mission-generation", "security-reset",
+  "mission-due-check", "recent-hack-check", "npc-dispatch",
+  "membership-fee", "offer-expiry", "loan-interest"
+}
+
+local function offer_all(available)
+  for _, kind in ipairs(opening_order) do
+    host.stub_flag("available", kind, available)
+  end
+end
+
+local function opening()
+  offer_all(true)
+  for _, kind in ipairs(opening_order) do
+    host.expect_string("register", kind)
+  end
+  host.prepare()
+  return nil
+end
+
+local function partial()
+  offer_all(false)
+  host.stub_flag("available", "offer-expiry", true)
+  host.stub_flag("available", "security-reset", true)
+  host.expect_string("register", "security-reset")
+  host.expect_string("register", "offer-expiry")
+  host.prepare()
+  return nil
+end
+
+local function restored()
+  offer_all(false)
+  host.prepare()
+  return nil
+end
+
+return { cases = cases, opening = opening, partial = partial, restored = restored }

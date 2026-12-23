@@ -50,7 +50,27 @@ including when the clock has shifted the head. With `world_schedule` null,
 and tools. Bodies 1..10 decode without creating a queue, invoking Lua, advancing
 time or writing storage.
 
-Opening preparation preserves the selected interest deadline. Missing generation
+### Opening registration
+
+On creation and restore, the stateless
+[world.schedule](../../packs/hacker-elite/src/game/world/schedule.lua) provider
+exports `prepare() -> nil`. It requests missing recurring events in insertion
+order. A replacement can change ties or omit optional registrations. Existing
+entries keep their dates and identities, including multiple entries of one kind.
+
+- `host.available(kind)` reports whether the queue lacks this recurring event,
+  the world has the required facts and the rule has yet to request it. A saved
+  disabled mission due check counts as a known phase.
+- `host.register(kind)` consumes an available kind. Unknown, unavailable or
+  repeated requests fail preparation. After the rule returns, the host resolves
+  the requested deadlines in order on a private candidate. Cancellation, a
+  failed provider or a queue without interest discards the candidate.
+
+The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
+and uses the nine names in the Lua source. The saved event kinds and handlers
+still live in C++. Registration reuses the
+[prepared interest deadline](banking.md#persisted-loan-interest-schedule)
+even when overdue. Missing generation
 uses next_deadline(current_date, new_world). Default new worlds start at the
 current date, matching the native type-2 opening event. Restored worlds missing a
 generation schedule start 12 hours later as a standalone migration policy. Adding company facts to a known queue adds
@@ -62,6 +82,8 @@ processes that deadline and chooses its successor. With equal deadlines in a
 new queue, company growth precedes generation, and generation precedes expiry
 and interest. Adding an event to a known queue preserves equal-date insertion
 order within the sorted queue.
+
+### Dispatch
 
 Under the shared strict world gate, C++ prepares computer activity, visits the
 person tree, then updates the event queue. On an ordered connected tick, the

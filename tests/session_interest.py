@@ -19,6 +19,28 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
+    register = 'host.register("loan-interest")'
+    for name, body in {
+        "interest-first": 'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
+        'if host.available(kind) then host.register(kind) end end',
+        "duplicate-event": f"{register}; {register}",
+        "unknown-event": f'{register}; host.register("unrecognized")',
+        "missing-interest": 'host.register("offer-expiry")',
+        "always-register": register,
+        "failed-registration": f'{register}; error("failed after registration")',
+    }.items():
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        declaration = copy.deepcopy(manifest["behaviors"]["world.schedule"])
+        declaration["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"schedule": declaration}
+        pack["replacements"] = {"hacker-elite:world.schedule": "schedule"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/flow.lua").write_text(
+            "return {prepare=function() " + body + "; return nil end}"
+        )
+
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {
         "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",

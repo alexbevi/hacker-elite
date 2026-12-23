@@ -734,6 +734,13 @@
       },
       "state_schema": null
     },
+    "world.schedule": {
+      "script": "src/game/world/schedule.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
+      }
+    },
     "world.security": {
       "script": "src/world_security.lua",
       "exports": {

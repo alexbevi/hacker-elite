@@ -156,8 +156,10 @@ during UI work. Move one domain at a time to pack-defined, versioned records
 and event payloads with stable IDs. Lua supplies semantic validation and
 migrations. C++ enforces structural limits, reference integrity, generation
 checks, encoding and atomic storage. Migrate a private candidate after decoding.
-Preserve dormant pack data. Reject an unavailable required schema or handler
-without writing. Never serialize a VM, closure or UI handle.
+Preserve dormant pack data. Use the
+[recurring interest replays](evidence/recurring-interest.md) to check existing
+deadlines and effects across process restarts. Reject an unavailable required
+schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Delivery order
 
@@ -167,7 +169,6 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
 | Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
 | Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
 | World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
