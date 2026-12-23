@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/view_list.h"
+#include "app/remote_view.h"
+#include "content/view_action.h"
 #include "game/game_session.h"
 #include <map>
 #include <variant>
@@ -28,23 +30,22 @@ private:
 
 class RemoteRows {
 public:
-    RemoteRows(std::string_view collection, RemoteOperation operation, const GameSession &session, const ViewSource &view);
-    int count() const;
-    bool changed() const;
-    void rejectRefresh(const ViewList &list);
-    void compose(ViewList &list, const std::string &state, const std::string &address, std::uint32_t now,
-                 std::optional<std::string_view> selection);
+    enum class Update { None, Refresh, Redraw };
+    static std::unique_ptr<RemoteRows> open(std::string_view collection, RemoteOperation operation, GameSession &session,
+                                            const ViewSource &view, const std::string &target,
+                                            std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds);
+    virtual ~RemoteRows() = default;
+    virtual bool hasCheckout() const { return false; }
+    virtual void arguments(std::vector<ScriptValue> &args) const = 0;
+    virtual void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
+                         const ViewCommand *command) = 0;
+    virtual Update update() const = 0;
+    virtual void rejectRefresh(const ViewList &) {}
 
 private:
-    const GameSession &_session;
-    const ViewSource &_view;
-    using Snapshot = std::map<int, SessionNews>;
-    Snapshot _visible;
-    std::optional<Snapshot> _rejected;
-    std::optional<SessionNews> _selected;
-    int _observedCount = -1;
-
-    CatalogSelection caption(const SessionNewsText &value) const;
-    std::optional<CatalogSelection> cell(const SessionNews &story, std::string_view field) const;
+    static std::unique_ptr<RemoteRows> softwareOffers(GameSession &session, const ViewSource &view,
+                                                      const std::string &target, RemoteCheckout checkout,
+                                                      SoundCommandQueue &sounds);
 };
+
 } // namespace HackerElite

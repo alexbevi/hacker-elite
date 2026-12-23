@@ -1,0 +1,20 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function open(operation)
+    if operation ~= "software.purchase" then return "" end
+    host.collection("software")
+    return "hacker-elite:software-market"
+end
+
+local function handle(operation, kind, key)
+    if kind == "action" then return key end
+    if key == "Space" then return "return" end
+    if key == "Escape" then return "escape" end
+    return ""
+end
+
+local function compose(operation, role)
+    assert(operation == "software.purchase" and role == "list")
+    return "software-sales"
+end
+
+return { open = open, handle = handle, compose = compose }

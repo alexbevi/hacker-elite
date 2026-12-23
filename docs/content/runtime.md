@@ -219,8 +219,8 @@ private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
 The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News,
-Agent Rankings and the campaign version report inside Desktop. It uses
-the [same calls and input tuple](../../src/engine/view.h)
+the Software Market, Agent Rankings and the campaign version report inside
+Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
 as a standalone application, with an operation as its context. Desktop
 supplies the existing canvas and session instead of creating a new window.
 
@@ -230,7 +230,10 @@ supplies the existing canvas and session instead of creating a new window.
   provider aborts navigation. Before returning a nonempty target, the entry can request
   one data source for the authorized operation. For a live [list](#list-views),
   [News](services.md#internal-services-news-reader) calls
-  `host.collection("news")` on `news.read`. For a [form](#sheets-and-forms),
+  `host.collection("news")` on `news.read` and the
+  [Software Market](software.md#software-market-view) calls
+  `host.collection("software")` on `software.purchase`.
+  For a [form](#sheets-and-forms),
   [Agent Rankings](services.md#agent-rankings) requests
   `host.snapshot("rankings")` on `rankings.read` and the
   [version report](services.md#campaign-program-version-report) requests

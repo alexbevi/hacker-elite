@@ -202,11 +202,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         snapshot() == beforeEntry && diskSnapshot(home) == disk,
                     "Rejected preview published feedback, debit, sound or storage");
             click("msgbox_close");
+            std::filesystem::copy_file(root / "routing.json", root / "shop/manifest.json",
+                                       std::filesystem::copy_options::overwrite_existing);
             key(SDLK_F5);
-            key(SDLK_RETURN);
+            key(SDLK_SPACE);
             require(snapshot() == beforeEntry, "Reload retained a purchase selection");
             click("offer_0");
             key(SDLK_RETURN);
+            require(snapshot() == beforeEntry, "Reload retained the previous checkout key");
+            key(SDLK_SPACE);
             require(session.state()->account.balance == 1500 && session.state()->account.logs.size() == 1 &&
                         button("details")->caption == "Item purchased" && !desktop.takeError() && diskSnapshot(home) == disk,
                     "Edited keyboard routing did not buy exactly once");

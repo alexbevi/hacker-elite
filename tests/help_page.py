@@ -53,6 +53,7 @@ def reload_fixture(root, base, sources, news):
             "removed": 'return ""',
             "missing": 'return "reload:missing"',
             "forbidden": 'host.collection("news") return "reload:alternate"',
+            "checkout": 'host.collection("software") return "hacker-elite:software-market"',
             "mixed": 'host.snapshot("campaign.versions") host.collection("news") return "reload:alternate"',
         }
         for name, body in rejected.items():

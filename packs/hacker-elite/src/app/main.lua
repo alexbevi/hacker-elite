@@ -10,6 +10,15 @@ local function report(view, source)
     }
 end
 
+local function list(view, collection, observation)
+    return {
+        view = view,
+        collection = collection,
+        keys = navigation,
+        observations = { list = observation },
+    }
+end
+
 local routes = {
     ["campaign.versions.read"] = report("hacker-elite:campaign-versions", "campaign.versions"),
     ["rankings.read"] = report("hacker-elite:agent-rankings", "rankings"),
@@ -18,12 +27,8 @@ local routes = {
         keys = navigation,
         observations = { root = "help-root", menu = "help-menu", document = "help-document" },
     },
-    ["news.read"] = {
-        view = "hacker-elite:news",
-        collection = "news",
-        keys = navigation,
-        observations = { list = "none" },
-    },
+    ["news.read"] = list("hacker-elite:news", "news", "none"),
+    ["software.purchase"] = list("hacker-elite:software-market", "software", "software-sales"),
 }
 
 local function open(operation)

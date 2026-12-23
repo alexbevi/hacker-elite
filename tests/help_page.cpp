@@ -274,6 +274,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (!newsMode) {
                 copy("forbidden.lua", entry);
                 reject("Collection unavailable");
+                copy("checkout.lua", entry);
+                reject("Collection unavailable");
                 copy("mixed.lua", entry);
                 reject("Expected one named view source");
             }

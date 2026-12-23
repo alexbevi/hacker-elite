@@ -56,7 +56,6 @@
 #include "app/stock_market_page.h"
 #include "app/account_registration_page.h"
 #include "app/password_screen_page.h"
-#include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
 #include "app/console_page.h"
@@ -172,7 +171,7 @@ private:
     enum class RemotePageRequest { UserId, MainMenu };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
-        GatewayCatalogue, View, MissionBoard, SoftwareMarket, HardwareMarket
+        GatewayCatalogue, View, MissionBoard, HardwareMarket
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -278,7 +277,7 @@ private:
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now);
-    void installMarket(bool reload = false);
+    void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     RemoteText prepareLanViewToggle();
     void installHardwareMarket(bool reload = false);
     void prepareNavigationPublication();
@@ -472,7 +471,7 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
+                     std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,

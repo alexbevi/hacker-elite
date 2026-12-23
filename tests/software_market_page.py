@@ -105,7 +105,9 @@ if __name__ == "__main__":
         shop = root / "shop"
         shutil.copytree(repository / "tests/fixtures/view-packs/shop", shop)
         manifest = json.loads((shop / "manifest.json").read_text())
-        shutil.copyfile(shop / "manifest.json", root / "replacement.json")
+        shutil.copyfile(shop / "manifest.json", root / "routing.json")
+        del manifest["views"]["routing"]
+        write_json(root / "replacement.json", manifest)
         del manifest["views"]["offer"]["replaces"]
         write_json(shop / "manifest.json", manifest)
         if not retail:

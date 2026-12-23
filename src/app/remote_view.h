@@ -5,18 +5,25 @@
 #include "game/tutorial_progression.h"
 #include "app/view_source.h"
 #include "app/remote_page_input.h"
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include <functional>
 
 namespace HackerElite {
+struct RemoteCheckout {
+    const ContentSet &rules;
+    std::function<void(SessionSoftwarePurchase &)> software;
+};
+
 class RemoteView final : public RemotePageInput {
   public:
     static ViewRoute lookup(const ContentSet &content, RemoteOperation operation);
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
-               const RemoteView *previous = nullptr);
+               const RemoteView *previous = nullptr, std::optional<RemoteCheckout> checkout = {});
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
@@ -29,6 +36,8 @@ class RemoteView final : public RemotePageInput {
     RemoteOperation operation() const;
     TutorialRemotePage observation() const;
     bool takeMenuRequest();
+    bool hasCheckout() const;
+    std::vector<SoundCommand> takeSoundCommands();
     std::optional<PreparedSessionCommand> takeCommand();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;

@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Software Market to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Keep quotes current and publish purchases with their feedback and audio.
+- [Move the Hardware Market to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Keep category navigation and orders consistent across view replacements.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

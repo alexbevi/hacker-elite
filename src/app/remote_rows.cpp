@@ -74,41 +74,75 @@ ViewList::Model RemoteSnapshot::rankingsModel(const AgentRankings &standings) {
         }};
 }
 
-RemoteRows::RemoteRows(std::string_view collection, RemoteOperation operation, const GameSession &session,
-                       const ViewSource &view)
-    : _session(session), _view(view) {
-    if (collection != "news" || operation != RemoteOperation::ReadNews)
-        throw std::invalid_argument("Collection unavailable for this operation");
+namespace {
+class NewsRows final : public RemoteRows {
+public:
+    NewsRows(const GameSession &session, const ViewSource &view) : _session(session), _view(view) {}
+    void arguments(std::vector<ScriptValue> &args) const override;
+    Update update() const override;
+    void rejectRefresh(const ViewList &list) override;
+    void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
+                 const ViewCommand *command) override;
+
+private:
+    int count() const;
+    const GameSession &_session;
+    const ViewSource &_view;
+    using Snapshot = std::map<int, SessionNews>;
+    Snapshot _visible;
+    std::optional<Snapshot> _rejected;
+    std::optional<SessionNews> _selected;
+    int _observedCount = -1;
+
+    CatalogSelection caption(const SessionNewsText &value) const;
+    std::optional<CatalogSelection> cell(const SessionNews &story, std::string_view field) const;
+};
+} // namespace
+
+std::unique_ptr<RemoteRows> RemoteRows::open(std::string_view collection, RemoteOperation operation, GameSession &session,
+                                             const ViewSource &view, const std::string &target,
+                                             std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds) {
+    if (collection == "news" && operation == RemoteOperation::ReadNews)
+        return std::make_unique<NewsRows>(session, view);
+    if (collection == "software" && operation == RemoteOperation::PurchaseSoftware &&
+        checkout && checkout->software && session.usesGameplay(checkout->rules))
+        return softwareOffers(session, view, target, std::move(*checkout), sounds);
+    throw std::invalid_argument("Collection unavailable for this operation");
 }
 
-int RemoteRows::count() const {
+void NewsRows::arguments(std::vector<ScriptValue> &args) const {
+    args.emplace_back(std::int64_t(count()));
+}
+
+int NewsRows::count() const {
     const auto &news = _session.state()->news;
     return news ? static_cast<int>(news->size()) : -1;
 }
 
-bool RemoteRows::changed() const {
-    if (count() != _observedCount) return true;
+RemoteRows::Update NewsRows::update() const {
+    if (count() != _observedCount) return Update::Refresh;
     const auto &news = _session.state()->news;
     const auto &observed = _rejected ? *_rejected : _visible;
-    return std::ranges::any_of(observed, [&](const auto &entry) {
+    const bool changed = std::ranges::any_of(observed, [&](const auto &entry) {
         return news->at(entry.first - 1) != entry.second;
     });
+    return changed ? Update::Refresh : Update::None;
 }
 
-void RemoteRows::rejectRefresh(const ViewList &list) {
+void NewsRows::rejectRefresh(const ViewList &list) {
     _observedCount = count();
     auto &observed = _rejected.emplace();
     for (int index = list.offset() + 1; index <= _observedCount && list.slot(index); ++index)
         observed.emplace(index, _session.state()->news->at(index - 1));
 }
 
-CatalogSelection RemoteRows::caption(const SessionNewsText &value) const {
+CatalogSelection NewsRows::caption(const SessionNewsText &value) const {
     if (const auto *recipe = std::get_if<SessionText>(&value))
         return formatSessionTextSelection(_view.content, _view.locale, *recipe);
     return {{std::get<std::string>(value), _view.locale, false}, {}, {}};
 }
 
-std::optional<CatalogSelection> RemoteRows::cell(const SessionNews &story, std::string_view field) const {
+std::optional<CatalogSelection> NewsRows::cell(const SessionNews &story, std::string_view field) const {
     if (field == "date")
         return formatGameDate(_view.content.catalogs(), _view.locale, GameDate(story.date)).shortText;
     if (field == "headline") return caption(story.headline);
@@ -119,13 +153,15 @@ std::optional<CatalogSelection> RemoteRows::cell(const SessionNews &story, std::
     throw std::runtime_error("Unknown report field");
 }
 
-void RemoteRows::compose(ViewList &list, const std::string &state, const std::string &address, std::uint32_t now,
-                         std::optional<std::string_view> selection) {
+void NewsRows::compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
+                       const ViewCommand *command) {
     std::optional<SessionNews> choice;
-    if (selection) {
+    if (command) {
+        if (command->name != "select") throw std::runtime_error("Unknown news command");
+        const auto &selection = command->argument;
         int index = 0;
-        const auto end = selection->data() + selection->size();
-        const auto result = std::from_chars(selection->data(), end, index);
+        const auto end = selection.data() + selection.size();
+        const auto result = std::from_chars(selection.data(), end, index);
         if (result.ec != std::errc{} || result.ptr != end || !_visible.contains(index))
             throw std::runtime_error("Row is not visible");
         choice = _visible.at(index);

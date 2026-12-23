@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("remote", "hacker-elite:entry", "")
+    host.test("market", "hacker-elite:entry", "")
+    host.test("shop", "hacker-elite:entry", "shop")
     return nil
 end
 
@@ -40,4 +42,25 @@ local function remote()
     return nil
 end
 
-return { cases = cases, remote = remote }
+local function checkout(key, ignored)
+    local operation = "software.purchase"
+    assert(host.lookup(operation) == "hacker-elite:software-market")
+    assert(host.collection() == "software" and host.snapshot() == "")
+    assert(host.event(operation, "action", "choose", 0, 0) == "choose")
+    assert(host.event(operation, "key", "Escape", 0, 0) == "escape")
+    assert(host.event(operation, "key", key, 0, 0) == "return")
+    assert(host.event(operation, "key", ignored, 0, 0) == "")
+    assert(host.observe(operation, "list") == "software-sales")
+end
+
+local function market()
+    checkout("Return", "Space")
+    return nil
+end
+
+local function shop()
+    checkout("Space", "Return")
+    return nil
+end
+
+return { cases = cases, remote = remote, market = market, shop = shop }

@@ -73,7 +73,7 @@ observation path can be checked together.
 | --- | --- | --- |
 | Local pane, map mode | Desktop::tutorialObservation | Add a distinct composer pane instead of collapsing it into `other`. Retain existing pane/map meanings. |
 | Connected state, remote host | GameSession / SessionState | Supply committed connection facts; disconnected map editing must not impersonate a remote connection. |
-| UserID/main menu, software sales, file server | RemoteComputerPage, SoftwareMarketPage, FileServerPage | Report the published semantic page, independently of labels, selected menu items or pending preflight. Never expose credentials or native screen numbers. |
+| UserID/main menu, software sales, file server | RemoteComputerPage, [game entry](../content/runtime.md#game-entry), FileServerPage | Report the published semantic page, independently of labels, selected menu items or pending preflight. Never expose credentials or native screen numbers. |
 | Software menu visible | SoftwareLauncher::visible | Report actual overlay visibility, not whether its button was clicked. |
 | Installed title/version | SessionState::gateway.files | Read owned file metadata. Lua chooses the title and threshold; preserve sparse-array lookup and the recovered minimum-version semantics. |
 | Running task and first copier phase | TaskRegistry::first / GameSession::fileCopier | Use actual registry order, with an explicit missing-task result. Window hiding does not remove a task. |

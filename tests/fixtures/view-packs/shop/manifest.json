@@ -10,6 +10,7 @@
   "script_api": 1,
   "lua": "5.5",
   "views": {
+    "routing": {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"},
     "offer": {"script": "src/ui/screens/offer.lua", "replaces": "hacker-elite:software-market"}
   },
   "provenance": {

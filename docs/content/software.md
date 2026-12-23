@@ -130,9 +130,10 @@ ignoring only storage generation. Validated no-throw swaps publish gateway,
 account, assigned missions, board IDs and RNG without replacing other world
 owners or rewinding save generation. Cancelled, stale, foreign, consumed or
 failed candidates publish none of those effects.
-SoftwareMarketPage preflights feedback and rows, then Desktop preflights affected
-HUD notifications, Finance and the new Connection Analysis toolbar control before commit. Declines publish
-no game-state difference. There is no forced save or UI callback in this API.
+The [shared list](../../src/app/view_list.cpp) preflights feedback and rows.
+Desktop then prepares affected HUD notifications, Finance and any new
+Connection Analysis or LAN View control before commit. Declines leave the
+game state unchanged. The session API neither saves nor calls the UI.
 
 With `HUD_ConnectionAnalysis` installed, the local toolbar opens Connection
 Analysis under the map. The diagram connects the gateway to the current
@@ -190,8 +191,12 @@ The [selected Lua screen](../../packs/hacker-elite/src/ui/screens/software_marke
 owns layout, selection, versions, scrolling, feedback, audio and exit routing.
 Replace `hacker-elite:software-market` independently of the catalogue and quote
 rules. The [single-offer fixture](../../tests/fixtures/view-packs/shop/src/ui/screens/offer.lua)
-uses Return to buy. The [adapter](../../src/app/software_market_page.cpp)
-requires current Internal Services access and a matching gameplay selection.
+uses Return to buy. Its [alternate entry](../../tests/fixtures/view-packs/shop/src/app/main.lua)
+maps Space to that action. The [game entry](runtime.md#game-entry) requests
+the `software` collection and maps the published list to the `software-sales`
+tutorial observation. The [offer data](../../src/app/software_offers.cpp)
+comes from the session's selected catalogue. F5 reopens the list without a
+selection and retains the running quote and checkout rules.
 
 Use the [table API](runtime.md#table-views) with these extensions.
 
@@ -209,7 +214,8 @@ Use the [table API](runtime.md#table-views) with these extensions.
   `version` (the actual number), `cost` (the current quote) and `size` (Gq
   consumed, zero for HUD upgrades). The selected offer uses its chosen
   version. Other rows start at their first version.
-- On entry `host.cache(name)` requests a WAV sample under `sounds/`.
+- On entry `host.cache(name)` requests a [WAV sample](../../src/app/view_audio.h)
+  under `sounds/`.
   Only a pending purchase exposes `host.play(name, percent)`, with gain from
   0 to 100. Cues publish after checkout and are discarded on failure.
 
