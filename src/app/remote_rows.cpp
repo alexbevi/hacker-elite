@@ -187,14 +187,7 @@ private:
 RemoteBranch RemoteBranch::devices(GameSession &session) {
     const auto site = connectedRemoteComputerKind(session, *session.state());
     if (!site) throw std::logic_error("Missing security computer");
-    std::string_view name;
-    switch (*site) {
-    case RemoteComputerKind::Uplink: name = "internal.security"; break;
-    case RemoteComputerKind::CompanyInternal: name = "company.security"; break;
-    case RemoteComputerKind::Criminal: name = "criminal.security"; break;
-    default: throw std::logic_error("Security settings require a supported computer");
-    }
-    return {name, [&session, kind = *site](const ViewSource &view, const ViewRoute &route) {
+    return {remoteSiteName(*site) + ".security", [&session, kind = *site](const ViewSource &view, const ViewRoute &route) {
         if (route.collection != "devices" || connectedRemoteComputerKind(session, *session.state()) != kind)
             throw std::runtime_error("Expected devices for the connected computer");
         if (kind == RemoteComputerKind::Criminal && route.parent != "main")

@@ -46,6 +46,11 @@ local function menu()
     check_menu("company.admin", "console")
     check_menu("stock-market.menu", "quotes")
     check_menu("stock-market.admin", "exit")
+    for _, route in ipairs({"test.admin", "criminal.admin", "mainframe.admin", "lan-main-server.admin",
+                            "academic.admin", "social-security.admin", "bank.menu", "test.security"}) do
+        assert(host.lookup(route) == "", route)
+        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+    end
     return nil
 end
 

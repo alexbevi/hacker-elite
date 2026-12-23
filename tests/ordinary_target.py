@@ -131,6 +131,11 @@ if __name__ == "__main__":
         command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf"]
         if "--menus" in sys.argv:
             reload_fixture(root, "shortcuts", routing=True)
+            shortcuts = root / "shortcuts"
+            shutil.copyfile(tests / "fixtures/view-packs/shop/src/app/main.lua", shortcuts / "src/app/shop.lua")
+            missing = json.loads((shortcuts / "routing.json").read_text())
+            missing["views"]["routes"]["script"] = "src/app/shop.lua"
+            write_json(shortcuts / "missing.json", missing)
             command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/company_menu.lua"])
             if "--case" in sys.argv:
                 command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])

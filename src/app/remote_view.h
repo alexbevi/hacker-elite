@@ -25,7 +25,7 @@ struct RemoteActions {
 class RemoteRows;
 struct RemoteBranch {
     static RemoteBranch devices(GameSession &session);
-    std::string_view name;
+    std::string name;
     std::function<std::unique_ptr<RemoteRows>(const ViewSource &, const ViewRoute &)> open;
 };
 
@@ -42,7 +42,7 @@ using RemoteRoute = std::variant<RemoteMenu, RemoteOperation>;
 
 class RemoteView final : public RemotePageInput {
   public:
-    static std::string_view menuRoute(RemoteComputerKind kind, RemoteMenu menu);
+    static std::string menuRoute(RemoteComputerKind kind, RemoteMenu menu);
     static std::string_view routeName(RemoteRoute destination, std::string_view branch);
     static ViewRoute lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.

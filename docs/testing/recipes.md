@@ -66,8 +66,10 @@ social-security-page-contract for scans, edits and fresh-process restore.
 
 company-menu-contract runs the [Lua company journeys](../../tests/lua/scenarios/company_menu.lua)
 through desktop-scenario. Use `python3 tools/check.py company-menu-contract --case menu-reload`
-for independent main and administrator menu reloads. The group also checks
-timing, titles, custom denial, failed publication, grant replacement and
+for independent main and administrator menu reloads, including a replacement
+that omits the active route. Use `--case menu-missing` to check that a missing
+main menu leaves login uncommitted. The group also checks timing, titles,
+custom denial, failed publication, grant replacement and
 return from Security and Logs. Pair ordinary-target-contract for Files,
 Records, Links, live log deletion and device changes, and console-page-contract
 for Console return. Both company fixtures use a synthetic wordlist and empty

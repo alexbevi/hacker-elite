@@ -185,16 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Remove the per-site menu switch in [RemoteView](../src/app/remote_view.cpp).**
-Let the [game entry](content/runtime.md#game-entry) own the list of supported
-menus. Use the existing site and menu role for lookup. Preserve public route
-names and independent reloads. Check missing routes, denied administration,
-child returns and retained LAN choices with [Lua journeys](TESTING.md#gameplay-tests-in-lua).
-Keep grant checks at the operation boundary and verify the standalone engine.
-
-Use the same lookup for [remote welcomes](content/authentication.md#remote-welcome-screens)
-next. Check early Return, paused input, failed entry, F5 replacement and tutorial
-observations. Keep the Criminal Database challenge mandatory.
+**Route [remote welcomes](content/authentication.md#remote-welcome-screens)
+through the [game entry](content/runtime.md#game-entry).** Use the connected
+site and the welcome role to select the screen. Check early Return, paused
+input, failed entry, F5 replacement and tutorial observations with
+[Lua journeys](TESTING.md#gameplay-tests-in-lua). Keep the Criminal Database
+challenge mandatory and verify the standalone engine.
 
 ## Delivery order
 

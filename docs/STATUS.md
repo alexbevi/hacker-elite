@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the remote menu registry into the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve public route names and access checks.
+- [Route remote welcome screens through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve input timing and the Criminal Database challenge.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

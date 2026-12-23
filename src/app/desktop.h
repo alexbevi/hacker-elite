@@ -288,6 +288,7 @@ private:
     void installStockQuotes();
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);
+    const ContentSet *selectedView(std::string_view target) const;
     std::unique_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
     struct RemoteEntry {
@@ -480,7 +481,7 @@ private:
                      std::unique_ptr<BankAccountPage>,
                      std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
-    std::map<std::string_view, std::unique_ptr<const ContentSet>> _viewSources;
+    std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
     bool _pointerDown = false, _discardRelease = false;
     ActiveRemotePage _remotePage;
     Gateway *gatewayPage() const { return _remotePage.get<Gateway>(); }

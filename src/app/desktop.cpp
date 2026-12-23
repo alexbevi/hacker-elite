@@ -1383,7 +1383,7 @@ BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAcc
 }
 std::unique_ptr<BankMenu> Desktop::prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access) {
     return std::make_unique<BankMenu>(*_renderer, *_shared, _buttons, _messages, bank, now, std::move(access),
-                                      _viewSources[BankMenu::target].get());
+                                      selectedView(BankMenu::target));
 }
 void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
     prepareNavigationPublication();
@@ -1472,12 +1472,12 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
         transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                                       _viewSources[BankTransferPage::target].get());
+                                                       selectedView(BankTransferPage::target));
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
                                                     LogScreenSource::BankStatement, nullptr, nullptr,
-                                                    _viewSources[LogScreenPage::target].get());
+                                                    selectedView(LogScreenPage::target));
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
@@ -1487,7 +1487,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
             remote = snapshot->reference;
         }
         account = std::make_unique<BankAccountPage>(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, _viewSources[BankAccountPage::target].get());
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(BankAccountPage::target));
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess(customer) : BankMenuAccess{});
@@ -1840,7 +1840,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     }
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        change ? change->state() : *_session->state(), now, retained, _viewSources[CompanyContactPage::target].get());
+        change ? change->state() : *_session->state(), now, retained, selectedView(CompanyContactPage::target));
     next->draw();
     if (change) _session->commitLinkDiscovery(*change, *_shared->content);
     clearRemote();
@@ -1859,7 +1859,7 @@ void Desktop::installVoicePhone(Connection &connection) {
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
         connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoicePhonePage::Clock{},
-        _viewSources[VoicePhonePage::target].get());
+        selectedView(VoicePhonePage::target));
     next->draw();
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
@@ -1917,7 +1917,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
         entry = Entry::LanLogServer;
     }
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, entry, _viewSources[PasswordScreenPage::target].get());
+                                                     *snapshot, now, entry, selectedView(PasswordScreenPage::target));
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -1991,8 +1991,8 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
                                                     now, landing.entry, std::move(landing.administration),
                                                     std::move(landing.topic), PublicServicePage::ViewSources{
-                                                        _viewSources[PublicServicePage::welcomeTarget].get(),
-                                                        _viewSources[PublicServicePage::menuTarget].get()});
+                                                        selectedView(PublicServicePage::welcomeTarget),
+                                                        selectedView(PublicServicePage::menuTarget)});
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2053,8 +2053,7 @@ void Desktop::MenuLogin::commit(GameSession &session) const {
 void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
-    const auto route = RemoteView::menuRoute(*kind, menu);
-    installRemoteView({.destination = menu, .login = login, .branch = {route, {}}});
+    installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
 }
 void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry, Connection *connection) {
     prepareNavigationPublication();
@@ -2076,9 +2075,9 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     const auto *snapshot = connection ? &connection->candidate : _session->state();
-    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry)];
+    const auto *views = selectedView(RemoteComputerPage::targetFor(entry));
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, entry, views.get());
+                                                     *snapshot, now, entry, views);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2120,7 +2119,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
 
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                    *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
-                                                   CypherGrid::Clock{}, _viewSources[HighSecurityPage::targetFor(kind)].get());
+                                                   CypherGrid::Clock{}, selectedView(HighSecurityPage::targetFor(kind)));
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2149,7 +2148,7 @@ void Desktop::installVoiceAnalysis(std::uint32_t now) {
     ButtonManager::Replacement replacement(_buttons,{});
     auto next = std::make_unique<VoiceAnalysisPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         *_session->state(), now, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoiceAnalyserClock{},
-        _viewSources[VoiceAnalysisPage::target].get());
+        selectedView(VoiceAnalysisPage::target));
     next->draw();
     clearRemote();
     _remotePage.install(std::move(next)).start();
@@ -2254,7 +2253,7 @@ void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authenticat
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                 authentication, choice, _viewSources[FileServerPage::target].get());
+                                                 authentication, choice, selectedView(FileServerPage::target));
     if (authentication)
         _session->commitAuthentication(*authentication);
     else
@@ -2270,7 +2269,7 @@ void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authenticati
     RemotePageReplacement replacement(*this, sourceControls);
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
                                                 LogScreenSource::Computer, authentication, choice,
-                                                _viewSources[LogScreenPage::target].get());
+                                                selectedView(LogScreenPage::target));
     if (authentication)
         _session->commitAuthentication(*authentication);
     replacement.publish(std::move(next));
@@ -2280,7 +2279,7 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     auto change = _session->prepareConsoleEntry(choice);
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
-                                              _viewSources[ConsolePage::target].get());
+                                              selectedView(ConsolePage::target));
     next->draw();
     _session->commitConsole(change);
     replacement.publish(std::move(next));
@@ -2329,7 +2328,7 @@ void Desktop::installStockQuotes() {
             auto notifications = prepareWorldPresentation(trade.state());
             _session->commitStockTrade(trade, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
-        }, _now, _viewSources[StockMarketPage::target].get());
+        }, _now, selectedView(StockMarketPage::target));
     replacement.publish(std::move(next));
 }
 void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
@@ -2357,7 +2356,7 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          kind, confirm, _now, _viewSources[AccountRegistrationPage::target].get());
+                                                          kind, confirm, _now, selectedView(AccountRegistrationPage::target));
     if (confirm) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
@@ -2371,6 +2370,11 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
+const ContentSet *Desktop::selectedView(std::string_view target) const {
+    const auto found = _viewSources.find(target);
+    return found == _viewSources.end() ? nullptr : found->second.get();
+}
+
 std::unique_ptr<const ContentSet> Desktop::reloadViews() const {
     auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
     if (!_session->usesGameplay(*candidate))
@@ -2403,7 +2407,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
-    auto &accepted = _viewSources[RemoteView::routeName(target, branch.name)];
+    auto &accepted = _viewSources[std::string(RemoteView::routeName(target, branch.name))];
     auto candidate = previous ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;
     const auto &content = source ? *source : *_shared->content;
@@ -2449,7 +2453,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         return false;
 
     const auto reload = [&](auto &page, std::string_view target) {
-        auto &accepted = _viewSources[target];
+        auto &accepted = _viewSources[std::string(target)];
         auto candidate = reloadViews();
         page.reload(*candidate, _now);
         accepted = std::move(candidate);
@@ -2486,7 +2490,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
             reload(*security, HighSecurityPage::targetFor(security->kind()));
         } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
-            auto &accepted = _viewSources[menu->viewTarget()];
+            auto &accepted = _viewSources[std::string(menu->viewTarget())];
             auto candidate = reloadViews();
             menu->reloadView(*candidate, _now);
             accepted = std::move(candidate);
@@ -3775,7 +3779,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
-                                                      _viewSources[HighSecurityPage::targetFor(HighSecurityPage::Kind::Parent)].get());
+                                                      selectedView(HighSecurityPage::targetFor(HighSecurityPage::Kind::Parent)));
         }, true);
         return;
     }
@@ -3785,7 +3789,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
             constexpr auto entry = RemoteComputerPage::Entry::UserId;
             const auto target = RemoteComputerPage::targetFor(entry);
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                                                         _now, entry, _viewSources[target].get());
+                                                         _now, entry, selectedView(target));
         });
         return;
     }

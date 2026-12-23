@@ -12,6 +12,7 @@ local function cases()
     add("admin-stale")
     add("menu-stale")
     add("menu-reload", "shortcuts")
+    add("menu-missing", "shop")
     for _, name in ipairs({"custom-denial", "bad-menu", "admin-denied", "admin-bad-menu",
                             "admin-logs-denied", "admin-bad-logs"}) do
         add(name, name)
@@ -63,7 +64,8 @@ local function login(name)
     host.text_input(limited and "limited-code" or secret)
     local user, epoch = host.control("useridscreen_name"), host.fact("access")
     click("useridscreen_proceed")
-    if name == "bad-menu" then
+    if name == "bad-menu" or name == "menu-missing" then
+        if name == "menu-missing" then assert(host.contains(host.diagnostic(), "no longer registered")) end
         assert(host.modal() and host.principal() == "" and host.fact("access") == epoch)
         assert(host.control("useridscreen_name") == user and not host.exists(files))
         return false
@@ -136,6 +138,10 @@ local function replace_menus()
     reload("routing")
     local current = host.control(logs)
     assert(current ~= original)
+    reload("missing")
+    assert(host.modal() and host.contains(host.diagnostic(), "no longer registered"))
+    assert(host.control(logs) == current)
+    host.dismiss()
     reload("invalid")
     assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
     assert(host.control(logs) == current and not host.exists("partial"))

@@ -346,33 +346,8 @@ struct RemoteView::State final : RemotePanels {
         return true;
     }
 };
-std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu) {
-    const bool main = menu == RemoteMenu::Main;
-    switch (kind) {
-    case RemoteComputerKind::Uplink: return main ? "internal.menu" : "internal.admin";
-    case RemoteComputerKind::CompanyInternal: return main ? "company.menu" : "company.admin";
-    case RemoteComputerKind::StockMarket: return main ? "stock-market.menu" : "stock-market.admin";
-    case RemoteComputerKind::TestMachine:
-        if (main) return "test.menu";
-        break;
-    case RemoteComputerKind::LanMainServer:
-        if (main) return "lan-main-server.menu";
-        break;
-    case RemoteComputerKind::Mainframe:
-        if (main) return "mainframe.menu";
-        break;
-    case RemoteComputerKind::Criminal:
-        if (main) return "criminal.menu";
-        break;
-    case RemoteComputerKind::Academic:
-        if (main) return "academic.menu";
-        break;
-    case RemoteComputerKind::SocialSecurity:
-        if (main) return "social-security.menu";
-        break;
-    default: throw std::logic_error("Computer has no service menu route");
-    }
-    throw std::logic_error("Computer has no administrator menu");
+std::string RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu) {
+    return remoteSiteName(kind) + (menu == RemoteMenu::Main ? ".menu" : ".admin");
 }
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
     return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;

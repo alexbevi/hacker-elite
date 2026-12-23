@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local menus = (...).remote_menus
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 
 local function report(view, source)
@@ -37,18 +38,6 @@ local menu = {
 }
 
 local routes = {
-    ["internal.menu"] = menu,
-    ["internal.admin"] = menu,
-    ["test.menu"] = menu,
-    ["academic.menu"] = menu,
-    ["criminal.menu"] = menu,
-    ["mainframe.menu"] = menu,
-    ["lan-main-server.menu"] = menu,
-    ["social-security.menu"] = menu,
-    ["company.menu"] = menu,
-    ["company.admin"] = menu,
-    ["stock-market.menu"] = menu,
-    ["stock-market.admin"] = menu,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),
     ["criminal.security"] = security("main"),
@@ -83,8 +72,13 @@ local routes = {
     ["software.purchase"] = list("hacker-elite:software-market", "software", "software-sales"),
 }
 
+local function route_for(operation)
+    if menus[operation] then return menu end
+    return routes[operation]
+end
+
 local function open(operation)
-    local route = routes[operation]
+    local route = route_for(operation)
     if not route then return "" end
     if route.collection then host.collection(route.collection) end
     if route.snapshot then host.snapshot(route.snapshot) end
@@ -93,7 +87,7 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key, x, y, repeated)
-    local route = assert(routes[operation])
+    local route = assert(route_for(operation))
     if kind == "action" then return key end
     if repeated and route.ignore_repeat then return "" end
     if kind == "key" then return route.keys[key] or "" end
@@ -101,7 +95,7 @@ local function handle(operation, kind, key, x, y, repeated)
 end
 
 local function compose(operation, role)
-    local route = assert(routes[operation])
+    local route = assert(route_for(operation))
     local tag = assert(route.observations[role], "Unknown view role " .. role)
     return tag
 end

@@ -1942,12 +1942,11 @@ without reconnecting.
 
 ### Remote computer menus
 
-The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
-targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects the main and administrator menus for Internal Services, company
-computers and the [Stock Market](#stock-market-administration). It also
-selects the main menu for mainframes, [LAN main servers](#captured-lan-main-server),
-the Test Machine and the Academic, Social Security and Criminal databases.
+The [game entry](runtime.md#game-entry) and
+[remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
+share the [menu definitions](../../packs/hacker-elite/src/app/remote_menus.lua).
+Each key registers a route to `hacker-elite:remote-menu`. Its value lists
+the ordered actions and page numbers. Registering a route grants no access.
 Each route retains its own accepted reload selection on return from a child.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`

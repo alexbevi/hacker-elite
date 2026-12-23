@@ -222,17 +222,20 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-Desktop requests the site's main menu during login. The selected view
-must compose with the operations collection before Desktop commits
-the pending grant. The [Internal Services challenge](authentication.md#internal-services-presentation)
+Desktop combines the connected site with `.menu`, `.admin` or `.security`.
+The entry decides which routes exist. An empty result for any of these
+requests cancels navigation and preserves the current screen and grant.
+During login, the main menu must compose with the operations collection
+before Desktop commits the pending grant.
+The [Internal Services challenge](authentication.md#internal-services-presentation)
 prepares `internal.admin` with a new grant. [Company](authentication.md#ordinary-target-interface)
 and [Stock Market](authentication.md#stock-market-administration) administration
 use the existing grant. Each menu reloads independently.
 
-For a selected operation, `open(operation)` returns a qualified view target.
-An empty string leaves the operation to the existing menu handler. An invalid
-target or failed provider aborts navigation. Before returning a nonempty
-target, the entry can request one data source for the authorized operation.
+`open(operation)` returns a qualified view target. An empty string delegates
+to a built-in handler when one exists. An invalid target or failed provider
+aborts navigation. Before returning a nonempty target, the entry can request
+one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
