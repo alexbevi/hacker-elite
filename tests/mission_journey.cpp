@@ -379,12 +379,18 @@ struct Tour {
         const auto player = session.state()->gateway.files;
         auto retained = bank;
         require(retained.erase(id), "Cannot prepare expected deletion bank");
+        // Keep unrelated world events from changing this bank while checking deletion.
+        const bool wasClockRunning = clockRuns;
+        clockRuns = false;
         click(fileRow(data.title));
         require(session.fileDeleter(task) && session.fileDeleter(task)->required == data.size * (custom ? 3 : 9),
                 "Paid deletion task ignored selected work cost");
         until([&] { return !bank.find(id); }, "Paid mission deletion did not finish");
-        require(bank == retained && session.state()->gateway.files == player,
-                "Paid deletion removed unrelated target data or changed player files");
+        clockRuns = wasClockRunning;
+        require(bank == retained, "Paid deletion changed unrelated target data (" +
+                    std::to_string(retained.entries().size()) + " expected slots, " +
+                    std::to_string(bank.entries().size()) + " actual slots)");
+        require(session.state()->gateway.files == player, "Paid deletion changed gateway files");
         capture("deleted");
         return data;
     }
