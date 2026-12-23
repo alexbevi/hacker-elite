@@ -1031,40 +1031,56 @@ unchanged.
 [The authority check](../../tests/bank_transfer_access.py) covers default/custom
 permissions, Proxy bypass, edited source, private preflight, late/stale failures
 and saved continuation under a changed permission provider with bytes/mtimes
-unchanged during inspection. Transfer form/input/result navigation is owned
-by the C++ controller below.
+unchanged during inspection.
 
 ### Customer transfer controls
 
-[BankTransferPage](../../src/app/bank_transfer_page.h) opens from the authenticated
-management menu. C++ owns its fields, focus, navigation, dialogs and result reveal;
-the existing selected access and settlement providers own decisions. Numeric
-customer binding supplies the initial source, while the submitted source remains
-editable independently. Cancel and both result acknowledgments return to the same
-management menu without reconnecting or replacing the customer principal.
+The [payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
+targets `hacker-elite:bank-transfer`. It presents transfers and the
+[loan forms](banking.md#current-account-loan-repayment). The selected access,
+settlement and credit providers decide which requests succeed.
 
-The form uses native positions and editable order: source account, destination
-bank, destination account, amount. Labels and buttons use the shared backgrounds;
-the source keeps the native passive mouse callbacks but remains reachable by Tab.
-The explicit InputReturnAction::Newline configuration appends a newline to a
-focused field and has no submit target. Escape clears that field. Enter without
-editable focus does nothing. Existing LoginInput submission/IME behavior retains
-its default; result Return acknowledges the message. Display text uses qualified
-desktop.bank.transfer.* catalog IDs; control and bank/account identities remain
-independent of captions. Result bodies reveal over 2000 presentation milliseconds,
-without moving the gameplay clock or RNG.
+The [form](runtime.md#sheets-and-forms) receives the bank address and seven
+extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
+`phase` is `edit`, `success` or `failure`. The remaining arguments are company
+name, opening cash, principal, available credit for borrowing and the amount
+of a completed loan operation. Loan results show the new principal.
 
-[The form parser](../../src/app/bank_transfer_form.h) reads exact protocol prefixes:
-23 bytes for destination bank and 15 for source/account/amount fields. A signed
-decimal amount prefix permits ASCII whitespace/sign and trailing text. Failed
-conversion and overflow have no stable native value and show an explicit error
-without settlement. The target-account/amount placeholder guard remains a no-op.
-Native truncation also changes retained form captions; displayed prefixes keep
-UTF-8 complete while lookup still sees the exact protocol bytes.
+- Declare each stationary `host.region` and call `host.editor(role, id, style)`
+  in Tab order. Use `text` or `boxed`. Transfers require `source`,
+  `destination-bank`, `destination-account` and `amount`. Loans require just
+  `amount`. The authenticated account supplies the editable source.
+- Call `host.inputs(placeholderKey, submitId)` once on the edit page. An empty
+  placeholder starts blank. An empty submit ID makes Return append a newline
+  to the focused field. The default transfer source is keyboard-only.
+  Escape clears the focused field. Unfocused Return does nothing on Transfer.
+- Use `host.feedback(reason, titleKey, bodyKey)` for errors. Both modes of loan
+  use `invalid`, `stale` and `declined`. Transfers use `invalid`, `access`,
+  `proxy` and `unsupported`.
+
+`handle(state, action, running, mode, phase, amount, destination, placeholder)`
+receives the amount text, destination account text and resolved placeholder
+when present. Request `focus` with a field role or `submit` with the parsed
+decimal amount. `invalid`, `placeholder` (transfer only) and `menu` take an
+empty argument. Cancel and result acknowledgment return to management on the
+same grant. The default transfer result reveals over 2000 UI milliseconds.
+
+F5 restores text and focus by role even when control IDs or layout change.
+It keeps the original quote and the start time of a result reveal. A pending
+command prevents replacement. Reloading a result never repeats settlement.
+An invalid replacement leaves the previous form active.
+
+The [adapter](../../src/app/bank_transfer_page.cpp) keeps exact protocol
+prefixes of 23 bytes for destination bank and 15 for account keys. The
+[amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) reads the
+first 15 bytes of a transfer amount. A signed decimal prefix permits ASCII
+whitespace, an optional sign and trailing text. Conversion failure or overflow
+shows an error without settlement. Matching the placeholder in the destination
+account or amount does nothing. Displayed prefixes keep UTF-8 complete.
 
 Account strings are exact keys. Leading zeros, plus signs, whitespace, trailing
 text and out-of-range numbers cannot silently resolve another signed canonical
-account. The parser now returns BankTransferSubmission with exact raw strings,
+account. The adapter builds `BankTransferSubmission` with exact raw strings,
 including unresolved keys. Default settlement refuses missing targets after
 admission; a replacement cannot publish a transfer to an unresolved target.
 No sentinel account is invented. A protocol prefix that cuts UTF-8 remains raw

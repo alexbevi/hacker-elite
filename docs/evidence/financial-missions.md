@@ -993,12 +993,13 @@ local macOS checks do not exercise the form, physical input or native execution.
 
 ### Customer transfer presentation
 
-[BankTransferPage](../../src/app/bank_transfer_page.cpp) presents the recovered
-form and selected session outcomes. The [public controller contract](../content/financial-world.md#customer-transfer-controls)
-defines exact-key missing facts, signed amount parsing, UTF-8 display adaptation,
-caption truncation and explicit unsupported current-account paths. C++ owns all
-navigation, focus, dialogs, controls and presentation timing; no UX Lua behavior
-or new VM operation is introduced.
+The [payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
+selects dialog 7's layout, field order, messages and result navigation.
+The [amount parser](../../packs/hacker-elite/src/ui/bank_amount.lua) handles the
+signed decimal prefix. [BankTransferPage](../../src/app/bank_transfer_page.cpp)
+preserves raw lookup keys and preflights the selected result before committing
+the command. See the [form contract](../content/financial-world.md#customer-transfer-controls)
+for keyboard handling and the UTF-8 display adaptation.
 
 MessageScreenInterface::Create at `0x080a5400` places the body at 50/120 with a
 400-by-245 extent, reveals it over 2000 ms and centers the acknowledgment using
@@ -1015,7 +1016,7 @@ money/evidence, requires login again and uses the newly selected permission rule
 inspection leaves profile bytes and modification times unchanged. The focused
 Desktop customer case checks management entry/cancel and same-bank grant
 retention. Shared input/settlement/authority and native-text checks retain their
-own contracts. Synthetic and local GOG-asset form/success/failure captures were
+own contracts. Before migration, synthetic and local GOG-asset form/success/failure captures were
 inspected for geometry, clipping and readable native fonts/theme on the macOS
 host. The GOG dataset uses Windows/Linux archive precedence, including patch.dat
 for graphics/theme.txt. No retail executable was run; native pixel parity,

@@ -1538,8 +1538,8 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         std::optional<LoanOperation> loan;
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
-        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan);
-        transfer->draw();
+        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan,
+                                                       _viewSources[BankTransferPage::target].get());
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
@@ -2618,6 +2618,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*bank, BankMenu::target);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
             reload(*account, BankAccountPage::target);
+        } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
+            reload(*form, BankTransferPage::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_transfer_page.h"
-#include "app/bank_transfer_form.h"
 #include "app/bank_account.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
@@ -111,23 +110,6 @@ struct Harness {
         }
     }
 };
-void parsing() {
-    stage = "parsing";
-    for (const auto &[source, destination] : std::array{std::pair{"6", "3"}, std::pair{"06", "3"}, std::pair{"6", "+3"}, std::pair{"6\n", "3"}}) {
-        auto value = parseBankTransferForm(Test::companyInternal, {source, Test::companyInternal, destination, " +17credits"}, "Fill this in");
-        require(value.outcome == BankTransferFormOutcome::Ready && value.request.amount == 17 &&
-            value.request.source.account == source && value.request.destination.account == destination, "Account keys were normalized or amount prefix changed");
-    }
-    for (const auto &[value, expected] : std::array{std::pair{"-2147483648", INT32_MIN}, std::pair{"2147483647suffix", INT32_MAX}, std::pair{"  -0x", 0}})
-        require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").request.amount == expected, "Signed prefix conversion differs");
-    for (const auto value : {"", "invalid", "+", "2147483648", "-2147483649", "999999999999999"})
-        require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").outcome == BankTransferFormOutcome::InvalidAmount, "Unstable native conversion invented an amount");
-    require(parseBankTransferForm(Test::companyInternal, {"6", "Fill this in", "Fill this in", "invalid"}, "Fill this in").outcome == BankTransferFormOutcome::Placeholder, "Placeholder guard changed");
-    const auto bounded = parseBankTransferForm(Test::companyInternal, {"6", std::string(23, 'b') + "tail", "3", "17             9"}, "Fill this in");
-    require(bounded.request.destination.bank == std::string(23, 'b') && bounded.request.amount == 17, "Protocol truncation changed");
-    const auto partial = parseBankTransferForm(Test::companyInternal, {"6", std::string(22, 'b') + "é", "3", "17"}, "Fill this in");
-    require(partial.request.destination.bank == std::string(22, 'b') + char(0xc3), "Protocol lookup silently repaired a partial UTF-8 prefix");
-}
 void success(Fixture &f, Harness &h) {
     auto expected = *f.game.state(); auto &bank = expected.financial->banks.front().accounts; auto entries = bank.entries();
     for (auto &entry : entries) {
@@ -138,10 +120,26 @@ void success(Fixture &f, Harness &h) {
             {std::string(Test::companyInternal) + " 6", std::string("17"), std::string("Saved owner é")}}); }
     }
     bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
-    h.fill(); h.submit();
+    h.fill();
+    const auto submit = std::string("transfer 10 -1 ") + Test::companyInternal;
+    h.buttons.activate(submit);
+    h.buttons.activate(submit);
+    bool rejected = false;
+    try { h.page->reload(*f.shared->content, h.now); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected, "Reload dropped a pending transfer");
+    h.step();
     require(!h.error && h.button("messagescreen_subtitle")->caption == "Transfer completed" &&
         f.record() == encodeSessionRecord(expected, *f.shared->content), "Form changed the source, amount, evidence or unrelated world values");
-    h.step(2000); require(h.button("messagescreen_message")->caption == "The transfer was completed successfully.", "Result reveal lost its body");
+    h.step(900);
+    const auto partial = h.button("messagescreen_message")->caption;
+    h.page->reload(*f.shared->content, h.now);
+    require(!partial.empty() && h.button("messagescreen_message")->caption == partial && h.page->animating(),
+            "Reload restarted or completed the result reveal");
+    h.step(1100);
+    require(h.button("messagescreen_message")->caption == "The transfer was completed successfully." &&
+                f.record() == encodeSessionRecord(expected, *f.shared->content),
+            "Result reload moved the reveal deadline or replayed settlement");
     h.capture("success"); h.key(SDLK_RETURN); require(h.page->takeMenuRequest(), "Result Return did not request management menu");
 }
 void repayment(SDL_Renderer &renderer, Fixture &f) {
@@ -185,6 +183,8 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
     h.set("loan-repayment-amount", "100");
     ++f.game.state()->creditRating;
     const auto changedRating = f.record();
+    h.page->reload(content, h.now);
+    require(h.button("loan-repayment-amount")->caption == "100", "Reload lost the payment amount");
     h.click("loan-repayment-submit");
     require(h.messages.visible() && f.record() == changedRating, "Open repayment accepted a changed credit rating");
     --f.game.state()->creditRating;
@@ -266,7 +266,7 @@ void borrowing(Fixture &f, bool restore) {
     f.game.save(*f.shared->sessions, content);
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
-    parsing(); check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Transfer", 640, 480, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     if (restore) {
@@ -289,11 +289,44 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         h.type("1"); require(h.button("s_accno_value -1 -1")->caption == "501", "Source typing replaced its initial caption");
         h.key(SDLK_ESCAPE); h.type("6"); h.key(SDLK_RETURN);
         require(h.button("s_accno_value -1 -1")->caption == "6\n" && f.record() == before, "Form Return navigated or failed to append newline");
-        h.capture("form"); success(f, h);
-        h.reopen(); h.fill("06"); const auto unchanged = f.record(); h.submit();
-        require(h.button("messagescreen_subtitle")->caption == "Transfer failed" && f.record() == unchanged, "Noncanonical source key transferred money");
-        h.step(2000); h.capture("failure"); h.reopen(); h.fill("6", "3", "invalid"); h.submit();
+        h.capture("form");
+        success(f, h);
+        const auto unchanged = f.record();
+        for (const auto &[source, destination] : std::array{std::pair{"06", "3"}, std::pair{"6", "+3"}, std::pair{"6\n", "3"}}) {
+            h.reopen();
+            h.fill(source, destination);
+            h.submit();
+            require(!h.error && h.button("messagescreen_subtitle")->caption == "Transfer failed" &&
+                        f.record() == unchanged, "A noncanonical key transferred money");
+        }
+        h.step(2000);
+        h.capture("failure");
+        h.reopen();
+        h.fill();
+        h.set("t_ip_value 0 0", std::string(22, 'b') + "é");
+        h.submit();
+        require(h.error && h.button("t_ip_value 0 0")->caption == std::string(22, 'b') &&
+                    !h.buttons.get("messagescreen_message") && f.record() == unchanged,
+                "A split bank key was repaired for lookup or displayed incomplete UTF-8");
+        h.error.reset();
+        h.reopen();
+        h.submit();
+        require(!h.error && !h.messages.visible() && f.record() == unchanged, "Placeholder attempted settlement");
+        h.fill("6", "3", "invalid");
+        h.submit();
         require(h.messages.visible() && h.buttons.get("amount_value 0 0") && f.record() == unchanged, "Invalid amount replaced form or changed world");
+        h.messages.close();
+        h.fill();
+        h.buttons.activate(std::string("transfer 10 -1 ") + Test::companyInternal);
+        auto reconnect = f.game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *f.shared->content);
+        f.game.commitConnection(reconnect);
+        const auto reconnected = f.record();
+        h.step();
+        bool rejected = false;
+        try { h.page->reload(*f.shared->content, h.now); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && !h.error && !f.game.remotePrincipal() && f.record() == reconnected,
+                "A queued transfer survived the loss of its customer grant");
     }
     {
         Fixture f(root, data, base, font, "repayment", {}, {.repayment = true});

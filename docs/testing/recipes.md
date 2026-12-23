@@ -442,8 +442,10 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial claims
 
-bank-transfer-page-contract covers the customer form's exact account keys,
-protocol truncation, signed amount prefixes, native keyboard and source editing.
+Use [Lua form cases](../../tests/lua/ui/screens/bank_transfer_test.lua) for
+signed amount prefixes, conversion limits and loan syntax.
+bank-transfer-page-contract covers exact account keys, protocol truncation,
+queued and stale transfers, result reload, native keyboard and source editing.
 It checks selected access/settlement outcomes, private result preflight, retained
 fields/Tab/callbacks after layout failure, full money/original-evidence publication
 and fresh-process continuation under changed permission without profile writes.
@@ -452,7 +454,7 @@ a Windows/Linux retail dataset on the macOS host. This does not execute a retail
 Pair with configured-input-contract for the explicit Return mode and unchanged
 submit/IME/Unicode behavior, plus bank-transfer/access contracts for mechanisms.
 The existing financial_customer.py driver accepts --scenario default to check
-Desktop management/form/cancel and saved account navigation without its other
+Desktop form replacement, focus, cancellation and saved navigation without its other
 permission variants. Resolve its registered command using tools/check.py --list.
 
 bank-transfer-access-contract owns the selected access/Proxy query and live

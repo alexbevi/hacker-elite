@@ -242,7 +242,10 @@ Negative limits fail. Both v2 contracts require the additional credit export.
 Old v1 replacements need updating before use. A selected rule error discards
 the attempt without falling back.
 
-Both forms reject a changed account or rating after opening. Accepted actions
+Both actions use the [payment view](financial-world.md#customer-transfer-controls)
+with a single amount editor. The default accepts a positive signed-32-bit
+integer written as decimal digits. Return submits the form. A paused session
+cannot submit a loan. Both forms reject a changed account or rating after opening. Accepted actions
 stage cash, principal, credit rating and the visible/original statement receipt.
 C++ guards amounts, signed balances, nonnegative repayment principal and the
 saved rating range of 0–65,535. Publication rechecks authority, cancellation

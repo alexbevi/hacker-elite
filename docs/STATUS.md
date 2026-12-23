@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [bank transfer form](../src/app/bank_transfer_page.cpp)
-  into Lua. Preserve field contents, focus and the selected account across F5.
-  Check cancellation, stale grants and exactly one transfer on submission.
-  Reuse the form controls for loan repayment and borrowing.
+  loop. Next, move [bank and stock account registration](../src/app/account_registration_page.cpp)
+  into Lua. Share editor bindings with payment forms where they coincide.
+  Keep passwords in the input host. Check mismatches, cancellation, F5 and
+  confirmation without repeating account creation.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

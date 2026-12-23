@@ -43,7 +43,7 @@ struct Fixture {
         if (name != "default")
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "default" && !restart)
-            args.insert(args.end(), {"--pack", path(root / "balance"), "--dev-pack", path(base)});
+            args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "remit"), "--dev-pack", path(base)});
         if (name == "deny")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))
@@ -228,13 +228,16 @@ struct Tour {
         wait(12);
         require(!f.session.remoteBankAccount(), "Disconnect retained customer authority");
     }
-    void reload(const fs::path &pack, const char *manifest) {
-        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+    void key(SDL_Keycode code) {
         SDL_Event event{};
         event.type = SDL_EVENT_KEY_DOWN;
         event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
-        event.key.key = SDLK_F5;
+        event.key.key = code;
         desktop.event(event, ++f.now);
+    }
+    void reload(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        key(SDLK_F5);
     }
     void capture(const std::string &name) {
         if (const auto directory = std::getenv("HE_BANK_CAPTURE")) {
@@ -302,6 +305,41 @@ void previewBankMenu(Tour &t, const fs::path &pack) {
     require(t.button("history") != history && unchanged(), "Statement return lost the selected menu or account");
     t.reload(pack, "original.json");
     require(t.desktop.buttons().get("bank_option4") && unchanged(), "Restoring the default menu lost authentication");
+}
+
+void previewTransfer(Tour &t, const fs::path &pack) {
+    const auto before = t.f.record();
+    const auto grant = *t.f.session.remotePrincipal();
+    const auto old = t.button("amount_value 0 0");
+    const auto set = [&](const char *id, const std::string &value) {
+        t.desktop.buttons().highlight(t.button(id));
+        t.key(SDLK_ESCAPE);
+        t.type(value);
+    };
+    set("s_accno_value -1 -1", "006");
+    set("t_ip_value 0 0", "10.1.2.3");
+    set("t_accno_value 0 0", "+3");
+    set("amount_value 0 0", "17");
+    t.reload(pack, "invalid.json");
+    require(t.desktop.takeError() && t.desktop.messages().visible() && t.desktop.buttons().contains(old) &&
+                old->caption == "17" && !t.desktop.buttons().get("partial"),
+            "Rejected transfer layout replaced live edits");
+    t.click("msgbox_close");
+    t.desktop.buttons().highlight(old);
+    t.reload(pack, "replacement.json");
+    require(!t.desktop.buttons().contains(old) && t.desktop.buttons().highlighted() == t.button("review-amount") &&
+                t.button("review-source")->caption == "006" && t.button("review-destination-account")->caption == "+3" &&
+                t.button("review-destination-bank")->caption == "10.1.2.3",
+            "Reload lost a transfer key or focused the wrong editor");
+    t.type("5");
+    require(t.button("review-amount")->caption == "175", "Reload lost the text buffer");
+    t.key(SDLK_TAB);
+    require(t.desktop.buttons().highlighted() == t.button("review-source"), "Replacement lost its Tab order");
+    t.reload(pack, "original.json");
+    require(t.desktop.buttons().highlighted() == t.button("s_accno_value -1 -1") &&
+                t.button("amount_value 0 0")->caption == "175" && t.f.session.remotePrincipal() &&
+                *t.f.session.remotePrincipal() == grant && t.f.record() == before,
+            "Restoring transfer controls changed the grant, edits or world");
 }
 
 void previewAccount(Tour &t, const fs::path &pack) {
@@ -500,6 +538,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(t.button("dialogscreen_subtitle")->caption == "Transfer money" &&
                         t.button("s_accno_value -1 -1")->caption == std::to_string(f.target.number) && f.record() == before,
                     "Management transfer entry lost numeric source or changed world values");
+            if (!restart) previewTransfer(t, root / "remit");
             t.click("cancel 3 -1 " + f.target.bank); t.wait(12);
             require(t.desktop.buttons().get("bank_option2") && f.session.remotePrincipal() && f.record() == before,
                     "Transfer cancellation lost management authority or changed the world");

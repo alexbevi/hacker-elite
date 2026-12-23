@@ -19,6 +19,7 @@ def fixtures(root, base):
     public_assets(root, base)
     reload_fixture(root, "teller")
     reload_fixture(root, "balance")
+    reload_fixture(root, "remit")
     (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
     (root / 'data').mkdir(exist_ok=True)
     (root / 'data/companya.txt').write_text('Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi discarded\n')

@@ -185,6 +185,9 @@ independent denials and legacy Finance navigation.
 For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
 `host.actions(state, action, running, repay, borrow)` to check Escape and
 the two independent loan offers.
+For [transfer and loan forms](../tests/lua/ui/screens/bank_transfer_test.lua),
+use `host.form(state, action, running, mode, phase, amount, destination, placeholder)`
+to check parsing, loan pause guards and result navigation.
 For [company contacts](../tests/lua/ui/screens/company_contacts_test.lua), use
 `host.handle(state, action, bank)` to check role selection and bank-only navigation.
 For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
@@ -254,6 +257,10 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+On Transfer, type part of an amount, edit the field position in
+[`bank_transfer.lua`](../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
+and press F5. Continue typing without clicking again. Reload during result
+reveal and check that the text continues and only one transfer was recorded.
 On bank About Us, add one phone, edit
 [`company_contacts.lua`](../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 and press F5. The other available Add button should remain usable, even for a
