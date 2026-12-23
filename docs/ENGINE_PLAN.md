@@ -163,15 +163,34 @@ Preserve dormant pack data. Use the
 deadlines and effects across process restarts. Reject an unavailable required
 schema or handler without writing. Never serialize a VM, closure or UI handle.
 
+## Next checkpoint
+
+After the remote File Server slice, establish a pack entry point and remove
+one existing screen adapter before migrating another screen family. Split the
+checkpoint into independently verifiable slices.
+
+1. **Boot from a pack.** Build a standalone engine target that depends only on
+   generic mechanisms. Select the entry module from the manifest. Boot an
+   unrelated synthetic pack with no Hacker Elite pack, retail assets or
+   compiled Hacker Elite frontend. Exercise input, drawing, a command, a
+   scheduled effect and a saved field that survives a process restart.
+   Change the view and the effect with pack edits against the same executable.
+2. **Remove one existing adapter.** Pick a migrated screen that can use the
+   same entry and view interfaces. Give the pack registration, navigation and
+   action routing. Delete its C++ controller, dedicated route and screen-specific
+   bindings. Run the existing screen contract and verify selection, reload and
+   any state changes through the normal game path.
+
 ## Delivery order
 
-Each row is a checkpoint. Split independent behavior changes into separate
-commits. Use [view selection](content/runtime.md#presentation-views) for migrated
+Continue with these checkpoints after the pack entry point and first
+adapter removal. Split independent behavior changes into separate commits.
+Use [view selection](content/runtime.md#presentation-views) for migrated
 screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
+| Application | Move remote pages, panes, HUD, maps and desktop routing by family. Move the initial screen, canvas, intro, music, login, onboarding and shutdown behind the pack entry point. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
 | World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
 For each family, move the source and its gameplay assertions together.
@@ -179,7 +198,11 @@ When a component supports multiple instances, exercise two in the same VM.
 Change or close one and verify the other still behaves independently. For
 a shared rule, exercise its callers with the same replacement to catch copied
 policy.
-Delete the displaced controller, handler and adapter as each owner moves.
+A screen migration is complete when the pack owns its registration, routing
+and actions, and its dedicated C++ controller, route and bindings are gone.
+For each gameplay domain, prove a new mission, tool or event can be declared
+and exercised with pack edits alone. Remove the corresponding native enum
+cases, registrations and dispatch branches as their owners move.
 Use the [runtime inventory](runtime-inventory.md) to find remaining owners and
 [focused checks](TESTING.md). Preserve native evidence and default/custom
 coverage per slice. Test input order, timer equality, pause, idle wakeups and
@@ -188,10 +211,10 @@ latency and [played-save timings](TESTING.md#played-save-benchmark) on the
 same workload. Track shared engine additions separately from deleted feature
 code. Revisit the interface when a second screen needs another bespoke host.
 
-**Completion test.** Boot a small unrelated synthetic pack using the same
-engine, without the base pack, retail assets or a compiled Hacker Elite entry
-screen. Exercise input, drawing, a scheduled change and save/reload. Then run
-the base game through its existing acceptance journeys. Review remaining
-game-specific C++ dependencies, including startup, feature validation, event
-kinds and save codecs. Isolate any required legacy reader from the live game.
-The measure of success is which game changes ship without recompiling.
+**Completion test.** Keep the synthetic pack check and run the base game
+through its existing acceptance journeys. Verify the engine target builds
+without Hacker Elite headers or targets. It may interpret manifest declarations,
+dispatch by ID and validate against a supplied schema. Keep specific views,
+missions, tools, scripts, feature IDs and save schemas out of the engine.
+Isolate any required legacy save reader at the game import boundary. Measure
+progress by pack-only changes verified and native dependencies removed.
