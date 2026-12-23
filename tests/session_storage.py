@@ -1258,7 +1258,7 @@ class SessionStorage(unittest.TestCase):
         loaded = inspect(packs)
         self.assertEqual(loaded["missions"][0]["account_change"], state["missions"][0]["account_change"])
         for error, edit in [("invalid-fields", lambda value: value["state"]["missions"][0]["account_change"].update(amount=1.0)),
-                            ("version", lambda value: value.update(version=72))]:
+                            ("version", lambda value: value.update(version=0))]:
             invalid = copy.deepcopy(body)
             edit(invalid)
             bad_slot = self.write(1, 6, invalid)
@@ -1404,7 +1404,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 72
+        body["version"] = 0
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"
@@ -1413,7 +1413,7 @@ class SessionStorage(unittest.TestCase):
         body["profile"]["gameplay"]["runtime_contract"] = "tampered-runtime"
         changes.append((records.record(body), "invalid-fields"))
         body = copy.deepcopy(self.body)
-        body["state"]["links"] = ["absent"]
+        body["state"]["links"] = ["127.0.0.1", "127.0.0.1"]
         changes.append((records.record(body), "invalid-fields"))
         changes.append((b"UPLKSESS opaque source record", "unsupported-format"))
         path = self.profiles / "Agent.state1"
