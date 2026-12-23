@@ -6,7 +6,8 @@ local function draw(address, message, button)
   host.reveal(2000)
 
   local x = 320 - button.width // 2
-  host.text("messagescreen_click 1 " .. address, button.label, "button", x, 370, button.width, 20,
+  local id = button.id or "messagescreen_click 1 " .. address
+  host.text(id, button.label, button.style or "button", x, 370, button.width, 20,
             button.action, button.label)
 end
 

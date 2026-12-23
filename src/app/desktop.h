@@ -119,7 +119,7 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class GatewayKind { Started, Setup, Login, Upgrade, Offline, Private };
+    enum class GatewayKind { Started, Setup, Login, Upgrade };
     enum class GatewayAction { Continue, SkipTutorial, RunTutorial };
     enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
     struct Gateway;
@@ -233,6 +233,7 @@ private:
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
+    std::unique_ptr<Notice> prepareNotice(ViewForm::Model model);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     void clearRemote();

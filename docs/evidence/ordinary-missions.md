@@ -2074,7 +2074,8 @@ The [connection API](../content/authentication.md#connection-admission) classifi
 running/private-company decision as Lua game policy in world.authentication.
 The six copied inputs and three outcomes are a new standalone contract, not a
 recovered native API. C++ keeps canonical facts, connection/security publication,
-route reset and error presentation. The prepared security result retains the
+and route reset. The [Lua notice](../../packs/hacker-elite/src/ui/screens/connection_failure.lua)
+selects the message, layout and dismissal. The prepared security result retains the
 Connect-before-admission order; no temporary target UI or live grant is published.
 Missing initialized-host raw company facts do not imply same-company trust.
 Their default adapters remain running/open; canonical company relays provide
@@ -2084,9 +2085,9 @@ side effects are not claimed by this slice.
 Focused macOS checks cover offline priority, exact canonical company trust,
 penultimate-hop selection, intermediate offline hosts, custom decisions,
 invalid/forbidden/error results, stale/repeated publication and explicit disconnect.
-Desktop's six connection scenarios use canonical facts at an existing supported
+Desktop's [connection scenarios](../../tests/lua/scenarios/test_machine.lua) use canonical facts at an existing supported
 address to exercise actual quick-connect/map dial completion, native error
-titles, reveal/close, trusted routes, custom allowance and provider/render
+titles, reveal, dismissal, reload, trusted routes, custom allowance and provider/render
 rollback without save writes. Captures with synthetic assets were inspected for
 layout; they are not retail pixel comparisons. Arbitrary ordinary target routing
 and its UserID/menu/file-server journey remain MS2b2b.

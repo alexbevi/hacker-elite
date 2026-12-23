@@ -2,6 +2,7 @@
 local address = "128.185.0.4"
 local start = "messagescreen_click 1 " .. address
 local body = "messagescreen_message"
+local close_error = "messagescreen_click 0 127.0.0.1"
 local account, code = "useridscreen_name", "useridscreen_code"
 local cue = "sounds/login.wav"
 local files = "menuscreentext 0 4 " .. address
@@ -12,6 +13,7 @@ local connections = {
     {name = "connection-bounced", running = true},
     {name = "connection-offline", running = false},
     {name = "connection-private", running = true},
+    {name = "connection-preview", running = false, preview = "rejection"},
     {name = "connection-custom", running = false, pack = "org.example.authentication"},
     {name = "connection-error", running = true, pack = "connection-error"},
     {name = "connection-view-failure", running = false, pack = "connection-view-failure"},
@@ -25,7 +27,9 @@ local function cases(synthetic)
     add("custom", "org.example.authentication")
     add("fallback", "", "", "fr")
     add("stale")
-    for _, site in ipairs(connections) do add(site.name, site.pack) end
+    for _, site in ipairs(connections) do
+        if synthetic or not site.preview then add(site.name, site.pack, site.preview) end
+    end
     if synthetic then
         add("connection-direct", "signin")
         add("connection-cancel")
@@ -96,11 +100,19 @@ local function dial(name)
         host.tick(3000)
         return disk
     end
+    local previous, epoch
+    if name == "connection-view-failure" then
+        previous, epoch = host.control("linksscreen_link 0"), host.fact("access")
+    end
     for _ = 1, 15 do
         if not host.exists("dialler.number") then break end
         host.tick(110)
     end
     assert(host.principal() == "")
+    if previous then
+        assert(host.control("linksscreen_link 0") == previous and host.fact("access") == epoch)
+        assert(not host.has_security() and not host.exists("messagescreen_maintitle"))
+    end
     if bounced then
         assert(host.hop(0) == "127.0.0.1" and host.hop(1) == "128.185.0.8")
         assert(host.hop(2) == address and host.hop(3) == "")
@@ -108,17 +120,60 @@ local function dial(name)
     return disk
 end
 
-local function rejected_connection(offline)
-    local close_error = "messagescreen_click 0 127.0.0.1"
-    local title = offline and "Error 404" or "Failed to establish connection"
+local function preview_rejection()
+    host.set("speed", 0)
+    local world = host.record()
+    host.tick(500)
+    local partial, old = host.caption(body), host.control(close_error)
+    assert(partial ~= "" and host.caption("messagescreen_maintitle") == "Error 404")
+    reload("invalid")
+    reject("Rejected layout", close_error, old)
+    assert(host.caption(body) == partial)
+
+    reload("replacement")
+    assert(host.exists("stay") and not host.exists(body))
+    host.activate_retired(old)
+    host.tick(1)
+    click("stay")
+    key("Return")
+    assert(host.exists("stay") and host.record() == world)
+    reload("original")
+    local resumed = host.caption(body)
+    assert(host.control(close_error) ~= old and host.contains(resumed, partial))
+    host.tick(250)
+    assert(host.caption(body) ~= resumed and host.contains(host.caption(body), resumed))
+    assert(host.record() == world)
+    host.set("speed", 1)
+    key("Keypad Enter")
+end
+
+local function rejected_connection(name)
+    local epoch = host.fact("access")
     assert(host.fact("connected") == 0 and host.hop(0) == "127.0.0.1" and host.hop(1) == "")
     assert(not host.has_security() and not host.modal() and host.sound_events(cue) == "")
-    assert(host.caption("messagescreen_maintitle") == title)
-    host.tick(2000)
-    assert(host.caption(body) ~= "" and host.exists(close_error))
-    host.capture(offline and "connection-offline" or "connection-private")
-    if offline then key("Return") else click(close_error) end
+    assert(host.caption(body) == "" and host.tooltip(close_error) == "OK")
+    if name == "connection-preview" then
+        preview_rejection()
+    else
+        local offline = name == "connection-offline"
+        local title = offline and "Error 404" or "Failed to establish connection"
+        local subtitle = offline and "System not found" or "External connections not permitted"
+        assert(host.caption("messagescreen_maintitle") == title)
+        assert(host.caption("messagescreen_subtitle") == subtitle)
+        host.tick(2000)
+        assert(host.caption(body) ~= "")
+        host.capture(name)
+        if offline then
+            key("Return")
+        else
+            host.set("speed", 0)
+            key("Return")
+            assert(host.exists(close_error))
+            click(close_error)
+        end
+    end
     assert(host.exists("linksscreen_link 0") and not host.exists(body))
+    assert(host.fact("access") == epoch and not host.has_security() and host.principal() == "")
 end
 
 local function check_connection(name, disk)
@@ -129,8 +184,8 @@ local function check_connection(name, disk)
     elseif name == "connection-cancel" then
         assert(host.fact("connected") == 0 and host.principal() == "" and not host.exists("dialler.number"))
         assert(not host.exists(body) and not host.exists(account) and host.sound_events(cue) == "")
-    elseif name == "connection-offline" or name == "connection-private" then
-        rejected_connection(name == "connection-offline")
+    elseif name == "connection-offline" or name == "connection-private" or name == "connection-preview" then
+        rejected_connection(name)
     else
         assert(host.destination() == address and host.exists(account) and not host.exists(body))
         assert(not host.modal() and host.caption(account) == "" and host.sound_events(cue) == "cache")

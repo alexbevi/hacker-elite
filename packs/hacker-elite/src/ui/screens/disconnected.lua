@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local gateway = (...).gateway_notice
 local prefix = "hacker-elite:desktop.gateway."
 local notice = prefix .. "disconnected."
 local duration = 2000
@@ -34,11 +35,4 @@ local function compose(page, address, initial, count, selected, changed, remote,
     return "form"
 end
 
-local function handle(page, action, running)
-    if action == "ok" or (action == "return" and running) then
-        host.command("open", "gateway.links")
-    end
-    return page
-end
-
-return { open = function() return "disconnected" end, compose = compose, handle = handle }
+return gateway.new("disconnected", compose)

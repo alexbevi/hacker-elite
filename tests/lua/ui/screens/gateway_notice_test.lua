@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-    host.test("dismiss", "hacker-elite:disconnected", "")
+    host.test("failure", "hacker-elite:connection-failure", "")
+    host.test("disconnected", "hacker-elite:disconnected", "")
     return nil
 end
 
@@ -20,4 +21,4 @@ local function dismiss()
     return nil
 end
 
-return { cases = cases, dismiss = dismiss }
+return { cases = cases, disconnected = dismiss, failure = dismiss }

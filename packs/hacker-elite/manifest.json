@@ -226,6 +226,7 @@
     "remote": { "script": "src/ui/remote.lua" },
     "remote_list": { "script": "src/ui/widgets/remote_list.lua" },
     "menu": { "script": "src/ui/widgets/menu.lua" },
+    "gateway_notice": { "script": "src/ui/widgets/gateway_notice.lua" },
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
   "views": {
@@ -241,7 +242,8 @@
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },
     "remote-files": { "script": "src/ui/screens/remote_files.lua", "imports": ["remote", "remote_list"] },
-    "disconnected": { "script": "src/ui/screens/disconnected.lua" },
+    "connection-failure": { "script": "src/ui/screens/connection_failure.lua", "imports": ["gateway_notice", "welcome"] },
+    "disconnected": { "script": "src/ui/screens/disconnected.lua", "imports": ["gateway_notice"] },
     "links": { "script": "src/ui/screens/links.lua" },
     "host-records": { "script": "src/ui/screens/host_records.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },

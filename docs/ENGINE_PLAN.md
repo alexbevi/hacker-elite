@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connection failure notices into the pack entry.**
-Use the shared form and caption primitives for the offline and private
-[connection outcomes](content/authentication.md#connection-admission).
-Lua chooses the text, layout and return to Links. Keep admission, route reset
-and publication checked. Exercise both outcomes, early and paused dismissal,
-failed preparation and F5 without replaying the connection attempt.
+**Move the gateway upgrade notice into the pack entry.**
+Share the [notice controls](content/security.md#disconnection-notice) and
+caption reveal. Lua should open the public server menu after a successful
+recovery connection and Links after an exchange or failed reconnect.
+Keep the connection and page publication checked. Exercise both destinations,
+paused dismissal, failed preparation and F5 without redialling.
 
 ## Delivery order
 

@@ -1611,8 +1611,11 @@ an independent reveal of `desktop.gateway.disconnected.lost-logins`.
 See the [native mapping](../evidence/connection-tracing.md#disconnected-lost-login-list)
 for missing hosts and legacy names.
 
-`handle(page, action, running)` requests `host.command("open", "gateway.links")`
-on OK or on Return while running. The host only accepts this destination.
+The [notice widget](../../packs/hacker-elite/src/ui/widgets/gateway_notice.lua)
+also handles [rejected dials](authentication.md#connection-admission).
+Its `handle(page, action, running)` requests `host.command("open", "gateway.links")`
+on an OK click even while paused, or on Return or keypad Enter while running.
+The host only accepts this destination.
 F5 reuses the captured names, termination source and original start time.
 Rejection leaves the existing notice active. Neither reload nor dismissal
 runs the disconnect again or writes a save.

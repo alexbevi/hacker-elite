@@ -110,7 +110,6 @@ struct Desktop::Gateway final : PanePresentation {
     std::optional<CatalogSelection> message;
 };
 struct Desktop::Notice final : PanePresentation {
-    static constexpr std::string_view operation = "gateway.disconnected";
     std::optional<ViewForm::Event> pending;
     ViewForm form;
     bool failed = false;
@@ -139,7 +138,6 @@ struct Desktop::Connection {
     bool connectedBefore = false;
     SessionConnectionChange change;
     Destination destination = Destination::Unavailable;
-    std::unique_ptr<Gateway> failure;
 };
 struct Desktop::PublicPage final : PanePresentation {
     std::unique_ptr<PublicServerAbout> about;
@@ -522,7 +520,8 @@ Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, s
         prepared ? std::move(prepared) : preview ? std::optional<SessionConnectionChange>{}
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
     if (!preview) lostLogins = change->lostLogins();
-    ViewForm::Model notice{Notice::operation, candidate.route.front(), {preview != nullptr, !lostLogins.empty()}, {}, _now};
+    ViewForm::Model notice{"gateway.disconnected", candidate.route.front(),
+                           {preview != nullptr, !lostLogins.empty()}, {}, _now};
     for (const auto &address : lostLogins) {
         const auto *host = candidate.findHost(address);
         if (!host) continue;
@@ -1231,9 +1230,8 @@ void Desktop::handleAction(DialCompletion, FailureRoute &) {
 std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
     auto page = std::make_unique<Gateway>(*this);
     page->kind = kind;
-    const bool failure = kind == GatewayKind::Offline || kind == GatewayKind::Private;
     const bool upgrade = kind == GatewayKind::Upgrade;
-    page->messageScreen = failure || upgrade;
+    page->messageScreen = upgrade;
     const bool setup = kind == GatewayKind::Setup, started = kind == GatewayKind::Started;
     if (!started && !setup && kind != GatewayKind::Login && !page->messageScreen)
         throw std::runtime_error("Unknown gateway page kind");
@@ -1248,19 +1246,15 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
                             setup || page->messageScreen ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
     page->second = setup;
-    const std::string failurePrefix = kind == GatewayKind::Offline ? "connection.offline." : "connection.private.";
-    const std::array<std::string, 5> keys{failure ? failurePrefix + "title" : started ? "blank" : "title",
-                                               failure ? failurePrefix + "subtitle" :
-                                               started ? "blank"
-                                               : setup                 ? "setup.subtitle"
-                                               : upgrade               ? "upgrade.subtitle"
-                                                                       : "login.subtitle",
-                                               failure ? failurePrefix + "body"
-                                               : started    ? "started"
-                                               : setup      ? "setup.body"
-                                               : upgrade    ? "upgrade.body"
-                                                            : "login.body",
-                                               setup ? "yes" : "ok", "no"};
+    std::array<std::string_view, 5> keys;
+    if (started)
+        keys = {"blank", "blank", "started", "ok"};
+    else if (setup)
+        keys = {"title", "setup.subtitle", "setup.body", "yes", "no"};
+    else if (upgrade)
+        keys = {"title", "upgrade.subtitle", "upgrade.body", "ok"};
+    else
+        keys = {"title", "login.subtitle", "login.body", "ok"};
     const auto lookup = [&](std::string_view suffix) {
         return _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:desktop.gateway." +
                                                                         std::string(suffix));
@@ -1270,7 +1264,6 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
                                           bounds[i], !_shared->localized && _shared->locale == "en");
     for (unsigned i = 0; i < (setup ? 2U : 1U); ++i) {
         const auto key = i              ? "skip.tooltip"
-                         : failure      ? "ok"
                          : setup        ? "tutorial.tooltip"
                                         : "continue.tooltip";
         page->tips[i] = lookup(key).message.text;
@@ -1510,7 +1503,7 @@ Desktop::Connection Desktop::prepareDialDisconnect() {
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(false), model.connected,
             _session->prepareConnection(candidate.route, candidate.connected, *_shared->content),
-            Destination::Unavailable, {}};
+            Destination::Unavailable};
 }
 void Desktop::startAccountDial() {
     const auto &model = *_session->state();
@@ -1534,12 +1527,9 @@ Desktop::Connection Desktop::prepareAccountConnection() {
             : _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
     candidate.route = change.route();
     candidate.connected = change.connected();
-    std::unique_ptr<Gateway> failure;
-    if (change.outcome() != ConnectionOutcome::Allowed)
-        failure = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(candidate.connected), model.connected, std::move(change),
-            Destination::Unavailable, std::move(failure)};
+            Destination::Unavailable};
 }
 void Desktop::installBank(Connection &connection, std::uint32_t now) {
     if (!live() || !_dialAccount || !matchesAccount(*_dialAccount) ||
@@ -1667,11 +1657,8 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
     if (kind == Destination::Mainframe && change.state()) candidate = *change.state();
     candidate.route = change.route();
     candidate.connected = change.connected();
-    std::unique_ptr<Gateway> failure;
-    if (change.outcome() != ConnectionOutcome::Allowed)
-        failure = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind, std::move(failure)};
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind};
 }
 void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     if (connection.change.outcome() != ConnectionOutcome::Allowed) {
@@ -2452,7 +2439,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *notice = _remotePage.get<Notice>()) {
-            reload(notice->form, Notice::operation);
+            reload(notice->form, notice->form.operation());
         } else if (auto *links = linksPage()) {
             reloadLinks(*links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
@@ -2991,16 +2978,22 @@ void Desktop::registerGateway(Gateway &page) {
         b->on(PointerAction::Up, [this, action](Button &) { request(action, _now); });
     }
 }
+std::unique_ptr<Desktop::Notice> Desktop::prepareNotice(ViewForm::Model model) {
+    const auto *views = selectedView(model.operation);
+    return std::make_unique<Notice>(*this, views ? *views : *_shared->content, std::move(model));
+}
 void Desktop::installConnectionFailure(Connection &connection) {
-    if (!live() || !connection.failure || !connection.failure->messageScreen)
-        throw std::logic_error("Connection failure requires its prepared result and screen");
+    const auto outcome = connection.change.outcome();
+    if (!live() || outcome == ConnectionOutcome::Allowed || connection.candidate.connected)
+        throw std::logic_error("Connection failure requires a rejected dial");
     auto removed = _remotePage.registrations();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());
     }
     ButtonManager::Replacement replacement(_buttons, removed);
-    registerGateway(*connection.failure);
+    const std::string reason = outcome == ConnectionOutcome::Offline ? "offline" : "private";
+    auto notice = prepareNotice({"gateway.connection-failure", connection.candidate.route.front(), {reason}, {}, _now});
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         replacement.attach(_map->registrations());
@@ -3012,7 +3005,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     clearRemote();
-    _remotePage.install(std::move(connection.failure));
+    _remotePage.install(std::move(notice));
     replacement.commit();
 }
 void Desktop::installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote) {
@@ -3023,8 +3016,7 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
-    const auto *views = selectedView(Notice::operation);
-    auto notice = std::make_unique<Notice>(*this, views ? *views : *_shared->content, std::move(disconnect.notice));
+    auto notice = prepareNotice(std::move(disconnect.notice));
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         if (publishRemote) {

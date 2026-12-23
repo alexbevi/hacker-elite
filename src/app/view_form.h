@@ -44,6 +44,7 @@ public:
     void update(std::uint32_t now);
     bool animating() const;
     TutorialRemotePage observation() const;
+    std::string_view operation() const { return _model.operation; }
     const ContentSet &content() const;
     const std::string &placeholder() const;
     const std::shared_ptr<Button> &field(const std::string &role) const;

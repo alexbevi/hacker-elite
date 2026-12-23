@@ -1741,14 +1741,16 @@ rejected connection's transient security binding. Explicit disconnect does not
 invoke admission and remains available after a rule failure. A rejected candidate
 never creates an active principal or a briefly visible connected target.
 
-Desktop preflights the final header/map and native gateway error screen before
-publication. Offline and private outcomes use recovered MessageScreen text,
-two-second UTF-8 caption reveal and mouse/Enter return to gateway links. The
-catalog IDs are `desktop.gateway.connection.offline.{title,subtitle,body}` and
-`desktop.gateway.connection.private.{title,subtitle,body}`. C++ owns those screens,
-controls and timing. Screen preparation failure keeps the preceding UI/model.
-This supplies connection restrictions for initialized and ordinary type-2
-target routes. C++ presents the accepted canonical target as described below.
+Desktop prepares the final header, map and [entry](runtime.md#game-entry)
+operation `gateway.connection-failure` before publishing a rejected dial.
+Preparation failure preserves the previous page and session. The
+[view](../../packs/hacker-elite/src/ui/screens/connection_failure.lua) receives
+`compose(page, address, initial, count, selected, changed, outcome)` with
+the local gateway address and either `offline` or `private`. It returns
+`"form"` and selects `desktop.gateway.connection.<outcome>.{title,subtitle,body}`.
+The message reveals over 2000 ms. The [shared dismissal controls](security.md#disconnection-notice)
+return to Links even during the reveal. F5 keeps the original outcome and
+reveal start time without retrying admission or writing a save.
 
 ### Internal Services administrator File Server
 

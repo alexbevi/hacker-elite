@@ -58,6 +58,7 @@ def variants(root, base, test_machine=False):
         write_json(signin / "bad-source.json", invalid)
     else:
         entry_fixture(root, "signin")
+        reload_fixture(root, "rejection")
         reload_fixture(root, "greeting", routing=True)
         greeting = root / "greeting"
         invalid = json.loads((greeting / "routing.json").read_text())
