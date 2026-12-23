@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "engine/record.h"
+#include <filesystem>
+#include <optional>
+#include <vector>
+
+namespace HackerElite::Engine {
+struct Source {
+    std::string path, code;
+};
+struct Pack {
+    std::string id;
+    int width, height;
+    std::uint32_t schema;
+    Source entry, simulation;
+    std::string gameplay;
+};
+struct Event {
+    std::string name, payload;
+    std::uint32_t deadline;
+};
+struct World {
+    static constexpr std::size_t maxEvents = 64;
+    PackRecord record;
+    std::uint32_t now = 0;
+    std::vector<Event> events;
+};
+
+Pack loadPack(const std::filesystem::path &root);
+
+class SaveFile {
+public:
+    explicit SaveFile(std::filesystem::path path);
+    World restore(const Pack &pack) const;
+    void commit(const Pack &pack, const World &world);
+private:
+    std::filesystem::path _path;
+    std::optional<std::string> _original;
+};
+}

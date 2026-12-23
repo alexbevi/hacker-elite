@@ -21,9 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Lua game plan](ENGINE_PLAN.md#next-checkpoint) starts the next phase with
-  an unrelated pack booting without the Hacker Elite frontend. Then remove one
-  existing C++ screen adapter before moving more screen families.
+- [Remove the Help adapter](ENGINE_PLAN.md#next-checkpoint) through the pack
+  entry point. Preserve navigation, reload and the mail action in the game.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

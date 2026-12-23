@@ -7,6 +7,7 @@ C++ own.
 
 | If you are changing… | Read |
 | --- | --- |
+| Launching an independent Lua application | [Standalone applications](content/runtime.md#standalone-applications) |
 | Pack metadata, dependencies or replacement | [Manifests](content/manifest.md), [Lua runtime](content/runtime.md) |
 | Text, formatting or translation | [Catalogs](content/catalogs.md) |
 | Opening, saves or campaign progression | [Session lifecycle and saves](content/sessions.md), [campaign state](content/sessions.md#opening-campaign-state) |

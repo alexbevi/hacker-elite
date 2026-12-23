@@ -1,0 +1,6 @@
+{
+  "format_version": 1,
+  "id": "greenhouse",
+  "entry": { "script": "src/app/main.lua", "width": 64, "height": 48 },
+  "simulation": { "script": "src/game/garden.lua", "state_schema": 1 }
+}

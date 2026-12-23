@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "engine/record.h"
 #include "game/session_text.h"
 #include "resources/gateway_definitions.h"
 #include "game/bank_transfer_submission.h"
@@ -61,13 +62,6 @@ struct GatewayExchange {
     std::optional<GatewayDefinition> snapshot = {};
     void validate() const;
     bool operator==(const GatewayExchange &) const = default;
-};
-struct PackRecord {
-    using Value = std::variant<std::int64_t, std::string>;
-    static constexpr std::size_t maxOwners = 32, maxFields = 64, maxTextBytes = 1024;
-    std::uint32_t schema = 0;
-    std::map<std::string, Value, std::less<>> fields{};
-    bool operator==(const PackRecord &) const = default;
 };
 struct PackEvent {
     std::string owner, name, payload;

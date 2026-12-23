@@ -8,6 +8,24 @@ also applies to acceptance work.
 The [Lua test migration](ENGINE_PLAN.md#gameplay-tests-in-lua) describes
 which assertions move with each gameplay domain and which stay in the engine.
 
+## Standalone pack engine
+
+From the repository root, build and test the [pack entry point](content/runtime.md#standalone-applications).
+
+```sh
+cmake -S . -B build/engine -G Ninja -DPACK_ENGINE_ONLY=ON -DBUILD_TESTING=ON
+cmake --build build/engine --target pack-engine
+ctest --test-dir build/engine -R '^pack-engine-contract$' --output-on-failure
+```
+
+The [contract](../tests/pack_engine.py) boots the greenhouse fixture, drives
+a real SDL timeout and uses `--replay` for deterministic input. Replay reads
+one `key Space`, `click X Y`, `wake` or `quit` per line from stdin.
+It prints the SHA-256 of each complete RGB frame before presentation.
+The test checks the images and saved results across fresh processes, an entry
+edit, a rule and schema change, and rejected operations. It uses dummy video
+and software rendering. Physical input remains a separate check.
+
 ## Select the checks
 
 | Change | Starting scope | Expand when |

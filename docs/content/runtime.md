@@ -2,6 +2,69 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+## Standalone applications
+
+`pack-engine PACK SAVE` starts a single application from
+[`PACK/manifest.json`](../../tests/fixtures/engine-packs/greenhouse/manifest.json).
+Use a separate save file in an existing writable directory.
+[Build and test](../TESTING.md#standalone-pack-engine) the executable independently.
+The Hacker Elite executable continues to use its [content manifest](manifest.md)
+and [session format](sessions.md#saves-and-compatibility).
+
+Version 1 requires exactly `format_version`, `id`, `entry` and `simulation`.
+The ID starts with a lowercase letter. IDs, field keys, commands and event names
+use 1–64 ASCII letters, digits, dots, hyphens or underscores. Both modules
+specify a `script` under `src/` ending in `.lua`. Links and parent traversal
+are rejected. Each file is limited to 1 MiB. The entry specifies `width` and
+`height` in pixels (1–4096). Simulation declares a positive `state_schema`.
+
+### Application entry
+
+The [entry script](../../tests/fixtures/engine-packs/greenhouse/src/app/main.lua)
+returns three functions. Each invocation starts with a fresh bounded VM.
+The UI retains one string between calls. Read the current record through
+`host.has(key)`, `host.integer(key)` and `host.text(key)`. Read the game clock
+and earliest deadline with `host.now()` and `host.deadline()` (zero if none).
+
+- `open() -> string` chooses the initial screen after restore and validation.
+- `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
+  SDL key name), left release (`click`, canvas coordinates), `wake` or `quit`.
+  Absent values are the empty string and zero. Submit at most one
+  `host.command(name, payload)` or `host.advance(positiveTicks)`.
+  `host.close()` requests save and exit. The pack decides when to accept quit.
+- `compose(screen) -> nil` draws the resulting state. Submit
+  `host.rect(x, y, width, height, rgb)` in paint order over black.
+  Rectangles must fit the canvas. Colors are 24-bit RGB integers.
+
+Both open and handle may call `host.wake(delayMs)` to replace the pending
+monotonic wake. Zero cancels it. SDL waits while idle, drains input before
+a due wake and stops on accepted close. A wake alone leaves game time unchanged.
+
+### Application simulation and storage
+
+The [simulation](../../tests/fixtures/engine-packs/greenhouse/src/game/garden.lua)
+uses the [pack record operations](sessions.md#pack-simulation), including
+`migrate`, `validate`, `accepts` and `dispatch`, and adds
+`command(name, payload, now) -> nil`. Commands can write fields and schedule
+at or after the current clock. Migration starts at version zero for a new
+record. Only migration, command and dispatch have write access.
+
+The standalone clock starts at zero. Lua chooses the unit and increment.
+Dates are positive 32-bit unsigned ticks. An advance takes one snapshot of
+events strictly before the new clock, ordered by deadline then insertion.
+New events wait for another advance. A handler must schedule beyond its own
+deadline. Limits are 64 fields, 64 queued events and 1024 bytes per text
+value or payload. Unknown pending handlers and newer schemas reject opening.
+
+The engine prepares changes on a private copy, validates the simulation and
+draws the candidate before publication. An accepted close writes the record,
+clock and ordered events to a temporary sibling directory and checks the
+original bytes before renaming the file. Another writer or changed save
+rejects the write. A failed save leaves the interactive application open.
+The diagnostic gameplay digest covers the runtime, pack ID, simulation
+declaration and code. An entry edit leaves it unchanged. Restart to load
+edits. Saved events use the selected rule after migration and validation.
+
 ## Lua module design
 
 Give each module one responsibility and a small public interface. A caller

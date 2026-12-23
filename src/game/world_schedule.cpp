@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_schedule.h"
-#include "game/state_key.h"
+#include "engine/state_key.h"
 #include "content/content_pack.h"
 #include <algorithm>
 #include <set>

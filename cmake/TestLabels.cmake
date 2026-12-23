@@ -343,6 +343,7 @@ label_test_domain(session
     game-date-probe)
 
 label_test_domain(scripts
+    pack-engine-contract
     lua-gameplay
     editable-pack-contract
     behavior-selection

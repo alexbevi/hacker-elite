@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/pack_simulation.h"
-#include "game/state_key.h"
+#include "engine/record_bindings.h"
 #include "profiles/onboarding_identity.h"
 
 #include <array>
@@ -31,41 +31,11 @@ class Simulation {
 public:
     Simulation(const ContentSet &content, const std::string &owner, WorldSchedule &queue, ScriptCancellation cancellation)
         : _owner(owner), _queue(queue), _record(queue.records.at(owner)), _cancellation(std::move(cancellation)) {
-        using enum ScriptKind;
-        const auto target = owner + std::string(simulationSuffix);
-        _rule = content.activate(target, {
-            {"has", {String}, Boolean, [this](Args args) -> ScriptValue {
-                return _record.fields.contains(key(args));
-            }},
-            {"integer", {String}, Integer, [this](Args args) -> ScriptValue {
-                return std::get<std::int64_t>(_record.fields.at(key(args)));
-            }},
-            {"text", {String}, String, [this](Args args) -> ScriptValue {
-                return std::get<std::string>(_record.fields.at(key(args)));
-            }},
-            {"remove", {String}, Nil, [this](Args args) -> ScriptValue {
-                require(_writing);
-                _record.fields.erase(key(args));
-                return {};
-            }},
-            {"set_integer", {String, Integer}, Nil, [this](Args args) -> ScriptValue {
-                set(key(args), std::get<std::int64_t>(args[1]));
-                return {};
-            }},
-            {"set_text", {String, String}, Nil, [this](Args args) -> ScriptValue {
-                const auto &value = std::get<std::string>(args[1]);
-                require(value.size() <= PackRecord::maxTextBytes);
-                set(key(args), value);
-                return {};
-            }},
-            {"schedule", {String, String, Integer}, Nil, [this](Args args) -> ScriptValue {
-                const auto date = std::get<std::int64_t>(args[2]);
-                require(_writing && date >= _earliest && date <= UINT32_MAX);
-                _queue.insertPack(static_cast<std::uint32_t>(date),
-                                  {_owner, key(args), std::get<std::string>(args[1])});
-                return {};
-            }},
-        }, _cancellation);
+        auto host = recordBindings(_record, _writing, [this](std::string name, std::string payload, std::int64_t date) {
+            require(date >= _earliest && date <= UINT32_MAX);
+            _queue.insertPack(static_cast<std::uint32_t>(date), {_owner, std::move(name), std::move(payload)});
+        });
+        _rule = content.activate(owner + std::string(simulationSuffix), std::move(host), _cancellation);
     }
     Simulation(const Simulation &) = delete;
     Simulation &operator=(const Simulation &) = delete;
@@ -93,16 +63,6 @@ public:
     }
 
 private:
-    using Args = std::span<const ScriptValue>;
-    const std::string &key(Args args) const {
-        const auto &name = std::get<std::string>(args[0]);
-        require(_rule && validStateKey(name));
-        return name;
-    }
-    void set(const std::string &name, PackRecord::Value value) {
-        require(_writing && (_record.fields.size() < PackRecord::maxFields || _record.fields.contains(name)));
-        _record.fields.insert_or_assign(name, std::move(value));
-    }
     void accept(const PackEvent &event) {
         const std::array<ScriptValue, 2> args{event.name, event.payload};
         require(std::get<bool>(_rule->invoke("accepts", args, _cancellation)));

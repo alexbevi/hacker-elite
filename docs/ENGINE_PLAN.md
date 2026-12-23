@@ -178,21 +178,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-Establish a pack entry point and remove one existing screen adapter before
-migrating another screen family. Split the checkpoint into independently
-verifiable slices.
-
-1. **Boot from a pack.** Build a standalone engine target that depends only on
-   generic mechanisms. Select the entry module from the manifest. Boot an
-   unrelated synthetic pack with no Hacker Elite pack, retail assets or
-   compiled Hacker Elite frontend. Exercise input, drawing, a command, a
-   scheduled effect and a saved field that survives a process restart.
-   Change the view and the effect with pack edits against the same executable.
-2. **Remove one existing adapter.** Pick a migrated screen that can use the
-   same entry and view interfaces. Give the pack registration, navigation and
-   action routing. Delete its C++ controller, dedicated route and screen-specific
-   bindings. Run the existing screen contract and verify selection, reload and
-   any state changes through the normal game path.
+**Remove one existing screen adapter.** Start with
+[Help](../src/app/help_page.cpp). Use the [pack entry and view interfaces](content/runtime.md#standalone-applications)
+for registration, navigation and action routing through the normal game path.
+Preserve catalog lookup, scrolling, the authorization checks and the prepared
+mail command. Delete the dedicated C++ controller, route and screen bindings.
+Run [Help](../tests/help_page.py) with default and replacement views, verify
+F5 and one mail publication, and keep the independent
+[standalone pack check](TESTING.md#standalone-pack-engine) passing.
 
 ## Delivery order
 

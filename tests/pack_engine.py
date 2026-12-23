@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Run a pack across process restarts and compare complete SDL frame readbacks."""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def frame(*rectangles):
+    pixels = bytearray(64 * 48 * 3)
+    for x, y, width, height, rgb in rectangles:
+        for row in range(y, y + height):
+            start = (row * 64 + x) * 3
+            pixels[start:start + width * 3] = rgb.to_bytes(3, "big") * width
+    return hashlib.sha256(pixels).hexdigest()
+
+
+binary = Path(sys.argv[1]).resolve()
+fixture = Path(__file__).parent / "fixtures/engine-packs/greenhouse"
+with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
+    root = Path(folder)
+    pack = root / "greenhouse"
+    shutil.copytree(fixture, pack)
+    save = root / "garden.json"
+    manifest = pack / "manifest.json"
+    config = json.loads(manifest.read_text())
+
+    def launch(*events, record=save, rejected=False, interactive=False):
+        before = record.read_bytes() if record.exists() else None
+        args = [binary, pack, record]
+        if not interactive:
+            args.append("--replay")
+        run = subprocess.run(args, cwd=root, input="\n".join(events) + "\n",
+                             text=True, capture_output=True, timeout=10)
+        if rejected:
+            assert run.returncode == 1, (run.returncode, run.stderr)
+            assert (record.read_bytes() if record.exists() else None) == before
+            return run.stdout.splitlines(), run.stderr
+        assert run.returncode == 0, run.stderr
+        return json.loads(record.read_bytes()), run.stdout.splitlines()
+
+    # Exercise the real blocking SDL pump and a timer-driven close without replay.
+    timer = pack / "src/app/timer.lua"
+    timer.write_text("""
+        local function open() host.wake(10) return "timer" end
+        local function handle(mode, event)
+          assert(event == "wake")
+          host.command("plant", "bean")
+          host.close()
+          return mode
+        end
+        local function compose() return nil end
+        return { open = open, compose = compose, handle = handle }
+    """)
+    config["entry"]["script"] = "src/app/timer.lua"
+    manifest.write_text(json.dumps(config))
+    timed, _ = launch(record=root / "timed.json", interactive=True)
+    config["entry"]["script"] = "src/app/main.lua"
+    manifest.write_text(json.dumps(config))
+
+    planted, frames = launch("click 8 9", "key Space", "click 3 6", "click 8 9", "quit", "key Space")
+    bare = frame((4, 6, 16, 12, 0x654321))
+    active = frame((4, 6, 16, 12, 0xFFBB20))
+    seed = frame((4, 6, 16, 12, 0x654321), (8, 14, 3, 1, 0x10DD55))
+    assert frames == [bare, bare, active, active, seed, seed]
+    assert planted == timed and planted["fields"] == {"crop": "bean", "height": 1}
+    assert planted["events"] == [{"name": name, "payload": "bean", "deadline": 1}
+                                 for name in ("water", "grow")]
+    control = root / "control.json"
+    shutil.copyfile(save, control)
+    original, _ = launch("wake", "wake", "quit", record=control)
+    assert original["fields"]["height"] == 3 and not original["events"]
+
+    # A presentation-only edit leaves the saved rules and queued order intact.
+    config["entry"]["script"] = "src/app/overview.lua"
+    manifest.write_text(json.dumps(config))
+    equal, frames = launch("wake", "quit")
+    assert equal == {**planted, "now": 1}
+    assert frames == [frame((20, 12, 8, 1, 0x00AAFF))] * 3
+
+    config["simulation"] = {"script": "src/game/harvest.lua", "state_schema": 2}
+    manifest.write_text(json.dumps(config))
+    bad = root / "bad.json"
+    for change in ({"owner": "foreign"}, {"schema": 3}, {"now": -1},
+                   {"events": [{"deadline": 1, "name": "gone", "payload": "bean"}]}):
+        bad.write_text(json.dumps({**equal, **change}))
+        launch("quit", record=bad, rejected=True)
+
+    # A draw failure after dispatch must discard the migration and new event too.
+    broken = pack / "src/app/broken.lua"
+    config["entry"]["script"] = "src/app/broken.lua"
+    manifest.write_text(json.dumps(config))
+    for failure in ("host.rect(63, 1, 2, 3, 1)", 'host.set_integer("height", 0)', "while true do end"):
+        broken.write_text("""
+          local function open() host.wake(1) return "start" end
+          local function handle()
+            host.advance(1)
+            host.close()
+            return "after"
+          end
+          local function compose(mode)
+            if mode == "after" then """ + failure + """ end
+            return nil
+          end
+          return { open = open, handle = handle, compose = compose }
+        """)
+        before, error = launch("wake", rejected=True)
+        assert before == [frame()] and "Pack script failed" in error
+
+    config["entry"]["script"] = "src/app/overview.lua"
+    manifest.write_text(json.dumps(config))
+    lock = root / "garden.json.writing"
+    lock.mkdir()
+    _, error = launch("wake", "quit", rejected=True)
+    assert "Save already in progress" in error
+    lock.rmdir()
+
+    # Wait until the first frame proves this process opened the old generation.
+    with subprocess.Popen([binary, pack, save, "--replay"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=root) as stale:
+        assert stale.stdout.readline().strip() == frame((20, 12, 8, 1, 0x00AAFF))
+        grown, frames = launch("wake", "quit")
+        _, error = stale.communicate("quit\n", timeout=10)
+        assert stale.returncode == 1 and "Save changed" in error
+        assert json.loads(save.read_bytes()) == grown
+    assert grown["gameplay"] != planted["gameplay"] and grown["schema"] == 2
+    assert grown["fields"] == {"height": 6, "crop": "bean", "yield": 0}
+    assert grown["events"] == [{"deadline": 2, "name": "pick", "payload": "bean"}]
+    assert frames[-1] == frame((20, 12, 8, 6, 0x00AAFF))
+    picked, _ = launch("wake", "quit")
+    assert picked["fields"]["yield"] == 6 and not picked["events"]
+    assert launch("quit")[0] == picked
+
+    config["entry"]["script"] = "src/../src/app/overview.lua"
+    manifest.write_text(json.dumps(config))
+    launch("quit", rejected=True)
+    config["entry"]["script"] = "src/app/overview.lua"
+    if sys.platform != "win32":
+        alias = pack / "src/app/alias.lua"
+        alias.symlink_to(pack / config["entry"]["script"])
+        config["entry"]["script"] = "src/app/alias.lua"
+        manifest.write_text(json.dumps(config))
+        launch("quit", rejected=True)
+
+    print("Standalone pack input, SDL frames, timer, command, restore, edits and rollback passed")

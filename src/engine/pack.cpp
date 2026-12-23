@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/pack.h"
+#include "engine/state_key.h"
+#include "content/json_detail.h"
+#include "content/sha256.h"
+#include "scripts/contract.h"
+#include <algorithm>
+#include <fstream>
+#include <cstdio>
+#include <stdexcept>
+
+namespace HackerElite::Engine {
+namespace {
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v1";
+constexpr std::size_t maxRecordBytes = 1024 * 1024;
+
+void require(bool condition, const char *message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+std::string read(const fs::path &path, std::size_t limit) {
+    require(fs::is_regular_file(fs::symlink_status(path)), "Expected a regular file");
+    const auto size = fs::file_size(path);
+    require(size <= limit, "Pack file exceeds size limit");
+    std::ifstream input(path, std::ios::binary);
+    std::string bytes(size, '\0');
+    require(input.read(bytes.data(), size) && input.peek() == EOF && !input.bad(), "Cannot read stable file");
+    return bytes;
+}
+
+Json parse(const std::string &bytes, std::string_view label) {
+    return ContentDetail::parseJson({reinterpret_cast<const std::uint8_t *>(bytes.data()), bytes.size()}, label);
+}
+
+std::int64_t integer(const Json &value) {
+    require(value.is_number_integer() && (!value.is_number_unsigned() || value.get<std::uint64_t>() <= INT64_MAX),
+            "Expected a signed integer");
+    return value.get<std::int64_t>();
+}
+
+std::uint32_t number(const Json &value, std::uint32_t minimum = 1, std::uint32_t maximum = UINT32_MAX) {
+    const auto n = integer(value);
+    require(n >= minimum && n <= maximum, "Integer outside supported range");
+    return static_cast<std::uint32_t>(n);
+}
+
+Source source(const fs::path &root, const std::string &path) {
+    require(path.starts_with("src/") && path.ends_with(".lua") && path.size() <= 256 &&
+            path.find_first_of("\\:") == path.npos && path.find("//") == path.npos,
+            "Expected a pack Lua source");
+    fs::path file = root;
+    for (const auto &part : fs::path(path)) {
+        const auto name = part.string();
+        require(validStateKey(name) && name.front() != '.' && name.back() != '.', "Invalid pack source path");
+        file /= part;
+        require(!fs::is_symlink(fs::symlink_status(file)), "Pack source path contains a link");
+    }
+    return {path, read(file, maxScriptSourceBytes)};
+}
+
+std::optional<std::string> snapshot(const fs::path &path) {
+    if (!fs::exists(fs::symlink_status(path))) return {};
+    return read(path, maxRecordBytes);
+}
+
+std::string encode(const Pack &pack, const World &world) {
+    Json fields = Json::object(), events = Json::array();
+    for (const auto &[key, field] : world.record.fields)
+        std::visit([&](const auto &value) { fields[key] = value; }, field);
+    for (const auto &event : world.events)
+        events.push_back({{"name", event.name}, {"payload", event.payload}, {"deadline", event.deadline}});
+    const Json data{{"format", 1}, {"owner", pack.id}, {"gameplay", pack.gameplay}, {"schema", world.record.schema},
+                    {"now", world.now}, {"fields", std::move(fields)}, {"events", std::move(events)}};
+    auto bytes = data.dump();
+    require(bytes.size() <= maxRecordBytes, "Save exceeds byte limit");
+    return bytes;
+}
+}
+
+Pack loadPack(const fs::path &root) {
+    const auto manifest = parse(read(root / "manifest.json", 65536), "pack manifest");
+    require(manifest.is_object() && manifest.size() == 4 && integer(manifest.at("format_version")) == 1,
+            "Invalid application manifest");
+    const auto &entry = manifest.at("entry");
+    const auto &simulation = manifest.at("simulation");
+    require(entry.is_object() && entry.size() == 3 && simulation.is_object() && simulation.size() == 2,
+            "Invalid entry or simulation");
+    Pack pack;
+    pack.id = manifest.at("id").get<std::string>();
+    require(validStateKey(pack.id) && pack.id.front() >= 'a' && pack.id.front() <= 'z', "Invalid application ID");
+    pack.width = number(entry.at("width"), 1, 4096);
+    pack.height = number(entry.at("height"), 1, 4096);
+    pack.schema = number(simulation.at("state_schema"));
+    pack.entry = source(root, entry.at("script").get<std::string>());
+    pack.simulation = source(root, simulation.at("script").get<std::string>());
+    const Json identity{{"runtime", scriptRuntimeContract}, {"id", pack.id}, {"simulation", simulation},
+                        {"source", ContentDetail::sha256(pack.simulation.code)}};
+    pack.gameplay = ContentDetail::sha256(identity.dump());
+    return pack;
+}
+
+SaveFile::SaveFile(fs::path path) : _path(std::move(path)), _original(snapshot(_path)) {}
+
+World SaveFile::restore(const Pack &pack) const {
+    if (!_original) return {};
+    const auto data = parse(*_original, "pack save");
+    require(data.is_object() && data.size() == 7 && integer(data.at("format")) == 1 && data.at("owner") == pack.id &&
+            data.at("gameplay").is_string(), "Invalid save or wrong pack");
+    const auto &digest = data.at("gameplay").get_ref<const std::string &>();
+    require(digest.size() == 64 && digest.find_first_not_of("0123456789abcdef") == digest.npos, "Invalid gameplay digest");
+    World world;
+    world.record.schema = number(data.at("schema"), 1, pack.schema);
+    world.now = number(data.at("now"), 0);
+    const auto &fields = data.at("fields");
+    require(fields.is_object() && fields.size() <= PackRecord::maxFields, "Invalid record fields");
+    for (const auto &[name, value] : fields.items()) {
+        require(validStateKey(name), "Invalid field name");
+        if (value.is_string()) {
+            auto text = value.get<std::string>();
+            require(text.size() <= PackRecord::maxTextBytes, "Field exceeds text limit");
+            world.record.fields.emplace(name, std::move(text));
+        } else world.record.fields.emplace(name, integer(value));
+    }
+    const auto &events = data.at("events");
+    require(events.is_array() && events.size() <= World::maxEvents, "Invalid event queue");
+    for (const auto &item : events) {
+        Event event{item.at("name").get<std::string>(), item.at("payload").get<std::string>(), number(item.at("deadline"))};
+        require(item.size() == 3 && validStateKey(event.name) && event.payload.size() <= PackRecord::maxTextBytes &&
+                (world.events.empty() || event.deadline >= world.events.back().deadline), "Invalid scheduled event");
+        world.events.push_back(std::move(event));
+    }
+    return world;
+}
+
+void SaveFile::commit(const Pack &pack, const World &world) {
+    auto bytes = encode(pack, world);
+    if (_original == bytes && snapshot(_path) == _original) return;
+    auto staging = _path;
+    staging += ".writing";
+    require(fs::create_directory(staging), "Save already in progress");
+    struct Cleanup {
+        fs::path directory;
+        ~Cleanup() {
+            std::error_code ignored;
+            fs::remove(directory / "record", ignored);
+            fs::remove(directory, ignored);
+        }
+    } cleanup{staging};
+    const auto file = staging / "record";
+    std::ofstream output(file, std::ios::binary);
+    output.write(bytes.data(), bytes.size());
+    output.close();
+    require(!output.fail(), "Cannot write save");
+    require(snapshot(_path) == _original, "Save changed since opening");
+    fs::rename(file, _path);
+    _original = std::move(bytes);
+}
+}

@@ -2,7 +2,9 @@
 
 #include "scripts/program.h"
 #include "scripts/detail/context.h"
+#ifndef PACK_VM_NO_DIAGNOSTICS
 #include "debug/log.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -54,6 +56,7 @@ ScriptFailure failureReason(HeLuaFailure reason) {
     return ScriptFailure::Runtime;
 }
 
+#ifndef PACK_VM_NO_DIAGNOSTICS
 void logFailure(const ScriptLogIdentity &identity, const std::string &script, const char *phase,
                 const char *operation, ScriptLimits limits, const HeLuaError &error, std::string_view failedHost = {}) noexcept {
     if (!Debug::enabled(Debug::Component::Scripts, 1)) return;
@@ -83,6 +86,7 @@ void logFailure(const ScriptLogIdentity &identity, const std::string &script, co
              static_cast<int>(failedHost.empty() ? 4 : failedHost.size()), failedHost.empty() ? "none" : failedHost.data(),
              limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
 }
+#endif
 
 } // namespace
 
@@ -173,6 +177,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     _impl->name = std::move(name);
     _impl->identity = std::move(identity);
     _impl->limits = limits;
+#ifndef PACK_VM_NO_DIAGNOSTICS
     host.push_back({"debug", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
         [owner = _impl.get()](std::span<const ScriptValue> arguments) -> ScriptValue {
             const auto component = Debug::findComponent(std::get<std::string>(arguments[0]));
@@ -194,6 +199,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
             }
             return {};
         }});
+#endif
     _impl->host = std::move(host); _impl->cancellation = std::move(cancellation);
     for (const auto &binding : _impl->host) _impl->names.push_back(binding.name.c_str());
     const HeLuaHost bridge{_impl.get(), _impl->names.size(), _impl->names.data(), Impl::dispatch, Impl::stopped};
@@ -212,11 +218,15 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
                 cache.compiled.reset(he_lua_compile(text.data(), text.size(), filename.c_str(),
                     limits.heapBytes, _impl.get(), Impl::stopped, &error));
                 if (!cache.compiled) {
+#ifndef PACK_VM_NO_DIAGNOSTICS
                     logFailure(_impl->identity, path, "compile", "none", limits, error);
+#endif
                     throw ScriptError(failureReason(error.reason), "Script '" + path + "' load: " + error.message);
                 }
+#ifndef PACK_VM_NO_DIAGNOSTICS
                 HE_DEBUG(3, Debug::Component::Scripts, "Compiled script provider=%s script=%s",
                          _impl->identity.provider.c_str(), path.c_str());
+#endif
             });
             const auto start = names.size();
             for (const auto &key : dependencies) names.push_back(key.c_str());
@@ -234,12 +244,14 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
             bridge, &error));
     }
     _impl->cancellation.reset();
+#ifndef PACK_VM_NO_DIAGNOSTICS
     if (!_impl->context)
         logFailure(_impl->identity, _impl->name, "load", "none", limits, error);
     else
         HE_DEBUG(3, Debug::Component::Scripts, "VM ready provider=%s behavior=%s script=%s heap=%zu instructions=%llu host-calls=%u",
                  _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(),
                  limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
+#endif
     if (!_impl->context) throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' load: " + error.message);
 }
 
@@ -259,7 +271,9 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
         HeLuaError error{};
         HeLuaValue result;
         if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, &error)) {
+#ifndef PACK_VM_NO_DIAGNOSTICS
             logFailure(_impl->identity, _impl->name, "export", name.c_str(), _impl->limits, error, _impl->failedHost);
+#endif
             throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "', export '" + name + "': " + error.message);
         }
         auto output = value(result);
@@ -276,9 +290,11 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
 }
 
 void ScriptProgram::cancel() {
+#ifndef PACK_VM_NO_DIAGNOSTICS
     if (!_impl->cancelled)
         HE_DEBUG(2, Debug::Component::Scripts, "VM cancelled provider=%s behavior=%s script=%s",
                  _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str());
+#endif
     _impl->cancelled = true;
     if (!_impl->active) _impl->context.reset();
 }
@@ -294,7 +310,9 @@ void ScriptProgram::requireExports(std::span<const std::string> names) {
     }
     HeLuaError error{};
     if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), &error)) {
+#ifndef PACK_VM_NO_DIAGNOSTICS
         logFailure(_impl->identity, _impl->name, "contract", "none", _impl->limits, error);
+#endif
         _impl->context.reset();
         throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' exports: " + error.message);
     }

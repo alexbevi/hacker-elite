@@ -9,6 +9,15 @@ and the [save contract](content/sessions.md#saves-and-compatibility) for persist
 state. The [native contract index](../UPLINK-ARCHITECTURE.md#native-contract-index)
 and [content origins](evidence/content-origins.json) locate recovery notes.
 
+## Standalone pack host
+
+The [SDL loop](../src/engine/main.cpp) runs the [manifest entry](../src/engine/pack.cpp)
+through [application dispatch](../src/engine/application.cpp). The
+[standalone contract](content/runtime.md#standalone-applications) and
+[process test](../tests/pack_engine.py) cover the independent target.
+[Field operations](../src/engine/record_bindings.cpp) also serve
+[game simulations](../src/game/pack_simulation.cpp).
+
 ## Selected behavior registry
 
 Target IDs use the prefix `hacker-elite:`. Use the
