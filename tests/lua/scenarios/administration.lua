@@ -19,7 +19,10 @@ local function cases(synthetic)
     add("administration-security", "", "switches")
     add("administration-security-wide")
     add("administration-security-empty")
-    if synthetic then add("administration-reload", "", "shortcuts") end
+    if synthetic then
+        add("administration-reload", "", "shortcuts")
+        add("administration-security-routing", "", "switches")
+    end
     for _, suffix in ipairs({"custom", "cypher-failure", "menu-failure", "files-failure", "logs-failure"}) do
         local name = "administration-" .. suffix
         add(name, name)
@@ -51,7 +54,7 @@ end
 local function connect(name)
     host.set("speed", 1)
     host.internal_service(address, "admin", secret)
-    if name == "administration-security" then
+    if name == "administration-security" or name == "administration-security-routing" then
         for _, kind in ipairs({1, 2, 4}) do host.add_system(kind, 5) end
     elseif name == "administration-security-wide" then
         for _ = 1, 64 do host.add_system(2, 5) end
@@ -251,7 +254,23 @@ local function wide_security()
     assert(host.caption(last) == "Disabled" and not host.enabled(63) and host.enabled(0))
     assert(host.authenticate("admin", secret))
     host.activate(last)
+    host.activate("securityscreen_close")
+    host.tick(1)
+    assert(not host.exists(security) and not host.exists(entry))
     assert(host.caption(last) == "Disabled" and not host.enabled(63) and not host.modal())
+end
+
+local function route_security(epoch, world)
+    reload("routing")
+    local control = host.control("switch")
+    assert(not host.exists("securityscreen_close"))
+    reload("missing")
+    reject("Expected a parent menu", "switch", control)
+    key("Return")
+    assert(host.control("switch") == control, "Default key handling replaced the accepted route")
+    key("Space")
+    assert(host.exists(entry) and not host.exists(security) and not host.exists("switch"))
+    assert(host.fact("access") == epoch and host.record() == world and host.diagnostic() == "")
 end
 
 local function visit_security(name, epoch)
@@ -259,6 +278,8 @@ local function visit_security(name, epoch)
     local close, status = "securityscreen_close", "securityscreen_systemstatus "
     click(security)
     assert(host.exists(close) and not host.exists(security) and host.record() == world)
+    if name == "administration-security-routing" then return route_security(epoch, world) end
+    host.capture("uplink-" .. name)
     if name == "administration-security-empty" then
         assert(host.exists("securityscreen_none") and not host.exists(status .. 0))
         key("Escape")
@@ -286,6 +307,7 @@ local function visit_security(name, epoch)
     click(status .. 1)
     assert(not host.modal() and host.record() == expected)
     assert(host.caption(status .. 1) == "Disabled" and host.caption(status .. 2) == "Enabled")
+    host.capture("uplink-security-changed")
     click(close)
     assert(host.exists(security) and not host.exists(close) and host.fact("access") == epoch)
 end

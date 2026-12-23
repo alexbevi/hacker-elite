@@ -36,8 +36,8 @@ registry. Both applications use the same bounded VM,
 [view calls, input and command binding](src/engine/view.h) and
 [record operations](src/engine/record_bindings.cpp). Hacker Elite still
 starts in Frontend and owns its existing session format. Desktop consults
-the [game entry](docs/content/runtime.md#game-entry) for authorized Internal
-Services routes.
+the [game entry](docs/content/runtime.md#game-entry) for Internal Services
+and the shared [Security screen](docs/content/security.md#remote-security-view).
 
 ## Runtime ownership
 

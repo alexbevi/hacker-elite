@@ -185,15 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route [Security](content/security.md#remote-security-view) through the
-[game entry](content/runtime.md#game-entry) from Internal Services.** Keep
-one implementation of device access and toggle publication for Internal
-Services, company and criminal database screens. Move key handling and
-return to the administrator submenu into the pack. Remove the Internal
-Services Security path from [RemoteComputerPage](../src/app/remote_computer.cpp).
-Extend the [administrator scenarios](../tests/lua/scenarios/administration.lua)
-to check the selected route, failed reload and stale grant. Verify empty
-and full device lists, denial, rollback, child return and the standalone engine.
+**Move the [company main and administrator menus](content/authentication.md#ordinary-target-interface)
+to the [game entry](content/runtime.md#game-entry).** Share the Internal Services
+menu path, including permission preview at login and independent F5 reload.
+Remove both company operation lists from [RemoteComputerPage](../src/app/remote_computer.cpp).
+Preserve the company title, denied rows, stale grant handling and the return
+menu for Files, Records, Links, Logs, Security and Console. Move the affected
+[company journeys](../tests/ordinary_target.cpp) to the [Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
+Check failed publication, replacement, child return and the standalone engine.
 
 ## Delivery order
 

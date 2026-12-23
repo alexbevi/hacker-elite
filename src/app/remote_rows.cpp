@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_rows.h"
+#include "app/remote_computer.h"
 #include "game/game_date_text.h"
 #include <algorithm>
 #include <charconv>
@@ -75,6 +76,90 @@ ViewList::Model RemoteSnapshot::rankingsModel(const AgentRankings &standings) {
 }
 
 namespace {
+class DeviceRows final : public RemoteRows {
+public:
+    DeviceRows(GameSession &game, const ViewSource &source, std::string screen, RemoteComputerKind kind)
+        : session(game), view(source), target(std::move(screen)), site(remoteSiteName(kind)),
+          editable(view.content.providers().contains("hacker-elite:security.device-toggle")) {
+        const auto *security = session.securityComputer();
+        if (!security) throw std::logic_error("Current remote computer has no security description");
+        securitySlots = security->systems;
+        if (kind == RemoteComputerKind::Uplink) return;
+        const auto &world = *session.state();
+        const auto *computer = world.findComputer(world.route.back());
+        if (!computer) throw std::logic_error("Missing security computer");
+        name = kind == RemoteComputerKind::Criminal ? computer->name : computer->company;
+    }
+
+    bool tracksHover() const override { return true; }
+    Update update() const override { return Update::None; }
+    void arguments(std::vector<ScriptValue> &) const override {}
+    void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
+                 const ViewCommand *command) override {
+        if (!command) return list.compose(state, address, securityModel(securitySlots, ""), now);
+        if (command->name != "toggle") throw std::runtime_error("Invalid remote view action");
+        const auto &argument = command->argument;
+        if (!session.state()->speed || !editable) return;
+        std::size_t index = 0;
+        const auto end = argument.data() + argument.size();
+        const auto parsed = std::from_chars(argument.data(), end, index);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || !index || index > securitySlots.size())
+            throw std::runtime_error("Invalid security device index");
+
+        const auto slot = index - 1;
+        auto change = session.prepareSystemToggle(slot, securitySlots[slot]);
+        auto next = securitySlots;
+        if (change) {
+            const auto &world = change->state();
+            const auto *computer = world.findComputer(world.computerAddressAt(address));
+            if (!computer) throw std::logic_error("Missing security computer");
+            next[slot].enabled = computer->security.systems.at(slot).enabled;
+        }
+        auto model = securityModel(next, change ? "changed" : "denied");
+        std::optional<std::pair<CatalogSelection, CatalogSelection>> alert;
+        if (change) {
+            model.accept = [&] {
+                session.commitSecurity(*change);
+                securitySlots.swap(next);
+            };
+        } else {
+            using enum ScriptKind;
+            model.bindings.push_back({"alert", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                if (alert) throw std::runtime_error("Duplicate device alert");
+                const auto text = [&](const auto &key) {
+                    return view.content.viewText(target, view.locale, std::get<std::string>(key));
+                };
+                alert.emplace(text(args[0]), text(args[1]));
+                return {};
+            }});
+        }
+        list.compose(state, address, model, now);
+        if (alert) list.showError(alert->first, alert->second, now);
+    }
+
+private:
+    GameSession &session;
+    const ViewSource &view;
+    std::string target, site, name;
+    bool editable;
+    std::vector<SecuritySystemState> securitySlots;
+
+    ViewList::Model securityModel(const std::vector<SecuritySystemState> &systems, std::string outcome) const {
+        ViewList::Model model{int(systems.size()), false, false, {}, {},
+            [&systems](int i, std::string_view field) -> std::int64_t {
+                const auto &system = systems.at(i - 1);
+                if (field == "type") return system.type;
+                if (field == "level") return system.level;
+                if (field == "enabled") return system.enabled;
+                if (field == "bypassed") return system.bypassed;
+                throw std::runtime_error("Unknown device field");
+            }};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {site, name, editable, std::move(outcome)};
+        return model;
+    }
+};
+
 class NewsRows final : public RemoteRows {
 public:
     NewsRows(const GameSession &session, const ViewSource &view) : _session(session), _view(view) {}
@@ -98,6 +183,25 @@ private:
     std::optional<CatalogSelection> cell(const SessionNews &story, std::string_view field) const;
 };
 } // namespace
+
+RemoteBranch RemoteBranch::devices(GameSession &session) {
+    const auto site = connectedRemoteComputerKind(session, *session.state());
+    if (!site) throw std::logic_error("Missing security computer");
+    std::string_view name;
+    switch (*site) {
+    case RemoteComputerKind::Uplink: name = "internal.security"; break;
+    case RemoteComputerKind::CompanyInternal: name = "company.security"; break;
+    case RemoteComputerKind::Criminal: name = "criminal.security"; break;
+    default: throw std::logic_error("Security settings require a supported computer");
+    }
+    return {name, [&session, kind = *site](const ViewSource &view, const ViewRoute &route) {
+        if (route.collection != "devices" || connectedRemoteComputerKind(session, *session.state()) != kind)
+            throw std::runtime_error("Expected devices for the connected computer");
+        if (kind == RemoteComputerKind::Criminal && route.parent != "main")
+            throw std::runtime_error("Unavailable parent menu");
+        return std::make_unique<DeviceRows>(session, view, route.target, kind);
+    }};
+}
 
 std::unique_ptr<RemoteRows> RemoteRows::open(std::string_view collection, RemoteOperation operation, GameSession &session,
                                              ViewSource &view, const std::string &target, RemotePanels &panels,

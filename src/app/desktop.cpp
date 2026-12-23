@@ -900,12 +900,8 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
         } else {
             installComputer(_now);
         }
-    } else if (action == RemotePageRequest::MainMenu &&
-               (menu->isAdministration() || menu->isSecurity())) {
-        const bool returnToAdmin = menu->isSecurity() &&
-            (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
-        const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
-        installComputerMenu(entry);
+    } else if (action == RemotePageRequest::MainMenu && menu->isAdministration()) {
+        installComputerMenu(RemoteComputerPage::Entry::UserId);
     } else {
         throw std::runtime_error("Invalid remote page request");
     }
@@ -926,7 +922,7 @@ void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
     }
     requireRemoteComputer(failure);
     auto *page = computer();
-    if (page->isUserId() || page->isSecurity())
+    if (page->isUserId())
         throw std::runtime_error("Invalid remote page request");
     const auto choice = page->retainedChoice(operation);
     prepareRemoteOperation(operation, page->isAdministration() ? RemoteMenu::Administration : RemoteMenu::Main,
@@ -1009,7 +1005,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     } else if (operation == RemoteOperation::AdministerHost &&
                (destination() == Destination::Criminal ||
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) && admin))) {
-        installComputerMenu(RemoteComputerPage::Entry::Security);
+        installRemoteView({.destination = operation, .branch = RemoteBranch::devices(*_session)});
     } else if (operation == RemoteOperation::ReadLogs &&
              _session->remoteComputerLogs(nullptr, choice))
         installLogs(_now, nullptr, choice);
@@ -1028,9 +1024,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     using enum RemoteMenuReturn;
     const auto connected = [&] { return _session->state()->connected; };
-    const auto internalPage = [&](const auto &page) {
-        return connected() && page && destination() == Destination::InternalServices;
-    };
     bool current = false;
     switch (action) {
     case LinkList: {
@@ -1097,9 +1090,12 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
-        current = internalPage(view);
-        if (current && view->stopsOnError()) failure = FailureRoute::Desktop;
-        break;
+        if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
+        if (view->stopsOnError()) failure = FailureRoute::Desktop;
+        const auto parent = view->parentMenu() == RemoteMenu::Administration
+            ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
+        installComputerMenu(parent);
+        return;
     }
     }
     if (!current)
@@ -2087,14 +2083,13 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
     if (!principal || !kind)
         throw std::logic_error("Remote menu requires its current authenticated computer");
     RemoteMenuAccess access{*principal, {}};
-    if (entry == RemoteComputerPage::Entry::Security) return access;
     const auto operations = entry == RemoteComputerPage::Entry::Administration
         ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
     for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
     return access;
 }
 void Desktop::installComputerMenu(RemoteComputerPage::Entry entry) {
-    if (destination() == Destination::InternalServices && entry != RemoteComputerPage::Entry::Security) {
+    if (destination() == Destination::InternalServices) {
         const auto menu = entry == RemoteComputerPage::Entry::Administration ? RemoteMenu::Administration : RemoteMenu::Main;
         installRemoteView({.destination = menu});
         return;
@@ -2118,11 +2113,9 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
     const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
-    const auto *view = _remotePage.get<RemoteView>();
-    const bool fromMenu = (menu && !menu->isUserId() && !menu->isWelcome() && access) ||
-        (view && view->destination() == RemoteRoute{RemoteMenu::Administration} && entry == RemoteComputerPage::Entry::Security);
+    const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && access;
     const bool fromChildWithAccess = access &&
-        (_remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
+        (_remotePage.get<RemoteView>() || _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
          _remotePage.get<AccountRegistrationPage>() || (links && links->source() == Links::Source::Company));
     const bool fromRemoteChild = fromChildWithAccess ||
         _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
@@ -2470,9 +2463,8 @@ RemoteActions Desktop::remoteActions() {
 }
 
 bool Desktop::installRemoteView(RemoteEntry entry) {
-    const auto [target, previous, login, transition] = entry;
+    auto &[target, previous, login, transition, branch] = entry;
     const bool menu = std::holds_alternative<RemoteMenu>(target);
-    RemoteBranch branch;
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
     auto &accepted = _viewSources[RemoteView::routeName(target, branch.name)];
@@ -2481,7 +2473,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     const auto &content = source ? *source : *_shared->content;
     auto route = RemoteView::lookup(content, target, branch.name);
     if (route.target.empty()) {
-        if (menu || previous || transition) throw std::runtime_error("The requested view is no longer registered");
+        if (menu || branch.open || previous || transition) throw std::runtime_error("The requested view is no longer registered");
         return false;
     }
 

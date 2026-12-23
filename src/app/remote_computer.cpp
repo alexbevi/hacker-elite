@@ -5,7 +5,6 @@
 #include "content/view_action.h"
 #include "game/access_codes.h"
 #include <algorithm>
-#include <charconv>
 #include <ctime>
 #include <map>
 #include <utility>
@@ -121,7 +120,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool started = false, failed = false;
     RemoteComputerKind kind;
     Entry pageEntry;
-    bool welcome, administration, security;
+    bool welcome, administration;
     const ContentSet &content;
     std::unique_ptr<ViewList> view;
     std::string page;
@@ -129,7 +128,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<std::uint32_t> lanOwner;
     std::string company;
     std::optional<RemoteMenuAccess> access;
-    std::vector<SecuritySystemState> securitySlots;
     struct LoginFields {
         std::string name, code, submit;
         int pace = 0;
@@ -157,9 +155,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
           pageEntry(entry), welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
-          security(entry == Entry::Security),
           content(views ? *views : *s.content),
-          accessEpoch(administration || security ? std::optional(game.remoteAccessEpoch()) : std::nullopt),
+          accessEpoch(administration ? std::optional(game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
             (kind == RemoteComputerKind::LanMainServer && !access) ||
@@ -173,16 +170,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Remote view does not match the current session");
         if (administration && !access)
             throw std::logic_error("Administration requires its authenticated computer");
-        if (security && (!access || (kind != RemoteComputerKind::CompanyInternal &&
-                                     kind != RemoteComputerKind::Criminal && kind != RemoteComputerKind::Uplink) ||
-                         !game.permitsRemote(RemoteOperation::AdministerHost)))
-            throw std::logic_error("Security settings require current administrator access");
-        if (security) {
-            const auto *computer = session->securityComputer();
-            if (!computer) throw std::logic_error("Current remote computer has no security description");
-            securitySlots = computer->systems;
-        }
-        if (access && !security && access->permitted.size() != operations().size())
+        if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
             std::ranges::any_of(access->permitted, [](bool permitted) { return permitted; })))
@@ -286,11 +274,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 loginAction(*command);
             else if (command->name == "continue" && command->argument.empty() && welcome)
                 userIdRequest = true;
-            else if (command->name == "close" && command->argument.empty() && (administration || security))
+            else if (command->name == "close" && command->argument.empty() && administration)
                 mainMenuRequest = true;
-            else if (command->name == "toggle" && security)
-                toggleDevice(command->argument);
-            else if (command->name == "select" && access && !security) {
+            else if (command->name == "select" && access) {
                 request = allowedOperation(command->argument);
                 if (!request) throw std::runtime_error("Unavailable menu operation");
             } else throw std::runtime_error("Invalid remote view action");
@@ -320,7 +306,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     ViewList::Model viewModel() {
         if (welcome) return {0, false, false, {}, {}, {}, {remoteSiteName(kind), company}};
         if (!access) return loginModel(false);
-        if (security) return securityModel(securitySlots, "");
         return menuModel();
     }
     ViewList::Model loginModel(bool denied) {
@@ -390,67 +375,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (input->replace(fields.name, value.name) && input->replace(fields.code, value.password))
             credentials = std::move(value);
     }
-    bool canToggle() const {
-        return shared->content->providers().contains("hacker-elite:security.device-toggle");
-    }
-    ViewList::Model securityModel(const std::vector<SecuritySystemState> &systems, std::string outcome) const {
-        ViewList::Model model{int(systems.size()), false, false, {}, {},
-            [&systems](int i, std::string_view field) -> std::int64_t {
-                const auto &system = systems.at(i - 1);
-                if (field == "type") return system.type;
-                if (field == "level") return system.level;
-                if (field == "enabled") return system.enabled;
-                if (field == "bypassed") return system.bypassed;
-                throw std::runtime_error("Unknown device field");
-            }};
-        model.layout = ViewList::Layout::Form;
-        model.extra = {remoteSiteName(kind), company, canToggle(), std::move(outcome)};
-        return model;
-    }
-    void toggleDevice(const std::string &argument) {
-        if (!session->state()->speed || !canToggle()) return;
-        std::size_t index = 0;
-        const auto end = argument.data() + argument.size();
-        const auto parsed = std::from_chars(argument.data(), end, index);
-        if (parsed.ec != std::errc{} || parsed.ptr != end || !index || index > securitySlots.size())
-            throw std::runtime_error("Invalid security device index");
-
-        const auto slot = index - 1;
-        auto change = session->prepareSystemToggle(slot, securitySlots[slot]);
-        auto next = securitySlots;
-        if (change) {
-            const auto &world = change->state();
-            const auto *computer = world.findComputer(world.computerAddressAt(route.back()));
-            if (!computer) throw std::logic_error("Missing security computer");
-            next[slot].enabled = computer->security.systems.at(slot).enabled;
-        }
-        auto model = securityModel(next, change ? "changed" : "denied");
-        std::optional<std::pair<CatalogSelection, CatalogSelection>> alert;
-        if (change) {
-            model.accept = [&] {
-                if (!live()) throw std::logic_error("Security page retired before device publication");
-                session->commitSecurity(*change);
-                securitySlots.swap(next);
-            };
-        } else {
-            using enum ScriptKind;
-            model.bindings.push_back({"alert", {String, String}, Nil, [&](auto args) -> ScriptValue {
-                if (alert) throw std::runtime_error("Duplicate device alert");
-                const auto text = [&](const auto &key) {
-                    return content.viewText(target(), shared->locale, ViewArguments::string(key));
-                };
-                alert.emplace(text(args[0]), text(args[1]));
-                return {};
-            }});
-        }
-        view->compose(page, route.back(), model, now);
-        if (alert) controls.showError(alert->first, alert->second, now);
-    }
 };
 std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
     if (entry == Entry::UserId && !hasAccess) return "hacker-elite:remote-userid";
     if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
-    if (entry == Entry::Security) return "hacker-elite:remote-security";
     return menuTarget;
 }
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -473,7 +401,6 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isSecurity() const { return _state->security; }
 std::string_view RemoteComputerPage::viewTarget() const { return _state->target(); }
 void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;

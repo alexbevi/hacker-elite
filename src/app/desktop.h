@@ -294,6 +294,7 @@ private:
         const RemoteView *reload = nullptr;
         SessionAuthentication *login = nullptr;
         RemoteTransition *transition = nullptr;
+        RemoteBranch branch{};
     };
     bool installRemoteView(RemoteEntry entry);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);

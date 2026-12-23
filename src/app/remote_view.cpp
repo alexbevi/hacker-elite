@@ -21,6 +21,7 @@ struct RemoteView::State final : RemotePanels {
     std::optional<RemoteSnapshot> snapshot;
     std::string page;
     RemoteRoute destination;
+    std::optional<RemoteMenu> parent;
     std::optional<RemoteOperation> selection;
     std::map<RemoteOperation, bool> permissions;
     std::size_t reports = 0;
@@ -43,11 +44,23 @@ struct RemoteView::State final : RemotePanels {
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m), destination(dest),
           branch(std::move(child)), target(view.target), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
+        const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
+            state->route.size() < 2 || (!devices && !state->isInternalServices(state->route.back())) ||
             (operation && !game.permitsRemote(*operation)))
-            throw std::logic_error("Remote view requires current Internal Services access");
+            throw std::logic_error(devices ? "Security requires current administrator access" :
+                                             "Remote view requires current Internal Services access");
+
+        if (devices) {
+            if (view.parent == "administration") parent = RemoteMenu::Administration;
+            else if (view.parent == "main") parent = RemoteMenu::Main;
+            else throw std::runtime_error("Expected a parent menu");
+        } else if (!view.parent.empty()) {
+            throw std::runtime_error("Unexpected parent menu");
+        } else if (!branch.open && destination != RemoteRoute{RemoteMenu::Main}) {
+            parent = RemoteMenu::Main;
+        }
         const auto *active = login ? &login->principal() : game.remotePrincipal();
         if (!active) throw std::logic_error("Remote access was cancelled");
         principal = *active;
@@ -261,8 +274,7 @@ struct RemoteView::State final : RemotePanels {
             auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 request.reset();
-                if (!branch.open && destination != RemoteRoute{RemoteMenu::Main} &&
-                    command->name == "close" && command->argument.empty()) {
+                if (parent && command->name == "close" && command->argument.empty()) {
                     returning = true;
                 } else if (std::holds_alternative<RemoteMenu>(destination)) {
                     const auto op = remoteOperation(command->argument);
@@ -398,6 +410,7 @@ std::optional<RemoteOperation> RemoteView::takeSelection() {
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }
 bool RemoteView::stopsOnError() const { return _state->rows && _state->rows->stopsOnError(); }
 std::vector<SoundCommand> RemoteView::takeSoundCommands() { return _state->sounds.take(); }
+RemoteMenu RemoteView::parentMenu() const { return _state->parent.value(); }
 bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false) && _state->current(); }
 std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
     if (!_state->interactive() || _state->requestFrame != _state->generation) {

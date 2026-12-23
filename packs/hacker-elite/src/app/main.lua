@@ -19,6 +19,16 @@ local function list(view, collection, observation)
     }
 end
 
+local function security(parent)
+    return {
+        view = "hacker-elite:remote-security",
+        collection = "devices",
+        parent = parent,
+        keys = navigation,
+        observations = { form = "main-menu" },
+    }
+end
+
 local menu = {
     view = "hacker-elite:remote-menu",
     collection = "operations",
@@ -29,6 +39,9 @@ local menu = {
 local routes = {
     ["internal.menu"] = menu,
     ["internal.admin"] = menu,
+    ["internal.security"] = security("administration"),
+    ["company.security"] = security("administration"),
+    ["criminal.security"] = security("main"),
     ["campaign.versions.read"] = report("hacker-elite:campaign-versions", "campaign.versions"),
     ["rankings.read"] = report("hacker-elite:agent-rankings", "rankings"),
     ["gateway.exchange"] = {
@@ -65,6 +78,7 @@ local function open(operation)
     if not route then return "" end
     if route.collection then host.collection(route.collection) end
     if route.snapshot then host.snapshot(route.snapshot) end
+    if route.parent then host.parent(route.parent) end
     return route.view
 end
 

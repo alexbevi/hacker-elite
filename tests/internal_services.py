@@ -35,11 +35,18 @@ def variants(root, base, test_machine=False):
         bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
-        reload_fixture(root, "shortcuts")
-        shortcuts = root / "shortcuts"
-        routing = json.loads((shortcuts / "original.json").read_text())
-        routing["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
-        write_json(shortcuts / "routing.json", routing)
+        for name in ("shortcuts", "switches"):
+            reload_fixture(root, name)
+            pack = root / name
+            routing = json.loads((pack / "original.json").read_text())
+            routing["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
+            write_json(pack / "routing.json", routing)
+        switches = root / "switches"
+        bad_route = json.loads((switches / "routing.json").read_text())
+        bad_route["views"]["routes"]["script"] = "src/app/missing.lua"
+        (switches / "src/app/missing.lua").write_text(
+            (switches / "src/app/main.lua").read_text().replace('host.parent("main")', 'host.parent("missing")'))
+        write_json(switches / "missing.json", bad_route)
         for name, source in {
             "move": "return { x = 137 }",
             "invalid": "return {",
@@ -49,7 +56,6 @@ def variants(root, base, test_machine=False):
         }.items():
             (root / "shortcuts" / f"{name}.lua").write_text(source)
         reload_fixture(root, "signin")
-        reload_fixture(root, "switches")
     else:
         reload_fixture(root, "greeting")
         reload_fixture(root, "logbook")

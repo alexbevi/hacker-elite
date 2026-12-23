@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("menu", "hacker-elite:entry", "")
+    host.test("security", "hacker-elite:entry", "")
     host.test("remote", "hacker-elite:entry", "")
     host.test("missions", "hacker-elite:entry", "")
     host.test("gateways", "hacker-elite:entry", "")
@@ -35,6 +36,19 @@ end
 local function menu()
     check_menu("internal.menu", "versions")
     check_menu("internal.admin", "exit")
+    return nil
+end
+
+local function security()
+    for _, site in ipairs({"internal", "company", "criminal"}) do
+        local route = site .. ".security"
+        assert(host.lookup(route) == "hacker-elite:remote-security")
+        assert(host.collection() == "devices" and host.snapshot() == "")
+        assert(host.parent() == (site == "criminal" and "main" or "administration"))
+        assert(event(route, "key", "Escape") == "escape")
+        assert(event(route, "action", "2") == "2")
+        assert(host.observe(route, "form") == "main-menu")
+    end
     return nil
 end
 
@@ -135,6 +149,6 @@ local function shop()
 end
 
 return {
-    cases = cases, menu = menu, remote = remote, hardware = hardware, gateways = gateways,
+    cases = cases, menu = menu, security = security, remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

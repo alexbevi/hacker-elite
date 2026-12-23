@@ -24,6 +24,7 @@ struct RemoteActions {
 
 class RemoteRows;
 struct RemoteBranch {
+    static RemoteBranch devices(GameSession &session);
     std::string_view name;
     std::function<std::unique_ptr<RemoteRows>(const ViewSource &, const ViewRoute &)> open;
 };
@@ -63,6 +64,7 @@ class RemoteView final : public RemotePageInput {
     std::optional<RemoteOperation> takeSelection();
     TutorialRemotePage observation() const;
     bool takeMenuRequest();
+    RemoteMenu parentMenu() const;
     bool stopsOnError() const;
     std::vector<SoundCommand> takeSoundCommands();
     std::optional<PreparedSessionCommand> takeCommand();

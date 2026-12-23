@@ -236,6 +236,7 @@ target, the entry can request one data source for the authorized operation.
 | Operation | Screen | Data request |
 | --- | --- | --- |
 | `internal.menu`, `internal.admin` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
+| `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |
 | `missions.list` | [Mission Board](missions.md#mission-board-presentation) | `host.collection("missions")` |
@@ -245,6 +246,12 @@ target, the entry can request one data source for the authorized operation.
 | `gateway.exchange` | [Gateway Catalogue](services.md#gateway-catalogue-presentation) | `host.collection("gateways")` |
 | `rankings.read` | [Agent Rankings](services.md#agent-rankings) | `host.snapshot("rankings")` |
 | `campaign.versions.read` | [Version report](services.md#campaign-program-version-report) | `host.snapshot("campaign.versions")` |
+
+Security routes also require one `host.parent(name)` during `open`. Use
+`"main"` for the current computer's main menu or `"administration"` for
+its administrator submenu. The criminal database has only a main menu.
+Other routes reject this declaration. A missing or invalid parent prevents
+publication, including during F5 reload.
 
 The board alone can open `missions.contact` for an admitted offer.
 This route uses the parent grant and keeps its own F5 selection.

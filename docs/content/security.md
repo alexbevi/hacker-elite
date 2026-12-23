@@ -802,9 +802,11 @@ record the supported scope.
 ### Remote Security view
 
 The [Security view](../../packs/hacker-elite/src/ui/screens/remote_security.lua)
-targets `hacker-elite:remote-security`. Internal Services and company computers
-open it from the Admin menu. The Criminal Database opens it from its main
-menu. Close and Escape request `host.command("close", "")` to return there.
+targets `hacker-elite:remote-security`. The [game entry](runtime.md#game-entry)
+selects the view, keys and return menu for each site. The base pack returns
+to the administrator submenu for Internal Services and company computers
+and the main menu for the Criminal Database. Close and Escape both request
+`host.command("close", "")` without changing the grant.
 
 `compose(state, address, initial, count, selected, changed, site, name, editable, outcome)`
 returns `"form"`. The [form](runtime.md#sheets-and-forms) uses
@@ -826,8 +828,9 @@ using the decimal index string. A paused game ignores toggle requests.
   Successful publication updates the existing status controls in place.
 
 [Development reload](runtime.md#development-reload) reopens the view under
-the same grant. A replacement may change the controls and keys. It cannot
-select a menu service or override a device decision.
+the same grant. Each site retains its last accepted route. A replacement
+cannot select a menu service or override a device decision. A new login
+retires the previous controls, including Close.
 
 ### Administrator device toggles
 

@@ -552,7 +552,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             try {
                 RemoteView forbidden(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(),
                                      session, now, RemoteOperation::ReadHelp,
-                                     {"hacker-elite:campaign-versions", {}, "campaign.versions"});
+                                     {"hacker-elite:campaign-versions", {}, "campaign.versions", {}});
                 throw std::runtime_error("Help received campaign data");
             } catch (const std::invalid_argument &why) {
                 require(std::string_view(why.what()).starts_with("Snapshot unavailable"), "Unexpected snapshot rejection");
