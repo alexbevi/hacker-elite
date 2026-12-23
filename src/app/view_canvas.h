@@ -27,6 +27,7 @@ private:
         Shape shape = Shape::None;
         bool link = false, region = false, plain = false, hitBox = false;
         std::optional<Rgb> fill;
+        std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
         SDL_Point origin{};
@@ -37,6 +38,14 @@ private:
         std::optional<CaptionReveal> caption;
     };
 
+    struct Indicator {
+        std::shared_ptr<Button> control;
+        std::array<RemoteText, 2> labels;
+        std::array<const ImageTexture *, 2> images{};
+        std::string alternate;
+        bool enabled = false;
+    };
+    std::optional<Indicator> _indicator;
     using Args = std::span<const ScriptValue>;
     CatalogSelection lookup(const std::string &key) const;
     bool localize(const CatalogSelection &value);
@@ -46,6 +55,7 @@ private:
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);
     void border(SDL_Rect bounds, Rgb color);
+    void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete);
     SDL_Renderer &_renderer;

@@ -27,6 +27,14 @@ void ViewList::showError(const std::string &title, const std::string &body, std:
     _canvas._controls.showError(_canvas.lookup(title), _canvas.lookup(body), now);
 }
 
+void ViewList::setIndicator(bool enabled) noexcept {
+    if (!_canvas._indicator) return;
+    auto &indicator = *_canvas._indicator;
+    if (indicator.enabled == enabled) return;
+    indicator.control->caption.swap(indicator.alternate);
+    indicator.enabled = enabled;
+}
+
 SDL_Rect ViewList::surfaceBounds() const {
     if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
     return _canvas._surface->bounds;
@@ -578,7 +586,11 @@ struct ViewList::Batch {
             if (!previews.empty()) canvas.draw(true, [&] {
                 for (const auto &text : previews) canvas._painter.draw(text);
             });
-            if (!captions.empty()) preview(true);
+            if (canvas._indicator && list._registrations.empty()) {
+                list.setIndicator(!canvas._indicator->enabled);
+                preview(true);
+                list.setIndicator(!canvas._indicator->enabled);
+            } else if (!captions.empty()) preview(true);
             preview(false);
             if (model.accept) model.accept();
             for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);
@@ -632,6 +644,27 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
+        if (model.indicator) {
+            using enum ScriptKind;
+            host.push_back({"indicator", {String, Integer, Integer, Integer, Integer, String, String,
+                                          String, String, String, String}, Nil, [this](Args a) -> ScriptValue {
+                if (_canvas._indicator) throw std::runtime_error("Duplicate indicator");
+                const auto bounds = region(a.subspan(1));
+                auto &indicator = _canvas._indicator.emplace();
+                indicator.control = _canvas.add(a, 1, 5).control;
+                const auto &shared = _canvas._shared;
+                for (int i = 0; i < 2; ++i) {
+                    const auto label = _canvas.lookup(string(a[7 + 2 * i]));
+                    indicator.labels[i] = prepareRemoteText(shared.data, shared.assets.fonts, label,
+                        RemoteTextStyle::Button, bounds, !_canvas._localized);
+                    const auto &image = string(a[8 + 2 * i]);
+                    if (!image.empty()) indicator.images[i] = _canvas.image(image, 100);
+                }
+                indicator.control->caption = indicator.labels[0].text;
+                indicator.alternate = indicator.labels[1].text;
+                return {};
+            }});
+        }
         if (model.surface) {
             using enum ScriptKind;
             _canvas._paintSurface = model.surface;
@@ -653,6 +686,10 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != role)
         throw std::runtime_error("Expected a list view");
     if (_canvas._paintSurface && !_canvas._surface) throw std::runtime_error("Missing drawing surface");
+    if (initial && model.indicator) {
+        if (!_canvas._indicator) throw std::runtime_error("Missing indicator");
+        setIndicator(*model.indicator);
+    }
     batch.publish(now);
     if (initial && _keyed && _registrations.empty()) _registrations = _canvas.registrations();
     if (initial && !_keyed) {
@@ -762,8 +799,9 @@ RemoteText ViewList::fieldText(const Field &field, const CatalogSelection &value
     if (field.button)
         return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Button,
                                  bounds, !_canvas._localized);
-    if (field.border == "line")
-        return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::ClippedText,
+    if (field.border == "line" || field.border == "clipped-body")
+        return prepareRemoteText(shared.data, shared.assets.fonts, value,
+                                 field.border == "line" ? RemoteTextStyle::ClippedText : RemoteTextStyle::ClippedBody,
                                  bounds, !_canvas._localized);
     if (bounds.w <= 20) throw std::runtime_error("Text field is too narrow");
     auto text = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::PanelText,
@@ -787,14 +825,14 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
         if (field.button) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             _canvas._backgrounds.button(bounds, _canvas._controls.buttons().state(field.control));
-        } else if (field.border != "none") _canvas.clear(bounds);
+        } else if (field.border != "none" && field.border != "clipped-body") _canvas.clear(bounds);
         if (field.image) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             field.image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (field.content) _canvas._painter.draw(complete ? *field.full : field.content->text);
         check(SDL_SetRenderClipRect(renderer, nullptr));
-        if (field.border.empty() || field.border == "none" || field.border == "line") continue;
+        if (field.border.empty() || field.border == "none" || field.border == "line" || field.border == "clipped-body") continue;
         const auto color = field.border == "white" ? Rgb{255, 255, 255} : theme.color(field.border).rgb();
         _canvas.border(bounds, color);
     }

@@ -2,21 +2,24 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
-#include "ui/public_server_controls.h"
+#include "ui/message_box.h"
 #include "ui/pane_presentation.h"
 
 namespace HackerElite {
 class VoiceAnalysisPage final : public PanePresentation {
   public:
+    static constexpr std::string_view target = "hacker-elite:remote-voice";
     enum class Phase { Awaiting, Playing, Granted, Denied };
     // The renderer, shared services and session outlive the page and prepared playback.
     VoiceAnalysisPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                       MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                      std::uint32_t uiSeed, VoiceAnalyserClock clock = {});
+                      std::uint32_t uiSeed, VoiceAnalyserClock clock = {}, const ContentSet *views = nullptr);
     ~VoiceAnalysisPage() override;
     VoiceAnalysisPage(const VoiceAnalysisPage &) = delete;
     VoiceAnalysisPage &operator=(const VoiceAnalysisPage &) = delete;
     void start() noexcept;
+    void reload(const ContentSet &content, std::uint32_t now);
+    std::optional<std::string> takeError();
     bool current() const noexcept;
     Phase phase() const;
     bool animating() const override;

@@ -66,13 +66,16 @@ truncate rounding for the accurate-time integer store. It does not catch up
 multiple waveform samples. Start changes state and access bitmap, not the
 waveform sample time or sentence reveal.
 
-[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) implements these controls
-and phases with separate presentation RNG and monotonic truncated millisecond
-observations. The zero-duration instruction is prepared in full; sentence reveal
-uses complete UTF-8 graphemes for custom text. Bounded SDL geometry adapts the
+The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
+places the controls and chooses the two Access images.
+[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) retains playback phases,
+separate presentation RNG and monotonic truncated millisecond observations.
+The instruction appears in full. Sentence reveal uses complete UTF-8
+graphemes for custom text. Bounded SDL geometry adapts the
 native GL drawing. These choices do not establish native raster or audible parity.
-The six remote.voice catalog IDs own all new display text. Bank titles use the canonical company with the shared bank title catalog.
-Other configured child fixtures use the canonical computer name.
+The remote.voice catalog supplies the sentence, instructions, subtitle,
+result captions and fallback title. Banks and mainframes use the company
+name. The LAN main server has its own title.
 
 The analyser window's typed callback resolves the current child independently
 for Start and Finish. A newly entered child can receive Finish without observing
@@ -81,13 +84,13 @@ world.voice-identification query and retains its owned partial candidate behind
 a weak page proof. Starting/replacing a result invalidates its predecessor even
 when registrations stay unchanged. Preparation captures complete world, page,
 connection epoch and result generation before either analyser or child publication.
-Access retains the checked result for retry without another Lua invocation.
+Access retains the checked result for retry without another identity query.
 GameSession's checked return maps it only to the voice requirement and composes
 selected parent Monitor trace requests. It supplies no full remote authority,
 Login/Password event, requirement reset or score increment.
 
 The [canonical child contract](../content/authentication.md#voice-child-and-playback-publication)
-defines the C++ mechanism without changing the Lua API or save schema.
+defines the view API and playback lifetime.
 Synthetic checks run the real analyser and child together with default/custom
 identity and catalogs, audio/text preflight failures, replacement between Play
 and Finish, replay/epoch/world guards, retryable return preparation and partial

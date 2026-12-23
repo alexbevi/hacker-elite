@@ -2303,8 +2303,9 @@ void Desktop::installVoiceAnalysis(std::uint32_t now) {
         (destination()!=Destination::BankPublic && destination()!=Destination::Mainframe && !_session->lanMainServerPage()))
         throw std::logic_error("Voice entry requires its current parent");
     ButtonManager::Replacement replacement(_buttons,{});
-    auto next=std::make_unique<VoiceAnalysisPage>(*_renderer,*_shared,_buttons,_messages,*_session,*_session->state(),now,
-        static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    auto next = std::make_unique<VoiceAnalysisPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        *_session->state(), now, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoiceAnalyserClock{},
+        _viewSources[VoiceAnalysisPage::target].get());
     next->draw();
     clearRemote();
     _remotePage.install(std::move(next)).start();
@@ -2632,6 +2633,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         }))
         return false;
 
+    const auto reload = [&](auto &page, std::string_view target) {
+        auto &accepted = _viewSources[target];
+        auto candidate = reloadViews();
+        page.reload(*candidate, _now);
+        accepted = std::move(candidate);
+    };
     try {
         if (_remotePage.get<HelpPage>()) installView<HelpPage>(true);
         else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
@@ -2645,15 +2652,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             contact->reload(ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
-            auto &accepted = _viewSources[PasswordScreenPage::target];
-            auto candidate = reloadViews();
-            password->reload(*candidate, _now);
-            accepted = std::move(candidate);
+            reload(*password, PasswordScreenPage::target);
+        } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
+            reload(*voice, VoiceAnalysisPage::target);
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
-            auto &accepted = _viewSources[HighSecurityPage::targetFor(security->kind())];
-            auto candidate = reloadViews();
-            security->reload(*candidate, _now);
-            accepted = std::move(candidate);
+            reload(*security, HighSecurityPage::targetFor(security->kind()));
         } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
             auto &accepted = _viewSources[menu->viewTarget()];
             auto candidate = reloadViews();
@@ -3339,6 +3342,8 @@ void Desktop::consumeMenuRequest(RemoteMenuReturn action, std::string_view compo
         request(action, now);
 }
 void Desktop::consumeRemoteRequests(std::uint32_t now) {
+    if (auto error = _remotePage.take(&VoiceAnalysisPage::takeError))
+        record("desktop.voice-analysis", *error);
     if (_remotePage.take(&VoiceAnalysisPage::takeAccessRequest))
         request(VoiceAccess{}, now);
     if (auto action = _remotePage.take(&CompanyContactPage::takeRequest))

@@ -204,13 +204,31 @@ transfer and playback are implemented by the [analyser](file-tools.md#voice-anal
 
 ### Voice child and playback publication
 
-[VoiceAnalysisPage](../../src/app/voice_analysis_page.h) implements the native
-type-27 child as a C++ controller. It owns seven controls, sentence reveal,
-waveform, access-status presentation and the Access request. The analyser window
-accepts a `VoicePlaybackPreparation` callback that resolves the current child for
-each Start or Finish action. It retains no starting page. Finish can reach a newly
-created child that did not observe Start. A missing current child changes only
-the analyser. No Lua UI API is introduced.
+The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
+`hacker-elite:remote-voice` lays out the type-27 challenge. It chooses the
+headings, background, waveform bounds, sentence and reveal pace, both Access
+captions and their artwork. The [adapter](../../src/app/voice_analysis_page.cpp)
+samples the waveform and validates playback and returns.
+
+- `open()` returns a nonempty state of at most 256 bytes.
+  `compose(state, address, initial, count, selected, changed, site, name)`
+  receives no rows or selection. The site is `bank`, `mainframe`,
+  `lan-main-server` or `computer`. The name is the company, or the computer
+  name for the last case. Place one waveform surface and one
+  [indicator](runtime.md#view-execution). Return `"form"`.
+- `handle(state, action, running, phase)` receives `awaiting`, `playing`,
+  `denied` or `granted`. Only the granted phase accepts `command("access", "")`.
+  The default view has no Return shortcut. A replacement may change the
+  action or artwork. It never receives the recorded name or selects a match.
+- [F5](runtime.md#development-reload) reconstructs the form using elapsed
+  time since entry. It keeps the waveform, playback deadline and result.
+  A successful reload retires old callbacks, prepared playback changes and
+  pending returns. A match transfers to a fresh proof without another
+  identification query. A failed reload retains the working controls.
+
+The analyser window resolves the current child for each Start or Finish action.
+It retains no starting page. Finish can reach a newly created child that did
+not observe Start. A missing current child changes only the analyser.
 
 Start marks the current child as playing/denied and retires its preceding result.
 Finish invokes the selected identity query once against the current computer and
@@ -223,27 +241,28 @@ failed analyser without publishing a child result.
 
 Comparison success does not publish session identity. Access requests only arise
 from a granted child. `GameSession::prepareVoiceReturn` retains that checked result
-for destination-preflight retries without querying Lua again. The result's weak
+for destination-preflight retries without repeating the identity query. The result's weak
 page proof includes a separate per-playback lifetime, so replay invalidates a
 pending return even when all controls still exist. `prepareHighSecurityReturn`
 captures only the voice requirement and selected Monitor trace requests. Checked
-publication supplies partial identity; it cannot authorize Logs, satisfy password
-or cypher, reset requirements or increment the high-security score. It generates
+publication supplies partial identity. It cannot authorize Logs, satisfy
+password or cypher, reset requirements or increment the high-security score. It generates
 no Login or Password event. Final parent aggregation remains a separate operation.
 
-All child state and identity are transient. Existing requirement levels use body
-45 storage; no save, behavior or VM contract changes. The six `remote.voice.*`
-English IDs own the title format, subtitle, instructions, sentence and access
-captions. Complete text and bitmap resources are validated before attachment.
-Sentence reveal uses 50 ms per English character or custom grapheme. Waveform
+All child state and identity are transient. Requirement levels use the existing
+save format. The `remote.voice.*` catalog owns the fallback title, subtitle,
+instructions, sentence, starting space and access captions. Both indicator
+states and the complete sentence are prepared before attachment.
+The default view reveals one grapheme every 50 ms. Waveform
 initialization and strictly overdue 75 ms samples use separate presentation RNG.
 
 The [synthetic analyser check](../../tests/voice_analyser.py) exercises the real
 child/window together, current-page replacement, default/custom identity and
 catalogs, audio and text failures, replay/stale-world rejection, retryable parent
 preparation, partial access, same-route epochs and retired callbacks. It captures
-default/custom child images without retail fixtures. Desktop supplies the current
-child callback in the bank flow below. Native raster, physical-input and audible
+default/custom child images without retail fixtures. The
+[bank journey](../../tests/bank_administration.cpp) replaces the view during
+playback and reloads it after a match. Native raster, physical-input and audible
 parity remain unverified.
 
 ### Bank administration and computer Logs

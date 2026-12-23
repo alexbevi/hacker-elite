@@ -939,7 +939,8 @@ std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std
     if (!currentAuthentication(result)) throw std::runtime_error("Voice authentication became stale");
     return result;
 }
-SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthentication &identity) {
+SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthentication &identity,
+        std::shared_ptr<HighSecurityPresentation> replacement) {
     if (identity._access != SessionAuthentication::Access::VoiceChild || identity._owner != this ||
         (identity._epoch != _accessEpoch && (!identity._lanVoiceNode || !retainsLanPage(*identity._lanVoiceNode))))
         throw std::logic_error("Voice return requires its retained current result");
@@ -947,6 +948,10 @@ SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthenticatio
     result._access = SessionAuthentication::Access::VoiceChild;
     result._voiceSource = identity._voiceSource;
     if (!currentAuthentication(result)) throw std::logic_error("Voice return requires its retained current result");
+    if (replacement) {
+        result._voiceSource = replacement;
+        if (!currentAuthentication(result)) throw std::logic_error("Voice replacement requires a live child");
+    }
     return result;
 }
 SessionHighSecurityChange GameSession::prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,

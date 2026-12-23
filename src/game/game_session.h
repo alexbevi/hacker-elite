@@ -704,7 +704,8 @@ public:
     std::optional<SessionAuthentication> prepareVoiceAuthentication(std::string_view sampleName,
         std::shared_ptr<HighSecurityPresentation> source);
     // Retain a checked voice result for retryable destination preflight without rerunning its rule.
-    SessionAuthentication prepareVoiceReturn(const SessionAuthentication &identity);
+    SessionAuthentication prepareVoiceReturn(const SessionAuthentication &identity,
+                                             std::shared_ptr<HighSecurityPresentation> replacement = {});
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);

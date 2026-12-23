@@ -12,9 +12,29 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def packs(root, base):
+    reload_fixture(root, "waveform")
+    pack = root / "waveform"
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["waveform"]["script"] = "src/ui/screens/broken.lua"
+    write_json(pack / "broken.json", manifest)
+    (pack / "src/ui/screens/broken.lua").write_text("""
+return {
+  open = function() return "trial" end,
+  handle = function() return "" end,
+  compose = function()
+    host.surface("trial", 30, 200, 100, 50, "", "")
+    host.indicator("trial_match", 30, 275, 100, 20, "check", "",
+                   "hacker-elite:remote.voice.denied", "",
+                   "hacker-elite:remote.voice.granted", "absent.tif")
+    return "form"
+  end,
+}
+""")
+
     model = json.loads((base / "manifest.json").read_text())
     folder = root / "custom"
     manifest = gameplay_pack(folder)

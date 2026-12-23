@@ -190,7 +190,8 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
-[cyphers](software.md#cypher-view), Help, News, both markets,
+[cyphers](software.md#cypher-view), [voice challenges](authentication.md#voice-child-and-playback-publication),
+Help, News, both markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
@@ -245,6 +246,8 @@ strings omit the binding or tooltip.
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
 | `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
+| `gradient(id, x, y, w, h, a, b, border, action, tip)` | Fill two triangles with color A at top left and bottom right, B at the other corners. Draw a one-pixel inset border. Colors are integers from 0 to 0xffffff in RGB order. Minimum size is 2×2. |
+| `indicator(id, x, y, w, h, action, tip, offKey, offImage, onKey, onImage)` | A form with a binary result requires one stationary indicator. Each state has a catalog caption and an optional TIFF name. Use an empty name for centered text. Both states are prepared before publication. The host switches the caption and artwork together. |
 | `surface(id, x, y, w, h, action, tip)` | Forms with a native drawing callback require exactly one static surface. Use a positive rectangle inside the canvas. It receives normal pointer events and clips the callback at its place in draw order. Slides are invalid. Drawing needs no per-frame Lua call. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
@@ -386,7 +389,8 @@ independently. The first column supplies the row's control caption.
   joins two text references or keys, retaining the first locale.
 - `host.field(id, x, y, w, h, border)` creates one of up to 16 passive fields.
   Use a theme border, `white`, an empty string to clear the background alone,
-  or `none` to leave the background visible. Use `line` for a clipped line.
+  or `none` to leave the background visible. Use `line` for a clipped line
+  or `clipped-body` for wrapped text clipped over the existing background.
 - `host.button_field(id, x, y, w, h, action, tip)` creates a button with a
   replaceable caption. Declare up to 64 of these on initial composition.
   Set the label with `host.caption(id, ref, "", 0)`. Updates preserve the

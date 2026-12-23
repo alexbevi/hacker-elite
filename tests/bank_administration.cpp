@@ -50,6 +50,7 @@ struct Fixture {
                                       path(base), "--profiles", path(home), "--fallback", path(font)};
         if (name != "default" && name != "guards" && name != "empty-records")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (custom) args.insert(args.end(), {"--pack", path(root / "waveform"), "--dev-pack", path(base)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -246,7 +247,37 @@ struct Tour {
                     f.accepted() == count + 1 && !f.session.remotePrincipal() && !f.session.passwordBreaker(task),
                 "Raw password did not return its log and partial identity together");
     }
-    void voice() {
+    void reloadVoice(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        event.key.key = SDLK_F5;
+        desktop.event(event, ++f.now);
+    }
+    void replacePlayingVoice(const fs::path &pack, TaskHandle task) {
+        const auto old = button("voicescreen_access");
+        const auto before = f.record();
+        const auto deadline = f.session.voiceAnalyser(task)->deadline;
+        reloadVoice(pack, "broken.json");
+        require(desktop.takeError().value_or("").find("absent.tif") != std::string::npos &&
+                    desktop.messages().visible() && desktop.buttons().contains(old) &&
+                    !desktop.buttons().get("trial") && !desktop.buttons().get("trial_match"),
+                "Missing granted artwork replaced the working voice screen");
+        desktop.buttons().activate("msgbox_close");
+        reloadVoice(pack, "replacement.json");
+        const auto wave = button("recording");
+        const auto *playing = f.session.voiceAnalyser(task);
+        require(!desktop.messages().visible() && !desktop.buttons().contains(old) &&
+                    wave->bounds.x == 60 && wave->bounds.w == 240 && button("match")->caption == "Access denied" &&
+                    playing && playing->phase == VoiceAnalyserPhase::Playing && playing->deadline == deadline &&
+                    f.record() == before, "Reload changed playback, the saved world or the replacement layout");
+        desktop.buttons().activate("match");
+        frame();
+        require(desktop.buttons().contains(wave) && !f.session.remotePrincipal() &&
+                    f.level(SecurityChallengeKind::Voice) == 10, "Replacement skipped playback");
+    }
+    void voice(const fs::path &pack) {
         const auto task = launch("Voice_Analyser", 10);
         const auto suffix = " " + std::to_string(task.instance);
         click("hud_memory");
@@ -267,10 +298,17 @@ struct Tour {
         frames(12);
         row(SecurityChallengeKind::Voice);
         click("analyser_play" + suffix);
+        if (f.custom) replacePlayingVoice(pack, task);
         const auto limit = SDL_GetTicks() + 10000;
         while (f.session.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing && SDL_GetTicks() < limit) {
             SDL_Delay(10);
             frame();
+        }
+        if (f.custom) {
+            const auto match = button("match");
+            require(match->caption == "Access granted", "Replacement did not receive the match");
+            reloadVoice(pack, "original.json");
+            require(!desktop.buttons().contains(match) && !desktop.takeError(), "Granted voice reload failed");
         }
         require(button("voicescreen_access")->caption == "Access granted" && !f.session.remotePrincipal(),
                 "Playback did not reach the live bank child");
@@ -437,7 +475,7 @@ void journey(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool rest
     } else
         require(f.level(SecurityChallengeKind::Password) == 1 && f.accepted() == 1,
                 "Restore lost password row or repeated acceptance");
-    t.voice();
+    t.voice(root / "waveform");
     require(f.level(SecurityChallengeKind::Cypher) == 10, "Voice captured the cypher row");
     t.cypher();
     capture(renderer, t.desktop, root / (f.custom ? "bank-parent-custom.bmp" : "bank-parent.bmp"));

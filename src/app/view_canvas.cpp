@@ -195,6 +195,17 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.fill = _shared.assets.theme.color(string(a[1])).rgb();
             return {};
         }},
+        {"gradient", {String, Integer, Integer, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            const auto color = [&](int i) {
+                const auto rgb = number(a[i], 0, 0xffffff);
+                return Rgb{std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};
+            };
+            const auto bounds = region(a.subspan(1));
+            if (bounds.w < 2 || bounds.h < 2) throw std::runtime_error("Gradient is too small");
+            add(a, 1, 8).gradient = std::array{color(5), color(6), color(7)};
+            return {};
+        }},
         {"shape", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 2, 6);
@@ -208,7 +219,8 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || _items.back().duration || _items.back().hitBox || _items.back().control == _surface)
+            if (_items.empty() || _items.back().duration || _items.back().hitBox || _items.back().control == _surface ||
+                (_indicator && _items.back().control == _indicator->control))
                 throw std::runtime_error("Slide requires a movable control");
             auto &item = _items.back();
             item.origin = {number(a[0], -1024, 1024), number(a[1], -768, 768)};
@@ -294,6 +306,19 @@ void ViewCanvas::border(SDL_Rect bounds, Rgb color) {
     check(SDL_RenderRect(&_renderer, &frame));
 }
 
+void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
+    const auto color = [](Rgb c) { return SDL_FColor{c.r / 255.f, c.g / 255.f, c.b / 255.f, 1}; };
+    const auto a = color(colors[0]), b = color(colors[1]);
+    const float x = bounds.x, y = bounds.y, right = x + bounds.w, bottom = y + bounds.h;
+    const std::array<SDL_Vertex, 4> vertices{{
+        {{x, y}, a, {}}, {{right, y}, b, {}}, {{x, bottom}, b, {}}, {{right, bottom}, a, {}}
+    }};
+    constexpr std::array<int, 6> indices{0, 1, 2, 1, 3, 2};
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    check(SDL_RenderGeometry(&_renderer, nullptr, vertices.data(), 4, indices.data(), 6));
+    border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
+}
+
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     if (item.shape == Shape::Highlight) return _backgrounds.button(bounds, ButtonState::Highlighted);
@@ -329,6 +354,16 @@ void ViewCanvas::render(bool complete) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
             _paintSurface(bounds, state);
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
+        } else if (_indicator && item.control == _indicator->control) {
+            const auto index = _indicator->enabled;
+            if (const auto *image = _indicator->images[index]) {
+                check(SDL_SetRenderClipRect(&_renderer, &bounds));
+                image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+            } else {
+                _painter.draw(_indicator->labels[index]);
+            }
+        } else if (item.gradient) {
+            gradient(bounds, *item.gradient);
         } else if (item.fill) {
             fill(bounds, *item.fill);
         } else if (item.shape != Shape::None) {

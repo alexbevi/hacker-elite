@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [voice challenge](../src/app/voice_analysis_page.cpp)
-  into a pack view. Reuse the drawing surface for the waveform. Check F5
-  during playback, denial and success, including child return and stale
-  playback callbacks.
+  loop. Next, move the [phone screen](../src/app/voice_phone_page.cpp)
+  into a pack view. Check F5 while ringing and speaking. Preserve the
+  recording window, transcript progress and pending cues without replaying
+  audio or consuming extra random draws.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

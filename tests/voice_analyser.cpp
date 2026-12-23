@@ -359,6 +359,13 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     buttons.activate("voicescreen_access");require(!page->takeAccessRequest(),"Denied Access emitted a return");
     require(buttons.get("voicescreen_analysis")->bounds.x==75 && buttons.get("voicescreen_sentence")->bounds.w==250,
         "Voice child bounds differ");
+    auto &rows = f.game.state()->companyWorld->computers[1].highSecurity;
+    const auto original = *rows;
+    const auto access = buttons.get("voicescreen_access");
+    rows->erase(rows->begin() + 1);
+    rejects([&] { page->reload(*shared.content, tick); });
+    *rows = original;
+    require(buttons.contains(access) && page->current(), "Reload ignored the removed voice requirement");
     page->update(1000);require(buttons.get("voicescreen_sentence")->caption.size()>1,"Sentence reveal did not advance");
     now=75.5;page->update(1001);
     require(f.record()==worldBeforePage,"Voice construction or waveform changed gameplay state/RNG");
@@ -377,6 +384,22 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     require(page->phase()==VoiceAnalysisPage::Phase::Awaiting && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,
         "Failed audio preflight changed child or analyser");audio.clear();
     f.game.playVoiceAnalyser(h);require(page->phase()==VoiceAnalysisPage::Phase::Playing,"Play did not start the current child");
+    const auto waveform = [&] {
+        page->draw();
+        const SDL_Rect bounds = buttons.get("voicescreen_analysis")->bounds;
+        auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+            SDL_RenderReadPixels(&renderer, &bounds), SDL_DestroySurface);
+        check(bool(image));
+        const auto *first = static_cast<const unsigned char *>(image->pixels);
+        return std::vector<unsigned char>(first, first + image->h * image->pitch);
+    };
+    const auto wave = waveform();
+    const auto sentence = buttons.get("voicescreen_sentence")->caption;
+    auto pending = page->preparePlayback(VoicePlaybackAction::Start, {});
+    page->reload(*shared.content, 1001);
+    require(!pending->current() && page->phase() == VoiceAnalysisPage::Phase::Playing && waveform() == wave &&
+                buttons.get("voicescreen_sentence")->caption == sentence && f.record() == before,
+            "Reload changed the active waveform, reveal, playback or world, or retained pending playback");
     auto oldButton=buttons.get("voicescreen_access");page.reset();
     now=f.game.voiceAnalyser(h)->deadline;
     f.step();require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Playing,"Child playback deadline comparison differs");
@@ -409,16 +432,49 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     require(f.record()==before && !f.game.remoteIdentity(),"Replayed voice result retained an old return capability");
     auto denied=page->preparePlayback(VoicePlaybackAction::Finish,"not Speaker");require(denied->current(),"Denied result not current");denied->publish();
     require(page->phase()==VoiceAnalysisPage::Phase::Denied && !page->authenticate(),"Mismatching voice retained old identity");
+    page->reload(*shared.content, tick);
+    buttons.activate("voicescreen_access");
+    require(page->phase() == VoiceAnalysisPage::Phase::Denied && !page->takeAccessRequest() &&
+                !page->authenticate() && buttons.get("voicescreen_access")->caption == "Access denied",
+            "Reload lost a denial or manufactured access");
     auto stale=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");++f.game.state()->date;
     require(!stale->current() && page->phase()==VoiceAnalysisPage::Phase::Denied,"Changed world retained a prepared child result");
     --f.game.state()->date;
     auto accepted=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");require(accepted->current(),"Fresh voice result not current");accepted->publish();
+    const auto previous = page->presentation();
+    auto granted = page->authenticate();
+    auto oldReturn = f.game.prepareHighSecurityReturn(previous, std::move(*granted));
+    const auto oldAccess = buttons.get("voicescreen_access");
+    buttons.activate(oldAccess->id());
+    page->reload(*shared.content, tick);
+    rejects([&] { f.game.commitHighSecurity(oldReturn); });
+    require(!previous->active() && !page->takeAccessRequest() && !buttons.contains(oldAccess) &&
+                page->phase() == VoiceAnalysisPage::Phase::Granted && page->authenticate() && f.record() == before,
+            "Reload retained a pending return or lost a checked voice result");
+    ButtonManager staleButtons;
+    ButtonManager::Replacement attach(staleButtons, {});
+    const std::array staleControls{oldAccess};
+    attach.attach(staleControls);
+    attach.commit();
+    staleButtons.activate(oldAccess->id());
+    require(!page->takeAccessRequest(), "Old Access callback operated the reloaded page");
     now+=4000;page->update(5000);
     check(SDL_SetRenderClipRect(&renderer,nullptr));check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));
     const SDL_Rect clip{10,11,12,13};check(SDL_SetRenderClipRect(&renderer,&clip));page->draw();SDL_Rect retainedClip{};
     check(SDL_GetRenderClipRect(&renderer,&retainedClip));require(SDL_RenderClipEnabled(&renderer) && retainedClip.x==10 && retainedClip.h==13,"Voice drawing lost clip");
     check(SDL_SetRenderClipRect(&renderer,nullptr));
     auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);check(bool(pixels));
+    const auto pixel = [&](int x, int y) {
+        std::uint8_t r, g, b, a;
+        check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+        return Rgb{r, g, b};
+    };
+    const auto edge = pixel(75, 225);
+    require(edge.r == 255 && edge.g == 255 && edge.b == 255 && pixel(60, 190).b > pixel(410, 190).b,
+            "Voice waveform border or panel gradient was lost");
+    const auto indicator = pixel(303, 303);
+    require(custom ? indicator.g != 150 : (indicator.g == 150 && !indicator.r && !indicator.b),
+            "Granted indicator did not switch between the fixture image and translated text");
     check(SDL_SaveBMP(pixels.get(),path(root/(custom?"voice-child-custom.bmp":"voice-child.bmp")).c_str()));
     buttons.activate("voicescreen_access");require(page->takeAccessRequest() && !page->takeAccessRequest(),"Granted Access request not consumed once");
     auto result=page->authenticate();auto returned=f.game.prepareHighSecurityReturn(page->presentation(),std::move(*result));
