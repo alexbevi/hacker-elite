@@ -91,16 +91,27 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal entry ') as temp:
         root=Path(temp);fixtures(root,base);packs(root,base)
         entry_assets(root)
-        reload_fixture(root, "checklist")
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
-        for mode in ['prepare','restart']:
-            before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()}
-            retail = [str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []
-            result=subprocess.run(command+[mode]+retail,capture_output=True,text=True,timeout=180)
-            print(result.stdout,end='');assert 'entry-private-marker' not in result.stdout+result.stderr
-            assert result.returncode==0,(result.returncode,result.stderr)
-            if mode=='restart':
-                assert before=={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()},'Entry restore wrote storage'
+        if '--menus' in sys.argv:
+            reload_fixture(root, "shortcuts", routing=True)
+            tests = Path(__file__).resolve().parent
+            command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/criminal_menu.lua"])
+            if "--case" in sys.argv:
+                command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
+            result = subprocess.run(command, capture_output=True, text=True, timeout=150)
+            print(result.stdout, end="")
+            assert "scenario-private-key" not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+        else:
+            reload_fixture(root, "checklist")
+            for mode in ['prepare','restart']:
+                before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()}
+                retail = [str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []
+                result=subprocess.run(command+[mode]+retail,capture_output=True,text=True,timeout=180)
+                print(result.stdout,end='');assert 'entry-private-marker' not in result.stdout+result.stderr
+                assert result.returncode==0,(result.returncode,result.stderr)
+                if mode=='restart':
+                    assert before=={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()},'Entry restore wrote storage'
         if '--capture' in sys.argv:
             out=Path(sys.argv[sys.argv.index('--capture')+1]);out.mkdir(parents=True,exist_ok=True)
             for path in root.glob('*.bmp'):shutil.copyfile(path,out/path.name)

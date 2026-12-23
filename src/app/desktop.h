@@ -262,14 +262,18 @@ private:
     using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
     void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{});
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
-    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, SessionAuthentication *login = nullptr);
-    using ComputerTransition = std::variant<std::monostate, Connection *, SessionAuthentication *,
-                                            SessionHighSecurityChange *>;
-    void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
-                         std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
     struct PendingHighSecurityChange {
         SessionHighSecurityChange &change;
     };
+    struct MenuLogin {
+        std::variant<SessionAuthentication *, PendingHighSecurityChange> source;
+        const SessionAuthentication *grant() const;
+        void commit(GameSession &session) const;
+    };
+    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
+    using ComputerTransition = std::variant<MenuLogin, PreparedConnection>;
+    void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
+                         std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();
@@ -291,7 +295,7 @@ private:
     struct RemoteEntry {
         RemoteRoute destination = RemoteMenu::Main;
         const RemoteView *reload = nullptr;
-        SessionAuthentication *login = nullptr;
+        MenuLogin login{};
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
     };

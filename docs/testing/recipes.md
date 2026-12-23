@@ -370,8 +370,14 @@ cases separately. Tutorial controls are checked through the in-game launch paths
 The default-launch Python driver accepts `--cli-only` after its three executable/pack
 arguments to check help and retired flags without repeating launch scenarios.
 
-criminal-entry-contract exercises canonical-role welcome/parent/UserID/cypher/menu
-controls, selected status and permissions, preparation rollback, retired scopes,
+criminal-menu-contract runs the [Lua Criminal Database journeys](../../tests/lua/scenarios/criminal_menu.lua).
+Use `python3 tools/check.py criminal-menu-contract --case retry` to check a
+control conflict and a successful retry with one score increment. The full
+group covers default and custom permissions, stale controls, F5 replacement
+and return from Records, Logs and Security.
+
+criminal-entry-contract exercises welcome, challenge, UserID and cypher
+controls, selected status, preparation rollback, retired scopes,
 fresh same-ID grids, task reveal and separate-process disconnected restore.
 Its driver accepts --capture DIR and optional --retail DIR for the windows-linux
 resource layout on the local macOS host. Synthetic checks observe grid brightness

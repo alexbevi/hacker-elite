@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
-#include "company_world_fixture.h"
+#include "criminal_entry_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -160,7 +160,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto &name : (restart || !retail.empty())
                                 ? std::vector<std::string>{"default", "custom"}
-                                : std::vector<std::string>{"default", "custom", "bad-status", "bad-menu", "empty", "voice", "adjust", "bad-adjust"}) {
+                                : std::vector<std::string>{"default", "custom", "bad-status", "voice", "adjust", "bad-adjust"}) {
         const bool custom = name == "custom";
         const bool preview = !restart && retail.empty() && name == "default";
         const auto checklist = root / "checklist";
@@ -204,17 +204,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 auto s = createSession(*shared->content, profile,
                                        Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                        SessionRandom(12345), token);
-                Test::addCompanyWorld(s);
-                auto &c = s.companyWorld->computers[1];
-                c.name = custom ? "Lua Criminal Store" : "Global Criminal Database";
-                c.security = {0, 10, 9, {{1, name == "empty" ? 3 : 1, true}, {4, name == "empty" ? 7 : 1, true}}};
-                c.loginDifficulty = 180;
-                c.cypherDifficulty = 180;
-                c.records = Test::accountRecords(
-                    {{"admin", "admin-code", 1}, {"readwrite", "rw", 2}, {"readonly", "ro", 4}});
-                c.records.append({{"Name", "Agent"}, {"Convictions", "None"}});
-                s.criminal = SessionCriminalDatabase{Test::companyInternal};
-                s.links.push_back(Test::companyInternal);
+                Test::addCriminalDatabase(s, custom ? "Lua Criminal Store" : "Global Criminal Database", 1, 1);
                 s.account.balance = 50000;
                 return s;
             },
@@ -267,30 +257,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         desktop->buttons().get("messagescreen_maintitle") && !session.remoteIdentity() &&
                         session.state()->sameWorld(beforeParent) && session.security()->progress == beforeParentSecurity,
                     "Unsupported voice navigation fabricated cypher controls or published parent effects");
-            continue;
-        }
-        if (name == "empty") {
-            require(!desktop->buttons().get("highsecurity_systemtitle 0") && !session.remotePrincipal(),
-                    "Known-empty requirements fabricated a row or grant");
-            t.click("highsecurity_proceed");
-            require(session.remotePrincipal() && session.remotePrincipal()->security == 1 &&
-                        session.state()->highSecurityHacks == 1 && desktop->buttons().get("menuscreen_maintitle"),
-                    "Empty custom parent cannot publish its selected final outcome");
-            t.advance(1200);
-            const auto security = std::string("menuscreentext 2 9 ") + Test::companyInternal;
-            const auto before = *session.state();
-            const auto epoch = session.remoteAccessEpoch();
-            t.click(security);
-            require(t.button("securityscreen_systemtitle 0")->caption == "Proxy" &&
-                        t.button("securityscreen_systemlevel 0")->caption == "level 3" &&
-                        t.button("securityscreen_systemtitle 1")->caption == "Monitor" &&
-                        t.button("securityscreen_systemlevel 1")->caption == "level 7" &&
-                        session.state()->sameWorld(before) && session.remoteAccessEpoch() == epoch,
-                    "Criminal Security opened with the wrong rows or changed world/authority");
-            t.capture(root / "security-settings.bmp");
-            t.click("securityscreen_close");
-            require(desktop->buttons().get(security) && !desktop->buttons().get("securityscreen_close"),
-                    "Criminal Security did not return to its parent menu");
             continue;
         }
         require(t.button("highsecurity_systemtitle 0")->caption == "UserID / password verification" &&
@@ -420,33 +386,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             cypher->lockCypher(420);
             t.click("cypherscreen_proceed");
         }
-        const auto preFinal = *session.state();
         t.capture(root / (name + "-parent.bmp"));
         t.click("highsecurity_proceed");
-        if (name == "bad-menu") {
-            require(desktop->messages().visible() && desktop->buttons().get("highsecurity_proceed") &&
-                        !desktop->buttons().get("menuscreen_maintitle") &&
-                        session.state()->sameWorld(preFinal) && !session.remotePrincipal(),
-                    "Failed menu preflight published a grant, reset or score");
-            continue;
-        }
         t.advance(1200);
-        require(session.remotePrincipal() && session.remotePrincipal()->security == (custom ? 2 : 4) &&
-                    session.state()->highSecurityHacks == 1,
-                "Final Proceed lost selected aggregate/count");
-        t.click(std::string("menuscreentext 2 9 ") + Test::companyInternal);
-        require(!desktop->buttons().get("securityscreen_close") && !desktop->messages().visible(),
-                "Criminal Security opened without administrator access");
-        const auto logs = std::string("menuscreentext 1 6 ") + Test::companyInternal;
-        t.click(logs);
-        require(!desktop->messages().visible() && bool(desktop->buttons().get("logscreen_close")) == custom,
-                "Menu ignored selected operation permissions or failed to open supported Logs");
-        if (custom) { t.click("logscreen_close"); t.advance(1200); }
         t.capture(root / (name + "-menu.bmp"));
-        t.click(std::string("menuscreentext 0 7 ") + Test::companyInternal);
-        require(bool(desktop->buttons().get("name 0 0")) && !desktop->messages().visible(),
-                "Search Records did not open the criminal query dialog");
-        t.click("Cancel 4 -1");
         t.click("worldmap_connect");
         require(!session.state()->connected, "Cannot disconnect after criminal entry");
         session.save(*shared->sessions, *shared->content);

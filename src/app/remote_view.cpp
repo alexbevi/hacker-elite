@@ -326,6 +326,9 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     case RemoteComputerKind::TestMachine:
         if (main) return "test.menu";
         break;
+    case RemoteComputerKind::Criminal:
+        if (main) return "criminal.menu";
+        break;
     case RemoteComputerKind::Academic:
         if (main) return "academic.menu";
         break;

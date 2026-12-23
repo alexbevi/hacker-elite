@@ -1933,9 +1933,10 @@ without reconnecting.
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects the main menus for the Test Machine, Academic and Social Security,
-plus the main and administrator menus for Internal Services and company
-computers. Academic and Social Security share the Records and Logs rows.
+selects main menus for the Test Machine and the Academic, Social Security
+and Criminal databases, plus main and administrator menus for Internal
+Services and company computers. The [Criminal Database](software.md#criminal-entry-presentation)
+adds Security to Records and Logs.
 Each route retains its own accepted reload selection on return from a child.
 [RemoteComputerPage](../../src/app/remote_computer.cpp) uses the same
 provider for other computers.

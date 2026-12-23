@@ -235,7 +235,7 @@ target, the entry can request one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
-| `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `academic.menu`, `social-security.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
+| `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `academic.menu`, `social-security.menu`, `criminal.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |

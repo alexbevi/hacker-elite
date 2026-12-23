@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Criminal Database [menu](content/authentication.md#remote-computer-menus)
-to the [game entry](content/runtime.md#game-entry).** Prepare the menu against
-the pending high-security grant. A failed view must leave the challenge,
-reset schedule and score intact. Remove the criminal operation list from
-RemoteComputerPage. Check Records, Logs and Security return, stale grants,
-F5 replacement and the standalone engine. Move menu assertions from the
-[criminal entry journey](../tests/criminal_entry.cpp) to the
-[Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
+**Move the signed-in [Stock Market menus](content/authentication.md#stock-market-administration)
+to the [game entry](content/runtime.md#game-entry).** Keep Quotes, Logs and
+Back under the current grant. Recheck administrator access on Logs entry
+and return. Remove the last administrator submenu from RemoteComputerPage.
+Check failed publication, stale access, independent F5 replacement and
+the standalone engine. Move the [market menu assertions](../tests/public_service_entry.cpp)
+to the [Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
 
 ## Delivery order
 

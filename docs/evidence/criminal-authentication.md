@@ -180,18 +180,20 @@ uses the three proceed bitmaps. Its registration occurs inside the option loop;
 standalone custom empty requirements deliberately retain Proceed to reach
 their selected finish rule. The default two-row layout is unchanged.
 
-[HighSecurityPage](../../src/app/high_security_page.h), RemoteComputerPage and
-Desktop implement this navigation. They prepare and draw the destination while
-the original source controls remain registered, then commit the checked child
+[HighSecurityPage](../../src/app/high_security_page.h) and RemoteComputerPage
+handle the challenges. Desktop prepares and draws the destination, including
+the [pack menu](../content/software.md#criminal-entry-presentation), while
+the original source controls remain registered. It commits the checked child
 or final command before retiring the source. Weak proofs cannot keep an old
 page's SDL resources or controls alive. Failed status or menu preparation leaves
 the original page, identity, levels, score and Login/trace state intact.
 Task reveal uses Desktop's existing attachment and raising pass before the next
 task dispatch, matching RunScreen's show-all boundary.
 
-The [entry check](../../tests/criminal_entry.py) exercises default readonly and
-custom aggregation/status/permissions through actual controls, incomplete and
-bad-password denial, preparation rollback, fresh same-ID cypher replacement,
+The [menu journeys](../../tests/lua/scenarios/criminal_menu.lua) exercise default
+and custom grants, permissions and child return. The [entry check](../../tests/criminal_entry.py)
+covers incomplete challenges, incorrect passwords, preparation rollback,
+fresh same-ID cypher replacement,
 retired scopes, hidden task reveal and separate-process disconnected restore
 without storage writes. Its optional --capture and --retail paths inspect the
 standalone renderer with local retail assets on macOS. Purchased Decypher work,

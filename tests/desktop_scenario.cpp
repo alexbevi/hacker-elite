@@ -9,7 +9,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
-#include "record_bank_fixture.h"
+#include "criminal_entry_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -382,6 +382,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
             [&](std::string_view name) { return shared->resources->read(name); }};
         host.insert(host.end(), {
+            {"criminal_database", {String, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                Test::addCriminalDatabase(world(), text(a[0]), number(a[1]), number(a[2]));
+                return {};
+            }},
+            {"challenge_level", {Integer}, Integer, [&](Args a) -> std::int64_t {
+                const auto *computer = world().findComputer(world().route.back());
+                require(computer && computer->highSecurity, "No challenges on this computer");
+                return computer->highSecurity->at(number(a[0])).security;
+            }},
             {"population", {String}, Nil, [&](Args a) -> ScriptValue {
                 world().companyWorld.emplace();
                 world() = preparePopulation(content, world(), resources);
@@ -594,6 +603,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     require(active->remotePrincipal(), "Missing access grant");
                     return active->remotePrincipal()->security;
                 }
+                if (name == "highSecurityHacks") return world().highSecurityHacks.value();
                 if (name == "date") return world().date;
                 if (name == "connected") return world().connected;
                 if (name == "contact") return active->missionContactId().value_or(0);

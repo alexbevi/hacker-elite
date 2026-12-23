@@ -836,10 +836,10 @@ use missions.generate.
 
 [CriminalRecordPage](../../src/app/criminal_record_page.h) owns the query dialog,
 record scan, photos, history and the Add, Clear and Authorise Arrest controls.
-Desktop replaces it with
-the criminal menu on Cancel, Done or an unconsumed Escape. C++ owns navigation,
-input and drawing; Lua supplies can_edit and checked change outcomes through
-the existing rule above. There is no UI provider, new host or saved cursor.
+Cancel, Done or an unconsumed Escape returns to the
+[pack menu](software.md#criminal-entry-presentation). C++ handles input and drawing
+inside the record page. Lua supplies `can_edit` and checked change outcomes.
+The scan cursor stays local to the page.
 Catalog IDs remote.criminal.search.*, record.*, proxy.* and value supply text.
 The value message takes a named string argument. Catalog-only changes retain
 the gameplay selection and VM contract.

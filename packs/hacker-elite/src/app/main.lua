@@ -41,6 +41,7 @@ local routes = {
     ["internal.admin"] = menu,
     ["test.menu"] = menu,
     ["academic.menu"] = menu,
+    ["criminal.menu"] = menu,
     ["social-security.menu"] = menu,
     ["company.menu"] = menu,
     ["company.admin"] = menu,

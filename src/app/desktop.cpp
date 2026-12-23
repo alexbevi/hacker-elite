@@ -797,7 +797,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     case Proceed: {
         if (kind == Kind::AdministrationCypher) {
             if (auto authentication = highSecurity->authenticateCypher())
-                installComputerMenu(RemoteMenu::Administration, &*authentication);
+                installComputerMenu(RemoteMenu::Administration, {&*authentication});
             return;
         }
         if (kind == Kind::Cypher) {
@@ -822,11 +822,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
                                             .administration = serviceAdministrationAccess(authentication),
                                             .transition = &change});
             } else {
-                RemoteMenuAccess access{authentication->principal(), {}};
-                for (const auto operation : remoteComputerOperations(
-                         *connectedRemoteComputerKind(*_session, *_session->state())))
-                    access.permitted.push_back(_session->permitsRemote(*authentication, operation));
-                installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), &change);
+                installComputerMenu(RemoteMenu::Main, {PendingHighSecurityChange{change}});
             }
         } else {
             prepareNavigationPublication();
@@ -959,7 +955,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     }
 
     _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-    installComputerMenu(RemoteMenu::Main, &*authentication);
+    installComputerMenu(RemoteMenu::Main, {&*authentication});
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice) {
     const bool admin = menu == RemoteMenu::Administration;
@@ -1742,7 +1738,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         return;
     }
     if (const auto entry = computerLanding(connection.destination)) {
-        installComputer(now, *entry, {}, &connection);
+        installComputer(now, *entry, {}, PreparedConnection{connection});
         return;
     }
     switch (connection.destination) {
@@ -2066,7 +2062,18 @@ void Desktop::installRemoteLinks() {
     _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
     replacement.commit();
 }
-void Desktop::installComputerMenu(RemoteMenu menu, SessionAuthentication *login) {
+const SessionAuthentication *Desktop::MenuLogin::grant() const {
+    if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
+        return finish->change.authentication();
+    return std::get<SessionAuthentication *>(source);
+}
+void Desktop::MenuLogin::commit(GameSession &session) const {
+    if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
+        session.commitHighSecurity(finish->change);
+    else if (auto *login = std::get<SessionAuthentication *>(source))
+        session.commitAuthentication(*login);
+}
+void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
     const auto route = RemoteView::menuRoute(*kind, menu);
@@ -2075,25 +2082,23 @@ void Desktop::installComputerMenu(RemoteMenu menu, SessionAuthentication *login)
         return;
     }
 
-    const auto *principal = login ? &login->principal() : _session->remotePrincipal();
+    const auto *grant = login.grant();
+    const auto *principal = grant ? &grant->principal() : _session->remotePrincipal();
     if (!principal) throw std::logic_error("Remote menu requires its current authenticated computer");
     const bool admin = menu == RemoteMenu::Administration;
     const auto operations = admin ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
     RemoteMenuAccess access{*principal, {}};
     for (const auto operation : operations)
-        access.permitted.push_back(login ? _session->permitsRemote(*login, operation) : _session->permitsRemote(operation));
+        access.permitted.push_back(grant ? _session->permitsRemote(*grant, operation) : _session->permitsRemote(operation));
     const auto entry = admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
     installComputer(_now, entry, std::move(access), login);
 }
 void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
                               std::optional<RemoteMenuAccess> access, ComputerTransition transition) {
     prepareNavigationPublication();
-    const auto *connect = std::get_if<Connection *>(&transition);
-    auto *connection = connect ? *connect : nullptr;
-    const auto *authenticate = std::get_if<SessionAuthentication *>(&transition);
-    auto *authentication = authenticate ? *authenticate : nullptr;
-    const auto *finish = std::get_if<SessionHighSecurityChange *>(&transition);
-    auto *securityChange = finish ? *finish : nullptr;
+    const auto *connect = std::get_if<PreparedConnection>(&transition);
+    auto *connection = connect ? &connect->connection : nullptr;
+    const auto *login = std::get_if<MenuLogin>(&transition);
 
     const auto *links = linksPage();
     auto *menu = computer();
@@ -2109,7 +2114,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     const bool fromRemoteChild = fromChildWithAccess ||
         _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
         _remotePage.get<PersonRecordPage>() || _remotePage.get<CriminalRecordPage>();
-    const bool fromLogin = menu && menu->isUserId() && authentication && access;
+    const bool fromLogin = menu && menu->isUserId() && login && login->grant() && access;
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
                     !fromRemoteChild && !fromLogin))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
@@ -2125,8 +2130,8 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     const auto *snapshot = _session->state();
     if (connection)
         snapshot = &connection->candidate;
-    else if (securityChange)
-        snapshot = &securityChange->state();
+    else if (const auto *finish = std::get_if<PendingHighSecurityChange>(&login->source))
+        snapshot = &finish->change.state();
 
     const auto &views = _viewSources[RemoteComputerPage::targetFor(entry, access.has_value())];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
@@ -2136,8 +2141,9 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else if (securityChange) _session->commitHighSecurity(*securityChange);
-    else if (authentication) _session->commitAuthentication(*authentication);
+    } else {
+        login->commit(*_session);
+    }
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote();
@@ -2468,14 +2474,15 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
 
     prepareNavigationPublication();
     auto notifications = transition && transition->preview ? prepareWorldPresentation(*transition->preview) : std::nullopt;
-    const auto controls = login && _remotePage.get<HighSecurityPage>() ? RemotePageReplacement::SourceControls::Keep
+    const auto *grant = login.grant();
+    const auto controls = grant && _remotePage.get<HighSecurityPage>() ? RemotePageReplacement::SourceControls::Keep
                                                                       : RemotePageReplacement::SourceControls::Replace;
     RemotePageReplacement replacement(*this, controls);
     const ViewSource view(*_shared, content);
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
-                                             target, std::move(route), previous, remoteActions(), std::move(branch), login);
+                                             target, std::move(route), previous, remoteActions(), std::move(branch), grant);
     if (!live()) throw std::logic_error("Session changed before view publication");
-    if (login) _session->commitAuthentication(*login);
+    if (grant) login.commit(*_session);
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();

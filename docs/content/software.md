@@ -541,9 +541,11 @@ with other forms.
 
 ### Criminal entry presentation
 
-Desktop routes a canonical criminal role through RemoteComputerPage's welcome,
-the [challenge list](#high-security-challenge-view), UserID or cypher child, and the criminal menu. Names,
-addresses and computer types do not infer this role. The parent keeps selected
+Desktop routes the saved criminal role through RemoteComputerPage's welcome,
+the [challenge list](#high-security-challenge-view) and its UserID and cypher
+children. Final Proceed asks the [game entry](runtime.md#game-entry) for
+`criminal.menu`. The [menu](authentication.md#remote-computer-menus) checks
+each operation against the pending grant. The parent keeps selected
 requirement order and calls satisfied for each row. Status, row shading and menu
 permissions observe the active providers. They do not authorize operations.
 Known-empty custom requirements still show Proceed so the selected finish rule
@@ -564,10 +566,10 @@ takes a named computer argument. Reference English uses retail status/Proceed
 bitmaps. Changed captions use the existing text renderer. Catalog-only changes
 retain gameplay identity.
 Search Records uses the [criminal controller](records.md#criminal-record-presentation).
-View Logs uses the [shared computer view](logs.md#remote-computer-logs); Security remains
-explicitly unavailable. Normal opening prepares
-the canonical criminal role; the purchased
-Decypher uses the task contract above.
+View Logs uses the [shared computer view](logs.md#remote-computer-logs).
+[Security](security.md#remote-security-view) opens under the current grant.
+All three return to the accepted criminal menu without repeating the challenge
+or incrementing the score.
 [Native mapping and checks](../evidence/criminal-authentication.md#entry-navigation).
 
 ### Cypher view
