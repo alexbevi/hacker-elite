@@ -241,6 +241,7 @@
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-server-about": { "script": "src/ui/screens/public_server_about.lua", "imports": ["public_server", "welcome"] },
+    "agent-registration": { "script": "src/ui/screens/agent_registration.lua", "imports": ["public_server"] },
     "public-server-membership": { "script": "src/ui/screens/public_server_membership.lua", "imports": ["public_server"] },
     "public-server-menu": { "script": "src/ui/screens/public_server_menu.lua", "imports": ["public_server", "menu"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },

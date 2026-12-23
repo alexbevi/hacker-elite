@@ -42,7 +42,7 @@ std::string ViewList::composeCanvas(Args args, std::uint32_t now, std::optional<
 ScriptHostFunction ViewList::feedbackBinding() {
     using enum ScriptKind;
     return {"feedback", {String, String, String}, Nil, [this](Args args) -> ScriptValue {
-        if (_feedback.size() >= 8 || !_feedback.try_emplace(string(args[0]), string(args[1]), string(args[2])).second)
+        if (_feedback.size() >= 16 || !_feedback.try_emplace(string(args[0]), string(args[1]), string(args[2])).second)
             throw std::runtime_error("Invalid view feedback");
         return {};
     }};

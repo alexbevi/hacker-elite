@@ -119,15 +119,13 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class PublicAction { Registration, SubmitRegistration, Links };
-    using PublicNavigation = std::variant<PublicServerForm::Route, PublicAction>;
+    using PublicNavigation = PublicServerForm::Route;
     struct GatewayForm;
     struct Disconnection;
-    struct PublicPage;
     struct Connection;
     class RemotePageReplacement;
     enum class DialMode { Map, Link, Account };
-    enum class MessageOwner { Desktop, Public, Bank, PublicService };
+    enum class MessageOwner { Desktop, Bank, PublicService };
     enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
     struct AccountIdentity {
         std::string agent, bank;
@@ -229,9 +227,9 @@ private:
     void installConnection(Connection &connection, std::uint32_t now);
     std::unique_ptr<GatewayForm> prepareGatewayForm(ViewForm::Model model);
     void installConnectionFailure(Connection &connection);
-    std::unique_ptr<PublicPage> preparePublic(const PublicNavigation &page, std::uint32_t now);
+    std::unique_ptr<PublicServerForm> preparePublic(const PublicNavigation &page, std::uint32_t now);
     void clearRemote();
-    void installPublic(const PublicNavigation &page, std::uint32_t now, Connection *connection = nullptr);
+    void installPublic(std::optional<PublicNavigation> page, std::uint32_t now, Connection *connection = nullptr);
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
         std::optional<PublicServicePage::AdministrationAccess> administration = {};
@@ -466,13 +464,13 @@ private:
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
-                     std::unique_ptr<GatewayForm>, std::unique_ptr<PublicPage>> _page;
+                     std::unique_ptr<GatewayForm>, std::unique_ptr<PublicServerForm>> _page;
     };
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;
     ViewCanvas::Images _menuImages;
     ActiveRemotePage _remotePage;
-    PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
+    PublicServerForm *publicPage() const { return _remotePage.get<PublicServerForm>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     FilteredList *linksPage() const { return _remotePage.get<FilteredList>(); }

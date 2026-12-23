@@ -10,7 +10,7 @@ from pathlib import Path
 from initial_loading import dialler_images
 from map_handoff import fixtures as map_fixtures
 from public_server_menu_fixture import menu_images
-from view_fixture import reload_fixture
+from view_fixture import registration_fixture, reload_fixture
 
 
 def fixtures(root, base):
@@ -57,6 +57,7 @@ if __name__ == "__main__":
         if result.returncode:
             raise RuntimeError(result.stderr)
         upgrade_fixtures(root)
+        registration_fixture(root)
         for name in ("about", "server-menu", "membership"):
             reload_fixture(root, name)
         for scenario in ("gateway_upgrade", "public_server"):

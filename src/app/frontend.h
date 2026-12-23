@@ -8,7 +8,6 @@
 #include "audio/click_sound.h"
 #include "audio/effect_playback.h"
 #include "app/startup_policy.h"
-#include "app/registration_screen.h"
 #include "app/desktop.h"
 #include "app/obituary_screen.h"
 #include "app/makers_screen.h"
@@ -70,7 +69,7 @@ public:
         return _disavowed && _disavowed->kind() == DisavowedScreen::Kind::ConnectionLost ? _disavowed.get() : nullptr;
     }
     const SessionState *session() const { return _session.state(); }
-    RegistrationScreen *registration() const { return _registration.get(); }
+    PublicServerForm *registration() const { return publicForm(PublicServerForm::registration); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
@@ -119,8 +118,6 @@ private:
     void finishAutosave();
     void reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference);
     void serviceSaveNotices(std::uint32_t now);
-    void enterRegistration(std::uint32_t now);
-    void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
@@ -177,7 +174,6 @@ private:
     std::unique_ptr<GatewayBootView> _bootView;
     std::unique_ptr<LoginScreen> _login;
     std::unique_ptr<OptionsScreen> _options;
-    std::unique_ptr<RegistrationScreen> _registration;
     std::unique_ptr<NearestGateway> _gateway;
     std::unique_ptr<NearestGatewayView> _gatewayView;
     bool _gatewayPending = false;

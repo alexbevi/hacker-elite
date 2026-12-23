@@ -4,12 +4,13 @@
 #include "app/view_form.h"
 #include "app/view_reload.h"
 #include "ui/public_server_controls.h"
+#include "ui/pane_presentation.h"
 #include "ui/tooltip.h"
 #include <utility>
 #include <variant>
 
 namespace HackerElite {
-class PublicServerForm {
+class PublicServerForm final : public PanePresentation {
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     PublicServerControls _controls;
@@ -18,6 +19,7 @@ class PublicServerForm {
     std::optional<TooltipView> _tooltips;
     std::optional<MessageBoxView> _dialogs;
     ViewReload _reload;
+    bool _submissionFailed = false;
 
     void fail(const std::exception &error, std::uint32_t now);
 
@@ -28,12 +30,14 @@ public:
     struct Route {
         std::string operation;
     };
-    enum class Exit { Registration, Login };
-    using Destination = std::variant<Route, Exit>;
+    static constexpr auto registration = "public-server.registration";
+    struct Login {};
+    using Destination = std::variant<Route, Login, AgentRegistration>;
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,
                      ViewCanvas::Images *images = nullptr);
+    void reload(const ContentSet &content, std::uint32_t now);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now,
                           std::unique_ptr<const ContentSet> &accepted);
     void event(const SDL_Event &event) {
@@ -41,14 +45,12 @@ public:
         else form.event(event);
     }
     void update(std::uint32_t now, bool animateButtons = true);
-    void draw();
-    bool animating() const;
-    std::optional<Destination> takeRequest(bool running, std::uint32_t now);
+    void draw() override;
+    bool animating() const override;
+    std::vector<std::shared_ptr<Button>> registrations() const override { return form.registrations(); }
+    LoginInput *input() const { return form.input(); }
+    std::optional<Destination> takeRequest(bool running, std::uint32_t now, bool registered = false);
     std::optional<std::string> takeError() { return std::exchange(_error, {}); }
-    void show(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
-        _controls.show(title, body, now);
-    }
-
     ButtonManager &buttons;
     MessageBox &messages;
     ViewForm form;

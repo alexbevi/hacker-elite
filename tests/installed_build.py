@@ -213,7 +213,7 @@ frontend_music_contract = contract_dir / ("frontend-music-contract.exe" if os.na
 frontend_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "frontend_music.py"
 subprocess.run([sys.executable, str(frontend_music_checks), str(frontend_music_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=120)
 registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
-assert not (base_pack / "scripts" / "registration.lua").exists()
+assert (base_pack / "src/ui/screens/agent_registration.lua").is_file()
 registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
 subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=120)
 explanation_contract = contract_dir / ("gateway-explanation-contract.exe" if os.name == "nt" else "gateway-explanation-contract")

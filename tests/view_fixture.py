@@ -55,6 +55,14 @@ return {
 """)
 
 
+def registration_fixture(root):
+    reload_fixture(root, "signup")
+    pack = root / "signup"
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["signup"]["script"] = "src/ui/screens/unmasked.lua"
+    write_json(pack / "unmasked.json", manifest)
+
+
 def entry_fixture(root, name):
     reload_fixture(root, name, routing=True)
     shutil.copyfile(root / name / "routing.json", root / name / "manifest.json")

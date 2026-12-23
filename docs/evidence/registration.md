@@ -1,12 +1,9 @@
 # Registration form and draft submission
 
-This record covers form validation, the branch for an already-registered agent and
-handoff to gateway selection. C++ owns the current form.
-
-M8b4b connects membership Continue to the live Name/password/confirmation form.
-Done and Enter dispatch the selected registration provider. Acceptance transfers
-an owned draft to Frontend; gateway selection remains pending. No profile, world,
-bank account, mail or mission is created by this slice.
+The [pack form](../content/runtime.md#agent-registration) handles new and
+returning agents. A new agent hands a validated draft to the
+[gateway map](gateway-map.md). The [gateway checkpoint](gateway-publication.md)
+creates the profile after selection.
 
 ## Native evidence
 
@@ -56,25 +53,19 @@ existing Desktop connection. Done and Return use the configured script button.
 
 ## Source and standalone mapping
 
-Registration checks duplicate agent names after native field validation.
-Frontend retains an owned registration copy; the later gateway checkpoint
-creates the profile.
+[Lua](../../packs/hacker-elite/src/ui/screens/agent_registration.lua) selects the
+text, input order, Return target and feedback for each context. Onboarding
+uses the localized name placeholder and field tooltips. The live form starts
+with a blank boxed name and displays the privacy notice. Refusal does not
+read the fields.
 
-[RegistrationScreen](../../src/app/registration_screen.h) combines the selected
-scoped VM, prepared form, existing LoginInput and concrete drawing owners.
-Frontend constructs the whole candidate before replacing membership. Start may
-suppress presentation; a partial/failed form is rejected without publishing it.
-Presentation is start-only, so later Lua cannot desynchronize a live editor.
-Each successful submit publishes at most one message or draft after explicit
-nil. A failed call cancels its VM and preserves fields and prior accepted data;
-engine Return stays available. Owner cancellation drops pending drafts.
-
-The historical default registration.lua
-owns limits, validation order, selected placeholder comparison and feedback IDs.
-The [pack contract](../script-boundary.md#accepted-ownership) defines the
-public host surface. Custom replacements use the same preparation and integrity
-checks, with no default fallback. Text is scoped to the selected provider and
-its dependencies. Passwords and entered text never appear in diagnostics.
+[PublicServerForm](../../src/app/public_server_form.cpp) prepares all controls
+before replacing Membership. It reads the private editors only on an onboarding
+submit. The host still checks the native name exclusions and validation order
+alongside credential and filesystem checks. Moving name policy into a pack
+rule remains open. It must keep raw credentials out of view calls and errors.
+A feedback failure preserves the fields and disables further submission until
+a successful reload or fresh visit. The onboarding exit stays available.
 
 C++ enforces strict UTF-8/NUL rejection, portable flat profile names, 63/32-byte
 draft limits, nonempty password, fresh directory preflight and one acceptance
@@ -97,13 +88,13 @@ visible without claiming a profile has been saved.
 
 ## Verification boundary
 
-The registration contract exercises native ASCII rules/order/bounds, Unicode
-prefixes, directory preflight, custom replacement and rollback, cancellation,
-real frontend handoff/Return, visible field pixels and unchanged disposable
-storage. Existing input
-contracts cover grapheme masking, IME and palette pixels. Native runtime
-raster/timing, audible parity, full
-language coverage and other operating systems remain unverified.
+[Registration checks](../../tests/registration.cpp) cover byte limits, order,
+Unicode prefixes, storage preflight, focus and the gateway handoff.
+[Lua actions](../../tests/lua/ui/screens/public_server_test.lua) and the
+[desktop scenario](../../tests/lua/scenarios/public_server.lua) exercise refusal,
+pause and disconnect. Both hosts use the same [replacement](../../tests/fixtures/view-packs/signup)
+to check masking, reload and credential lifetime. Synthetic events and captures
+do not establish physical input, retail raster or audible parity.
 
 ## Additional native disassembly
 

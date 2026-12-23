@@ -3,6 +3,7 @@ local server = "234.773.0.666"
 local message, ok = "publicserver_message", "publicserver_ok"
 
 local function cases()
+    host.scenario("signup", "en", "", "", "signup", 12345, false)
     host.scenario("membership", "en", "", "", "membership", 12345, false)
     host.scenario("menu", "en", "", "", "server-menu", 12345, false)
     host.scenario("about", "en", "", "", "about", 12345, false)
@@ -190,8 +191,63 @@ local function membership()
     return nil
 end
 
+local function signup()
+    click(ok)
+    host.tick(1000)
+    click("publicserver_option1")
+    click("publicserver_continue")
+    host.set("speed", 0)
+    local world, disk, epoch = host.record(), host.disk(), host.fact("access")
+    local prefix = "publicserver_registration_"
+    local name, password, done = prefix .. "name", prefix .. "password", prefix .. "done"
+    bounds(name, 270, 140, 170, 20)
+    bounds(password, 270, 170, 170, 20)
+    bounds(prefix .. "confirmation", 270, 200, 170, 20)
+    bounds(done, 270, 400, 100, 20)
+    assert(host.caption(name) == "" and host.caption(password) == "" and host.caption(prefix .. "confirmation") == "")
+    assert(not host.exists("onboarding_return") and not host.exists("publicserver_cancel"))
+    assert(not host.exists("publicserver_continue") and not host.modal())
+    host.key("Return", false)
+    assert(not host.modal())
+    click(done)
+    assert(host.modal() and host.caption("msgbox_title") == "Registration refused")
+    host.dismiss()
+    click(name)
+    host.text_input("Visitor")
+    click(password)
+    host.text_input("sample")
+    local old = host.control(done)
+    reload("invalid")
+    assert(host.control(done) == old and host.caption(password) == "sample")
+    host.manifest("unmasked")
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), "Incorrect masking"))
+    assert(not host.exists("unmasked") and host.control(done) == old)
+    host.dismiss()
+    reload("replacement")
+    assert(host.caption("preview_name") == "Visitor" and host.caption("preview_password") == "")
+    host.activate_retired(old)
+    host.tick(1)
+    assert(not host.modal())
+    click("preview_done")
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid public server destination"))
+    host.dismiss()
+    reload("original")
+    assert(host.caption(name) == "Visitor" and host.caption(password) == "")
+    assert(host.fact("access") == epoch and host.hop(1) == server)
+    assert(host.record() == world and host.disk() == disk)
+    host.set("speed", 1)
+    host.key("Keypad Enter", false)
+    assert(host.modal() and host.caption("msgbox_title") == "Registration refused")
+    host.dismiss()
+    click("worldmap_connect")
+    assert(not host.exists(name) and not host.exists(done))
+    return nil
+end
+
 local function run(name)
     connect()
+    if name == "signup" then return signup() end
     if name == "membership" then return membership() end
     if name == "menu" then return menu() end
     layout()

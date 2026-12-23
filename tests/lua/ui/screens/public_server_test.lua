@@ -3,6 +3,7 @@ local function cases()
     for _, page in ipairs({"about", "menu", "membership"}) do
         host.test(page, "hacker-elite:public-server-" .. page, "")
     end
+    host.test("registration", "hacker-elite:agent-registration", "")
     return nil
 end
 
@@ -17,7 +18,7 @@ local function check_actions(actions)
                 assert(host.command() == "")
             end
         end
-        actions(check)
+        actions(check, onboarding)
         check("back", true, onboarding and "login" or nil)
         check("escape", true)
     end
@@ -49,4 +50,18 @@ local function membership()
     end)
 end
 
-return { cases = cases, about = about, menu = menu, membership = membership }
+local function registration()
+    return check_actions(function(check, onboarding)
+        check("edit", true)
+        check("return", true)
+        for _, running in ipairs({true, false}) do
+            if onboarding then
+                check("submit", running, "", "submit")
+            else
+                check("submit", running, "registered", "feedback")
+            end
+        end
+    end)
+end
+
+return { cases = cases, about = about, menu = menu, membership = membership, registration = registration }

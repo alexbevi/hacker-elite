@@ -96,7 +96,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
         for (const auto &editor : _model.editors) {
             auto &field = next->fields.at(editor.role);
             if (!next->view->inputRegion(field->id())) throw std::runtime_error("Moving form editor");
-            if (_display) field->caption = _display->fields.at(editor.role)->caption;
+            if (_display && editor.retainOnReload) field->caption = _display->fields.at(editor.role)->caption;
             else if (!editor.password) field->caption = editor.initial.value_or(next->placeholder);
         }
         for (const auto &binding : config.fields) _buttons.makeEditable(binding.id);

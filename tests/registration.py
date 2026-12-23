@@ -12,6 +12,7 @@ from pathlib import Path
 from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import map_images
+from view_fixture import registration_fixture
 from public_server_about import fixtures as about_fixtures
 
 
@@ -97,6 +98,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite registration ") as temporary:
         root = Path(temporary)
         fixtures(root, Path(base))
+        registration_fixture(root)
         env = os.environ.copy()
         if "--native" in sys.argv[4:]:
             env.pop("SDL_VIDEO_DRIVER", None)

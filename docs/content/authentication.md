@@ -1135,7 +1135,8 @@ F5 preserves elapsed motion and the administrator grant. Returning from a child 
 ### Returning-agent registration
 
 On a live Desktop connection to Uplink Public Access, Register as an Agent
-opens Membership and Continue opens the registration form. Done or Return
+opens Membership and Continue opens the shared
+[agent registration form](runtime.md#agent-registration). Done or Return
 reports that the player is already registered and keeps the form open. The
 refusal leaves the active profile and saved game intact.
 [Native route](../evidence/registration.md#returning-agent-refusal).

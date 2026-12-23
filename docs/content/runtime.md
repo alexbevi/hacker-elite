@@ -263,6 +263,7 @@ one data source for the authorized operation.
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
+| `public-server.registration` | [Agent registration](#agent-registration) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -361,7 +362,7 @@ See [timing and image lifetime](../evidence/public-server-menu.md).
 
 [Membership](../../packs/hacker-elite/src/ui/screens/public_server_membership.lua)
 shows the description immediately. Cancel opens a fresh menu. Continue opens
-`public-server.registration`, a host handoff available only from Membership.
+`public-server.registration`, a form reachable only from Membership.
 Both pointer actions work while paused. While running, Return or keypad Enter
 requests `host.command("activate", "publicserver_continue")`. A key event can
 activate one control registered by the current form. Its release callback
@@ -369,13 +370,33 @@ runs without a synthetic press and the resulting action goes through the
 entry and form once. Escape does nothing.
 See [native keyboard behavior](../evidence/public-server-membership.md).
 
-All three forms share the [public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua).
+All public server forms share the [public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua).
 To add another page, register its view in the manifest, map a new
 `public-server.*` operation in the entry and request it with `open`.
 Use a nonempty suffix and at most 128 characters total, with lowercase
 ASCII letters, digits, dots and hyphens. A page cannot request a collection,
 snapshot or parent. Each operation retains its own F5 selection. A failed
 destination leaves the current page usable after dismissing the error.
+
+### Agent registration
+
+The [registration screen](../../packs/hacker-elite/src/ui/screens/agent_registration.lua)
+uses the public server arguments and [editable form](#editable-forms) operations.
+Declare `name`, `password` and `confirmation` exactly once. The last two require
+masking. Done and the configured Return control send the same action. The
+desktop editor ignores Return while paused. Pointer submission still works.
+
+- During onboarding, `host.command("submit", "")` requests a checked draft.
+  Bind feedback for `registered`, `username`, `characters`, `reserved`, `password`,
+  `mismatch`, `invalid-name`, `duplicate` and `io`. See the
+  [validation order and draft lifetime](../evidence/registration.md).
+- On the [live server](authentication.md#returning-agent-registration) the
+  default form requests `host.command("feedback", "registered")` immediately.
+  Even a replacement cannot submit a draft from this connection.
+
+The view receives no field contents. Successful F5 keeps the name and focus
+by role, clears both password fields and drops queued actions. A rejected
+candidate leaves the original editors and their contents in place.
 
 ### Gateway dialogs
 
@@ -726,7 +747,7 @@ pictures and the proposed frame before accepting a command.
 
 [ViewForm](../../src/app/view_form.cpp) adds editors to a form when its
 caller supplies field roles. [Stock quotes](authentication.md#stock-market-quotes),
-[registration](authentication.md#account-registration-view)
+[account registration](authentication.md#account-registration-view), [agent registration](#agent-registration)
 and [payments](financial-world.md#customer-transfer-controls) share these operations.
 
 - Declare a stationary `host.region` for each role. Call
@@ -737,11 +758,11 @@ and [payments](financial-world.md#customer-transfer-controls) share these operat
   visible fields without a supplied value. An empty key leaves them blank.
   Passwords start empty. Return activates the specified form control. An empty
   submit ID selects newline entry instead.
-- Use `host.feedback(reason, titleKey, bodyKey)` for up to eight distinct
+- Use `host.feedback(reason, titleKey, bodyKey)` for up to 16 distinct
   errors. The active view's catalog selection supplies the dialog text.
 
-F5 copies committed text and focus by role, so new control IDs and a different
-Tab order are safe. It preserves the start time of timed captions. The replacement
+F5 restores focus and retained field values by role. New control IDs and a
+different Tab order are safe. It preserves the start time of timed captions. The replacement
 must compose and draw before it takes over. The host passes only the arguments
 listed by each view contract to Lua.
 

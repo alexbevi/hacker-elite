@@ -349,7 +349,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
-        _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
+        _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset();
         _loading.reset();
         _publicScreen.reset();
@@ -414,7 +414,6 @@ ButtonManager &Frontend::activeButtons() {
     if (_login) return _login->controls.buttons;
     if (_loading) return _loading->buttons;
     if (_publicScreen) return _publicScreen->buttons;
-    if (_registration) return _registration->buttons;
     if (_gateway) return _gateway->buttons;
     if (_explanation) return _explanation->buttons;
     if (_connection) return _connection->buttons;
@@ -430,48 +429,32 @@ MessageBox &Frontend::activeMessages() {
     if(_login)return _login->controls.messages;
     if(_loading)return _loading->messages;
     if (_publicScreen) return _publicScreen->messages;
-    if(_registration)return _registration->messages;
     if(_gateway)return _gateway->messages;
     if(_explanation)return _explanation->messages;
     if(_connection)return _connection->messages;
     throw std::logic_error("Frontend has no active screen");
 }
 void Frontend::consumePublicScreen(std::uint32_t now) {
-    const auto request = _publicScreen->takeRequest(true, now);
+    auto request = _publicScreen->takeRequest(true, now, _registrationDraft.has_value());
     if (_publicScreen->takeError()) {
         _failed = true;
         std::fputs("Hacker Elite: Public server action failed\n", stderr);
     }
-    if (!request) return;
-    if (const auto *route = std::get_if<PublicServerForm::Route>(&*request))
-        enterPublicForm(route->operation, now);
-    else if (std::get<PublicServerForm::Exit>(*request) == PublicServerForm::Exit::Login)
-        enterLogin(now);
-    else
-        enterRegistration(now);
+    if (request) {
+        if (auto *route = std::get_if<PublicServerForm::Route>(&*request)) {
+            enterPublicForm(route->operation, now);
+            return;
+        }
+        if (std::holds_alternative<PublicServerForm::Login>(*request)) {
+            enterLogin(now);
+            return;
+        }
+        _registrationDraft = std::move(std::get<AgentRegistration>(*request));
+        _gatewayPending = true;
+    }
+    if (_gatewayPending && !_publicScreen->messages.visible()) enterGateway(now);
 }
 
-void Frontend::enterRegistration(std::uint32_t now) {
-    try {
-        auto next=std::make_unique<RegistrationScreen>(*_window,*_renderer,*_shared,bool(_registrationDraft),now);
-        if(next->takeError())throw std::runtime_error("Registration preparation failed");
-        _publicScreen.reset();
-        _registration = std::move(next);
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=registration");
-    } catch(const std::exception &) {
-        _failed=true;std::fputs("Hacker Elite: Registration form could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
-    }
-}
-void Frontend::consumeRegistration(std::uint32_t now) {
-    if(_registration->takeError()){_failed=true;std::fputs("Hacker Elite: Registration form failed\n",stderr);}
-    if(_registration->takeReturnRequest()){enterLogin(now);return;}
-    if(auto draft=_registration->takeRegistration()) {
-        _registrationDraft=std::move(draft); _gatewayPending=true; enterGateway(now); return;
-    }
-    if (_gatewayPending && !_registration->messages.visible()) enterGateway(now);
-}
 void Frontend::enterGateway(std::uint32_t now) {
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
@@ -482,7 +465,7 @@ void Frontend::enterGateway(std::uint32_t now) {
         prepareOpeningMenus(now);
         if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
-        _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
+        _publicScreen.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
@@ -1295,7 +1278,6 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
     if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
-    if (_registration) {_registration->event(event,now);consumeRegistration(now);return;}
     if (_publicScreen) {
         if (!_shared->developmentPacks.empty() &&
             _publicScreen->developmentInput(event, SDL_GetWindowID(_window), now,
@@ -1383,7 +1365,6 @@ void Frontend::update(std::uint32_t now) {
     else if(_connection){_connection->update(now);consumeConnection(now);}
     else if(_gateway){_gateway->update(now);consumeGateway(now);}
     else if(_explanation){_explanation->update(now);consumeExplanation(now);}
-    else if(_registration){_registration->update(now);consumeRegistration(now);}
     else if (_publicScreen) {
         _publicScreen->update(now, _optionsPreferences.buttonAnimation);
         consumePublicScreen(now);
@@ -1409,7 +1390,6 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_connection) _connectionView->draw(*_connection);
     else if (_explanation) _explanationView->draw(*_explanation);
     else if (_gateway) _gatewayView->draw(*_gateway);
-    else if (_registration) _registration->draw(unixSeconds);
     else if (_options) _options->draw();
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
@@ -1424,7 +1404,6 @@ bool Frontend::animating() const {
     if (_connection) return _connection->animating();
     if (_explanation) return _explanation->animating();
     if (_gateway) return _gateway->animating();
-    if (_registration) return _registration->animating();
     if (_options) return _options->messages.animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();

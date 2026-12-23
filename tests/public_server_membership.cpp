@@ -68,7 +68,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 "Membership translation bypassed action catalogs");
         member->event(key(SDLK_KP_ENTER));
         const auto request = member->takeRequest(true, 101);
-        require(request && std::get<PublicServerForm::Exit>(*request) == PublicServerForm::Exit::Registration,
+        require(request && std::get<PublicServerForm::Route>(*request).operation == PublicServerForm::registration,
                 "Translation changed Continue routing");
         member->draw();
         check(SDL_RenderPresent(renderer.get()));

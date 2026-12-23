@@ -7,6 +7,7 @@ local routes = {
     ["public-server.about"] = "hacker-elite:public-server-about",
     ["public-server.menu"] = "hacker-elite:public-server-menu",
     ["public-server.membership"] = "hacker-elite:public-server-membership",
+    ["public-server.registration"] = "hacker-elite:agent-registration",
     ["public-server.benefits"] = "membership:benefits",
 }
 

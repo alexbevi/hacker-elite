@@ -3,9 +3,6 @@
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
-#include "ui/login_input.h"
-#include "ui/public_server_controls.h"
-#include <ctime>
 #include <utility>
 #include <type_traits>
 
@@ -23,71 +20,6 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-class PublicRegistrationForm {
-public:
-    PublicRegistrationForm(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                           MessageBox &messages)
-        : controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
-                   {&buttons, &messages}),
-          _painter(renderer, shared.assets->fonts, shared.assets->theme),
-          _backgrounds(renderer, shared.assets->theme), _buttons(buttons) {
-        const auto &fonts = shared.assets->fonts;
-        const auto &catalogs = shared.content->catalogs();
-        const bool reference = !shared.localized && shared.locale == "en";
-        const auto text = [&](std::string_view id, RemoteTextStyle style, SDL_Rect bounds) {
-            return prepareRemoteText(shared.data, fonts, catalogs.lookup(shared.locale, id), style, bounds, reference);
-        };
-        _captions.push_back(text("hacker-elite:registration.title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        _captions.push_back(text("hacker-elite:registration.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        _captions.push_back(text("hacker-elite:desktop.public.registration.privacy", RemoteTextStyle::Body, {80, 270, 360, 100}));
-
-        constexpr auto submit = "publicserver_registration_done";
-        constexpr std::array ids{"publicserver_registration_name", "publicserver_registration_password",
-                                 "publicserver_registration_confirmation"};
-        constexpr std::array labels{"hacker-elite:registration.name.label",
-                                    "hacker-elite:registration.password.label",
-                                    "hacker-elite:registration.confirmation.label"};
-        InputConfiguration layout{{}, submit};
-        for (std::size_t i = 0; i < ids.size(); ++i) {
-            const auto y = 140 + static_cast<int>(i) * 30;
-            _captions.push_back(text(labels[i], RemoteTextStyle::Button, {80, y, 170, 20}));
-            controls.add(ids[i], {270, y, 170, 20});
-            buttons.makeEditable(ids[i]);
-            layout.fields.push_back({ids[i], i == 0 ? InputFieldStyle::BoxedText : InputFieldStyle::Password});
-        }
-        _doneText = text("hacker-elite:registration.done", RemoteTextStyle::Button, {270, 400, 100, 20});
-        _done = controls.add(submit, _doneText->bounds);
-        _done->caption = _doneText->text;
-        _done->on(PointerAction::Up, [weak = std::weak_ptr<bool>(_submitted)](Button &) {
-            if (const auto submitted = weak.lock())
-                *submitted = true;
-        });
-        _input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, fonts, buttons,
-            messages, catalogs, shared.assets->theme, shared.locale, reference, std::move(layout));
-    }
-
-    void event(const SDL_Event &event) { _input->event(event); }
-    bool takeSubmit() { return std::exchange(*_submitted, false); }
-    bool animating() const { return _input->animating(); }
-    void draw() {
-        for (const auto &caption : _captions)
-            _painter.draw(caption);
-        _backgrounds.button(_done->bounds, _buttons.state(_done));
-        _painter.draw(*_doneText);
-        _input->draw(std::time(nullptr));
-    }
-
-    PublicServerControls controls;
-private:
-    RemoteTextPainter _painter;
-    ButtonBackgrounds _backgrounds;
-    ButtonManager &_buttons;
-    std::vector<RemoteText> _captions;
-    std::optional<RemoteText> _doneText;
-    std::shared_ptr<Button> _done;
-    std::shared_ptr<bool> _submitted = std::make_shared<bool>(false);
-    std::unique_ptr<LoginInput> _input;
-};
 } // namespace
 struct Desktop::GatewayForm final : PanePresentation {
     std::optional<ViewForm::Event> pending;
@@ -118,53 +50,6 @@ struct Desktop::Connection {
     bool connectedBefore = false;
     SessionConnectionChange change;
     Destination destination = Destination::Unavailable;
-};
-struct Desktop::PublicPage final : PanePresentation {
-    std::unique_ptr<PublicServerForm> screen;
-    std::unique_ptr<PublicRegistrationForm> registration;
-    std::vector<std::shared_ptr<Button>> registrations() const override {
-        if (registration)
-            return registration->controls.registrations();
-        return screen->form.registrations();
-    }
-    void update(std::uint32_t now, bool animateButtons) {
-        if (screen)
-            screen->update(now, animateButtons);
-    }
-    void draw() override {
-        if (screen)
-            screen->draw();
-        else
-            registration->draw();
-    }
-    void message(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
-        if (registration) {
-            registration->controls.showError(title, body, now);
-            return;
-        }
-        screen->show(title, body, now);
-    }
-    bool animating() const override {
-        if (registration)
-            return registration->animating();
-        return screen->animating();
-    }
-    std::optional<std::string> takeError() {
-        if (registration)
-            return {};
-        return screen->takeError();
-    }
-    std::optional<PublicNavigation> takeRequest(bool running, std::uint32_t now) {
-        if (registration && registration->takeSubmit())
-            return PublicAction::SubmitRegistration;
-        if (!screen) return {};
-        auto request = screen->takeRequest(running, now);
-        if (!request) return {};
-        if (auto *route = std::get_if<PublicServerForm::Route>(&*request)) return std::move(*route);
-        if (std::get<PublicServerForm::Exit>(*request) == PublicServerForm::Exit::Registration)
-            return PublicAction::Registration;
-        return {};
-    }
 };
 Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
     if (opening.gatewayExchanged()) return Entry::GatewayExchanged;
@@ -371,18 +256,9 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
 void Desktop::handleAction(const PublicNavigation &action, FailureRoute &failure) {
     if (!_session->state()->connected || destination() != Destination::PublicServer)
         throw std::runtime_error("Public navigation requires the connected public server");
-    const auto *host = std::get_if<PublicAction>(&action);
-    if (!host || *host == PublicAction::Registration) {
-        failure = FailureRoute::Desktop;
-        prepareNavigationPublication();
-        installPublic(action, _now);
-        return;
-    }
-    if (*host == PublicAction::SubmitRegistration && publicPage() && publicPage()->registration) {
-        showNavigationMessage("desktop.public.registration.registered", MessageOwner::Public);
-        return;
-    }
-    throw std::runtime_error("Unknown public-server page");
+    failure = FailureRoute::Desktop;
+    prepareNavigationPublication();
+    installPublic(action, _now);
 }
 void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &failure) {
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
@@ -434,9 +310,7 @@ Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
 void Desktop::showNavigationMessage(std::string_view key, MessageOwner owner) {
     const auto message = prepareDialogText(key);
     prepareNavigationPublication();
-    if (auto *page = publicPage(); owner == MessageOwner::Public && page)
-        page->message(message.title, message.body, _now);
-    else if (auto *bank = bankMenu(); owner == MessageOwner::Bank && bank)
+    if (auto *bank = bankMenu(); owner == MessageOwner::Bank && bank)
         bank->showMessage(message.title, message.body, _now);
     else if (auto *account = bankAccount(); owner == MessageOwner::Bank && account)
         account->showMessage(message.title, message.body, _now);
@@ -1592,7 +1466,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installPublicService(now, {.entry = PublicServicePage::Entry::Initial, .transition = &connection});
         return;
     case Destination::Gateway:
-        installPublic(PublicAction::Links, now, &connection);
+        installPublic(std::nullopt, now, &connection);
         return;
     case Destination::PublicServer:
         installPublic(PublicServerForm::Route{PublicServerForm::about}, now, &connection);
@@ -1665,9 +1539,9 @@ bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t 
         return account->event(event);
     else if (auto *registration = get<AccountRegistrationPage>())
         registration->event(event);
-    else if (auto *page = get<PublicPage>(); page && page->registration && !modal) {
+    else if (auto *page = get<PublicServerForm>(); page && page->input() && !modal) {
         if (!enter || running)
-            page->registration->event(event);
+            page->event(event);
     } else {
         return false;
     }
@@ -2342,8 +2216,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *gateway = _remotePage.get<GatewayForm>()) {
             reload(gateway->form, gateway->form.operation());
-        } else if (auto *page = publicPage(); page && page->screen) {
-            reload(page->screen->form, page->screen->form.operation());
+        } else if (auto *page = publicPage()) {
+            reload(*page, page->form.operation());
         } else if (auto *links = linksPage()) {
             reloadLinks(*links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
@@ -2387,23 +2261,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     return true;
 }
 
-std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(const PublicNavigation &page, std::uint32_t now) {
-    auto next = std::make_unique<PublicPage>();
-    const auto &shared = *_shared;
-    if (const auto *route = std::get_if<PublicServerForm::Route>(&page)) {
-        const auto *views = selectedView(route->operation);
-        auto *images = route->operation == PublicServerForm::menu ? &_menuImages : nullptr;
-        next->screen = std::make_unique<PublicServerForm>(*_renderer, shared, views ? *views : *shared.content, now,
-            PublicServerPageHost{&_buttons, &_messages}, route->operation, images);
-    } else if (std::get<PublicAction>(page) == PublicAction::Registration) {
-        next->registration = std::make_unique<PublicRegistrationForm>(*_renderer, shared, _buttons, _messages);
-    } else {
-        throw std::runtime_error("Unknown public-server page");
-    }
+std::unique_ptr<PublicServerForm> Desktop::preparePublic(const PublicNavigation &page, std::uint32_t now) {
+    const auto *views = selectedView(page.operation);
+    auto *images = page.operation == PublicServerForm::menu ? &_menuImages : nullptr;
+    auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, views ? *views : *_shared->content, now,
+        PublicServerPageHost{&_buttons, &_messages}, page.operation, images);
     next->draw();
     return next;
 }
-void Desktop::installPublic(const PublicNavigation &page, std::uint32_t now, Connection *connection) {
+void Desktop::installPublic(std::optional<PublicNavigation> page, std::uint32_t now, Connection *connection) {
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
@@ -2418,14 +2284,14 @@ void Desktop::installPublic(const PublicNavigation &page, std::uint32_t now, Con
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    std::unique_ptr<PublicPage> nextPublic;
+    std::unique_ptr<PublicServerForm> nextPublic;
     std::unique_ptr<FilteredList> nextLinks;
-    if (const auto *action = std::get_if<PublicAction>(&page); action && *action == PublicAction::Links) {
+    if (!page) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
         nextLinks = prepareLinks(connection->candidate);
     } else
-        nextPublic = preparePublic(page, now);
+        nextPublic = preparePublic(*page, now);
     // The old page and model survive all candidate/provider/renderer preparation.
     if (connection) {
         _session->commitConnection(connection->change);
@@ -3146,7 +3012,7 @@ void Desktop::consume(std::uint32_t now) {
         const auto action = page->takeRequest(_session->state()->speed, now);
         if (auto error = page->takeError())
             record("public-server", *error);
-        if (action) request(*action, now);
+        if (action) request(std::get<PublicNavigation>(*action), now);
     }
     if (_software) {
         _software->raise();
@@ -3245,8 +3111,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
         auto *page = publicPage();
         auto *gateway = _remotePage.get<GatewayForm>();
-        if ((page && page->screen) || gateway) {
-            auto &form = gateway ? gateway->form : page->screen->form;
+        if ((page && !page->input()) || gateway) {
+            auto &form = gateway ? gateway->form : page->form;
             form.event(event);
             consume(now);
             return;

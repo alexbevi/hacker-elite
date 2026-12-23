@@ -11,6 +11,7 @@ public:
         std::string role;
         bool password = false;
         std::optional<std::string> initial{};
+        bool retainOnReload = true;
     };
     struct Model {
         std::string operation;

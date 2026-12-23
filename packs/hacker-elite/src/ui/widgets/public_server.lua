@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function screen(name, draw, destination, returnButton)
     local function compose(page, address, first, count, selected, changed, onboarding)
-        draw(address)
+        draw(address, onboarding)
         if onboarding then
             host.text("onboarding_return", "hacker-elite:onboarding.return.label", "button",
                       864, 10, 150, 20, "back", "hacker-elite:onboarding.return.tooltip")
@@ -14,7 +14,7 @@ local function screen(name, draw, destination, returnButton)
             if running then host.command("activate", returnButton) end
             return page
         end
-        local target = destination(action, running)
+        local target = destination(action, running, onboarding)
         if action == "back" and onboarding then target = "login" end
         if target then host.command("open", target) end
         return page

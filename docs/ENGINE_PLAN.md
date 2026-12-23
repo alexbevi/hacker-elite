@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the agent registration form into the pack entry.**
-Share the [onboarding form](evidence/registration.md) layout and actions with
-[returning agents](content/authentication.md#returning-agent-registration).
-Preserve field limits, masking, focus, Done and Enter. Keep entered secrets
-out of view calls, diagnostics and reload state. Check validation, gateway
-draft handoff, refusal for registered agents and rollback on failed F5.
-Remove duplicated C++ form composition.
+**Move the nearest gateway map into the pack entry.**
+Use the [selected world coordinates](evidence/gateway-map.md) for both map
+variants. Let Lua choose the map, frame, markers, labels, help reveal and
+selection action. Keep the [profile checkpoint](evidence/gateway-publication.md)
+and resource decoding in the host. Check all eight positions, failed setup,
+F5 during reveal, selection retry, Return to login and the explanation handoff.
 
 ## Delivery order
 
