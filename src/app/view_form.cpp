@@ -121,11 +121,8 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
         button->on(PointerAction::Move, [this, weak = std::weak_ptr(next), action](Button &control) {
             if (weak.expired()) return;
             const auto target = _buttons.get(control.id());
-            if (target.get() != &control) return;
-            const bool entering = target != _buttons.highlighted();
-            _buttons.hover(target, static_cast<std::uint32_t>(SDL_GetTicks()));
-            if (entering && _buttons.state(target) == ButtonState::Highlighted)
-                _dispatch({{"action", action}});
+            if (target.get() == &control && _buttons.state(target) == ButtonState::Normal)
+                _dispatch({{"action", action}, false, target});
         });
     }
     if (_model.requireControls && next->view->registrations().empty())
@@ -203,6 +200,7 @@ ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> e
 
 std::optional<ViewCommand> ViewForm::navigate(const Event &event, std::uint32_t now) {
     if (!_model.localNavigation) throw std::logic_error("Expected a navigation form");
+    if (auto hover = event.hover.lock()) _buttons.hover(hover, now);
     const auto &form = _display->form;
     const auto action = resolve(event);
     if (action.empty()) return {};

@@ -28,6 +28,7 @@ public:
     struct Event {
         Engine::Input input;
         bool repeated = false;
+        std::weak_ptr<Button> hover{};
     };
     struct Result {
         bool handled = false;
