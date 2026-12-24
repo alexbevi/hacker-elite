@@ -334,6 +334,76 @@ local function personal(name, address)
   return nil
 end
 
+local launcher = "protovision_simulation_open"
+local briefing = "protovision_topic briefing"
+local close_exercise = "protovision_simulation_close"
+
+local function rejected_launch(control, saved)
+  local previous = host.control(control)
+  host.click(control)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid service topic return"))
+  assert(not host.exists(close_exercise) and host.control(control) == previous)
+  assert(host.level() == 1 and host.record() == saved)
+  host.dismiss()
+end
+
+local function preview_briefing()
+  host.pause(true)
+  local saved = host.record()
+  host.advance(2450)
+  local partial = host.caption(body)
+  assert(#partial > 0 and host.bounds(launcher, "x") < 0)
+  host.release_at(90, 375)
+  host.key("Return", false)
+  assert(not host.modal() and not host.exists(close_exercise) and host.caption(body) == partial)
+  reload("reader")
+  continued("preview", partial)
+  assert(host.bounds("custom-launcher", "x") < 0)
+  rejected_launch("invalid", saved)
+
+  host.advance(3000)
+  local revealed = host.caption("custom-launcher")
+  assert(host.bounds("custom-launcher", "x") == 310 and revealed == "Open ")
+  reload("bad-reader")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.caption("custom-launcher") == revealed)
+  host.dismiss()
+  reload("original")
+  assert(host.caption(launcher) == revealed and host.bounds(launcher, "x") == 56)
+  host.advance(1000)
+  assert(host.caption(launcher) == "Open exercise" and host.record() == saved)
+  host.pause(false)
+  host.key("Keypad Enter", false)
+  assert(host.exists(briefing) and not host.exists(launcher))
+  host.frames(12)
+  host.click(briefing)
+end
+
+local function enter_exercise(name)
+  host.click(briefing)
+  if name == "preview" then preview_briefing() end
+  assert(host.caption(subtitle) == "Simulation briefing" and host.caption(body) == "")
+  host.advance(4999)
+  local partial = host.caption(body)
+  host.advance(1)
+  assert(#host.caption(body) > #partial and host.caption(launcher) == "")
+  host.advance(76)
+  assert(host.caption(launcher) == "" and host.bounds(launcher, "x") < 0)
+  host.advance(1)
+  assert(host.caption(launcher) == "O" and host.bounds(launcher, "x") == 56)
+  assert(host.bounds(launcher, "y") == 365 and host.bounds(launcher, "w") == 180 and host.bounds(launcher, "h") == 27)
+  local target = launcher
+  if name == "preview" then
+    reload("reader")
+    target = "custom-launcher"
+    assert(host.caption(target) == "O" and host.bounds(target, "x") == 310)
+  end
+  local saved = host.record()
+  host.click(target)
+  assert(host.exists(close_exercise) and not host.exists(target) and host.record() == saved)
+  if name == "preview" then host.manifest("original") end
+end
+
 local function protovision(name, address)
   local restricted = name == "restricted"
   local logs = host.log_count(address)
@@ -347,6 +417,8 @@ local function protovision(name, address)
   host.click("protovision_topic hints")
   if restricted then
     assert(host.control("protovision_topic hints") == hints and not host.exists(body))
+    host.click(briefing)
+    assert(host.exists(briefing) and not host.exists(launcher) and not host.exists(body))
     host.home()
     assert(not host.authorized())
     return nil
@@ -354,14 +426,16 @@ local function protovision(name, address)
   host.frames(20)
   local clue = host.caption(body)
   assert(host.contains(clue, "Introversion Software") and not host.contains(clue, "128.128.128.128"))
+  if name == "preview" then
+    reload("reader")
+    assert(host.caption("custom-launcher") == "Open exercise")
+    rejected_launch("custom-launcher", host.record())
+    reload("original")
+  end
   host.key("Return", false)
   host.frames(12)
-  host.click("protovision_topic briefing")
-  host.frames(20)
-  local launcher = "protovision_simulation_open"
-  assert(host.caption(subtitle) == "Simulation briefing" and host.bounds(launcher, "x") < 0)
-  host.frames(40)
-  assert(host.caption(launcher) == "Open exercise" and host.log_count(address) == logs + 1)
+  enter_exercise(name)
+  assert(host.log_count(address) == logs + 1)
   return nil
 end
 

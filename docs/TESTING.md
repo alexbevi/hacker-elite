@@ -248,6 +248,8 @@ the notebook, bulletin, game server and personal computer. The first two
 exercise F5 during caption reveal and row movement, rejected navigation and
 return from a topic to the replacement index. The notebook scenario also
 adds and removes a note in a temporary copy of the pack while signed in.
+The game server checks the first clickable launcher frame, F5 during both
+reveals, a moved launcher and rejected requests from the hints page.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or

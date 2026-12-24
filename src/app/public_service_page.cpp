@@ -73,7 +73,7 @@ RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
     throw std::logic_error("Service has no topics");
 }
 struct PublicServicePage::State {
-    static constexpr std::uint32_t briefingDuration = 5000, pulseDuration = 1200;
+    static constexpr std::uint32_t pulseDuration = 1200;
     struct Simulation {
         static constexpr std::array<SDL_Point, 8> positions{{
             {192, 260}, {390, 226}, {650, 226}, {808, 260},
@@ -87,12 +87,6 @@ struct PublicServicePage::State {
         std::size_t pendingSounds = 0;
         std::array<std::shared_ptr<Button>, positions.size()> nodes;
         std::shared_ptr<Button> close;
-    };
-    struct SimulationLauncher {
-        CatalogSelection caption;
-        RemoteText text;
-        std::shared_ptr<Button> button;
-        CaptionReveal reveal;
     };
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
@@ -248,7 +242,6 @@ struct PublicServicePage::State {
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::optional<TopicAccess> topicAccess;
-    std::optional<SimulationLauncher> launcher;
     std::optional<Simulation> simulation;
     std::optional<LanView> lan;
     std::string company;
@@ -533,30 +526,6 @@ struct PublicServicePage::State {
             prepare("simulation.close", RemoteTextStyle::Button, {766, 634, 194, 36}));
         action(simulation->close, PublicServiceRequest::CloseSimulation);
     }
-    void presentLauncher() {
-        constexpr SDL_Rect bounds{56, 365, 180, 27};
-        auto caption = lookup("simulation.open");
-        (void)prepare("simulation.open", RemoteTextStyle::Button, bounds);
-        auto empty = caption;
-        empty.message.text.clear();
-        auto button = controls.add("protovision_simulation_open", {-1, -1, 0, 0});
-        action(button, PublicServiceRequest::OpenSimulation);
-        launcher.emplace(SimulationLauncher{std::move(caption),
-            prepareRemoteText(shared.data, shared.assets->fonts, empty, RemoteTextStyle::Button, bounds, false),
-            std::move(button), CaptionReveal(shared.data)});
-        launcher->reveal.start(launcher->caption.message.text, startedAt + briefingDuration, 1000);
-    }
-    void updateLauncher() {
-        if (!launcher || !launcher->reveal.active() || now - startedAt < briefingDuration) return;
-        auto &view = *launcher;
-        view.reveal.update(now);
-        if (view.reveal.text() == view.button->caption) return;
-        auto visible = view.caption;
-        visible.message.text = view.reveal.text();
-        view.text = prepareRemoteText(shared.data, shared.assets->fonts, visible, RemoteTextStyle::Button, view.text.bounds, false);
-        view.button->bounds = view.text.bounds;
-        view.button->caption = view.text.text;
-    }
     void drawSimulation() {
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         check(SDL_SetRenderDrawColor(&renderer, 13, 21, 27, 255));
@@ -598,7 +567,7 @@ struct PublicServicePage::State {
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
-        if ((topicAccess && !personalMailPage() && !simulationPage() && !briefingPage()) ||
+        if ((topicAccess && !personalMailPage() && !simulationPage()) ||
             (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion)))
             return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
@@ -613,10 +582,7 @@ struct PublicServicePage::State {
     bool allowedTopic(const std::string &id) const {
         if (!topicAccess->topicsPermitted || id.empty()) return false;
         if (kind == PublicServiceKind::PlotPersonal) return id == "files" || id == "mail";
-        if (kind == PublicServiceKind::Protovision) {
-            if (id == "simulation") return false;
-            if (id == "briefing") return true;
-        }
+        if (kind == PublicServiceKind::Protovision && id == "simulation") return false;
         return !GameEntry::lookup(form->content, topicRoute(id)).target.empty();
     }
     std::optional<PublicServiceRequest> destination(std::string_view name) const {
@@ -650,18 +616,24 @@ struct PublicServicePage::State {
         }
         return {};
     }
+    ViewAction dispatch(const Engine::Input &input, bool repeated) const {
+        const bool running = session.state()->speed > 0;
+        if (topicPage()) return form->dispatch(input, running, repeated, viewSite(), topicAccess->topic);
+        if (welcome || topicAccess) return form->dispatch(input, running, repeated, viewSite());
+        return form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
+    }
     bool viewAction(const Engine::Input &input, bool repeated = false) {
         if (!live() || controls.messages().visible() || request) return false;
         try {
-            const bool running = session.state()->speed > 0;
-            const auto [next, command] = (welcome || topicAccess)
-                ? form->dispatch(input, running, repeated, viewSite())
-                : form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
+            const auto [next, command] = dispatch(input, repeated);
             if (!command) return !next.empty();
             if (topicPage()) {
-                if (command->name != "menu" || !command->argument.empty())
+                if (command->name == "menu" && command->argument.empty())
+                    request = PublicServiceRequest::Menu;
+                else if (command->name == "exercise" && briefingPage() && view->revealedButton(command->argument))
+                    request = PublicServiceRequest::OpenSimulation;
+                else
                     throw std::runtime_error("Invalid service topic return");
-                request = PublicServiceRequest::Menu;
                 return true;
             }
             if (topicAccess) {
@@ -762,27 +734,10 @@ struct PublicServicePage::State {
             if (lan) presentLan(snapshot);
             return;
         }
-        if (!personalMailPage() && !briefingPage()) throw std::logic_error("Missing service topic");
-        const auto topicKey = "topic." + topicAccess->topic;
+        if (!personalMailPage()) throw std::logic_error("Missing service topic");
         label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label("messagescreen_subtitle", prepare(topicKey + ".title", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        if (personalMailPage()) {
-            presentPersonalMail(snapshot);
-            return;
-        }
-        body = lookup(topicKey + ".body");
-        const SDL_Rect area{50, 120, 400, 245};
-        (void)prepareRemoteText(shared.data, shared.assets->fonts, body, RemoteTextStyle::Body, area, reference);
-        auto empty = body;
-        empty.message.text.clear();
-        label("messagescreen_message", prepareRemoteText(shared.data, shared.assets->fonts, empty, RemoteTextStyle::Body, area, reference));
-        reveal = std::make_unique<CaptionReveal>(shared.data);
-        reveal->start(body.message.text, now, briefingDuration);
-        auto button = label("messagescreen_click 1 " + route.back(), prepare("topic.back", RemoteTextStyle::Button, {288, 365, 134, 27}));
-        button->tooltip = lookup("topic.back").message.text;
-        buttons.validateTooltip(button->tooltip);
-        action(button, messageAction());
-        presentLauncher();
+        label("messagescreen_subtitle", prepare("topic.mail.title", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        presentPersonalMail(snapshot);
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
         button->on(PointerAction::Down, [weak = self](Button &control) {
@@ -1692,7 +1647,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     if (s.form && event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)))
         return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
-    if (s.live() && s.topicPage() && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
+    if (s.live() && s.personalMailPage() && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
         s.request=s.messageAction();return true;
     }
@@ -1739,7 +1694,6 @@ void PublicServicePage::update(std::uint32_t now) {
             auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,s.text[2].style,s.text[2].bounds,s.reference);
             s.buttons.get("messagescreen_message")->caption=text.text;s.text[2]=std::move(text);
         }
-        s.updateLauncher();
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
 bool PublicServicePage::animating() const {
@@ -1747,7 +1701,6 @@ bool PublicServicePage::animating() const {
     if (s.view) return s.live() && s.view->animating();
     const auto *page = s.nodeStatusPage();
     return s.live() && ((s.reveal && s.reveal->active()) ||
-        (s.launcher && s.launcher->reveal.active()) ||
         (s.simulation && !s.simulation->pulses.empty()) ||
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
@@ -1799,7 +1752,7 @@ void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::s
 }
 bool PublicServicePage::isSimulation() const { return _state->simulation.has_value(); }
 bool PublicServicePage::canLaunchSimulation() const {
-    return _state->live() && _state->launcher && !_state->launcher->button->caption.empty();
+    return _state->live() && _state->briefingPage();
 }
 std::string_view PublicServicePage::requestedTopic() const { return _state->requestedTopic; }
 std::optional<std::uint32_t> PublicServicePage::requestedPersonalMessage() const { return _state->requestedPersonalMessage; }
@@ -1861,26 +1814,12 @@ void PublicServicePage::draw() {
         return;
     }
     s.painter.draw(s.text[1]);
-    if (s.personalMailPage()) {
-        for (std::size_t i = 2; i < s.text.size(); ++i) {
-            const auto &caption = s.text[i];
-            check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
-            const auto button = std::ranges::find(s.mailActions, i, &decltype(s.mailActions)::value_type::first);
-            if (button != s.mailActions.end()) s.backgrounds.button(caption.bounds, s.buttons.state(button->second));
-            s.painter.draw(caption);
-        }
-        return;
-    }
-    if (s.topicPage()) {
-        s.painter.draw(s.text[2]);
-        const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
-        s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
-        if (s.launcher && !s.launcher->button->caption.empty()) {
-            const auto &entry = *s.launcher;
-            check(SDL_SetRenderClipRect(&s.renderer, &entry.text.bounds));
-            s.backgrounds.button(entry.text.bounds, s.buttons.state(entry.button));
-            s.painter.draw(entry.text);
-        }
+    for (std::size_t i = 2; i < s.text.size(); ++i) {
+        const auto &caption = s.text[i];
+        check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
+        const auto button = std::ranges::find(s.mailActions, i, &decltype(s.mailActions)::value_type::first);
+        if (button != s.mailActions.end()) s.backgrounds.button(caption.bounds, s.buttons.state(button->second));
+        s.painter.draw(caption);
     }
 }
 } // namespace HackerElite

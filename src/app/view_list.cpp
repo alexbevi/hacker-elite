@@ -84,6 +84,13 @@ void ViewList::setSurfaceCaption(std::string value) {
     _canvas._surface->caption.swap(value);
 }
 
+bool ViewList::revealedButton(std::string_view id) const {
+    return std::ranges::any_of(_revealButtons, [&](std::size_t index) {
+        const auto &item = _canvas._items[index];
+        return !item.hidden && item.control->id() == id;
+    });
+}
+
 bool ViewList::inputRegion(std::string_view id) const {
     return std::ranges::any_of(_canvas._items, [&](const auto &item) {
         return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&
@@ -114,6 +121,22 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         _window = size;
         for (int i = 0; i < size; ++i) _bounds.push_back({x, y + i * pitch, w, h});
     };
+    host.push_back({"reveal_button", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+        if (_canvas._items.empty()) throw std::runtime_error("Missing reveal button");
+        auto &item = _canvas._items.back();
+        if (!item.button || !item.text || item.text->style != RemoteTextStyle::Button ||
+            item.duration || item.caption || item.hitBox || item.text->text.empty())
+            throw std::runtime_error("Expected a stationary button with a caption");
+        const auto delay = number(a[0], 0, 60000);
+        const auto duration = number(a[1], 1, 60000);
+        item.caption.emplace(_canvas._shared.data);
+        item.caption->start(item.text->text, _canvas._started + delay, duration);
+        _canvas.showPrefix(item);
+        item.hidden = true;
+        item.control->bounds = {-1, -1, 0, 0};
+        _revealButtons.push_back(_canvas._items.size() - 1);
+        return {};
+    }});
     host.push_back({"list", {String, Integer, Integer, Integer, Integer, Integer, Integer, String}, Nil,
         [this, layout](Args a) -> ScriptValue {
             const auto &prefix = string(a[0]);
@@ -1115,6 +1138,13 @@ void ViewList::update(std::uint32_t now, bool animateButtons) {
     _now = now;
     advance(now);
     _canvas.update(now, animateButtons);
+    for (const auto index : _revealButtons) {
+        auto &item = _canvas._items[index];
+        if (item.hidden && !item.control->caption.empty()) {
+            item.control->bounds = item.destination;
+            item.hidden = false;
+        }
+    }
     for (auto &[id, field] : _fields) {
         if (!field.content || !field.content->caption.active()) continue;
         auto &content = *field.content;

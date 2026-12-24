@@ -59,6 +59,7 @@ public:
     void startTimers(std::uint32_t now) noexcept { _origin = now; }
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
+    bool revealedButton(std::string_view id) const;
     bool inputRegion(std::string_view id) const;
     int highlightRow(int slot);
     SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
@@ -160,6 +161,7 @@ private:
     };
     void schedule(std::span<const ScriptValue> args);
     void advance(std::uint32_t now);
+    std::vector<std::size_t> _revealButtons;
     std::vector<Cue> _cues;
     std::size_t _next = 0;
     std::uint32_t _origin = 0;

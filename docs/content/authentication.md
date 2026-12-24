@@ -843,11 +843,16 @@ can bind to the field but the default rule makes no cracking progress. Manual
 acceptance publishes the password log with the [game-server menu](#service-topic-indexes). The selected
 authentication rule permits `games.browse` through security level 1 by default.
 
-The first row opens the briefing with a five-second caption reveal. The second
-shows the clue about the unlisted Introversion site without displaying its
-address. Both pages return to the same menu by click or Return. The briefing
-reveals the exercise launcher over the following second. The exercise uses an
-original eight-node signal grid. Each accepted click starts its own
+The first row opens the [topic reader](#read-only-service-topics) with a
+five-second briefing. Lua schedules the launcher caption over the following
+second. The button accepts clicks from its first visible grapheme, even while
+paused. Only the briefing can issue `host.command("exercise", button_id)`.
+The adapter requires a revealed button with that ID in the current view.
+Desktop rechecks the live `games.browse` grant before opening the exercise.
+The second row shows the clue about the unlisted Introversion site without
+displaying its address.
+
+The exercise uses an original eight-node signal grid. Each accepted click starts its own
 1,200 ms pulse and requests a cue. Multiple pulses on one node can overlap.
 Return leaves the exercise open.
 
@@ -1156,13 +1161,14 @@ a topic uses the last accepted index provider.
 
 ### Read-only service topics
 
-Each notebook note, bulletin announcement and game-server hint has a
+Each notebook note, bulletin announcement and game-server topic has a
 `<site>.topic.<id>` route. The [reader](../../packs/hacker-elite/src/ui/screens/service_topic.lua)
-takes `site` and `id` after the standard form arguments. It uses the
-[shared widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua) for a
-two-second reveal that continues while paused. Back always works. Both
-Return keys work while running. The only accepted command is
-`host.command("menu", "")`.
+takes `site` and `id` after the standard form arguments in both `compose` and
+`handle`. The [shared widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
+reveals the body over two seconds by default and continues while paused.
+Back always works. Both Return keys work while running. All three send
+`host.command("menu", "")`. The [simulation briefing](#protovision-game-server)
+also offers the exercise launcher.
 
 To add a note, insert an ID in the `introversion` array in
 [`service_topics.lua`](../../packs/hacker-elite/src/app/service_topics.lua).
@@ -1171,8 +1177,7 @@ Add `public-service.introversion.topic.<id>.title` and
 [English catalog](../../packs/hacker-elite/locales/en.json).
 Reload the index with F5. A new topic opens from the index's accepted pack.
 F5 inside the reader changes only that topic and keeps elapsed reveal time.
-The [simulation briefing](#protovision-game-server) and
-[personal computer actions](#plot-personal-computer) use separate controllers.
+[Personal computer actions](#plot-personal-computer) use a separate controller.
 
 ### Public service menus
 

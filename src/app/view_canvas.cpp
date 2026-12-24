@@ -236,7 +236,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"hit_box", {Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || !_items.back().text || _items.back().duration || _items.back().hitBox)
+            if (_items.empty() || !_items.back().text || _items.back().duration || _items.back().hidden || _items.back().hitBox)
                 throw std::runtime_error("Hit box requires a new static label");
             _items.back().control->bounds = region(a);
             _items.back().hitBox = true;

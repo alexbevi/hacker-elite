@@ -195,9 +195,10 @@ from site facts or saved text and selects the next screen for
 [public welcomes](docs/content/authentication.md#public-welcome-view).
 The pack registers [topic rows](docs/content/authentication.md#service-topic-indexes)
 and [readers](docs/content/authentication.md#read-only-service-topics) from
-one definition. The adapter checks requested routes against the connected
-site and its access rights. C++ still controls the simulation launcher and
-personal computer actions.
+one definition. Lua schedules the briefing and launcher captions. The engine
+makes a delayed button clickable with its first visible grapheme. The adapter
+checks the requested route, current view and access rights. C++ still controls
+the exercise itself and personal computer actions.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

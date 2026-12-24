@@ -77,7 +77,8 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && name == "access-terminal") development = "bulletin";
-        if ((!restore && name == "andromeda") || (restore && (name == "introversion" || name == "introversion-restricted")))
+        if ((!restore && name == "andromeda") ||
+            (restore && (name == "introversion" || name == "introversion-restricted" || name == "protovision")))
             development = "reception";
         if (!restore && (name == "bank-opening" || name == "stock-registration")) development = "enroll";
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
@@ -531,6 +532,10 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             const auto frames = number(a[0]);
             if (frames < 1 || frames > 100) throw std::invalid_argument("Invalid frame count");
             tour.wait(frames);
+            return {};
+        }},
+        {"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+            input.point(static_cast<float>(number(a[0])), static_cast<float>(number(a[1])), true);
             return {};
         }},
         {"watch", {String}, Nil, [&](Args a) -> ScriptValue {
@@ -1811,7 +1816,8 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
                 "The game server's negative difficulty allowed a password tool grant");
         t.click("passwordbreaker_close " + suffix);
     }
-    publicScenario(t, root, "protovision", restricted ? "restricted" : "default", address, "service_topics.lua");
+    const auto mode = restricted ? "restricted" : "default";
+    publicScenario(t, root, "protovision", f.development.empty() ? mode : "preview", address, "service_topics.lua");
     if (!restricted) {
         const auto beforeExercise = f.record();
         const auto flags = state->progress->legacySpecialMask();
@@ -1819,7 +1825,6 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         require(flags == (completed ? 0x20 | completionBit : 0x20) && state->news->size() == (completed ? 2 : 1),
                 "The exercise began with the wrong saved progress");
         const auto previousNews = *state->news;
-        t.click("protovision_simulation_open");
         constexpr auto node = "protovision_simulation_node 0";
         const auto takeZaps = [&] {
             return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const SoundCommand &command) {

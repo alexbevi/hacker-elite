@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
   host.test("dismiss", "hacker-elite:service-topic", "")
+  host.test("launch", "hacker-elite:service-topic", "")
   return nil
 end
 
@@ -17,4 +18,15 @@ local function dismiss()
   return nil
 end
 
-return { cases = cases, dismiss = dismiss }
+local function launch()
+  local state = host.open()
+  assert(host.context(state, "launch", true, "andromeda", "briefing") == "" and host.command() == "")
+  assert(host.context(state, "launch", true, "protovision", "hints") == "" and host.command() == "")
+  for _, running in ipairs({false, true}) do
+    assert(host.context(state, "launch", running, "protovision", "briefing") == state)
+    assert(host.command() == "exercise" and host.argument() == "protovision_simulation_open")
+  end
+  return nil
+end
+
+return { cases = cases, dismiss = dismiss, launch = launch }

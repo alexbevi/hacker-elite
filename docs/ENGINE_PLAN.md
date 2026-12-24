@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Protovision briefing and launcher into Lua.**
-Extend the [topic reader](content/authentication.md#read-only-service-topics)
-to cover the [game-server briefing](content/authentication.md#protovision-game-server).
-Let Lua schedule the five-second reveal and the following one-second launcher
-caption. Preserve the first actionable frame, Return to the index and elapsed
-time on F5. Verify early clicks, denied access and replacement commands in the
-[Lua journeys](../tests/lua/scenarios/service_topics.lua). Keep the exercise
-and its completion rule separate.
+**Move the Protovision exercise into Lua.**
+Let the pack draw the [game-server grid](content/authentication.md#protovision-game-server),
+handle node clicks and schedule overlapping pulses and cues on the UI clock.
+Keep the existing completion rule behind a checked Close request.
+Move the exercise assertions into the [Lua journey](../tests/lua/scenarios/service_topics.lua).
+Check that Return leaves the grid open, failed completion preserves the
+exercise and reopening after a save cannot publish a duplicate article.
 
 ## Delivery order
 

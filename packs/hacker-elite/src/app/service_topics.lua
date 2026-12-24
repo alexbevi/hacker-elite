@@ -10,7 +10,7 @@ local function register(routes, index, reader)
   for site, rows in pairs(topics) do
     routes[site .. ".topic-index"] = index
     for _, id in ipairs(rows) do
-      if site ~= "plot-personal" and not (site == "protovision" and id == "briefing") then
+      if site ~= "plot-personal" then
         routes[site .. ".topic." .. id] = reader
       end
     end

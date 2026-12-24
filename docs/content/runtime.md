@@ -273,7 +273,7 @@ one data source for the authorized operation.
 | `service.notice` | [Read-only service notice](authentication.md#service-notice-view) | None |
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
 | `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
-| `introversion.topic.<id>`, `andromeda.topic.<id>`, `protovision.topic.hints` | [Read-only service topics](authentication.md#read-only-service-topics) | None |
+| `introversion.topic.<id>`, `andromeda.topic.<id>`, `protovision.topic.hints`, `protovision.topic.briefing` | [Service topics](authentication.md#read-only-service-topics) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
@@ -1628,6 +1628,7 @@ strings omit the binding or tooltip.
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
+| `reveal_button(delay, duration)` | In a list, sheet or form layout, reveal the last stationary, nonempty `button` caption over 1–60,000 ms after a delay of 0–60,000 ms from view start. The first visible grapheme enables drawing and pointer input together. No separate hit box or other animation is allowed. |
 | `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body, `local-text`, `local-row`, `clipped-row` or `clipped-body` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256
