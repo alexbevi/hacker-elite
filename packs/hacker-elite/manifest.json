@@ -230,6 +230,7 @@
     "remote_list": { "script": "src/ui/widgets/remote_list.lua" },
     "menu": { "script": "src/ui/widgets/menu.lua" },
     "gateway_dialog": { "script": "src/ui/widgets/gateway_dialog.lua" },
+    "terminal": { "script": "src/ui/widgets/terminal.lua" },
     "gateway_notice": { "script": "src/ui/widgets/gateway_notice.lua", "imports": ["welcome"] },
     "public_server": { "script": "src/ui/widgets/public_server.lua" },
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
@@ -237,7 +238,8 @@
   "views": {
     "login": { "script": "src/ui/screens/login.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
-    "obituary": { "script": "src/ui/screens/obituary.lua" },
+    "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal"] },
+    "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },
     "profile-loading": { "script": "src/ui/screens/profile_loading.lua" },
     "profile-feedback": { "script": "src/ui/screens/profile_feedback.lua" },

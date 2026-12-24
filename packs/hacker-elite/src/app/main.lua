@@ -62,8 +62,11 @@ local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigat
 local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 
 local links = form("hacker-elite:links", "none", "links")
+local ending = form("hacker-elite:ending", "none")
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
+    ["ending"] = ending,
+    ["gateway.loss"] = ending,
     ["report"] = form("hacker-elite:obituary", "none"),
     ["credits"] = form("hacker-elite:makers", "none"),
     ["login.options"] = {

@@ -195,6 +195,11 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.control->caption = item.text->text;
             return {};
         }},
+        {"hover_border", {}, Nil, [this](Args) -> ScriptValue {
+            if (_items.empty() || !_items.back().text) throw std::runtime_error("Expected a label");
+            _items.back().hoverBorder = true;
+            return {};
+        }},
         {"caption_tip", {String, String}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().source) throw std::runtime_error("Expected a catalog label");
             auto &item = _items.back();
@@ -319,7 +324,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || _items.back().duration || _items.back().hitBox || _items.back().control == _surface ||
+            if (_items.empty() || _items.back().duration || _items.back().hidden || _items.back().hitBox || _items.back().control == _surface ||
                 (_indicator && _items.back().control == _indicator->control))
                 throw std::runtime_error("Slide requires a movable control");
             auto &item = _items.back();
@@ -524,6 +529,7 @@ void ViewCanvas::render(bool complete) {
         }
     }
     for (const auto &item : _items) {
+        if (item.hidden && !complete) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
         const auto state = _controls.buttons().state(item.control);
@@ -572,7 +578,10 @@ void ViewCanvas::render(bool complete) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             border(bounds, {255, 255, 255}, opacity);
         }
-        if (item.link && state != ButtonState::Normal) border(bounds, _shared.assets.theme.color("TextBorder").rgb());
+        if ((item.link || item.hoverBorder) && state != ButtonState::Normal) {
+            check(SDL_SetRenderClipRect(&_renderer, nullptr));
+            border(bounds, _shared.assets.theme.color("TextBorder").rgb());
+        }
     }
 }
 

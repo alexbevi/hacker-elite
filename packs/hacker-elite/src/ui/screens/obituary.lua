@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local terminal = (...).terminal
 local prefix = "hacker-elite:obituary."
 local ratings = {
   uplink = {
@@ -52,22 +53,12 @@ local function statistics(agent)
   label("score", formatted_number("score"), "inset-large", 360, 410, 200, 25)
 end
 
-local function picture(id, path, x, y, width, height, action, tip)
-  local normal = path .. ".tif"
-  local button = action and action ~= "inspect"
-  local hover = button and path .. "_h.tif" or normal
-  local pressed = button and path .. "_c.tif" or normal
-  host.image(id, normal, hover, pressed, x, y, width, height, 85, action or "", tip or "")
-  host.fit_image()
-  host.blend_image()
-end
-
 local function special_missions()
   local mask, completed = host.number(0, "special_missions"), 0
   for index, title in ipairs(awards) do
     local bit = index - 1
     if mask & (1 << bit) ~= 0 then
-      picture("obituary_award " .. bit, "awards/award" .. bit, 30 + completed * 18, 420, 16, 16, "inspect")
+      terminal.picture("obituary_award " .. bit, "awards/award" .. bit, 30 + completed * 18, 420, 16, 16, "inspect")
       host.text_arg("mission", prefix .. "award." .. title)
       host.tooltip(host.format(prefix .. "award.tooltip"))
       completed = completed + 1
@@ -80,11 +71,11 @@ local function special_missions()
 end
 
 local function compose(_, _, _, _, _, _, agent)
-  picture("mainmenu_background", "mainmenu/uplinklogo", 342, 75, 425, 60)
+  terminal.logo()
   statistics(agent)
   special_missions()
-  picture("obituary_mainmenu", "mainmenu/exitgame", 984, 728, 32, 32, "return", prefix .. "return.tooltip")
-  picture("pi", "mainmenu/pi", 5, 5, 16, 16, "makers", prefix .. "makers.tooltip")
+  terminal.return_button("obituary_mainmenu")
+  terminal.picture("pi", "mainmenu/pi", 5, 5, 16, 16, "makers", prefix .. "makers.tooltip")
   return "form"
 end
 

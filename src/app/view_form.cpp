@@ -82,6 +82,8 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     form.layout = ViewList::Layout::Form;
     if (!_display) form.images = _model.retainedImages;
     form.extra = _model.extra;
+    form.timed = _model.timed;
+    form.reservedPrefix = _model.reservedPrefix;
     if (!_model.numbers.empty()) {
         form.number = [this](int row, std::string_view field) {
             if (row != 0) throw std::runtime_error("Expected a form value");
@@ -156,12 +158,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             _shared.assets->fonts, _buttons, _messages, content.catalogs(), _shared.assets->theme,
             _shared.locale, !next->view->localized(), std::move(config));
     }
-    // A replaced page stays behind persistent overlays, including recovery slots.
-    if (_model.localNavigation && _display) {
-        const auto &controls = next->view->registrations();
-        for (auto it = controls.rbegin(); it != controls.rend(); ++it)
-            _buttons.sendToBack((*it)->id());
-    }
+    if (_model.localNavigation && _display) next->view->behindOverlays();
     next->view->update(now, _animateButtons);
     next->draw();
     if (_model.retainedImages) {
@@ -242,6 +239,9 @@ void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }
 void ViewForm::draw() { _display->draw(); }
+void ViewForm::startTimers(std::uint32_t now) noexcept {
+    _display->view->startTimers(now);
+}
 void ViewForm::update(std::uint32_t now, bool animateButtons) {
     _animateButtons = animateButtons;
     _display->view->update(now, animateButtons);

@@ -29,8 +29,8 @@ execution or database changes were performed.
 
 The saved-report route and live interstitial are separate native contracts.
 Supported saved fatal seizure events now use the ordinary Disavowed route after
-checked save and canonical capture. Admission of new caught events and the escape,
-demo/warez and plot branches remain separate work. The live gateway-loss route
+checked save and canonical capture. [Campaign endings](../content/sessions.md#selected-campaign-endings)
+share the timed form. The live gateway-loss route
 is described below.
 
 ## Gateway connection loss
@@ -82,7 +82,7 @@ view has prepared resources, text and a private frame, `verifyCurrent` re-reads 
 checkpoint/slots and requires the same bytes and preparation fingerprint before
 Frontend replaces Login. Failed preparation retains Login and saved files.
 
-[ObituaryScreen](../../src/app/obituary_screen.cpp) exposes captured fields
+[TerminalScreen](../../src/app/terminal_screen.cpp) exposes captured fields
 to the [report form](../content/runtime.md#saved-report) and overlays quicksave
 recovery. Lua selects labels, images, award order and destinations. It rejects
 unsupported rating indices without changing the raw record. The host resolves
@@ -108,8 +108,7 @@ or world writes.
 
 The [pack view](../content/runtime.md#makers) uses a text list and authored
 contributor summaries under `makers.*`. Details appear on hover and the name
-reveals in complete graphemes. Demo/warez/plot-specific live interstitials
-remain unsupported.
+reveals in complete graphemes. Demo and warez interstitials remain unsupported.
 
 ## Live ordinary handoff
 
@@ -122,10 +121,12 @@ appear while the narrative is still typing. It uses the exitgame up/hover/presse
 bitmaps and the existing Return to Main Menu tooltip. The literal narrative,
 including the native spelling siezed, lives in English disavowed.body.
 
-[DisavowedScreen](../../src/app/disavowed_screen.h) preflights full text, logo,
-Return images/tooltip and detached control before publication. Its C++ owner
-preserves whole-second thresholds with a monotonic display clock and uses
-CaptionReveal for complete-grapheme updates. Cancelling retires callbacks and work.
+The [Lua ending view](../content/runtime.md#timed-endings) chooses artwork,
+narrative, bounds, reveal duration and both waits. It also applies the
+[release flag priority](ordinary-missions.md#tied-arc-endings) for the campaign.
+The [form renderer](../../src/app/view_list.cpp) prepares full text and
+delayed controls before publication. It samples the monotonic display clock
+and reveals complete graphemes. Closing or replacing the page drops pending timers.
 
 Desktop retains the world candidate and delegates terminal publication to Frontend.
 The prepared first frame precedes completeTerminal's full-world/rule checks and

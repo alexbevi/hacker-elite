@@ -715,7 +715,7 @@ struct ViewList::Batch {
                 list.setIndicator(!canvas._indicator->enabled);
                 preview(true);
                 list.setIndicator(!canvas._indicator->enabled);
-            } else if (!captions.empty()) preview(true);
+            } else if (!captions.empty() || !list._cues.empty()) preview(true);
             preview(false);
             if (model.accept) model.accept();
             for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);
@@ -771,6 +771,16 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
+        if (model.timed) {
+            using enum ScriptKind;
+            startTimers(now);
+            const auto enqueue = [this](Args args) -> ScriptValue {
+                schedule(args);
+                return {};
+            };
+            host.push_back({"reveal_after", {Integer, Integer, Integer}, Nil, enqueue});
+            host.push_back({"show_after", {Integer, Integer}, Nil, enqueue});
+        }
         if (model.indicator) {
             using enum ScriptKind;
             host.push_back({"indicator", {String, Integer, Integer, Integer, Integer, String, String,
@@ -827,7 +837,71 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         }
         const auto &controls = _canvas.registrations();
         _registrations.insert(_registrations.end(), controls.begin(), controls.end());
+        if (!model.reservedPrefix.empty()) {
+            for (const auto &control : _registrations)
+                if (control->id().starts_with(model.reservedPrefix))
+                    throw std::runtime_error("Reserved form control");
+        }
+        for (const auto &cue : _cues) {
+            auto &item = _canvas._items[cue.item];
+            if (!item.hidden) continue;
+            _canvas._controls.buttons().remove(item.control);
+            std::erase(_registrations, item.control);
+        }
     }
+}
+
+void ViewList::schedule(Args args) {
+    if (_canvas._items.empty()) throw std::runtime_error("A timer requires a control");
+    const auto index = _canvas._items.size() - 1;
+    auto &item = _canvas._items[index];
+    if (item.duration || item.caption || item.hidden)
+        throw std::runtime_error("Expected a stationary control without a timer");
+    const auto delay = number(args[0], 1, 60000);
+    const auto quantum = number(args[1], 1, delay);
+    if (delay % quantum) throw std::runtime_error("Delay requires whole clock units");
+    auto &cue = _cues.emplace_back(index, delay, quantum, 0);
+    if (args.size() == 3) {
+        if (!item.text || (item.text->style != RemoteTextStyle::ClippedBody &&
+                           item.text->style != RemoteTextStyle::Button))
+            throw std::runtime_error("Expected a clipped body or centered caption");
+        cue.duration = number(args[2], 1, 3600000);
+        item.caption.emplace(_canvas._shared.data, " ");
+        _canvas.showPrefix(item);
+    } else {
+        if (!item.images.front()) throw std::runtime_error("Expected an image to show");
+        item.hidden = true;
+    }
+}
+
+void ViewList::behindOverlays() {
+    auto &buttons = _canvas._controls.buttons();
+    for (auto it = _registrations.rbegin(); it != _registrations.rend(); ++it)
+        buttons.sendToBack((*it)->id());
+}
+
+void ViewList::advance(std::uint32_t now) {
+    if (_next == _cues.size()) return;
+    const auto &cue = _cues[_next];
+    const auto elapsed = now - _origin;
+    if (elapsed >= 0x80000000u || elapsed + _origin % cue.quantum < cue.delay) return;
+
+    auto &item = _canvas._items[cue.item];
+    if (cue.duration) {
+        item.caption->start(item.text->text, now, cue.duration);
+    } else {
+        auto &buttons = _canvas._controls.buttons();
+        ButtonManager::Replacement publication(buttons, {});
+        publication.attach({&item.control, 1});
+        _registrations.clear();
+        for (const auto &control : _canvas.registrations())
+            if (buttons.contains(control)) _registrations.push_back(control);
+        behindOverlays();
+        publication.commit();
+        item.hidden = false;
+    }
+    _origin = now;
+    ++_next;
 }
 
 void ViewList::event(const SDL_Event &event) {
@@ -837,6 +911,7 @@ void ViewList::event(const SDL_Event &event) {
 
 void ViewList::update(std::uint32_t now, bool animateButtons) {
     _now = now;
+    advance(now);
     _canvas.update(now, animateButtons);
     for (auto &[id, field] : _fields) {
         if (!field.content || !field.content->caption.active()) continue;
@@ -875,7 +950,7 @@ bool ViewList::animating() const {
         const auto &field = entry.second;
         return field.content && field.content->caption.active();
     })) return true;
-    return _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
+    return _next < _cues.size() || _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
 }
 
 RemoteText ViewList::panelText(const CatalogSelection &value) const {

@@ -1537,7 +1537,8 @@ detached due batch, so each subsequent ending in that batch replaces the
 report using the facts at its call. The final report and successful effects
 publish together under the existing terminal save path.
 
-Frontend opens a blank interstitial after the terminal save succeeds.
+Frontend opens the [timed ending form](runtime.md#timed-endings) after
+the terminal save succeeds.
 GrandTour victory uses a taller narrative region than ARC defeat. When the
 release flag is already set, the base ARC deadline uses the GrandTour
 presentation and caption. If scene 7 is still pending, the saved report keeps

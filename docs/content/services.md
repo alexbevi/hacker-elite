@@ -394,8 +394,9 @@ Pending orders and legal events retain their saved payloads. Desktop prepares th
 Connection Lost screen and saves the playable replacement before leaving the
 session. A failed preflight or save leaves the live gateway in place. Both driver
 confirmation and Revelation's gateway reset use this path.
-The screen begins blank, reveals its message after more than four whole seconds,
-and enables Return to Login more than four whole seconds later.
+The [timed form](runtime.md#timed-endings) begins blank, reveals its message
+after more than four whole seconds and enables Return to Login more than
+four whole seconds later.
 
 On login the saved gateway flag is consumed during playable recovery. A ready
 exchange takes precedence. Recovery opens the [upgrade notice](#gateway-upgrade-notice)

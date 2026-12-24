@@ -7,8 +7,7 @@
 #include "audio/click_sound.h"
 #include "audio/effect_playback.h"
 #include "app/desktop.h"
-#include "app/obituary_screen.h"
-#include "app/disavowed_screen.h"
+#include "app/terminal_screen.h"
 #include "ui/loading_sequence.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
@@ -55,13 +54,9 @@ public:
     LoadingSequence *connection() const { return _connection.get(); }
     LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
-    ObituaryScreen *obituary() const { return _obituary.get(); }
-    DisavowedScreen *disavowed() const {
-        return connectionLost() ? nullptr : _disavowed.get();
-    }
-    DisavowedScreen *connectionLost() const {
-        return _disavowed && _disavowed->kind() == DisavowedScreen::Kind::ConnectionLost ? _disavowed.get() : nullptr;
-    }
+    TerminalScreen *obituary() const { return terminal("report"); }
+    TerminalScreen *disavowed() const { return terminal("ending"); }
+    TerminalScreen *connectionLost() const { return terminal("gateway.loss"); }
     const SessionState *session() const { return _session.state(); }
     PublicServerForm *registration() const { return publicForm(PublicServerForm::registration); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
@@ -166,8 +161,10 @@ private:
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
     std::optional<QuicksaveRequest> _pendingQuicksave;
-    std::unique_ptr<ObituaryScreen> _obituary;
-    std::unique_ptr<DisavowedScreen> _disavowed, _pendingDisavowed;
+    TerminalScreen *terminal(std::string_view operation) const {
+        return _terminal && _terminal->form.operation() == operation ? _terminal.get() : nullptr;
+    }
+    std::unique_ptr<TerminalScreen> _terminal, _pendingTerminal;
     struct TerminalRecovery {
         OnboardingProfile profile;
         std::uint32_t generation;

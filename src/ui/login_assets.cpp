@@ -19,10 +19,4 @@ LoginAssets::LoginAssets(const Resources &resources, const std::vector<std::vect
 LoginAssets::LoginAssets(const LoginAssets &source, int fontPointAdjustment)
     : theme(source.theme), fonts(source.fonts, fontPointAdjustment), graphics(source.graphics) {}
 
-Image LoginAssets::terminalLogo() const {
-    constexpr auto file = "graphics/mainmenu/uplinklogo.tif";
-    auto logo = decodeTiff(graphics.read(file), file);
-    logo.setAlpha(0.85f);
-    return logo;
-}
 } // namespace HackerElite

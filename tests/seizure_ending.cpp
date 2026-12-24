@@ -200,45 +200,55 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::vector<char *> argv; for(auto &s:args) argv.push_back(s.data());
     auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
     kernel(root,shared->data,base);
-    stage="interstitial";
-    {
-        DisavowedScreen screen(*renderer,*shared,1750);
-        screen.draw(); require(screen.buttons.get("disavowed")->caption==" " && !screen.buttons.get("disavowed_mainmenu"),"Interstitial did not start blank");
-        screen.update(5999); require(screen.buttons.get("disavowed")->caption==" ","Native strict whole-second delay changed");
-        screen.update(6000); screen.update(6500);
-        require(screen.buttons.get("disavowed")->caption!=" " && !screen.buttons.get("disavowed_mainmenu"),"Narrative or delayed Return differs");
-        screen.update(10000); require(!screen.buttons.get("disavowed_mainmenu"),"Return appeared at exact four-second boundary");
-        screen.update(11000); require(bool(screen.buttons.get("disavowed_mainmenu")),"Return did not appear after second delay");
-        require(screen.buttons.get("disavowed")->caption.size()<shared->content->catalogs().lookup(shared->locale,"hacker-elite:disavowed.body").message.text.size(),"Return waited for the complete caption");
-        screen.update(40000); screen.draw();
-        std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> picture(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
-        require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
-        screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
-    }
-    using Kind = DisavowedScreen::Kind;
-    const auto verifyCampaignTiming = [&](Kind kind, std::string_view key) {
-        auto narrative = shared->content->catalogs().lookup(shared->locale, key);
-        DisavowedScreen screen(*renderer, *shared, 1750, std::move(narrative), kind);
-        const auto body = screen.buttons.get("disavowed");
-        require(body && body->caption == " " && !screen.buttons.get("disavowed_mainmenu"),
-                "Campaign ending started with a caption or Return");
-        screen.update(5000);
-        screen.update(5999);
-        require(body->caption == " ", "Campaign narrative began within the fourth whole second");
-        screen.update(6000);
-        screen.update(6200);
-        require(body->caption != " ", "Campaign narrative missed the fifth-second gate");
-        screen.update(10000);
-        screen.update(10999);
-        require(!screen.buttons.get("disavowed_mainmenu"), "Campaign Return appeared within the fourth whole second");
-        screen.update(11000);
-        const auto button = screen.buttons.get("disavowed_mainmenu");
-        require(button && button->bounds.x == 984 && button->bounds.y == 728 &&
-                    button->bounds.w == 32 && button->bounds.h == 32,
-                "Campaign Return missed the fifth-second gate or bottom-right position");
+    stage = "interstitial";
+    const auto script = Detail::readFile(root / "ending.lua", 65536);
+    const auto brief = ContentSet::load({base, root / "brief-ending"}, &shared->data);
+    const auto timing = [&](std::string variant, ViewForm::Model model) {
+        TerminalScreen screen(*renderer, *shared, std::move(model));
+        screen.form.startTimers(1750);
+        screen.draw();
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto number = [](const ScriptValue &value) { return std::get<std::int64_t>(value); };
+        const auto control = [&](Args a) { return screen.buttons.get(std::get<std::string>(a[0])); };
+        ScriptProgram suite(std::string(script.begin(), script.end()), "ending.lua", {
+            {"animating", {}, Boolean, [&](Args) { return screen.animating(); }},
+            {"exists", {String}, Boolean, [&](Args a) { return bool(control(a)); }},
+            {"caption", {String}, String, [&](Args a) {
+                const auto button = control(a);
+                require(bool(button), "Missing ending caption");
+                return button->caption;
+            }},
+            {"at", {String, Integer, Integer, Integer, Integer}, Boolean, [&](Args a) {
+                const auto button = control(a);
+                return button && button->bounds.x == number(a[1]) && button->bounds.y == number(a[2]) &&
+                       button->bounds.w == number(a[3]) && button->bounds.h == number(a[4]);
+            }},
+            {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                screen.update(number(a[0]));
+                require(!screen.messages.visible(), "Ending update failed");
+                return {};
+            }},
+            {"reload", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                screen.reload(brief, number(a[0]));
+                return {};
+            }}
+        });
+        const std::array<ScriptValue, 1> args{variant};
+        std::get<std::monostate>(suite.invoke("run", args));
+        if (variant != "ordinary") return;
+        screen.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> picture(
+            SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+        require(picture && SDL_SaveBMP(picture.get(), (root / "disavowed-ready.bmp").string().c_str()),
+                "Interstitial capture failed");
     };
-    verifyCampaignTiming(Kind::GrandTourVictory, "hacker-elite:plot.revelation-victory.ending");
-    verifyCampaignTiming(Kind::ArcDefeat, "hacker-elite:plot.revelation-deadline.arc-defeat");
+    const SessionText ordinary{"hacker-elite:world.gateway-seizure", "hacker-elite:seizure.disavowed.reason", {}};
+    for (const auto variant : {"ordinary", "late", "reload"})
+        timing(variant, TerminalScreen::ending(*shared, ordinary, false, 100));
+    timing("loss", TerminalScreen::gatewayLoss(100));
+    for (const auto key : {"hacker-elite:plot.revelation-victory.ending", "hacker-elite:plot.revelation-deadline.arc-defeat"})
+        timing("campaign", TerminalScreen::ending(*shared, {std::string(plotSceneTarget), key, {}}, false, 100));
     enum class LiveEnding {
         Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
         DefeatThenVictory, VictoryThenDefeat, PairedVictory
@@ -416,13 +426,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             SDL_Rect endingBounds{};
             if (campaign) {
                 const bool showsVictory = victoryLast || releaseBeforeDeadline || tied;
-                const auto expectedKind = custom ? Kind::AuthoredCampaign
-                    : showsVictory ? Kind::GrandTourVictory : Kind::ArcDefeat;
                 endingBounds = custom ? SDL_Rect{248, 210, 528, 300}
                     : showsVictory ? SDL_Rect{180, 130, 450, 350} : SDL_Rect{120, 130, 450, 200};
                 const auto body = front.disavowed()->buttons.get("disavowed");
-                require(front.disavowed()->kind() == expectedKind && body &&
-                            SDL_RectsEqual(&body->bounds, &endingBounds),
+                require(body && SDL_RectsEqual(&body->bounds, &endingBounds),
                         "Campaign outcome selected the wrong presentation or narrative bounds");
                 const auto reason = custom ? "org.example.flow:ending"
                     : victoryLast ? "hacker-elite:plot.revelation-victory.ending"
@@ -531,6 +538,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     &event.button.x, &event.button.y), "Could not map terminal recovery control");
                 front.event(event, 101);
             };
+            const auto reload = [&](Frontend &front, const char *pack) {
+                shared->developmentPacks = {base, root / pack};
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                front.event(event, 100);
+                shared->developmentPacks.clear();
+            };
             const auto checkRecovered = [&](const Frontend &front, std::uint32_t generation) {
                 require(front.desktop() && !front.obituary() && !front.disavowed() && front.session() &&
                             !front.session()->obituary && front.session()->date == recoverySnapshot->date &&
@@ -553,13 +569,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
                 require(report.buttons.get("recovery_quicksave 0")->tooltip.starts_with("Load quicksave 1 - "),
                         "Report slot lacks the load tooltip");
-                shared->developmentPacks = {base, root / "short-report"};
-                SDL_Event reload{};
-                reload.type = SDL_EVENT_KEY_DOWN;
-                reload.key.windowID = SDL_GetWindowID(window.get());
-                reload.key.key = SDLK_F5;
-                front.event(reload, 100);
-                shared->developmentPacks.clear();
+                reload(front, "short-report");
                 require(report.buttons.get("footer") && !report.buttons.get("obituary_mainmenu"),
                         "Replacement report did not cover the footer");
                 click(front, report.buttons, "recovery_quicksave 1");
@@ -587,6 +597,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 front.update(100);
                 require(front.disavowed() && !front.session(), "Live terminal fixture did not retire the agent");
                 const auto terminal = storage.load(profile, content)->state.generation;
+                reload(front, "brief-ending");
+                front.update(175);
+                front.update(300);
+                require(front.disavowed() && front.disavowed()->buttons.get("leave"),
+                        "Live ending reload missed its new deadline");
                 click(front, front.disavowed()->buttons, "recovery_quicksave 0");
                 checkRecovered(front, terminal);
             }

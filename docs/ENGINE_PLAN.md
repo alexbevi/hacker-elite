@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the timed ending screens into Lua.**
-Let the pack compose [Disavowed and Connection Lost](../src/app/disavowed_screen.cpp),
-choose their artwork and text, and schedule the narrative and Return control.
-Preserve the [whole-second thresholds](evidence/obituary-ui.md#live-ordinary-handoff)
-and allow Return during a reveal. Keep checked saves and recovery in C++.
-Check replacement timing, cancellation and return to Login in the
-[seizure](../tests/seizure_ending.cpp) and [gateway](../tests/hardware_market_page.cpp)
-journeys.
+**Move the recovery slot widget into Lua.**
+Share one pack widget across the [report](content/runtime.md#saved-report)
+and [live endings](content/runtime.md#timed-endings). Let the pack choose
+bounds, visuals, tooltips and slot actions. Keep slot metadata, verification
+and restore in the host. Preserve the [quicksave contract](content/sessions.md#quicksaves)
+and check empty, damaged, stale and readable slots, reload and cancellation
+in the [recovery journey](../tests/seizure_ending.cpp).
 
 ## Delivery order
 

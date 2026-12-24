@@ -28,6 +28,8 @@ public:
         bool windowRelative = false;
         bool resetPanel = false;
         const ViewCanvas::Images *images = nullptr;
+        bool timed = false;
+        std::string_view reservedPrefix{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -46,6 +48,8 @@ public:
         _canvas._controls.showError(title, body, now);
     }
     void event(const SDL_Event &event);
+    void behindOverlays();
+    void startTimers(std::uint32_t now) noexcept { _origin = now; }
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
     bool inputRegion(std::string_view id) const;
@@ -133,6 +137,15 @@ private:
     std::unique_ptr<Reveal> _reveal;
     std::optional<SDL_Rect> _backdrop;
     int _count = 0, _offset = 0, _window = 0;
+    struct Cue {
+        std::size_t item;
+        std::uint32_t delay, quantum, duration;
+    };
+    void schedule(std::span<const ScriptValue> args);
+    void advance(std::uint32_t now);
+    std::vector<Cue> _cues;
+    std::size_t _next = 0;
+    std::uint32_t _origin = 0;
     std::uint32_t _now = 0;
 };
 } // namespace HackerElite

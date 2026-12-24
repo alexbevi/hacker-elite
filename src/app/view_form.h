@@ -24,6 +24,8 @@ public:
         std::vector<SDL_Point> points{};
         bool requireControls = false;
         bool localNavigation = false;
+        bool timed = false;
+        std::string reservedPrefix{};
         std::map<std::string, std::int64_t> numbers{};
         std::function<CatalogSelection(const ContentSet &, std::string_view)> text{};
     };
@@ -52,6 +54,7 @@ public:
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void draw();
+    void startTimers(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
     TutorialRemotePage observation() const;

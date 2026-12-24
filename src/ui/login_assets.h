@@ -15,6 +15,5 @@ public:
     Theme theme;
     FontSet fonts;
     Resources::Reader graphics;
-    Image terminalLogo() const;
 };
 } // namespace HackerElite

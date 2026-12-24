@@ -456,10 +456,9 @@ void Frontend::enterLogin(std::uint32_t now) {
         finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _menu.reset();
-        _obituary.reset();
-        _disavowed.reset();
+        _terminal.reset();
         _terminalRecovery.reset();
-        _pendingDisavowed.reset();
+        _pendingTerminal.reset();
         retireOnboarding();
         _publicScreen.reset();
         _menuViews.clear();
@@ -519,8 +518,7 @@ void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) 
 }
 ButtonManager &Frontend::activeButtons() {
     if (_menu) return _menu->buttons;
-    if (_disavowed) return _disavowed->buttons;
-    if (_obituary) return _obituary->buttons;
+    if (_terminal) return _terminal->buttons;
     if (_desktop) return _desktop->buttons();
     if (_boot) return _boot->buttons;
     if (_login) return _login->controls.buttons;
@@ -531,8 +529,7 @@ ButtonManager &Frontend::activeButtons() {
 }
 MessageBox &Frontend::activeMessages() {
     if (_menu) return _menu->messages;
-    if (_disavowed) return _disavowed->messages;
-    if (_obituary) return _obituary->messages;
+    if (_terminal) return _terminal->messages;
     if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
     if(_login)return _login->controls.messages;
@@ -716,7 +713,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 stage = "prepare saved obituary";
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
                 std::optional<OnboardingProfile> preparedProfile{profile};
-                auto report = std::make_unique<ObituaryScreen>(*_renderer, *_shared, terminal->obituary(), now);
+                auto report = std::make_unique<TerminalScreen>(*_renderer, *_shared,
+                    TerminalScreen::report(*_shared, terminal->obituary(), now));
                 std::optional<TerminalRecovery> recovery;
                 if (!terminal->obituary().demo && !terminal->obituary().warez) {
                     recovery.emplace(TerminalRecovery{profile, terminal->generation()});
@@ -733,7 +731,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 _bootView.reset(); _boot.reset(); _opening.reset();
                 _autosaveNotice.reset(); _exitSaveFailed.reset();
                 _onboardingProfile.swap(preparedProfile); _restoreProfile.reset();
-                _obituary = std::move(report);
+                _terminal = std::move(report);
                 _terminalRecovery.swap(recovery);
                 _login.reset(); _connectionView.reset(); _connection.reset();
                 _musicRequest = true;
@@ -943,58 +941,39 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::bindTerminalPublication(Desktop &desktop) {
-    desktop.setGatewayLossPublication([this](const SessionState &, std::uint32_t now,
-                                             const Desktop::TerminalAcceptance &accept) {
+    const auto publish = [this](ViewForm::Model model, const OnboardingProfile *profile,
+                                const Desktop::TerminalAcceptance &accept) {
         const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
-        auto next = std::make_unique<DisavowedScreen>(*_renderer, *_shared, now, std::nullopt,
-                                                      DisavowedScreen::Kind::ConnectionLost);
+        const auto now = model.start;
+        auto next = std::make_unique<TerminalScreen>(*_renderer, *_shared, std::move(model));
+        std::optional<TerminalRecovery> recovery;
+        if (profile) {
+            recovery.emplace(TerminalRecovery{*profile, 0});
+            try {
+                next->setQuicksaves(readQuicksaves(*profile));
+            } catch (...) {
+                reportSessionFailure("Quicksaves", "prepare ending controls", std::current_exception());
+            }
+        }
         next->draw();
         finishAutosave();
         const auto result = accept();
-        next->start(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
-        _pendingDisavowed = std::move(next);
-        if (result.cleanup) std::fputs("Hacker Elite: Gateway loss saved; staging cleanup needs attention\n", stderr);
+        if (recovery) recovery->generation = _session.state()->generation;
+        _terminalRecovery.swap(recovery);
+        next->form.startTimers(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        _pendingTerminal = std::move(next);
+        if (result.cleanup) std::fputs("Hacker Elite: Ending saved; staging cleanup needs attention\n", stderr);
+    };
+    desktop.setGatewayLossPublication([publish](const SessionState &, std::uint32_t now,
+                                               const Desktop::TerminalAcceptance &accept) {
+        publish(TerminalScreen::gatewayLoss(now), nullptr, accept);
     });
-    desktop.setTerminalPublication([this](const SessionState &after, std::uint32_t now,
-                                          const Desktop::TerminalAcceptance &accept) {
+    desktop.setTerminalPublication([this, publish](const SessionState &after, std::uint32_t now,
+                                                  const Desktop::TerminalAcceptance &accept) {
         if (!after.obituary || after.obituary->demo || after.obituary->warez)
             throw std::runtime_error("Ordinary terminal publication is unavailable");
-        const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
-        using Kind = DisavowedScreen::Kind;
-        auto kind = Kind::Disavowed;
-        std::optional<CatalogSelection> campaignNarrative;
-        const auto &reason = after.obituary->reason;
-        if (reason.behavior == plotSceneTarget) {
-            constexpr auto victoryKey = "hacker-elite:plot.revelation-victory.ending";
-            constexpr auto defeatKey = "hacker-elite:plot.revelation-deadline.arc-defeat";
-            const auto &content = *_shared->content;
-            kind = Kind::AuthoredCampaign;
-            if (reason.key == victoryKey) {
-                kind = Kind::GrandTourVictory;
-            } else if (reason.key == defeatKey) {
-                // The release flag can be set before GrandTour settles its objective.
-                kind = revelationReleased(content, after) ? Kind::GrandTourVictory : Kind::ArcDefeat;
-            }
-
-            campaignNarrative = kind == Kind::GrandTourVictory && reason.key == defeatKey
-                ? content.format(plotSceneTarget, _shared->locale, victoryKey, {})
-                : formatSessionTextSelection(content, _shared->locale, reason);
-        }
-        auto next = std::make_unique<DisavowedScreen>(*_renderer, *_shared, now, std::move(campaignNarrative), kind);
-        std::optional<TerminalRecovery> recovery{TerminalRecovery{after.profile, 0}};
-        try {
-            next->setQuicksaves(readQuicksaves(recovery->profile));
-        } catch (...) {
-            reportSessionFailure("Quicksaves", "prepare disavowed controls", std::current_exception());
-        }
-        next->draw();
-        finishAutosave();
-        const auto result = accept();
-        recovery->generation = _session.state()->generation;
-        _terminalRecovery.swap(recovery);
-        next->start(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
-        _pendingDisavowed=std::move(next);
-        if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
+        const auto released = revelationReleased(*_shared->content, after);
+        publish(TerminalScreen::ending(*_shared, after.obituary->reason, released, now), &after.profile, accept);
     });
 }
 std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now) {
@@ -1048,8 +1027,7 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
     if (terminal) {
         _session.recoverQuicksave(opening, *terminal, content);
         _onboardingProfile.swap(recoveredProfile);
-        _obituary.reset();
-        _disavowed.reset();
+        _terminal.reset();
         _terminalRecovery.reset();
     } else {
         _session.publish(opening, content);
@@ -1073,23 +1051,23 @@ void Frontend::consumeTerminal(std::uint32_t now, std::string_view destination) 
             auto next = prepareMenu(std::move(model));
             next->draw();
             _menu = std::move(next);
-            _obituary.reset();
+            _terminal.reset();
             _terminalRecovery.reset();
             HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=makers");
         } catch (...) {
             reportSessionFailure("Makers", "prepare credits screen", std::current_exception());
             const auto &catalogs = _shared->content->catalogs();
-            _obituary->messages.showError(
+            _terminal->messages.showError(
                 catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
                 catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
         }
         return;
     }
-    if (destination == "login" || (_disavowed && _disavowed->takeReturnRequest())) {
+    if (destination == "login") {
         enterLogin(now);
         return;
     }
-    const auto request = _disavowed ? _disavowed->takeQuicksaveRequest() : _obituary->takeQuicksaveRequest();
+    const auto request = _terminal->takeQuicksaveRequest();
     if (!request || !_terminalRecovery || !_shared->sessions) return;
     const char *stage = "verify retired agent record";
     try {
@@ -1180,11 +1158,11 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
     }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {
-    if (_pendingDisavowed) {
+    if (_pendingTerminal) {
         _desktop.reset();
         _session.reset();
         _audio.stopEffects();
-        _disavowed=std::move(_pendingDisavowed);
+        _terminal = std::move(_pendingTerminal);
         _autosaveNotice.reset(); _exitSaveFailed.reset();
         _onboardingProfile.reset(); _registrationDraft.reset();
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", connectionLost() ? "connection-lost" : "disavowed");
@@ -1373,14 +1351,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         else if (_menu->navigate(event, {"login"}, now) == "login") enterLogin(now);
         return;
     }
-    if (_disavowed) {
-        _disavowed->event(event,now);
-        consumeTerminal(now);
-        return;
-    }
-    if (_obituary) {
-        if (developmentInput(*_obituary, event, now)) return;
-        consumeTerminal(now, _obituary->navigate(event, {"login", "credits"}, now));
+    if (_terminal) {
+        if (developmentInput(*_terminal, event, now)) return;
+        const auto destination = obituary() ? _terminal->navigate(event, {"login", "credits"}, now)
+                                            : _terminal->navigate(event, {"login"}, now);
+        consumeTerminal(now, destination);
         return;
     }
     if (_desktop) {
@@ -1457,12 +1432,8 @@ void Frontend::update(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
         if (_desktop) _desktop->reportClockFailure(now);
     }
-    if (_disavowed) {
-        _disavowed->update(now);
-        consumeTerminal(now);
-    }
-    else if (_obituary) {
-        _obituary->update(now);
+    if (_terminal) {
+        _terminal->update(now);
         consumeTerminal(now);
     }
     else if (_desktop) {
@@ -1490,8 +1461,7 @@ void Frontend::update(std::uint32_t now) {
     servicePreferences(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_disavowed) _disavowed->draw();
-    else if (_obituary) _obituary->draw();
+    if (_terminal) _terminal->draw();
     else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
@@ -1501,8 +1471,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_publicScreen) _publicScreen->draw();
 }
 bool Frontend::animating() const {
-    if (_disavowed) return _disavowed->animating();
-    if (_obituary) return _obituary->animating();
+    if (_terminal) return _terminal->animating();
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();

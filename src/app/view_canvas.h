@@ -38,7 +38,7 @@ private:
         std::optional<Rgb> fill;
         std::optional<Rgb> boxColor;
         bool outline = false, activeOnly = false;
-        bool scaled = false;
+        bool scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};

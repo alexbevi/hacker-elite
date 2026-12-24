@@ -484,8 +484,8 @@ ID policy; custom providers can decline, escape or disavow under different
 conditions. C++ does not recheck default equality after a valid selected outcome.
 
 Ordinary commitSecurity rejects terminal candidates. Desktop delegates them to
-Frontend, which prepares Disavowed text/images and the first frame before calling
-GameSession::completeTerminal. The method rechecks full-world, session, connection,
+Frontend, which prepares the [Lua ending form](runtime.md#timed-endings)
+and first frame before calling GameSession::completeTerminal. The method rechecks full-world, session, connection,
 access, cancellation/rule-lifetime and gameplay-selection guards, then saves the
 complete candidate through checked two-slot storage. After successful publication,
 only nonthrowing state publication remains; a later cancellation cannot undo a
@@ -496,15 +496,14 @@ publication path with a catalog-backed campaign narrative.
 Views continue borrowing the stable old storage until Desktop returns; Frontend
 then retires Desktop and resets the session before installing the prepared screen.
 No clocks, tasks or autosaves survive that transition. Save/preflight failure
-retains Desktop, the live world and the due events. The shipped campaign
-narratives and demo/warez interstitials remain open. [Gateway loss](services.md#gateway-device-drivers)
+retains Desktop, the live world and the due events. Demo and warez
+interstitials remain open. [Gateway loss](services.md#gateway-device-drivers)
 saves a playable replacement through the same checked publication mechanism.
 
 Disavowed starts blank. Native whole-second timing requires strictly more than
 four seconds before starting the caption and another four before registering
-Return, even while the caption is still typing. C++ uses the supplied monotonic
-millisecond clock with whole-second comparisons; byte length still chooses the
-native 50 ms-per-byte duration, while CaptionReveal advances complete graphemes.
+Return, even while the caption is still typing. Lua selects a duration of
+50 ms per byte. CaptionReveal advances complete graphemes.
 Return opens Login. A later load opens the frozen obituary through its existing
 read-only route. [Presentation and native mapping](../evidence/obituary-ui.md),
 [focused publication/UI check](../../tests/seizure_ending.py).

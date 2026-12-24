@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `login.options` | [Login Options](#login-options) | None |
+| `ending`, `gateway.loss` | [Timed endings](#timed-endings) | None |
 | `report` | [Saved report](#saved-report) | None |
 | `credits` | [Makers](#makers) | None |
 | `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
@@ -466,6 +467,40 @@ Send `cancel` or `apply` with an empty argument to discard or
 Reopening Options uses the last accepted view and the active settings.
 See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
 and [screen journey](../../tests/lua/scenarios/options.lua).
+
+### Timed endings
+
+The default entry routes `ending` and `gateway.loss` to
+[hacker-elite:ending](../../packs/hacker-elite/src/ui/screens/ending.lua).
+Both use the [local navigation contract](#makers) and the `form` observation.
+Return issues `host.command("open", "login")`.
+
+- For `ending`, `compose` receives the captured reason's producer ID,
+  qualified key and the Revelation release flag after the six standard form
+  arguments. Use `host.cell(0, "reason")` for the producer-authorized text.
+  The pack chooses the [campaign presentation](sessions.md#selected-campaign-endings)
+  independently of the saved report. The host overlays recovery slots.
+- For `gateway.loss`, `compose` receives just the six standard arguments.
+  The [saved replacement](services.md#gateway-device-drivers) remains playable.
+
+These forms schedule work in declaration order during composition.
+
+| Operation | Effect |
+| --- | --- |
+| `host.reveal_after(delay, unit, duration)` | Start the preceding clipped body or centered label with a single space. After the delay, reveal whole graphemes over 1 to 3,600,000 ms. |
+| `host.show_after(delay, unit)` | Preload the preceding image, then draw it and enable its control together after the delay. |
+
+Use an integer delay of 1 to 60,000 ms and a positive clock unit in ms
+that divides the delay. The first wait starts after successful save publication.
+Each later wait starts on the update that fired the previous timer, even
+if the reveal is still running. The clock rounds each reading down to a
+whole unit. For example, a 5,000 ms delay with a 1,000 ms unit starting at
+1,750 ms becomes eligible at 6,000 ms. An update fires at most one timer.
+
+[Development reload](#development-reload) replaces the page and restarts its
+timers from the reload time without saving again. See the
+[short replacement](../../tests/fixtures/view-packs/brief-ending/src/ui/screens/ending.lua)
+and [timing checks](../../tests/lua/scenarios/ending.lua).
 
 ### Saved report
 
@@ -874,7 +909,8 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Login Options](#login-options), [Saved report](#saved-report), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
+to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings),
+[Saved report](#saved-report), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
@@ -964,6 +1000,7 @@ strings omit the binding or tooltip.
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `scaled_image(id, name, filter, x, y, w, h, action, tip)` | Scale a TIFF to its control bounds with `nearest` or `linear` sampling. Each filter uses a separate image cache entry. |
+| `hover_border()` | Draw the theme text border on hover or press over the preceding label. Keep the artwork behind the text visible. |
 | `fit_image()` | Scale the preceding image and all its states to the control bounds. |
 | `tooltip(key)` | Set the preceding control's tooltip from a catalog key or a formatted text reference. |
 | `blend_image()` | Draw the preceding image using its alpha channel. |
