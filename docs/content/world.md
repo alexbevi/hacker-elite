@@ -337,8 +337,9 @@ The plot-company constructors still need their birth sequence.
 
 ### Monthly company growth
 
-`hacker-elite:world.company-growth` requires `company-growth-v1`
-and declares no provider state. `next_deadline(date, initial) -> integer`
+The [pack registry](mission-scheduling.md#handler-registration) binds
+`company-growth` to `hacker-elite:world.company-growth`. The behavior requires
+`company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
 world with known history and no event starts on day one of the next month
@@ -362,8 +363,9 @@ own successor from the saved deadline. Size, growth rate, history and the
 successor are staged with the RNG and other due work. A failed or stale
 batch leaves the accepted world intact. The caught fine rule uses the
 resulting size and signed division toward zero. [Native mapping](../evidence/session-start-date.md#monthly-company-growth).
-The [growth contract check](../../tests/monthly_company_growth.py) compares
-two due periods and a fresh-process restart under default and replacement
+The [Lua rule tests](../../tests/lua/game/world/company_growth_test.lua) check
+cadence, signed growth and draw order. The
+[growth contract check](../../tests/monthly_company_growth.py) compares two due periods and a fresh-process restart under default and replacement
 rules, then opens the saved size-based fine in the Mission pane.
 
 ### Computer activity

@@ -10642,7 +10642,9 @@ and then `Company::VaryGrowth` at `0x08102d10`. The latter applies
 `ApplyVariance(growth, 20)` at `0x08143e10` to the signed growth field
 at +0x180. The stock rule takes the month from the actual world date.
 The successor uses the previous deadline's time of day and day one of
-its following month. Revision `1792877132011:57ded7a6:3`.
+its following month. Revision `1792877132011:57ded7a6:3`. Read-only reinspection
+at revision `1792877132011:0c9fe5fc:47` confirmed traversal, the two calls per
+company and the deadline source for the pack registry mapping.
 
 The [selected recurrence](../content/world.md#monthly-company-growth)
 uses saved histories and the session's RNG.

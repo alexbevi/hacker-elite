@@ -3,11 +3,14 @@
 #include "content/view_route.h"
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
+#include "scripts/extended_math.h"
 #include <algorithm>
 #include <deque>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -278,11 +281,28 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_flag", {String, String, Boolean}, Nil, stub},
         {"stub_integer", {String, String, Integer}, Nil, stub},
     };
+    std::optional<ScriptExtendedMath> math;
     std::unique_ptr<BehaviorInstance> rule;
+    operations.push_back({"extended_arithmetic", {}, Nil, [&](Args) -> ScriptValue {
+        if (rule || math) throw std::runtime_error("Extended arithmetic must be enabled once before activation");
+        math.emplace();
+        return {};
+    }});
     for (const auto &[name, signature] : selected.declaration.exports) {
         operations.push_back({name, signature.arguments, signature.result, [&, name](Args args) {
-            if (!rule) rule = content.activate(test.target, calls.bindings());
+            if (!rule) {
+                auto hosts = calls.bindings();
+                if (math) {
+                    auto numeric = math->bindings();
+                    hosts.insert(hosts.end(), std::make_move_iterator(numeric.begin()),
+                                 std::make_move_iterator(numeric.end()));
+                    hosts.push_back(math->binary32StoreBinding());
+                }
+                rule = content.activate(test.target, std::move(hosts));
+            }
+            if (math) math->begin();
             auto result = rule->invoke(name, args);
+            if (math) math->end();
             calls.verify();
             return result;
         }});

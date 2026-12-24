@@ -5,6 +5,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
+inline constexpr std::string_view companyGrowthTarget = "hacker-elite:world.company-growth";
 // Apply one selected Grow operation. Publish company fields and RNG together.
 void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
                       std::int32_t days, SessionRandom &random, ScriptCancellation cancellation = {});

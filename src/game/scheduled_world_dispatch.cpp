@@ -198,6 +198,7 @@ private:
     void resolveGatewaySeizure(const WorldEvent &event);
     void generateMissions(const WorldEvent &event);
     void dispatchMissionDueCheck(const WorldEvent &event);
+    void dispatchCompanyGrowth(const WorldEvent &event);
 
     SessionSecurity &_security;
     SessionState &_after;
@@ -231,6 +232,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
         Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
+        Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -336,13 +338,15 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (event.kind == WorldEventKind::RecentHackCheck) {
         updateRecentHacks(*_security._content, _after, _security._cancellation);
         _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
-    } else if (event.kind == WorldEventKind::CompanyGrowth) {
-        applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
-        _schedule.insert(event.kind, companyGrowthDeadline(*_security._content, event.date, false, _security._cancellation));
-        _effects.companyGrowth = true;
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchCompanyGrowth(const WorldEvent &event) {
+    applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
+    _schedule.insert(event.kind, companyGrowthDeadline(*_security._content, event.date, false, _security._cancellation));
+    _effects.companyGrowth = true;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {

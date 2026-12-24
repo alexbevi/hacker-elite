@@ -9,7 +9,6 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:world.company-stock";
-constexpr std::string_view growthTarget = "hacker-elite:world.company-growth";
 
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");
@@ -17,7 +16,7 @@ void require(bool condition) {
 
 std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std::vector<ScriptHostFunction> hosts,
                                                   ScriptCancellation cancellation) {
-    const auto selected = content.behavior(growthTarget);
+    const auto selected = content.behavior(companyGrowthTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(selected.requirements.contains("company-growth-v1") && !selected.declaration.stateSchema &&
@@ -25,7 +24,7 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
         exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
         exports.at("next_deadline").result == Integer &&
         exports.at("advance").arguments == std::vector{Integer} && exports.at("advance").result == Integer);
-    return content.activate(growthTarget, std::move(hosts), cancellation);
+    return content.activate(companyGrowthTarget, std::move(hosts), cancellation);
 }
 }
 

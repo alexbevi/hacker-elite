@@ -1734,14 +1734,14 @@
       "state_schema": null
     },
     "world.company-stock": {
-      "script": "src/company_stock.lua",
+      "script": "src/game/world/company_stock.lua",
       "exports": {
         "grow": {"function": "grow", "arguments": ["integer", "integer", "integer", "integer"], "result": "integer"}
       },
       "state_schema": null
     },
     "world.company-growth": {
-      "script": "src/company_stock.lua",
+      "script": "src/game/world/company_stock.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "advance": {"function": "advance", "arguments": ["integer"], "result": "integer"}

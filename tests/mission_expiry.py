@@ -114,6 +114,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
   host.register_handler("offer-expiry", "hacker-elite:missions.expire")
   host.register_handler("membership-fee", "hacker-elite:world.membership-fee")
   host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")
+  host.register_handler("company-growth", "hacker-elite:world.company-growth")
   return nil
 end}""")
             behaviors['handlers'] = registry

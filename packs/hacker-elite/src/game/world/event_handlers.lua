@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function prepare()
+  host.register_handler("company-growth", "hacker-elite:world.company-growth")
   host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")
   host.register_handler("membership-fee", "hacker-elite:world.membership-fee")
   host.register_handler("offer-expiry", "hacker-elite:missions.expire")
