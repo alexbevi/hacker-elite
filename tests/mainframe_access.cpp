@@ -302,7 +302,10 @@ struct Fixture {
                 state.links.push_back(modemNumber);
             }
             if (generated) {
-                if (mode.starts_with("lan-radio-")) target.lanTopology->find(5)->authoredNote = receiverNote;
+                if (mode.starts_with("lan-radio-")) {
+                    target.lanTopology->find(1)->authoredNote = "Dispatch closes at midnight.";
+                    target.lanTopology->find(5)->authoredNote = receiverNote;
+                }
                 if (mode.starts_with("lan-radio-page-less")) {
                     target.lanTopology->nodes.push_back({10, LanNodeKind::FileServer, 300, 120, 2});
                     target.lanTopology->links.push_back({3, 10, 3});
@@ -3140,10 +3143,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     node(hub);
     node(terminal);
     t.click("lan_connect");
-    t.frames(21);
-    constexpr std::string_view marker = "Relay frequency ";
-    require(t.button("messagescreen_message")->caption.find(marker) == std::string::npos,
-            "Radio note appeared before terminal authorization");
+    lanScenario(t, "lan_radio.lua", "welcome");
     game.state()->speed = 1;
     t.click("lan_terminal_ok");
     t.button("passwordscreen_password")->caption = "wrong-scope-code";
@@ -3153,10 +3153,9 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.frames(4);
     require(game.remoteIdentity() && !game.lanPasswordNode(), "Correct terminal password did not grant access");
     game.state()->speed = 0;
-    t.frames(21);
+    lanScenario(t, "lan_radio.lua", "notes");
     const auto caption = t.button("messagescreen_message")->caption;
-    require(caption.ends_with("Relay frequency 161.2 GHz\nRelay frequency 176.2 GHz\nRelay frequency 150.4 GHz"),
-            "Terminal password did not reveal all three receiver frequencies in authoring order");
+    constexpr std::string_view marker = "Relay frequency ";
     const auto note = caption.find(marker) + marker.size();
     const auto frequency = "Frequency " + caption.substr(note, caption.find('\n', note) - note);
     if (const auto *path = std::getenv("HE_LAN_RADIO_NOTES_CAPTURE"); path && f.name == "lan-radio-default") {

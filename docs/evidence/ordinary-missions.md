@@ -6051,9 +6051,9 @@ two newlines and the note. For terminal 4, `GenerateTerminal` `0x08127c90` has
 already set this screen as the password destination. Choice 5 passes the
 modem number as the note. This operation consumes no random draws.
 
-The selected factory stores terminal 4's modem reference in body 74. Desktop
-formats the number from the same dial-up location as direct entry and appends
-it to the accepted terminal caption. `lan-factory-contract` checks the
+The selected factory stores terminal 4's modem reference in body 74. The
+[LAN status form](../content/authentication.md#captured-lan-terminals)
+formats the number from the same dial-up location as direct entry. `lan-factory-contract` checks the
 topology, alias, complex-password draw and fresh-process inspection.
 `lan-generated-entry-contract` follows the guarded path, checks the terminal
 password gate and dials the number it reads from the status page.

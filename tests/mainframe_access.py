@@ -258,9 +258,11 @@ if __name__ == '__main__':
         if '--lan-radio' in sys.argv:
             reload_fixture(root, "reception")
             pack = root / "reception"
-            manifest = json.loads((pack / "original.json").read_text())
-            for name, script in (("radio", "lan_radio"), ("bad-radio", "invalid_radio")):
-                manifest["views"]["radio"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-radio"}
+            for name, target, script in (("radio", "lan-radio", "lan_radio"), ("bad-radio", "lan-radio", "invalid_radio"),
+                                         ("terminal", "lan-status", "lan_terminal"), ("bad-terminal", "lan-status", "incomplete")):
+                manifest = json.loads((pack / "original.json").read_text())
+                manifest["views"]["replacement"] = {"script": f"src/ui/screens/{script}.lua",
+                                                    "replaces": f"hacker-elite:{target}"}
                 write_json(pack / f"{name}.json", manifest)
             factory = """
                 return {lan_computer=function(company)

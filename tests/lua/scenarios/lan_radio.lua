@@ -61,6 +61,49 @@ local function reload(name)
   host.key("F5", false)
 end
 
+local body = "messagescreen_message"
+local subtitle = "messagescreen_subtitle"
+local dispatch = "Dispatch closes at midnight."
+
+local function welcome(development)
+  tick(2100)
+  local text = host.caption(body)
+  assert(host.caption(subtitle) == "Local Area Network" and host.contains(text, "requires a password"))
+  assert(not host.contains(text, "Relay frequency") and not host.contains(text, dispatch))
+  if development then
+    reload("terminal")
+    assert(host.bounds(body, "x") == 72 and host.caption(body) == text, host.diagnostic())
+    assert(host.bounds("lan_terminal_ok", "w") > 0 and host.lan_node() == 1)
+  end
+  return nil
+end
+
+local function notes(development)
+  local path = host.lan_path()
+  if development then
+    tick(500)
+    local partial = host.caption(body)
+    local custom = "Frequency 150.4 GHz"
+    assert(#partial > 0 and #partial < #custom and string.sub(custom, 1, #partial) == partial)
+    assert(host.bounds("lan_terminal_ok", "w") == 0)
+    reload("bad-terminal")
+    assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
+    assert(host.caption(body) == partial and host.bounds(body, "x") == 72)
+    host.dismiss()
+    tick(1600)
+    assert(host.caption(body) == custom)
+    reload("original")
+    assert(host.bounds(body, "x") == 54 and not host.modal(), host.diagnostic())
+  else
+    tick(2100)
+  end
+  local frequencies = "Relay frequency 161.2 GHz\nRelay frequency 176.2 GHz\nRelay frequency 150.4 GHz"
+  local suffix = "\n\n" .. frequencies .. "\n\n" .. dispatch
+  assert(host.caption(subtitle) == "Access granted" and string.sub(host.caption(body), -#suffix) == suffix)
+  assert(host.lan_path() == path and host.lan_node() == 1 and not host.permits("files.list"))
+  return nil
+end
+
 local function late_frame()
   click("lan_radio_test")
   assert(host.caption(status) == waiting)
@@ -145,6 +188,7 @@ local function retune(development)
 end
 
 return {
+  welcome = welcome, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
   before_deadline = before_deadline,
   finish = function()

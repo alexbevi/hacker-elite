@@ -1,0 +1,24 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local prefix = "hacker-elite:public-service.lan-router."
+
+local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)
+  local body = prefix .. "hub.body"
+  if kind == "terminal-welcome" then
+    assert(count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
+    body = prefix .. "terminal.body"
+  elseif kind == "terminal" then
+    assert(count == 3 and note == "Dispatch closes at midnight.")
+    local last = host.number(count, "frequency")
+    host.integer_arg("ghz", last // 10)
+    host.integer_arg("tenth", last % 10)
+    body = host.format(prefix .. "radio.frequency")
+  end
+  host.string_arg("company", company)
+  host.text("messagescreen_maintitle", host.format(prefix .. "title"), "title", 72, 82, 410, 30, "", "")
+  host.text("messagescreen_subtitle", prefix .. "hub.subtitle", "subtitle", 72, 120, 410, 25, "", "")
+  host.text("messagescreen_message", body, "body", 72, 163, 395, 200, "", "")
+  host.reveal(2000)
+  return "form"
+end
+
+return {open = function() return "terminal" end, handle = function() return "" end, compose = compose}

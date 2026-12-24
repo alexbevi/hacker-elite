@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN terminal notes into Lua.**
-Let the pack compose the [authorized terminal body](content/authentication.md#captured-lan-terminals)
-from dial-up, receiver and authored notes. Keep password admission and
-reference checks in the session. Check that hints stay hidden before
-authorization, preserve authoring order and survive reload. Exercise
-a replacement layout without rebuilding.
+**Move LAN authentication server messages into Lua.**
+Use the [LAN status form](content/authentication.md#external-lan-router)
+for the welcome and [lock dialog](content/authentication.md#captured-lan-authentication-servers-and-locks).
+Keep challenge and command authorization in the session. Check the timed
+welcome, immediate grant, retained page after a hop and F5 replacement
+without granting access or resetting challenges.
 
 ## Delivery order
 

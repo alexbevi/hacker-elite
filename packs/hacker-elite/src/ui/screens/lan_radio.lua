@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local format_frequency = (...).lan_frequency.format
 local prefix = "hacker-elite:public-service.lan-router.radio."
 local steps = {down_coarse = -10, down_fine = -1, up_fine = 1, up_coarse = 10}
 local delays = {700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250}
@@ -27,9 +28,7 @@ end
 
 local function compose(state, address, initial, count, selected, changed, frequency, status)
   if initial then layout() end
-  host.integer_arg("ghz", frequency // 10)
-  host.integer_arg("tenth", frequency % 10)
-  host.caption("lan_radio_frequency", host.format(prefix .. "frequency"), "", 0)
+  host.caption("lan_radio_frequency", format_frequency(prefix .. "frequency", frequency), "", 0)
   host.caption("lan_radio_status", prefix .. status, "", 0)
   return "form"
 end

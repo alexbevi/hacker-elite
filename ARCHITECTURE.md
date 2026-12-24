@@ -205,8 +205,10 @@ snapshot of pending message IDs. Lua lays out the queue and chooses the
 reader offset from measured line counts. Desktop prepares any replacement
 controls before committing a cancellation or delivery to the session.
 Lua composes [LAN status messages](docs/content/authentication.md#external-lan-router)
-for each node before the adapter publishes a connection. A hop selects
-the prepared labels and starts their reveal. F5 replaces the labels while
+for each node before the adapter publishes a connection. A terminal has
+a shared welcome without hints and a separate prepared message for each
+password destination. A hop or password result selects the labels and
+starts their reveal. F5 replaces the labels while
 preserving the connection, staged path, elapsed time and access gates.
 [LAN View](docs/content/authentication.md#lan-view-labels-and-previews)
 prepares the map areas, pursuit captions, navigation controls and node

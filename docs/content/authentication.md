@@ -1246,14 +1246,16 @@ A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
 reached through normal dialling. The [game entry](runtime.md#game-entry)
 selects the [LAN status form](../../packs/hacker-elite/src/ui/screens/lan_status.lua)
 for `lan.status`. After the six [form arguments](runtime.md#sheets-and-forms),
-`compose` receives the company, node kind and saved note or an empty string.
-The address argument holds the local number for a modem. The node kind
-replaces the former modem flag. A replacement can test `kind == "modem"`.
+`compose` receives the company, node kind, saved note and terminal dial-up
+number. Missing strings are empty. The address argument holds the local
+number for a modem.
 
 | Kind | Message |
 | --- | --- |
 | `router`, `modem` | External entry or a return to the node. A wired modem shows the message after password verification. |
 | `hub`, `lock`, `receiver` | Status of the entered node. |
+| `terminal-welcome` | Shared password prompt with empty notes, no number and zero receivers. |
+| `terminal` | [Authorized message](#captured-lan-terminals) with the terminal's notes and receiver list. |
 | `transmitter` | Immediate instructions above the [radio panel](#lan-radio). |
 | `main-server`, `log-server` | Welcome before the separate authentication gate. |
 | `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
@@ -1668,10 +1670,17 @@ The [native evidence](../evidence/ordinary-missions.md#lan-terminal-entry) maps
 the screens, password, and log. A new route to a [subnet-restricted terminal](tasks.md#lan-spoof)
 also needs a matching live spoof.
 
-A terminal with a dial-up note appends the referenced modem's number to its
-access-granted message. The number appears during the normal caption reveal
-after password acceptance. The player can use that number to dial the modem.
-The note is text on the terminal and leaves saved Links as they were.
+[LAN status](#external-lan-router) prepares both pages during connection
+and F5 reload. Only the `terminal` composition receives the protected notes.
+Its `count` is the number of receivers. Read each frequency in tenths of a
+GHz with `host.number(i, "frequency")` for `i` from 1 through `count`.
+The default appends the dial-up number, one block of [receiver
+frequencies](#lan-radio) and the saved note in that order, skipping empty
+parts. The session controls which page is visible. Reloading preserves the
+current password gate, staged path and elapsed reveal time.
+
+The dial-up number comes from the referenced modem's location. The player
+can dial it directly. Reading the note leaves saved Links unchanged.
 [Native mapping](../evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
 
 ### LAN radio
