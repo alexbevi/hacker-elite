@@ -66,9 +66,10 @@ def reload_fixture(root, name, *, routing=False):
     if routing:
         original["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
         write_json(pack / "routing.json", original)
-    manifest["views"][name]["script"] = "src/ui/screens/failed.lua"
+    failure = Path(manifest["views"][name]["script"]).with_name("failed.lua")
+    manifest["views"][name]["script"] = failure.as_posix()
     write_json(pack / "invalid.json", manifest)
-    (pack / "src/ui/screens/failed.lua").write_text("""
+    (pack / failure).write_text("""
 return {
   open = function() return "invalid" end,
   handle = function() return "" end,

@@ -22,15 +22,15 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
     std::string lastLocation;
     bool dispatching = false, failed = false, logoff = false;
 
-    State(const CatalogLoginData &shared, ButtonManager &manager, MessageBox &dialogs, SetSpeed speed,
-          ScriptCancellation token)
-        : form(*shared.content, "hud.header", "", "HUD header"), buttons(manager), messages(dialogs),
-          setSpeed(std::move(speed)), locale(shared.locale), cancellation(std::move(token)) {}
+    State(ViewSource source, ButtonManager &manager, MessageBox &dialogs, SetSpeed speed,
+          ScriptCancellation token, std::uint32_t at)
+        : form(source.content, operation, "", "HUD header"), buttons(manager), messages(dialogs),
+          setSpeed(std::move(speed)), locale(source.locale), cancellation(std::move(token)), now(at) {}
 
-    void compose(SDL_Renderer &renderer, const CatalogLoginData &shared) {
+    void compose(SDL_Renderer &renderer, ViewSource source) {
         using enum ScriptKind;
         using namespace ViewArguments;
-        view = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, form.content), buttons, messages,
+        view = std::make_unique<ViewCanvas>(renderer, source, buttons, messages,
             form.target, now, [weak = weak_from_this()](const auto &button, std::string action) {
                 button->on(PointerAction::Up, [weak, action = std::move(action)](Button &) {
                     if (auto state = weak.lock()) state->act(action, false);
@@ -125,9 +125,26 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
 HudHeader::HudHeader(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, SetSpeed setSpeed, const HudHeaderState &initial,
                      ScriptCancellation cancellation)
-    : _state(std::make_shared<State>(shared, buttons, messages, std::move(setSpeed), std::move(cancellation))) {
-    _state->compose(renderer, shared);
-    update(0, initial);
+    : HudHeader(renderer, ViewSource(shared, *shared.content), buttons, messages, std::move(setSpeed), initial,
+                std::move(cancellation), 0) {}
+
+HudHeader::HudHeader(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+                     SetSpeed setSpeed, const HudHeaderState &initial, ScriptCancellation cancellation, std::uint32_t now)
+    : _state(std::make_shared<State>(source, buttons, messages, std::move(setSpeed), std::move(cancellation), now)) {
+    _state->compose(renderer, source);
+    update(now, initial);
+}
+
+std::span<const std::shared_ptr<Button>> HudHeader::registrations() const { return _state->view->registrations(); }
+
+void HudHeader::reload(SDL_Renderer &renderer, ViewSource source, const HudHeaderState &published, std::uint32_t now) {
+    using Replacement = ButtonManager::Replacement;
+    auto &current = *_state;
+    Replacement replacement(current.buttons, registrations());
+    HudHeader next(renderer, source, current.buttons, current.messages, current.setSpeed, published,
+                   current.cancellation, now);
+    _state.swap(next._state);
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
 HudHeader::~HudHeader() { cancel(); }

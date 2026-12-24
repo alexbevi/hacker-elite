@@ -2160,10 +2160,13 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         return true;
     }
     if (action != ViewReload::Action::Reload || _messages.visible() || _expandedActive) return false;
-    if (_reload.pointerDown() && std::ranges::none_of(_remotePage.registrations(), [&](const auto &button) {
-            return _buttons.state(button) == ButtonState::Pressed;
-        }))
-        return false;
+    const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+    if (_reload.pointerDown()) {
+        const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
+        const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
+                                     : std::ranges::any_of(_remotePage.registrations(), pressed);
+        if (!ownsPress) return false;
+    }
 
     const auto reload = [&](auto &page, std::string_view target) {
         auto &accepted = _viewSources[std::string(target)];
@@ -2172,7 +2175,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (_lanNavigation && !_lanNavigation->routeName().empty()) {
+        if (header) {
+            auto &accepted = _viewSources[std::string(HudHeader::operation)];
+            auto candidate = reloadViews();
+            _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
+            accepted = std::move(candidate);
+        } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});

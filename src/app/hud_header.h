@@ -23,6 +23,11 @@ public:
 
 private:
     friend class Desktop;
+    static constexpr std::string_view operation = "hud.header";
+    HudHeader(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+              SetSpeed setSpeed, const HudHeaderState &initial, ScriptCancellation cancellation, std::uint32_t now);
+    void reload(SDL_Renderer &renderer, ViewSource source, const HudHeaderState &published, std::uint32_t now);
+    std::span<const std::shared_ptr<Button>> registrations() const;
     void restore(std::uint32_t now, unsigned speed);
     struct LocationPresentation {
         std::string address;

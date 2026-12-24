@@ -64,17 +64,20 @@ public:
     class Replacement {
     public:
         enum class Interaction { Reset, Retain };
+        enum class Placement { Front, PreviousLayer };
         Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed);
         ~Replacement();
         Replacement(const Replacement &) = delete;
         Replacement &operator=(const Replacement &) = delete;
         // Attach control identities; register their editable roles with makeEditable().
         void attach(std::span<const std::shared_ptr<Button>> controls);
-        void commit(Interaction interaction = Interaction::Reset) noexcept;
+        // PreviousLayer inserts the new controls where the first detached control was.
+        void commit(Interaction interaction = Interaction::Reset, Placement placement = Placement::Front) noexcept;
     private:
         ButtonManager *_manager;
         std::vector<std::shared_ptr<Button>> _previous;
         std::vector<std::string> _previousEditable;
+        std::size_t _remaining = 0;
         bool _committed = false;
     };
     // Owner thread. Default callbacks borrow this stable manager.

@@ -152,6 +152,9 @@ if __name__ == "__main__":
             if "--gateway" not in sys.argv:
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
+                reload_fixture(Path(temp), "compact-header")
+                subprocess.run([*args, temp, tests / "lua/scenarios/hud_header_reload.lua"],
+                               cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")
                 subprocess.run([*args, temp, tests / "lua/scenarios/gateway_dialogs.lua"],

@@ -64,6 +64,7 @@ ButtonManager::Replacement::Replacement(ButtonManager &manager, std::span<const 
         std::erase(manager._buttons, control);
         std::erase(manager._editable, control->id());
     }
+    _remaining = manager._buttons.size();
 }
 ButtonManager::Replacement::~Replacement() {
     if (!_committed) {
@@ -78,7 +79,13 @@ void ButtonManager::Replacement::attach(std::span<const std::shared_ptr<Button>>
         _manager->_buttons.push_back(control);
     }
 }
-void ButtonManager::Replacement::commit(Interaction interaction) noexcept {
+void ButtonManager::Replacement::commit(Interaction interaction, Placement placement) noexcept {
+    if (placement == Placement::PreviousLayer) {
+        auto &controls = _manager->_buttons;
+        const auto added = controls.begin() + _remaining;
+        const auto layer = std::mismatch(_previous.begin(), _previous.end(), controls.begin(), added).second;
+        std::rotate(layer, added, controls.end());
+    }
     if (interaction == Interaction::Reset) _manager->resetInteraction();
     else {
         if (!_manager->contains(_manager->_highlighted.lock())) _manager->_highlighted.reset();

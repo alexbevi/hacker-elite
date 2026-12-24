@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua HUD header during desktop play.**
-Replace its layout and action mapping while preserving the live clock,
-date and location. Exercise pause, speed changes and rollback when new
-controls cannot be prepared.
+**Dispatch recurring loan interest through a pack registration.**
+Use the selected handler for a due interest event and schedule its next
+occurrence through the queue API. Preserve eligibility, effect order and
+saved deadlines across restart. Remove the dedicated native dispatch branch.
 
 ## Desktop and core simulation priorities
 
@@ -196,10 +196,9 @@ Move the desktop and core gameplay ahead of further standalone screen
 conversions. Alternate small desktop and simulation slices where they share
 an end-to-end path.
 
-1. **Desktop shell.** Use the [HUD header](content/runtime.md#hud-header) to
-   establish reload of a persistent desktop widget. Keep the live clock
-   and checked command publication while replacing pack-owned layout and
-   actions. Expand the same path to panes, mail, maps and task windows.
+1. **Desktop shell.** Extend [live reload](content/runtime.md#development-reload)
+   to panes, mail, maps and task windows. Keep the live clock and checked
+   command publication while replacing pack-owned layout and actions.
 2. **Core simulation dispatch.** Start with one existing recurring event,
    such as loan interest. Let the pack register the handler and own its
    eligibility, effects and recurrence. Keep generic queue operations and

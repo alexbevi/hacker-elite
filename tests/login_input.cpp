@@ -134,9 +134,11 @@ void replaceEditableControls() {
     std::shared_ptr<Button> next;
     {
         ButtonManager::Replacement replacement(buttons, removed);
-        next = buttons.add("filter", {20, 0, 10, 10});
+        next = buttons.add("filter", {20, 0, 50, 10});
         buttons.makeEditable("filter");
-        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        using Replacement = ButtonManager::Replacement;
+        replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+        require(buttons.findAt({61, 1}) == last, "A reloaded control captured another layer's hit");
     }
     buttons.remove(field);
     buttons.remove(submit);

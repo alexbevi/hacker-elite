@@ -595,6 +595,10 @@ and press **F5**. These screens reopen at their initial state. A failed edit lea
 the last working screen available. Read the terminal diagnostic, dismiss the
 dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
+Edit `src/ui/widgets/hud_header.lua` and press **Shift+F5** to reload the header.
+Run `python3 tools/check.py desktop-contract` for the
+[header reload scenario](../tests/lua/scenarios/hud_header_reload.lua).
+
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
 `python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract mainframe-menu-contract lan-menu-contract decypher-task-contract public-service-entry-contract remote-password-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`

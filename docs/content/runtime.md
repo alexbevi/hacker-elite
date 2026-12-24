@@ -1585,6 +1585,11 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
+Press **Shift+F5** on the desktop to replace the HUD header independently.
+It uses the current date, location and selected speed. A successful reload
+discards a held release from the retired header. Reload is available after
+a modal closes and leaves an unrelated held gesture alone.
+
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,
 simulation, workers and saves keep their original inputs. A load or initial
