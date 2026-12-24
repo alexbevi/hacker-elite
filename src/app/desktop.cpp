@@ -449,16 +449,10 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     case LanDisableLocks: {
         if (!service->currentLan())
             break;
-        const auto *node = _session->currentLanNode();
-        const bool bridge = node && node->kind == LanNodeKind::IsolationBridge;
         const bool enable = action == LanEnableLocks;
         auto change = _session->prepareLanLocks(service->presentation(), enable);
-        std::string_view key;
-        if (bridge)
-            key = enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled";
-        else
-            key = enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled";
-        publishLanLocks(*service, change, prepareDialogText(key));
+        auto [title, body] = service->lockConfirmation(enable);
+        publishLanLocks(*service, change, {std::move(title), std::move(body)});
         return;
     }
     case LanAuthenticate: {

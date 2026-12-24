@@ -33,6 +33,13 @@ local function entry_actions()
   expect("arrive", "modem", "password")
   expect("arrive", "file-server", "retain")
   expect("arrive", "terminal", "status")
+  for kind, id in pairs({authentication = "lan-locks", bridge = "lan-bridge"}) do
+    for _, enable in ipairs({true, false}) do
+      assert(host.resolve(state, "lock-confirmation", enable, kind) == state)
+      local key = "hacker-elite:desktop." .. id .. (enable and ".enabled" or ".disabled")
+      assert(host.command() == "confirm" and host.argument() == key)
+    end
+  end
   local function expect_page(phase, kind, command, variant)
     assert(host.select_page(state, "admission", phase, kind) == state)
     assert(host.command() == command and host.argument() == variant)

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN lock confirmation presentation into Lua.**
-Let the [LAN status form](content/authentication.md#external-lan-router)
-select the confirmation shown after a lock or bridge command. Preserve
-transaction rollback when confirmation or reset preparation fails. Verify
-both command directions, retained dialogs and a replacement confirmation.
+**Move the LAN View HUD control into Lua.**
+Use the existing HUD composition to lay out the control and its caption.
+Test visibility on restore and after installing the upgrade, toggling
+above a password page and a rejected replacement. Keep the session's
+upgrade and connection checks authoritative.
 
 ## Delivery order
 

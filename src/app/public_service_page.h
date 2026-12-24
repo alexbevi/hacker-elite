@@ -45,6 +45,7 @@ public:
     void resumeLan();
     void resumeLanAfterAuthentication();
     void openLanView();
+    std::pair<CatalogSelection, CatalogSelection> lockConfirmation(bool enable) const;
     bool resetOpensPassword() const;
     void resetLanView();
     bool isWelcome() const;

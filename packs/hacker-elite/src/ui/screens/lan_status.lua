@@ -120,7 +120,17 @@ end
 
 local pending = {modem = "modem-welcome", terminal = "terminal-welcome"}
 
+local confirmation = {
+  authentication = "hacker-elite:desktop.lan-locks.",
+  bridge = "hacker-elite:desktop.lan-bridge.",
+}
+
 local function handle(state, action, flag, kind)
+  if action == "lock-confirmation" then
+    local prefix = assert(confirmation[kind])
+    host.command("confirm", prefix .. (flag and "enabled" or "disabled"))
+    return state
+  end
   if action == "admission" then
     if flag == "pending" then
       host.command("shared", assert(pending[kind]))

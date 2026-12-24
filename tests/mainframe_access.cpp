@@ -4317,8 +4317,9 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Failed selected lock rule partially changed the world or grant");
         return;
     }
-    require(!lock(24).enabled && lock(27).enabled && t.desktop.messages().visible(),
-            "Lock command did not update its assigned lock or affected an unassigned lock");
+    require(!lock(24).enabled && lock(27).enabled && t.desktop.messages().visible() &&
+                t.button("msgbox_title")->caption == "LAN locks",
+            "Lock command changed the wrong locks or omitted its confirmation");
     t.click("msgbox_close");
     if (f.name == "lan-locks-custom") {
         require(lock(26).enabled, "Replacement result fell back to default lock behavior");
@@ -4551,7 +4552,8 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Failing bridge provider changed the world or route");
         return;
     }
-    require(t.desktop.messages().visible() && !lockEnabled(second), "Bridge confirmation or second lock missing");
+    require(t.desktop.messages().visible() && t.button("msgbox_title")->caption == "Success" && !lockEnabled(second),
+            "Bridge confirmation or second lock missing");
     t.click("msgbox_close");
     if (f.name == "lan-bridge-custom") {
         require(!lockEnabled(first) && game.currentLanNode()->id == bridge,
@@ -4653,6 +4655,14 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("hud_lanview");
     t.click("lansystem " + std::to_string(bridgeId));
     t.click("lan_connect");
+
+    const auto staged = *game.state();
+    const auto lockBefore = network().find(lock)->lock;
+    lanScenario(t, "lan_locks.lua", "bad_confirmation");
+    require(game.state()->sameWorld(staged) && network().find(lock)->lock == lockBefore &&
+                game.currentLanNode()->id == bridgeId &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId}),
+            "An invalid confirmation published a bridge lock change or reset");
 
     // Enable leaves the shared lock open. Disable leaves it closed after reopen.
     lanScenario(t, "lan_locks.lua", restore ? "disable_bridge" : "enable_bridge");

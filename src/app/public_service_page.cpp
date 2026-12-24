@@ -1605,6 +1605,19 @@ void PublicServicePage::openLanView() {
     s.openLanViewAtCurrent();
     s.setLanControls();
 }
+std::pair<CatalogSelection, CatalogSelection> PublicServicePage::lockConfirmation(bool enable) const {
+    const auto &s = *_state;
+    const auto &form = *s.entries.form;
+    const std::array<ScriptValue, 4> args{
+        form.page, std::string("lock-confirmation"), enable, lanViewKind(s.session.currentLanNode()->kind)
+    };
+    const auto result = form.submit(args);
+    if (!result.command || result.command->name != "confirm" || result.command->argument.empty())
+        throw std::runtime_error("Expected a LAN lock confirmation");
+    const auto &prefix = result.command->argument;
+    return {form.content.viewText(form.target, s.shared.locale, prefix + ".title"),
+            form.content.viewText(form.target, s.shared.locale, prefix + ".body")};
+}
 bool PublicServicePage::resetOpensPassword() const {
     return _state->entries.reset == State::Arrival::Password;
 }

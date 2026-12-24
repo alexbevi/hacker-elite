@@ -1293,6 +1293,15 @@ The active bridge or an active, authorized authentication server can
 apply those requests. A retained dialog stays visible after a hop and
 its controls have no effect.
 
+After preparing a lock change, Desktop asks the selected status form for
+`handle(state, "lock-confirmation", enable, kind)`. The kind is
+`authentication` or `bridge`. Return the form state and
+`host.command("confirm", prefix)`, where the qualified catalog prefix has
+`.title` and `.body` messages. Desktop resolves both through the selected
+view and prepares the modal and any reset password form before committing
+the change. A failed preparation leaves the existing page, route and locks
+in place.
+
 With LAN View, preparation asks `handle(state, "arrive", resetting, kind)`
 for each present node kind and separately for a reset to the entry node.
 Return the form state and one command with an empty argument.

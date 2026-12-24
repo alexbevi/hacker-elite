@@ -212,7 +212,8 @@ a hop or reset during form preparation and selects status variants for
 each admission phase. The session validates and commits the path before
 the adapter presents those choices. Each body can appear immediately or
 reveal over time. The status form declares buttons that request the next challenge
-or operate locks. F5 replaces the labels and buttons while preserving the
+or operate locks and selects the confirmation text for prepared lock
+changes. F5 replaces the labels and buttons while preserving the
 connection, staged path and elapsed time.
 [LAN View](docs/content/authentication.md#lan-view-labels-and-previews)
 prepares the map areas, pursuit captions, navigation controls and node

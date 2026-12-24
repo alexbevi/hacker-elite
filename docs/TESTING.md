@@ -281,7 +281,8 @@ Use `lan-locks-contract` and `lan-bridge-contract` for [authentication, lock
 and bridge messages](../tests/lua/scenarios/lan_locks.lua). Both change
 reveal timing on F5 and reject invalid replacement buttons. Both try
 the replacement controls after a hop leaves the dialog visible on
-another node. The bridge replay also uses a replacement to reset its path.
+another node. The bridge replay rejects an invalid confirmation catalog
+before a path reset and checks the replacement confirmation in both directions.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
 and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted

@@ -154,6 +154,18 @@ local function retained_bridge()
   return nil
 end
 
+local function bad_confirmation()
+  reload("bad-confirmation")
+  local path, node = host.lan_path(), host.lan_node()
+  host.mouse(custom_enable, true)
+  host.mouse(custom_enable, false)
+  assert(host.modal() and host.caption("msgbox_title") == "Action failed")
+  assert(host.contains(host.diagnostic(), "cannot read undeclared catalog namespace"))
+  assert(host.lan_node() == node and host.lan_path() == path)
+  host.dismiss()
+  return nil
+end
+
 local function apply_bridge(id)
   reload("access")
   assert(host.bounds(id, "w") > 0)
@@ -161,12 +173,13 @@ local function apply_bridge(id)
   assert(not host.modal())
   host.mouse(id, true)
   host.mouse(id, false)
-  assert(host.modal())
+  assert(host.modal() and host.caption("msgbox_title") == "LAN locks")
   host.manifest("original")
   return nil
 end
 
 return {
+  bad_confirmation = bad_confirmation,
   enable_bridge = function() return apply_bridge(custom_enable) end,
   disable_bridge = function() return apply_bridge(custom_disable) end,
   welcome = welcome, granted = granted, retained = retained, returned = returned,

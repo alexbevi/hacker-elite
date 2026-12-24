@@ -22,6 +22,11 @@ local base_kind = {
 }
 
 local function handle(state, action, flag, button)
+  if action == "lock-confirmation" then
+    local prefix = button == "bridge" and "hacker-elite:desktop.lan-locks." or "hacker-elite:desktop.lan-bridge."
+    host.command("confirm", prefix .. (flag and "enabled" or "disabled"))
+    return state
+  end
   if action == "admission" then
     local variant = variants[flag][button]
     if variant then host.command("shared", variant) else host.command("node", "") end

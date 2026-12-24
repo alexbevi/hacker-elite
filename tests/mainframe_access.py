@@ -300,6 +300,13 @@ if __name__ == '__main__':
             manifest = json.loads((pack / "access.json").read_text())
             manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_entry.lua"
             write_json(pack / "bad-entry-button.json", manifest)
+        if '--lan-bridge' in sys.argv:
+            source = (pack / "src/ui/screens/lan_access.lua").read_text()
+            invalid = source.replace('"hacker-elite:desktop.lan-locks."', '"missing-catalog:lan-locks."')
+            (pack / "src/ui/screens/invalid_confirmation.lua").write_text(invalid)
+            manifest = json.loads((pack / "access.json").read_text())
+            manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_confirmation.lua"
+            write_json(pack / "bad-confirmation.json", manifest)
         if '--lan-radio' in sys.argv:
             factory = """
                 return {lan_computer=function(company)
