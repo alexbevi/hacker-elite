@@ -7,12 +7,10 @@
 #include "app/view_audio.h"
 #include "app/game_entry.h"
 
-#include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect statusBounds{654, 738, 370, 20};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 } // namespace
 
@@ -28,24 +26,19 @@ struct LoadingSequence::State {
     std::uint32_t preparedAt, paused = 0;
     bool mac;
     std::string view, phase;
-    struct Caption { CatalogSelection message; std::uint32_t duration; RemoteText full; };
     IcuData data;
     const ContentSet *content;
     const FontSet *fonts;
-    const char *statusId;
     std::string locale;
     bool reference;
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
-    CaptionReveal caption;
     LoadingScene scene;
     SequencePanel panel;
     PhoneDialler dialler;
     std::optional<Timer> timer;
     SoundCommandQueue sounds;
-    std::optional<CatalogSelection> selected;
-    std::optional<RemoteText> target, shown;
     std::optional<std::string> error;
     std::string controlsView;
     Control back;
@@ -56,18 +49,10 @@ struct LoadingSequence::State {
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
-          const char *route, const char *status, std::uint32_t now)
-        : operation(route), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), statusId(status), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources), dialler(resources, faces.get(FontRole::Small)) {}
+          const char *route, std::uint32_t now)
+        : operation(route), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), scene(resources), dialler(resources, faces.get(FontRole::Small)) {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
-    RemoteText prepareStatus(const CatalogSelection &message) const {
-        const bool legacy = reference && message.provider == "hacker-elite" && message.message.locale == "en"
-            && std::all_of(message.message.text.begin(), message.message.text.end(), [](unsigned char c) { return c < 128; });
-        if (!legacy)
-            return prepareRemoteText(data, *fonts, message, RemoteTextStyle::Text, {10, 738, 1004, 20}, false);
-        return prepareRemoteText(data, *fonts, message, RemoteTextStyle::PanelText, statusBounds, true);
-    }
-
     Control prepareControl(std::string_view method, const std::string &argument) const {
         using enum ScriptKind;
         using namespace ViewArguments;
@@ -110,7 +95,7 @@ struct LoadingSequence::State {
 
     void reject(const std::exception &failure, std::uint32_t now) {
         sounds.clear();
-        timer.reset(); caption.cancel(); scene.cancel(); panel.stop();
+        timer.reset(); scene.cancel(); panel.stop();
         if (stopped()) return;
         failed = true; error = failure.what();
         messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
@@ -122,7 +107,7 @@ struct LoadingSequence::State {
         std::optional<LoadingScene> scene;
         std::optional<SequencePanel> panel;
         std::optional<PhoneDialler> keypad;
-        std::optional<Caption> caption;
+        bool caption = false;
         std::optional<Timer> timer;
         bool finished = false;
 
@@ -169,7 +154,7 @@ struct LoadingSequence::State {
                 }},
                 {"set_label", {String, String}, Nil, [this](Args a) -> ScriptValue {
                     auto &label = controls().label(string(a[0]));
-                    label.text = prepare(lookup(string(a[1])), label.text.bounds);
+                    controls().setText(label, prepare(lookup(string(a[1])), label.text.bounds));
                     return {};
                 }},
                 {"format_label", {String, String, String, Integer, Boolean}, Nil, [this](Args a) -> ScriptValue {
@@ -179,7 +164,7 @@ struct LoadingSequence::State {
                         owner.buttons->validateTooltip(message.message.text);
                         label.tooltip = std::move(message.message.text);
                     } else {
-                        label.text = prepare(message, label.text.bounds);
+                        controls().setText(label, prepare(message, label.text.bounds));
                     }
                     return {};
                 }},
@@ -210,13 +195,20 @@ struct LoadingSequence::State {
                     finished = true;
                     return {};
                 }},
-                {"caption", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
-                    if (!owner.statusId) throw std::runtime_error("Sequence has no status caption");
+                {"measured", {String}, Boolean, [this](Args a) {
+                    const auto message = lookup(string(a[0]));
+                    return !owner.reference || !referenceText(message);
+                }},
+                {"caption", {String, String, Integer, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                     if (caption) throw std::runtime_error("Only one caption is allowed per step");
-                    auto message = lookup(string(a[0]));
-                    auto full = owner.prepareStatus(message);
-                    caption = Caption{std::move(message), static_cast<std::uint32_t>(number(a[1], 1, INT32_MAX)),
-                                      std::move(full)};
+                    const auto bounds = region(a.subspan(2));
+                    auto message = lookup(string(a[1]));
+                    const bool legacy = owner.reference && referenceText(message);
+                    const auto style = legacy ? RemoteTextStyle::PanelText : RemoteTextStyle::Text;
+                    auto full = prepareRemoteText(owner.data, *owner.fonts, message, style, bounds, legacy);
+                    controls().reveal(owner.data, string(a[0]), std::move(message), std::move(full), now,
+                                      number(a[6], 1, INT32_MAX));
+                    caption = true;
                     return {};
                 }},
                 {"preload_image", {String}, Nil, [this](Args a) -> ScriptValue {
@@ -281,11 +273,6 @@ struct LoadingSequence::State {
                 owner.scene = std::move(*scene);
                 owner.scene.publish(*owner.buttons);
             }
-            if (caption) {
-                owner.caption.start(caption->message.message.text, now, caption->duration);
-                owner.selected = std::move(caption->message);
-                owner.target = std::move(caption->full);
-            }
             owner.timer = timer;
             if (keypad) owner.dialler = std::move(*keypad);
             if (keypad || scene) owner.dialler.publish(*owner.buttons);
@@ -330,15 +317,12 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
                            bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant, LoadingSequenceKind kind)
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
     const char *operation;
-    const char *statusId = nullptr;
     switch (kind) {
     case LoadingSequenceKind::Initial:
         operation = "onboarding.connect";
-        statusId = "firsttimeloading_text";
         break;
     case LoadingSequenceKind::Gateway:
         operation = "gateway.connect";
-        statusId = "gatewayconnecting_text";
         break;
     case LoadingSequenceKind::Boot:
         operation = "gateway.startup";
@@ -347,11 +331,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         throw std::invalid_argument("Unknown loading sequence kind");
     }
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation),
-                                     resources, variant, operation, statusId, now);
-    if (statusId) {
-        auto status = buttons.add(statusId, statusBounds);
-        for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
-    }
+                                     resources, variant, operation, now);
     buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
     _state->controlsView = GameEntry::formTarget(content, "loading.controls", "", "Loading controls");
     _state->back = _state->prepareControl("open", operation);
@@ -365,7 +345,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
 LoadingSequence::~LoadingSequence() { cancel(); }
 void LoadingSequence::cancel() {
     _state->sounds.clear();
-    _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
+    _state->cancelled = true; _state->timer.reset(); _state->scene.cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
     _state->panel = {};
     _state->completion = false;
@@ -394,7 +374,7 @@ void LoadingSequence::reportCompletionFailure(std::string_view reason, std::uint
     if (!state.retries) throw std::logic_error("Completion retry requires a gateway sequence");
     state.sounds.clear();
     state.completionFailed=true; state.completionRetry=false;
-    state.timer.reset(); state.caption.cancel(); state.scene.cancel(); state.panel.stop();
+    state.timer.reset(); state.scene.cancel(); state.panel.stop();
     if (!buttons.get("gateway_retry")) bind("gateway_retry", state.retry());
     messages.close();
     try {
@@ -418,7 +398,7 @@ void LoadingSequence::commitCompletion() {
     // the session has published. A startup retry must not replay acknowledgement.
     state.sounds.clear();
     state.completed=true; state.completionFailed=false; state.completionRetry=false; state.completion=false;
-    state.timer.reset(); state.caption.cancel(); state.scene.cancel(); state.panel.stop();
+    state.timer.reset(); state.scene.cancel(); state.panel.stop();
     messages.close(); buttons.remove("gateway_retry");
 }
 void LoadingSequence::rebaseClock(std::uint32_t now) noexcept {
@@ -434,19 +414,11 @@ void LoadingSequence::update(std::uint32_t now) {
     try {
         // A timer samples the previous frame before motion or progress advances.
         state.scene.update(buttons, ticks);
-        state.panel.update(buttons, ticks);
-        state.caption.update(ticks);
-        if (state.selected && (state.shown ? state.shown->text != state.caption.text() : !state.caption.text().empty())) {
-            auto prefix = *state.selected; prefix.message.text = state.caption.text();
-            state.shown = prefix.message.text == state.selected->message.text ? *state.target : state.prepareStatus(prefix);
-            const auto status = buttons.get(state.statusId);
-            status->caption = state.caption.text();
-            status->bounds = state.shown->bounds;
-        }
+        state.panel.update(buttons, state.data, *state.fonts, ticks);
     } catch (const std::exception &failure) { state.reject(failure, now); }
     messages.update(now); buttons.updateTooltip(now);
 }
-bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->completion || _state->panel.animating() || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
+bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->completion || _state->panel.animating() || _state->scene.animating() || messages.animating() || buttons.tooltipAnimating()); }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
     if (_state->stopped() || _state->failed) { _state->sounds.clear(); return {}; }
@@ -456,7 +428,6 @@ bool LoadingSequence::takeCompletionRequest() {
     return std::exchange(_state->completion, false) && !_state->stopped() && !_state->completed;
 }
 std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }
-const std::string &LoadingSequence::text() const { return _state->caption.text(); }
 
 LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
@@ -471,7 +442,6 @@ void LoadingSequenceView::draw(const LoadingSequence &screen) {
     _dialler.draw(screen._state->dialler, screen.buttons);
     screen._state->panel.draw(screen.buttons, _buttons, _labels);
     const auto &state = *screen._state;
-    if (state.shown && screen.buttons.get(state.statusId)) _labels.draw(*state.shown);
     const auto drawButton = [&](const std::shared_ptr<Button> &button, const LoadingSequence::Control &control) {
         check(SDL_SetRenderClipRect(_renderer, &button->bounds));
         _buttons.button(button->bounds, screen.buttons.state(button));

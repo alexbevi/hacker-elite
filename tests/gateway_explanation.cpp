@@ -170,7 +170,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         screen.messages.close();
         click(frontend, screen.buttons.get("continue")->bounds, 1111);
         shared->developmentPacks.clear();
-        require(frontend.connection() && !frontend.explanation() && frontend.connection()->text().empty()
+        require(frontend.connection() && !frontend.explanation() && frontend.connection()->buttons.get("gatewayconnecting_text")
+            && frontend.connection()->buttons.get("gatewayconnecting_text")->caption.empty()
             && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Connection handoff fabricated completion or initial status");
         click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,1112);
         require(frontend.login() && !frontend.explanation() && !frontend.onboardingProfile() && !frontend.registrationDraft() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Return lost the record or retained live onboarding");fs::remove(root/"active/Draft.usr");

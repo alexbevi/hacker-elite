@@ -5,8 +5,7 @@
 
 namespace HackerElite {
 void SequencePanel::validate(std::string_view id) const {
-    if (!scriptIdentifier(id) || id.starts_with("msgbox_") || id == "onboarding_return" || id == "gateway_retry" ||
-        id == "firsttimeloading_text" || id == "gatewayconnecting_text")
+    if (!scriptIdentifier(id) || id.starts_with("msgbox_") || id == "onboarding_return" || id == "gateway_retry")
         throw std::invalid_argument("Invalid sequence panel identifier");
     if ((_bar && _bar->id == id) || std::ranges::find(_labels, id, &Label::id) != _labels.end())
         throw std::invalid_argument("Duplicate sequence panel identifier");
@@ -22,6 +21,18 @@ SequencePanel::Label &SequencePanel::label(std::string_view id) {
     auto found = std::ranges::find(_labels, id, &Label::id);
     if (found == _labels.end()) throw std::invalid_argument("Unknown sequence label");
     return *found;
+}
+
+void SequencePanel::setText(Label &part, RemoteText text) {
+    if (_reveal && _reveal->id == part.id) _reveal.reset();
+    part.text = std::move(text);
+}
+
+void SequencePanel::reveal(const IcuData &data, std::string id, CatalogSelection message, RemoteText target,
+                           std::uint32_t now, std::uint32_t duration) {
+    CaptionReveal caption(data, label(id).text.text);
+    caption.start(message.message.text, now, duration);
+    _reveal = std::make_shared<Reveal>(Reveal{std::move(id), std::move(message), std::move(target), std::move(caption)});
 }
 
 void SequencePanel::progress(std::string id, std::string tooltip, SDL_Rect bounds, std::uint32_t duration) {
@@ -66,8 +77,27 @@ void SequencePanel::publish(ButtonManager &buttons, SequencePanel next, std::uin
     buttons.bringToFront("onboarding_return");
 }
 
-void SequencePanel::update(ButtonManager &buttons, std::uint32_t now) {
-    if (!animating()) return;
+void SequencePanel::update(ButtonManager &buttons, const IcuData &data, const FontSet &fonts, std::uint32_t now) {
+    if (!_visible) return;
+    if (_reveal) {
+        auto &request = *_reveal;
+        auto &part = label(request.id);
+        const bool done = request.caption.update(now);
+        if (done || part.text.text != request.caption.text()) {
+            if (done) {
+                part.text = std::move(request.target);
+            } else {
+                const auto &target = request.target;
+                request.message.message.text = request.caption.text();
+                part.text = prepareRemoteText(data, fonts, request.message, target.style, target.bounds, target.legacy);
+            }
+            const auto button = buttons.get(part.id);
+            button->caption = part.text.text;
+            button->bounds = part.text.bounds;
+        }
+        if (done) _reveal.reset();
+    }
+    if (!_bar || !_bar->resizing) return;
     auto &bar = *_bar;
     const auto elapsed = now - *bar.start;
     if (elapsed >= 0x80000000U) return;

@@ -584,8 +584,6 @@ F5 does not replace a sequence in flight.
   for IDs of 1–64 bytes.
 - Read `host.bound(id, field)` with `x`, `y`, `w` or `h`. Use
   `host.move(id, x, y, ms)`, `host.remove(id)` and `host.send_back(id)`.
-  On the two connection screens `host.caption(key, ms)` reveals one scoped
-  catalog message per step in the footer.
   Move and reveal durations range from 1 through 2147483647 ms.
 - `host.preload_keypad()` prepares the shared keypad without displaying it.
   Use `host.keypad(x, y)`, `host.highlight(prefix, digit)` and
@@ -597,11 +595,20 @@ F5 does not replace a sequence in flight.
   caption with `host.set_label(id, key)`. Use
   `host.format_label(id, key, argument, integer, tooltip)` for one named
   integer. A true final argument updates the tooltip instead of the caption.
+- `host.measured(key)` reports whether the scoped catalog message needs
+  measured text. The [connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+  chooses a wider rectangle for translated or fallback text.
+- `host.caption(id, key, x, y, w, h, ms)` reveals a scoped message on an
+  existing panel label, one grapheme at a time. The panel accepts one
+  reveal per step. Starting another replaces the active reveal. Setting
+  the same label directly or clearing the panel cancels it. The host
+  validates the whole message and rectangle before publishing the step.
+  See the [replacement layout](../../tests/fixtures/view-packs/headline/src/ui/screens/headline.lua).
 - `host.progress(id, tooltipKey, x, y, w, h, ms)` grows one bar from zero
   to its target width over 1–2147483647 ms. `host.width(id)` reads its
   integer width before the current frame advances. Panel rectangles must
   fit the canvas. Up to 64 labels and the bar use distinct script identifiers
-  outside the status, Return, Retry and `msgbox_` controls.
+  outside the Return, Retry and `msgbox_` controls.
 - `host.show_panel(false)` hides the panel. Boot prepares the download
   controls this way before the first save. The bar starts on first display
   with `host.show_panel(true)`. `host.clear_panel()` resets the panel.
@@ -609,7 +616,7 @@ F5 does not replace a sequence in flight.
 The [host](../../src/ui/loading_sequence.cpp) stages scene, panel, caption, keypad,
 timer, sounds and completion together. A rejected call discards pending
 effects and stops movement. The [loading controls](#loading-controls) stay
-available. C++ owns status placement, keypad drawing, textures and storage.
+available. C++ owns text shaping and clipping, keypad drawing, textures and storage.
 See [initial loading](../evidence/initial-loading.md),
 [gateway movement](../evidence/gateway-connection.md) and
 [boot](../evidence/gateway-boot.md) for native ordering.

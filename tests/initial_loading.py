@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Pack initial loading, translation and retired pack API contracts."""
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -146,6 +147,7 @@ if __name__ == "__main__":
         ) as temporary:
             root = Path(temporary)
             fixtures(root)
+            shutil.copytree(FIXTURES / "view-packs/headline", root / "headline")
             subprocess.run(
                 [
                     contract,

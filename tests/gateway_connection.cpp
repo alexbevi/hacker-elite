@@ -15,6 +15,12 @@ void require(bool value,const char *why){if(!value)throw std::runtime_error(why)
 void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
 struct SdlLifetime{~SdlLifetime(){SDL_Quit();}};
 std::string utf8(const fs::path &p){const auto s=p.u8string();return {s.begin(),s.end()};}
+const std::string &statusText(const LoadingSequence &screen) {
+    const auto label = screen.buttons.get("gatewayconnecting_text");
+    require(bool(label), "Gateway connection lost its status label");
+    return label->caption;
+}
+
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &fallback){
     std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(root/"active"),"--fallback",utf8(fallback)};
     std::vector<char*> argv;for(auto &arg:args)argv.push_back(arg.data());auto shared=loadCatalogLogin(static_cast<int>(argv.size()),argv.data(),1);
@@ -86,7 +92,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     const auto x=[](LoadingSequence &screen,const char *id){auto button=screen.buttons.get(std::string("loading.")+id);require(bool(button),"Expected scene control is missing");return button->bounds.x;};
     {
-        auto screen=page(defaults);require(!screen->takeError() && screen->text().empty() && screen->buttons.get("gatewayconnecting_text") && !screen->buttons.get("firsttimeloading_text"),"Script34 entry did not retain a blank status");
+        auto screen=page(defaults);require(!screen->takeError() && statusText(*screen).empty() && screen->buttons.get("gatewayconnecting_text") && !screen->buttons.get("firsttimeloading_text"),"Script34 entry did not retain a blank status");
         require(x(*screen,"start_target")==490 && x(*screen,"start_localhost")==230 && x(*screen,"start_key")==330 && x(*screen,"start_lock")==450 && x(*screen,"start_locklink")==482,"Native initial connection geometry changed");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());
         const auto capture = [&](const char *name) {
@@ -104,13 +110,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto keypad=root/"graphics/dialler",parkedKeypad=root/"parked-dialler";fs::rename(keypad,parkedKeypad);
         require(!screen->buttons.get("dialler.bg"),"Prefetch published a visible dialler");
         screen->update(800);require(screen->buttons.get("loading.start_link")!=nullptr,"Disconnect dispatched at deadline equality");
-        screen->update(801);require(!screen->buttons.get("loading.start_link") && screen->text().empty(),"Script34 did not remove the central link");
+        screen->update(801);require(!screen->buttons.get("loading.start_link") && statusText(*screen).empty(),"Script34 did not remove the central link");
         screen->update(1401);require(x(*screen,"start_target")==490,"Departure dispatched at deadline equality");
         screen->update(1402);require(x(*screen,"start_target")==490,"Departure was backdated");
         screen->update(1652);require(x(*screen,"start_target")==590 && x(*screen,"start_lock")==550 && x(*screen,"start_locklink")==582,"Departure midpoint changed");
         capture("gateway-depart.bmp");
         screen->update(1902);require(x(*screen,"start_target")==690,"Departure did not snap at duration equality");
-        screen->update(2002);require(screen->text()=="Establishing connection to your GATEWAY computer...","Native caption did not complete after 600 ms");
+        screen->update(2002);require(statusText(*screen)=="Establishing connection to your GATEWAY computer...","Native caption did not complete after 600 ms");
         screen->update(2402);require(screen->buttons.get("loading.start_target")!=nullptr,"Arrival dispatched at deadline equality");
         screen->update(2403);require(!screen->buttons.get("loading.start_target") && x(*screen,"start_target2")==706,"Server was not replaced at arrival");
         screen->update(2653);require(x(*screen,"start_target2")==606 && x(*screen,"start_lock")==550,"Arrival midpoint changed");
@@ -128,9 +134,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 "Last digit did not restore the first key highlight");
         capture("gateway-prefix.bmp");
         screen->update(3843);require(screen->buttons.contains(number) && !screen->buttons.get("loading.start_link"),"Completion occurred at the digit deadline equality");
-        screen->update(3844);require(!screen->buttons.get("dialler.bg") && !screen->buttons.contains(number) && screen->buttons.get("loading.start_link") && screen->text().empty(),"Acknowledgement did not restore the link before removing the dialler");
+        screen->update(3844);require(!screen->buttons.get("dialler.bg") && !screen->buttons.contains(number) && screen->buttons.get("loading.start_link") && statusText(*screen).empty(),"Acknowledgement did not restore the link before removing the dialler");
         capture("gateway-link.bmp");
-        screen->update(4544);require(screen->text()=="Awaiting connection acknowledgment from GATEWAY...","Gateway acknowledgement did not reveal over 700 ms");view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        screen->update(4544);require(statusText(*screen)=="Awaiting connection acknowledgment from GATEWAY...","Gateway acknowledgement did not reveal over 700 ms");view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->update(7344);require(!screen->takeCompletionRequest(),"Gateway completion fired at 3500-ms equality");
         screen->update(7345);require(screen->takeCompletionRequest() && !screen->takeCompletionRequest(),"Gateway completion intent was missing or repeated");
         screen->update(100000);require(!screen->takeCompletionRequest(),"Gateway sequence repeated its terminal request");fs::rename(parked,image);fs::rename(parkedKeypad,keypad);
@@ -171,10 +177,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(content.sha256()==defaults.sha256(),"Connection translation changed gameplay identity");
         auto screen=page(content,"fr");
         for(const auto now:{801U,1402U,1902U,2002U})screen->update(now);
-        require(!screen->takeError() && screen->text()=="Connexion en cours" && x(*screen,"start_target")==690,
+        require(!screen->takeError() && statusText(*screen)=="Connexion en cours" && x(*screen,"start_target")==690,
             "Translation changed fixed departure presentation");
         for(const auto now:{2403U,2903U,3404U,3514U,3624U,3734U,3844U,4544U})screen->update(now);
-        require(!screen->takeError() && screen->text()=="Reprise" && !screen->buttons.get("dialler.number") && screen->buttons.get("loading.start_link"),
+        require(!screen->takeError() && statusText(*screen)=="Reprise" && !screen->buttons.get("dialler.number") && screen->buttons.get("loading.start_link"),
             "Translation changed fixed dialling or acknowledgement");
         screen->update(7345);require(screen->takeCompletionRequest(),"Translation changed completion intent");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
@@ -210,7 +216,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {
         auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"fr",0,token);
         for(const auto now:{801U,1402U,1902U,2403U,2903U,3404U,3514U,3624U,3734U,3844U,4544U})screen->update(now);
-        require(!screen->takeError() && screen->text().starts_with("Awaiting") && !screen->buttons.get("dialler.number"),"Fallback gateway acknowledgement failed reveal/layout");
+        require(!screen->takeError() && statusText(*screen).starts_with("Awaiting") && !screen->buttons.get("dialler.number"),"Fallback gateway acknowledgement failed reveal/layout");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         token->store(true);screen->update(7345);require(!screen->takeCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }

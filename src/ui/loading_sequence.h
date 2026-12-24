@@ -4,7 +4,6 @@
 
 #include "content/content_set.h"
 #include "audio/sound_command.h"
-#include "ui/caption_reveal.h"
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
 #include "ui/loading_scene.h"
@@ -39,7 +38,6 @@ public:
     void reportStartupFailure(std::string_view reason, std::uint32_t now, std::string_view reference = {});
     void commitCompletion();
     std::optional<std::string> takeError();
-    const std::string &text() const;
     ButtonManager buttons;
     MessageBox messages;
 private:

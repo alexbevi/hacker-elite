@@ -21,6 +21,12 @@ std::unique_ptr<CatalogLoginData> shared(const fs::path &root, const fs::path &d
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
+const std::string &statusText(const LoadingSequence &screen) {
+    const auto label = screen.buttons.get("firsttimeloading_text");
+    require(bool(label), "Initial loading lost its status label");
+    return label->caption;
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, const fs::path &retail) {
     auto startup = shared(root, data, base, fallback, retail);
     const auto &defaults = *startup->content;
@@ -59,11 +65,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!menu.login() && menu.loading() && !fields->active() && !SDL_TextInputActive(window.get()), "New User retained old login work/input");
         const auto status = menu.loading()->buttons.get("firsttimeloading_text");
         require(status && status->bounds.x == 654 && status->bounds.y == 738 && status->bounds.w == 370 && status->bounds.h == 20, "Native status geometry changed");
-        require(menu.loading()->text().empty() && menu.animating(), "Entry was not blank and waiting"); draw(menu, "blank");
-        menu.update(3000); require(menu.loading()->text().empty(), "Equality dispatched the strict 2000-ms timer");
-        menu.update(3001); require(menu.loading()->text().empty(), "Caption was backdated instead of starting at dispatch");
-        menu.update(3751); require(!menu.loading()->text().empty() && native.starts_with(menu.loading()->text()) && menu.loading()->text() != native, "Caption did not reveal an intermediate prefix"); draw(menu, "partial");
-        menu.update(4501); require(menu.loading()->text() == native && menu.animating() && !menu.failed(), "1500-ms caption or continuation timer failed"); draw(menu, "complete");
+        require(status->caption.empty() && menu.animating(), "Entry was not blank and waiting"); draw(menu, "blank");
+        menu.update(3000); require(status->caption.empty(), "Equality dispatched the strict 2000-ms timer");
+        menu.update(3001); require(status->caption.empty(), "Caption was backdated instead of starting at dispatch");
+        menu.update(3751); require(!status->caption.empty() && native.starts_with(status->caption) && status->caption != native, "Caption did not reveal an intermediate prefix"); draw(menu, "partial");
+        menu.update(4501); require(status->caption == native && menu.animating() && !menu.failed(), "1500-ms caption or continuation timer failed"); draw(menu, "complete");
         require(!menu.loading()->buttons.get("loading.start_localhost"), "Local diagram ignored strict caption timer equality");
         menu.update(4502);
         require(menu.loading()->buttons.get("loading.start_localhost") && menu.loading()->buttons.get("loading.start_keylink")
@@ -106,9 +112,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Repeated digit lost its key highlight");
         menu.update(7093); require(menu.loading()->buttons.get("dialler.number")==number, "Dialler completed without its extra eligible pass");
         menu.update(7094); require(!menu.loading()->buttons.get("dialler.number") && menu.loading()->buttons.get("loading.start_link")
-            && menu.loading()->text().empty(), "Completion failed to publish acknowledgement and remove dialler"); draw(menu,"ack-start");
-        menu.update(7494); require(!menu.loading()->text().empty() && menu.loading()->text()!="Awaiting connection acknowledgment from UPLINK...", "Acknowledgement did not reveal");
-        menu.update(7894); require(menu.loading()->text()=="Awaiting connection acknowledgment from UPLINK..." && menu.animating(), "Acknowledgement missed 800-ms completion or its 900-ms timer"); draw(menu,"acknowledged");
+            && status->caption.empty(), "Completion failed to publish acknowledgement and remove dialler"); draw(menu,"ack-start");
+        menu.update(7494); require(!status->caption.empty() && status->caption!="Awaiting connection acknowledgment from UPLINK...", "Acknowledgement did not reveal");
+        menu.update(7894); require(status->caption=="Awaiting connection acknowledgment from UPLINK..." && menu.animating(), "Acknowledgement missed 800-ms completion or its 900-ms timer"); draw(menu,"acknowledged");
         menu.update(7994); require(menu.animating(), "Continuation timer dispatched at 900-ms equality");
         menu.update(7995); require(menu.about() && !menu.loading() && menu.animating() && !menu.failed(), "Acknowledgement did not hand off to About after update"); draw(menu,"about-empty");
         const auto body=startup->content->catalogs().lookup("en","hacker-elite:public-server.about.body").message.text;
@@ -157,9 +163,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
         LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
-        screen.update(start + 2000); require(screen.text().empty(), "Timer equality or wrap fired early");
-        screen.update(start + 10000); require(screen.text().empty(), "Late frame skipped/backdated initial reveal");
-        screen.update(start + 11500); require(screen.text() == native, "Late/wrapped reveal failed");
+        screen.update(start + 2000); require(statusText(screen).empty(), "Timer equality or wrap fired early");
+        screen.update(start + 10000); require(statusText(screen).empty(), "Late frame skipped/backdated initial reveal");
+        screen.update(start + 11500); require(statusText(screen) == native, "Late/wrapped reveal failed");
         screen.update(start + 11501); require(screen.buttons.get("loading.start_localhost") && !screen.buttons.get("loading.start_target"), "Late clock caught up past local diagram");
         screen.update(start + 50000); require(screen.buttons.get("loading.start_target")->bounds.x == 690, "Late arrival backdated movement");
         screen.update(start + 50250); require(screen.buttons.get("loading.start_target")->bounds.x == 590, "Wrapped movement failed");
@@ -193,10 +199,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
         }
         const auto number=screen.buttons.get("dialler.number");
-        const auto accepted=screen.text();
+        const auto accepted=statusText(screen);
         screen.update(std::string_view(phase)=="connecting"?2001:6094);
         require(screen.takeError().has_value() && screen.messages.visible() && screen.takeSoundCommands().empty()
-            && screen.text()==accepted && screen.buttons.get("dialler.number")==number && !screen.buttons.get("loading.start_link"),
+            && statusText(screen)==accepted && screen.buttons.get("dialler.number")==number && !screen.buttons.get("loading.start_link"),
             "Failed caption published partial scene/cue/dialler effects");
         screen.update(100000); require(!screen.takeCompletionRequest() && screen.takeSoundCommands().empty(),"Failed controller continued or replayed cues");
         screen.messages.close();screen.buttons.activate("onboarding_return");require(screen.takeReturnRequest(),"Failed controller disabled Return");
@@ -218,16 +224,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(image);fs::rename(hidden,image);
     }
     {
+        const auto content = ContentSet::load({base, root / "headline", root / "translation"}, &startup->data);
+        require(content.sha256() == defaults.sha256(), "A replacement layout changed gameplay identity");
+        for (const auto &locale : {std::string("en"), std::string("fr")}) {
+            LoadingSequence screen(startup->data, content, locale, startup->assets->fonts, false, 0);
+            const auto label = screen.buttons.get("headline");
+            require(label && !screen.buttons.get("firsttimeloading_text") && label->caption.empty(),
+                    "A replacement inherited the default status");
+            screen.update(100);
+            const auto expected = locale == "en" ? native : "A\u0301V";
+            require(!screen.takeError() && label->caption == expected && label->bounds.x == 40 &&
+                    label->bounds.y == (locale == "en" ? 100 : 160) && label->bounds.w == 600,
+                    "Caption did not use the selected message, layout or deadline");
+            LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
+            view.draw(screen);
+            check(SDL_RenderPresent(renderer.get()));
+            screen.update(101);
+            const auto failure = screen.takeError();
+            require(failure && failure->find("Region exceeds the canvas") != std::string::npos &&
+                    screen.buttons.contains(label) && label->caption == expected && !screen.buttons.get("loading.unexpected") &&
+                    !screen.takeCompletionRequest(), "Invalid caption bounds published a partial frame");
+        }
+    }
+    {
         const auto content=ContentSet::load({base,root/"translation"},&startup->data);
         const auto identity=content.sha256();
         require(identity==defaults.sha256(),"Translation changed gameplay identity");
         LoadingSequence screen(startup->data,content,"fr",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
         fs::remove_all(root/"translation");
         // Native binary32 rate rounds the exact half-duration below one grapheme.
-        screen.update(2001);screen.update(2752);require(screen.text()=="A\u0301","French reveal split a grapheme or lost retained text");
-        screen.update(3501);require(screen.text()=="A\u0301V","French caption did not finish at native duration");
+        screen.update(2001);
+        screen.update(2752);
+        const auto bounds = screen.buttons.get("firsttimeloading_text")->bounds;
+        require(statusText(screen) == "A\u0301" && bounds.x == 10 && bounds.y == 738 && bounds.w == 1004 && bounds.h == 20,
+                "French reveal split a grapheme or lost the translated footer");
+        screen.update(3501);require(statusText(screen)=="A\u0301V","French caption did not finish at native duration");
         for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U})screen.update(now);
-        require(screen.text()=="Reprise" && !screen.takeError(),"French acknowledgement changed native flow");
+        require(statusText(screen)=="Reprise" && !screen.takeError(),"French acknowledgement changed native flow");
         LoadingSequenceView view(*renderer,startup->assets->fonts,startup->assets->theme);view.draw(screen);check(SDL_RenderPresent(renderer.get()));
         screen.update(6995);require(screen.takeCompletionRequest(),"Translated flow lost handoff");
     }
@@ -246,10 +279,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         LoadingSequence screen(startup->data, defaults, "fr", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
         LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
-        screen.update(2001); screen.update(3501); require(!screen.takeError() && !screen.text().empty(), "Fallback status failed Unicode/layout validation");
+        screen.update(2001); screen.update(3501); require(!screen.takeError() && !statusText(screen).empty(), "Fallback status failed Unicode/layout validation");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
         for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U}) screen.update(now);
-        require(!screen.takeError() && !screen.text().empty() && screen.text().find("acknowledgment")!=std::string::npos,
+        require(!screen.takeError() && !statusText(screen).empty() && statusText(screen).find("acknowledgment")!=std::string::npos,
             "Fallback acknowledgement failed its catalog/reveal/layout route");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
     }
@@ -257,7 +290,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto cancellation = std::make_shared<std::atomic_bool>(false);
         LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, cancellation);
         cancellation->store(true); screen.update(10000);
-        require(screen.text().empty() && !screen.takeError() && !screen.animating(), "Owner cancellation ran pending work or showed failure");
+        require(statusText(screen).empty() && !screen.takeError() && !screen.animating(), "Owner cancellation ran pending work or showed failure");
     }
     require(Detail::readFile(root / "active/Agent.usr", 1024) == original && fs::is_empty(root / "retired"), "Onboarding entry/return changed profiles");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';

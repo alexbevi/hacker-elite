@@ -1,8 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local scene = (...).connection
+local status = scene.status("gatewayconnecting_text")
 local steps = {}
 
 function steps.start(mac)
+    status.place()
     scene.cache("newmailreverse", "newmail")
     host.preload_image("start/gateway.tif")
     host.preload_keypad()
@@ -23,7 +25,7 @@ function steps.depart()
     host.move("start_target", 690, 320, 500)
     scene.move_lock(650, lock + 200)
     host.play("newmailreverse.wav", 25)
-    host.caption("hacker-elite:gateway.connection.establishing", 600)
+    status.reveal("hacker-elite:gateway.connection.establishing", 600)
     return scene.after(1000, "arrival")
 end
 
@@ -41,7 +43,7 @@ function steps.arrival()
 end
 
 function steps.acknowledge()
-    host.caption("hacker-elite:gateway.connection.acknowledging", 700)
+    status.reveal("hacker-elite:gateway.connection.acknowledging", 700)
     return scene.after(3500, "complete")
 end
 

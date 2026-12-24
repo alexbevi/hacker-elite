@@ -2,6 +2,24 @@
 local connection = {}
 local interval = 109
 
+function connection.status(id)
+    local function bounds(measured)
+        if measured then return 10, 738, 1004, 20 end
+        return 654, 738, 370, 20
+    end
+
+    local function place()
+        host.label(id, "", bounds(false))
+    end
+
+    local function reveal(key, duration)
+        local x, y, w, h = bounds(host.measured(key))
+        host.caption(id, key, x, y, w, h, duration)
+    end
+
+    return { place = place, reveal = reveal }
+end
+
 function connection.after(delay, phase)
     host.wait(delay)
     return phase

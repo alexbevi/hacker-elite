@@ -54,9 +54,11 @@ preference after installing the view.
 ## Rendering and continuation boundary
 
 The view clears the themed background and draws no login logo, fields or images.
-Reference English preserves 654,738,370x20 status geometry, native wrapping,
-baseline and clipping. Unicode/custom text uses the 1004x20 footer at 10,738 with
-measured shaping/fallback and whole-grapheme reveal. Unusable glyphs/layout reject.
+The [connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+places the blank label at 654,738 with size 370×20. Reference English uses
+that rectangle with native wrapping, baseline and clipping. Measured captions
+use the 1004×20 footer at 10,738. The [panel](../../src/ui/sequence_panel.cpp)
+reveals whole graphemes and validates layout before publication.
 Return uses native-style default-button drawing. The existing source-derived
 gradient cache moved to [ButtonBackgrounds](../../src/ui/button_background.h),
 shared with message boxes without changing sampling; its source notice remains.
@@ -69,5 +71,7 @@ acknowledgement replaces it before the handoff to About.
 The [initial loading contract](../../tests/initial_loading.cpp) drives the
 frontend with queued SDL releases. It checks blank and revealed captions,
 geometry, timer equality and rollover, Return, cancellation, fresh login
-controls, failed preparation and profile preservation. Synthetic rendering
+controls, failed preparation and profile preservation. A replacement moves
+the label in English and French, then submits an out-of-bounds caption.
+The previous label survives without committing the new scene or handoff. Synthetic rendering
 does not establish native interactive parity or whole-language typography.

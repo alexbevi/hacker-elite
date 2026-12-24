@@ -1,14 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local scene = (...).connection
+local status = scene.status("firsttimeloading_text")
 local steps = {}
 
 function steps.start()
+    status.place()
     scene.cache("newmail", "ringout", "phonepickup")
     return scene.after(2000, "connecting")
 end
 
 function steps.connecting()
-    host.caption("hacker-elite:onboarding.loading.connecting", 1500)
+    status.reveal("hacker-elite:onboarding.loading.connecting", 1500)
     return scene.after(1500, "localhost")
 end
 
@@ -27,7 +29,7 @@ function steps.arrival()
 end
 
 function steps.acknowledge()
-    host.caption("hacker-elite:onboarding.loading.acknowledging", 800)
+    status.reveal("hacker-elite:onboarding.loading.acknowledging", 800)
     host.play("ringout.wav", 25)
     return scene.after(900, "complete")
 end

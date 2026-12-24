@@ -834,6 +834,7 @@
     },
     "initial-loading": {
       "evidence": "docs/evidence/initial-loading.md",
+      "mapping": "The connection widget shares status layout between initial loading and gateway connection. The measured footer is a standalone adaptation.",
       "native": {
         "entry": "LoginInterface::NewGameClick 0x080ec110",
         "create": "FirstTimeLoadingInterface::Create 0x080e90f0",

@@ -64,10 +64,6 @@ Style textStyle(const std::string &name) {
 void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
-bool reference(const CatalogSelection &value) {
-    return value.provider == "hacker-elite" && value.message.locale == "en" &&
-           std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
-}
 RemoteText positioned(RemoteText text, SDL_Rect bounds) {
     const int dx = bounds.x - text.bounds.x, dy = bounds.y - text.bounds.y;
     text.bounds = bounds;
@@ -94,7 +90,7 @@ CatalogSelection ViewCanvas::lookup(const std::string &key) const {
 }
 
 bool ViewCanvas::localize(const CatalogSelection &value) {
-    _localized = _localized || !reference(value);
+    _localized = _localized || !referenceText(value);
     return _localized;
 }
 
@@ -145,7 +141,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"measured", {String}, Boolean, [this](Args a) {
-            return _localized || !reference(lookup(string(a[0])));
+            return _localized || !referenceText(lookup(string(a[0])));
         }},
         {"localized", {String}, Boolean, [this](Args a) {
             return localize(lookup(string(a[0])));

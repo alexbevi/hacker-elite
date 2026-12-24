@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("initial", "hacker-elite:initial-loading", "")
+    host.test("measured", "hacker-elite:initial-loading", "")
     host.test("gateway", "hacker-elite:gateway-connection", "")
     host.test("late", "hacker-elite:gateway-connection", "")
     host.test("replacement", "hacker-elite:gateway-connection", "relay")
@@ -13,6 +14,11 @@ end
 
 local function play(name)
     host.expect_string_integer("play", name .. ".wav", 25)
+end
+
+local function caption(id, key, duration)
+    host.expect_measured(key, false)
+    host.expect_caption("caption", id, key, 654, 738, 370, 20, duration)
 end
 
 local function dial(prefixes, digits, initial)
@@ -31,11 +37,11 @@ local function dial(prefixes, digits, initial)
     host.expect_bound("start_lock", "x", 450)
     host.expect_position("diagonal", "start_link", 354, 244, 104)
     if initial then
-        host.expect_string_integer("caption", "hacker-elite:onboarding.loading.acknowledging", 800)
+        caption("firsttimeloading_text", "hacker-elite:onboarding.loading.acknowledging", 800)
         play("ringout")
         host.expect_integer("wait", 900)
     else
-        host.expect_string_integer("caption", "hacker-elite:gateway.connection.acknowledging", 700)
+        caption("gatewayconnecting_text", "hacker-elite:gateway.connection.acknowledging", 700)
         host.expect_integer("wait", 3500)
     end
     host.expect_call("hide_keypad")
@@ -47,16 +53,26 @@ local function dial(prefixes, digits, initial)
 end
 
 local function initial()
+    host.expect_label("label", "firsttimeloading_text", "", 654, 738, 370, 20)
     for _, name in ipairs({"newmail", "ringout", "phonepickup", 1, 2, 3, 4, 5, 6, 7, 8, 9}) do
         host.expect_text("cache", name .. ".wav")
     end
     host.expect_integer("wait", 2000)
     local phase = host.step("compose", host.open(), 0, false)
-    host.expect_string_integer("caption", "hacker-elite:onboarding.loading.connecting", 1500)
+    caption("firsttimeloading_text", "hacker-elite:onboarding.loading.connecting", 1500)
     host.expect_integer("wait", 1500)
     advance(phase, 2001)
     return dial({"2", "23", "234", "234.7", "234.77", "234.773", "234.773.0.6", "234.773.0.66",
                  "234.773.0.666"}, {2, 3, 4, 7, 7, 3, 6, 6, 6}, true)
+end
+
+local function measured()
+    local key = "hacker-elite:onboarding.loading.connecting"
+    host.expect_measured(key, true)
+    host.expect_caption("caption", "firsttimeloading_text", key, 10, 738, 1004, 20, 1500)
+    host.expect_integer("wait", 1500)
+    assert(advance("connecting", 2001) == "localhost")
+    return nil
 end
 
 local function gateway()
@@ -83,4 +99,4 @@ local function replacement()
     return nil
 end
 
-return { cases = cases, initial = initial, gateway = gateway, late = late, replacement = replacement }
+return { cases = cases, initial = initial, measured = measured, gateway = gateway, late = late, replacement = replacement }

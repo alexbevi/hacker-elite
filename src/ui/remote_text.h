@@ -43,6 +43,7 @@ struct RemoteText {
     std::optional<Rgb> ink{};
     bool legacyOverflow = false;
 };
+bool referenceText(const CatalogSelection &message);
 RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                              RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);
 

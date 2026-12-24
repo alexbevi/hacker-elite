@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move loading status layout into Lua.**
-Let the [connection views](content/runtime.md#connection-sequences) choose
-status placement for reference English and measured text. Keep shaping,
-clipping and whole-grapheme reveal in the host. Preserve the blank gateway
-entry, first caption deadline and translated footer. Check a replacement
-layout with the original and localized fonts and reject invalid bounds
-before publishing a partial frame.
+**Move the dialler widget into Lua.**
+Let the [connection widget](../packs/hacker-elite/src/ui/widgets/connection.lua)
+select the key images and lay out the dialler panel, digit grid and number
+field. Replace the [dedicated renderer](../src/ui/phone_dialler.cpp) with
+shared drawing and input primitives. Preserve [native timing and highlights](evidence/loading-dialler.md)
+on both routes. Test a replacement layout, missing art before handoff,
+repeated digits, cancellation and removal before the next screen.
 
 ## Delivery order
 
