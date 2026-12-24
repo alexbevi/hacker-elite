@@ -68,7 +68,8 @@ struct Fixture {
     const ResearchMission *research = nullptr;
     bool lan() const { return name.starts_with("lan-"); }
     bool developmentViews() const {
-        return name == "lan-pursuit-default" || name == "lan-radio-default" || name == "lan-locks-retained";
+        return name == "lan-pursuit-default" || name == "lan-radio-default" ||
+               name == "lan-locks-retained" || name == "lan-bridge-shared-lock";
     }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
@@ -4517,8 +4518,8 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             lanRelationshipMarker(*pixels, lockB->bounds.x, lockB->bounds.y + 10),
             "Bridge inspection did not outline both lock slots");
     t.click("lan_connect");
-    require(game.currentLanNode()->id == bridge && !game.remoteIdentity() &&
-            t.button("lan_enable_bridge")->bounds.w > 0 && !game.canOperateLanLocks(),
+    lanScenario(t, "lan_locks.lua", "bridge");
+    require(game.currentLanNode()->id == bridge && !game.remoteIdentity(),
             "Bridge control required a remote identity or opened the wrong node");
     const auto before = *game.state();
     std::optional<SessionSecuritySnapshot> traceBeforeEnable;
@@ -4639,8 +4640,8 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(game.currentLanNode()->id == bridgeId && std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId}),
             "Bridge approach omitted the lock shared by both slots");
 
+    lanScenario(t, "lan_locks.lua", "bridge");
     const auto enable = t.button("lan_enable_bridge");
-    const auto disable = t.button("lan_disable_bridge");
     const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
     const auto bridgeText = [&](SDL_Color color) {
         return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
@@ -4652,12 +4653,10 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lansystem " + std::to_string(pageLess));
     t.click("lan_connect");
     t.click("lan_title");
-    require(game.currentLanNode()->id == pageLess && enable->bounds.w > 0 && disable->bounds.w > 0 &&
-                t.pixelCount(enable->bounds, bridgeText) == ink,
-            "The page-less node hid the retained bridge controls");
+    require(game.currentLanNode()->id == pageLess, "The bridge hop did not reach the file server");
     const auto before = *game.state();
-    t.click(enable->id());
-    t.click(disable->id());
+    lanScenario(t, "lan_locks.lua", "retained_bridge");
+    require(t.pixelCount(enable->bounds, bridgeText) == ink, "Retained bridge command changed its rendering");
     require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
                 game.currentLanNode()->id == pageLess &&
                 std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId, pageLess}),

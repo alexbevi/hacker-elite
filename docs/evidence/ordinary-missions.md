@@ -5671,6 +5671,11 @@ shows the confirmation. The standalone [bridge rule and controller](../content/a
 use those lock writes and the path-dependent reset, including clearing the
 spoofed node. A dial-up reset preflights its modem password page.
 
+At Linux revision `1792877132011:0c9fe5fc:47`, `GenerateIsolationBridge`
+sets the company title and ISOLATION BRIDGE heading. The message is a type 2
+item above two type 8 script buttons. `DialogScreenInterface::Create`
+(`0x08097a80`) registers type 2 with `textbutton_draw` for immediate display.
+
 At Linux revision `1792877132011:0c9fe5fc:3`, `LanInterface::ConnectClick`
 (`0x08076590`) leaves the dialog registered when the destination's entry
 ID is −1. `Script82` and `Script83` check the active node's kind before

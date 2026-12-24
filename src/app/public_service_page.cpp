@@ -225,11 +225,7 @@ struct PublicServicePage::State {
         std::optional<RadioPage> transmitter;
         using LockCommands = std::array<std::pair<RemoteText, std::shared_ptr<Button>>, 2>;
         LockCommands lockCommands;
-        struct BridgePage {
-            RemoteText subtitle, body;
-            LockCommands commands;
-        };
-        std::optional<BridgePage> bridge;
+        std::optional<LockCommands> bridgeCommands;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         void centerOnCurrent() {
@@ -723,9 +719,7 @@ struct PublicServicePage::State {
                 pages.nodes.emplace(id, composeEntry(status, location.address, "modem", lan->topology.find(id)));
             }
             for (const auto &node : lan->topology.nodes) {
-                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer ||
-                    node.kind == LanNodeKind::IsolationBridge)
-                    continue;
+                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer) continue;
                 if (node.kind == LanNodeKind::Authentication && !pages.lockDialog)
                     pages.lockDialog = composeEntry(status, route.back(), "lock-dialog");
                 if (node.kind == LanNodeKind::Terminal && !pages.terminalWelcome)
@@ -835,9 +829,9 @@ struct PublicServicePage::State {
             for (const auto &[text, button] : lan->lockCommands)
                 button->bounds = showCommands ? text.bounds : hidden;
         }
-        if (lan->bridge) {
-            const bool visible = !lan->open && !lan->parked && showsBridge();
-            for (const auto &[text, button] : lan->bridge->commands) button->bounds = visible ? text.bounds : hidden;
+        if (lan->bridgeCommands) {
+            const bool visible = showRemotePage && showsBridge();
+            for (const auto &[text, button] : *lan->bridgeCommands) button->bounds = visible ? text.bounds : hidden;
         }
         if (lan->transmitter) lan->transmitter->panel->show(showRemotePage && showsRadioTransmitter());
         if (lan->mainServerGate)
@@ -946,16 +940,12 @@ struct PublicServicePage::State {
     }
     const RemoteText &lanSubtitle() const {
         if (const auto *entry = entryStatus()) return entry->subtitle;
-        const auto kind = displayedLanNode().kind;
-        if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
-        if (kind == LanNodeKind::Modem) return lan->guardedSubtitle;
+        if (displayedLanNode().kind == LanNodeKind::Modem) return lan->guardedSubtitle;
         throw std::logic_error("Unknown LAN subtitle");
     }
     const RemoteText &lanBody() const {
         if (const auto *entry = entryStatus()) return entry->body.text;
-        const auto kind = displayedLanNode().kind;
-        if (kind == LanNodeKind::IsolationBridge) return lan->bridge->body;
-        if (kind == LanNodeKind::Modem && displayedLanPasswordPending()) return *lan->guarded;
+        if (displayedLanNode().kind == LanNodeKind::Modem && displayedLanPasswordPending()) return *lan->guarded;
         throw std::logic_error("Unknown LAN node");
     }
     void publishStatus() {
@@ -1230,7 +1220,7 @@ struct PublicServicePage::State {
             if (field != "subnet") throw std::invalid_argument("Unknown LAN preview flag");
             return variants.at(index - 1).subnet ? 1 : 0;
         };
-        model.extra = {lan->bridge.has_value()};
+        model.extra = {lan->bridgeCommands.has_value()};
         ButtonManager staging;
         std::map<std::string, std::shared_ptr<LanView::Command>> actions;
         ViewList canvas(renderer, ViewSource(shared, form.content), staging, controls.messages(), form.target, now,
@@ -1292,7 +1282,7 @@ struct PublicServicePage::State {
         layout.pursuitAlert = fixed("alert");
         layout.pursuitFollowing = fixed("following");
         layout.pursuitCaught = fixed("caught");
-        if (lan->bridge)
+        if (lan->bridgeCommands)
             layout.bridge = std::array{node("lock-a"), node("lock-b"), node("lock-both")};
         for (int i = 1; i <= model.count; ++i) {
             const auto suffix = " " + std::to_string(i);
@@ -1401,9 +1391,7 @@ struct PublicServicePage::State {
                          PublicServiceRequest::LanEnableLocks, PublicServiceRequest::LanDisableLocks);
         }
         if (hasNode(LanNodeKind::IsolationBridge)) {
-            lan->bridge.emplace(LanView::BridgePage{prepare("bridge.subtitle", RemoteTextStyle::Subtitle, subtitleBounds),
-                prepare("bridge.body", RemoteTextStyle::Body, bodyBounds), {}});
-            lockCommands(lan->bridge->commands, "bridge", "bridge",
+            lockCommands(lan->bridgeCommands.emplace(), "bridge", "bridge",
                          PublicServiceRequest::LanEnableBridge, PublicServiceRequest::LanDisableBridge);
         }
         lan->overlay = controls.add("lan_overlay", LanView::hiddenBounds);
@@ -1839,7 +1827,7 @@ void PublicServicePage::draw() {
         } else if (s.lan && s.lan->authenticationGate && s.lan->authenticationGate->bounds.w) {
             drawAction(*s.lan->authenticationOk, s.lan->authenticationGate);
         } else if (s.showsBridge()) {
-            for (const auto &[caption, button] : s.lan->bridge->commands) drawAction(caption, button);
+            for (const auto &[caption, button] : *s.lan->bridgeCommands) drawAction(caption, button);
         } else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)
             drawAction(*s.lan->terminalOk, s.lan->terminalGate);
         else if (s.lan && s.lan->modemGate && s.lan->modemGate->bounds.w)

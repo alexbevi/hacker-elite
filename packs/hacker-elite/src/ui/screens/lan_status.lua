@@ -7,6 +7,7 @@ local pages = {
   modem = {prefix = "modem.", subtitle = "main-server.subtitle", dial = true},
   hub = {prefix = "hub."},
   lock = {prefix = "lock.", subtitle = "main-server.subtitle"},
+  bridge = {prefix = "bridge.", immediate = true},
   authentication = {prefix = "authentication.", subtitle = "main-server.subtitle", tall = true},
   ["lock-dialog"] = {prefix = "authentication.accepted.", tall = true, immediate = true},
   ["terminal-welcome"] = {prefix = "terminal.", subtitle = "main-server.subtitle", tall = true},

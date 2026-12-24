@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN isolation bridge message into Lua.**
+**Move the guarded LAN modem message into Lua.**
 Use the [LAN status form](content/authentication.md#external-lan-router)
-for the [bridge](content/authentication.md#lan-isolation-bridge) title,
-subtitle and body. Check immediate display, F5 replacement, a rejected
-layout and the retained dialog after a hop. Preserve the session's
-active-node check for both bridge commands.
+for the [modem prompt](content/authentication.md#lan-dial-up-entry).
+Keep the number and notes out of the prompt. Check direct dial, wired
+entry, bridge reset and a retained prompt after a hop. Preserve the
+password field and tool target across F5 and a rejected layout.
 
 ## Delivery order
 

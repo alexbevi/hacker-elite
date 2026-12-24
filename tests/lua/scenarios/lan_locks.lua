@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local subtitle, body = "messagescreen_subtitle", "messagescreen_message"
 local ok, enable, disable = "lan_authentication_ok", "lan_enable_locks", "lan_disable_locks"
+local bridge_enable, bridge_disable = "lan_enable_bridge", "lan_disable_bridge"
 local welcome_text = "This server controls access to linked parts of the LAN. Verify your credentials to operate its locks."
 local grant_text = "You have access to the locks assigned to this server."
 
@@ -72,6 +73,15 @@ local function granted(development)
   return nil
 end
 
+local function try_inactive(first, second)
+  for _, button in ipairs({first, second}) do
+    assert(host.bounds(button, "w") > 0)
+    host.mouse(button, true)
+    host.mouse(button, false)
+    assert(not host.modal())
+  end
+end
+
 local function retained()
   assert(host.lan_node() == 29)
   dialog(false)
@@ -80,14 +90,52 @@ local function retained()
   controls(true, false)
   reload("bad-access")
   controls(true, false)
-  for _, button in ipairs({enable, disable}) do
-    host.mouse(button, true)
-    host.mouse(button, false)
-    assert(not host.modal())
-  end
+  try_inactive(enable, disable)
   reload("original")
   dialog(false)
   return nil
 end
 
-return {welcome = welcome, granted = granted, retained = retained, returned = returned}
+local function bridge_message()
+  assert(host.caption(subtitle) == "Isolation Bridge" and host.caption(body) == "Isolation bridge accessed.")
+  assert(host.bounds(bridge_enable, "w") > 0 and host.bounds(bridge_disable, "w") > 0)
+  assert(not host.can_operate_locks() and not host.permits("files.list"))
+end
+
+local function bridge(development)
+  bridge_message()
+  if development then
+    local title = "messagescreen_maintitle"
+    local company = host.caption(title)
+    local custom = "This security lock is open. Systems on either side can communicate."
+    host.tick(200)
+    reload("access")
+    assert(host.caption(title) == company and host.bounds(title, "x") == 72)
+    assert(host.caption(subtitle) == "Internal hub")
+    local partial = host.caption(body)
+    assert(#partial > 0 and #partial < #custom and string.sub(custom, 1, #partial) == partial)
+    reload("bad-access")
+    assert(host.caption(body) == partial and host.bounds(body, "x") == 72)
+    host.tick(200)
+    assert(host.caption(body) == custom)
+    reload("original")
+    bridge_message()
+  end
+  return nil
+end
+
+local function retained_bridge()
+  bridge_message()
+  local node = host.lan_node()
+  reload("access")
+  assert(host.caption(subtitle) == "Internal hub" and host.lan_node() == node)
+  try_inactive(bridge_enable, bridge_disable)
+  reload("original")
+  bridge_message()
+  return nil
+end
+
+return {
+  welcome = welcome, granted = granted, retained = retained, returned = returned,
+  bridge = bridge, retained_bridge = retained_bridge,
+}

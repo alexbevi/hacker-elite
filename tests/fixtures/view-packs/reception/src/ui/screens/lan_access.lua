@@ -9,10 +9,13 @@ local function compose(state, address, initial, count, selected, changed, compan
     duration = 1000
   elseif kind == "lock-dialog" then
     duration = 500
+  elseif kind == "bridge" then
+    body = prefix .. "lock.body"
+    duration = 400
   elseif kind == "terminal-welcome" then
     assert(count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
     body = prefix .. "terminal.body"
-  elseif kind == "terminal" then
+  elseif kind == "terminal" and count > 0 then
     assert(count == 3 and note == "Dispatch closes at midnight.")
     local last = host.number(count, "frequency")
     host.integer_arg("ghz", last // 10)

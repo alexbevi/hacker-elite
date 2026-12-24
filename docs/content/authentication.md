@@ -1259,13 +1259,14 @@ number for a modem.
 | `transmitter` | Immediate instructions above the [radio panel](#lan-radio). |
 | `main-server`, `log-server`, `authentication` | Welcome before the separate authentication gate. |
 | `lock-dialog` | Message above the [lock controls](#captured-lan-authentication-servers-and-locks) after completing both challenges. |
+| `bridge` | Immediate message above the [isolation bridge controls](#lan-isolation-bridge). |
 | `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
 
 The form returns `"form"` with three passive `host.text` labels named
 `messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. The default displays the transmitter
-and lock dialog immediately. Other pages reveal the body, catalog clue and
-saved note together over two seconds, with a blank line between parts.
+Only the last can use `host.reveal`. The default displays transmitter, lock
+dialog and bridge messages immediately. Other pages reveal the body, catalog
+clue and saved note together over two seconds, with a blank line between parts.
 This also works without LAN View. F5 on a visible status page preserves
 elapsed time and the staged path. A rejected layout leaves the previous
 labels in place. `PublicServicePage` retains password prompts and access
@@ -1845,6 +1846,7 @@ the lock changes, then opens it with LAN View.
 If the path is unaffected, the page stays on the bridge. The command rejects
 stale world, node, page and path before publishing either lock change.
 Entering a node without an entry page keeps the bridge dialog visible.
+F5 can still replace the [status labels](#external-lan-router) on this page.
 Enable and Disable take effect only while the bridge is the active node.
 
 [Body 72](sessions.md#saves-and-compatibility) retains the ordered assignments

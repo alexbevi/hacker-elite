@@ -255,7 +255,7 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-radio' in sys.argv or '--lan-generated' in sys.argv:
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
-        if '--lan-radio' in sys.argv or '--lan-locks' in sys.argv:
+        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge')):
             reload_fixture(root, "reception")
             pack = root / "reception"
             for name, target, script in (("radio", "lan-radio", "lan_radio"), ("bad-radio", "lan-radio", "invalid_radio"),
@@ -347,8 +347,9 @@ if __name__ == '__main__':
         voice_analyser_controls(root)
         if any(flag in sys.argv for flag in ('--lan', '--lan-locks', '--lan-generated')):
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
-        if '--lan-locks' in sys.argv:
+        if '--lan-locks' in sys.argv or '--lan-bridge' in sys.argv:
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_locks.lua", root / "lan_locks.lua")
+        if '--lan-locks' in sys.argv:
             for name, script in {
                 'lan-locks-custom': 'return {apply=function() host.set(0, "enabled", false); return false end}',
                 'lan-locks-error': 'return {apply=function() host.set(0, "enabled", false); error("fixture-private-lock-error") end}',
