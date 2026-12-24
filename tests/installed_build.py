@@ -221,10 +221,10 @@ explanation_contract = contract_dir / ("gateway-explanation-contract.exe" if os.
 assert (base_pack / "src/ui/screens/gateway_explanation.lua").is_file()
 explanation_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_explanation.py"
 subprocess.run([sys.executable, str(explanation_checks), str(explanation_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
-gateway_contract = contract_dir / ("gateway-selection-contract.exe" if os.name == "nt" else "gateway-selection-contract")
+gateway_selection_contract = contract_dir / ("gateway-selection-contract.exe" if os.name == "nt" else "gateway-selection-contract")
 assert (base_pack / "src/ui/screens/gateway_selection.lua").is_file()
-gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
-subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
+gateway_selection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
+subprocess.run([sys.executable, str(gateway_selection_checks), str(gateway_selection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
 connection_contract = contract_dir / ("gateway-connection-contract.exe" if os.name == "nt" else "gateway-connection-contract")
 assert (base_pack / "src/ui/screens/gateway_connection.lua").is_file()
 assert (base_pack / "src/ui/screens/gateway_boot.lua").is_file()
@@ -403,5 +403,4 @@ subprocess.run([sys.executable, str(restore_checks), str(restore_contract), str(
 boot_contract = contract_dir / ("gateway-boot-contract.exe" if os.name == "nt" else "gateway-boot-contract")
 boot_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_boot.py"
 subprocess.run([sys.executable, str(boot_checks), str(boot_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
-gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
-subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+subprocess.run([sys.executable, str(gateway_selection_checks), str(gateway_selection_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
