@@ -6619,6 +6619,9 @@ Ghidra Linux revision `1792877132011:0c9fe5fc:3` at `0x0816cd70`
 and macOS revision `1792887617858:aebc3458:3` at `0x100143de0`
 show each type-3 callback sweeping the current computer index and
 scheduling its own successor 480 minutes after its stored date.
+Read-only reinspection of Linux revision `1792877132011:0c9fe5fc:47`
+confirmed that the type-3 callback finishes the scan before deriving the
+successor for the pack registry mapping.
 
 The windowed macOS 1.6.9 replay postponed the original queue by 90 native
 days, disabled one device on a running type-2 computer and scheduled two

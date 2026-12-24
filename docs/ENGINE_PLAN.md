@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the recurring security reset in the pack.**
-Preserve scan order, staged reset effects and the previous deadline used
-for recurrence. Compare tied events and restored continuation.
+**Reload the Lua software launcher during desktop play.**
+Keep the open category and selected version while replacing the layout.
+Verify that invalid edits leave the menu usable and a held release cannot
+launch software through a replacement control.
 
 ## Desktop and core simulation priorities
 

@@ -1773,7 +1773,7 @@
       "state_schema": null
     },
     "world.security-reset": {
-      "script": "src/security_reset.lua",
+      "script": "src/game/world/security_reset.lua",
       "exports": {
         "sweep": {
           "function": "sweep",

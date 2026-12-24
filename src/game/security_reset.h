@@ -13,6 +13,7 @@
 #include <variant>
 
 namespace HackerElite {
+inline constexpr std::string_view securityResetTarget = "hacker-elite:world.security-reset";
 struct SecurityResetAccount {
     RecordId id;
     std::string name;

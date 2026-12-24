@@ -99,6 +99,7 @@ registry must declare these bindings.
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
+| `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

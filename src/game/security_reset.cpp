@@ -14,7 +14,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:world.security-reset";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid security reset contract or scope"); }
 bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;
@@ -51,7 +50,7 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
 } // namespace
 SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(target); _provider = selected.provider;
+    const auto selected = content.behavior(securityResetTarget); _provider = selected.provider;
     _infectedRecovery = selected.requirements.contains("security-offline-recovery-v2");
     _scriptedRecovery = selected.requirements.contains("security-offline-recovery-v3");
     _offlineRecovery = _scriptedRecovery || _infectedRecovery ||
@@ -74,7 +73,7 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
     require(date > 0);
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {
-        auto instance = _content->activate(target, {}, _cancellation);
+        auto instance = _content->activate(securityResetTarget, {}, _cancellation);
         const std::array<ScriptValue,2> args{std::int64_t(date), initial};
         const auto result = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
         require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date));
@@ -372,7 +371,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                     const auto c = at(a[0]); require(!checking && checked.emplace(c).second);
                     try {
                         running = false;
-                        auto child = _content->activate(target,computerHosts,_cancellation);
+                        auto child = _content->activate(securityResetTarget,computerHosts,_cancellation);
                         running = true; checking = c;
                         const std::array<ScriptValue,1> args{std::int64_t(c)};
                         (void)child->invoke("check",args,_cancellation);
@@ -390,7 +389,7 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
             hosts.push_back({"route_account",{ScriptKind::Integer},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue{
                 active();return std::int64_t(route[index(a[0],route.size())].account);}});
         }
-        auto instance=_content->activate(target,std::move(hosts),_cancellation);running=true;
+        auto instance=_content->activate(securityResetTarget,std::move(hosts),_cancellation);running=true;
         const std::array<ScriptValue,1> args{std::int64_t(cursor)};
         try {
             (void)instance->invoke(changeCodes ? "change_codes" : disconnect ? "disconnect" : "sweep",

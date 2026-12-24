@@ -1314,17 +1314,18 @@ and insertion sequence. Body 19 adds this tag to the existing queue shape.
 Body 18 rejects it. Bodies 1..18 decode structurally without rules or writes,
 leaving a missing reset phase unprepared.
 
-prepareWorldSchedule calls selected world.security-reset next_deadline only when
-this kind is absent. New worlds pass initial=true. Supported initial order is
-generation/reset/expiry/interest, matching native types 2/3/8/9. Missing restored
-phases pass initial=false, preserving existing dates, sequences, banks and RNG.
-The default first event uses the current date; missing restore uses current date
-plus 480 minutes. Known dates, including overdue ones, survive provider changes.
-An absent kind is unprepared, not a persistent request to suppress scheduling.
+[Opening registration](mission-scheduling.md#opening-registration) queries the
+selected `next_deadline` when no reset is queued. New worlds pass `initial=true`
+and the default uses the current date. Missing restored phases pass
+`initial=false` and the default adds 480 minutes. Known dates, including overdue
+ones, survive provider changes. Opening preserves existing sequences, banks and
+RNG. A missing phase is eligible for preparation on restore.
 
-World admission processes mail before the strictly due event prefix in saved
-order. Each reset sees the current candidate facts and RNG, including changes
-from earlier sweeps in the same batch. It inserts its own successor with
+The [pack registry](mission-scheduling.md#handler-registration) binds
+`security-reset` to `hacker-elite:world.security-reset`. World admission processes
+mail before the strictly due event prefix in saved order. Each reset sees the
+current candidate facts and RNG, including changes from earlier sweeps in the
+same batch. It inserts its own successor with
 `next_deadline(event.date, false)`. Cadence uses the event's saved date, including
 a fast-clock shift at the head. Equal deadlines follow insertion order. The
 two-pass bound leaves overdue successors queued for later admission.
@@ -1348,10 +1349,13 @@ The failing domain retains its retirement semantics. The scheduler sanitizes
 script error bodies without default fallback. Reset publication reuses an existing
 complete-world value guard without encoding a save record.
 
-Explicit saves retain phases/effects under body 20. Restore fills only missing
-preparation and adds no implicit save. The active rule owns later outcomes after
-the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
-null schemas, bindings, numeric semantics and English catalogs remain unchanged.
+Explicit saves retain the pending deadlines and committed effects. Restore
+prepares missing phases and preserves known dates without writing storage.
+The active rule owns later outcomes after the preserved pending date.
+[Lua tests](../../tests/lua/game/world/security_reset_test.lua) cover the
+preorder scan, clean-computer fast path and cadence. The
+[scheduled replay](../../tests/session_security_reset.cpp) checks tied dates,
+replacement, rollback and fresh-process continuation.
 The [offline branch](#selected-offline-recovery) shares this recurrence and
 publication. Positive Revelation and general legal/log effects remain outside
 the implemented contract. Lost-login presentation uses the shared disconnected view.
