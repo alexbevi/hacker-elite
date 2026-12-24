@@ -2163,12 +2163,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
     auto *status = header ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
-    if (_expandedActive && !status) return false;
+    auto *finance = header ? nullptr : financePane();
+    if (_expandedActive && !status && !finance) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
-                                     : std::ranges::any_of(status ? status->registrations() : _remotePage.registrations(),
-                                                           pressed);
+                                     : std::ranges::any_of(
+                                           status || finance ? _localPane.registrations() : _remotePage.registrations(),
+                                           pressed);
         if (!ownsPress) return false;
     }
 
@@ -2186,6 +2188,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             accepted = std::move(candidate);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
+        } else if (finance) {
+            auto &accepted = _viewSources[std::string(FinancePane::operation)];
+            auto candidate = reloadViews();
+            using Replacement = ButtonManager::Replacement;
+            Replacement replacement(_buttons, finance->registrations());
+            auto next = finance->prepareReload(*_renderer, *_shared, *candidate, _now);
+            _localPane.install(std::move(next));
+            replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+            accepted = std::move(candidate);
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
@@ -2556,9 +2567,12 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, _buttons, _messages, *_session,
                          memoryPane() ? memoryPane()->viewState() : _memoryState, _now));
             break;
-        case HudAction::Finance:
-            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, _buttons, _messages, *_session, _now));
+        case HudAction::Finance: {
+            const auto *selected = selectedView(FinancePane::operation);
+            const auto &content = selected ? *selected : *_shared->content;
+            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now));
             break;
+        }
         case HudAction::SendMail:
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, _buttons, _messages, *_session,
                          composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply));

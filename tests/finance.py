@@ -14,6 +14,7 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
@@ -21,6 +22,25 @@ def fixtures(root, base):
     tests = Path(__file__).parent.resolve()
     shutil.copyfile(tests / "lua/scenarios/finance.lua", root / "finance.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-finance", root / "finance-alternate")
+    reload_fixture(root, "alternate-finance")
+    failure = root / "alternate-finance/src/ui/panes/failed.lua"
+    failure.write_text("""
+return {
+  open = function() return "finance-reload-error" end,
+  compose = function(_, _, initial, count)
+    if not initial then error("Rejected Finance balance refresh") end
+    host.shape("partial_finance", "button", 740, 190, 130, 18, "", "")
+    host.keyed_list(740, 225, 180, 25, 18, 256, "inspect")
+    host.row_style("Background", 0x003344, 0x448899, 200, 0x11ff00)
+    for index = 1, count do
+      host.grid_row("partial_account " .. index)
+    end
+    host.refresh_after(0)
+    return "form"
+  end,
+  handle = function() return "" end,
+}
+""")
     manifest = json.loads((base / "manifest.json").read_text())
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))["messages"]
     cases = [

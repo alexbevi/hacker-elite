@@ -51,6 +51,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "alternate-finance"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -69,7 +71,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 variant == "connection-denied")
                 packs.push_back(root / ("finance-" + std::string(variant)));
             shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
-        } else if (!variant.empty())
+        } else if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("finance-" + std::string(variant))}, &shared->data));
         return shared;
@@ -445,6 +447,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         play("replacement", desktop, *shared, *session.state(), 1001);
     }
     {
+        auto shared = sharedData("reload");
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        play("reload", desktop, *shared, *session.state(), 1001);
+    }
+    {
         auto shared = sharedData({}, "fr");
         GameSession session;
         prepare(*shared, session);
@@ -571,7 +581,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
-            FinancePane pane(*renderer, *shared, buttons, messages, session, 0);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0);
             pane.update(1002);
             const auto accepted = buttons.get("finance_account 0")->caption;
             buttons.remove("finance_title");
@@ -597,7 +607,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
-            FinancePane pane(*renderer, *shared, buttons, messages, session, 0);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0);
             buttons.activate("finance_account 0");
             require(!pane.takeRequest(), "Finance action crossed a shared modal");
         }
@@ -606,7 +616,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         auto cancelled = std::make_shared<std::atomic_bool>(false);
         {
-            FinancePane pane(*renderer, *shared, buttons, messages, session, 0, cancelled);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, cancelled);
             const auto row = buttons.get("finance_account 0");
             cancelled->store(true);
             pane.update(100000);

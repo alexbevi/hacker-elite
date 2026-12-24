@@ -18,8 +18,10 @@ class FinancePane final : public PanePresentation {
 public:
     struct Close {};
     using Request = std::variant<FinanceAccountAction, Close>;
-    FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-                const GameSession &session, std::uint32_t now, ScriptCancellation cancellation = {});
+    static constexpr std::string_view operation = "pane.finance";
+    FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
+                ScriptCancellation cancellation = {});
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
     void preflight(const SessionState &model);
@@ -31,6 +33,9 @@ public:
     std::optional<std::string> takeError() { return std::exchange(_error, {}); }
 
 private:
+    friend class Desktop;
+    std::unique_ptr<FinancePane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
+                                               const ContentSet &content, std::uint32_t now) const;
     bool live() const;
     bool registered() const;
     void checkControls() const;

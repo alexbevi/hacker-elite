@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Finance pane during desktop play.**
-Replace its layout and action mapping while keeping the current balances
-and underlying screen. Verify a live balance update and closing after reload,
-including recovery when a revised layout fails.
+**Register recurring membership fees through the pack.**
+Use the selected handler for the saved membership-fee event. Verify
+registered-account eligibility, notices and recurring deadlines through
+restore, then remove the dedicated native dispatch branch.
 
 ## Desktop and core simulation priorities
 

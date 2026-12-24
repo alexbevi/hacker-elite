@@ -896,6 +896,12 @@ A [selection or world change](financial-world.md#current-account-selection-candi
 previews the candidate through the same composition without advancing the
 clock or publishing captions, callbacks or previous balances.
 
+During [development reload](#development-reload), F5 prepares a new frame
+and reads current account values if the old pane had already completed a
+poll. The new form chooses its next refresh from the reload time. Later
+polls still pause at zero speed. On success, reopening uses the accepted
+selection. A layout or refresh error leaves the prior pane and timer in place.
+
 `handle(state, action, current, row)` receives the current-account flag and
 one-based clicked row, or zero for a static control. Return the original
 state with `host.command(name, "")` for `close`, `select` or `dial`. The last
@@ -1587,8 +1593,9 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-If the Status pane is open, **F5** reloads that pane and preserves the
-underlying page or expanded map. The new layout restarts caption reveals.
+If [Status](#status-pane) or [Finance](#finance-pane) is open, **F5**
+reloads that pane and preserves the underlying page or expanded map.
+Status restarts its caption reveals.
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload

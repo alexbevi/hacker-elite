@@ -601,6 +601,9 @@ Run `python3 tools/check.py desktop-contract` for the
 Run `python3 tools/check.py status-contract` for
 [Status pane reload](../tests/lua/scenarios/status.lua), including failed
 layout preparation and closing over the expanded map.
+Run `python3 tools/check.py finance-contract` for
+[Finance pane reload](../tests/lua/scenarios/finance.lua), including failed
+balance preparation, pause and the replacement close action.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

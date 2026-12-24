@@ -149,6 +149,63 @@ local function replacement()
   return nil
 end
 
+local function reload_manifest(name)
+  host.select_manifest("alternate-finance", name)
+  host.key("F5", false)
+end
+
+local function reload()
+  tick(1)
+  assert(host.caption(total) == "Balance : 3000 credits")
+  local remote = host.control("linksscreen_link 0")
+  local old, row = host.control(title), host.control(first)
+  local account, bank = host.account(), host.bank()
+
+  reload_manifest("invalid")
+  local error = host.diagnostic()
+  assert(host.modal() and host.contains(error, "Rejected Finance balance refresh"), error)
+  assert(host.control(title) == old and host.control(first) == row)
+  assert(host.caption(total) == "Balance : 3000 credits")
+  assert(not host.exists("partial_finance") and not host.exists("partial_account 1"))
+  host.dismiss()
+  host.set_balance(3200)
+  tick(6000)
+  assert(host.control(first) == row and host.caption(total) == "Balance : 3200 credits")
+
+  host.down(title)
+  reload_manifest("replacement")
+  assert(host.diagnostic() == "" and not host.exists(title))
+  assert(host.caption("my_account") == "3200c" and not host.exists("waiting"))
+  assert(host.control("linksscreen_link 0") == remote and host.account() == account and host.bank() == bank)
+  click("my_account")
+  host.activate_retired(old)
+  assert(host.exists("dismiss_finance") and not host.exists(dial) and host.silent())
+
+  host.set_speed(0)
+  host.set_balance(4100)
+  tick(500)
+  assert(host.caption("my_account") == "3200c")
+  host.set_speed(1)
+  tick(1)
+  assert(host.caption("my_account") == "4100c")
+
+  click("my_account")
+  host.expect_close(45)
+  assert(not host.exists("my_account") and not host.exists(dial))
+  assert(host.control("linksscreen_link 0") == remote)
+  click("hud_finance")
+  assert(host.exists("waiting") and not host.exists(title))
+  tick(100)
+  assert(host.caption("my_account") == "4100c")
+
+  reload_manifest("original")
+  assert(host.caption(total) == "Balance : 4100 credits")
+  click(title)
+  host.expect_close(25)
+  assert(host.control("linksscreen_link 0") == remote and not host.exists(title))
+  return nil
+end
+
 local function capacity()
   local last = "finance_account 255"
   local control = host.control(last)
@@ -174,7 +231,7 @@ end
 
 return {
   rejected = rejected, capacity = capacity,
-  poll = poll, transitions = transitions, retained = retained, replacement = replacement,
+  poll = poll, transitions = transitions, retained = retained, replacement = replacement, reload = reload,
   linked = function() return accounts(3750) end,
   custom_total = function() return accounts(7777) end,
 }
