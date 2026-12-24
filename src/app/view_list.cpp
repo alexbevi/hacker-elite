@@ -3,6 +3,7 @@
 #include "app/view_arguments.h"
 #include "game/game_date.h"
 #include <algorithm>
+#include <sstream>
 
 namespace HackerElite {
 namespace {
@@ -90,11 +91,11 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         };
         return ScrollBarText{tip(a[0]), tip(a[1]), tip(a[2])};
     };
-    const auto layout = [this](Args a) {
+    const auto layout = [this](Args a, bool extend = false) {
         if (!_bounds.empty()) throw std::runtime_error("Duplicate list");
         const int x = number(a[0], 0, 1023), y = number(a[1], 0, 767), w = number(a[2], 1, 1024);
-        const int pitch = number(a[3], 1, 768), h = number(a[4], 1, pitch), size = number(a[5], 1, 64);
-        if (x + w > 1024 || y + pitch * (size - 1) + h > 768 || string(a[6]).size() > 128)
+        const int pitch = number(a[3], 1, 768), h = number(a[4], 1, pitch), size = number(a[5], 1, extend ? 256 : 64);
+        if (x + w > 1024 || (!extend && y + pitch * (size - 1) + h > 768) || string(a[6]).size() > 128)
             throw std::runtime_error("Invalid list geometry or action");
         _window = size;
         for (int i = 0; i < size; ++i) _bounds.push_back({x, y + i * pitch, w, h});
@@ -119,7 +120,7 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         }});
     host.push_back({"keyed_list", {Integer, Integer, Integer, Integer, Integer, Integer, String}, Nil,
         [this, layout](Args a) -> ScriptValue {
-            layout(a);
+            layout(a, _layout == Layout::Form);
             _keyed.emplace(Keyed{string(a[6]), {}, {}});
             return {};
         }});
@@ -484,7 +485,64 @@ struct ViewList::Batch {
             }});
         }
     }
+    void gridBindings(std::vector<ScriptHostFunction> &host) {
+        using enum ScriptKind;
+        if (list._registrations.empty()) {
+            host.push_back({"row_style", {String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                if (!list._keyed || list._grid) throw std::runtime_error("Expected a keyed list before its row style");
+                const auto &area = list._bounds.front();
+                const auto color = [](const ScriptValue &value) {
+                    const auto c = packedColor(value);
+                    return ThemeColor{c.r / 255.f, c.g / 255.f, c.b / 255.f};
+                };
+                auto image = makeButtonBackground(area.w, area.h, color(a[1]), color(a[2]));
+                const auto alpha = number(a[3], 0, 255);
+                for (std::size_t i = 3; i < image.rgba.size(); i += 4) image.rgba[i] = alpha;
+                list._grid.emplace(Grid{canvas._shared.assets.theme.color(string(a[0])).rgb(), packedColor(a[4]),
+                                        std::make_unique<ImageTexture>(canvas._renderer, image)});
+                return {};
+            }});
+        }
+        host.push_back({"grid_row", {String}, Nil, [this](Args a) -> ScriptValue {
+            const auto &id = string(a[0]);
+            if (!list._grid || rows.size() >= list._bounds.size() || id.empty() || id.size() > 256 ||
+                id.find('\0') != id.npos) throw std::runtime_error("Invalid grid row");
+            rows.emplace_back().id = id;
+            return {};
+        }});
+        host.push_back({"grid_text", {String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (rows.empty() || rows.back().lines.size() >= 16) throw std::runtime_error("Invalid grid cell");
+            const auto &area = list._bounds[rows.size() - 1];
+            const int x = area.x + number(a[1], 0, area.w - 1);
+            const int width = number(a[2], 1, 1024);
+            const int spaces = number(a[3], 0, 64);
+            const int word = number(a[4], 0, 16);
+            auto value = lookup(a[0]);
+            countText(value);
+            auto &row = rows.back();
+            if (word <= 1) {
+                row.caption.append(spaces, ' ');
+                row.caption += value.message.text;
+            }
+            const bool legacy = !canvas._localized && referenceText(value);
+            if (word) {
+                if (!legacy) throw std::runtime_error("Word columns require reference text");
+                std::istringstream words(value.message.text);
+                for (int i = 0; i < word; ++i) {
+                    if (!(words >> value.message.text)) return {};
+                }
+            }
+            const SDL_Rect bounds{x, area.y, legacy ? width : 1024 - x, std::max(area.h, 768 - area.y)};
+            const auto &shared = canvas._shared;
+            auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::GridCell,
+                                          bounds, legacy);
+            cell.legacyOverflow = true;
+            row.lines.push_back({std::move(cell), 255});
+            return {};
+        }});
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
+        if (model.grid) gridBindings(host);
         using enum ScriptKind;
         if (model.layout == Layout::Sheet || model.layout == Layout::Form) fieldBindings(host);
         if (model.layout == Layout::Sparse) {
@@ -639,16 +697,17 @@ struct ViewList::Batch {
             list._body = std::move(next);
         }
     }
-    void publishKeyed(std::uint32_t now) {
+    template<class Publish>
+    void publishKeyed(Publish publish) {
         auto &keyed = *list._keyed;
         if (std::ranges::equal(rows, list._rows, {}, &Row::id, &Row::id)) {
-            publishPanel(now);
+            publish();
             return;
         }
         auto &buttons = canvas._controls.buttons();
         ButtonManager::Replacement replacement(buttons, list._slots);
         const auto &shared = canvas._shared;
-        auto controls = std::make_unique<PublicServerControls>(shared.data, shared.content.catalogs(), shared.assets.fonts,
+        auto controls = std::make_shared<PublicServerControls>(shared.data, shared.content.catalogs(), shared.assets.fonts,
             shared.locale, shared.localized, PublicServerPageHost{&buttons, &canvas._controls.messages()});
         for (std::size_t i = 0; i < rows.size(); ++i) {
             const auto &id = rows[i].id;
@@ -656,14 +715,16 @@ struct ViewList::Batch {
             auto button = controls->add(id, list._bounds[i]);
             button->tooltip = keyed.tooltip;
             if (list._hover) button->on(PointerAction::Move, list._hover);
-            button->on(PointerAction::Up, [send = list._dispatch, action = keyed.action, i](Button &) {
-                send(action, int(i + 1));
+            button->on(PointerAction::Up, [owner = std::weak_ptr(controls), send = list._dispatch,
+                                            action = keyed.action, i](Button &) {
+                if (owner.lock()) send(action, int(i + 1));
             });
         }
         auto slots = controls->registrations();
         auto registrations = canvas.registrations();
         registrations.insert(registrations.end(), slots.begin(), slots.end());
-        publishPanel(now);
+        publish();
+        if (model.preview) return;
         list._slots.swap(slots);
         list._registrations.swap(registrations);
         keyed.controls = std::move(controls);
@@ -696,7 +757,9 @@ struct ViewList::Batch {
         const int count = std::max(0, model.count);
         if (!arguments.empty()) throw std::runtime_error("Unconsumed message arguments");
         if (model.layout == Layout::Form) {
-            if (!list._bounds.empty() || (!model.allowEmpty && canvas.registrations().empty()))
+            if (model.grid && list._grid) {
+                if (int(rows.size()) != count) throw std::runtime_error("Incomplete grid");
+            } else if (!list._bounds.empty() || (!model.allowEmpty && canvas.registrations().empty()))
                 throw std::runtime_error("Invalid form");
             offset = 0;
         } else if (offset < 0 || int(rows.size()) != std::clamp(count - offset, 0, int(list._bounds.size()))) {
@@ -705,11 +768,11 @@ struct ViewList::Batch {
         if (model.layout == Layout::Sparse) {
             publishSparse(now);
         } else if (model.layout != Layout::List) {
-            if (list._keyed || list._document || list._panel || document)
+            if ((list._keyed && !list._grid) || list._document || list._panel || document)
                 throw std::runtime_error("Unexpected field layout");
             const auto preview = [&](bool full) {
                 canvas.draw(full, [&] {
-                    list.drawRows(rows, nullptr);
+                    list.drawRows(rows, nullptr, model.selectedRow);
                     list.drawFields(fields, full);
                 });
             };
@@ -725,8 +788,13 @@ struct ViewList::Batch {
                        std::ranges::any_of(canvas._items, [](const auto &item) { return item.shown.has_value(); })) {
                 preview(true);
             }
-            preview(false);
-            if (model.accept) model.accept();
+            const auto publish = [&] {
+                preview(false);
+                if (model.accept) model.accept();
+            };
+            if (list._grid) publishKeyed(publish);
+            else publish();
+            if (model.preview) return;
             for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);
             list._fields.swap(fields);
             if (consumed) list._queue.pop_front();
@@ -735,7 +803,7 @@ struct ViewList::Batch {
                    (model.number ? !list._panel : !list._document)) {
             throw std::runtime_error("Incomplete list layout");
         } else if (list._keyed) {
-            publishKeyed(now);
+            publishKeyed([&] { publishPanel(now); });
         } else if (list._panel) {
             publishPanel(now);
         } else if (document) {
@@ -841,7 +909,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     args.insert(args.end(), model.extra.begin(), model.extra.end());
     const auto role = model.layout == Layout::Form ? "form" : "list";
     ScriptLimits limits;
-    if (!model.diagram.empty()) {
+    if (!model.diagram.empty() || model.grid) {
         limits.hostCalls = 7168;
         limits.instructions = 250000;
     }
@@ -984,12 +1052,23 @@ RemoteText ViewList::panelText(const CatalogSelection &value) const {
                              _panel->bounds, !_canvas._localized);
 }
 
-void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
+void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel, int selectedRow) {
     auto &renderer = _canvas._renderer;
     if (_backdrop) _canvas.clear(*_backdrop);
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto &row = rows[i];
         const auto bounds = _bounds[i];
+        if (_grid) {
+            check(SDL_SetRenderClipRect(&renderer, nullptr));
+            if (int(i + 1) == selectedRow) _grid->highlight->draw(bounds.x, bounds.y, ImageDrawMode::Blend);
+            else _canvas.fill(bounds, _grid->background);
+            for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
+            if (i < _slots.size() && _canvas._controls.buttons().state(_slots[i]) != ButtonState::Normal) {
+                check(SDL_SetRenderClipRect(&renderer, nullptr));
+                _canvas.border(bounds, _grid->border);
+            }
+            continue;
+        }
         if (_layout == Layout::Sparse && row.lines.empty()) {
             _canvas.clear(bounds);
             continue;
@@ -1085,9 +1164,9 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
         _canvas.border(bounds, color);
     }
 }
-void ViewList::draw() {
-    _canvas.draw(false, [this] {
-        drawRows(_rows, _body ? &_body->text : nullptr);
+void ViewList::draw(int selectedRow) {
+    _canvas.draw(false, [this, selectedRow] {
+        drawRows(_rows, _body ? &_body->text : nullptr, selectedRow);
         drawFields(_fields, false);
     });
 }

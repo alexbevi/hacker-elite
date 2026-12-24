@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_arrival_sounds.h"
-#include "app/desktop.h"
+#include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "game/company_world.h"
 #include "game/player_financial.h"
@@ -10,7 +10,6 @@
 #include <SDL3/SDL_main.h>
 #include <fstream>
 #include <iostream>
-#include <limits>
 #include <map>
 using namespace HackerElite;
 namespace fs = std::filesystem;
@@ -57,10 +56,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->locale = std::move(locale);
-        if (variant == "world" || variant == "total" || variant == "rebind" || variant == "localized" ||
+        if (variant == "world" || variant == "capacity" || variant == "preview" || variant == "total" || variant == "rebind" || variant == "localized" ||
             variant == "projected" || variant == "connection-denied" || variant == "permission-error" ||
             variant == "permission-denied") {
             std::vector<fs::path> packs{base, root / "finance-world"};
+            if (variant == "preview") packs.push_back(root / "finance-bad-total");
             if (variant == "total")
                 packs.push_back(root / "finance-total");
             if (variant == "rebind")
@@ -133,17 +133,39 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_RenderPresent(renderer.get()));
         return p;
     };
-    const auto color = [&](SDL_Surface *p, int x, int y) {
-        Uint8 r, g, b, a;
-        check(SDL_ReadSurfacePixel(p, x, y, &r, &g, &b, &a));
-        return std::array{r, g, b};
+    const Test::InspectionScenario scenario(*renderer, *window, root, "finance.lua");
+    const auto play = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
+                          SessionState &state, std::uint32_t now) {
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        using Test::Scenario::number;
+        scenario(name, desktop, shared, now, {
+            {"account", {}, Integer, [&](Args) -> std::int64_t { return state.account.number; }},
+            {"bank", {}, String, [&](Args) { return state.account.bank; }},
+            {"route_size", {}, Integer, [&](Args) -> std::int64_t { return state.route.size(); }},
+            {"connected", {}, Boolean, [&](Args) { return state.connected; }},
+            {"set_balance", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                state.account.balance = number(args[0]);
+                return {};
+            }},
+            {"set_speed", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                state.speed = number(args[0]);
+                return {};
+            }},
+            {"preloads", {}, Integer, [&](Args) -> std::int64_t {
+                const auto cues = desktop.takeSoundCommands();
+                require(std::ranges::all_of(cues, [](const auto &cue) { return std::holds_alternative<CacheSound>(cue); }),
+                        "Unexpected playback during preload");
+                return cues.size();
+            }},
+        });
     };
     const auto row = [&](Desktop &desktop) {
         auto b = desktop.buttons().get("finance_account 0");
         require(bool(b), "Finance row is absent");
         return b->caption;
     };
-    for (const auto variant : {"connection-denied", "projected", "localized", "world", "total", "rebind",
+    for (const auto variant : {"capacity", "preview", "connection-denied", "projected", "localized", "world", "total", "rebind",
                                "permission-error", "permission-denied"}) {
         auto shared = sharedData(variant, std::string_view(variant) == "localized" ? "fr" : "en");
         GameSession session;
@@ -154,12 +176,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto other =
             std::ranges::find_if(banks, [&](const auto &b) { return b.host != starting.bank; })->host;
         const FinancialAccountReference first{starting.bank, -17}, last{other, -17};
-        for (const auto &ref : {first, last}) {
+        const auto addAccount = [&](const FinancialAccountReference &ref, int balance) {
             auto &bank = *std::ranges::find(banks, ref.bank, &SessionFinancialBank::host);
             const auto cursor = bank.accounts.previousNumber();
             auto values = FinancialBank::restore(bank.accounts.entries(), 0);
-            values.insert(
-                {ref.number, PlayerFinancialAccount{ref.bank == starting.bank ? 50 : 700, 7200, {}}});
+            values.insert({ref.number, PlayerFinancialAccount{balance, 7200, {}}});
             bank.accounts = FinancialBank::restore(values.entries(), cursor);
             auto &records =
                 std::ranges::find(initial.companyWorld->computers, ref.bank, &SessionComputer::address)
@@ -169,8 +190,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                   {"Password", "finance-owned-private-marker"},
                                   {"Security", "3"}},
                                  "Name");
+        };
+        addAccount(first, 50);
+        addAccount(last, 700);
+        std::vector references{first, starting, last};
+        if (std::string_view(variant) == "capacity") {
+            for (int i = 3; i < 256; ++i) {
+                const auto bank = std::ranges::find_if(banks, [](const auto &bank) {
+                    return bank.accounts.entries().size() < FinancialBank::maxAccounts;
+                });
+                require(bank != banks.end(), "No space for the account fixture");
+                references.push_back({bank->host, -1000 - i});
+                addAccount(references.back(), 1);
+            }
         }
-        initial.financial->playerAccounts = std::vector{first, starting, last};
+        initial.financial->playerAccounts = references;
         if (std::string_view(variant) == "projected") {
             auto &records =
                 std::ranges::find(initial.companyWorld->computers, starting.bank, &SessionComputer::address)
@@ -187,8 +221,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
         session.publish(restored, *shared->content);
         auto &model = *session.state();
-        require(model.financial->playerAccounts == std::vector{first, starting, last},
+        require(model.financial->playerAccounts == references,
                 "Opening reordered additional Player accounts");
+        if (std::string_view(variant) == "capacity") {
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            open(desktop);
+            play("capacity", desktop, *shared, model, 1001);
+            continue;
+        }
+        if (std::string_view(variant) == "preview") {
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            open(desktop);
+            const auto before = encodeSessionRecord(model, *shared->content);
+            play("rejected", desktop, *shared, model, 1001);
+            require(encodeSessionRecord(model, *shared->content) == before, "Failed preview changed the account");
+            continue;
+        }
         if (std::string_view(variant) == "permission-error" ||
             std::string_view(variant) == "permission-denied") {
             const auto before = encodeSessionRecord(model, *shared->content);
@@ -243,30 +291,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto random = model.randomSeed;
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        require(desktop.buttons().get("finance_account 2") &&
-                    desktop.buttons().get("finance_account 1")->bounds.y == 307 &&
-                    desktop.buttons().get("finance_account 2")->bounds.y == 327,
-                "Multiple Finance rows lost native spacing");
         desktop.update(1002);
-        require(
-            row(desktop).ends_with("50c") &&
-                desktop.buttons().get("finance_account 1")->caption.ends_with("3000c") &&
-                desktop.buttons().get("finance_account 2")->caption.ends_with("700c") &&
-                desktop.buttons().get("finance_balance")->caption ==
-                    (std::string(variant) == "total" ? "Balance : 7777 credits" : "Balance : 3750 credits"),
-            "Finance rows or selected total lost additional ownership");
-        const auto background = shared->assets->theme.color("Background").rgb();
-        const std::array backgroundPixel{background.r, background.g, background.b};
-        auto selectedPixels = frame(desktop);
-        require(color(selectedPixels.get(), 735, 314)[0] > 50 &&
-                    color(selectedPixels.get(), 735, 294) == backgroundPixel,
-                "Current Finance row lost its complete selected background");
         auto held = session.prepareCurrentAccount(last);
-        click(desktop, "finance_account 0", 1003);
-        require(model.account.number == -17 && model.account.bank == starting.bank &&
-                    model.account.balance == 50 && !desktop.buttons().get("dialler.number") &&
-                    !model.connected && model.route.size() == 1 && model.randomSeed == random,
-                "Another Finance row dialled, changed RNG or failed to select its owner");
+        play(std::string_view(variant) == "total" ? "custom_total" : "linked", desktop, *shared, model, 1002);
+        require(model.account.bank == starting.bank && model.account.balance == 50 && model.randomSeed == random,
+                "Selection changed RNG or published the wrong account");
         bool rejected = false;
         try {
             session.commitSecurity(held);
@@ -274,10 +303,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             rejected = true;
         }
         require(rejected, "Selection did not retire an older security command");
-        selectedPixels = frame(desktop);
-        require(color(selectedPixels.get(), 735, 294)[0] > 50 &&
-                    color(selectedPixels.get(), 735, 314) == backgroundPixel,
-                "Finance selection highlight waited for a balance poll");
         const auto selected = encodeSessionRecord(model, *shared->content);
         auto pending = session.prepareCurrentAccount(last);
         model.financial->banks.front().accounts =
@@ -292,11 +317,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         // Restore the captured cursor without replacing live session owners.
         auto decoded = decodeSessionRecord(selected, profile, *shared->content);
         model.financial = decoded.financial;
-        click(desktop, "finance_account 0", 1004);
-        require(bool(desktop.buttons().get("dialler.number")), "Selected additional row did not dial");
-        click(desktop, "finance_account 1", 1005);
-        require(model.account.number == starting.number && desktop.buttons().get("dialler.number"),
-                "Selection cancelled the independently retained dial");
+        play("retained", desktop, *shared, model, 1003);
+        require(model.account.number == starting.number, "Selection lost the current account");
         for (unsigned tick = 1100; tick < 18000 && !desktop.buttons().get("bank_option0"); tick += 100) {
             desktop.update(tick);
             if (auto error = desktop.takeError())
@@ -400,79 +422,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
         desktop.update(1000);
-        auto before = frame(desktop);
-        const auto remote = desktop.buttons().get("linksscreen_link 0");
-        const auto hud = desktop.buttons().get("hud_date");
-        click(desktop, "hud_finance", 1001);
-        const auto title = desktop.buttons().get("finance_title");
-        require(title && title->caption == "FINANCIAL" && title->bounds.x == 728 && title->bounds.y == 190 &&
-                    title->bounds.w == 289 && title->bounds.h == 15 && row(desktop) == "Logging on..." &&
-                    desktop.buttons().get("finance_balance")->caption.empty(),
-                "Native financial pane geometry/initial status differs");
-        auto after = frame(desktop);
-        require(color(before.get(), 20, 20) == color(after.get(), 20, 20) && desktop.buttons().contains(remote) &&
-                    desktop.buttons().contains(hud),
-                "Local pane cleared/replaced remote or HUD");
-        require(color(before.get(), 145, 730) != color(after.get(), 145, 730),
-                "Opening did not select the finance icon");
-        desktop.update(1002);
-        const auto prefix = std::to_string(model.account.number) + "    " + model.account.bank + "    ";
-        require(row(desktop) == prefix + "3000c" &&
-                    desktop.buttons().get("finance_balance")->caption == "Balance : 3000 credits",
-                "First finance poll did not populate typed account values");
-        const auto control = desktop.buttons().get("finance_account 0");
-        model.account.balance = 3500;
-        desktop.update(6999);
-        require(row(desktop) == prefix + "3000c", "Poll advanced at five integral seconds");
-        desktop.update(7000);
-        require(row(desktop) == prefix + "3500c     (+500c)" && desktop.buttons().get("finance_account 0") == control,
-                "Six-second poll lost delta/control identity");
-        desktop.update(13000);
-        require(row(desktop) == prefix + "3500c", "Unchanged balance retained old delta");
-        model.account.balance = -1;
-        desktop.update(19000);
-        model.account.balance = 4000;
-        desktop.update(25000);
-        require(row(desktop) == prefix + "4000c", "Native -1 previous-balance sentinel did not suppress delta");
-        model.account.balance = std::numeric_limits<std::int32_t>::min();
-        desktop.update(31000);
-        model.account.balance = std::numeric_limits<std::int32_t>::max();
-        desktop.update(37000);
-        require(row(desktop).ends_with("(+-1c)"), "Native positive-branch 32-bit delta did not wrap");
-        model.account.balance = std::numeric_limits<std::int32_t>::min();
-        desktop.update(43000);
-        require(row(desktop).ends_with("(1c)"), "Native negative-branch 32-bit delta did not wrap");
-        const auto paused = row(desktop);
-        model.speed = 0;
-        model.account.balance = 50;
-        desktop.update(99000);
-        require(row(desktop) == paused, "Paused finance poll advanced");
-        model.speed = 4;
-        desktop.update(99001);
-        require(row(desktop).starts_with(prefix + "50c"), "Resumed poll did not use UI time");
-        desktop.update(0xffffffffU);
-        model.account.balance = 75;
-        desktop.update(0);
-        require(row(desktop) == prefix + "75c     (+25c)", "UI tick wrap did not follow the source adapter");
-        click(desktop, "finance_account 0", 1);
-        require(!desktop.messages().visible() && !model.connected && model.route.size() == 1 &&
-                    desktop.buttons().get("dialler.number"),
-                "Account row did not start an owned pending dial");
-        const auto preloads = desktop.takeSoundCommands();
-        require(preloads.size() == 9 &&
-                    std::ranges::all_of(preloads, [](const auto &c) { return std::holds_alternative<CacheSound>(c); }),
-                "Account dial changed shared digit preloading");
-        const auto keypad = desktop.buttons().get("dialler.number");
-        click(desktop, "finance_title", 2);
-        require(desktop.buttons().get("dialler.number") == keypad, "Finance close cancelled its sibling account dial");
-        const auto commands = desktop.takeSoundCommands();
-        require(!desktop.buttons().get("finance_title") && desktop.buttons().contains(remote) && commands.size() == 1 &&
-                    std::holds_alternative<PlaySound>(commands[0]) &&
-                    std::get<PlaySound>(commands[0]).resource == "sounds/close.wav" &&
-                    std::get<PlaySound>(commands[0]).gain == .25f,
-                "Title close did not preserve remote controls and publish one quarter-gain close cue");
-        model.account.balance = 3000;
-        model.speed = 1;
+        play("poll", desktop, *shared, model, 1000);
         require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
                 "Finance UI changed session/storage beyond fixture edits");
     }
@@ -484,37 +434,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.speed = 0;
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto loading = row(desktop);
-        desktop.update(7000);
-        require(row(desktop) == loading, "Paused first poll populated data");
-        model.speed = 1;
-        desktop.update(7001);
-        require(row(desktop).find("3000c") != std::string::npos, "Finance poll lost protocol/numeric data");
-        frame(desktop);
-        click(desktop, "hud_finance", 7002);
-        require(!desktop.buttons().get("finance_title") && desktop.takeSoundCommands().size() == 1,
-                "Selected toolbar icon did not close finance");
-        click(desktop, "hud_finance", 7003);
-        click(desktop, "worldmap_smallmap", 7004);
-        require(!desktop.buttons().get("finance_title") && desktop.buttons().get("worldmap_largemap") &&
-                    desktop.takeSoundCommands().size() == 1,
-                "Map expansion did not close finance with one existing cue");
-        click(desktop, "hud_finance", 7005);
-        require(desktop.buttons().get("finance_title") && desktop.buttons().get("worldmap_largemap"),
-                "Finance selection collapsed expanded mode");
-        click(desktop, "worldmap_close", 7006);
-        (void)desktop.takeSoundCommands();
-        const auto pane = desktop.buttons().get("finance_title");
-        click(desktop, "linksscreen_link 1", 7007);
-        (void)desktop.takeSoundCommands();
-        for (unsigned i = 0; i <= 9; ++i) {
-            desktop.update(7010 + i * 110);
-            (void)desktop.takeSoundCommands();
-        }
-        require(model.connected && desktop.buttons().get("publicserver_message") &&
-                    desktop.buttons().get("finance_title") == pane,
-                "Remote/dial replacement retired the independent local pane");
-        frame(desktop);
+        play("transitions", desktop, *shared, model, 1001);
+    }
+    {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        play("replacement", desktop, *shared, *session.state(), 1001);
     }
     {
         auto shared = sharedData({}, "fr");
@@ -643,7 +571,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
-            FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session);
+            FinancePane pane(*renderer, *shared, buttons, messages, session, 0);
             pane.update(1002);
             const auto accepted = buttons.get("finance_account 0")->caption;
             buttons.remove("finance_title");
@@ -669,7 +597,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
-            FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session);
+            FinancePane pane(*renderer, *shared, buttons, messages, session, 0);
             buttons.activate("finance_account 0");
             require(!pane.takeRequest(), "Finance action crossed a shared modal");
         }
@@ -678,8 +606,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         auto cancelled = std::make_shared<std::atomic_bool>(false);
         {
-            FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                             false, cancelled);
+            FinancePane pane(*renderer, *shared, buttons, messages, session, 0, cancelled);
             const auto row = buttons.get("finance_account 0");
             cancelled->store(true);
             pane.update(100000);

@@ -247,6 +247,7 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
+    "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },
     "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"] },
     "status-pane": { "script": "src/ui/panes/status.lua", "imports": ["inspection", "agent_labels"] },

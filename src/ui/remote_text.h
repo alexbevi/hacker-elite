@@ -30,6 +30,7 @@ enum class RemoteTextStyle {
     ClippedButton,
     Column,
     DimmedColumn,
+    GridCell,
     PanelText,
     InsetLarge,
     InsetMedium

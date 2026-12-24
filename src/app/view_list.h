@@ -32,6 +32,8 @@ public:
         bool allowEmpty = false;
         std::string_view reservedPrefix{};
         std::string_view diagram{};
+        bool grid = false, preview = false;
+        int selectedRow = 0;
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -42,7 +44,7 @@ public:
     std::string composeCanvas(std::span<const ScriptValue> args, std::uint32_t now,
                               std::optional<ScriptHostFunction> query = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
-    void draw();
+    void draw(int selectedRow = 0);
     ScriptHostFunction feedbackBinding();
     void showFeedback(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
@@ -115,16 +117,21 @@ private:
     struct Batch;
     void layoutBindings(std::vector<ScriptHostFunction> &host);
     RemoteText panelText(const CatalogSelection &value) const;
-    void drawRows(std::span<const Row> rows, const RemoteText *panel);
+    void drawRows(std::span<const Row> rows, const RemoteText *panel, int selectedRow = 0);
     ViewCanvas _canvas;
     Dispatch _dispatch;
     Button::Callback _hover;
     std::vector<std::shared_ptr<Button>> _registrations, _slots;
     struct Keyed {
         std::string action, tooltip;
-        std::unique_ptr<PublicServerControls> controls;
+        std::shared_ptr<PublicServerControls> controls;
     };
     std::optional<Keyed> _keyed;
+    struct Grid {
+        Rgb background, border;
+        std::unique_ptr<ImageTexture> highlight;
+    };
+    std::optional<Grid> _grid;
     std::vector<SDL_Rect> _bounds;
     std::vector<Row> _rows;
     using Gradients = std::map<std::pair<std::string, std::string>, std::shared_ptr<ImageTexture>>;

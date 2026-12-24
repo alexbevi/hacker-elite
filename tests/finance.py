@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check C++ finance presentation, polling and failure publication."""
+"""Check Lua finance presentation, polling and failure publication."""
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,9 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 def fixtures(root, base):
     connection_fixtures(root, base)
+    tests = Path(__file__).parent.resolve()
+    shutil.copyfile(tests / "lua/scenarios/finance.lua", root / "finance.lua")
+    shutil.copytree(tests / "fixtures/view-packs/alternate-finance", root / "finance-alternate")
     manifest = json.loads((base / "manifest.json").read_text())
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))["messages"]
     cases = [

@@ -17,7 +17,7 @@
 #include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "app/expanded_map.h"
-#include "ui/finance_pane.h"
+#include "app/finance_pane.h"
 #include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
@@ -168,7 +168,7 @@ private:
                                            CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
-                                           RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
+                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
@@ -191,7 +191,7 @@ private:
     void handleAction(RemoteOperation operation, FailureRoute &failure);
     void handleAction(RemoteMenuReturn action, FailureRoute &failure);
     void handleAction(BankAction action, FailureRoute &failure);
-    void handleAction(const FinancialAccountReference &account, FailureRoute &failure);
+    void handleAction(const FinanceAccountAction &action, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
@@ -372,30 +372,11 @@ private:
         return std::visit([](auto &page) -> Presentation * {
             if constexpr (std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
                 return nullptr;
-            else if constexpr (requires { page.get(); })
-                return page.get();
             else
-                return &page;
+                return page.get();
         }, slot);
     }
 
-    template <typename Controller, typename View>
-    struct PairedPage final : PanePresentation {
-        PairedPage(std::unique_ptr<Controller> controller, std::unique_ptr<View> view)
-            : controller(std::move(controller)), view(std::move(view)) {}
-
-        std::unique_ptr<Controller> controller;
-        std::unique_ptr<View> view;
-
-        std::vector<std::shared_ptr<Button>> registrations() const override { return controller->registrations(); }
-        void draw() override { view->draw(*controller); }
-        bool animating() const override {
-            if constexpr (requires { controller->animating(); })
-                return controller->animating();
-            else
-                return false;
-        }
-    };
     class ActiveRemotePage {
     public:
         ActiveRemotePage();
@@ -510,17 +491,12 @@ private:
     TaskWindows _taskWindows;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
-    using FinanceLocalPane = PairedPage<FinancePane, FinancePaneView>;
     class ActiveLocalPane {
     public:
         template <typename Pane>
         Pane *get() const {
             const auto *pane = std::get_if<std::unique_ptr<Pane>>(&_pane);
             return pane ? pane->get() : nullptr;
-        }
-        template <typename Pair>
-        const Pair *pair() const {
-            return std::get_if<Pair>(&_pane);
         }
         template <typename Pane>
         void install(Pane pane) {
@@ -532,14 +508,11 @@ private:
         bool animating() const;
 
     private:
-        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane,
+        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, std::unique_ptr<FinancePane>,
                      std::unique_ptr<MemoryPane>, std::unique_ptr<InspectionPane>, std::unique_ptr<MailComposer>,
                      std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;
     };
-    FinancePane *financePane() const {
-        const auto *pair = _localPane.pair<FinanceLocalPane>();
-        return pair ? pair->controller.get() : nullptr;
-    }
+    FinancePane *financePane() const { return _localPane.get<FinancePane>(); }
     InspectionPane *inspectionPane() const { return _localPane.get<InspectionPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }

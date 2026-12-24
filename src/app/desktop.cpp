@@ -930,17 +930,20 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     installComputerMenu();
 }
-void Desktop::handleAction(const FinancialAccountReference &account, FailureRoute &) {
+void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &) {
+    const auto &account = action.account;
     const auto &current = _session->state()->account;
-    if (account.bank != current.bank || account.number != current.number) {
-        const auto *finance = _localPane.pair<FinanceLocalPane>();
+    const bool selected = account.bank == current.bank && account.number == current.number;
+    if (action.kind == FinanceAccountAction::Kind::Select) {
+        if (selected) return;
+        auto *finance = financePane();
         if (!finance)
             throw std::logic_error("Finance selection is missing");
         auto change = _session->prepareCurrentAccount(account);
         prepareNavigationPublication();
-        finance->view->preflight(*finance->controller, change.state());
+        finance->preflight(change.state());
         _session->commitSecurity(change);
-    } else if (accountAvailable()) {
+    } else if (selected && accountAvailable()) {
         startAccountDial();
     } else {
         showNavigationMessage("desktop.destination.unavailable");
@@ -2445,6 +2448,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = _layout->closeSound()) _sounds.stage(*cue);
     } else if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && financePane()) {
+        if (const auto &cue = financePane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane || changeLayout) {
         _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
     }
@@ -2531,13 +2536,9 @@ void Desktop::installLocal(HudAction pane) {
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Finance) {
-            auto next =
-                std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                              _buttons, _messages, *_session, _shared->localized);
-            auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*next);
+            auto next = std::make_unique<FinancePane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
             retireLocal();
-            _localPane.install(FinanceLocalPane{std::move(next), std::move(view)});
+            _localPane.install(std::move(next));
         } else {
             throw std::logic_error("Unsupported local pane");
         }
@@ -2925,10 +2926,10 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = finance->takeError())
             record("desktop.finance", *error);
         if (auto action = finance->takeRequest()) {
-            if (action->action == FinanceAction::Close)
+            if (auto *account = std::get_if<FinanceAccountAction>(&*action))
+                request(std::move(*account), now);
+            else
                 request(LocalNavigation{HudAction::None}, now);
-            else if (action->account)
-                request(std::move(*action->account), now);
         }
     }
     if (_layout) {
@@ -3266,9 +3267,9 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
         _notificationView->preflight(*notifications);
     }
-    if (const auto *finance = _localPane.pair<FinanceLocalPane>();
+    if (auto *finance = financePane();
         finance && (before.account != after.account || before.financial != after.financial))
-        finance->view->preflight(*finance->controller, after);
+        finance->preflight(after);
     if (auto *pane = inspectionPane(); pane && pane->isStatus() &&
         (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
         pane->preflight({after.uplinkRating, after.neuromancerRating});

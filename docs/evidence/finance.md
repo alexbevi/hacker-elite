@@ -1,10 +1,8 @@
 # Financial local pane
 
-C++ owns Finance framing, polling, row selection and navigation. Catalogs own
-display text; selected Player financial policy supplies the total balance.
-
-Finance owns the current-account rows, polling, selection and close.
-Account dialling and bank pages are separate Desktop operations.
+The [Finance form](../content/runtime.md#finance-pane) owns layout, refresh
+timing, deltas and row actions. Desktop retains the account dial independently
+of the pane. Selected Player financial policy supplies the total balance.
 
 ## Native identity and observations
 
@@ -36,13 +34,11 @@ before map expansion. Earlier [toolbar](hud-toolbar.md) and
 
 ## Standalone mapping and deliberate differences
 
-`FinancePane` borrows Desktop's session, content, fonts, button manager and shared
-dialogs. `FinancePaneView` paints only that panel. Desktop owns one pane lifetime,
-its toolbar selection and reversible registrations. It services shared input and
-overlays once, updates finance before remote at positive speed, and keeps finance
-across remote replacement and pending dial completion. Map expansion retires the
-pane only after successful preparation; opening finance leaves expanded mode intact.
-The existing shared close cue is not duplicated during map expansion.
+The [adapter](../../src/app/finance_pane.cpp) presents the selected form through
+the shared table renderer. Desktop updates Finance before remote pages at
+positive speed. The pane survives remote replacement and pending dial
+completion. Map expansion retires it only after successful preparation.
+Opening Finance leaves expanded mode intact.
 
 Finance captures the saved Player references in order, with one row per account
 and 20-pixel spacing. Each row has its own previous displayed balance and native
@@ -50,9 +46,9 @@ signed comparison/wrapped subtraction. Known references resolve to the actual
 current or additional Player owner. Older unknown financial histories retain the
 single current-account view. Typed captions never supply state or credentials.
 The total uses selected `world.player-financial` balance policy for a known list;
-its default preserves native 32-bit summation. No UX Lua provider is activated.
+its default preserves native 32-bit summation.
 
-Clicking a noncurrent row emits its captured reference. Desktop prepares a C++
+For a noncurrent row the default form requests selection of its captured reference. Desktop prepares a C++
 owner promotion/demotion and replacement security descriptions, preflights Finance,
 then publishes only account ownership and the security-bank binding. Connection,
 trace progress, authentication grants, tasks, records, clocks, RNG and Player list
@@ -88,22 +84,16 @@ New text uses the existing font cascade/ICU layout. The fixed dense columns are
 not a claim of arbitrary-language fit. The source's RGBA8 alpha 217 adapts native
 float 0.85; SDL pixel/blending behavior does not establish exact native OpenGL raster parity.
 
-The [ownership contract](../script-boundary.md#accepted-ownership) keeps the
-controller in C++. All 13 catalog IDs retain translator context and native source
-mapping. Title/headings/tooltips/loading map to Create; typed total and per-row
-number/bank/balance/delta map to Update. Resource paths, account/control identities
-and action IDs remain independent of localization. Rows retain native fixed
-geometry without adding scrolling. Account creation, borrowing and withdrawal
-remain separate unsupported operations.
-
+All 13 catalog IDs retain translator context and native source mapping.
+Title, headings, tooltips and loading map to Create. The total, number,
+bank, balance and delta map to Update. The fixed rows do not scroll.
 The [financial contract](../content/financial-world.md#current-account-selection-candidates)
-owns selection/publication and opening. No new Lua export, feature, runtime
-contract, catalog key or save body is needed for these C++ bindings.
+owns selection, publication and opening.
 
 ## Checks and limits
 
-[Finance checks](../../tests/finance.cpp) and their
-[fixtures](../../tests/finance.py) cover default geometry, polling, signed deltas,
+[Lua scenarios](../../tests/lua/scenarios/finance.lua), [transaction checks](../../tests/finance.cpp)
+and [fixtures](../../tests/finance.py) cover default and replacement views, polling, signed deltas,
 pause, locale, control identity, dialogs and rollback. Default/shaped row pixels
 check complete selected gradients, immediate selection and flat Background fills.
 Multi-account cases use

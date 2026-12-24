@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Finance pane into Lua.**
-Move [Finance](../src/ui/finance_pane.cpp) layout, polling, signed balance
-deltas, row actions and close handling to a replaceable form. Preserve the
-selected total provider and checked account publication. Exercise the
-[Finance contract](evidence/finance.md) in Lua with pause, the strict polling
-threshold, a retained dial during selection, restore, failed preparation and
-a replacement view.
+**Move the Memory pane into Lua.**
+Have the pack compose the [Memory pane](../src/ui/memory_pane.cpp), choose
+visible slots and group outlines, remember scroll position and route target
+selection. Preserve checked file operations and cancellation. Exercise
+[Memory behavior](evidence/memory-pane.md) in Lua with a replacement view,
+multi-block files, changes in capacity, reopen and pending task targeting.
 
 ## Delivery order
 

@@ -38,7 +38,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     if (legacy) {
         if (label && value.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("Expected a single line");
-        value.lines = panel || style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
+        value.lines = panel || style == Style::GridCell || style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines) {
@@ -66,7 +66,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         }
         if (style == Style::Body)
             value.shaped->baseline = region.y + value.shaped->above;
-        if (local || label || panel)
+        if (local || label || panel || style == Style::GridCell)
             value.shaped->baseline = bounds.y + std::max(10, value.shaped->above);
         if (insetCaption)
             value.shaped->baseline = bounds.y + 3 + bounds.h / 2;
@@ -135,7 +135,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                        : insetCaption || part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::MemoryLabel ? part.bounds.y + 8
                        : part.style == Style::Location    ? part.bounds.y + 12
-                       : inset || column                   ? part.bounds.y + 10
+                       : inset || column || part.style == Style::GridCell ? part.bounds.y + 10
                        : button                            ? part.bounds.y + part.bounds.h / 2 + 2
                        : part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ? part.bounds.y + 20
                                                           : part.bounds.y + 5 + part.bounds.h / 2;

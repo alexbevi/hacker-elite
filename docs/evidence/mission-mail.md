@@ -394,8 +394,8 @@ buttons, callbacks, selection and motion; rollback restores registrations. A
 successful commit publishes the prepared rows without allocation or rebinding
 failure. The ordinary post-update HUD pass keeps its existing animation behavior.
 
-FinancePaneView validates/render-prepares a prospective account page, then restores
-the visible page without changing previous balance or poll time. The inspection
+The [Finance form](../content/runtime.md#finance-pane) previews proposed
+accounts without changing visible balances or the next poll time. The inspection
 adapter previews Status with proposed ratings without changing its entry snapshot/reveal.
 Success commands pass existing queue bounds before publication. Any required
 caught-disconnect destination is prepared before the same game commit. The normal

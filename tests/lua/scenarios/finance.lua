@@ -1,0 +1,180 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local title, total, first = "finance_title", "finance_balance", "finance_account 0"
+local dial = "dialler.number"
+
+local function click(id)
+  host.mouse(id, false)
+end
+
+local function tick(ms)
+  host.tick(ms)
+  local why = host.diagnostic()
+  assert(why == "", why)
+end
+
+local function poll()
+  local remote = host.control("linksscreen_link 0")
+  local header = host.control("hud_date")
+  local outside, icon = host.rgb(20, 20), host.rgb(145, 730)
+  click("hud_finance")
+  assert(host.caption(title) == "FINANCIAL")
+  assert(host.bounds(title, "x") == 728 and host.bounds(title, "y") == 190)
+  assert(host.bounds(title, "w") == 289 and host.bounds(title, "h") == 15)
+  assert(host.caption(first) == "Logging on..." and host.caption(total) == "")
+  assert(host.rgb(20, 20) == outside and host.rgb(145, 730) ~= icon)
+  assert(host.control("linksscreen_link 0") == remote and host.control("hud_date") == header)
+  local row = host.control(first)
+  local label = host.account() .. "    " .. host.bank() .. "    "
+  local function expect(amount)
+    assert(host.caption(first) == label .. amount, host.caption(first))
+    assert(host.control(first) == row)
+  end
+  local function balance(value, elapsed)
+    host.set_balance(value)
+    tick(elapsed)
+  end
+  tick(1)
+  expect("3000c")
+  assert(host.caption(total) == "Balance : 3000 credits")
+  balance(3500, 5997)
+  expect("3000c")
+  tick(1)
+  expect("3500c     (+500c)")
+  tick(6000)
+  expect("3500c")
+  balance(-1, 6000)
+  balance(4000, 6000)
+  expect("4000c")
+  balance(-2147483648, 6000)
+  balance(2147483647, 6000)
+  expect("2147483647c     (+-1c)")
+  balance(-2147483648, 6000)
+  expect("-2147483648c     (1c)")
+  host.set_speed(0)
+  balance(50, 56000)
+  expect("-2147483648c     (1c)")
+  host.set_speed(4)
+  tick(1)
+  assert(host.contains(host.caption(first), label .. "50c"))
+  tick(0xffffffff - 99001)
+  balance(75, 1)
+  expect("75c     (+25c)")
+  click(first)
+  assert(not host.modal() and not host.connected() and host.route_size() == 1)
+  assert(host.preloads() == 9)
+  local keypad = host.control(dial)
+  local old = host.control(title)
+  click(title)
+  assert(not host.exists(title) and host.control(dial) == keypad)
+  assert(host.control("linksscreen_link 0") == remote)
+  host.expect_close(25)
+  host.activate_retired(old)
+  host.activate_retired(row)
+  assert(host.silent() and not host.modal())
+  host.set_balance(3000)
+  host.set_speed(1)
+  return nil
+end
+
+local function transitions()
+  local loading = host.caption(first)
+  tick(5999)
+  assert(host.caption(first) == loading)
+  host.set_speed(1)
+  tick(1)
+  assert(host.contains(host.caption(first), "3000c"))
+  click("hud_finance")
+  assert(not host.exists(title))
+  host.expect_close(25)
+  click("hud_finance")
+  click("worldmap_smallmap")
+  assert(not host.exists(title) and host.exists("worldmap_largemap"))
+  host.expect_close(25)
+  click("hud_finance")
+  assert(host.exists(title) and host.exists("worldmap_largemap"))
+  click("worldmap_close")
+  host.silent()
+  local pane = host.control(title)
+  click("linksscreen_link 1")
+  for i = 1, 10 do tick(110) end
+  assert(host.connected() and host.exists("publicserver_message") and host.control(title) == pane)
+  return nil
+end
+
+local function accounts(expected)
+  local second, third = "finance_account 1", "finance_account 2"
+  assert(host.bounds(second, "y") == 307 and host.bounds(third, "y") == 327)
+  assert(host.contains(host.caption(first), "    50c"))
+  assert(host.contains(host.caption(second), "    3000c"))
+  assert(host.contains(host.caption(third), "    700c"))
+  assert(host.caption(total) == "Balance : " .. expected .. " credits")
+  local function selected(y, other)
+    assert(host.rgb(735, y) >> 16 > 50 and host.rgb(735, other) == host.color("Background"))
+  end
+  selected(314, 294)
+  click(first)
+  assert(host.account() == -17 and not host.exists(dial))
+  assert(not host.connected() and host.route_size() == 1)
+  selected(294, 314)
+  return nil
+end
+
+local function retained()
+  click(first)
+  local keypad = host.control(dial)
+  click("finance_account 1")
+  assert(host.control(dial) == keypad)
+  return nil
+end
+
+local function replacement()
+  assert(not host.exists(title) and host.exists("dismiss_finance"))
+  local waiting = host.control("waiting")
+  assert(host.bounds("waiting", "x") == 740)
+  tick(99)
+  assert(host.caption("waiting") == "")
+  tick(1)
+  assert(host.caption("my_account") == "3000c")
+  host.set_balance(4100)
+  tick(349)
+  assert(host.caption("my_account") == "3000c")
+  tick(1)
+  assert(host.caption("my_account") == "4100c")
+  host.activate_retired(waiting)
+  tick(0)
+  assert(not host.exists(dial) and host.exists("dismiss_finance") and host.silent())
+  click("my_account")
+  host.expect_close(45)
+  assert(not host.exists("my_account"))
+  return nil
+end
+
+local function capacity()
+  local last = "finance_account 255"
+  local control = host.control(last)
+  assert(host.bounds(last, "y") == 5387 and not host.exists("finance_account 256"))
+  tick(1)
+  assert(host.caption(total) == "Balance : 4003 credits")
+  assert(host.control(last) == control and host.contains(host.caption(last), "    1c"))
+  click(title)
+  assert(not host.exists(last))
+  return nil
+end
+
+local function rejected()
+  local current = host.account()
+  local row = host.control(first)
+  click(first)
+  assert(host.modal() and host.diagnostic() ~= "")
+  assert(host.account() == current and host.control(first) == row)
+  assert(host.caption(first) == "Logging on..." and host.caption(total) == "")
+  assert(not host.exists(dial) and host.silent())
+  return nil
+end
+
+return {
+  rejected = rejected, capacity = capacity,
+  poll = poll, transitions = transitions, retained = retained, replacement = replacement,
+  linked = function() return accounts(3750) end,
+  custom_total = function() return accounts(7777) end,
+}

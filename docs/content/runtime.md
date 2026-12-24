@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
+| `pane.finance` | [Finance pane](#finance-pane) | None |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | None |
 | `pane.status` | [Status pane](#status-pane) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
@@ -642,6 +643,50 @@ The adapter recomposes only when location inputs or account levels change.
 It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+
+### Finance pane
+
+`pane.finance` selects [hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua).
+The form receives `compose(state, address, initial, count, _, _, now, previous_count)`.
+Accounts follow saved Player order. The initial call can declare the
+[close sound](#status-pane), frame and loading rows. On later calls
+`host.number(0, "total")` reads the selected Player balance. For each
+one-based row, `host.bank(i)` supplies the address and `host.number(i, field)`
+accepts `number`, `balance` or, up to `previous_count`, `previous` for the last
+published balance at that row.
+
+Call `host.refresh_after(ms)` once per composition to request a refresh after
+0–2147483647 milliseconds. Zero requests the next running update. Omit the
+call to stop polling. The game pauses refreshes at zero speed. The clock
+is unsigned 32-bit UI time. The default form schedules the sixth whole
+second after a poll or the tick rollover, whichever comes first.
+A [selection or world change](financial-world.md#current-account-selection-candidates)
+previews the candidate through the same composition without advancing the
+clock or publishing captions, callbacks or previous balances.
+
+`handle(state, action, current, row)` receives the current-account flag and
+one-based clicked row, or zero for a static control. Return the original
+state with `host.command(name, "")` for `close`, `select` or `dial`. The last
+two require a row. The adapter captures its account reference and Desktop
+checks the current account again before dialing. Return an empty string
+without a command to ignore an action. [Timing and ownership](../evidence/finance.md)
+
+#### Retained account rows
+
+During initial composition use `host.keyed_list(x, y, width, pitch, height, capacity, action)`
+and `host.row_tip(key)` with a single `host.row_style(background, from, to, alpha, border)`.
+Background is a theme color. The selected gradient endpoints and pointer
+border use packed RGB. Alpha is a byte. Capacity is 1–256. Rows may extend
+below the window. The current account highlight updates independently of polling.
+
+On every composition emit one `host.grid_row(id)` per account. Unchanged IDs
+in the same order retain their controls. Use up to 16
+`host.grid_text(ref, x, width, spaces, word)` calls per row. Supply a catalog
+key or formatted reference, relative x, legacy wrap width and 0–64 spaces
+before the value in the control caption. Word 0 draws the whole value.
+Words 1–16 select individual words of reference English text. Only the
+first contributes the full caption. Use whole messages for translations.
+The form allows 7168 host calls and 250000 instructions per composition.
 
 ### Gateway layout
 
@@ -1327,8 +1372,8 @@ strings omit the binding or tooltip.
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
-larger batches for sparse banks. [Gateway layout](#gateway-layout) extends the
-budget for diagram sprites. The [canvas](../../src/app/view_canvas.cpp) supports
+larger batches for sparse banks. [Gateway layout](#gateway-layout) and
+[Finance](#finance-pane) allow larger batches for diagrams and account rows. The [canvas](../../src/app/view_canvas.cpp) supports
 256 controls on the current 1024 × 768 surface and 24 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.

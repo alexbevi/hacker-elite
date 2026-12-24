@@ -15,7 +15,7 @@ public:
     }
 
     std::uint32_t operator()(const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
-                             std::uint32_t now) const {
+                             std::uint32_t now, std::vector<ScriptHostFunction> extra = {}) const {
         using enum ScriptKind;
         using Scenario::Args;
         Scenario::DesktopInput input{&_renderer, &_window, &desktop, now, {}};
@@ -31,6 +31,7 @@ public:
                               "Expected a single close cue at the selected gain");
             return {};
         }});
+        host.insert(host.end(), extra.begin(), extra.end());
         ScriptProgram suite(_source, _filename, std::move(host));
         std::get<std::monostate>(suite.invoke(name));
         return now;

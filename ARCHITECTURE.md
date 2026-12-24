@@ -183,7 +183,12 @@ registered until a pending LAN log-server grant commits. Password and
 high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
-Desktop owns one active local pane. Paired views retire with their controllers.
+Desktop owns one active local pane. [Finance](docs/content/runtime.md#finance-pane)
+uses a retained table. Lua schedules balance refreshes and chooses row actions.
+The [adapter](src/app/finance_pane.cpp) previews changes before the session
+commits them. A preview leaves the displayed balances and refresh time intact.
+The highlight follows the committed account immediately.
+
 [Hardware](docs/content/runtime.md#hardware-pane), [Status](docs/content/runtime.md#status-pane)
 and the [gateway overlay](docs/content/runtime.md#gateway-layout)
 share an [inspection adapter](src/app/inspection_pane.cpp). Each Lua form reads
