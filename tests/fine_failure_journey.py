@@ -28,6 +28,23 @@ def prepare(root, base):
     write_json(isolated / 'manifest.json', manifest)
     (isolated / activity['script']).write_text('return {update=function() return nil end}\n')
 
+    # Opening and reading the abandonment panels must leave their game date fixed.
+    clock = root / 'fine-presentation-clock'
+    pack = gameplay_pack(clock)
+    pack['id'] = 'org.example.fine-presentation-clock'
+    pack['dependencies'] = {'hacker-elite': model['version']}
+    pack['requires'].append('session-clock-v2')
+    declaration = copy.deepcopy(model['behaviors']['session.clock'])
+    declaration['script'] = 'scripts/flow.lua'
+    pack['behaviors'] = {'clock': declaration}
+    pack['replacements'] = {'hacker-elite:session.clock': 'clock'}
+    write_json(clock / 'manifest.json', pack)
+    native_clock = behavior_script(base, 'session.clock').read_text()
+    advance = 'advance = function(speed, elapsed, date, head)'
+    assert native_clock.count(advance) == 1
+    (clock / declaration['script']).write_text(
+        native_clock.replace(advance, advance + '\n    if speed == 1 then return nil end'))
+
     native = behavior_script(base, 'missions.fine-expiry').read_text()
     for name, source in (
         ('fine-expiry-custom', native.replace('1440*60', '720*60')),

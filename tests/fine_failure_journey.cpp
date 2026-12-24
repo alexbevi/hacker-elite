@@ -124,6 +124,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto expected=read(root/(scenario+"-checkpoint.json"));
     std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
         "--profiles",home.string(),"--fallback",font.string(),"--pack",(root/"fine-no-offers").string()};
+    if (abandon) args.insert(args.end(), {"--pack", (root / "fine-presentation-clock").string()});
     if(custom) args.insert(args.end(),{"--pack",(root/"fine-custom").string()});
     if (custom && abandon && !reselected && phase != "changed")
         args.insert(args.end(), {"--pack", (root / "fine-abandon-custom").string()});
@@ -252,11 +253,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     formatSessionText(content,"en",failure.subject)=="Failure to pay fine" &&
                     failure.body.key=="hacker-elite:mail.fine.failed.body" && failure.body.arguments.empty(),
                     "Fine abandonment lost its raw employer, subject or fine-specific body");
-            const auto body=formatSessionText(content,"en",failure.body);
-            t.click("hud_message "+std::to_string(after.messages.size()-1));
-            t.until([&]{return t.button("email_subject")->caption=="Subject : Failure to pay fine" &&
-                    t.button("email_body box")->caption==body;},"Fine abandonment mail did not reach the UI");
-            t.capture(root/(prefix+"-failure-mail.bmp"));t.click("email_close");
         } else require(after.messages==before.messages && after.mail==before.mail,"Fine expiry added ordinary failure mail or rating effects");
         require(!t.buttons().get("hud_mission 0"),"Expired fine retained its HUD assignment");
         const auto warning=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,&WorldEvent::kind);
@@ -281,6 +277,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         t.capture(root/(prefix+"-removed.bmp"));t.click("hud_speed 0");
         result["pending"]=facts(after,content);write(checkpointFile("pending"),result["pending"]);
         checkpoint(root/(prefix+"-pending-profiles"),after,content);
+        if (abandon) {
+            const auto body = formatSessionText(content, "en", after.messages.back().body);
+            t.dismissPause();
+            t.click("hud_message " + std::to_string(after.messages.size() - 1));
+            t.until([&]{return t.button("email_subject")->caption == "Subject : Failure to pay fine" &&
+                    t.button("email_body box")->caption == body;}, "Fine abandonment mail did not reach the UI");
+            t.capture(root/(prefix+"-failure-mail.bmp"));t.click("email_close");
+        }
     } else result["pending"]=read(checkpointFile("pending"));
     if(continuous||pending) {
         stage="warning "+phase;
