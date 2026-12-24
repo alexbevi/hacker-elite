@@ -48,14 +48,16 @@ end
 
 local hub_detail = "Use discovered links to reach neighboring systems."
 
-local function replace_preview()
+local function replace_preview(full_size)
   local path, active, saved = host.lan_path(), host.lan_node(), host.record()
+  local scale = host.control("lan_scale")
   local label, node = host.control(detail), host.control("lansystem 7")
   local x, y = host.bounds("lansystem 7", "x"), host.bounds("lansystem 7", "y")
   local before = partial(detail, hub_detail)
   reload("preview")
   assert(host.caption(preview) == "Receiver" and host.bounds(detail, "x") == 64, host.diagnostic())
   assert(host.caption("lansystem 7") == "Terminal" and host.caption("lansystem 31") == "Unknown")
+  assert(host.bounds("lan_title", "x") == 68 and host.bounds("lan_scale", "x") == (full_size and 342 or 330))
   local current = partial(detail, hub_detail)
   assert(#current >= #before * 2 and #current <= #before * 2 + 2)
 
@@ -63,7 +65,14 @@ local function replace_preview()
   assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
   assert(not host.exists("gap") and host.caption(detail) == current and host.bounds(preview, "x") == 64)
   host.dismiss()
+  assert(host.control("lan_scale") == scale and host.bounds("lan_title", "x") == 68)
+  if full_size then
+    host.click("lan_pan_left")
+    assert(host.bounds("lansystem 7", "x") == x + 25 and host.lan_path() == path)
+    host.click("lan_pan_right")
+  end
   reload("original")
+  assert(host.control("lan_scale") == scale and host.bounds("lan_scale", "x") == 355)
   assert(host.caption(preview) == "Hub" and host.bounds(detail, "x") == 54)
   assert(host.caption("lansystem 7") == "Hub" and host.caption("lansystem 31") == "Unknown")
   local restored = partial(detail, hub_detail)
@@ -71,6 +80,13 @@ local function replace_preview()
   assert(open() and host.control(detail) == label and host.control("lansystem 7") == node)
   assert(host.bounds("lansystem 7", "x") == x and host.bounds("lansystem 7", "y") == y)
   assert(host.lan_path() == path and host.lan_node() == active and host.record() == saved)
+end
+
+local function zoom()
+  assert(host.caption("lan_scale") == "Full size" and host.bounds("lan_pan_right", "w") == 0)
+  host.click("lan_scale")
+  assert(host.caption("lan_scale") == "Fit map" and host.bounds("lan_pan_right", "w") > 0)
+  return nil
 end
 
 local function panned()
@@ -82,8 +98,41 @@ local function panned()
   assert(host.caption(detail) == prefix)
   host.frames(1)
   assert(#partial(detail, hub_detail) > #prefix)
-  replace_preview()
+  replace_preview(true)
   return nil
+end
+
+local function reopen()
+  connect(7)
+  assert(host.lan_node() == 7 and not open())
+  host.click("hud_lanview")
+  assert(host.caption("lan_scale") == "Fit map")
+  return nil
+end
+
+local function fit()
+  host.click("lan_scale")
+  assert(host.caption("lan_scale") == "Full size" and host.bounds("lan_pan_right", "w") == 0)
+  return nil
+end
+
+local function replace_navigation()
+  host.click("lansystem 7")
+  host.click("lansystem 20")
+  assert(host.lan_path() == "3,7,20")
+  host.mouse("lan_back", true)
+  assert(host.pressed("lan_back"))
+  reload("preview")
+  host.mouse("lan_back", false)
+  assert(not host.pressed("lan_back"), "LAN button stayed pressed after F5")
+  assert(host.lan_path() == "3,7,20", "Old input activated the new Reset command")
+  assert(host.caption("lan_cancel") == "Back" and host.caption("lan_back") == "Reset")
+  host.click("lan_cancel")
+  assert(host.lan_path() == "3,7" and host.lan_node() == 3)
+  host.click("lansystem 20")
+  host.click("lan_back")
+  assert(open() and host.lan_path() == "3" and host.bounds("lan_cancel", "w") == 0)
+  reload("original")
 end
 
 local function hubs(capture, full)
@@ -97,8 +146,9 @@ local function hubs(capture, full)
   host.click("lansystem 31")
   assert(host.caption(detail) == "")
   host.frames(8)
-  replace_preview()
+  replace_preview(false)
   assert(host.caption(preview) == "Hub" and host.lan_path() == "3")
+  replace_navigation()
   for _, id in ipairs({20, 17, 31}) do
     connect(id)
     assert(host.caption(subtitle) == router and open() and host.lan_path() == "3")
@@ -177,6 +227,9 @@ end
 return {
   visit = function(name, address) return visit(name, address, true) end,
   restore = function(name, address) return visit(name, address, false) end,
+  zoom = zoom,
   panned = panned,
+  reopen = reopen,
+  fit = fit,
   disconnect = disconnect,
 }

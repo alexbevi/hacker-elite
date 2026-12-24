@@ -2189,7 +2189,10 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
 
 bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const auto action = _reload.input(event, window);
-    if (action == ViewReload::Action::Discard) return true;
+    if (action == ViewReload::Action::Discard) {
+        _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
+        return true;
+    }
     if (action != ViewReload::Action::Reload || _messages.visible() || _expandedActive) return false;
     if (_reload.pointerDown() && std::ranges::none_of(_remotePage.registrations(), [&](const auto &button) {
             return _buttons.state(button) == ButtonState::Pressed;

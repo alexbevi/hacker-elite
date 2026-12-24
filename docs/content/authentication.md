@@ -1299,7 +1299,8 @@ represents a distinct combination of `host.value(i, "kind", 0)` and
 plus `authentication`, `bridge`, `file-server`, `terminal` and `transmitter`.
 A subnet value of 1 requests a heading that explains the underlined nodes.
 
-Return `"form"` with passive `host.text` labels. Replace `i` with the row number.
+Return `"form"` with the passive `host.text` labels below and the
+[navigation controls](#lan-view-navigation). Replace `i` with the row number.
 
 | Label IDs | Placement |
 | --- | --- |
@@ -1309,9 +1310,30 @@ Return `"form"` with passive `host.text` labels. Replace `i` with the row number
 
 F5 targets the open map even above an authenticated menu. A successful
 reload keeps the inspected node, elapsed time, viewport and active page.
-An invalid replacement leaves the old labels and reveal running.
+Labels, actions and their handler reload together. A rejected layout leaves
+the previous controls and reveal running. Releasing a button held during a
+successful reload clears its pressed state without invoking the new action.
 
 #### LAN View navigation
+
+The [map form](../../packs/hacker-elite/src/ui/screens/lan_preview.lua)
+supplies each button with `host.text(id, key, "center", x, y, w, h, action, "")`.
+Use a nonempty action and a static caption. The adapter draws the background
+and keeps the live control IDs stable.
+
+| Form ID | When shown | Default action |
+| --- | --- | --- |
+| `lan_title` | While open | Close the map |
+| `lan_back`, `lan_cancel` | Staged path has more than one node | Back, Reset |
+| `lan_connect` | Selection differs from the active node | Connect |
+| `lan_scale`, `lan_fit` | Overview, full size respectively. Both use the live `lan_scale` button. | Full size, Fit map |
+| `lan_pan_left`, `lan_pan_right`, `lan_pan_up`, `lan_pan_down` | Full size | Pan in that direction |
+
+`handle(state, action, full_size)` can issue one `host.command(name, argument)`
+and return `state`. Use an empty argument for `close`, `back`, `reset`,
+`connect`, `full-size` or `fit-map`. In full size, `pan-x` and `pan-y` take a
+signed decimal integer string. Positive steps move the viewport right or
+down. The adapter clamps the viewport and checks every route change.
 
 Navigation selection requires level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Parallel links each keep their
@@ -1347,8 +1369,8 @@ map edge. A node stays clickable down to its last visible pixel. The node
 preview and staged route stay in place when panning.
 Reopening or resetting the view recenters it on the active node. **Fit map**
 returns to the overview. The display mode belongs to the active connection.
-`PublicServicePage` owns the viewport and uses `.view.full-size`,
-`.view.fit-map` and the four `.view.pan-*` catalog keys.
+`PublicServicePage` owns projection and clipping. The pack chooses the step
+and the captions under `.view`.
 [Native viewport movement](../evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
 
 Saved link anchors place each end relative to its node rectangle. Wire

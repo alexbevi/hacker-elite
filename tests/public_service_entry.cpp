@@ -542,6 +542,9 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             tour.proxy(std::get<bool>(a[0]));
             return {};
         }},
+        {"pressed", {String}, Boolean, [&](Args a) {
+            return tour.desktop.buttons().state(tour.button(text(a[0]))) == ButtonState::Pressed;
+        }},
         {"click", {String}, Nil, [&](Args a) -> ScriptValue {
             tour.click(text(a[0]));
             return {};
@@ -809,20 +812,20 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
             "Drawing the wire revealed the hidden node or allowed traversal");
     check(SDL_RenderPresent(&tour.renderer));
 
-    const auto scale = tour.button("lan_scale");
-    const auto preview = tour.button("lan_node_preview");
-    require(scale->caption == "Full size" && tour.button("lan_pan_right")->bounds.w == 0,
-            "LAN view did not open in the overview");
-    tour.click("lan_scale");
+    const auto scenario = [&](const char *entry) {
+        publicScenario(tour, root, entry, "lan-anchors", lanAddress, "lan_router.lua");
+    };
+    scenario("zoom");
     const auto centeredRouter = tour.button("lansystem 3")->bounds;
     const auto centeredHub = tour.button("lansystem 7")->bounds;
-    require(scale->caption == "Fit map" && centeredHub.x - centeredRouter.x == 150 &&
+    require(centeredHub.x - centeredRouter.x == 150 &&
                 centeredHub.y == centeredRouter.y && tour.button("lansystem 20")->bounds.w == 0,
             "Full-size view did not preserve the saved node displacement");
     tour.click("lan_pan_right");
     const auto movedRouter = tour.button("lansystem 3")->bounds;
     const auto movedHub = tour.button("lansystem 7")->bounds;
     const auto croppedHub = tour.button("lansystem 20")->bounds;
+    const auto scale = tour.button("lan_scale");
     const int outsideMap = scale->bounds.x + scale->bounds.w;
     require(centeredRouter.x - movedRouter.x == 100 && centeredHub.x - movedHub.x == 100 &&
                 movedHub.y == centeredHub.y && croppedHub.x - movedHub.x == 150 &&
@@ -839,9 +842,9 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
             "The node visible in the last map column did not own exactly that column");
     buttons.pointer(PointerAction::Down, edgePoint.x, edgePoint.y);
     buttons.pointer(PointerAction::Up, edgePoint.x, edgePoint.y);
-    require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
+    require(tour.button("lan_node_preview")->caption == "Hub" && tour.f.session.lanPath().size() == 1,
             "Clicking the last map column did not inspect the clipped node");
-    publicScenario(tour, root, "panned", "lan-anchors", lanAddress, "lan_router.lua");
+    scenario("panned");
     const auto downHub = tour.button("lansystem 7")->bounds;
     const int wireX = (movedRouter.x + movedRouter.w + movedHub.x) / 2;
     require(movedHub.y - downHub.y == 100 && downHub.x == movedHub.x,
@@ -854,16 +857,11 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
     if (!capture.empty()) check(SDL_SaveBMP(pixels.get(), path(capture).c_str()));
     check(SDL_RenderPresent(&tour.renderer));
 
-    tour.click("lansystem 7");
-    tour.click("lan_connect");
-    require(tour.f.session.currentLanNode()->id == 7, "Could not connect through the panned LAN");
-    tour.click("hud_lanview");
+    scenario("reopen");
     const auto reopenedHub = tour.button("lansystem 7")->bounds;
     require(SDL_RectsEqual(&centeredRouter, &reopenedHub), "Reopening did not center on the now-active node");
-    tour.click("lan_scale");
-    require(SDL_RectsEqual(&hub, &tour.button("lansystem 7")->bounds) &&
-                tour.button("lan_pan_right")->bounds.w == 0 && scale->caption == "Full size",
-            "Fit map did not restore the overview");
+    scenario("fit");
+    require(SDL_RectsEqual(&hub, &tour.button("lansystem 7")->bounds), "Fit map did not restore the overview");
 }
 
 void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,

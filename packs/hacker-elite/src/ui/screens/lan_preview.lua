@@ -1,6 +1,41 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router.view."
 
+local function navigation()
+  local function button(id, key, x, y, width, height, action)
+    host.text("lan_" .. id, prefix .. key, "center", x, y, width, height, action or key, "")
+  end
+
+  button("title", "title", 54, 81, 295, 26, "close")
+  button("scale", "full-size", 355, 81, 102, 26)
+  button("fit", "fit-map", 355, 81, 102, 26)
+  button("back", "back", 57, 422, 121, 28)
+  button("cancel", "reset", 188, 422, 121, 28)
+  button("connect", "connect", 319, 422, 135, 28)
+  for i, direction in ipairs({"left", "right", "up", "down"}) do
+    button("pan_" .. direction, "pan-" .. direction, 57 + (i - 1) * 102, 457, 90, 26)
+  end
+end
+
+local commands = {close = true, back = true, reset = true, connect = true,
+                  ["full-size"] = true, ["fit-map"] = true}
+local pan = {
+  ["pan-left"] = {"pan-x", "-100"}, ["pan-right"] = {"pan-x", "100"},
+  ["pan-up"] = {"pan-y", "-100"}, ["pan-down"] = {"pan-y", "100"},
+}
+
+local function handle(state, action, full_size)
+  local movement = pan[action]
+  if movement and full_size then
+    host.command(movement[1], movement[2])
+  elseif commands[action] then
+    host.command(action, "")
+  else
+    return ""
+  end
+  return state
+end
+
 local function heading(label, subnet)
   if not subnet then return label end
   host.text_arg("kind", label)
@@ -12,6 +47,7 @@ local function compose(state, address, initial, count, selected, changed, width,
     host.text(id, prefix .. key, "center", 0, 0, width, height, "", "")
   end
 
+  navigation()
   node("unknown", "unknown")
   if bridge then
     node("lock-a", "bridge-lock-a")
@@ -29,4 +65,4 @@ local function compose(state, address, initial, count, selected, changed, width,
   return "form"
 end
 
-return {open = function() return "preview" end, handle = function() return "" end, compose = compose}
+return {open = function() return "preview" end, handle = handle, compose = compose}

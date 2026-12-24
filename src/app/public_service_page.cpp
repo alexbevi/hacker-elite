@@ -102,8 +102,21 @@ struct PublicServicePage::State {
         static constexpr SDL_Rect hiddenBounds{-100, -100, 0, 0};
         static constexpr SDL_Rect mapArea{54, 125, 403, 243};
         static constexpr SDL_Rect overviewPanel{48, 75, 415, 386};
-        static constexpr int nodeWidth = 85, nodeHeight = 27, panStep = 100;
-        enum Command { Title, Back, Reset, Connect, Scale, PanLeft, PanRight, PanUp, PanDown, CommandCount };
+        static constexpr int nodeWidth = 85, nodeHeight = 27;
+        enum Group { Always, Route, Destination, Scale, Pan };
+        struct Slot {
+            const char *id;
+            Group group;
+        };
+        static constexpr std::array slots{
+            Slot{"lan_title", Always}, Slot{"lan_back", Route}, Slot{"lan_cancel", Route},
+            Slot{"lan_connect", Destination}, Slot{"lan_scale", Scale},
+            Slot{"lan_pan_left", Pan}, Slot{"lan_pan_right", Pan}, Slot{"lan_pan_up", Pan}, Slot{"lan_pan_down", Pan},
+        };
+        struct Command {
+            RemoteText caption;
+            std::string action;
+        };
 
         struct NodeControl {
             LanNode *node; // Borrowed from this view's captured topology.
@@ -122,6 +135,9 @@ struct PublicServicePage::State {
                 RemoteText known, heading;
                 ViewList::Label detail;
             };
+            std::unique_ptr<GameEntry::Form> form;
+            std::array<Command, slots.size()> commands;
+            Command fit;
             std::vector<Row> rows;
             RemoteText unknown;
             std::optional<std::array<RemoteText, 3>> bridge;
@@ -147,8 +163,10 @@ struct PublicServicePage::State {
         bool open = false, parked = false, fullSize = false;
         SDL_Point center{}, minimum{}, maximum{};
         std::vector<NodeControl> nodes;
-        std::array<std::pair<RemoteText, std::shared_ptr<Button>>, CommandCount> commands{};
-        RemoteText fitMap;
+        std::array<std::shared_ptr<Button>, slots.size()> commandButtons;
+        const Command &command(std::size_t slot) const {
+            return fullSize && slots[slot].group == Scale ? labels.fit : labels.commands[slot];
+        }
         struct Preview {
             std::size_t row;
             std::uint32_t started;
@@ -830,17 +848,18 @@ struct PublicServicePage::State {
             lan->detailLabel->bounds = hidden;
             lan->detailLabel->caption.clear();
         }
-        for (unsigned i = 0; i < lan->commands.size(); ++i) {
-            const auto &[caption, button] = lan->commands[i];
-            const bool available = i == LanView::Title || i == LanView::Scale ||
-                ((i == LanView::Back || i == LanView::Reset) && lan->path.size() > 1) ||
-                (i == LanView::Connect && lan->selected != lan->current) ||
-                (i >= LanView::PanLeft && lan->fullSize);
+        for (std::size_t i = 0; i < lan->commandButtons.size(); ++i) {
+            const auto &button = lan->commandButtons[i];
+            const auto &caption = lan->command(i).caption;
+            button->caption = caption.text;
+            const auto group = LanView::slots[i].group;
+            const bool available = group == LanView::Always || group == LanView::Scale ||
+                (group == LanView::Route && lan->path.size() > 1) ||
+                (group == LanView::Destination && lan->selected != lan->current) ||
+                (group == LanView::Pan && lan->fullSize);
             button->bounds = lan->open && available ? caption.bounds : hidden;
             if (lan->open && available) buttons.bringToFront(button->id());
         }
-        auto &[scaleCaption, scaleButton] = lan->commands[LanView::Scale];
-        scaleButton->caption = lan->fullSize ? lan->fitMap.text : scaleCaption.text;
     }
     void refreshLan() {
         if (!lan) return;
@@ -1110,8 +1129,47 @@ struct PublicServicePage::State {
         }
         syncLanPage();
     }
+    void mapAction(std::size_t slot) {
+        if (!lan->open) return;
+        const auto &form = *lan->labels.form;
+        const std::array<ScriptValue, 3> args{form.page, lan->command(slot).action, lan->fullSize};
+        const auto result = form.submit(args);
+        if (!result.command) return;
+        const auto &[name, argument] = *result.command;
+        if (name == "pan-x" || name == "pan-y") {
+            int step = 0;
+            const auto end = argument.data() + argument.size();
+            const auto parsed = std::from_chars(argument.data(), end, step);
+            if (!lan->fullSize || parsed.ec != std::errc{} || parsed.ptr != end)
+                throw std::runtime_error("Invalid LAN pan");
+            lan->pan(name == "pan-x" ? step : 0, name == "pan-y" ? step : 0);
+        } else if (!argument.empty()) {
+            throw std::runtime_error("Unexpected LAN command argument");
+        } else if (name == "close") {
+            lan->open = false;
+        } else if (name == "back") {
+            if (lan->path.size() <= 1) return;
+            const auto shorter = std::span(lan->path).first(lan->path.size() - 1);
+            if (!session.stageLanPath(shorter)) return;
+            lan->path.pop_back();
+            lan->selected = lan->path.back();
+        } else if (name == "reset") {
+            if (lan->path.size() > 1) setLanNode(true);
+            return;
+        } else if (name == "connect") {
+            return setLanNode(false);
+        } else if (name == "full-size" || name == "fit-map") {
+            lan->fullSize = name == "full-size";
+            lan->centerOnCurrent();
+        } else {
+            throw std::runtime_error("Unknown LAN command");
+        }
+        setLanControls();
+    }
     LanView::Labels mapLabels(const GameEntry::SelectView &select) {
-        GameEntry::Form form(*shared.content, select, previewRoute, "", "LAN preview");
+        LanView::Labels labels;
+        labels.form = std::make_unique<GameEntry::Form>(*shared.content, select, previewRoute, "", "LAN preview");
+        const auto &form = *labels.form;
         const auto &variants = lan->variants;
         ViewList::Model model{int(variants.size()), false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
@@ -1126,7 +1184,9 @@ struct PublicServicePage::State {
         const SDL_Rect bounds{0, 0, LanView::nodeWidth, LanView::nodeHeight};
         model.extra = {std::int64_t(bounds.w), std::int64_t(bounds.h), lan->bridge.has_value()};
         ButtonManager staging;
-        ViewList layout(renderer, ViewSource(shared, form.content), staging, controls.messages(), form.target, now, {});
+        std::map<std::string, std::string> actions;
+        ViewList layout(renderer, ViewSource(shared, form.content), staging, controls.messages(), form.target, now,
+            [&](const auto &button, std::string action) { actions.emplace(button->id(), std::move(action)); });
         layout.compose(form.page, route.back(), model, now);
         const auto fixed = [&](const std::string &id, bool node = true) {
             auto label = layout.takeLabel(id);
@@ -1134,7 +1194,6 @@ struct PublicServicePage::State {
                 throw std::runtime_error("Invalid LAN label " + id);
             return std::move(label.text);
         };
-        LanView::Labels labels;
         labels.unknown = fixed("unknown");
         if (lan->bridge)
             labels.bridge = std::array{fixed("lock-a"), fixed("lock-b"), fixed("lock-both")};
@@ -1143,7 +1202,15 @@ struct PublicServicePage::State {
             labels.rows.push_back({fixed("node" + suffix), fixed("heading" + suffix, false),
                                    layout.takeLabel("detail" + suffix)});
         }
-        if (layout.registrations().size() != 1 + (labels.bridge ? 3 : 0) + labels.rows.size() * 3)
+        const auto command = [&](const char *id) {
+            if (!actions.contains(id)) throw std::runtime_error(std::string("Missing LAN action for ") + id);
+            return LanView::Command{fixed(id, false), std::move(actions.at(id))};
+        };
+        for (std::size_t i = 0; i < labels.commands.size(); ++i)
+            labels.commands[i] = command(LanView::slots[i].id);
+        labels.fit = command("lan_fit");
+        const auto count = 1 + (labels.bridge ? 3 : 0) + labels.rows.size() * 3 + actions.size();
+        if (actions.size() != labels.commands.size() + 1 || layout.registrations().size() != count)
             throw std::runtime_error("Unexpected LAN preview controls");
         return labels;
     }
@@ -1264,42 +1331,11 @@ struct PublicServicePage::State {
         lan->pursuitFollowing = prepare("view.pursuit-following", RemoteTextStyle::Button, pursuitBounds);
         lan->pursuitCaught = prepare("view.pursuit-caught", RemoteTextStyle::Button, pursuitBounds);
         lan->pursuitLabel = controls.add("lan_pursuit_status", pursuitBounds);
-        const auto command = [&](LanView::Command slot, const char *id, const char *key, SDL_Rect bounds, auto operation) {
-            auto caption = prepare(key, RemoteTextStyle::Button, bounds);
-            auto button = controls.add(id, bounds);
-            button->caption = caption.text;
-            lanAction(button, operation);
-            lan->commands[slot] = {std::move(caption), std::move(button)};
-        };
-        command(LanView::Title, "lan_title", "view.title", {54, 81, 295, 26}, [](State &s) {
-            s.lan->open = false; s.setLanControls();
-        });
-        command(LanView::Back, "lan_back", "view.back", {57, 422, 121, 28}, [](State &s) {
-            if (s.lan->path.size() > 1 && s.session.stageLanPath(std::span(s.lan->path).first(s.lan->path.size() - 1)))
-                s.lan->path.pop_back();
-            s.lan->selected = s.lan->path.back();
-            s.setLanControls();
-        });
-        command(LanView::Reset, "lan_cancel", "view.reset", {188, 422, 121, 28}, [](State &s) { s.setLanNode(true); });
-        command(LanView::Connect, "lan_connect", "view.connect", {319, 422, 135, 28}, [](State &s) { s.setLanNode(false); });
-        constexpr SDL_Rect scaleBounds{355, 81, 102, 26};
-        lan->fitMap = prepare("view.fit-map", RemoteTextStyle::Button, scaleBounds);
-        command(LanView::Scale, "lan_scale", "view.full-size", scaleBounds, [](State &s) {
-            s.lan->fullSize = !s.lan->fullSize;
-            s.lan->centerOnCurrent();
-            s.setLanControls();
-        });
-        const auto pan = [](int x, int y) {
-            return [x, y](State &s) {
-                s.lan->pan(x, y);
-                s.setLanControls();
-            };
-        };
-        constexpr auto step = LanView::panStep;
-        command(LanView::PanLeft, "lan_pan_left", "view.pan-left", {57, 457, 90, 26}, pan(-step, 0));
-        command(LanView::PanRight, "lan_pan_right", "view.pan-right", {159, 457, 90, 26}, pan(step, 0));
-        command(LanView::PanUp, "lan_pan_up", "view.pan-up", {261, 457, 90, 26}, pan(0, -step));
-        command(LanView::PanDown, "lan_pan_down", "view.pan-down", {363, 457, 90, 26}, pan(0, step));
+        for (std::size_t i = 0; i < lan->commandButtons.size(); ++i) {
+            auto &button = lan->commandButtons[i];
+            button = controls.add(LanView::slots[i].id, LanView::hiddenBounds);
+            lanAction(button, [i](State &s) { s.mapAction(i); });
+        }
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
             subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
@@ -1458,11 +1494,13 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
         painter.draw(labels.rows[preview->row].heading);
         painter.draw(preview->visible);
     }
-    for (const auto &[caption, button] : commands) {
+    for (std::size_t i = 0; i < commandButtons.size(); ++i) {
+        const auto &button = commandButtons[i];
         if (button->bounds.w == 0) continue;
+        const auto &caption = command(i).caption;
         check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
         backgrounds.button(caption.bounds, buttons.state(button));
-        painter.draw(fullSize && button == commands[LanView::Scale].second ? fitMap : caption);
+        painter.draw(caption);
     }
 }
 

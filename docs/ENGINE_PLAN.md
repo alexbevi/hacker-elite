@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN View controls into Lua.**
-Let the pack compose the [map commands](content/authentication.md#lan-view-navigation)
-and choose their captions, bounds and actions. Keep projection and checked
-route changes in the adapter. Verify Back, Reset, Connect, full size, panning
-and close with F5 during inspection and an authenticated menu underneath.
+**Move LAN View geometry and pursuit captions into Lua.**
+Let the pack choose the overview and full-size bounds, node dimensions
+and [administrator captions](content/authentication.md#lan-administrator-pursuit).
+Keep projection, clipping and hit testing together. Reload during a chase
+and check the current phase, preview time, staged route, wire anchors and
+one-pixel node targets after panning.
 
 ## Delivery order
 

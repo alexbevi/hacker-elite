@@ -259,8 +259,9 @@ compares rendered pages through F5 and delivery. It also checks visit
 membership, cancellation rollback and repeated copies after reopening.
 Run `python3 tools/check.py lan-router-entry-contract` for the
 [router journey](../tests/lua/scenarios/lan_router.lua) with and without LAN
-View. It checks F5 during status and preview reveals, panning, the staged
-route and disconnect. Use `lan-menu-contract` for [reload over a granted
+View. It checks F5 during reveals and a held click, swaps Back and Reset,
+changes the pan step and checks the route after reopening the map.
+Use `lan-menu-contract` for [reload over a granted
 menu](../tests/lua/scenarios/lan_menu.lua), `lan-status-nodes-contract`
 for [fax clues, saved notes
 and retained pages](../tests/lua/scenarios/lan_status.lua) and
