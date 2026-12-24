@@ -67,8 +67,7 @@ entries keep their dates and identities, including multiple entries of one kind.
   failed provider or a queue without interest discards the candidate.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
-and uses the nine names in the Lua source. The saved event kinds and handlers
-still live in C++. Registration reuses the
+and uses the nine names in the Lua source. Registration reuses the
 [prepared interest deadline](banking.md#persisted-loan-interest-schedule)
 even when overdue. Missing generation
 uses next_deadline(current_date, new_world). Default new worlds start at the
@@ -82,6 +81,19 @@ processes that deadline and chooses its successor. With equal deadlines in a
 new queue, company growth precedes generation, and generation precedes expiry
 and interest. Adding an event to a known queue preserves equal-date insertion
 order within the sorted queue.
+
+### Handler registration
+
+When preparing a session, the engine activates
+[`hacker-elite:world.event-handlers`](../../packs/hacker-elite/src/game/world/event_handlers.lua).
+This stateless behavior requires `world-event-handlers-v1` and exports only
+`prepare() -> nil`. During that call, `host.register_handler(kind, target)`
+binds a saved event kind to a compatible checked adapter. The required binding
+is `loan-interest` to `hacker-elite:bank.loan-interest`. Its selected provider
+handles the [charge and recurrence](banking.md#loan-interest-candidates).
+Unknown, incompatible, duplicate or missing bindings reject the candidate.
+The registry lives with the selected session and is rebuilt on restore.
+Pending records keep their kind, date and sequence.
 
 ### Dispatch
 

@@ -44,6 +44,7 @@
     "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
+    "world-event-handlers-v1",
     "debug-log-v1",
     "company-world-v1",
     "company-factory-v1",
@@ -845,6 +846,13 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "world.event-handlers": {
+      "script": "src/game/world/event_handlers.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
+      }
     },
     "world.schedule": {
       "script": "src/game/world/schedule.lua",

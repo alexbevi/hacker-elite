@@ -19,8 +19,25 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
+    def registration_packs(target, feature, scripts):
+        for name, body in scripts.items():
+            directory = root / name
+            pack = gameplay_pack(directory)
+            pack["id"] = f"org.example.{name}"
+            if feature:
+                pack["requires"].append(feature)
+            pack["dependencies"] = {"hacker-elite": manifest["version"]}
+            declaration = copy.deepcopy(manifest["behaviors"][target])
+            declaration["script"] = "scripts/flow.lua"
+            pack["behaviors"] = {"registration": declaration}
+            pack["replacements"] = {f"hacker-elite:{target}": "registration"}
+            write_json(directory / "manifest.json", pack)
+            (directory / "scripts/flow.lua").write_text(
+                "return {prepare=function() " + (body + "; " if body else "") + "return nil end}"
+            )
+
     register = 'host.register("loan-interest")'
-    for name, body in {
+    registration_packs("world.schedule", None, {
         "interest-first": 'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
         'if host.available(kind) then host.register(kind) end end',
         "duplicate-event": f"{register}; {register}",
@@ -28,18 +45,16 @@ def fixtures(root, base):
         "missing-interest": 'host.register("offer-expiry")',
         "always-register": register,
         "failed-registration": f'{register}; error("failed after registration")',
-    }.items():
-        directory = root / name
-        pack = gameplay_pack(directory)
-        pack["dependencies"] = {"hacker-elite": manifest["version"]}
-        declaration = copy.deepcopy(manifest["behaviors"]["world.schedule"])
-        declaration["script"] = "scripts/flow.lua"
-        pack["behaviors"] = {"schedule": declaration}
-        pack["replacements"] = {"hacker-elite:world.schedule": "schedule"}
-        write_json(directory / "manifest.json", pack)
-        (directory / "scripts/flow.lua").write_text(
-            "return {prepare=function() " + body + "; return nil end}"
-        )
+    })
+
+    register_handler = 'host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")'
+    registration_packs("world.event-handlers", "world-event-handlers-v1", {
+        "registered-interest": register_handler,
+        "missing-handler": "",
+        "duplicate-handler": f"{register_handler}; {register_handler}",
+        "wrong-handler": 'host.register_handler("loan-interest", "hacker-elite:bank.loan-terms")',
+        "failed-handler": f'{register_handler}; error("failed after binding")',
+    })
 
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {

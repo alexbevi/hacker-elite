@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Dispatch recurring loan interest through a pack registration.**
-Use the selected handler for a due interest event and schedule its next
-occurrence through the queue API. Preserve eligibility, effect order and
-saved deadlines across restart. Remove the dedicated native dispatch branch.
+**Reload the Lua Status pane during desktop play.**
+Replace the pane's composition and actions while preserving the live
+ratings, headings and underlying screen. Exercise a rejected edit and
+a successful close after reload.
 
 ## Desktop and core simulation priorities
 
@@ -199,13 +199,11 @@ an end-to-end path.
 1. **Desktop shell.** Extend [live reload](content/runtime.md#development-reload)
    to panes, mail, maps and task windows. Keep the live clock and checked
    command publication while replacing pack-owned layout and actions.
-2. **Core simulation dispatch.** Start with one existing recurring event,
-   such as loan interest. Let the pack register the handler and own its
-   eligibility, effects and recurrence. Keep generic queue operations and
-   transaction validation in the engine. Compare saved state and ordered
-   effects across restart, and remove the migrated C++ dispatch branch.
-   Expand by domain through tool and task progression, missions and the
-   campaign.
+2. **Core simulation dispatch.** Extend [pack handler registration](content/mission-scheduling.md#handler-registration)
+   to other recurring events. Let the pack own eligibility, effects and
+   recurrence. Compare saved state and ordered effects across restart, and
+   remove the migrated C++ dispatch branches. Expand by domain through tool
+   and task progression, missions and the campaign.
 
 Move the affected gameplay tests to Lua and retire superseded tests in each
 slice. Resume other screen families after the desktop and simulation paths

@@ -64,6 +64,9 @@ class SessionSecurity {
         std::size_t fineRequests = 0;
     };
     class ScheduledDispatch;
+    using ScheduledHandler = void (ScheduledDispatch::*)(const WorldEvent &);
+    using ScheduledHandlers = std::map<WorldEventKind, ScheduledHandler>;
+    static ScheduledHandlers prepareScheduledHandlers(const ContentSet &content, ScriptCancellation cancellation);
     std::span<const SecuritySystemState> connectedEventSystems(const SessionState &candidate) const;
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
                                const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr,
@@ -82,6 +85,7 @@ class SessionSecurity {
     // world commands keep both rules alive; destruction retires interest first.
     BankLoanTerms _loanTerms;
     BankLoanInterest _interest;
+    ScheduledHandlers _scheduledHandlers;
     MissionGeneration _generation;
     MissionExpiry _expiry;
     SecurityResetRule _reset;

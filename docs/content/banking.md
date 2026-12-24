@@ -12,6 +12,8 @@ bank-loan-interest-v3, null state_schema, exactly
 BankLoanInterest activates the selected provider through ContentSet::activate;
 its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
 call handles one admitted event, including an empty captured account list.
+The selected [event registry](mission-scheduling.md#handler-registration)
+binds pending `loan-interest` records to this rule's checked adapter.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

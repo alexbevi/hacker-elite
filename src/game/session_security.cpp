@@ -391,6 +391,7 @@ SessionSecurity::SessionSecurity(const ContentSet &content, ScriptCancellation c
                                  std::optional<SessionInitializedWorld> initialized)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
+      _scheduledHandlers(prepareScheduledHandlers(content, _cancellation)),
       _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation), _console(content, _cancellation),
       _resources(std::move(resources)), _bank(std::move(bank)), _initializedWorld(std::move(initialized)) {}
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,

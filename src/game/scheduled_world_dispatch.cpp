@@ -186,8 +186,10 @@ public:
     EventEffects run();
 
 private:
+    friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
+    void dispatchInterest(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -204,6 +206,48 @@ private:
     EventEffects _effects;
     const CompanyWorldSource &_source;
 };
+
+SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(const ContentSet &content,
+                                                                                ScriptCancellation cancellation) {
+    constexpr std::string_view target = "hacker-elite:world.event-handlers";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    using enum ScriptKind;
+    if (!selected.requirements.contains("world-event-handlers-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || !prepare->second.arguments.empty() ||
+        prepare->second.result != Nil)
+        throw std::runtime_error("Invalid world event handler registration contract");
+
+    struct Adapter {
+        WorldEventKind kind;
+        std::string_view target;
+        ScheduledHandler invoke;
+    };
+    constexpr std::array available{
+        Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
+    };
+    ScheduledHandlers handlers;
+    bool preparing = false;
+    auto rule = content.activate(target, {{"register_handler", {String, String}, Nil, [&](auto args) -> ScriptValue {
+        if (!preparing) throw std::runtime_error("World event handler registration is inactive");
+        const auto &kind = std::get<std::string>(args[0]);
+        const auto &requested = std::get<std::string>(args[1]);
+        const auto adapter = std::ranges::find_if(available, [&](const Adapter &entry) {
+            return worldEventKindName(entry.kind) == kind && entry.target == requested;
+        });
+        if (adapter == available.end())
+            throw std::runtime_error("Incompatible world event handler");
+        if (!handlers.emplace(adapter->kind, adapter->invoke).second)
+            throw std::runtime_error("Duplicate world event handler");
+        return {};
+    }}}, cancellation);
+    preparing = true;
+    rule->invoke("prepare", {}, cancellation);
+    if (handlers.size() != available.size())
+        throw std::runtime_error("Required world event handler is missing");
+    return handlers;
+}
 
 WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &candidate) {
     // Pending callbacks see a valid candidate without a half-detached queue.
@@ -243,7 +287,10 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
 }
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
-    if (event.pack) {
+    const auto handler = _security._scheduledHandlers.find(event.kind);
+    if (handler != _security._scheduledHandlers.end()) {
+        (this->*handler->second)(event);
+    } else if (event.pack) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
     } else if (event.kind == WorldEventKind::PlotScene) {
         const auto hosts = _after.hosts.size();
@@ -269,10 +316,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         warnGatewaySeizure(event);
     } else if (event.kind == WorldEventKind::GatewaySeizure) {
         resolveGatewaySeizure(event);
-    } else if (event.kind == WorldEventKind::LoanInterest) {
-        _after.loanInterestNext = event.date;
-        _after = _security._interest.prepareEvent(_after, _interestAccounts);
-        _schedule.insert(event.kind, *_after.loanInterestNext);
     } else if (event.kind == WorldEventKind::MissionGeneration) {
         generateMissions(event);
     } else if (event.kind == WorldEventKind::MissionDeadline) {
@@ -305,6 +348,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {
+    _after.loanInterestNext = event.date;
+    _after = _security._interest.prepareEvent(_after, _interestAccounts);
+    _schedule.insert(event.kind, *_after.loanInterestNext);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

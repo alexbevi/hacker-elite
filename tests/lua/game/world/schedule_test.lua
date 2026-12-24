@@ -5,6 +5,7 @@ local function cases()
   host.test("opening", target, "")
   host.test("partial", target, "")
   host.test("restored", target, "")
+  host.test("handlers", "hacker-elite:world.event-handlers", "")
   return nil
 end
 
@@ -45,4 +46,10 @@ local function restored()
   return nil
 end
 
-return { cases = cases, opening = opening, partial = partial, restored = restored }
+local function handlers()
+  host.expect_strings("register_handler", "loan-interest", "hacker-elite:bank.loan-interest")
+  host.prepare()
+  return nil
+end
+
+return { cases = cases, opening = opening, partial = partial, restored = restored, handlers = handlers }
