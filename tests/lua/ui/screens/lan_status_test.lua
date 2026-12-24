@@ -30,6 +30,9 @@ local function entry_actions()
   expect("disable", "", "disable-locks")
   expect("enable", "authentication", "")
   expect("return", "modem", "")
+  expect("arrive", "modem", "password")
+  expect("arrive", "file-server", "retain")
+  expect("arrive", "terminal", "status")
   return nil
 end
 

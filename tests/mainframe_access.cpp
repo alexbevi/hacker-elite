@@ -69,10 +69,11 @@ struct Fixture {
     bool lan() const { return name.starts_with("lan-"); }
     bool developmentViews() const {
         return name == "lan-pursuit-default" || name == "lan-radio-default" ||
-               name == "lan-locks-retained" || name == "lan-bridge-shared-lock" || name == "lan-modem-internal";
+               name == "lan-locks-retained" || name == "lan-bridge-shared-lock" || name == "lan-generated-modem-deferred" || wiredModem();
     }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
+    bool wiredModem() const { return name == "lan-modem-internal" || name == "lan-modem-deferred"; }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
@@ -282,12 +283,12 @@ struct Fixture {
             if (modem()) {
                 target.externallyOpen = name != "lan-modem-private";
                 target.running = name != "lan-modem-offline";
-                const unsigned visibility = name == "lan-modem-internal" ? 2 : 0;
+                const unsigned visibility = wiredModem() ? 2 : 0;
                 target.lanTopology->nodes.push_back({24, LanNodeKind::Modem, 300, 0, visibility, {},
                     SessionPasswordChallenge{"fixture-modem-password", 200}});
                 target.lanTopology->nodes.back().authoredNote = modemNote;
                 target.lanTopology->links.push_back({7, 24, 3});
-                if (name == "lan-modem-internal") {
+                if (wiredModem()) {
                     target.lanTopology->nodes.push_back({25, LanNodeKind::FileServer, 405, 110, 2});
                     target.lanTopology->links.push_back({24, 25, 3});
                 }
@@ -2198,7 +2199,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     require(alias.lanDialUp == LanDialUp{f.address, 24} && !alias.files &&
             game.state()->computerAt(modemNumber) == physical() && !game.state()->findComputer(modemNumber),
             "Dial-up number acquired a separate computer or file bank");
-    require(physical()->lanTopology->find(24)->visibility == (restore || f.name == "lan-modem-internal" ? 2 : 0),
+    require(physical()->lanTopology->find(24)->visibility == (restore || f.wiredModem() ? 2 : 0),
             "Modem visibility did not match the saved fixture");
     if (f.name == "lan-modem-offline" || f.name == "lan-modem-private") {
         const auto before = f.record();
@@ -2218,7 +2219,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
 
     Tour t(f, renderer);
     const bool hud = f.name != "lan-modem-no-hud";
-    const bool internal = f.name == "lan-modem-internal";
+    const bool internal = f.wiredModem();
     if (internal) t.dial("messagescreen_message");
     else if (hud) t.dial("messagescreen_message", modemNumber);
     else {
@@ -2292,7 +2293,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
 
     game.state()->speed = 1;
     if (internal) {
-        lanScenario(t, "lan_modem.lua", "wired");
+        lanScenario(t, "lan_modem.lua", f.name == "lan-modem-deferred" ? "deferred" : "wired");
         launchModem();
         require(game.state()->route.back() == f.address, "Internal modem changed the dialled route");
         return;
@@ -4771,8 +4772,10 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     clickNode(second);
     require(game.lanPath().back() == second, "Could not stage the alternate lock from the bridge");
     t.click("lan_title");
+    const bool deferred = f.name == "lan-generated-modem-deferred";
+    if (deferred) lanScenario(t, "lan_modem.lua", "defer_reset");
     const auto before = *game.state();
-    t.click("lan_disable_bridge");
+    t.click(deferred ? "fixture_open_locks" : "lan_disable_bridge");
     if (f.name == "lan-generated-modem-error") {
         require(t.desktop.takeError() && game.state()->sameWorld(before) && game.currentLanNode()->id == bridge &&
                 game.lanPath().back() == second && t.button("lan_disable_bridge")->bounds.w > 0 &&
@@ -4781,16 +4784,18 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
     require(!locked(first) && locked(second) && game.currentLanNode()->id == modem && game.lanPath().size() == 1 &&
             t.desktop.messages().visible() && t.button("lan_title")->bounds.w > 0 &&
-            t.button("passwordscreen_maintitle")->caption == "Modem" && game.passwordScreenKey() == number &&
+            bool(t.desktop.buttons().get("passwordscreen_password")) != deferred && game.passwordScreenKey() == number &&
             game.passwordScreenChallenge()->difficulty == 200 && !game.remoteIdentity(),
             "Bridge reset did not publish the guarded modem entry");
     t.click("msgbox_close");
     t.click("hud_lanview");
+    if (deferred) lanScenario(t, "lan_modem.lua", "open_deferred");
     lanScenario(t, "lan_modem.lua", "guarded");
     t.button("passwordscreen_password")->caption = topology().find(modem)->passwordChallenge->password;
     t.frames(4);
     require(game.remoteIdentity() && !game.remotePrincipal() && !game.lanPasswordNode(),
             "Reset did not accept a modem-scoped password");
+    if (deferred) lanScenario(t, "lan_modem.lua", "restore_status");
     t.frame(true, 2000);
     require(t.button("messagescreen_message")->caption.find(number) != std::string::npos,
             "Generated modem password did not return to its own status");
@@ -5388,7 +5393,7 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-modem")) {
             const bool resuming = mode == "lan-modem-restore";
-            for (const auto name : {"lan-modem-default", "lan-modem-no-hud", "lan-modem-internal", "lan-modem-private", "lan-modem-offline"}) {
+            for (const auto name : {"lan-modem-default", "lan-modem-no-hud", "lan-modem-internal", "lan-modem-deferred", "lan-modem-private", "lan-modem-offline"}) {
                 if (resuming && std::string_view(name) != "lan-modem-default") continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 modemJourney(f, *renderer, argv[3], resuming);

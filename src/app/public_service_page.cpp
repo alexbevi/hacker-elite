@@ -330,7 +330,10 @@ struct PublicServicePage::State {
             return body.text.text;
         }
     };
+    enum class Arrival { Status, Password, Retain };
     struct EntryPages {
+        std::map<LanNodeKind, Arrival> hops;
+        Arrival reset = Arrival::Status;
         std::unique_ptr<GameEntry::Form> form;
         std::vector<EntryButton> controls;
         std::map<std::uint32_t, EntryStatus> nodes;
@@ -715,6 +718,21 @@ struct PublicServicePage::State {
         }
         return page;
     }
+    Arrival chooseArrival(const GameEntry::Form &form, const LanNode &node, bool reset) const {
+        const std::array<ScriptValue, 4> args{form.page, std::string("arrive"), reset, lanViewKind(node.kind)};
+        const auto result = form.submit(args);
+        if (!result.command || !result.command->argument.empty())
+            throw std::runtime_error("Expected a LAN arrival command");
+        const auto &name = result.command->name;
+        if (node.kind == LanNodeKind::FileServer) {
+            if (!reset && name == "retain") return Arrival::Retain;
+        } else {
+            if (name == "status") return Arrival::Status;
+            if (name == "password" && node.kind == LanNodeKind::Modem && node.passwordChallenge)
+                return Arrival::Password;
+        }
+        throw std::runtime_error("Invalid LAN arrival command for " + lanViewKind(node.kind));
+    }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
         pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, statusRoute, "", "LAN status");
@@ -743,6 +761,11 @@ struct PublicServicePage::State {
                 pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanViewKind(node.kind), &node,
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
+            for (const auto &node : lan->topology.nodes) {
+                if (!pages.hops.contains(node.kind))
+                    pages.hops.emplace(node.kind, chooseArrival(*pages.form, node, false));
+            }
+            pages.reset = chooseArrival(*pages.form, *lan->topology.find(lan->root), true);
         }
         return pages;
     }
@@ -1146,6 +1169,7 @@ struct PublicServicePage::State {
         lan->open = true;
     }
     void setLanNode(bool reset) {
+        const auto arrival = reset ? entries.reset : entries.hops.at(lan->topology.find(lan->selected)->kind);
         if (reset) {
             if (!session.resetLanPath()) return;
             lan->reset();
@@ -1154,9 +1178,9 @@ struct PublicServicePage::State {
             const auto path = session.lanPath();
             const auto afterSelection = std::ranges::find(path | std::views::reverse, lan->selected).base();
             if (afterSelection == path.begin() || lan->selected == lan->current) return;
-            const bool hasEntryPage = lan->topology.find(lan->selected)->kind != LanNodeKind::FileServer;
+            const bool retain = arrival == Arrival::Retain;
             std::optional<LanView::RetainedPage> previousPage;
-            if (!hasEntryPage) {
+            if (retain) {
                 previousPage = lan->retainedPage;
                 if (!previousPage)
                     previousPage.emplace(lan->current, displayedLanPasswordPending(), showsLockCommands());
@@ -1164,14 +1188,14 @@ struct PublicServicePage::State {
             if (!session.enterLanNode({path.begin(), afterSelection})) return;
             lan->current = lan->selected;
             lan->retainedPage = std::move(previousPage);
-            if (!hasEntryPage) {
+            if (retain) {
                 setLanControls();
                 return;
             }
             lan->open = false;
         }
         if (showsRadioTransmitter()) resetRadio();
-        if (modemPasswordPending()) {
+        if (arrival == Arrival::Password) {
             request = PublicServiceRequest::LanNodePassword;
         } else if (lan->parked) {
             request = PublicServiceRequest::LanResume;
@@ -1568,6 +1592,9 @@ void PublicServicePage::openLanView() {
     auto &s = *_state;
     s.openLanViewAtCurrent();
     s.setLanControls();
+}
+bool PublicServicePage::resetOpensPassword() const {
+    return _state->entries.reset == State::Arrival::Password;
 }
 void PublicServicePage::resetLanView() {
     auto &s = *_state;

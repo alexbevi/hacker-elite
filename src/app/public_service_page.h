@@ -45,6 +45,7 @@ public:
     void resumeLan();
     void resumeLanAfterAuthentication();
     void openLanView();
+    bool resetOpensPassword() const;
     void resetLanView();
     bool isWelcome() const;
     std::string_view routeName() const;

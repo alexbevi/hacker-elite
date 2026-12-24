@@ -257,7 +257,7 @@ if __name__ == '__main__':
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
         if '--lan-modem' in sys.argv or '--lan-generated' in sys.argv:
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_modem.lua", root / "lan_modem.lua")
-        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge', '--lan-modem')):
+        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge', '--lan-modem', '--lan-generated')):
             if '--lan-modem' in sys.argv:
                 lan_preview_fixture(root)
             else:
@@ -269,6 +269,20 @@ if __name__ == '__main__':
                 manifest = json.loads((pack / "original.json").read_text())
                 manifest["views"]["replacement"] = {"script": f"src/ui/screens/{script}.lua",
                                                     "replaces": f"hacker-elite:{target}"}
+                write_json(pack / f"{name}.json", manifest)
+        if '--lan-modem' in sys.argv or '--lan-generated' in sys.argv:
+            source = (pack / "src/ui/screens/lan_access.lua").read_text()
+            for name, statement in (
+                ("defer-modem", 'if button == "modem" then destination = "status" end'),
+                ("defer-reset", 'if flag and button == "modem" then destination = "status" end'),
+                ("bad-arrival", 'if button == "modem" then destination = "retain" end'),
+            ):
+                script = name + ".lua"
+                (pack / "src/ui/screens" / script).write_text(
+                    source.replace('    host.command(destination, "")', f'    {statement}\n    host.command(destination, "")')
+                )
+                manifest = json.loads((pack / "access.json").read_text())
+                manifest["views"]["replacement"]["script"] = f"src/ui/screens/{script}"
                 write_json(pack / f"{name}.json", manifest)
         if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge')):
             prefix = '310' if '--lan-radio' in sys.argv else '72, 300'
@@ -381,7 +395,7 @@ if __name__ == '__main__':
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
-            for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore',
+            for mode in ('lan-generated', 'lan-generated-modem', 'lan-generated-modem-restore', 'lan-generated-modem-deferred',
                          'lan-generated-radio-guarded', 'lan-generated-radio-terminals',
                          'lan-generated-level-two-cross', 'lan-generated-level-two-bridge',
                          'lan-generated-level-two-guards', 'lan-generated-level-two-remote',

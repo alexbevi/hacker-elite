@@ -1,6 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router."
 
+local function handle(state, action)
+  if action ~= "arrive" then return "" end
+  host.command("status", "")
+  return state
+end
+
 local function compose(state, address, initial, count, selected, changed, company, kind, note)
   assert((kind == "router" or kind == "hub") and company == "Fixture Company")
   host.string_arg("company", company)
@@ -17,4 +23,4 @@ local function compose(state, address, initial, count, selected, changed, compan
   return "form"
 end
 
-return {open = function() return "preview" end, handle = function() return "" end, compose = compose}
+return {open = function() return "preview" end, handle = handle, compose = compose}

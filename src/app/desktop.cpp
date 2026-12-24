@@ -2640,8 +2640,7 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
     using Navigation = SessionHighSecurityChange::LanNavigation;
     try {
         const auto navigation = change.lanNavigation();
-        const auto *entry = _session->lanEntryNode();
-        if (navigation == Navigation::ResetToEntry && entry && entry->kind == LanNodeKind::Modem) {
+        if (navigation == Navigation::ResetToEntry && service.resetOpensPassword()) {
             installPasswordScreen(_now, LanReset{change, confirmation});
         } else {
             if (!_messages.show(confirmation.title, confirmation.body, _now))

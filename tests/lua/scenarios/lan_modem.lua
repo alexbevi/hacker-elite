@@ -32,15 +32,43 @@ local function dialled()
   return nil
 end
 
-local function wired()
-  reload("access")
+local function enter_wired(layout)
+  reload(layout)
   assert(host.caption(subtitle) == "Internal hub")
   reload("bad-access", "Expected a static label")
+  reload("bad-arrival", "Invalid LAN arrival command for modem")
   assert(host.bounds(body, "x") == 72)
   click("hud_lanview")
   click("lansystem 7")
   click("lansystem 24")
   click("lan_connect")
+end
+
+local function wired()
+  enter_wired("access")
+  return nil
+end
+
+local function open_deferred()
+  assert(host.caption(body) == replacement and not host.exists(field) and not host.permits("files.list"))
+  click("lan_modem_password")
+  return nil
+end
+
+local function deferred()
+  enter_wired("defer-modem")
+  assert(host.lan_node() == 24 and host.lan_path() == "3,7,24")
+  return open_deferred()
+end
+
+local function defer_reset()
+  reload("defer-reset")
+  assert(host.caption(subtitle) == "Internal hub")
+  return nil
+end
+
+local function restore_status()
+  reload("original")
   return nil
 end
 
@@ -80,4 +108,7 @@ local function accepted(development)
   return nil
 end
 
-return {dialled = dialled, wired = wired, guarded = guarded, retain = retain, accepted = accepted}
+return {
+  dialled = dialled, wired = wired, deferred = deferred, defer_reset = defer_reset, open_deferred = open_deferred,
+  guarded = guarded, retain = retain, accepted = accepted, restore_status = restore_status,
+}

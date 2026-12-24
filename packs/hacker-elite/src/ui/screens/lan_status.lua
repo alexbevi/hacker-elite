@@ -112,7 +112,17 @@ local function compose(state, address, initial, count, selected, changed, compan
   return "form"
 end
 
-local function handle(state, action, running, kind)
+local function arrival(kind)
+  if kind == "file-server" then return "retain" end
+  if kind == "modem" then return "password" end
+  return "status"
+end
+
+local function handle(state, action, flag, kind)
+  if action == "arrive" then
+    host.command(arrival(kind), "")
+    return state
+  end
   if kind == "" then
     if action ~= "enable" and action ~= "disable" then return "" end
     host.command(action .. "-locks", "")

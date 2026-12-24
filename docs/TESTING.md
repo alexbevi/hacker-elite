@@ -288,8 +288,10 @@ menu](../tests/lua/scenarios/lan_menu.lua), `lan-status-nodes-contract`
 for [fax clues, saved notes
 and retained pages](../tests/lua/scenarios/lan_status.lua) and
 `lan-modem-contract` for [direct dial, wired entry and a retained password
-field](../tests/lua/scenarios/lan_modem.lua). Use `lan-generated-entry-contract`
-for the bridge reset to a dialled modem.
+field](../tests/lua/scenarios/lan_modem.lua). It also rejects an invalid
+arrival command on F5 and checks a replacement that defers the password
+screen. Use `lan-generated-entry-contract` for the default and deferred
+bridge resets to a dialled modem and password-form preparation failure.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or

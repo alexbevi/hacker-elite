@@ -9,7 +9,12 @@ local gates = {
   ["terminal-welcome"] = {"fixture_terminal_continue", "terminal.ok", "password"},
 }
 
-local function handle(state, action, running, button)
+local function handle(state, action, flag, button)
+  if action == "arrive" then
+    local destination = ({["file-server"] = "retain", modem = "password"})[button] or "status"
+    host.command(destination, "")
+    return state
+  end
   if button == "" then
     if action ~= "close" and action ~= "open" then return "" end
     host.command(action == "close" and "enable-locks" or "disable-locks", "")

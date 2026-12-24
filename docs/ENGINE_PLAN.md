@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN entry presentation choices into Lua.**
+**Move LAN status selection after admission into Lua.**
 Let the [LAN status form](content/authentication.md#external-lan-router)
-choose what to present after a validated hop or reset. Preserve direct
-dial-up status, wired modem admission and retained dialogs. Keep path
-validation, challenge scope and transaction publication in the session.
+choose the message for pending, accepted and retained terminal, modem and
+authentication pages. Preserve the pending field's lifetime and the
+session's independent checks for operating locks or entering services.
 
 ## Delivery order
 

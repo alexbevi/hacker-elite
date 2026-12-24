@@ -1293,6 +1293,23 @@ The active bridge or an active, authorized authentication server can
 apply those requests. A retained dialog stays visible after a hop and
 its controls have no effect.
 
+With LAN View, preparation asks `handle(state, "arrive", resetting, kind)`
+for each present node kind and separately for a reset to the entry node.
+Return the form state and one command with an empty argument.
+
+| Command | Presentation |
+| --- | --- |
+| `status` | Show the node's prepared status form. A modem still waiting for admission shows its Password button. |
+| `password` | Open the captured modem challenge immediately. |
+| `retain` | Keep the existing page and tool target when the destination is a page-less File Server. |
+
+The adapter checks the command against the node and keeps the prepared
+result for later hops. It rejects invalid choices before publishing a
+connection or replacing the layout on F5. Direct dial-up starts on the
+Guest status form without using the arrival decision. A reset reopens LAN
+View. If a bridge reset selects the password form, Desktop prepares it
+before publishing lock changes.
+
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
 the Player no principal, file access or Console access. Disconnect retires
@@ -1652,7 +1669,9 @@ over two seconds.
 
 LAN View uses the modem as the entry node on that connection. Reaching a modem
 through a staged path, or resetting an alternate connection to its modem,
-opens its separate difficulty-200 PasswordScreen. Reset preserves the dialled
+normally opens its separate difficulty-200 PasswordScreen. The
+[selected arrival policy](#external-lan-router) can defer opening that
+screen until the player clicks Password. Reset preserves the dialled
 route and reopens LAN View. The modem password is distinct from the main
 server's challenge. Password Breaker binds to the current field and keys
 remembered modem codes by dial-up number. A match grants Admin/1 within the
