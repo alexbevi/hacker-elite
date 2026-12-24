@@ -1089,7 +1089,7 @@ void senderFacts(const ContentSet &content, const fs::path &base, const IcuData 
     require(prepareMessageSenders(unsupported, missing).messages[0].sender.empty(),
             "Unknown custom sender silently used a default");
     const auto files = disk(f.home);
-    for (const auto variant : {"error", "host", "oversize", "nul", "type", "late"}) {
+    for (const auto variant : {"error", "host", "oversize", "embedded-nul", "type", "late"}) {
         const auto selected = ContentSet::load({base, root / (std::string("sender-") + variant)}, &icu);
         auto input = missing;
         if (std::string_view(variant) == "late") {
@@ -1560,7 +1560,7 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
                 formatSessionText(translated, "en", restored.from) == "Autre nom du serveur" &&
                 restored.sender == receipt.sender && disk(f.home) == saved,
             "Saved document references became snapshots, changed gameplay identity or replaced the raw sender");
-    for (const auto variant : {"custom", "unknown", "error", "host", "oversize", "nul", "type"}) {
+    for (const auto variant : {"custom", "unknown", "error", "host", "oversize", "embedded-nul", "type"}) {
         const auto selected = ContentSet::load({base, root / (std::string("sender-") + variant)}, &icu);
         GameSession custom;
         f.restore(custom, &selected);

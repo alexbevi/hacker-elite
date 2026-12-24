@@ -1078,6 +1078,7 @@ int main(int argc, char **argv) {
         if(argc==7)std::cout << "Desktop active/passive caught effects, disconnected views and rollback passed\n";
         else std::cout << "Desktop world publication, native view timing, rollback, caught results and selected save/reload "
                           "passed\n";
+        return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;

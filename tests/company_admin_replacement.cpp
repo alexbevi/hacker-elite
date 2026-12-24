@@ -139,7 +139,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto repairedCustom = prepareCompanyAdministratorRepair(customRules, state, unavailable);
     require(repairedCustom.companyWorld->companies[0].administrator == "Lua repair", "Custom repair decision was ignored");
     retained(state, repairedCustom, customRules);
-    for (const auto name : {"module-error", "module-host", "double", "outside", "negative", "large", "nul", "utf8",
+    for (const auto name : {"module-error", "module-host", "double", "outside", "negative", "large", "embedded-nul", "utf8",
              "initializer-host", "status-write", "late-error", "budget", "feature", "signature", "schema"}) {
         rejects([&] { const auto rules = selected(name); preparePersonStatus(rules, state, unavailable, PersonActor{7}, 1); });
         rejects([&] { const auto rules = selected(name); prepareCompanyAdministratorRepair(rules, state, unavailable); });

@@ -44,7 +44,7 @@ def sender_fixtures(root, base):
         "error": 'error("sender query stopped")',
         "host": "return host.random(0, 1)",
         "oversize": 'return "' + "x" * 128 + '"',
-        "nul": 'return "bad\\0sender"',
+        "embedded-nul": 'return "bad\\0sender"',
         "type": "return true",
         "late": 'if id == 1 then return "first@example" end; error("later sender stopped")',
     }.items():

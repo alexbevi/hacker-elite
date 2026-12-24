@@ -97,7 +97,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             "Known historical administrators reran director selection");
     retains(state, custom, customRules);
     for (const auto name : {"module-error", "module-host", "missing", "double", "known", "outside", "negative",
-             "large", "nul", "utf8", "missing-director", "director-double", "director-known", "director-outside",
+             "large", "embedded-nul", "utf8", "missing-director", "director-double", "director-known", "director-outside",
              "director-large", "director-nul", "director-utf8", "status-index", "status-unknown", "late-error", "budget", "feature", "signature", "schema"}) {
         rejects([&] { const auto rules = selected(name); prepareCompanyAdministrators(rules, state, unavailable); });
         require(encodeSessionRecord(state, content) == baseline, "Rejected administrator rule changed input");

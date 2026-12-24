@@ -58,7 +58,7 @@ repair=function()host.set_administrator(0,'Lua repair');return nil end}'''
         'outside': 'host.set_administrator(256,"outside")',
         'negative': 'host.administrator_name(-1)',
         'large': 'host.set_administrator(0,string.rep("x",128))',
-        'nul': 'host.set_administrator(0,string.char(0))',
+        'embedded-nul': 'host.set_administrator(0,string.char(0))',
         'utf8': 'host.set_administrator(0,string.char(255))',
         'initializer-host': 'host.capture_administrator(0,"forbidden")',
         'status-write': 'host.set_person_status(7,0)',

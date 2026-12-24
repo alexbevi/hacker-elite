@@ -75,5 +75,6 @@ int main(int argc, char **argv) {
         if (argc != 2) throw std::runtime_error("default-launch-contract ROOT");
         const std::string text(argv[1]);
         run(fs::path(std::u8string(text.begin(), text.end())));
+        return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

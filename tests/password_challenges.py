@@ -57,7 +57,7 @@ def fixtures(root, base):
         'negative-index':'host.password(-1,"secret",70)',
         'foreign-index':'host.password(n,"secret",70)',
         'long':valid.replace('i==0 and "" or "Lua é"','string.rep("x",64)'),
-        'nul':valid.replace('i==0 and "" or "Lua é"','"a"..string.char(0).."b"'),
+        'embedded-nul':valid.replace('i==0 and "" or "Lua é"','"a"..string.char(0).."b"'),
         'utf8':valid.replace('i==0 and "" or "Lua é"','string.char(255)'),
         'overflow':valid.replace('i==0 and -2147483648 or 2147483647','2147483648'),
         'return':valid, 'host':'host.agent_code()',

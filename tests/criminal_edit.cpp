@@ -179,7 +179,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(!rule.checkActive(), "Failed rule remained active");
     for (const auto *name :
          {"feature", "schema", "signature", "extra", "no-gameplay", "module", "late", "budget", "missing",
-          "double", "outcome", "denied-write", "discarded-text", "nul", "large", "return", "module-host"})
+          "double", "outcome", "denied-write", "discarded-text", "embedded-nul", "large", "return", "module-host"})
         rejects([&] {
             const auto pack = selected(name);
             CriminalEditRule candidate(pack);

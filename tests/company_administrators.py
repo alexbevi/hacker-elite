@@ -81,7 +81,7 @@ return nil end}'''
         'outside': custom.replace('for i=0,', 'host.capture_administrator(999,"bad");for i=0,'),
         'negative': custom.replace('for i=0,', 'host.company_name(-1);for i=0,'),
         'large': custom.replace("'Lua unresolved '..tostring(i)", 'string.rep("x",128)'),
-        'nul': custom.replace("'Lua unresolved '..tostring(i)", 'string.char(0)'),
+        'embedded-nul': custom.replace("'Lua unresolved '..tostring(i)", 'string.char(0)'),
         'utf8': custom.replace("'Lua unresolved '..tostring(i)", 'string.char(255)'),
         'status-index': custom.replace('for i=0,', 'host.person_name(513);for i=0,'),
         'status-unknown': custom.replace('for i=0,', 'host.person_status(0);for i=0,'),

@@ -97,6 +97,7 @@ int main(int argc, char *argv[]) {
         {
             Resources resources;
             expectError([&] { resources.read("state"); }, "No resource dataset loaded");
+            fs::current_path(fixture.root);
             resources.load(fs::relative(nine), ResourceVariant::WindowsLinux);
             mounted = resources.reader();
             copy = mounted;
@@ -108,7 +109,7 @@ int main(int argc, char *argv[]) {
                 expectBytes(mounted.read("DATA\\POOL.TXT"), "native-pool");
             backgroundRead.get();
             retained = resources.read("state");
-            fs::current_path(fixture.root);
+            fs::current_path(fixture.root.parent_path());
             expectBytes(resources.read("STATE"), "first");
             write(nine / "state", "second");
             expectBytes(resources.read("state"), "second");

@@ -47,7 +47,7 @@ void run(const IcuData &data, const std::filesystem::path &base, const std::file
         require(name == std::string_view("unknown") ? value.empty() : value.size() == 63,
                 "Empty or byte-boundary computer name changed");
     }
-    for (const auto name : {"error", "host", "load-host", "type", "oversize", "utf8-oversize", "nul", "utf8", "budget",
+    for (const auto name : {"error", "host", "load-host", "type", "oversize", "utf8-oversize", "embedded-nul", "utf8", "budget",
                             "signature", "missing", "retired"}) {
         rejects([&] {
             const auto selected = ContentSet::load({base, fixtures / name}, &data);

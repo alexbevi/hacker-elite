@@ -104,7 +104,7 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.build / "direct").exists())
         cache = self.build / "CMakeCache.txt"
-        cache.write_text(cache.read_text().replace(str(self.source), str(self.source / "other")))
+        cache.write_text(cache.read_text().replace(self.source.as_posix(), (self.source / "other").as_posix()))
         result = self.run_check("--list")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("another checkout", result.stderr)

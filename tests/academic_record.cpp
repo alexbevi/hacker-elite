@@ -73,7 +73,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         const auto selection = selected(name); AcademicRecordRule invalid(selection);
     });
     for (const auto name : {"missing", "duplicate", "other-person", "value-type", "empty-key", "long-key",
-                           "long-value", "nul", "utf8", "field-count", "range", "range-overflow", "result",
+                           "long-value", "embedded-nul", "utf8", "field-count", "range", "range-overflow", "result",
                            "bank", "late-error", "budget", "heap", "module-host", "module-random"}) {
         const auto selection = selected(name); AcademicRecordRule broken(selection);
         rejects([&] { broken.generate("Agent", 21, 12345); });

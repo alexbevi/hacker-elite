@@ -122,7 +122,7 @@ return {generate=fields,registered=function(n) return fields(n,99) end}'''
         'empty-key': 'host.field("Name",n);host.field("","");return nil',
         'long-key': 'host.field("Name",n);host.field(string.rep("K",128),"");return nil',
         'long-value': 'host.field("Name",n);host.field("Extra",string.rep("X",32769));return nil',
-        'nul': 'host.field("Name",n);host.field("Extra",string.char(0));return nil',
+        'embedded-nul': 'host.field("Name",n);host.field("Extra",string.char(0));return nil',
         'utf8': 'host.field("Name",n);host.field("Extra",string.char(255));return nil',
         'field-count': 'host.field("Name",n);for i=1,64 do host.field(tostring(i),"") end;return nil',
         'range': 'host.random(1,0);host.field("Name",n);return nil',

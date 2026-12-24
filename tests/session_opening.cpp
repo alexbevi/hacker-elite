@@ -116,10 +116,11 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     write(liveRoot/"Agent.state1", "bad", 3);
     storageRejects([&] { storage.verifyCurrent(profile, content, *baseline); }, SessionStorageCode::Record);
     write(liveRoot/"Agent.state1", updated1.data(), updated1.size());
+    const auto previousRandom = active->randomSeed;
     const auto restored = session.publish(fresh, content);
     require(restored.origin == SessionOrigin::Restored && !fresh.state() && session.state()->generation == 3
         && session.state()->bootComplete && !session.state()->connected && session.state()->account.balance == 999
-        && session.state()->randomSeed == active->randomSeed
+        && session.state()->randomSeed == previousRandom
         && bytes(liveRoot/"Agent.state0") == updated0 && bytes(liveRoot/"Agent.state1") == updated1 && calls == 2,
         "Restore rewrote storage, regenerated content or lost saved values");
     require(first != updated0 && second == updated1, "Fixture did not exercise a newer saved generation");

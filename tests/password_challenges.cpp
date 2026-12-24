@@ -154,7 +154,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(preparePasswordChallenges(selected("module-error"),custom,unavailable).sameWorld(custom),
             "Known empty/custom challenges were regenerated under a changed provider");
     for (const auto name : {"module-error","module-host","late-error","missing","duplicate","negative-index","foreign-index",
-                            "long","nul","utf8","overflow","return","host","path","signature","schema","feature"})
+                            "long","embedded-nul","utf8","overflow","return","host","path","signature","schema","feature"})
         rejects([&] { preparePasswordChallenges(selected(name),state,source); });
     unsigned resourceReads=0;
     rejects([&] { preparePasswordChallenges(selected("resource-limit"),state,[&](auto) { ++resourceReads;return sourceBytes; }); });

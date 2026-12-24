@@ -39,7 +39,7 @@ def fixtures(root, base):
         "type": "return true",
         "oversize": 'return string.rep("x", 64)',
         "utf8-oversize": 'return string.rep("€", 22)',
-        "nul": 'return "bad\\0name"',
+        "embedded-nul": 'return "bad\\0name"',
         "utf8": "return string.char(255)",
         "budget": "while true do end",
         "signature": 'return ""',

@@ -28,7 +28,7 @@ def fixtures(root, base):
         'outcome': wrap('host.publish("invented",false,"");return nil'),
         'denied-write': wrap('host.publish("access-denied",true,"discard");return nil'),
         'discarded-text': wrap('host.publish("allowed",false,"discard");return nil'),
-        'nul': wrap('host.publish("allowed",true,"a"..string.char(0));return nil'),
+        'embedded-nul': wrap('host.publish("allowed",true,"a"..string.char(0));return nil'),
         'large': wrap('host.publish("allowed",true,string.rep("a",32769));return nil'),
         'return': wrap('host.publish("allowed",false,"");return false'),
         'module-host': 'host.publish("allowed",false,"");'+default,
