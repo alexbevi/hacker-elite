@@ -7,7 +7,7 @@ import json
 import subprocess
 import sys
 import tempfile
-from login_fixture import returning_agent_command
+from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
 from catalog_fixture import replace_text, message, write_json
@@ -65,7 +65,7 @@ def app_checks(app, root, data, base):
                                 cwd=root, capture_output=True, encoding="utf-8", timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
-    assert not list(preferences.iterdir())
+    assert_returning_agent_preferences(preferences)
     print("App startup/close and retired bank menu API rejection passed")
 
 

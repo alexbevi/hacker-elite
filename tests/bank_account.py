@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from login_fixture import returning_agent_command
+from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
 from bank import fixtures as bank_fixtures
@@ -116,5 +116,5 @@ if __name__ == "__main__":
                 if expected:
                     assert expected in result.stderr, result.stderr
                 assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
-                assert not list(preferences.iterdir())
+                assert_returning_agent_preferences(preferences)
             print("App startup and retired account API rejection without writes passed")

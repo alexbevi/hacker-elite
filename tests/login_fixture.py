@@ -9,6 +9,8 @@ from resources_probe import NAMES
 from tiff_probe import tiff
 from un05 import un05
 
+RETURNING_AGENT_PREFERENCES = b'{"format":"hacker-elite.preferences.v1","game_firsttime":false}'
+
 
 def login_dataset(root, font=None, *, pointer_images=True):
     for name in NAMES[:6]:
@@ -81,5 +83,11 @@ def returning_agent_command(arguments):
         directory = Path(arguments[arguments.index("--preferences") + 1])
         record = directory / "preferences.json"
         if directory.is_dir() and not record.exists() and not record.is_symlink():
-            record.write_text('{"format":"hacker-elite.preferences.v1","game_firsttime":false}')
+            record.write_bytes(RETURNING_AGENT_PREFERENCES)
     return arguments
+
+
+def assert_returning_agent_preferences(directory):
+    record = directory / "preferences.json"
+    assert set(directory.iterdir()) == {record}
+    assert record.read_bytes() == RETURNING_AGENT_PREFERENCES

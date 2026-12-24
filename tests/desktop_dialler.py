@@ -10,7 +10,7 @@ from pathlib import Path
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
-from login_fixture import login_dataset, returning_agent_command
+from login_fixture import assert_returning_agent_preferences, login_dataset, returning_agent_command
 
 
 def fixtures(root, base):
@@ -52,7 +52,8 @@ def app_checks(app, root, data, base):
                                 cwd=root, capture_output=True, text=True, timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr
     assert before == (sentinel.read_bytes(), sentinel.stat().st_mtime_ns)
-    assert list(profiles.iterdir()) == [sentinel] and not list(preferences.iterdir())
+    assert list(profiles.iterdir()) == [sentinel]
+    assert_returning_agent_preferences(preferences)
     print("App login startup/close and retired dialler API rejection passed")
 
 
