@@ -7,7 +7,7 @@
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
 #include "ui/loading_scene.h"
-#include "ui/phone_dialler.h"
+#include "ui/button_group.h"
 #include "ui/remote_text.h"
 
 namespace HackerElite {
@@ -62,7 +62,7 @@ private:
     TooltipView _tooltips;
     MessageBoxView _messages;
     LoadingSceneView _scene;
-    PhoneDiallerView _dialler;
+    ButtonGroupView _group;
     RemoteTextPainter _labels;
 };
 } // namespace HackerElite

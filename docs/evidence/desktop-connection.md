@@ -55,7 +55,7 @@ Lua decides whether to dial, which root page to request (Links/About), subsequen
 public page navigation, and the two unavailable messages. A custom provider may
 suppress/redirect a request, choose another supported public root, suppress completion
 or start another dial. The same hosts validate its effects; errors never select a
-base fallback. The keypad remains a separate selected desktop.dialler owner.
+base fallback. The [desktop.dial view](../content/runtime.md#desktop-dialler) owns the keypad.
 
 A typed successful request precedes dial installation. The source route is rechecked;
 compact assets/registrations and the selected keypad prepare through a reversible

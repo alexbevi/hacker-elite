@@ -219,7 +219,8 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus"] },
   "view_modules": {
-    "connection": { "script": "src/ui/widgets/connection.lua" },
+    "dialler": { "script": "src/ui/widgets/dialler.lua" },
+    "connection": { "script": "src/ui/widgets/connection.lua", "imports": ["dialler"] },
     "remote_menus": { "script": "src/app/remote_menus.lua" },
     "log_description": { "script": "src/ui/log_description.lua" },
     "console_commands": { "script": "src/ui/console_commands.lua", "imports": ["log_description"] },
@@ -236,6 +237,7 @@
     "login": { "script": "src/ui/screens/login.lua" },
     "profile-loading": { "script": "src/ui/screens/profile_loading.lua" },
     "profile-feedback": { "script": "src/ui/screens/profile_feedback.lua" },
+    "desktop-dialler": { "script": "src/ui/screens/desktop_dialler.lua", "imports": ["dialler"] },
     "loading-controls": { "script": "src/ui/screens/loading_controls.lua" },
     "initial-loading": { "script": "src/ui/screens/initial_loading.lua", "imports": ["connection"] },
     "gateway-boot": { "script": "src/ui/screens/gateway_boot.lua", "imports": ["connection"] },

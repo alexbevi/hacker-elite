@@ -40,16 +40,13 @@ geometry is 354,244,size104. The native acknowledgement wording is preserved exa
 
 ## Source and content mapping
 
-Gateway dialling reuses [phone presentation](../../src/ui/phone_dialler.h),
-decoded images, controls, texture ownership and scoped LoadingSequence preparation.
-
-The [shared connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+The [shared dialler](../../packs/hacker-elite/src/ui/widgets/dialler.lua)
 scans the address supplied by the gateway screen. It retains the byte index in
 the next timer state. [Sequence bindings](../content/runtime.md#connection-sequences)
 stage the highlight, sound, acknowledgement and keypad removal.
 
-PhoneDialler::preload retains all eighteen CPU images without controls. Its view's
-prepare uploads those cached textures even while the widget is hidden. Default
+The [button group](../../src/ui/button_group.cpp) decodes all eighteen images
+and uploads the textures before registering visible controls. Default
 startup caches the keypad alongside gateway art, before Frontend releases explanation.
 Missing/corrupt future art therefore leaves Done retryable. A custom provider loads
 only requested art and may suppress the scene without resources. Existing initial

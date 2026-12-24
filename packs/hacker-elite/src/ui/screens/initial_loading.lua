@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local scene = (...).connection
 local status = scene.status("firsttimeloading_text")
-local steps = {}
+local steps = { keypad = scene.prepare_dialler }
 
 function steps.start()
     status.place()

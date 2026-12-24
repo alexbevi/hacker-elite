@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local connection = {}
-local interval = 109
+local dialler = (...).dialler
 
 function connection.status(id)
     local function bounds(measured)
@@ -27,7 +27,7 @@ end
 
 function connection.cache(...)
     for _, name in ipairs({...}) do host.cache(name .. ".wav") end
-    for n = 1, 9 do host.cache(n .. ".wav") end
+    dialler.cache()
 end
 
 function connection.localhost(mac)
@@ -61,30 +61,25 @@ function connection.join()
                   y + 8 + host.bound("start_key", "h") // 2, host.bound("start_lock", "x") - x - 16)
 end
 
+function connection.prepare_dialler()
+    dialler.prepare(400, 170)
+end
+
 function connection.sequence(steps, address)
     local function dial(index)
-        if index > #address then
-            connection.join()
-            local next_step = steps.acknowledge()
-            host.hide_keypad()
-            return next_step
-        end
-        while index <= #address do
-            local digit = address:sub(index, index)
-            index = index + 1
-            if digit >= "1" and digit <= "9" then
-                host.highlight(address:sub(1, index - 1), tonumber(digit))
-                host.play(digit .. ".wav", 25)
-                break
-            end
-        end
-        return connection.after(interval, tostring(index))
+        local cursor = dialler.advance(address, index)
+        if cursor then return cursor end
+        connection.join()
+        local next_step = steps.acknowledge()
+        host.group_hide()
+        return next_step
     end
 
     local function advance(phase, now, mac)
         if phase == "keypad" then
-            host.keypad(400, 170)
-            if now <= interval then return connection.after(interval - now, "1") end
+            if steps.keypad then steps.keypad() end
+            host.group_show()
+            if now <= dialler.interval then return connection.after(dialler.interval - now, "1") end
             return dial(1)
         end
         local index = tonumber(phase)

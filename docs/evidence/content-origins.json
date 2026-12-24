@@ -292,7 +292,7 @@
       "catalog_origin": "Authored standalone/source capability boundaries; existing public-page catalogs retain their native provenance."
     },
     "desktop-dialler": {
-      "evidence": "docs/evidence/cpp-desktop-dialler.md",
+      "evidence": "docs/evidence/desktop-dialler.md",
       "native": {
         "start": "PhoneDialler::DialNumber 0x0807d460 / Create 0x0807d0a0",
         "progress": "UpdateSpecial 0x0807cfa0 / UpdateDisplay 0x0807cc60",

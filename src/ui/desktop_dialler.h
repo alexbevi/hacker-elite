@@ -2,16 +2,16 @@
 #pragma once
 #include "audio/sound_command.h"
 #include "scripts/program.h"
-#include "ui/phone_dialler.h"
+#include "ui/button_group.h"
+#include "content/content_set.h"
 #include <optional>
 
 namespace HackerElite {
 class DesktopDialler {
 public:
-    // Owner thread. Renderer, font, theme, manager and resources outlive
-    // this owner. Construction prepares the fixed keypad before registration.
+    // Owner thread. Renderer, font, theme, manager, resources and content outlive this owner.
     DesktopDialler(SDL_Renderer &renderer, const Font &font, const Theme &theme, ButtonManager &buttons,
-                   const Resources &resources, std::string number,
+                   const Resources &resources, const ContentSet &content, std::string number,
                    ScriptCancellation cancellation = {});
     ~DesktopDialler();
     DesktopDialler(const DesktopDialler &) = delete;

@@ -63,19 +63,19 @@ continuation requests the public server and plays the pickup cue.
 
 ## Pack and ownership mapping
 
-The [Lua widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+The [Lua widget](../../packs/hacker-elite/src/ui/widgets/dialler.lua)
 scans one eligible digit per callback. The initial view selects the address
 and `onboarding.loading.acknowledging` message.
 
-[PhoneDialler](../../src/ui/phone_dialler.h) is copyable candidate presentation.
+The [button group](../../src/ui/button_group.h) stages layout and input changes.
 Show, highlight and hide publish alongside scene,
 caption and wait commands. Failed calls discard the batch and retain accepted
 widget state while cancelling selected work, with common feedback and no default
 fallback. Retained control identities protect other registrations during removal.
-Visible redial retains geometry/caption; hide/show creates fresh controls. The
+Showing a visible group preserves geometry and caption. Reopening a hidden group registers fresh controls. The
 view retains its images/textures. Return has priority above scene/widget art.
 
-The [sequence API](../content/runtime.md#connection-sequences) restricts prefixes
+The [group API](../content/runtime.md#button-groups) restricts prefixes
 to printable ASCII, respecting the native 64-byte buffer. Square diagonal
 coverage follows the source's two-row pen at x+1,y+1 through x+size-2,y+size-2,
 with clipping and RGB 77,128,255. No native OpenGL raster parity is claimed.

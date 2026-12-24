@@ -39,8 +39,11 @@ paused. Gameplay does not add onboarding's ringout/pickup/acknowledgement stages
 
 ## Standalone ownership
 
-[DesktopDialler](../../src/ui/desktop_dialler.cpp) owns the keypad, timing and
-digit cues. Pausing leaves the accepted timing boundary in place. The caller
+The [desktop view](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua)
+positions the [shared widget](../../packs/hacker-elite/src/ui/widgets/dialler.lua).
+Lua chooses the layout, images, address prefixes, delay and digit cues.
+[DesktopDialler](../../src/ui/desktop_dialler.cpp) publishes the controls and
+checks the timer. Pausing leaves the accepted boundary in place. The caller
 consumes completion once and owns the connection or cancellation. Lost
 controls cannot complete a connection.
 

@@ -2357,7 +2357,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
     }
     auto next = std::make_unique<DesktopDialler>(
         *_renderer, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
-        *_shared->resources, target.empty() ? route.back() : target);
+        *_shared->resources, *_shared->content, target.empty() ? route.back() : target);
     if (_expandedActive && !collapse && connection)
         _expanded->prepareResume(connection->candidate);
     if (connection)

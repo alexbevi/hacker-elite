@@ -585,11 +585,10 @@ F5 does not replace a sequence in flight.
 - Read `host.bound(id, field)` with `x`, `y`, `w` or `h`. Use
   `host.move(id, x, y, ms)`, `host.remove(id)` and `host.send_back(id)`.
   Move and reveal durations range from 1 through 2147483647 ms.
-- `host.preload_keypad()` prepares the shared keypad without displaying it.
-  Use `host.keypad(x, y)`, `host.highlight(prefix, digit)` and
-  `host.hide_keypad()`. The prefix is printable ASCII, at most 63 bytes,
-  and the highlighted key is 1–9. `host.cache(name)` and `host.play(name, percent)`
-  take relative WAV names under `sounds/`. Gain ranges from 0 through 100.
+- The [dialler widget](../../packs/hacker-elite/src/ui/widgets/dialler.lua)
+  builds a [button group](#button-groups) and schedules one digit per step.
+  `host.cache(name)` and `host.play(name, percent)` take relative WAV names
+  under `sounds/`. Gain ranges from 0 through 100.
 - `host.label(id, key, x, y, w, h)` adds a passive panel label. Use a scoped
   catalog key or an empty string or single space for a blank. Replace the
   caption with `host.set_label(id, key)`. Use
@@ -616,10 +615,47 @@ F5 does not replace a sequence in flight.
 The [host](../../src/ui/loading_sequence.cpp) stages scene, panel, caption, keypad,
 timer, sounds and completion together. A rejected call discards pending
 effects and stops movement. The [loading controls](#loading-controls) stay
-available. C++ owns text shaping and clipping, keypad drawing, textures and storage.
+available. C++ owns text shaping and clipping, button drawing, textures and storage.
 See [initial loading](../evidence/initial-loading.md),
 [gateway movement](../evidence/gateway-connection.md) and
 [boot](../evidence/gateway-boot.md) for native ordering.
+
+### Button groups
+
+Connection views and the [desktop dialler](#desktop-dialler) can prepare one
+[retained group](../../src/ui/button_group.cpp) per screen. Use IDs of the form
+`widget.part` with two script identifiers. The scene reserves `loading.*`.
+Bounds must fit the canvas. Declare up to 32 controls in draw and hit-test order
+before showing the group.
+
+- `host.group_panel(id, x, y, w, h)` draws a passive bordered background.
+- `host.group_image(id, caption, normal, active, x, y, w, h)` selects two
+  relative TIFF paths under `graphics/`. Highlight and press use the active
+  image. The group has its own limit of 32 images and 16 MiB decoded.
+- `host.group_field(id, x, y, w, h)` adds a centered readout. Use
+  `host.group_show()`, then `host.group_text(id, text)` on a field and
+  `host.group_highlight(id)` on an image. Captions and readouts accept up to
+  63 printable ASCII bytes for protocol data. Use catalog labels for prose.
+- `host.group_hide()` removes the controls and clears readouts. The layout
+  and decoded images remain available. Retiring the screen removes only
+  registrations that still belong to it.
+
+These operations replace the dedicated keypad calls. Existing custom views
+using those calls need to declare their own controls. The gateway declares
+its keys before handoff. Initial loading waits until the first visible step.
+
+### Desktop dialler
+
+The entry maps `desktop.dial` to [a view](../../packs/hacker-elite/src/ui/screens/desktop_dialler.lua)
+with no data source. `open()` returns the initial state. `compose(state, address)`
+shows a button group and schedules the first wait from tick zero.
+`handle(state, address)` runs once per due update while the game is running.
+Both receive the original address and accept the same wait, sound and group
+operations as [connection sequences](#connection-sequences). Keep the group
+visible. Return a nonempty state of at most 256 bytes with each wait.
+Returning an empty string without a wait from `handle` signals completion
+once. The [desktop](../../src/app/desktop.cpp) routes the result before
+retiring the controls. See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
 
 ### Loading controls
 

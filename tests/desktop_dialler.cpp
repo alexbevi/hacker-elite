@@ -50,7 +50,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     const auto make = [&](ButtonManager &buttons, std::string number = "127.0.0.1",
                           ScriptCancellation token = {}) {
         return std::make_unique<DesktopDialler>(*renderer, shared->assets->fonts.get(FontRole::Small),
-                                                shared->assets->theme, buttons, *shared->resources, std::move(number),
+                                                shared->assets->theme, buttons, *shared->resources, *shared->content,
+                                                std::move(number),
                                                 std::move(token));
     };
     const auto sound = [&](DesktopDialler &dialler, std::string_view resource, float gain = .25f) {
@@ -135,24 +136,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         require(fresh->takeSoundCommands().empty() && !fresh->takeCompletion(),
                 "Cancellation leaked queued sounds/completion");
     }
-    for (const auto &number : {std::string(""), std::string("0.0"), std::string("1.0")}) {
-        auto dialler = make(buttons, number);
-        (void)dialler->takeSoundCommands();
-        dialler->update(110, true);
-        if (number.empty())
-            require(dialler->takeCompletion(), "Empty number did not complete at first eligible update");
-        else {
-            require(!dialler->takeCompletion(), "Invalid tail completed in its consumption update");
-            (void)dialler->takeSoundCommands();
-            dialler->update(220, true);
-            if (number == "1.0") {
-                require(!dialler->takeCompletion() && buttons.get("dialler.number")->caption == "1",
-                        "Trailing zero changed display/completion");
-                dialler->update(330, true);
-            }
-            require(dialler->takeCompletion(), "Invalid-tail completion was lost");
-        }
+    {
+        auto packs = content("relay");
+        DesktopDialler custom(*renderer, shared->assets->fonts.get(FontRole::Small), shared->assets->theme,
+                              buttons, *shared->resources, packs, "12");
+        auto key = buttons.get("relay.key");
+        auto field = buttons.get("relay.address");
+        require(key && field && buttons.findAt({321, 401}) == key && !buttons.get("dialler.one"),
+                "Replacement layout did not own hit testing");
+        custom.update(7, true);
+        require(field->caption.empty(), "Replacement timer fired at equality");
+        custom.update(8, true);
+        require(field->caption == "12" && buttons.highlighted() == key && custom.takeCompletion(),
+                "Replacement did not publish its field, highlight and completion");
+        auto pixels = draw(custom);
+        Uint8 r, g, b, a;
+        check(SDL_ReadSurfacePixel(pixels.get(), 321, 401, &r, &g, &b, &a));
+        require(r == 40 && g == 60 && b == 80, "Replacement active art was ignored");
     }
+    require(!buttons.get("relay.key") && !buttons.get("relay.address"), "Replacement controls leaked");
     {
         auto dialler = make(buttons, "12");
         (void)dialler->takeSoundCommands();

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("desktop", "hacker-elite:desktop-dialler", "")
     host.test("initial", "hacker-elite:initial-loading", "")
     host.test("measured", "hacker-elite:initial-loading", "")
     host.test("gateway", "hacker-elite:gateway-connection", "")
@@ -21,13 +22,50 @@ local function caption(id, key, duration)
     host.expect_caption("caption", id, key, 654, 738, 370, 20, duration)
 end
 
+local names = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" }
+
+local function prepare(x, y)
+    host.expect_rect("group_panel", "dialler.bg", x - 10, y - 10, 120, 140)
+    local positions = {{0, 0}, {36, 0}, {72, 0}, {0, 36}, {36, 36}, {72, 36}, {0, 72}, {36, 72}, {72, 72}}
+    for digit, position in ipairs(positions) do
+        local name = names[digit]
+        host.expect_image_button("group_image", "dialler." .. name, tostring(digit), "dialler/" .. name .. ".tif",
+                                 "dialler/" .. name .. "_h.tif", x + position[1], y + position[2], 29, 29)
+    end
+    host.expect_rect("group_field", "dialler.number", x, y + 108, 101, 15)
+end
+
+local function highlight(prefix, digit)
+    host.expect_strings("group_text", "dialler.number", prefix)
+    host.expect_text("group_highlight", "dialler." .. names[digit])
+    play(digit)
+    host.expect_integer("wait", 109)
+end
+
+local function desktop()
+    for digit = 1, 9 do host.expect_text("cache", digit .. ".wav") end
+    prepare(100, 100)
+    host.expect_call("group_show")
+    host.expect_integer("wait", 109)
+    local cursor = host.step_text("compose", host.open(), "1.0")
+    assert(host.step_text("handle", cursor, "") == "")
+    host.expect_integer("wait", 109)
+    local skipped = host.step_text("handle", cursor, "0.0")
+    assert(host.step_text("handle", skipped, "0.0") == "")
+    highlight("1", 1)
+    local tail = host.step_text("handle", cursor, "1.0")
+    host.expect_integer("wait", 109)
+    local done = host.step_text("handle", tail, "1.0")
+    assert(host.step_text("handle", done, "1.0") == "")
+    return nil
+end
+
 local function dial(prefixes, digits, initial)
-    host.expect_integers("keypad", 400, 170)
+    if initial then prepare(400, 170) end
+    host.expect_call("group_show")
     local phase = "keypad"
     for i, prefix in ipairs(prefixes) do
-        host.expect_string_integer("highlight", prefix, digits[i])
-        play(digits[i])
-        host.expect_integer("wait", 109)
+        highlight(prefix, digits[i])
         phase = advance(phase, i * 110)
     end
     host.expect_bound("start_key", "x", 330)
@@ -44,7 +82,7 @@ local function dial(prefixes, digits, initial)
         caption("gatewayconnecting_text", "hacker-elite:gateway.connection.acknowledging", 700)
         host.expect_integer("wait", 3500)
     end
-    host.expect_call("hide_keypad")
+    host.expect_call("group_hide")
     local complete = advance(phase, (#prefixes + 1) * 110)
     if initial then play("phonepickup") end
     host.expect_call("finish")
@@ -82,12 +120,10 @@ end
 local function late()
     host.expect_bound("start_target", "x", 640)
     assert(advance("arrival", 5000) == "")
-    host.expect_integers("keypad", 400, 170)
+    host.expect_call("group_show")
     host.expect_integer("wait", 9)
     local phase = advance("keypad", 100)
-    host.expect_string_integer("highlight", "1", 1)
-    play(1)
-    host.expect_integer("wait", 109)
+    highlight("1", 1)
     advance(phase, 10000)
     return nil
 end
@@ -99,4 +135,7 @@ local function replacement()
     return nil
 end
 
-return { cases = cases, initial = initial, measured = measured, gateway = gateway, late = late, replacement = replacement }
+return {
+    cases = cases, initial = initial, measured = measured, gateway = gateway,
+    late = late, desktop = desktop, replacement = replacement,
+}

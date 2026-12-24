@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check the fixed Desktop keypad without connecting or retail data."""
+"""Check the pack-selected desktop keypad without connecting or retail data."""
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from login_fixture import assert_returning_agent_preferences, login_dataset, ret
 def fixtures(root, base):
     login_dataset(root, (Path(__file__).parent / "fixtures/pseudo-primary.ttf").read_bytes())
     dialler_images(root)
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/relay", root / "dialler-relay")
     for name, feature in [("feature", "desktop-dialler-v1"), ("target", None)]:
         directory = root / ("dialler-retired-" + name)
         manifest = gameplay_pack(directory)

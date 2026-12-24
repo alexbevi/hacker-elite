@@ -36,7 +36,7 @@ struct LoadingSequence::State {
     ScriptCancellation cancellation;
     LoadingScene scene;
     SequencePanel panel;
-    PhoneDialler dialler;
+    ButtonGroup group;
     std::optional<Timer> timer;
     SoundCommandQueue sounds;
     std::optional<std::string> error;
@@ -51,7 +51,7 @@ struct LoadingSequence::State {
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
           const char *route, std::uint32_t now)
         : operation(route), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), scene(resources), dialler(resources, faces.get(FontRole::Small)) {}
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), scene(resources), group(resources, faces.get(FontRole::Small)) {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Control prepareControl(std::string_view method, const std::string &argument) const {
         using enum ScriptKind;
@@ -106,12 +106,12 @@ struct LoadingSequence::State {
         std::uint32_t now;
         std::optional<LoadingScene> scene;
         std::optional<SequencePanel> panel;
-        std::optional<PhoneDialler> keypad;
+        ButtonGroup group;
         bool caption = false;
         std::optional<Timer> timer;
         bool finished = false;
 
-        Frame(State &state, std::uint32_t ticks) : owner(state), now(ticks - state.paused) {}
+        Frame(State &state, std::uint32_t ticks) : owner(state), now(ticks - state.paused), group(state.group) {}
 
         SequencePanel &controls() {
             if (!panel) panel = owner.panel;
@@ -131,16 +131,11 @@ struct LoadingSequence::State {
             return *scene;
         }
 
-        PhoneDialler &keys() {
-            if (!keypad) keypad = owner.dialler;
-            return *keypad;
-        }
-
         std::vector<ScriptHostFunction> bindings() {
             using Args = std::span<const ScriptValue>;
             using enum ScriptKind;
             using namespace ViewArguments;
-            return {
+            std::vector<ScriptHostFunction> host{
                 ViewAudio::cache(owner.sounds),
                 ViewAudio::play(owner.sounds),
                 {"label", {String, String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
@@ -248,34 +243,21 @@ struct LoadingSequence::State {
                     art().sendToBack(string(a[0]));
                     return {};
                 }},
-                {"preload_keypad", {}, Nil, [this](Args) -> ScriptValue {
-                    keys().preload();
-                    return {};
-                }},
-                {"keypad", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-                    keys().show(number(a[0], 10, 4096), number(a[1], 10, 4096));
-                    return {};
-                }},
-                {"highlight", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
-                    keys().display(string(a[0]), number(a[1], 1, 9));
-                    return {};
-                }},
-                {"hide_keypad", {}, Nil, [this](Args) -> ScriptValue {
-                    keys().hide();
-                    return {};
-                }},
             };
+            group.bind(host);
+            return host;
         }
 
         void publish() {
             owner.sounds.preparePublication();
+            group.publish(*owner.buttons);
+            owner.group = std::move(group);
             if (scene) {
                 owner.scene = std::move(*scene);
                 owner.scene.publish(*owner.buttons);
             }
             owner.timer = timer;
-            if (keypad) owner.dialler = std::move(*keypad);
-            if (keypad || scene) owner.dialler.publish(*owner.buttons);
+            owner.buttons->bringToFront("onboarding_return");
             if (panel) owner.panel.publish(*owner.buttons, std::move(*panel), now);
             if (finished) {
                 owner.completion = true;
@@ -346,7 +328,7 @@ LoadingSequence::~LoadingSequence() { cancel(); }
 void LoadingSequence::cancel() {
     _state->sounds.clear();
     _state->cancelled = true; _state->timer.reset(); _state->scene.cancel();
-    _state->dialler.hide(); _state->dialler.publish(buttons);
+    _state->group.remove(buttons);
     _state->panel = {};
     _state->completion = false;
     _state->returning = false; _state->completionRetry = false;
@@ -431,15 +413,15 @@ std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_
 
 LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
-      _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme), _labels(renderer, fonts, theme) {
-    if (candidate) { _scene.prepare(candidate->_state->scene); _dialler.prepare(candidate->_state->dialler); }
+      _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _group(renderer, fonts.get(FontRole::Small), theme), _labels(renderer, fonts, theme) {
+    if (candidate) { _scene.prepare(candidate->_state->scene); _group.prepare(candidate->_state->group); }
 }
 void LoadingSequenceView::draw(const LoadingSequence &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
     check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255)); check(SDL_RenderClear(_renderer));
     _scene.draw(screen._state->scene, screen.buttons);
-    _dialler.draw(screen._state->dialler, screen.buttons);
+    _group.draw(screen._state->group, screen.buttons);
     screen._state->panel.draw(screen.buttons, _buttons, _labels);
     const auto &state = *screen._state;
     const auto drawButton = [&](const std::shared_ptr<Button> &button, const LoadingSequence::Control &control) {

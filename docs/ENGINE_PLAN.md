@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the dialler widget into Lua.**
-Let the [connection widget](../packs/hacker-elite/src/ui/widgets/connection.lua)
-select the key images and lay out the dialler panel, digit grid and number
-field. Replace the [dedicated renderer](../src/ui/phone_dialler.cpp) with
-shared drawing and input primitives. Preserve [native timing and highlights](evidence/loading-dialler.md)
-on both routes. Test a replacement layout, missing art before handoff,
-repeated digits, cancellation and removal before the next screen.
+**Move loading destinations into Lua.**
+Let the [pack entry](../packs/hacker-elite/src/app/main.lua) choose the next
+screen after initial loading and after Return. Replace the fixed About and
+Login choices in [Frontend](../src/app/frontend.cpp) with validated requests.
+Keep save and session authority scoped to their current handoffs. Test a
+replacement route, rejected destinations, cancellation and two queued inputs
+across a transition.
 
 ## Delivery order
 
