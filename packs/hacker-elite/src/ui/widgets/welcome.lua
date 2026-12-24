@@ -13,4 +13,13 @@ local function draw(address, message, button)
             button.action, button.tooltip or button.label)
 end
 
-return { draw = draw }
+local function wide(address, message, label, action)
+  host.use_measured()
+  draw(address, message, {label = label, action = action, x = 288, y = 365, width = 134, height = 27})
+end
+
+local function accepted(action, click, running)
+  return action == click or (action == "return" and running)
+end
+
+return { draw = draw, wide = wide, accepted = accepted }

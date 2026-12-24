@@ -26,7 +26,7 @@ public:
         // An absent list starts a new Mail Settings visit. An empty list can continue one.
         std::optional<std::vector<std::uint32_t>> personalMailRows{};
     };
-    static std::span<const std::string_view> topics(PublicServiceKind kind);
+    static bool hasTopicIndex(PublicServiceKind kind);
     static RemoteOperation topicOperation(PublicServiceKind kind);
     // Shared services, renderer and stable session outlive this embedded page.
     PublicServicePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,

@@ -185,15 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move read-only service topics into Lua.**
-Let the pack own the notebook notes, bulletin announcements and Protovision
-hints from [index](content/authentication.md#service-topic-indexes) through
-dismissal. Share the caption reveal and return controls. Remove the C++
-lists of individual notes and announcements while retaining site and grant
-checks. Prove a new note can be added with pack edits alone. Exercise
-invalid selections, reload during reveal and return to a replacement index
-in the [Lua journeys](../tests/lua/scenarios/service_topics.lua).
-Keep the simulation launcher and personal mail actions separate.
+**Move the Protovision briefing and launcher into Lua.**
+Extend the [topic reader](content/authentication.md#read-only-service-topics)
+to cover the [game-server briefing](content/authentication.md#protovision-game-server).
+Let Lua schedule the five-second reveal and the following one-second launcher
+caption. Preserve the first actionable frame, Return to the index and elapsed
+time on F5. Verify early clicks, denied access and replacement commands in the
+[Lua journeys](../tests/lua/scenarios/service_topics.lua). Keep the exercise
+and its completion rule separate.
 
 ## Delivery order
 

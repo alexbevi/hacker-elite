@@ -1128,9 +1128,11 @@ records the contact page's absent return destination.
 
 ### Service topic indexes
 
-The [entry](runtime.md#game-entry) selects the [topic index](../../packs/hacker-elite/src/ui/screens/topic_index.lua)
-for each site's `topic-index` operation. The [form](runtime.md#sheets-and-forms)
-receives `site` and `owner`. Only the personal computer passes an owner
+The [topic definitions](../../packs/hacker-elite/src/app/service_topics.lua)
+supply row order and register the [index](../../packs/hacker-elite/src/ui/screens/topic_index.lua)
+and [reader](#read-only-service-topics) with the [entry](runtime.md#game-entry).
+The `<site>.topic-index` [form](runtime.md#sheets-and-forms) receives
+`site`, `owner` and `enabled`. Only the personal computer passes an owner
 for the catalog title. The default view uses measured text and the
 [menu heading](../../packs/hacker-elite/src/ui/widgets/menu.lua). Rows slide
 from x = −310 to 70. The first row starts at y = 121 with 36 pixels between
@@ -1149,8 +1151,28 @@ rows are dimmed and inert. `handle(state, action, running, site)` requests
 checks the ID and access even for a replacement. [Desktop](../../src/app/desktop.cpp)
 checks the live grant before opening protected content and also requires
 `files.list` to open Files. F5 keeps the grant and elapsed slide time.
-A failed reload keeps the old controls. Returning from a topic uses the
-last accepted index provider.
+A failed reload or destination setup keeps the old controls. Returning from
+a topic uses the last accepted index provider.
+
+### Read-only service topics
+
+Each notebook note, bulletin announcement and game-server hint has a
+`<site>.topic.<id>` route. The [reader](../../packs/hacker-elite/src/ui/screens/service_topic.lua)
+takes `site` and `id` after the standard form arguments. It uses the
+[shared widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua) for a
+two-second reveal that continues while paused. Back always works. Both
+Return keys work while running. The only accepted command is
+`host.command("menu", "")`.
+
+To add a note, insert an ID in the `introversion` array in
+[`service_topics.lua`](../../packs/hacker-elite/src/app/service_topics.lua).
+Add `public-service.introversion.topic.<id>.title` and
+`public-service.introversion.topic.<id>.body` to the
+[English catalog](../../packs/hacker-elite/locales/en.json).
+Reload the index with F5. A new topic opens from the index's accepted pack.
+F5 inside the reader changes only that topic and keeps elapsed reveal time.
+The [simulation briefing](#protovision-game-server) and
+[personal computer actions](#plot-personal-computer) use separate controllers.
 
 ### Public service menus
 

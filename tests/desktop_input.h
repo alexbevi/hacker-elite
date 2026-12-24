@@ -114,6 +114,12 @@ struct DesktopInput {
     std::vector<ScriptHostFunction> bindings(const Theme &theme, const std::filesystem::path &root,
                                              const std::string &development) {
         return {
+            {"select_manifest", {String, String}, Nil, [&root](Args a) -> ScriptValue {
+                const auto pack = root / leaf(text(a[0]));
+                std::filesystem::copy_file(pack / (leaf(text(a[1])) + ".json"), pack / "manifest.json",
+                                           std::filesystem::copy_options::overwrite_existing);
+                return {};
+            }},
             {"manifest", {String}, Nil, [&root, development](Args a) -> ScriptValue {
                 require(!development.empty(), "No development pack");
                 const auto name = leaf(text(a[0])) + ".json";

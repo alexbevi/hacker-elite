@@ -42,13 +42,13 @@ local function preview(button)
 end
 
 local function failed_destination(button, conflict)
-  local previous, saved = host.control(button), host.record()
+  local previous, saved, level = host.control(button), host.record(), host.level()
   host.reserve(conflict)
   local foreign = host.control(conflict)
   host.click(button)
   assert(host.modal() and host.diagnostic() ~= "")
   assert(host.control(conflict) == foreign and host.control(button) == previous)
-  assert(not host.authorized() and host.record() == saved)
+  assert(host.level() == level and host.record() == saved)
   host.dismiss()
   host.release(conflict)
 end
@@ -74,6 +74,61 @@ local function welcome(address, name, heading, subheading, start, action)
   local full = host.caption(body)
   assert(#full > #partial and string.sub(full, 1, #partial) == partial)
   assert(host.diagnostic() == "" and not host.modal())
+end
+
+local function preview_reader(address, saved)
+  local button = advance(address)
+  assert(host.bounds(button, "x") == 288 and host.bounds(button, "y") == 365)
+  assert(host.bounds(button, "w") == 134 and host.bounds(button, "h") == 27)
+  assert(host.caption(button) == host.tooltip(button) and host.caption(body) == "")
+  host.key("Keypad Enter", false)
+  host.key("Return", false)
+  host.advance(750)
+  local partial, original = host.caption(body), host.control(button)
+  assert(#partial > 0)
+  reload("bad-reader")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.control(button) == original and not host.exists("partial"))
+  host.dismiss()
+
+  reload("reader")
+  assert(not host.exists(button) and host.exists("preview"), host.diagnostic())
+  continued("preview", partial)
+  local custom = host.control("preview")
+  host.advance(250)
+  assert(#host.caption("preview") > #partial)
+  for _, action in ipairs({"invalid", "return"}) do
+    if action == "invalid" then host.click(action) else host.key("Return", false) end
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid service topic return"))
+    assert(host.control("preview") == custom and host.record() == saved)
+    host.dismiss()
+  end
+
+  partial = host.caption("preview")
+  reload("original")
+  assert(host.control(button) ~= original and not host.exists("preview"))
+  continued(body, partial)
+  host.click(button)
+end
+
+local function add_note(address, saved)
+  local row = "introversion_topic draft"
+  assert(not host.exists(row))
+  host.select_manifest("studio", "extended")
+  host.key("F5", false)
+  assert(host.exists(row), host.diagnostic())
+  host.advance(1000)
+  assert(host.caption(row) == "Working draft")
+  host.click(row)
+  assert(host.caption(subtitle) == "Working draft")
+  host.advance(2000)
+  assert(host.caption(body) == "This note was added while the notebook was open.")
+  host.click(advance(address))
+  assert(host.exists(row) and host.level() == 1)
+  host.select_manifest("studio", "original")
+  host.key("F5", false)
+  assert(not host.exists(row) and host.exists("introversion_topic overview"))
+  assert(host.level() == 1 and host.record() == saved)
 end
 
 local function preview_index(address, site, rows, restricted)
@@ -107,13 +162,15 @@ local function preview_index(address, site, rows, restricted)
   if restricted then
     rejected("first")
   else
+    failed_destination("first", subtitle)
     host.click("first")
     assert(host.caption(subtitle) == rows[1][2] and host.level() == level)
-    host.click(advance(address))
+    preview_reader(address, saved)
     assert(host.control("first") ~= custom and not host.exists(first))
   end
   reload("original")
   assert(host.control(first) ~= original and not host.exists("first"))
+  if site == "introversion" and not restricted then add_note(address, saved) end
   assert(host.level() == level and host.record() == saved)
   host.pause(false)
 end
@@ -147,7 +204,13 @@ local function topics(address, site, heading, rows, name)
       if row[3] then assert(host.contains(host.caption(body), row[3])) end
       assert(host.authorized() == authorized and host.destination() == address)
       assert(host.same_world_except_date())
-      if i == 2 then host.key("Return", false) else host.click(advance(address)) end
+      if i == 2 then
+        host.key("Return", false)
+      elseif i == 3 then
+        host.key("Keypad Enter", false)
+      else
+        host.click(advance(address))
+      end
     end
     assert(host.caption(menu) == heading and host.same_world_except_date())
   end

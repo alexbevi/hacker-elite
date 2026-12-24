@@ -269,11 +269,6 @@ void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &fai
     if (action.add) installCompanyContacts(_now, action.add);
     else installPublicService(_now);
 }
-void Desktop::handleAction(PublicServiceNavigation action, FailureRoute &failure) {
-    if (action.action != PublicServiceRequest::Topic)
-        failure = FailureRoute::PublicService;
-    preparePublicService(action);
-}
 void Desktop::handleAction(const PasswordSubmission &action, FailureRoute &failure) {
     failure = FailureRoute::Password;
     preparePasswordSubmission(action.attempt);
@@ -372,19 +367,15 @@ void Desktop::disconnect(std::optional<SessionConnectionChange> prepared) {
     prepareNavigationPublication();
     installDisconnection(change);
 }
-void Desktop::preparePublicService(PublicServiceNavigation request) {
-    auto *service = publicService();
+void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
+    failure = FailureRoute::PublicService;
     using enum PublicServiceRequest;
-    if (request.action == Topic) {
-        preparePublicServiceTopic(request.topic);
-        return;
-    }
-
+    auto *service = publicService();
     const auto *state = _session->state();
     if (!service || !state->connected || !publicServiceKind(*state, state->route.back()))
         throw std::logic_error("Public service requires its current connection");
     const auto kind = service->kind();
-    switch (request.action) {
+    switch (action) {
     case OpenSimulation: {
         if (!service->canLaunchSimulation())
             break;
@@ -406,15 +397,15 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         if (!service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
             throw std::logic_error("Personal mail action requires the current Mail settings page");
         const auto message = service->requestedPersonalMessage();
-        if (request.action != BackToPersonalMail && !message)
+        if (action != BackToPersonalMail && !message)
             throw std::logic_error("Personal mail action requires a message");
         std::optional<SessionPersonalMailCancel> change;
-        if (request.action == CancelPersonalMail)
+        if (action == CancelPersonalMail)
             change.emplace(_session->preparePersonalMailCancel(*message));
 
         const auto rows = service->personalMailRows();
         PublicServicePage::TopicAccess access{*principal, true, "mail",
-            request.action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
+            action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
         if (change)
             std::erase(*access.personalMailRows, *message);
         installPublicService(_now, {.topic = std::move(access), .transition = change ? &*change : nullptr});
@@ -430,7 +421,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
             access = PublicServicePage::TopicAccess{*principal,
                 _session->permitsRemote(PublicServicePage::topicOperation(kind)), {}};
         } else if (kind == PublicServiceKind::LanRouter || kind == PublicServiceKind::AccessTerminal ||
-                   kind == PublicServiceKind::FixedNotice || !PublicServicePage::topics(kind).empty() ||
+                   kind == PublicServiceKind::FixedNotice || PublicServicePage::hasTopicIndex(kind) ||
                    (!service->isWelcome() && !service->isAdministration())) {
             break;
         }
@@ -460,11 +451,11 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case LanDisableBridge: {
         if (!service->currentLan())
             break;
-        const bool bridge = request.action == LanEnableBridge || request.action == LanDisableBridge;
+        const bool bridge = action == LanEnableBridge || action == LanDisableBridge;
         const auto *node = _session->currentLanNode();
         if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
             throw std::logic_error("LAN lock command requires its current node");
-        const bool enable = request.action == LanEnableLocks || request.action == LanEnableBridge;
+        const bool enable = action == LanEnableLocks || action == LanEnableBridge;
         auto change = _session->prepareLanLocks(service->presentation(), enable);
         std::string_view key;
         if (bridge)
@@ -541,33 +532,30 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         showNavigationMessage(kind == PublicServiceKind::Bank ? "desktop.bank.unavailable" : "desktop.destination.unavailable",
                               MessageOwner::PublicService);
         return;
-    case Topic:
-        break;
+    case Topic: {
+        const auto id = service->requestedTopic();
+        if (!PublicServicePage::hasTopicIndex(kind) || service->isWelcome() || service->isTopic() ||
+            service->isSimulation() || id.empty())
+            throw std::logic_error("Topic requires its current menu");
+        std::optional<RemotePrincipal> authority;
+        if (kind != PublicServiceKind::Andromeda) {
+            const auto *principal = _session->remotePrincipal();
+            if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(kind)))
+                throw std::logic_error("Topic requires its authorized menu");
+            authority = *principal;
+        }
+        if (kind == PublicServiceKind::PlotPersonal && id == "files") {
+            if (!_session->permitsRemote(RemoteOperation::ListFiles))
+                throw std::logic_error("Personal files require their current grant");
+            installFiles(_now);
+        } else {
+            PublicServicePage::TopicAccess access{std::move(authority), true, std::string(id)};
+            installPublicService(_now, {.topic = std::move(access)});
+        }
+        return;
+    }
     }
     throw std::logic_error("Unsupported public service navigation");
-}
-void Desktop::preparePublicServiceTopic(std::string_view topicId) {
-    auto *service = publicService();
-    if (!service || service->isWelcome() || service->isTopic())
-        throw std::logic_error("Topic requires its current menu");
-    const auto topics = PublicServicePage::topics(service->kind());
-    const auto topic = std::ranges::find(topics, topicId);
-    if (topic == topics.end()) throw std::logic_error("Unknown public service topic");
-    std::optional<RemotePrincipal> authority;
-    if (service->kind() != PublicServiceKind::Andromeda) {
-        const auto *principal = _session->remotePrincipal();
-        if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(service->kind())))
-            throw std::logic_error("Topic requires its authorized menu");
-        authority = *principal;
-    }
-    if (service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
-        if (!_session->permitsRemote(RemoteOperation::ListFiles))
-            throw std::logic_error("Personal files require their current grant");
-        installFiles(_now);
-    } else {
-        PublicServicePage::TopicAccess access{std::move(authority), true, std::string(*topic)};
-        installPublicService(_now, {.topic = std::move(access)});
-    }
 }
 void Desktop::preparePasswordSubmission(std::string_view attempt) {
     auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
@@ -596,7 +584,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
         _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
-    } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
+    } else if (kind && *kind != PublicServiceKind::Andromeda && PublicServicePage::hasTopicIndex(*kind)) {
         PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
         _sounds.stage(PlaySound{"sounds/login.wav", .25f});
@@ -1499,16 +1487,6 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
 }
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
 Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
-std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeServiceRequest() {
-    auto *service = get<PublicServicePage>();
-    if (!service)
-        return {};
-    const auto action = service->takeRequest();
-    if (!action)
-        return {};
-    const auto topic = *action == PublicServiceRequest::Topic ? service->requestedTopic() : std::string_view{};
-    return PublicServiceNavigation{*action, topic};
-}
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
     return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
@@ -2798,7 +2776,7 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         request(PasswordSubmission{std::move(*attempt)}, now);
     if (auto error = _remotePage.take(&PublicServicePage::takeError))
         record("desktop.public-service", *error);
-    if (auto action = _remotePage.takeServiceRequest())
+    if (auto action = _remotePage.take(&PublicServicePage::takeRequest))
         request(*action, now);
 
     if (_lanNavigation) {

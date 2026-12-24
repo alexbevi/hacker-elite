@@ -368,7 +368,30 @@ end }
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Notice recovery wrote storage'
 
 
+def notebook_fixture(root, base):
+    pack = shutil.copytree(base, root / "studio")
+    model = json.loads((pack / "manifest.json").read_text())
+    write_json(pack / "original.json", model)
+    topics = model["view_modules"]["service_topics"]
+    source = (pack / topics["script"]).read_text()
+    marker = 'introversion = {'
+    assert source.count(marker) == 1
+    topics["script"] = "src/app/extended.lua"
+    (pack / topics["script"]).write_text(source.replace(marker, marker + '"draft", '))
+    catalog = json.loads((pack / model["catalogs"]["en"]).read_text())
+    catalog["messages"].update({
+        "public-service.introversion.topic.draft.title": "Working draft",
+        "public-service.introversion.topic.draft.body": "This note was added while the notebook was open.",
+    })
+    model["catalogs"]["en"] = "locales/extended.json"
+    write_json(pack / model["catalogs"]["en"], catalog)
+    write_json(pack / "extended.json", model)
+    return pack
+
+
 def topical_service_entry(command, root, base, site, operation, secret):
+    if site == "introversion":
+        command = [*command[:3], str(notebook_fixture(root, base)), *command[4:]]
     folder = root / (site + '-restricted')
     model = json.loads((base / 'manifest.json').read_text())
     manifest = gameplay_pack(folder)
@@ -596,9 +619,13 @@ if __name__ == '__main__':
         reload_fixture(root, "reception")
         reception = root / "reception"
         index = json.loads((reception / "original.json").read_text())
-        for name, source in (("index", "topic_index"), ("bad-index", "failed")):
-            index["views"]["index"] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:topic-index"}
+        for name, view in (("index", "topic-index"), ("reader", "service-topic")):
+            source = view.replace("-", "_")
+            index["views"][name] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:" + view}
             write_json(reception / f"{name}.json", index)
+            broken = copy.deepcopy(index)
+            broken["views"][name]["script"] = "src/ui/screens/failed.lua"
+            write_json(reception / f"bad-{name}.json", broken)
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/service_topics.lua", root / "service_topics.lua")
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')

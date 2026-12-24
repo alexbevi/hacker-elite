@@ -26,12 +26,6 @@ public:
                 const auto button = input.desktop->buttons().get(text(a[0]));
                 return button && input.desktop->buttons().highlighted() == button;
             }},
-            {"select_manifest", {String, String}, Nil, [this](Args a) -> ScriptValue {
-                const auto pack = root / leaf(text(a[0]));
-                std::filesystem::copy_file(pack / (leaf(text(a[1])) + ".json"), pack / "manifest.json",
-                                           std::filesystem::copy_options::overwrite_existing);
-                return {};
-            }},
             {"time", {}, Integer, [this](Args) { return std::int64_t(input.now); }},
             {"pause", {Boolean}, Nil, [this](Args a) -> ScriptValue {
                 session.state()->speed = std::get<bool>(a[0]) ? 0 : 1;

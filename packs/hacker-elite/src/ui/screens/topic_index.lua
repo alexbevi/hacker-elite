@@ -1,11 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menu = (...).menu
-local topics = {
-  introversion = {"overview", "review", "field-teams", "network", "multiplayer", "other"},
-  andromeda = {"charter", "directory", "support"},
-  protovision = {"briefing", "hints"},
-  ["plot-personal"] = {"files", "mail"},
-}
+local topics = (...).service_topics.rows
 
 local function open()
   return "index"
@@ -21,7 +16,7 @@ local function handle(state, action, running, site)
   return ""
 end
 
-local function compose(state, address, initial, count, selected, changed, site, owner)
+local function compose(state, address, initial, count, selected, changed, site, owner, enabled)
   local rows = assert(topics[site])
   local prefix = "hacker-elite:public-service." .. site .. "."
   local title = prefix .. "title"
@@ -34,7 +29,6 @@ local function compose(state, address, initial, count, selected, changed, site, 
 
   local interval = 1000 // #rows
   for i, topic in ipairs(rows) do
-    local enabled = host.permitted(topic)
     local style = enabled and "option-button" or "dimmed-option-button"
     local y = 121 + 36 * (i - 1)
     host.text(site .. "_topic " .. topic, prefix .. "topic." .. topic .. ".title",

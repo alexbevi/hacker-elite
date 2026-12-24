@@ -261,6 +261,16 @@ local function public_services()
     for _, site in ipairs({"introversion", "andromeda", "protovision", "plot-personal"}) do
         check_form(site .. ".topic-index", "hacker-elite:topic-index", "", {"topic"})
     end
+    for _, route in ipairs({"introversion.topic.field-teams", "andromeda.topic.charter", "protovision.topic.hints"}) do
+        assert(host.lookup(route) == "hacker-elite:service-topic")
+        assert(event(route, "action", "back") == "back")
+        assert(event(route, "key", "Return") == "return" and event(route, "key", "Keypad Enter") == "return")
+        assert(event(route, "key", "Escape") == "")
+    end
+    for _, route in ipairs({"andromeda.topic.overview", "introversion.topic.charter", "protovision.topic.briefing",
+                            "protovision.topic.simulation", "plot-personal.topic.mail"}) do
+        assert(host.lookup(route) == "")
+    end
     local menu = "hacker-elite:public-menu"
     check_form("internic.public-menu", menu, "", {"browse", "admin"})
     check_form("bank.public-menu", menu, "", {"about", "manage"})

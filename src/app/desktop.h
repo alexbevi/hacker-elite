@@ -150,10 +150,6 @@ private:
     bool live() const;
     struct DialCompletion {};
     struct LanNodePassword {};
-    struct PublicServiceNavigation {
-        PublicServiceRequest action;
-        std::string_view topic;
-    };
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
     using LocalNavigation = std::variant<HudAction, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
@@ -165,7 +161,7 @@ private:
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
-                                           CompanyContactPage::Request, PublicServiceNavigation,
+                                           CompanyContactPage::Request, PublicServiceRequest,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
@@ -179,7 +175,7 @@ private:
     void handleAction(const LinkRequest &action, FailureRoute &failure);
     void handleAction(DialCompletion action, FailureRoute &failure);
     void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
-    void handleAction(PublicServiceNavigation action, FailureRoute &failure);
+    void handleAction(PublicServiceRequest action, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
     void handleAction(VoiceAccess action, FailureRoute &failure);
@@ -194,8 +190,6 @@ private:
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
-    void preparePublicService(PublicServiceNavigation request);
-    void preparePublicServiceTopic(std::string_view topicId);
     void preparePasswordSubmission(std::string_view attempt);
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
@@ -408,7 +402,6 @@ private:
                 return (page->*read)();
             return {};
         }
-        std::optional<PublicServiceNavigation> takeServiceRequest();
         struct MenuRequest {
             std::optional<std::string> error;
             bool back = false;

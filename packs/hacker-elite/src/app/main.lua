@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
 local landings = (...).remote_landings
+local topics = (...).service_topics
 local startup = (...).startup
 local draft_keys = {
     Tab = "tab", Backspace = "backspace", Escape = "escape",
@@ -61,7 +62,6 @@ local voice = form("hacker-elite:remote-voice", "none")
 local acknowledge = { Return = "return", ["Keypad Enter"] = "return" }
 local public_welcome = form("hacker-elite:public-welcome", "none", nil, acknowledge)
 local registration = form("hacker-elite:account-registration", "other", nil, acknowledge)
-local topic_index = form("hacker-elite:topic-index", "none")
 local public_menu = form("hacker-elite:public-menu", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
@@ -137,10 +137,6 @@ local routes = {
     ["company.public-welcome"] = public_welcome,
     ["internic.public-welcome"] = public_welcome,
     ["stock-market.public-welcome"] = public_welcome,
-    ["introversion.topic-index"] = topic_index,
-    ["andromeda.topic-index"] = topic_index,
-    ["protovision.topic-index"] = topic_index,
-    ["plot-personal.topic-index"] = topic_index,
     ["internic.public-menu"] = public_menu,
     ["stock-market.public-menu"] = public_menu,
     ["bank.public-menu"] = public_menu,
@@ -200,6 +196,9 @@ end
 for _, site in ipairs({"bank", "mainframe", "lan-main-server", "computer"}) do
     routes[site .. ".voice"] = voice
 end
+
+topics.register(routes, form("hacker-elite:topic-index", "none"),
+    form("hacker-elite:service-topic", "none", nil, acknowledge))
 
 for _, site in ipairs({
     "internal", "company", "files", "test", "academic", "social-security", "criminal", "bank", "stock-market", "mainframe",

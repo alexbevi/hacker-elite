@@ -273,6 +273,7 @@ one data source for the authorized operation.
 | `service.notice` | [Read-only service notice](authentication.md#service-notice-view) | None |
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
 | `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
+| `introversion.topic.<id>`, `andromeda.topic.<id>`, `protovision.topic.hints` | [Read-only service topics](authentication.md#read-only-service-topics) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
@@ -1530,7 +1531,8 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-welcome-view),
-[service topic indexes](authentication.md#service-topic-indexes),
+[service topic indexes](authentication.md#service-topic-indexes) and
+[readers](authentication.md#read-only-service-topics),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
 [account overviews](banking.md#account-overview),
