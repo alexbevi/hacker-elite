@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import lan_preview_fixture, reload_fixture
 
 
 def entry_assets(root):
@@ -618,19 +618,19 @@ if __name__ == '__main__':
         if '--mainframe-menu' in sys.argv:
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)
-        reload_fixture(root, "reception")
+        lan_preview_fixture(root)
         reception = root / "reception"
         index = json.loads((reception / "original.json").read_text())
         for name, view in (("index", "topic-index"), ("reader", "service-topic"),
                            ("grid", "signal-exercise"), ("mail", "personal-mail"),
-                           ("router", "lan-status"), ("preview", "lan-preview")):
-            if name in ("mail", "router", "preview"):
+                           ("router", "lan-status")):
+            if name in ("mail", "router"):
                 index = json.loads((reception / "original.json").read_text())
             source = view.replace("-", "_")
             index["views"][name] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:" + view}
             write_json(reception / f"{name}.json", index)
             broken = copy.deepcopy(index)
-            invalid = "incomplete" if name in ("grid", "router", "preview") else "failed"
+            invalid = "incomplete" if name in ("grid", "router") else "failed"
             broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):

@@ -1,0 +1,52 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local status, detail = "lan_pursuit_status", "lan_node_detail"
+local following = "Administrator tracing your route"
+
+local function click(id)
+  host.mouse(id, true)
+  host.mouse(id, false)
+end
+
+local function reload(name)
+  host.manifest(name)
+  host.key("F5", false)
+  assert(host.same_pursuit() and host.lan_path() == "3,7,15" and host.lan_node() == 15)
+end
+
+local function replace_map()
+  click("lansystem 7")
+  host.advance(400)
+  local before = host.caption(detail)
+  local warning, hub = host.control(status), host.control("lansystem 7")
+  assert(#before > 0 and host.caption("lan_node_preview") == "Hub")
+  reload("preview")
+  assert(not host.modal() and host.caption(status) == "Receiver", host.diagnostic())
+  assert(host.bounds(status, "x") == 72 and host.bounds(status, "y") == 110)
+  assert(host.bounds("lansystem 7", "w") == 89 and host.bounds("lansystem 7", "y") == 232)
+  local current = host.caption(detail)
+  assert(#current >= #before * 2 and #current <= #before * 2 + 2)
+  reload("bad-area")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN projection area"))
+  assert(host.caption(detail) == current and host.caption(status) == "Receiver")
+  assert(host.bounds("lansystem 7", "w") == 89 and host.control("lansystem 7") == hub)
+  host.dismiss()
+  reload("original")
+  assert(not host.modal() and host.control(status) == warning and host.caption(status) == following)
+  assert(host.bounds(status, "x") == 54 and host.bounds("lansystem 7", "w") == 85)
+  assert(#host.caption(detail) >= #before and #host.caption(detail) <= #before + 1)
+end
+
+local function retract(development)
+  assert(host.pursuit() == "following" and host.caption(status) == following)
+  if development then replace_map() end
+  click("lan_back")
+  assert(host.lan_path() == "3,7" and host.bounds("lan_back", "w") > 0 and host.bounds("lan_cancel", "w") > 0)
+  click("lan_back")
+  assert(host.lan_path() == "3" and host.bounds("lan_back", "w") == 0 and host.bounds("lan_cancel", "w") == 0)
+  click("lansystem 15")
+  host.activate("lan_back")
+  assert(host.lan_node() == 15 and host.lan_path() == "3" and host.bounds("lan_connect", "w") == 0)
+  return nil
+end
+
+return {retract = retract}

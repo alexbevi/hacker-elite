@@ -260,7 +260,9 @@ membership, cancellation rollback and repeated copies after reopening.
 Run `python3 tools/check.py lan-router-entry-contract` for the
 [router journey](../tests/lua/scenarios/lan_router.lua) with and without LAN
 View. It checks F5 during reveals and a held click, swaps Back and Reset,
-changes the pan step and checks the route after reopening the map.
+and checks anchored wires and one-pixel targets after resizing the map.
+Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
+and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted
 menu](../tests/lua/scenarios/lan_menu.lua), `lan-status-nodes-contract`
 for [fax clues, saved notes

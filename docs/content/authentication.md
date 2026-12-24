@@ -1293,24 +1293,31 @@ Reopening starts the active node's preview.
 [Native node preview](../evidence/ordinary-missions.md#lan-node-preview-reveal)
 
 After the six [form arguments](runtime.md#sheets-and-forms), `compose`
-receives the node width, height and a bridge flag. Each one-based row
+receives a bridge flag. Each one-based row
 represents a distinct combination of `host.value(i, "kind", 0)` and
 `host.number(i, "subnet")`. Kinds use the [status names](#external-lan-router)
 plus `authentication`, `bridge`, `file-server`, `terminal` and `transmitter`.
 A subnet value of 1 requests a heading that explains the underlined nodes.
 
-Return `"form"` with the passive `host.text` labels below and the
-[navigation controls](#lan-view-navigation). Replace `i` with the row number.
+Return `"form"` with four passive `host.region(id, x, y, w, h, "", "")`
+rectangles, the `host.text` labels below and the [navigation controls](#lan-view-navigation).
+Use `overview` and `full` for the two panel bounds. Inside `overview`, `fitted`
+encloses the projected node rectangles from the first origin to the last
+node's far edge. Inside `full`, `viewport` clips nodes and wires. Each
+inner area must fit a whole node. Replace `i` with the row number.
 
 | Label IDs | Placement |
 | --- | --- |
-| `unknown`, `node i` | Use the supplied dimensions at (0, 0). The map projects them onto the node. |
-| `lock-a`, `lock-b`, `lock-both` | Supply these node labels only when the bridge flag is set. |
+| `unknown` | Set the common node size at (0, 0). Allow at least 9 × 5 pixels for the subnet underline. |
+| `node i` | Match the `unknown` rectangle. The map positions it on the node. |
+| `lock-a`, `lock-b`, `lock-both` | Match the same rectangle. Supply these only when the bridge flag is set. |
+| `alert`, `following`, `caught` | Position each [administrator warning](#lan-administrator-pursuit) on the canvas. The dormant phase hides the warning. |
 | `heading i`, `detail i` | Use canvas coordinates. Only the detail accepts `host.reveal`. |
 
 F5 targets the open map even above an authenticated menu. A successful
-reload keeps the inspected node, elapsed time, viewport and active page.
-Labels, actions and their handler reload together. A rejected layout leaves
+reload keeps the inspected node, preview elapsed time, scale, pan center,
+active page and pursuit deadline. The new geometry, captions and actions
+take effect together. A rejected layout leaves
 the previous controls and reveal running. Releasing a button held during a
 successful reload clears its pressed state without invoking the new action.
 

@@ -7,6 +7,15 @@ import shutil
 from catalog_fixture import write_json
 
 
+def lan_preview_fixture(root):
+    reload_fixture(root, "reception")
+    pack = root / "reception"
+    manifest = json.loads((pack / "original.json").read_text())
+    for name, script in (("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport")):
+        manifest["views"]["preview"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-preview"}
+        write_json(pack / f"{name}.json", manifest)
+
+
 def notice_scenario(root):
     reload_fixture(root, "notice")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/disconnected.lua", root / "disconnected.lua")

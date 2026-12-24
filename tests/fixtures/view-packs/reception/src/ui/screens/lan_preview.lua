@@ -1,8 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router.view."
 
-local function compose(state, address, initial, count, selected, changed, width, height, bridge)
-  assert(count == 2 and not bridge)
+local function compose(state, address, initial, count, selected, changed, bridge)
+  assert((count == 2 or count == 3) and not bridge)
+  local width, height = 89, 31
+  host.region("overview", 58, 75, 425, 386, "", "")
+  host.region("full", 58, 75, 425, 420, "", "")
+  host.region("fitted", 71, 127, 392, 242, "", "")
+  host.region("viewport", 72, 129, 399, 243, "", "")
+  host.text("alert", prefix .. "pursuit-alert", "center", 72, 110, 399, 18, "", "")
+  host.text("following", prefix .. "receiver", "center", 72, 110, 399, 18, "", "")
+  host.text("caught", prefix .. "pursuit-caught", "center", 72, 110, 399, 18, "", "")
   host.text("unknown", prefix .. "unknown", "center", 0, 0, width, height, "", "")
   for i = 1, count do
     local kind = host.value(i, "kind", 0)

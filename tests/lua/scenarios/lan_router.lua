@@ -58,6 +58,10 @@ local function replace_preview(full_size)
   assert(host.caption(preview) == "Receiver" and host.bounds(detail, "x") == 64, host.diagnostic())
   assert(host.caption("lansystem 7") == "Terminal" and host.caption("lansystem 31") == "Unknown")
   assert(host.bounds("lan_title", "x") == 68 and host.bounds("lan_scale", "x") == (full_size and 342 or 330))
+  assert(host.bounds("lan_overlay", "x") == 58 and host.bounds("lan_overlay", "h") == (full_size and 420 or 386))
+  local shifted = x + (full_size and 14 or 10)
+  assert(host.bounds("lansystem 7", "x") == shifted and host.bounds("lansystem 7", "y") == y + 2)
+  assert(host.bounds("lansystem 7", "w") == (full_size and 88 or 89))
   local current = partial(detail, hub_detail)
   assert(#current >= #before * 2 and #current <= #before * 2 + 2)
 
@@ -68,7 +72,7 @@ local function replace_preview(full_size)
   assert(host.control("lan_scale") == scale and host.bounds("lan_title", "x") == 68)
   if full_size then
     host.click("lan_pan_left")
-    assert(host.bounds("lansystem 7", "x") == x + 25 and host.lan_path() == path)
+    assert(host.bounds("lansystem 7", "x") == shifted + 25 and host.lan_path() == path)
     host.click("lan_pan_right")
   end
   reload("original")
@@ -102,7 +106,14 @@ local function panned()
   return nil
 end
 
+local function remap()
+  reload("preview")
+  assert(not host.modal() and host.bounds("lan_overlay", "x") == 58, host.diagnostic())
+  return nil
+end
+
 local function reopen()
+  reload("original")
   connect(7)
   assert(host.lan_node() == 7 and not open())
   host.click("hud_lanview")
@@ -229,6 +240,7 @@ return {
   restore = function(name, address) return visit(name, address, false) end,
   zoom = zoom,
   panned = panned,
+  remap = remap,
   reopen = reopen,
   fit = fit,
   disconnect = disconnect,

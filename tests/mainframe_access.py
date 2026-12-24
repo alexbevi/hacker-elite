@@ -14,6 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
+from view_fixture import lan_preview_fixture
 
 
 def voice_analyser_controls(root):
@@ -458,6 +459,8 @@ if __name__ == '__main__':
             assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)
         if '--lan-pursuit' in sys.argv:
+            lan_preview_fixture(root)
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_pursuit.lua", root / "lan_pursuit.lua")
             script = behavior_script(base, 'world.lan-pursuit').read_text()
             security = behavior_script(base, 'world.security').read_text().replace(
                 '    local count, size, caught',

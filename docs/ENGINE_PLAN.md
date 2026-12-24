@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN View geometry and pursuit captions into Lua.**
-Let the pack choose the overview and full-size bounds, node dimensions
-and [administrator captions](content/authentication.md#lan-administrator-pursuit).
-Keep projection, clipping and hit testing together. Reload during a chase
-and check the current phase, preview time, staged route, wire anchors and
-one-pixel node targets after panning.
+**Let Lua choose which LAN View controls appear.**
+Replace the native list of [map buttons](content/authentication.md#lan-view-navigation)
+and visibility groups with pack composition. Add or remove a control on F5
+without rebuilding. Check entry-only and staged paths, an unreachable
+selection, both scales and a held click. Preserve the session's checks
+even when a replacement offers an unavailable action.
 
 ## Delivery order
 

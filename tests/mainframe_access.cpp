@@ -79,6 +79,8 @@ struct Fixture {
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
+        if (mode == "lan-pursuit-default")
+            args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
         if (mode == "lan-log-server-rollback")
             for (const auto pack : {"lan-log-server", "password-logs-failure"})
                 args.insert(args.end(), {"--pack", (root / pack).string()});
@@ -1428,15 +1430,6 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         {"same_logs", {}, Boolean, [&](Args) { return game.state()->findComputer(f.address)->logs == before; }},
         {"password", {}, Boolean, [&](Args) { return bool(game.lanPasswordNode()); }},
         {"identity", {}, Boolean, [&](Args) { return bool(game.remoteIdentity()); }},
-        {"pursuit", {}, String, [&](Args) {
-            switch (game.lanPursuit().phase) {
-            case LanPursuitPhase::Dormant: return "dormant";
-            case LanPursuitPhase::Alert: return "alert";
-            case LanPursuitPhase::Following: return "following";
-            case LanPursuitPhase::Caught: return "caught";
-            }
-            throw std::logic_error("Invalid pursuit phase");
-        }},
         {"world_tick", {}, Nil, [&](Args) -> ScriptValue {
             std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
                 return event.kind == WorldEventKind::NpcMissionDispatch;
@@ -1899,6 +1892,21 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }
 
+void retractDuringPursuit(Tour &tour) {
+    using namespace Test::Scenario;
+    auto &f = tour.f;
+    const auto root = f.home.parent_path();
+    DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
+    auto host = input.bindings(f.shared->assets->theme, root, "reception");
+    bindLan(host, f.session);
+    const auto pursuit = f.session.lanPursuit();
+    host.push_back({"same_pursuit", {}, Boolean, [&](Args) { return f.session.lanPursuit() == pursuit; }});
+    const auto bytes = Detail::readFile(root / "lan_pursuit.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "lan_pursuit.lua", std::move(host));
+    const std::array<ScriptValue, 1> args{f.name == "lan-pursuit-default"};
+    std::get<std::monostate>(suite.invoke("retract", args));
+}
+
 void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const bool custom = f.name.ends_with("-custom");
@@ -2061,7 +2069,6 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(progress.administrator == 7, "Administrator skipped the intervening hub");
 
     t.desktop.draw();
-    require(status->caption == "Administrator tracing your route", "LAN View did not show the advancing pursuit");
     const auto entry = t.button("lansystem 3")->bounds;
     const auto hub = t.button("lansystem 7")->bounds;
     const auto server = t.button("lansystem 15")->bounds;
@@ -2079,18 +2086,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 pixel((entry.x + entry.w + hub.x) / 2, y) == followed &&
                 pixel((hub.x + hub.w + server.x) / 2, y) == staged,
             "LAN View did not distinguish the administrator's followed wire from the remaining route");
-    t.click("lan_back");
-    require(game.lanPath().size() == 2 && t.button("lan_back")->bounds.w > 0 && t.button("lan_cancel")->bounds.w > 0,
-            "Back and Reset were unavailable with a remaining staged hop");
-    t.click("lan_back");
-    require(game.lanPath().size() == 1 && game.lanPath().front() == 3 &&
-                t.button("lan_back")->bounds.w == 0 && t.button("lan_cancel")->bounds.w == 0,
-            "The entry-only path still offered retraction or reset");
-    t.click("lansystem 15");
-    t.desktop.buttons().activate("lan_back");
-    require(game.currentLanNode()->id == 15 && game.lanPath().size() == 1 &&
-                t.button("lan_connect")->bounds.w == 0,
-            "Back on an entry-only path changed the selection or route");
+    retractDuringPursuit(t);
     admittedTick(progress.armedAt + progress.delay - f.now);
     require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15 &&
             status->caption == "Administrator on alert", "Retracting the staged path did not restart pursuit");

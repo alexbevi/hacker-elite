@@ -209,9 +209,10 @@ for each node before the adapter publishes a connection. A hop selects
 the prepared labels and starts their reveal. F5 replaces the labels while
 preserving the connection, staged path, elapsed time and access gates.
 [LAN View](docs/content/authentication.md#lan-view-labels-and-previews)
-prepares navigation controls and one set of node labels per distinct kind
-and subnet flag in a single Lua call to `compose`. The adapter projects the
-nodes and retains the button identities. Each click uses the current form's
+prepares the map areas, pursuit captions, navigation controls and node
+labels in one Lua call to `compose`. The adapter projects each node once per
+map change. Wire anchors, rendering, tool targeting and hit tests share
+that position. Each navigation click uses the current form's
 `handle` and passes its command through the viewport or session checks.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes

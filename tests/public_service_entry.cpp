@@ -834,12 +834,15 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
                     tour.button("lansystem 20"),
             "Panning did not move and crop the node hit areas");
     const auto edgeHub = tour.button("lansystem 50");
-    const SDL_Point edgePoint{outsideMap - 1, centeredRouter.y + 47};
     auto &buttons = tour.desktop.buttons();
-    require(buttons.findAt(edgePoint) == edgeHub &&
-                buttons.findAt({edgePoint.x - 1, edgePoint.y}) != edgeHub &&
-                buttons.findAt({edgePoint.x + 1, edgePoint.y}) != edgeHub,
-            "The node visible in the last map column did not own exactly that column");
+    const auto lastColumn = [&](SDL_Point edge) {
+        require(buttons.findAt(edge) == edgeHub &&
+                    buttons.findAt({edge.x - 1, edge.y}) != edgeHub &&
+                    buttons.findAt({edge.x + 1, edge.y}) != edgeHub,
+                "The node visible in the last map column did not own exactly that column");
+    };
+    const SDL_Point edgePoint{outsideMap - 1, centeredRouter.y + 47};
+    lastColumn(edgePoint);
     buttons.pointer(PointerAction::Down, edgePoint.x, edgePoint.y);
     buttons.pointer(PointerAction::Up, edgePoint.x, edgePoint.y);
     require(tour.button("lan_node_preview")->caption == "Hub" && tour.f.session.lanPath().size() == 1,
@@ -857,6 +860,14 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
     if (!capture.empty()) check(SDL_SaveBMP(pixels.get(), path(capture).c_str()));
     check(SDL_RenderPresent(&tour.renderer));
 
+    scenario("remap");
+    lastColumn({470, 182});
+    tour.desktop.draw();
+    pixels.reset(SDL_RenderReadPixels(&tour.renderer, nullptr));
+    check(bool(pixels));
+    require(color(wireX, downHub.y + 2) == line && color(wireX, downHub.y) != line,
+            "The reloaded map left the anchored wire at the old position");
+    check(SDL_RenderPresent(&tour.renderer));
     scenario("reopen");
     const auto reopenedHub = tour.button("lansystem 7")->bounds;
     require(SDL_RectsEqual(&centeredRouter, &reopenedHub), "Reopening did not center on the now-active node");

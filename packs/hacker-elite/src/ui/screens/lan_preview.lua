@@ -1,6 +1,19 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router.view."
 
+local function map()
+  host.region("overview", 48, 75, 415, 386, "", "")
+  host.region("full", 48, 75, 415, 417, "", "")
+  host.region("fitted", 61, 125, 388, 238, "", "")
+  host.region("viewport", 54, 125, 403, 243, "", "")
+end
+
+local function pursuit()
+  for _, phase in ipairs({"alert", "following", "caught"}) do
+    host.text(phase, prefix .. "pursuit-" .. phase, "center", 54, 107, 403, 18, "", "")
+  end
+end
+
 local function navigation()
   local function button(id, key, x, y, width, height, action)
     host.text("lan_" .. id, prefix .. key, "center", x, y, width, height, action or key, "")
@@ -42,11 +55,13 @@ local function heading(label, subnet)
   return host.format(prefix .. "subnet-preview")
 end
 
-local function compose(state, address, initial, count, selected, changed, width, height, bridge)
+local function compose(state, address, initial, count, selected, changed, bridge)
   local function node(id, key)
-    host.text(id, prefix .. key, "center", 0, 0, width, height, "", "")
+    host.text(id, prefix .. key, "center", 0, 0, 85, 27, "", "")
   end
 
+  map()
+  pursuit()
   navigation()
   node("unknown", "unknown")
   if bridge then
