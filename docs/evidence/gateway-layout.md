@@ -1,8 +1,5 @@
 # Gateway layout overlay
 
-Historical API. L1d7 records current C++ ownership,
-retirement and checks.
-
 View Gateway opens a separate read-only overlay with scoped controls/images.
 
 ## Native reference
@@ -48,37 +45,32 @@ Native item catalog reconstruction is separate.
 
 ## Standalone mapping
 
-The [Hardware form](../content/runtime.md#hardware-pane) can request this
-overlay. [GatewayLayout](../../src/ui/gateway_layout.cpp) still determines
-slot occupancy, tooltip arguments, modem cap, image selection and close
-handling in C++. Desktop checks whether the overlay is open so repeated View
-Gateway neither retires a newer local pane nor plays another cue. Entry prepares
-all targets/images and a reversible registration replacement before retiring the
-local pane and active map controls. Both map owners survive but hidden compact
-updates, requests and rendering suspend. Close restores compact controls and
-resumes their retained provider; the previous expanded camera remains retained
-for a later explicit expansion. New local/remote siblings survive close.
-The overlay is raised above such siblings and below the dialler, tooltips and
-dialogs so visual and input order agree. Teardown cancels without restoring a
-map or publishing a user-close cue.
+The [Hardware form](../content/runtime.md#hardware-pane) requests the
+[gateway overlay](../content/runtime.md#gateway-layout). The pack chooses the
+layout, occupied slots, images, tooltip arguments and close action. Both views
+use the same modem cap. The [adapter](../../src/app/inspection_pane.cpp)
+reads the selected definition, including a restored snapshot. The canvas
+decodes only requested images and clips them at intrinsic size. Logical
+resolution remains 1024×768.
 
-The owner prepares only the selected
-diagram, occupied component types and three close images. Missing unused diagrams
-do not fail entry. Missing or malformed required images fail before publication.
-Opaque intrinsic drawing, clipping and alpha-byte preparation follow the source
-button/image path. No resource pixels are tracked. The fixed Desktop remains
-1024x768 logically; the geometry helper preserves stored-float scaling/truncation
-without claiming a general responsive layout.
+Desktop ignores repeated entry without retiring a newer pane or playing a cue.
+It prepares the form and controls before retiring the local pane and hiding
+the map. Missing artwork or invalid text rolls back the replacement. Both
+map providers survive, with updates, requests and rendering suspended.
+Close restores the compact controls and leaves the expanded camera available
+for later expansion. New local and remote siblings survive. The overlay sits
+above those siblings and below the dialler, tooltips and dialogs.
 
-Preparation failure preserves the old view and reports through navigation.
-Close failure leaves the overlay and map state intact and reports an owned
-dialog. Historical layout-unavailable strings remain unused catalog entries.
+A failed close leaves the overlay and map state intact and reports a dialog.
+Teardown cancels without restoring the map or playing a close cue.
 
 ## Checks and limits
 
-[Synthetic contracts](../../tests/gateway_layout.cpp) check centering, selected
+[Lua scenarios](../../tests/lua/scenarios/gateway_layout.lua) and
+[engine checks](../../tests/gateway_layout.cpp) cover centering, selected
 image order, occupancy/tooltips, pointer feedback, read-only state, map/local/
 remote handoff, repeated entry, hidden-provider suspension, failure rollback,
-translation and cancellation. Hardware and frontend checks exercise the layout handoff. These checks do not
+translation, cancellation and replacement without the stock diagram.
+These synthetic checks do not
 establish native visual/audio parity, original save compatibility, purchases,
 memory/task behavior or runtime success on untested platforms.

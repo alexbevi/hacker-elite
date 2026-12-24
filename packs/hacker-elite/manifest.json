@@ -219,6 +219,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "startup"] },
   "view_modules": {
+    "gateway": { "script": "src/ui/panes/gateway.lua" },
     "inspection": { "script": "src/ui/panes/inspection.lua" },
     "agent_labels": { "script": "src/ui/agent_labels.lua" },
     "map_locations": { "script": "src/ui/widgets/map_locations.lua" },
@@ -246,7 +247,8 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
-    "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection"] },
+    "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },
+    "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"] },
     "status-pane": { "script": "src/ui/panes/status.lua", "imports": ["inspection", "agent_labels"] },
     "hud-cpu": { "script": "src/ui/widgets/hud_cpu.lua" },
     "hud-header": { "script": "src/ui/widgets/hud_header.lua", "imports": ["hud_icon"] },

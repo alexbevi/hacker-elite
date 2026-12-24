@@ -263,6 +263,7 @@ one data source for the authorized operation.
 | `login` | [Login screen](#login-screen) | None |
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
+| `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | None |
 | `pane.status` | [Status pane](#status-pane) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
@@ -642,6 +643,29 @@ It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
+### Gateway layout
+
+`overlay.gateway` selects [hacker-elite:gateway-layout](../../packs/hacker-elite/src/ui/panes/gateway_layout.lua).
+It reads the same entry snapshot as [Hardware](#hardware-pane) and shares
+its [modem calculation](../../packs/hacker-elite/src/ui/panes/gateway.lua).
+These operations are available during composition.
+
+| Operation | Result |
+| --- | --- |
+| `host.number(0, field)` | Also accepts diagram `width`, `height`, `cpu_slots`, `memory_slots` and `security_slots`. |
+| `host.slot(kind, index, axis)` | Read a diagram-relative `x` or `y` at a one-based index for `cpu`, `memory` or `security`. Use index 1 for `modem` or `power`. Invalid requests fail preparation. |
+| `host.scaled(size, reference, extent)` | Multiply size by the single-precision ratio of extent to reference and truncate. Inputs must be in 1–32767. |
+| `host.sprite(id, image, x, y, w, h, opacity, interactive)` | Clip an intrinsic image to the given rectangle. Use a graphics path, an empty string for a transparent area or `@diagram` once for the selected definition’s artwork. Enable pointer feedback with `true` and add a tooltip with `host.tooltip`. Release has no action. |
+
+Sprites can extend beyond the canvas. Position each axis from −4096 to 36863,
+with dimensions from 1 to 4096 and opacity from 0 to 100. To cover dense
+definitions the overlay allows 1200 sprites, one separately decoded diagram,
+7168 host calls and 250000 instructions during composition. Other images
+share the usual canvas budget.
+
+The overlay uses the [Status close protocol](#status-pane). Closing restores
+the compact map and keeps any newer local pane. [Native placement and handoff](../evidence/gateway-layout.md)
+
 ### Hardware pane
 
 `pane.hardware` selects [hacker-elite:hardware-pane](../../packs/hacker-elite/src/ui/panes/hardware.lua).
@@ -653,7 +677,7 @@ start at one. An invalid field, kind or index rejects the candidate pane.
 Reopen to read changed hardware.
 
 Hardware shares the [Status close protocol](#status-pane). Its handler may
-also issue `host.command("layout", "")` to open the [gateway overlay](../evidence/gateway-layout.md).
+also issue `host.command("layout", "")` to open the [gateway overlay](#gateway-layout).
 A successful opening plays the pane’s selected close sound and retires the
 pane. Repeated requests while the overlay is visible leave the pane intact
 and play no cue. [Native layout and timing](../evidence/hardware-pane.md)
@@ -1276,9 +1300,9 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
-| `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` for a fill only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
+| `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` or `active-outline` to paint only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
@@ -1303,7 +1327,8 @@ strings omit the binding or tooltip.
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
-larger batches for sparse banks. The [canvas](../../src/app/view_canvas.cpp) supports
+larger batches for sparse banks. [Gateway layout](#gateway-layout) extends the
+budget for diagram sprites. The [canvas](../../src/app/view_canvas.cpp) supports
 256 controls on the current 1024 × 768 surface and 24 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.

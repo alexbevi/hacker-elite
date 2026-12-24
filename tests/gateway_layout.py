@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check fixed gateway layout, slot rendering and Desktop handoff."""
+"""Check Lua gateway layout, slot rendering and Desktop handoff."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite layout ") as directory:
         root = Path(directory)
         fixtures(root, Path(base))
+        tests = Path(__file__).parent.resolve()
+        shutil.copyfile(tests / "lua/scenarios/gateway_layout.lua", root / "gateway_layout.lua")
+        shutil.copytree(tests / "fixtures/view-packs/alternate-layout", root / "layout-alternate")
         result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
                                 cwd=directory, capture_output=True, text=True, timeout=280, check=False)
         assert "layout-private-key" not in result.stdout + result.stderr

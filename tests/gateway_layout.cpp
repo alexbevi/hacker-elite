@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
-#include "app/desktop.h"
+#include "inspection_scenario.h"
+#include "app/view_arguments.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -127,28 +128,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         click(desktop, "hw_showgateway", 1002);
     };
-    const auto move = [&](Desktop &desktop, const std::shared_ptr<Button> &b, PointerAction action, std::uint32_t now) {
-        SDL_Event e{};
-        e.type = action == PointerAction::Move   ? SDL_EVENT_MOUSE_MOTION
-                 : action == PointerAction::Down ? SDL_EVENT_MOUSE_BUTTON_DOWN
-                                                 : SDL_EVENT_MOUSE_BUTTON_UP;
-        if (action == PointerAction::Move) {
-            e.motion.windowID = SDL_GetWindowID(window.get());
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.motion.x,
-                                                &e.motion.y));
-        } else {
-            e.button.windowID = SDL_GetWindowID(window.get());
-            e.button.button = SDL_BUTTON_LEFT;
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.button.x,
-                                                &e.button.y));
-        }
-        desktop.event(e, now);
-    };
+    const Test::InspectionScenario scenario(*renderer, *window, root, "gateway_layout.lua");
     const auto pixel = [&](SDL_Surface *p, int x, int y) { return color(p, x * p->w / 1024, y * p->h / 768); };
-    const auto geometry = gatewayLayoutBounds(1024, 768), odd = gatewayLayoutBounds(1030, 770);
-    require(geometry.x == 20 && geometry.y == 50 && geometry.w == 960 && geometry.h == 560 && odd.w == 965 &&
-                odd.h == 561,
-            "Gateway scaling did not truncate stored float products");
+    require(ViewArguments::scaled(600, 640, 1030) == 965 && ViewArguments::scaled(350, 480, 770) == 561,
+            "Scaling did not truncate stored float products");
     {
         auto shared = sharedData();
         GameSession session;
@@ -164,59 +147,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto remote = desktop.buttons().get("linksscreen_link 0"), header = desktop.buttons().get("hud_date");
-        click(desktop, "hw_showgateway", 1002);
-        const auto picture = desktop.buttons().get("gateway_picture"), filled = desktop.buttons().get("gateway_cpu 0"),
-                   empty = desktop.buttons().get("gateway_cpu 2");
-        require(picture && picture->bounds.x == 400 && picture->bounds.y == 230 && picture->bounds.w == 201 &&
-                    picture->bounds.h == 201,
-                "Diagram order or separate-half centering changed");
-        require(!desktop.buttons().get("hw_title") && !desktop.buttons().get("worldmap_smallmap") &&
-                    desktop.buttons().contains(remote) && desktop.buttons().contains(header),
-                "Layout entry retired siblings or retained local/map controls");
-        require(filled && filled->bounds.x == 405 && filled->bounds.y == 235 && filled->bounds.w == 32 &&
-                    filled->tooltip == "CPU ( 10 Ghz )" && empty->tooltip == "Empty CPU slot" &&
-                    desktop.buttons().get("gateway_memory 2")->tooltip == "Memory (8 Gqs)" &&
-                    desktop.buttons().get("gateway_memory 3")->tooltip == "Empty memory slot" &&
-                    desktop.buttons().get("gateway_security 0")->tooltip == "Guard" &&
-                    desktop.buttons().get("gateway_security 1")->tooltip == "Empty security slot" &&
-                    desktop.buttons().get("gateway_modem")->tooltip == "Modem (7Gqs)" &&
-                    desktop.buttons().get("gateway_power")->tooltip == "Power Supply Unit",
-                "Slot sizes, occupancy, labels or modem cap changed");
-        auto first = frame(desktop);
-        require(pixel(first.get(), 410, 240) == std::array<Uint8, 3>{200, 10, 20} &&
-                    pixel(first.get(), 490, 240) == std::array<Uint8, 3>{10, 20, 30},
-                "Occupied/empty images changed");
-        const auto background = shared->assets->theme.color("Background").rgb();
-        require(pixel(first.get(), 1000, 40) == std::array{background.r, background.g, background.b},
-                "Hidden map still drew outside the overview");
-        move(desktop, filled, PointerAction::Move, 1003);
-        move(desktop, filled, PointerAction::Down, 1004);
-        auto pressed = frame(desktop);
-        require(pixel(pressed.get(), 405, 235) == std::array<Uint8, 3>{255, 255, 255} &&
-                    desktop.buttons().state(filled) == ButtonState::Pressed,
-                "Populated slot lost its white press border");
-        move(desktop, filled, PointerAction::Up, 1005);
-        move(desktop, empty, PointerAction::Move, 1006);
-        move(desktop, empty, PointerAction::Down, 1007);
-        auto blank = frame(desktop);
-        require(pixel(blank.get(), empty->bounds.x, empty->bounds.y) == std::array<Uint8, 3>{10, 20, 30} &&
-                    desktop.buttons().state(empty) == ButtonState::Pressed,
-                "Empty slot drew a border or lost pointer feedback");
-        move(desktop, empty, PointerAction::Up, 1008);
-        require(desktop.takeSoundCommands().size() == 1 && encodeSessionRecord(model, *shared->content) == encoded &&
-                    snapshot(root / "active") == files,
-                "Slot release mutated state or published actions");
-        click(desktop, "linksscreen_link 0", 1009);
-        require(desktop.buttons().get("gateway_picture") == picture && !desktop.buttons().get("worldmap_smallmap") &&
-                    !desktop.messages().visible(),
-                "Covered remote input leaked through the overview");
-        click(desktop, "gateway_close", 1010);
-        const auto cues = desktop.takeSoundCommands();
-        require(!desktop.buttons().get("gateway_picture") && desktop.buttons().get("worldmap_smallmap") &&
-                    desktop.buttons().contains(remote) && cues.size() == 1 &&
-                    std::holds_alternative<PlaySound>(cues[0]) && std::get<PlaySound>(cues[0]).gain == .25f,
-                "Layout close lost compact map, siblings or its close cue");
+        scenario("entry", desktop, *shared, 1001);
         require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
                 "Overview changed persistence");
     }
@@ -226,25 +157,37 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        click(desktop, "worldmap_smallmap", 1002);
-        click(desktop, "hud_hardware", 1003);
-        click(desktop, "hw_showgateway", 1004);
-        const auto layout = desktop.buttons().get("gateway_background");
-        require(layout && !desktop.buttons().get("worldmap_largemap") && !desktop.buttons().get("worldmap_smallmap"),
-                "Layout did not hide the expanded map");
-        desktop.takeSoundCommands();
-        click(desktop, "hud_hardware", 1005);
-        const auto hardware = desktop.buttons().get("hw_title");
-        click(desktop, "hw_showgateway", 1006);
-        require(hardware && desktop.buttons().get("hw_title") == hardware &&
-                    desktop.buttons().get("gateway_background") == layout && desktop.takeSoundCommands().empty(),
-                "Repeated View Gateway rebuilt the layout, retired its local "
-                "sibling or played sound");
-        click(desktop, "gateway_close", 1007);
-        require(desktop.buttons().get("hw_title") == hardware && desktop.buttons().get("worldmap_smallmap") &&
-                    !desktop.buttons().get("worldmap_largemap"),
-                "Layout close did not preserve a newer local pane or restore "
-                "compact mode");
+        scenario("expanded", desktop, *shared, 1001);
+    }
+    {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto path = root / "graphics/gateway/gateway1.tif";
+        fs::rename(path, root / "unused.tif");
+        scenario("replacement", desktop, *shared, 1001);
+        fs::rename(root / "unused.tif", path);
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        GatewayDefinitions definitions;
+        definitions.load(*shared->resources);
+        auto &gateway = session.state()->gateway;
+        gateway.snapshot = *definitions.find(gateway.definition);
+        gateway.snapshot->width = 1101;
+        gateway.snapshot->memory.resize(1024, {900, 140});
+        gateway.snapshot->security.resize(64, {880, 30});
+        gateway.snapshot->cpus.resize(32, {880, 60});
+        gateway.memory = 8192;
+        Test::resizeBank(gateway.files, gateway.memory);
+        session.state()->validate(*shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        scenario("large", desktop, *shared, 1001);
     }
     for (const auto name :
          {"bad-title", "bad-tooltip"}) {
@@ -348,14 +291,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                                 shared->assets->theme, buttons, messages, session, *definition, *shared->resources, 0,
-                                 false, token);
+            InspectionPane layout(*renderer, *shared, buttons, messages,
+                InspectionPane::Hardware{session.state()->gateway, *definition, InspectionPane::Display::Layout},
+                [token] { return !token->load(); }, 0);
             buttons.remove("gateway_close");
             const auto replacement = buttons.add("gateway_close", {0, 0, 1, 1});
             token->store(true);
             buttons.activate("gateway_close");
-            require(!layout.takeCloseRequest(), "Cancelled layout delivered close");
+            require(!layout.takeRequest(), "Cancelled layout delivered close");
             layout.cancel();
             require(buttons.contains(replacement) && buttons.contains(foreign),
                     "Stale layout retirement removed a replacement");
@@ -439,19 +382,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         definitions.load(*shared->resources);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                             shared->assets->theme, buttons, messages, session,
-                             *definitions.find(session.state()->gateway.definition), *shared->resources, 0);
+        const auto &gateway = session.state()->gateway;
+        InspectionPane layout(*renderer, *shared, buttons, messages,
+            InspectionPane::Hardware{gateway, *definitions.find(gateway.definition), InspectionPane::Display::Layout},
+            [] { return true; }, 0);
         const auto close = buttons.get("gateway_close");
         require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                               shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                 "Cannot prepare shared modal");
         buttons.activate("gateway_close");
-        require(!layout.takeCloseRequest(), "Shared modal allowed close");
+        require(!layout.takeRequest(), "Shared modal allowed close");
         messages.close();
         buttons.activate("gateway_close");
         buttons.activate("gateway_close");
-        require(layout.takeCloseRequest() && !layout.takeCloseRequest() && buttons.contains(close) &&
+        require(layout.takeRequest() && !layout.takeRequest() && buttons.contains(close) &&
                     record == encodeSessionRecord(*session.state(), *shared->content) && snapshot(root / "active") == files,
                 "Close intent repeated, retired controls or mutated state/storage");
     }

@@ -1,10 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local gateway = (...).gateway
+local value = gateway.value
 local pane = (...).inspection
 local key = "hacker-elite:desktop.hardware."
-
-local function value(field)
-  return host.number(0, field)
-end
 
 local function total_speed()
   local sum = 0
@@ -34,7 +32,7 @@ local function compose()
   pane.frame("hw_title", key)
   pane.heading("hw_hardwaretitle", key .. "heading.hardware", 768, 227)
   statistic("hw_cpu", 257, "cpu", "speed", total_speed())
-  statistic("hw_modem", 272, "bandwidth", "bandwidth", math.min(value("modem"), value("bandwidth")))
+  statistic("hw_modem", 272, "bandwidth", "bandwidth", gateway.bandwidth())
   statistic("hw_memory", 287, "memory", "memory", value("memory"))
   pane.caption("hw_hardware", equipment("devices", ""), 728, 317, 286, 240, 1000)
   pane.heading("hw_hudupgradestitle", key .. "heading.upgrades", 748, 477)

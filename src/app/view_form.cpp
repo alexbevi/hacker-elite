@@ -83,6 +83,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     if (!_display) form.images = _model.retainedImages;
     form.extra = _model.extra;
     form.timed = _model.timed;
+    form.diagram = _model.diagram;
     form.reservedPrefix = _model.reservedPrefix;
     if (!_model.numbers.empty()) {
         form.number = [this](int row, std::string_view field) {

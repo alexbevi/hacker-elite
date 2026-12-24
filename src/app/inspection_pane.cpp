@@ -8,6 +8,15 @@
 
 namespace HackerElite {
 namespace {
+std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::string_view kind) {
+    if (kind == "cpu") return definition.cpus;
+    if (kind == "memory") return definition.memory;
+    if (kind == "security") return definition.security;
+    if (kind == "modem") return {&definition.modem, 1};
+    if (kind == "power") return {&definition.power, 1};
+    throw std::runtime_error("Unknown gateway slot type");
+}
+
 void bindHardware(const InspectionPane::Hardware &hardware, ViewForm::Model &model,
                   std::vector<ScriptHostFunction> &bindings) {
     using enum ScriptKind;
@@ -27,6 +36,22 @@ void bindHardware(const InspectionPane::Hardware &hardware, ViewForm::Model &mod
         if (kind != "devices" && kind != "upgrades") throw std::runtime_error("Unknown equipment list");
         const auto &items = kind == "devices" ? gateway.security : gateway.upgrades;
         return items[ViewArguments::number(args[1], 1, static_cast<int>(items.size())) - 1];
+    }});
+    if (hardware.display != InspectionPane::Display::Layout) return;
+    if (definition.width < 1 || definition.height < 1)
+        throw std::runtime_error("Gateway diagram requires positive dimensions");
+    model.operation = "overlay.gateway";
+    model.diagram = definition.layoutPath();
+    model.numbers.insert({{"width", definition.width}, {"height", definition.height},
+                          {"cpu_slots", definition.cpus.size()}, {"memory_slots", definition.memory.size()},
+                          {"security_slots", definition.security.size()}});
+    bindings.push_back({"slot", {String, Integer, String}, Integer, [&definition](auto args) -> ScriptValue {
+        const auto points = slots(definition, ViewArguments::string(args[0]));
+        const auto &point = points[ViewArguments::number(args[1], 1, static_cast<int>(points.size())) - 1];
+        const auto &axis = ViewArguments::string(args[2]);
+        if (axis == "x") return std::int64_t(point.x);
+        if (axis == "y") return std::int64_t(point.y);
+        throw std::runtime_error("Unknown slot axis");
     }});
 }
 } // namespace
@@ -63,7 +88,7 @@ std::unique_ptr<ViewForm> InspectionPane::compose(std::variant<HudStatusRatings,
             return std::ranges::binary_search(*_objectives, static_cast<std::uint32_t>(id));
         }});
     }
-    auto dispatch = [this](ViewForm::Event event) {
+    auto dispatch = [this, canOpen = !isStatus() && model.diagram.empty()](ViewForm::Event event) {
         if (!_view || !_current() || _failed || _request || _messages.visible()) return;
         try {
             if (!registered()) throw std::runtime_error("Inspection registrations changed");
@@ -71,7 +96,7 @@ std::unique_ptr<ViewForm> InspectionPane::compose(std::variant<HudStatusRatings,
             if (!command) return;
             if (!command->argument.empty()) throw std::runtime_error("Unexpected inspection argument");
             if (command->name == "close") _request = Action::Close;
-            else if (!isStatus() && command->name == "layout") _request = Action::Layout;
+            else if (canOpen && command->name == "layout") _request = Action::Layout;
             else throw std::runtime_error("Invalid inspection command");
         } catch (const std::exception &why) {
             failure(why);
@@ -118,6 +143,12 @@ void InspectionPane::update(std::uint32_t now) {
 
 bool InspectionPane::animating() const {
     return _view && !_failed && _view->animating();
+}
+
+void InspectionPane::raise() {
+    if (!_view) return;
+    for (const auto &control : _view->registrations())
+        if (_buttons.contains(control)) _buttons.bringToFront(control->id());
 }
 
 void InspectionPane::draw() {

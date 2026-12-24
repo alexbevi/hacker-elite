@@ -184,7 +184,8 @@ high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
 Desktop owns one active local pane. Paired views retire with their controllers.
-[Hardware](docs/content/runtime.md#hardware-pane) and [Status](docs/content/runtime.md#status-pane)
+[Hardware](docs/content/runtime.md#hardware-pane), [Status](docs/content/runtime.md#status-pane)
+and the [gateway overlay](docs/content/runtime.md#gateway-layout)
 share an [inspection adapter](src/app/inspection_pane.cpp). Each Lua form reads
 an entry snapshot, composes its controls and chooses actions. The adapter
 checks session identity and owns control lifetime. The canvas publishes each
@@ -192,7 +193,9 @@ batch of revealed captions together. A proposed rating change previews Status
 with the original completed objectives and restores the original controls
 and reveal position even when the preview succeeds.
 Replacing a pane stores the current Compose draft or Memory view state as
-appropriate. The software launcher and gateway layout own separate overlays.
+appropriate. The software launcher and gateway layout have independent
+lifetimes. Desktop suspends the map while the gateway is visible and restores
+the compact map on close, preserving any pane opened over that interval.
 
 Desktop's [task windows](src/ui/task_windows.h) own the views for running tasks.
 The collection reports whether any window is animating. Drawing and button

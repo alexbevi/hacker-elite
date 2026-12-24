@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway layout into Lua.**
-Have the pack choose slot occupancy, images, tooltips, placement and close
-actions for [View Gateway](../src/ui/gateway_layout.cpp). Share the modem
-cap and installed hardware reads with Hardware. Keep resource decoding,
-clipping and transactional control replacement native. Exercise the
-[gateway contract](evidence/gateway-layout.md) with a replacement view,
-a restored definition, failed image preparation and compact map restoration.
-Move interaction and presentation expectations into Lua.
+**Move the Finance pane into Lua.**
+Move [Finance](../src/ui/finance_pane.cpp) layout, polling, signed balance
+deltas, row actions and close handling to a replaceable form. Preserve the
+selected total provider and checked account publication. Exercise the
+[Finance contract](evidence/finance.md) in Lua with pause, the strict polling
+threshold, a retained dial during selection, restore, failed preparation and
+a replacement view.
 
 ## Delivery order
 

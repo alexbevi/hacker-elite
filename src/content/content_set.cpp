@@ -121,7 +121,7 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
     const auto &view = pack._views.at(provider.substr(colon + 1));
     try {
-        if (entry == "compose") limits.hostCalls = 768;
+        if (entry == "compose") limits.hostCalls = std::max(limits.hostCalls, 768u);
         const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
         std::vector<ScriptProgram::Module> modules;
         modules.reserve(view.moduleOrder.size());

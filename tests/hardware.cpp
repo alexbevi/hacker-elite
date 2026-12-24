@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
-#include "desktop_input.h"
+#include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -106,25 +106,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1000);
         click(desktop, "hud_hardware", 1001);
     };
-    const auto script = Detail::readFile(root / "hardware.lua", maxScriptSourceBytes);
-    const auto scenario = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
-                              std::uint32_t now) {
-        using enum ScriptKind;
-        using Test::Scenario::Args;
-        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
-        auto host = input.bindings(shared.assets->theme, root, {});
-        host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
-        host.push_back({"expect_close", {Integer}, Nil, [&](Args args) -> ScriptValue {
-            const auto cues = desktop.takeSoundCommands();
-            const auto *cue = cues.size() == 1 ? std::get_if<PlaySound>(&cues[0]) : nullptr;
-            require(cue && cue->resource == "sounds/close.wav" && cue->gain == Test::Scenario::number(args[0]) / 100.f,
-                    "Expected a single close cue at the selected gain");
-            return {};
-        }});
-        ScriptProgram suite(std::string(script.begin(), script.end()), "hardware.lua", std::move(host));
-        std::get<std::monostate>(suite.invoke(name));
-        return input.now;
-    };
+    const Test::InspectionScenario scenario(*renderer, *window, root, "hardware.lua");
     const auto capture = [&] {
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(SDL_RenderReadPixels(renderer.get(), nullptr),
                                                                       SDL_DestroySurface);

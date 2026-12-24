@@ -2441,7 +2441,9 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         throw std::runtime_error(notification->entry.kind == NotificationKind::Message
             ? "Mail selection requires its current notification" : "Mission selection requires its current notification");
     }
-    if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
+    if (layout && *layout == LayoutAction::Close && _layout) {
+        if (const auto &cue = _layout->closeSound()) _sounds.stage(*cue);
+    } else if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
     } else if (closePane || changeLayout) {
         _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
@@ -2482,6 +2484,26 @@ void Desktop::toggleSoftware(std::uint32_t now) {
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
+InspectionPane::Hardware Desktop::gatewaySource(InspectionPane::Display display) {
+    const auto &gateway = _session->state()->gateway;
+    if (!gateway.snapshot && _gatewayDefinitions.entries().empty())
+        _gatewayDefinitions.load(*_shared->resources);
+    const auto *definition = gateway.resolveDefinition(_gatewayDefinitions);
+    if (!definition) throw std::runtime_error("Selected gateway definition is missing");
+    return {gateway, *definition, display};
+}
+
+std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Source source) {
+    auto isCurrent = [session = _session, revision = _session->revision(),
+                      agent = _session->state()->profile.registration.name] {
+        const auto *current = session->state();
+        return current && current->bootComplete && session->revision() == revision &&
+               current->profile.registration.name == agent;
+    };
+    return std::make_unique<InspectionPane>(*_renderer, *_shared, _buttons, _messages, std::move(source),
+                                             std::move(isCurrent), _now);
+}
+
 void Desktop::installLocal(HudAction pane) {
     if (pane == HudAction::None) {
         retireLocal();
@@ -2496,23 +2518,8 @@ void Desktop::installLocal(HudAction pane) {
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Status || pane == HudAction::Hardware) {
-            const auto &state = *_session->state();
-            auto isCurrent = [session = _session, revision = _session->revision(),
-                              agent = state.profile.registration.name] {
-                const auto *current = session->state();
-                return current && current->bootComplete && session->revision() == revision &&
-                       current->profile.registration.name == agent;
-            };
-            const auto source = [&]() -> InspectionPane::Source {
-                if (pane == HudAction::Status) return sessionHudStatus(state);
-                if (!state.gateway.snapshot && _gatewayDefinitions.entries().empty())
-                    _gatewayDefinitions.load(*_shared->resources);
-                const auto *definition = state.gateway.resolveDefinition(_gatewayDefinitions);
-                if (!definition) throw std::runtime_error("Selected gateway definition is missing");
-                return InspectionPane::Hardware{state.gateway, *definition};
-            };
-            auto next = std::make_unique<InspectionPane>(*_renderer, *_shared, _buttons, _messages, source(),
-                                                         std::move(isCurrent), _now);
+            auto next = pane == HudAction::Status ? prepareInspection(sessionHudStatus(*_session->state()))
+                                                  : prepareInspection(gatewaySource(InspectionPane::Display::Pane));
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Memory) {
@@ -2615,20 +2622,12 @@ void Desktop::installLayout(bool open) {
         replacement.commit();
         return;
     }
-    if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
-        _gatewayDefinitions.load(*_shared->resources);
-    const auto *definition = _session->state()->gateway.resolveDefinition(_gatewayDefinitions);
-    if (!definition)
-        throw std::runtime_error("Selected gateway definition is missing");
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     const auto local = _localPane.registrations();
     removed.insert(removed.end(), local.begin(), local.end());
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto next = std::make_unique<GatewayLayout>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-                                                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages,
-                                                *_session, *definition, *_shared->resources, _now, _shared->localized);
-    next->draw();
+    auto next = prepareInspection(gatewaySource(InspectionPane::Display::Layout));
     retireLocal();
     _map->setAnimation(animation);
     if (_expandedActive)
@@ -2935,7 +2934,7 @@ void Desktop::consume(std::uint32_t now) {
     if (_layout) {
         if (auto error = _layout->takeError())
             record("desktop.gateway-layout", *error);
-        if (_layout->takeCloseRequest())
+        if (_layout->takeRequest() == InspectionPane::Action::Close)
             request(LocalNavigation{LayoutAction::Close}, now);
     }
     if (auto *compose = composer()) {
@@ -3146,6 +3145,7 @@ void Desktop::update(std::uint32_t now) {
         financePane()->update(now);
     if (auto *pane = inspectionPane())
         pane->update(now);
+    if (_layout && _layout->animating()) _layout->update(now);
     if (auto *analysis = analysisPane()) {
         try {
             analysis->update(*_session, now);
@@ -3556,7 +3556,7 @@ bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
             _taskWindows.animating() ||
-            (_expandedActive && _expanded->animating()) || _localPane.animating() ||
+            (_expandedActive && _expanded->animating()) || _localPane.animating() || (_layout && _layout->animating()) ||
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             _remotePage.animating() ||
             (_lanNavigation && _lanNavigation->animating()) ||

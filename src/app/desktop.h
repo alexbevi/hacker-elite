@@ -18,7 +18,6 @@
 #include "ui/desktop_dialler.h"
 #include "app/expanded_map.h"
 #include "ui/finance_pane.h"
-#include "ui/gateway_layout.h"
 #include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
@@ -313,6 +312,8 @@ private:
     void updateGatewayForm(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installMap(bool expanded);
+    InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
+    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source);
     void installLocal(HudAction pane);
     void toggleSoftware(std::uint32_t now);
     void retireLocal();
@@ -503,7 +504,7 @@ private:
     std::unique_ptr<HudCpu> _cpu;
     std::unique_ptr<HudNotifications> _notifications;
     GatewayDefinitions _gatewayDefinitions;
-    std::unique_ptr<GatewayLayout> _layout;
+    std::unique_ptr<InspectionPane> _layout;
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<SoundCommand> _taskSounds;
     TaskWindows _taskWindows;

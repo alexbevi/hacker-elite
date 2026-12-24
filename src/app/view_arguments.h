@@ -13,6 +13,11 @@ inline int number(const ScriptValue &value, int minimum, int maximum) {
     return static_cast<int>(n);
 }
 
+inline int scaled(int size, int reference, int extent) {
+    const float scale = static_cast<float>(extent) / reference;
+    return static_cast<int>(size * static_cast<double>(scale));
+}
+
 inline Rgb packedColor(const ScriptValue &value) {
     const auto rgb = number(value, 0, 0xffffff);
     return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};

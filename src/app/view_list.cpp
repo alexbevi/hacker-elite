@@ -780,6 +780,17 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
+        if (!model.diagram.empty()) {
+            using enum ScriptKind;
+            host.push_back({"scaled", {Integer, Integer, Integer}, Integer, [](Args a) {
+                return std::int64_t(scaled(number(a[0], 1, 32767), number(a[1], 1, 32767), number(a[2], 1, 32767)));
+            }});
+            host.push_back({"sprite", {String, String, Integer, Integer, Integer, Integer, Integer, Boolean}, Nil,
+                [this, diagram = model.diagram](Args a) -> ScriptValue {
+                    _canvas.sprite(a, diagram);
+                    return {};
+                }});
+        }
         if (model.timed) {
             using enum ScriptKind;
             startTimers(now);
@@ -829,7 +840,12 @@ void ViewList::compose(const std::string &state, const std::string &address, con
                                   model.hasSelection, model.selectionChanged};
     args.insert(args.end(), model.extra.begin(), model.extra.end());
     const auto role = model.layout == Layout::Form ? "form" : "list";
-    if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != role)
+    ScriptLimits limits;
+    if (!model.diagram.empty()) {
+        limits.hostCalls = 7168;
+        limits.instructions = 250000;
+    }
+    if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host), limits) != role)
         throw std::runtime_error("Expected a list view");
     if (_canvas._paintSurface && !_canvas._surface) throw std::runtime_error("Missing drawing surface");
     if (initial && model.indicator) {

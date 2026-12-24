@@ -20,10 +20,12 @@ struct GatewayDefinition;
 
 class InspectionPane final : public PanePresentation {
 public:
+    enum class Display { Pane, Layout };
     // Hardware is borrowed only during composition. No file banks or live session references are retained.
     struct Hardware {
         const SessionGateway &gateway;
         const GatewayDefinition &definition;
+        Display display = Display::Pane;
     };
     enum class Action { Close, Layout };
     using Source = std::variant<HudStatusState, Hardware>;
@@ -35,6 +37,7 @@ public:
     void update(std::uint32_t now);
     void preflight(HudStatusRatings ratings);
     void draw() override;
+    void raise();
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     const std::optional<PlaySound> &closeSound() const { return _closeSound; }

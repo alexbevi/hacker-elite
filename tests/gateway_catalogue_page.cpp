@@ -607,8 +607,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     InspectionPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now);
                 require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
             }
-            GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                shared->assets->theme, buttons, messages, fresh, *definition, *shared->resources, now);
+            InspectionPane layout(*renderer, *shared, buttons, messages,
+                InspectionPane::Hardware{fresh.state()->gateway, *definition, InspectionPane::Display::Layout},
+                [] { return true; }, now);
             layout.draw();
             const auto picture = buttons.get("gateway_picture");
             const auto cpu = buttons.get("gateway_cpu 2");

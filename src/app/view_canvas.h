@@ -51,7 +51,7 @@ private:
         bool outline = false, activeOnly = false;
         std::optional<int> pressedWhen;
         bool invertPress = false, settled = false;
-        bool scaled = false, hidden = false, hoverBorder = false;
+        bool sprite = false, scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
@@ -75,6 +75,8 @@ private:
     using Args = std::span<const ScriptValue>;
     CatalogSelection lookup(const std::string &key) const;
     bool localize(const CatalogSelection &value);
+    Item &control(const std::string &id, SDL_Rect bounds, bool interactive);
+    void sprite(Args args, std::string_view diagram);
     Item &add(Args args, std::size_t geometry, std::size_t action);
     const ImageTexture *image(const std::string &name, int opacity, ImageSampling sampling = ImageSampling::Nearest);
     void reveal(int duration, std::string initial);
@@ -97,6 +99,8 @@ private:
     bool _localized;
     std::optional<int> _selected;
     Images _images;
+    std::unique_ptr<ImageTexture> _diagram;
+    std::size_t _sprites = 0;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
     struct Path {
         Rgb color;

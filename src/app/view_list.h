@@ -31,6 +31,7 @@ public:
         bool timed = false;
         bool allowEmpty = false;
         std::string_view reservedPrefix{};
+        std::string_view diagram{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 

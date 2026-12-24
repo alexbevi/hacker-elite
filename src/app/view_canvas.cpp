@@ -45,6 +45,7 @@ Style textStyle(const std::string &name) {
     if (name == "text") return Style::Text;
     if (name == "inset-large") return Style::InsetLarge;
     if (name == "inset-medium") return Style::InsetMedium;
+    if (name == "overlay-title") return Style::OverlayTitle;
     if (name == "mini-title") return Style::MiniTitle;
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
@@ -93,26 +94,52 @@ bool ViewCanvas::localize(const CatalogSelection &value) {
     return _localized;
 }
 
-ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t action) {
-    const auto &id = string(args[0]);
-    const auto &event = string(args[action]);
-    const auto &tip = string(args[action + 1]);
-    if (_items.size() >= 256 || id.empty() || id.size() > 256 || event.size() > 128 ||
-        id.find('\0') != id.npos || _controls.buttons().get(id))
+ViewCanvas::Item &ViewCanvas::control(const std::string &id, SDL_Rect bounds, bool interactive) {
+    if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || _controls.buttons().get(id))
         throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
-
     auto &item = _items.emplace_back();
-    item.destination = {number(args[geometry], 0, 1024), number(args[geometry + 1], 0, 768),
-                        number(args[geometry + 2], 0, 1024), number(args[geometry + 3], 0, 768)};
-    const auto &bounds = item.destination;
-    if (bounds.x + bounds.w > 1024 || bounds.y + bounds.h > 768 ||
-        (geometry != 1 && (!bounds.w || !bounds.h)))
-        throw std::runtime_error("View control exceeds the canvas");
+    item.destination = bounds;
     item.control = _controls.add(id, bounds);
-    if (event.empty()) {
+    if (!interactive) {
         item.control->on(PointerAction::Move, {});
         item.control->on(PointerAction::Down, {});
     }
+    return item;
+}
+
+void ViewCanvas::sprite(Args a, std::string_view diagram) {
+    if (_sprites >= 1200) throw std::runtime_error("Too many diagram sprites");
+    const SDL_Rect bounds{number(a[2], -4096, 36863), number(a[3], -4096, 36863),
+                          number(a[4], 1, 4096), number(a[5], 1, 4096)};
+    const auto &name = string(a[1]);
+    const int opacity = number(a[6], 0, 100);
+    const bool interactive = std::get<bool>(a[7]);
+    auto &item = control(string(a[0]), bounds, interactive);
+    item.sprite = true;
+    ++_sprites;
+    if (interactive) item.control->caption = " ";
+    if (name == "@diagram") {
+        if (_diagram) throw std::runtime_error("Duplicate diagram");
+        auto decoded = decodeTiff(_shared.resources.read(diagram), std::string(diagram));
+        decoded.setAlpha(opacity / 100.f);
+        _diagram = std::make_unique<ImageTexture>(_renderer, decoded);
+        item.images.fill(_diagram.get());
+    } else if (!name.empty()) {
+        item.images.fill(image(name, opacity));
+    }
+}
+
+ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t action) {
+    const auto &event = string(args[action]);
+    const auto &tip = string(args[action + 1]);
+    if (_items.size() - _sprites >= 256 || event.size() > 128)
+        throw std::runtime_error("View control or action limit exceeded");
+    const SDL_Rect bounds{number(args[geometry], 0, 1024), number(args[geometry + 1], 0, 768),
+                          number(args[geometry + 2], 0, 1024), number(args[geometry + 3], 0, 768)};
+    if (bounds.x + bounds.w > 1024 || bounds.y + bounds.h > 768 ||
+        (geometry != 1 && (!bounds.w || !bounds.h)))
+        throw std::runtime_error("View control exceeds the canvas");
+    auto &item = control(string(args[0]), bounds, !event.empty());
     if (!tip.empty()) {
         item.control->tooltip = lookup(tip).message.text;
         _controls.buttons().validateTooltip(item.control->tooltip);
@@ -257,10 +284,10 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         {"paint_box", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty()) throw std::runtime_error("Box requires a control");
             const auto &style = string(a[0]);
-            if (style != "fill" && style != "outline" && style != "active-fill")
+            if (style != "fill" && style != "outline" && style != "active-fill" && style != "active-outline")
                 throw std::runtime_error("Unknown box style");
-            _items.back().outline = style == "outline";
-            _items.back().activeOnly = style == "active-fill";
+            _items.back().outline = style == "outline" || style == "active-outline";
+            _items.back().activeOnly = style == "active-fill" || style == "active-outline";
             _items.back().boxColor = packedColor(a[1]);
             return {};
         }},
@@ -596,7 +623,7 @@ void ViewCanvas::render(bool complete) {
     for (const auto &item : _items) {
         if (item.hidden && !complete) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
-        if (bounds.x < 0 || bounds.y < 0) continue;
+        if (!item.sprite && (bounds.x < 0 || bounds.y < 0)) continue;
         const auto state = _controls.buttons().state(item.control);
         if (item.control == _surface) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
