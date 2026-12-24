@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/world_map_viewport.h"
+#include "ui/view_image.h"
 #include <SDL3/SDL_main.h>
 #include <array>
 #include <cmath>
@@ -31,14 +32,11 @@ void scroll(const WorldMapViewport &camera, float x, float y) {
             "Unexpected camera scroll");
 }
 void geometry() {
-    WorldMapViewport camera(1024);
-    const auto bounds = camera.bounds();
-    require(bounds.x == 23 && bounds.y == 50 && bounds.w == 978 && bounds.h == 519, "Native map rectangle changed");
+    WorldMapViewport camera({23, 50, 978, 519});
     point(camera.project({0, 0}), 23, 50);
     point(camera.project({593, 314}), 999, 567);
-    require(WorldMapViewport(1280).bounds().h == 655, "Map aspect ratio changed");
-    for (const int width : {-1, 46, 47, 32768, std::numeric_limits<int>::max()})
-        rejects([&] { WorldMapViewport invalid(width); });
+    for (const int width : {-1, 0, 1, 32768, std::numeric_limits<int>::max()})
+        rejects([&] { WorldMapViewport invalid({23, 50, width, 519}); });
     for (const auto location : {WorldPoint{-1, 0}, {594, 0}, {0, -1}, {0, 315}})
         rejects([&] { camera.project(location); });
 
@@ -72,7 +70,7 @@ void geometry() {
                 "Rejected camera mutation changed live state");
     }
 
-    WorldMapViewport pan(1024);
+    WorldMapViewport pan({23, 50, 978, 519});
     pan.setZoom(2);
     require(!pan.pan({1001, 569}, 20), "Pan accepted at exactly 20ms");
     require(pan.pan({1001, 569}, 21), "Inclusive right/bottom pan failed");
@@ -92,11 +90,11 @@ void geometry() {
     scroll(copy, before.x, before.y);
     require(copy.pan({1001, 309}, 0xfffffff0U), "Pre-wrap pan failed");
     require(copy.pan({1001, 309}, 5), "Source SDL clock wrap failed");
-    WorldMapViewport minimum(1024);
+    WorldMapViewport minimum({23, 50, 978, 519});
     require(!minimum.pan({1001, 569}, 21), "Minimum zoom scrolled");
     minimum.setZoom(2);
     require(!minimum.pan({1001, 569}, 41), "Clamped pan did not refresh clock");
-    WorldMapViewport threshold(1046);
+    WorldMapViewport threshold({23, 50, 1000, 531});
     threshold.setZoom(2);
     // Stored-double 0.42 * 1000 is just below 420 before double rounding.
     require(threshold.pan({943, 315}, 21), "Pan threshold rounded up before truncation");
@@ -120,18 +118,22 @@ void clear(SDL_Renderer &renderer) {
     check(SDL_RenderClear(&renderer));
 }
 void rendering(SDL_Renderer &renderer, const std::filesystem::path &root, bool defcon, bool reject) {
-    WorldMapViewport camera(1024);
+    WorldMapViewport camera({23, 50, 978, 519});
     std::unique_ptr<WorldMapViewportView> view;
     {
         Resources resources;
         resources.load(root, ResourceVariant::MacOS);
+        const auto load = [&](bool alternate) {
+            std::size_t bytes = 0;
+            return loadViewImage(resources, alternate ? "worldmaplarge_defcon.tif" : "worldmaplarge.tif", 100, 0, bytes);
+        };
         if (reject) {
-            rejects([&] { WorldMapViewportView invalid(renderer, resources, defcon, camera); });
+            rejects([&] { WorldMapViewportView invalid(renderer, load(defcon), camera); });
             return;
         }
-        view = std::make_unique<WorldMapViewportView>(renderer, resources, defcon, camera);
+        view = std::make_unique<WorldMapViewportView>(renderer, load(defcon), camera);
         // The other variant is deliberately corrupt; it must not be read above.
-        rejects([&] { WorldMapViewportView invalid(renderer, resources, !defcon, camera); });
+        rejects([&] { WorldMapViewportView invalid(renderer, load(!defcon), camera); });
     }
     std::filesystem::remove_all(root / "graphics");
     const std::array<Colour, 4> colours =

@@ -53,10 +53,11 @@ origin, where a collapsed expression gives 186/349.
 ## Standalone mapping and limits
 
 [WorldMapViewport](../../src/ui/world_map_viewport.h) is a copied camera value;
-the future owner retains it across modes and skips pan while hidden/paused.
-It owns no session, RNG, controls, provider or text. WorldMapViewportView loads
-only the selected ordinary/DEFCON TIFF through Resources, forces alpha opaque and
-owns pixels after resource teardown. Existing Image.scaled and ImageTexture supply
+[ExpandedMap](../../src/app/expanded_map.cpp) retains it across modes and
+skips pan while hidden or paused. The [view](../content/runtime.md#expanded-map)
+chooses the bounds and ordinary or DEFCON image. The adapter supplies the
+decoded opaque image to WorldMapViewportView, which retains the pixels.
+Existing Image.scaled and ImageTexture supply
 the CPU bilinear cache and SDL upload. A new cache is prepared before camera
 publication; panning changes only the integer crop. Drawing checks preparation,
 intersects caller/map clips and restores clip, blend and floating draw colour.
@@ -64,12 +65,7 @@ Maximum zoom must fit the existing 64MiB image budget and SDL texture admission.
 
 CPU scaling/cropping is a standalone adaptation. It is not a native GL_LINEAR/
 GL_REPEAT pixel oracle; other floating-point edges and renderer raster details
-remain unverified. Labels, markers, routes, hover, shared controls, Desktop mode
-handoff and sounds remain subsequent slices. No retail data is used by the checks.
-No new Lua host/export, string ID or persistence field exists; current base
-0.35.0/runtime v35 and gameplay identity are unchanged. The
-[pack guide](../script-boundary.md#accepted-ownership) records future
-selected-action ownership; there is no second active map rule.
+remain unverified. See [map handoff](map-handoff.md) for the Desktop checks.
 
 ## Verification boundary
 

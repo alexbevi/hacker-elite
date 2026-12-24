@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "ui/expanded_map.h"
+#include "app/expanded_map.h"
+#include "app/game_entry.h"
+#include "app/view_audio.h"
+#include "ui/view_image.h"
 #include "ui/render_state.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -25,10 +28,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::array ids{"worldmap_largemap", "worldmap_texthelp", "worldmap_saveconnection", "worldmap_loadconnection",
-                         "worldmap_zoomout",  "worldmap_zoom",     "worldmap_zoomin",         "worldmap_cancel",
-                         "worldmap_connect",  "worldmap_close"};
-constexpr std::array actions{"", "", "save", "load", "zoom-out", "zoom", "zoom-in", "cancel", "connect", "close"};
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -130,9 +129,14 @@ struct Node {
     std::shared_ptr<const ImageTexture> panel;
     int access = -1;
 };
+struct Control {
+    std::shared_ptr<Button> button;
+    MapText caption;
+    std::array<std::unique_ptr<ImageTexture>, 3> images;
+};
 struct Request {
-    ExpandedMapRequest value;
-    std::vector<std::string> route, saved;
+    ExpandedMapAction action;
+    std::vector<std::string> route;
     bool connected;
     std::optional<Input> location;
 };
@@ -140,17 +144,11 @@ struct Status {
     CatalogSelection selected;
     std::uint32_t duration;
 };
-struct RouteChange {
-    SessionRouteEdit::Target target;
-    std::vector<std::string> addresses;
-    std::optional<Status> status;
-};
-using Effect = std::variant<ExpandedMapRequest, float, Status, RouteChange>;
 } // namespace
 struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SDL_Renderer *renderer;
     IcuData data;
-    const ContentSet *content;
+    GameEntry::Form form;
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
@@ -161,22 +159,25 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::optional<std::uint32_t> lastAccess;
     std::uint64_t revision = 0;
     unsigned phase = 0;
-    bool force, started = false, failed = false, cancelled = false, invoking = false, connected = false;
+    bool force, started = false, failed = false, cancelled = false, connected = false;
     ScriptCancellation cancellation;
-    WorldMapViewport camera;
-    WorldMapViewportView viewport;
+    std::optional<WorldMapViewport> camera;
+    std::optional<WorldMapViewportView> viewport;
     std::unique_ptr<WorldMapLayout> layout;
     std::vector<Input> observed;
     std::vector<Node> nodes;
     std::vector<WorldPoint> route;
     std::vector<std::string> routeAddresses;
-    std::array<std::shared_ptr<Button>, 10> controls;
+    std::shared_ptr<Button> surface, statusField, slider, connection;
+    std::vector<Control> controls;
+    std::string locationAction, connectTip, disconnectTip;
+    std::uint32_t interval = 0, revealRate = 0;
+    float zoomStep = 0;
+    std::optional<PlaySound> transition, editSound;
     std::map<std::string, std::shared_ptr<Button>, std::less<>> locations;
     std::vector<std::shared_ptr<Button>> registrationOrder;
-    std::array<MapText, 10> captions;
-    MapText connectText, disconnectText, statusText;
-    std::array<std::string, 10> tips;
-    std::array<std::unique_ptr<ImageTexture>, 3> close;
+    MapText disconnectText, statusText;
+    std::string connectLabel;
     ButtonBackgrounds backgrounds;
     TextRenderer legacy, shaped;
     Rgb foreground, background;
@@ -185,25 +186,25 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::optional<CatalogSelection> statusSelection;
     std::weak_ptr<Button> ownedDialog;
     std::optional<std::string> error;
-    std::optional<Request> pending, call;
-    std::optional<Effect> staged;
+    std::optional<Request> pending;
     SoundCommandQueue sounds;
 
     State(SDL_Renderer &output, const IcuData &runtime, const ContentSet &packs, std::string language,
           const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
-          const SessionState &initial, const Resources &resources, int width, std::uint32_t uiSeed, bool localized,
+          const SessionState &initial, std::uint32_t uiSeed, bool localized,
           ScriptCancellation token)
-        : renderer(&output), data(runtime), content(&packs), fonts(&faces), buttons(&manager), messages(&dialogs),
+        : renderer(&output), data(runtime), form(packs, "map.expanded", "", "Expanded map"),
+          fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          camera(width), viewport(output, resources, gateway.defcon, camera), backgrounds(output, theme),
+          backgrounds(output, theme),
           legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
           foreground(theme.color("DefaultText").rgb()), background(theme.color("Background").rgb()), reveal(runtime) {}
     ~State() { retire(); }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
         const auto *model = session->state();
-        return !stopped() && started && buttons->contains(controls[0]) && model && session->revision() == revision &&
+        return !stopped() && started && buttons->contains(surface) && model && session->revision() == revision &&
                        model->profile.registration.name == agent && model->profile.gateway == gateway
                    ? model
                    : nullptr;
@@ -218,8 +219,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         sounds.clear();
         pending.reset();
         closeOwned();
+        buttons->remove(surface);
         for (const auto &control : controls)
-            buttons->remove(control);
+            buttons->remove(control.button);
         for (const auto &[key, control] : locations)
             buttons->remove(control);
     }
@@ -233,13 +235,13 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
+        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                                form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
         const auto id = "hacker-elite:" + std::string(key);
-        return args.empty() ? content->catalogs().lookup(locale, id) : content->catalogs().format(locale, id, args);
+        return args.empty() ? form.content.catalogs().lookup(locale, id) : form.content.catalogs().format(locale, id, args);
     }
     MapText text(CatalogSelection value, bool payload = false) const {
         MapText result;
@@ -259,7 +261,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             result.width = font.layoutLegacy(result.text).width;
         } else {
             result.shaped = prepareTextLine(data, result.text, value.message.locale, "worldmap.text", *fonts,
-                                            {0, 0, camera.bounds().w, 13}, FontRole::Small);
+                                            {0, 0, camera->bounds().w, 13}, FontRole::Small);
             const auto &line = result.shaped->lines.front();
             result.width = line.right - line.left;
             result.height = std::max(13, result.shaped->above + result.shaped->below);
@@ -268,12 +270,121 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         return result;
     }
     MapText sessionText(const SessionText &value) const {
-        return text(content->format(value.behavior, locale, value.key, value.arguments), true);
+        return text(form.content.format(value.behavior, locale, value.key, value.arguments), true);
+    }
+    void compose(const Resources &resources, int width, const SessionState &initial) {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        std::size_t bytes = 0, images = 0;
+        const auto catalogText = [&](const ScriptValue &key) {
+            return form.content.viewText(form.target, locale, string(key));
+        };
+        const auto tip = [&](const ScriptValue &key) {
+            auto value = catalogText(key).message.text;
+            buttons->validateTooltip(value);
+            return value;
+        };
+        const auto add = [&](const std::string &id, SDL_Rect box) {
+            if (id.empty() || id.size() > 256 || id.find('\0') != id.npos || id.starts_with("worldmap ") ||
+                id.starts_with("worldmaptempcon ") || buttons->get(id) || box.x + box.w > width)
+                throw std::runtime_error("Invalid or duplicate expanded map control");
+            return buttons->add(id, box);
+        };
+        const auto addSurface = [&](Args a) -> ScriptValue {
+            const auto box = region(a.subspan(2));
+            locationAction = string(a[6]);
+            if (surface || box.w < 32 || box.h < 32 || locationAction.empty() || locationAction.size() > 128 ||
+                buttons->get("worldmap 127.0.0.1"))
+                throw std::runtime_error("Invalid expanded map surface");
+            interval = number(a[7], 0, 60000);
+            camera.emplace(box);
+            viewport.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes), *camera);
+            surface = add(string(a[0]), box);
+            surface->on(PointerAction::Move, [weak = weak_from_this()](Button &) {
+                if (auto owner = weak.lock())
+                    owner->fixedPointer({}, PointerAction::Move, owner->surface);
+            });
+            surface->on(PointerAction::Down, {});
+            surface->on(PointerAction::Up, {});
+            const auto point = camera->project(initial.findHost("127.0.0.1")->location);
+            auto &local = locations["127.0.0.1"];
+            local = buttons->add("worldmap 127.0.0.1", {point.x - 3, point.y - 3, 7, 7});
+            return {};
+        };
+        const auto item = [&](Args a, std::size_t geometry) -> Control & {
+            if (!surface || controls.size() >= 32) throw std::runtime_error("Unexpected expanded map control");
+            auto &control = controls.emplace_back();
+            control.button = add(string(a[0]), region(a.subspan(geometry)));
+            return control;
+        };
+        const auto bind = [&](Control &control, const std::string &action, const ScriptValue &tooltip) {
+            if (action.empty() || action.size() > 128) throw std::runtime_error("Invalid expanded map action");
+            control.button->tooltip = tip(tooltip);
+            const std::weak_ptr<Button> button = control.button;
+            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+                control.button->on(event, [weak = weak_from_this(), event, button, action](Button &) {
+                    if (auto owner = weak.lock()) owner->fixedPointer(action, event, button.lock());
+                });
+        };
+        const auto field = [&](Args a) -> ScriptValue {
+            auto &control = item(a, 1);
+            if (statusField || control.button->bounds.w <= 20 || control.button->bounds.h <= 4)
+                throw std::runtime_error("Invalid expanded map status field");
+            statusField = control.button;
+            revealRate = number(a[5], 1, 60000);
+            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+                statusField->on(event, {});
+            return {};
+        };
+        const auto button = [&](Args a) -> ScriptValue {
+            auto &control = item(a, 1);
+            control.caption = text(catalogText(a[6]));
+            control.button->caption = control.caption.text;
+            bind(control, string(a[5]), a[7]);
+            if (a.size() == 9) {
+                if (slider || control.button->bounds.w < 5) throw std::runtime_error("Invalid map zoom slider");
+                slider = control.button;
+                zoomStep = number(a[8], 1, 300) / 100.f;
+            }
+            return {};
+        };
+        const auto alternate = [&](Args a) -> ScriptValue {
+            if (controls.empty() || connection || controls.back().button == slider ||
+                controls.back().button == statusField || controls.back().images[0])
+                throw std::runtime_error("Connection labels require a button");
+            connection = controls.back().button;
+            connectLabel = connection->caption;
+            connectTip = connection->tooltip;
+            disconnectText = text(catalogText(a[0]));
+            disconnectTip = tip(a[1]);
+            return {};
+        };
+        const auto image = [&](Args a) -> ScriptValue {
+            auto &control = item(a, 4);
+            const int opacity = number(a[8], 0, 100);
+            for (std::size_t i = 0; i < control.images.size(); ++i) {
+                auto pixels = loadViewImage(resources, string(a[i + 1]), opacity, images++, bytes);
+                control.images[i] = std::make_unique<ImageTexture>(*renderer, pixels);
+            }
+            bind(control, string(a[9]), a[10]);
+            return {};
+        };
+        const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
+        const auto result = form.content.invokeView(form.target, "compose", args, {
+            {"surface", {String, String, Integer, Integer, Integer, Integer, String, Integer}, Nil, addSurface},
+            {"status", {String, Integer, Integer, Integer, Integer, Integer}, Nil, field},
+            {"button", {String, Integer, Integer, Integer, Integer, String, String, String}, Nil, button},
+            {"slider", {String, Integer, Integer, Integer, Integer, String, String, String, Integer}, Nil, button},
+            {"connected", {String, String}, Nil, alternate},
+            {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil, image},
+            ViewAudio::cue("transition_sound", transition), ViewAudio::cue("edit_sound", editSound)});
+        if (result != "form" || !surface || !statusField || !connection || stopped())
+            throw std::runtime_error("Incomplete expanded map");
     }
     bool current(const Request &request) const {
         const auto *model = live();
-        if (!model || model->route != request.route || model->connected != request.connected ||
-            (request.value.action == ExpandedMapAction::Load && model->savedRoute != request.saved))
+        if (!model || model->route != request.route || model->connected != request.connected)
             return false;
         if (request.location) {
             const auto values = inputs(*model);
@@ -285,155 +396,116 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         return true;
     }
     Status status(std::string_view key) const {
-        auto selected = catalog(key);
+        auto selected = form.content.viewText(form.target, locale, key);
         (void)text(selected);
         const auto count = TextBuffer(data, selected.message.text).graphemes();
-        if (!count || count * 50ULL >= 0x80000000ULL)
+        if (!count || count * std::uint64_t(revealRate) >= 0x80000000ULL)
             throw std::runtime_error("Map status reveal timing is invalid");
-        return {std::move(selected), static_cast<std::uint32_t>(count * 50)};
-    }
-    void stage(Effect effect) {
-        if (staged)
-            throw std::runtime_error("Expanded map accepts one effect per activation");
-        staged = std::move(effect);
+        return {std::move(selected), static_cast<std::uint32_t>(count * revealRate)};
     }
     void position() {
         for (const auto &node : nodes) {
             if (node.input.local)
                 continue;
-            const auto point = camera.project(node.input.point);
+            const auto point = camera->project(node.input.point);
             const auto found = locations.find(node.input.address);
             if (found != locations.end() && buttons->contains(found->second))
                 found->second->bounds = {point.x - 3, point.y - 3, 7, 7};
         }
     }
-    void activate(std::string_view name, std::string address = {}) {
-        const auto *model = live();
-        if (!model || failed || pending || messages->visible())
-            return;
-        if (invoking)
-            throw std::logic_error("Expanded map activation is already running");
-        Request clicked{{ExpandedMapAction::Close, address}, model->route, model->savedRoute, model->connected, {}};
-        if (!address.empty()) {
-            const auto values = inputs(*model);
-            const auto found = std::ranges::find_if(values, [&](const auto &v) { return v.address == address; });
-            if (found == values.end() || found->local)
-                return;
-            clicked.location = *found;
+    void zoom(std::string_view name) {
+        if (!slider) throw std::runtime_error("Zoom requires a slider");
+        auto candidate = *camera;
+        if (name == "zoom") {
+            const auto pointer = buttons->pointerPosition();
+            if (!pointer) return;
+            const auto b = slider->bounds;
+            candidate.setZoom(static_cast<float>(static_cast<long double>(pointer->x - b.x) / b.w * 3 + 1));
+        } else {
+            const float delta = name == "zoom-in" ? zoomStep : -zoomStep;
+            candidate.setZoom(static_cast<float>(static_cast<long double>(candidate.zoom()) + delta));
         }
-        call = clicked;
-        invoking = true;
-        struct Invocation {
-            State &state;
-            explicit Invocation(State &s) : state(s) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                state.invoking = false;
-                state.sounds.discardStaged();
-                state.staged.reset();
-                state.call.reset();
-            }
-        } invocation(*this);
+        viewport->prepare(candidate);
+        *camera = candidate;
+        position();
+    }
+    void changeRoute(const ViewCommand &command, const Request &clicked, const SessionState &model) {
+        const auto &name = command.name;
+        auto route = clicked.route;
+        if (name == "save") {
+            auto message = status(command.argument);
+            CaptionReveal caption(data, reveal.text());
+            caption.start(message.selected.message.text, now, message.duration);
+            SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::SavedRoute, std::move(route));
+            edit.commit(*session);
+            static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
+            static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
+            reveal = std::move(caption);
+            statusSelection = std::move(message.selected);
+            return;
+        }
+        if (name == "load") {
+            route = model.savedRoute;
+        } else if (name == "reset") {
+            route.resize(1);
+        } else if ((name == "append" || name == "remove") && clicked.location) {
+            const auto &address = clicked.location->address;
+            const auto found = std::ranges::find(route, address);
+            if (name == "append" && found == route.end()) route.push_back(address);
+            else if (name == "remove" && found != route.end()) route.erase(found);
+            else throw std::runtime_error("Invalid route membership change");
+            if (editSound) sounds.stage(*editSound);
+        } else {
+            throw std::runtime_error("Invalid expanded map command");
+        }
+        SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::Route, std::move(route));
+        sounds.preparePublication();
+        refresh(edit.state(), weak_from_this(), &edit);
+        sounds.publish();
+    }
+    void activate(const std::string &action, const std::string &address = {}) {
+        const auto *model = live();
+        if (!model || failed || pending || messages->visible()) return;
         try {
-            float proposed = camera.zoom();
-            if (name == "zoom-in" || name == "zoom-out")
-                proposed =
-                    static_cast<float>(static_cast<long double>(camera.zoom()) + (name == "zoom-in" ? .1f : -.1f));
-            else if (name == "zoom") {
-                const auto pointer = buttons->pointerPosition();
-                if (!pointer)
-                    return;
-                const auto b = controls[5]->bounds;
-                proposed = static_cast<float>(static_cast<long double>(pointer->x - b.x) / b.w * 3 + 1);
+            Request clicked{ExpandedMapAction::Close, model->route, model->connected, {}};
+            if (!address.empty()) {
+                const auto values = inputs(*model);
+                const auto found = std::ranges::find(values, address, &Input::address);
+                if (found == values.end() || found->local) return;
+                clicked.location = *found;
             }
-            if (name == "zoom-in" || name == "zoom-out" || name == "zoom") {
-                if (!std::isfinite(proposed))
-                    throw std::runtime_error("Map zoom must be finite");
-                stage(std::clamp(proposed, 1.0f, 4.0f));
-            } else if (name == "location" || name == "load") {
-                if (call->connected)
-                    stage(status("map.expanded.cannot-modify"));
-                else {
-                    auto route = call->route;
-                    if (name == "location") {
-                        const auto found = std::ranges::find(route, address);
-                        if (found == route.end())
-                            route.push_back(address);
-                        else
-                            route.erase(found);
-                        sounds.stage(PlaySound{"sounds/addlink.wav", 0.25f});
-                    } else {
-                        call->value.action = ExpandedMapAction::Load;
-                        route = call->saved.empty() ? std::vector<std::string>{"127.0.0.1"} : call->saved;
-                    }
-                    stage(RouteChange{SessionRouteEdit::Target::Route, std::move(route), {}});
+            const auto result = form.dispatch({"action", action}, clicked.connected, false, clicked.route.size() > 1,
+                                              !model->savedRoute.empty(), clicked.location && clicked.location->routed);
+            if (!result.command || !current(clicked)) return;
+            const auto &command = *result.command;
+            const auto &name = command.name;
+            if (name != "status" && name != "save" && !command.argument.empty())
+                throw std::runtime_error("Unexpected map command argument");
+            if (name == "close" || name == "connect" || name == "disconnect") {
+                if (name != "close") {
+                    if ((name == "connect") == clicked.connected)
+                        throw std::runtime_error("Map command conflicts with the connection state");
+                    clicked.action = clicked.connected ? ExpandedMapAction::Disconnect : ExpandedMapAction::Connect;
                 }
-            } else if (name == "cancel") {
-                if (call->connected || call->route.size() == 1)
-                    stage(ExpandedMapRequest{ExpandedMapAction::Close, {}});
-                else
-                    stage(RouteChange{SessionRouteEdit::Target::Route, {"127.0.0.1"}, {}});
-            } else if (name == "connect")
-                stage(ExpandedMapRequest{call->connected ? ExpandedMapAction::Disconnect : ExpandedMapAction::Connect, {}});
-            else if (name == "save")
-                stage(RouteChange{SessionRouteEdit::Target::SavedRoute, call->route, status("map.expanded.connection-saved")});
-            else if (name == "close")
-                stage(ExpandedMapRequest{ExpandedMapAction::Close, {}});
-            else
-                throw std::runtime_error("Unknown expanded map action");
-            if (stopped() || !current(*call) || !staged)
-                return;
-            if (auto request = std::get_if<ExpandedMapRequest>(&*staged)) {
-                clicked.value = *request;
-                if (request->action != ExpandedMapAction::Edit)
-                    clicked.location.reset();
                 pending = std::move(clicked);
-            } else if (auto zoom = std::get_if<float>(&*staged)) {
-                auto candidate = camera;
-                candidate.setZoom(*zoom);
-                viewport.prepare(candidate);
-                camera = candidate;
-                position();
-            } else if (auto change = std::get_if<RouteChange>(&*staged)) {
-                SessionRouteEdit edit(*session, *content, change->target, std::move(change->addresses));
-                std::optional<CaptionReveal> caption;
-                if (change->status) {
-                    caption.emplace(data, reveal.text());
-                    caption->start(change->status->selected.message.text, now, change->status->duration);
-                }
-                sounds.preparePublication();
-                invoking = false;
-                if (change->target == SessionRouteEdit::Target::Route)
-                    refresh(edit.state(), weak_from_this(), &edit);
-                else
-                    edit.commit(*session);
-                // All validation/allocation precedes publication; the remaining moves cannot throw.
-                static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
-                static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
-                static_assert(std::is_nothrow_move_constructible_v<SoundCommand>);
-                if (caption) {
-                    reveal = std::move(*caption);
-                    statusSelection = std::move(change->status->selected);
-                }
-                sounds.publish();
+            } else if (name == "zoom-in" || name == "zoom-out" || name == "zoom") {
+                zoom(name);
+            } else if (name == "status") {
+                auto message = status(command.argument);
+                reveal.start(message.selected.message.text, now, message.duration);
+                statusSelection = std::move(message.selected);
             } else {
-                auto status = std::get<Status>(std::move(*staged));
-                reveal.start(status.selected.message.text, now, status.duration);
-                statusSelection = std::move(status.selected);
+                changeRoute(command, clicked, *model);
             }
         } catch (const std::exception &why) {
             fail(why);
         }
     }
-    void fixedPointer(unsigned index, PointerAction action, const std::shared_ptr<Button> &control) {
-        if (!live() || failed || messages->visible() || !buttons->contains(control))
-            return;
-        if (action == PointerAction::Move) {
-            buttons->hover(control, now);
-        } else if (index > 1 && action == PointerAction::Down)
-            buttons->press(control);
-        else if (index > 1 && action == PointerAction::Up)
-            activate(actions[index]);
+    void fixedPointer(const std::string &action, PointerAction event, const std::shared_ptr<Button> &control) {
+        if (!live() || failed || messages->visible() || !buttons->contains(control)) return;
+        if (event == PointerAction::Move) buttons->hover(control, now);
+        else if (event == PointerAction::Down) buttons->press(control);
+        else activate(action);
     }
     void locationPointer(const std::string &address, PointerAction action, const std::shared_ptr<Button> &control) {
         if (!live() || failed || messages->visible() || !buttons->contains(control))
@@ -442,7 +514,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (found == locations.end() || found->second != control)
             return;
         const auto pointer = buttons->pointerPosition();
-        if (pointer && !SDL_PointInRect(&*pointer, &controls[0]->bounds))
+        if (pointer && !SDL_PointInRect(&*pointer, &surface->bounds))
             return;
         if (action == PointerAction::Move) {
             buttons->hover(control, now);
@@ -450,7 +522,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (action == PointerAction::Down)
                 buttons->press(control);
             else
-                activate("location", address);
+                activate(locationAction, address);
         }
     }
     void refresh(const SessionState &model, const std::weak_ptr<State> &weak, SessionRouteEdit *edit = nullptr) {
@@ -463,8 +535,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         std::vector<WorldPoint> nextRoute;
         for (const auto &address : model.route)
             nextRoute.push_back(model.findHost(address)->location);
-        auto nextCaption = (model.connected ? disconnectText : connectText).text;
-        auto nextTip = model.connected ? catalog("map.disconnect.tooltip").message.text : tips[8];
+        auto nextCaption = model.connected ? disconnectText.text : connectLabel;
+        auto nextTip = model.connected ? disconnectTip : connectTip;
         if (values != observed) {
             std::map<std::pair<int, int>, std::shared_ptr<const ImageTexture>> panels;
             for (const auto &node : nodes)
@@ -485,7 +557,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 const auto tooltip = input.local ? catalog("map.location.localhost-tooltip")
                                                  : catalog("map.location.tooltip", {{"address", input.address}});
                 buttons->validateTooltip(tooltip.message.text);
-                const int width = std::min(camera.bounds().w - 2, std::max(ip.width, owner.width) + 10);
+                const int width = std::min(camera->bounds().w - 2, std::max(ip.width, owner.width) + 10);
                 const int height = ip.legacy && owner.legacy ? 26 : ip.height + owner.height + 6;
                 auto &panel = panels[{width, height}];
                 if (!panel)
@@ -514,11 +586,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 return true;
             };
             const bool full = !layout || !sameGroup(false), sameTemporary = !full && sameGroup(true);
-            auto candidate = full ? std::make_unique<WorldMapLayout>(camera.bounds(), seed)
+            auto candidate = full ? std::make_unique<WorldMapLayout>(camera->bounds(), seed)
                                   : std::make_unique<WorldMapLayout>(*layout);
             if (!full && !sameTemporary)
                 candidate->removeTemporary();
-            const WorldMapViewport unzoomed(camera.bounds().w + 46);
+            const WorldMapViewport unzoomed(camera->bounds());
             for (const auto &node : next)
                 if (full || (!sameTemporary && node.temporary)) {
                     const auto p = unzoomed.project(node.input.point);
@@ -572,7 +644,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             std::vector<std::pair<std::shared_ptr<Button>, SDL_Rect>> positions;
             for (const auto *value : controlOrder) {
                 const auto &node = *value;
-                const auto p = camera.project(node.input.point);
+                const auto p = camera->project(node.input.point);
                 const auto old = locations.find(node.input.address);
                 auto control = buttons->add(node.controlId, {p.x - 3, p.y - 3, 7, 7});
                 try {
@@ -617,8 +689,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         connected = model.connected;
         route = std::move(nextRoute);
         routeAddresses = std::move(nextAddresses);
-        controls[8]->caption = std::move(nextCaption);
-        controls[8]->tooltip = std::move(nextTip);
+        connection->caption = std::move(nextCaption);
+        connection->tooltip = std::move(nextTip);
     }
     void refreshAccess(const SessionState &model) {
         for (auto &node : nodes)
@@ -669,22 +741,22 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             drawText(part, bounds.x, baseline, color);
     }
     void draw() {
-        if (stopped() || !buttons->contains(controls[0]) || (started && !live()))
+        if (stopped() || !buttons->contains(surface) || (started && !live()))
             return;
         RenderState restore(*renderer);
         check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
-        const auto bounds = camera.bounds();
-        if (buttons->contains(controls[0]))
-            viewport.draw(camera);
+        const auto bounds = camera->bounds();
+        if (buttons->contains(surface))
+            viewport->draw(*camera);
         if (restore.within(bounds)) {
             RenderState mapClip(*renderer);
-            const auto scroll = camera.scroll();
+            const auto scroll = camera->scroll();
             const int dx = static_cast<int>(static_cast<long double>(bounds.w) * scroll.x),
                       dy = static_cast<int>(static_cast<long double>(bounds.h) * scroll.y);
             const auto point = [&](SDL_Point base) {
                 return SDL_Point{
-                    static_cast<int>(static_cast<long double>(base.x - bounds.x - dx) * camera.zoom() + bounds.x),
-                    static_cast<int>(static_cast<long double>(base.y - bounds.y - dy) * camera.zoom() + bounds.y)};
+                    static_cast<int>(static_cast<long double>(base.x - bounds.x - dx) * camera->zoom() + bounds.x),
+                    static_cast<int>(static_cast<long double>(base.y - bounds.y - dy) * camera->zoom() + bounds.y)};
             };
             for (const auto &location : layout->locations()) {
                 const auto node =
@@ -712,7 +784,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (restore.within(bounds)) {
                 std::vector<SDL_Point> points;
                 for (const auto p : route)
-                    points.push_back(camera.project(p));
+                    points.push_back(camera->project(p));
                 const auto *model = live();
                 const auto boundary = model && connected && model->route == routeAddresses
                     ? mapTraceBoundary(*session) : std::nullopt;
@@ -745,12 +817,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                          mapClip);
             }
         }
-        for (unsigned i = 1; i < controls.size(); ++i) {
-            const auto control = controls[i];
+        for (const auto &item : controls) {
+            const auto &control = item.button;
             if (!buttons->contains(control) || !restore.within(control->bounds))
                 continue;
             const auto b = control->bounds;
-            if (i == 1) {
+            if (control == statusField) {
                 check(SDL_SetRenderDrawColor(renderer, background.r, background.g, background.b, 255));
                 const SDL_FRect clear{float(b.x), float(b.y), float(b.w), float(b.h)};
                 check(SDL_RenderFillRect(renderer, &clear));
@@ -768,13 +840,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                         baseline += statusBox->lineHeight;
                     }
                 }
-            } else if (i == 9) {
-                const auto state = buttons->state(control);
-                close[state == ButtonState::Pressed       ? 2
-                      : state == ButtonState::Highlighted ? 1
-                                                          : 0]
-                    ->draw(b.x, b.y, b.w, b.h, ImageDrawMode::Blend);
-            } else if (i == 5) {
+            } else if (item.images[0]) {
+                const auto index = static_cast<std::size_t>(buttons->state(control));
+                item.images.at(index)->draw(b.x, b.y, b.w, b.h, ImageDrawMode::Blend);
+            } else if (control == slider) {
                 check(SDL_SetRenderDrawColor(renderer, background.r, background.g, background.b, 255));
                 const SDL_FRect clear{float(b.x), float(b.y), float(b.w), float(b.h)};
                 check(SDL_RenderFillRect(renderer, &clear));
@@ -784,13 +853,13 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                     check(SDL_RenderFillRect(renderer, &column));
                 }
                 const float offset =
-                    static_cast<float>(static_cast<long double>(camera.zoom() - 1) * (b.w - 4) / 3 + 2);
+                    static_cast<float>(static_cast<long double>(camera->zoom() - 1) * (b.w - 4) / 3 + 2);
                 const SDL_FRect marker{float(std::floor(b.x + offset - 1 + .5f)), float(b.y), 2, float(b.h)};
                 check(SDL_SetRenderDrawColor(renderer, 0, 0, 178, 255));
                 check(SDL_RenderFillRect(renderer, &marker));
             } else {
                 backgrounds.button(b, buttons->state(control));
-                const auto &part = i == 8 ? connected ? disconnectText : connectText : captions[i];
+                const auto &part = control == connection && connected ? disconnectText : item.caption;
                 const int x = part.legacy ? b.x + b.w / 2 - part.width / 2 : b.x + (b.w - part.width) / 2;
                 const int baseline = part.legacy ? b.y + b.h / 2 + 2 : b.y + (b.h - part.height) / 2 + part.baseline;
                 // Match the native button scissor. Glyph ink can extend beyond the centering width.
@@ -805,73 +874,18 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
                          GameSession &session, const SessionState &initial, const Resources &resources, int width,
                          std::uint32_t seed, bool force, ScriptCancellation cancellation) {
     initial.validate(content);
-    for (const auto id : ids)
-        if (buttons.get(id))
-            throw std::runtime_error("Expanded map controls are already owned");
-    if (buttons.get("worldmap 127.0.0.1"))
-        throw std::runtime_error("Localhost map control is already owned");
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
-                                     session, initial, resources, width, seed, force, std::move(cancellation));
-    const std::weak_ptr<State> weak = _state;
-    auto &s = *_state;
-    const std::array stems{"", "", "save", "load", "zoom-out", "zoom", "zoom-in", "cancel", "connect", "close"};
-    for (unsigned i = 2; i < ids.size(); ++i) {
-        if (i != 9)
-            s.captions[i] = s.text(s.catalog("map.expanded." + std::string(stems[i]) + ".label"));
-        s.tips[i] = s.catalog("map.expanded." + std::string(stems[i]) + ".tooltip").message.text;
-        buttons.validateTooltip(s.tips[i]);
-    }
-    s.connectText = s.captions[8];
-    s.disconnectText = s.text(s.catalog("map.disconnect.label"));
-    for (unsigned i = 0; i < 3; ++i) {
-        const std::string path = "graphics/close" + std::string(std::array{"", "_h", "_c"}[i]) + ".tif";
-        auto image = decodeTiff(resources.read(path), path);
-        image.setAlpha(.85f);
-        s.close[i] = std::make_unique<ImageTexture>(renderer, image);
-    }
-    const auto b = s.camera.bounds();
-    const int y = b.y + b.h + 5;
-    const std::array rectangles{b,
-                                SDL_Rect{235, y - 2, 340, 25},
-                                SDL_Rect{20, y, 50, 15},
-                                SDL_Rect{75, y, 50, 15},
-                                SDL_Rect{150, y, 15, 15},
-                                SDL_Rect{170, y, 50, 15},
-                                SDL_Rect{225, y, 15, 15},
-                                SDL_Rect{455, y, 70, 15},
-                                SDL_Rect{530, y, 70, 15},
-                                SDL_Rect{605, y + 1, 13, 13}};
-    for (unsigned i = 0; i < ids.size(); ++i) {
-        auto control = buttons.add(ids[i], rectangles[i]);
-        s.controls[i] = control;
-        control->caption = s.captions[i].text;
-        control->tooltip = s.tips[i];
-        for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
-            const std::weak_ptr<Button> button = control;
-            control->on(event, i == 1 ? Button::Callback{} : Button::Callback([weak, button, i, event](Button &) {
-                            if (auto owner = weak.lock())
-                                owner->fixedPointer(i, event, button.lock());
-                        }));
-        }
-        if (i == 0) {
-            const auto point = s.camera.project(initial.findHost("127.0.0.1")->location);
-            const auto local = buttons.add("worldmap 127.0.0.1", {point.x - 3, point.y - 3, 7, 7});
-            try {
-                s.locations.emplace("127.0.0.1", local);
-            } catch (...) {
-                buttons.remove(local);
-                throw;
-            }
-        }
-    }
-    s.refresh(initial, weak);
+                                     session, initial, seed, force, std::move(cancellation));
+    _state->compose(resources, width, initial);
+    _state->refresh(initial, _state);
 }
 std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
-    if (_state->buttons->contains(_state->controls[0])) {
+    if (_state->buttons->contains(_state->surface)) {
         std::vector<std::shared_ptr<Button>> result;
         for (const auto &entry : _state->buttons->drawing()) {
             const auto control = _state->buttons->get(entry.button->id());
-            const bool fixed = std::ranges::find(_state->controls, control) != _state->controls.end();
+            const bool fixed = control == _state->surface ||
+                               std::ranges::find(_state->controls, control, &Control::button) != _state->controls.end();
             const bool location =
                 std::ranges::any_of(_state->locations, [&](const auto &pair) { return pair.second == control; });
             if (fixed || location)
@@ -881,6 +895,7 @@ std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
     }
     return _state->registrationOrder;
 }
+const std::optional<PlaySound> &ExpandedMap::transitionSound() const noexcept { return _state->transition; }
 MapAnimation ExpandedMap::animation() const noexcept { return {_state->phase, _state->lastPhase}; }
 void ExpandedMap::setAnimation(MapAnimation value) noexcept {
     _state->phase = value.phase;
@@ -893,7 +908,7 @@ void ExpandedMap::prepareResume(const SessionState &model) {
     _state->refreshAccess(model);
     const auto local = _state->locations.find("127.0.0.1");
     if (local != _state->locations.end()) {
-        const auto point = _state->camera.project(model.findHost("127.0.0.1")->location);
+        const auto point = _state->camera->project(model.findHost("127.0.0.1")->location);
         local->second->bounds = {point.x - 3, point.y - 3, 7, 7};
     }
 }
@@ -903,7 +918,7 @@ void ExpandedMap::clearStatus() noexcept {
     _state->statusSelection.reset();
     _state->statusText.text.clear();
     _state->statusBox.reset();
-    _state->controls[1]->caption.clear();
+    _state->statusField->caption.clear();
 }
 ExpandedMap::~ExpandedMap() { cancel(); }
 void ExpandedMap::start() noexcept {
@@ -936,13 +951,13 @@ void ExpandedMap::update(std::uint32_t now) {
                 selected.message.text = s.reveal.text();
                 s.statusText = s.text(std::move(selected));
                 if (!s.statusText.legacy) {
-                    const auto b = s.controls[1]->bounds;
+                    const auto b = s.statusField->bounds;
                     s.statusBox = prepareTextBox(s.data, s.statusText.text, s.statusSelection->message.locale,
                                                  "worldmap.status", *s.fonts, {b.x + 10, b.y + 2, b.w - 20, b.h - 4},
                                                  FontRole::Small, TextAlignment::Start);
                 } else
                     s.statusBox.reset();
-                s.controls[1]->caption = s.statusText.text;
+                s.statusField->caption = s.statusText.text;
             }
         }
         if (!model->speed)
@@ -951,10 +966,10 @@ void ExpandedMap::update(std::uint32_t now) {
             s.refreshAccess(*model);
         s.layout->update();
         if (auto pointer = s.buttons->pointerPosition()) {
-            if (s.camera.pan(*pointer, now))
+            if (s.camera->pan(*pointer, now))
                 s.position();
         }
-        if (now - s.lastPhase > 200 && !s.stopped()) {
+        if (now - s.lastPhase > s.interval && !s.stopped()) {
             s.phase = (s.phase + 1) % mapRoutePatterns.size();
             s.lastPhase = now;
         }
@@ -967,10 +982,10 @@ bool ExpandedMap::animating() const {
     const auto *model = _state->live();
     return model && !_state->failed && (model->speed || _state->reveal.active());
 }
-std::optional<ExpandedMapRequest> ExpandedMap::takeRequest() {
+std::optional<ExpandedMapAction> ExpandedMap::takeRequest() {
     auto request = std::exchange(_state->pending, {});
     try {
-        return request && _state->current(*request) ? std::optional(request->value) : std::nullopt;
+        return request && _state->current(*request) ? std::optional(request->action) : std::nullopt;
     } catch (const std::exception &why) {
         _state->fail(why);
         return {};

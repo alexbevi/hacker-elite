@@ -979,7 +979,8 @@ void Desktop::handleAction(BankAction action, FailureRoute &failure) {
     showNavigationMessage("desktop.bank.unavailable", MessageOwner::Bank);
 }
 void Desktop::changeMapVisibility(bool expanded) {
-    _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    const auto &cue = expanded ? _map->transitionSound() : _expanded->transitionSound();
+    if (cue) _sounds.stage(*cue);
     prepareNavigationPublication();
     installMap(expanded);
 }
@@ -1005,12 +1006,6 @@ void Desktop::handleAction(ExpandedMapAction action, FailureRoute &) {
         break;
     case ExpandedMapAction::Disconnect:
         disconnect();
-        break;
-    case ExpandedMapAction::Save:
-    case ExpandedMapAction::Load:
-    case ExpandedMapAction::Reset:
-    case ExpandedMapAction::Edit:
-        showNavigationMessage("desktop.unavailable");
         break;
     }
 }
@@ -2918,7 +2913,7 @@ void Desktop::consume(std::uint32_t now) {
             request(*r, now);
     if (_expandedActive)
         if (auto r = _expanded->takeRequest())
-            request(r->action, now);
+            request(*r, now);
     if (auto *bank = bankMenu()) {
         if (auto error = bank->takeError(now))
             record("desktop.bank-menu", *error);

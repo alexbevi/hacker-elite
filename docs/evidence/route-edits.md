@@ -1,8 +1,5 @@
 # Expanded-map route edits and loading
 
-Historical API. [L1d5](expanded-map.md) records current C++ ownership,
-retirement and checks.
-
 Route edits cover disconnected locations, planned-route reset and saved-route
 loading. Dialling, authenticated access and tracing have separate owners.
 
@@ -41,30 +38,22 @@ remote-specific collapse and Reset's extra fields remain outside this contract.
 
 ## Selected policy and publication
 
-Existing desktop.expanded-map exports remain unchanged. Opt-in
-`desktop-route-edit-v1` adds route_contains(address),
-change_route(operation,address) and play_sound(resource,gain). Default Lua chooses
-remove versus append from the captured clicked-address membership, requests
-quarter-gain addlink after either edit, loads silently and resets planned routes.
-Connected edit/load uses the existing catalog-owned rejection at 50 ms/grapheme.
-No new display string is needed. Save retains M11b2a's separate host and caption.
+The [expanded view](../content/runtime.md#expanded-map) chooses append or
+remove from clicked-address membership and selects `addlink.wav` at 25% gain.
+It loads a saved route silently, resets to localhost for an empty snapshot
+and shows a rejection at 50 ms per grapheme for connected edits or loads.
+[Save](route-snapshot.md) remains available while connected.
 
-C++ grants append/remove only for the clicked non-localhost address, rejects
-connected mutation and validates known/unique/local-first routes with the existing
-256-hop bound. Reset/Load require an empty address. Load rechecks savedRoute as
-well as the route/connection, session revision and clicked input. Providers may
-redirect or suppress policy through the same hosts; no C++ default rule is active.
-
-A successful typed nil return stages one route change, optional selected status
-and bounded cues. Candidate state, text and sound capacity prepare first. Marker/
-label inputs and a copied layout prepare through the selected present export with
-activate hosts disabled. Controls that retain an address/ID keep their identity,
+The adapter accepts one command. Append and remove address only the clicked
+remote host. `SessionRouteEdit` rejects connected route changes and validates
+known, unique, localhost-first routes with a 256-hop bound. It checks the
+session revision, connection and both routes again at commit. The adapter
+prepares candidate state, feedback, sound capacity and a copied layout first.
+Controls that retain an address/ID keep their identity,
 callbacks, pointer/hover and localhost target. Removed controls detach through a
 reversible registration scope; new callbacks/text and all bounds prepare before
 publication. Failure restores registrations and retains old route/layout/pixels.
-A failed provider cancels once with existing action-failed feedback and no retry
-or fallback. Tests sample preserved pixels and check control identity; allocation
-failure is not fault-injected.
+An invalid command reports failure without retry or fallback.
 
 ButtonManager::Replacement defaults to clearing interaction for mode switches.
 Its new Retain option preserves pointer/tooltip and surviving control state while
@@ -81,21 +70,11 @@ Unavailable samples skip through existing once-per-key feedback after the route
 has changed, matching mutation-before-audio. Invalid host resource/gain or queue
 limits reject the whole invocation before mutation.
 
-Base 0.39.0/runtime org.hackerelite.lua-5.5.1.v39 record these host operations.
-API 1, Lua/numeric patches and save wire versions remain fixed. Live agent,
-publication revision, generation, clock/RNG, saved snapshot and files remain
-unchanged by route editing. Older gameplay identities reject read-only; catalog
-changes remain outside gameplay identity. No new session field/schema is added.
-
 ## Checks and limits
 
-The separate route-edit-contract reuses expanded-map fixtures/executable. Authored
-checks cover default ordering, temporary removal/reindex, snapshot independence,
-empty and hidden-hop Load, connected rejection, retained pointer/control identity,
-custom reset/load/Unicode/cues, feature/scope errors, queue limits, provider errors
-and preparation failure. Existing expanded-map checks retain snapshot/zoom/reveal
-coverage. Desktop checks exercise route/reset/load and forward addlink to the real
-Frontend audio consumer with authored WAVs. Installed checks distinguish the app
-from built test executables using installed content. These checks do not
-establish native execution, physical input/
-listening, full font/GL/random parity or other-platform acceptance.
+The [route-edit contract](../../tests/expanded_map.cpp) covers route order,
+temporary controls, snapshot independence, hidden hops, connected rejection
+and retained pointer and control identity. The [Desktop scenario](../../tests/lua/scenarios/expanded_map.lua)
+checks the saved order after reset and reload, sound commands and rejection
+of a connected reset from a replacement view. These synthetic checks do
+not establish physical input, audible output or exact native rendering.

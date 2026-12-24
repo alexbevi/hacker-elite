@@ -16,7 +16,7 @@
 #include "ui/button_flash.h"
 #include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
-#include "ui/expanded_map.h"
+#include "app/expanded_map.h"
 #include "ui/finance_pane.h"
 #include "ui/gateway_layout.h"
 #include "ui/hardware_pane.h"

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise map mode publication with authored resources and selected providers."""
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,10 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite map handoff ") as directory:
         root = Path(directory)
         fixtures(root, Path(base))
-        font = Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"
+        tests = Path(__file__).parent.resolve()
+        shutil.copyfile(tests / "lua/scenarios/expanded_map.lua", root / "expanded_map.lua")
+        shutil.copytree(tests / "fixtures/view-packs/alternate-map", root / "map-handoff-alternate")
+        font = tests / "fixtures/calendar-fallback.ttf"
         result = subprocess.run(
             [contract, str(root), data, base, str(font)],
             cwd=root,

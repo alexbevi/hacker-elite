@@ -10,11 +10,7 @@
 #include "ui/theme.h"
 
 namespace HackerElite {
-enum class ExpandedMapAction { Close, Save, Load, Reset, Edit, Connect, Disconnect };
-struct ExpandedMapRequest {
-    ExpandedMapAction action;
-    std::string address;
-};
+enum class ExpandedMapAction { Close, Connect, Disconnect };
 class ExpandedMap {
 public:
     // Shared services/renderer outlive this prepared owner. UI seed is independent
@@ -33,15 +29,16 @@ public:
     void update(std::uint32_t now);
     void draw();
     bool animating() const;
-    // Capture/recheck route, saved route, visible input and session publication before delivery.
+    // Capture/recheck route, visible input and session publication before delivery.
     // Requests do not mutate state. Save publishes a checked in-memory snapshot.
-    std::optional<ExpandedMapRequest> takeRequest();
+    std::optional<ExpandedMapAction> takeRequest();
     std::vector<SoundCommand> takeSoundCommands();
     std::optional<std::string> takeError();
     void cancel();
 
 private:
     friend class Desktop;
+    const std::optional<PlaySound> &transitionSound() const noexcept;
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;

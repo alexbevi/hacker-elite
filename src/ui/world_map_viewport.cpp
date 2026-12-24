@@ -2,8 +2,10 @@
 #include "ui/world_map_viewport.h"
 #include "resources/detail.h"
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -31,21 +33,13 @@ int panEdge(int extent, double fraction) {
     // product rounded up to an integer, including where long double is double.
     return rounded - (std::fma(double(extent), fraction, -double(rounded)) < 0 ? 1 : 0);
 }
-Image mapImage(const Resources &resources, bool defcon) {
-    const auto key = defcon ? "graphics/worldmaplarge_defcon.tif" : "graphics/worldmaplarge.tif";
-    auto image = decodeTiff(resources.read(key), key);
-    image.setAlpha(1);
-    return image;
-}
 } // namespace
-WorldMapViewport::WorldMapViewport(int screenWidth) {
-    if (screenWidth <= 46)
-        throw std::invalid_argument("Expanded map screen is too small");
-    const int width = screenWidth - 46;
-    const int height = static_cast<int>(static_cast<long double>(width) / 595 * 316);
-    Detail::imageByteCount(width, height, "Expanded map");
-    Detail::imageByteCount(width * 4, height * 4, "Expanded map at maximum zoom");
-    _bounds = {23, 50, width, height};
+WorldMapViewport::WorldMapViewport(SDL_Rect bounds) : _bounds(bounds) {
+    if (bounds.x < 0 || bounds.y < 0 || bounds.w < 2 || bounds.h < 2 ||
+        bounds.w > INT_MAX / 4 || bounds.h > INT_MAX / 4 ||
+        bounds.x > INT_MAX - bounds.w * 4 || bounds.y > INT_MAX - bounds.h * 4)
+        throw std::invalid_argument("Invalid expanded map bounds");
+    Detail::imageByteCount(bounds.w * 4, bounds.h * 4, "Expanded map at maximum zoom");
 }
 void WorldMapViewport::setZoom(float value) {
     finite(value);
@@ -94,9 +88,8 @@ SDL_Point WorldMapViewport::imageOrigin() const {
     return {std::clamp(static_cast<int>(_bounds.w * _scroll.x * _zoom), 0, size.x - _bounds.w),
             std::clamp(static_cast<int>(_bounds.h * _scroll.y * _zoom), 0, size.y - _bounds.h)};
 }
-WorldMapViewportView::WorldMapViewportView(SDL_Renderer &renderer, const Resources &resources, bool defcon,
-                                           const WorldMapViewport &viewport)
-    : _renderer(&renderer), _source(mapImage(resources, defcon)) {
+WorldMapViewportView::WorldMapViewportView(SDL_Renderer &renderer, Image source, const WorldMapViewport &viewport)
+    : _renderer(&renderer), _source(std::move(source)) {
     prepare(viewport);
 }
 void WorldMapViewportView::prepare(const WorldMapViewport &viewport) {

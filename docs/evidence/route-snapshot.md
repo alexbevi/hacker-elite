@@ -28,7 +28,7 @@ establish native save-file compatibility.
 
 ## Standalone behavior
 
-The [expanded map](../../src/ui/expanded_map.cpp) requests a checked copy
+The [expanded view](../content/runtime.md#expanded-map) requests a checked copy
 of the full route, including localhost. The caption is prepared before
 publication. This action keeps the current connection and writes no profile
 file. A later normal save persists the copied route.

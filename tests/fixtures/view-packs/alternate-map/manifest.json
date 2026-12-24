@@ -3,13 +3,14 @@
   "requires": ["catalogs-v1", "views-v1"],
   "id": "alternate-map",
   "version": "1.0.0",
-  "title": "Alternate compact map fixture",
+  "title": "Alternate map fixture",
   "default_locale": null,
   "catalogs": {},
   "dependencies": {"hacker-elite": "0.1.0"},
   "script_api": 1,
   "lua": "5.5",
   "views": {
+    "expanded": {"script": "src/ui/widgets/expanded_map.lua", "replaces": "hacker-elite:expanded-map"},
     "alternate-map": {"script": "src/ui/widgets/compact_map.lua", "replaces": "hacker-elite:compact-map"}
   },
   "provenance": {

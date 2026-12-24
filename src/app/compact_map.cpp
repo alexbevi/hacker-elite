@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/compact_map.h"
 #include "app/game_entry.h"
-#include "app/view_arguments.h"
+#include "app/view_audio.h"
 #include "ui/map_trace.h"
 #include "ui/public_server_controls.h"
 #include "ui/restore_clip.h"
@@ -61,6 +61,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::uint32_t interval = 0;
     std::optional<std::string> error;
     std::optional<Pending> pending;
+    std::optional<PlaySound> transition;
     std::uint32_t now = 0, lastUpdate = 0;
     unsigned phase = 0;
     bool started = false, failed = false, cancelled = false;
@@ -171,6 +172,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
         if (form.content.invokeView(form.target, "compose", args, {
                 {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, hit},
+                ViewAudio::cue("transition_sound", transition),
                 {"route_map", {String, Integer, Integer, Integer, Integer}, Nil, routeMap},
                 {"connected_button", {String}, Nil, connectedButton}}) != "form" || !surface || !strip)
             throw std::runtime_error("Incomplete compact map");
@@ -231,6 +233,7 @@ std::optional<std::string> CompactMap::takeError() { return std::exchange(_state
 std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
     return _state->controls.registrations();
 }
+const std::optional<PlaySound> &CompactMap::transitionSound() const noexcept { return _state->transition; }
 MapAnimation CompactMap::animation() const noexcept { return {_state->phase, _state->lastUpdate}; }
 std::string CompactMap::connectionCaption(bool connected) const {
     return connected ? _state->disconnect.text : std::string{};

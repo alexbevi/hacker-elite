@@ -35,7 +35,7 @@ and creates ExpandedMap on the first successful expansion. Only the visible
 map updates and handles input. Both retain their controls and renderer
 resources across switches. A transient MapAnimation transfers the phase
 and the last accepted time boundary before each publication. Lua sets
-the compact threshold and ExpandedMap owns its 200 ms threshold.
+both thresholds, 100 ms for compact and 200 ms for expanded.
 
 Reopening restores the expanded camera and layout, refreshes structural
 inputs and the localhost hover target, and clears the status caption.
@@ -90,9 +90,9 @@ future SDL upgrade. It does not establish equivalent native Uplink GL sampling.
 
 ## Pack and audio mapping
 
-The compact view requests expansion or disconnection. Desktop still
-coordinates explicit expand and close with `sounds/close.wav` at 0.25 gain.
-It stages the cue before switching and releases it only after successful
+The [shared map module](../../packs/hacker-elite/src/ui/widgets/map_controls.lua)
+selects `sounds/close.wav` at 0.25 gain in both views. Desktop stages the
+outgoing view's optional cue and releases it only after successful
 publication. Remote-page collapse is silent. Frontend drains commands through
 EffectPlayback and the shared AudioOutput. Missing samples stay unavailable
 once per key. Native expansion requests its cue before creating the large map
@@ -124,7 +124,9 @@ the game binary.
 Synthetic map-handoff checks cover ordinary/DEFCON overlay pixels, retained remote
 Links controls and blocked callbacks, compact/expanded phase and boundary transfer,
 camera/cache reuse, paused status wakes, cleared captions and route/RNG/storage
-preservation. The [compact harness](../../tests/compact_map.cpp) exercises
+preservation. The [Lua scenario](../../tests/lua/scenarios/expanded_map.lua)
+also checks a silent expansion, replacement artwork, a custom close cue and
+rejection of a connected reset. The [compact harness](../../tests/compact_map.cpp) exercises
 replacement actions separately. Missing or corrupt assets must retain the
 active map without publishing a cue.
 

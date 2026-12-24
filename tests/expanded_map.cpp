@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/expanded_map.h"
+#include "app/expanded_map.h"
 #include "app/compact_map.h"
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
@@ -142,7 +142,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                              ExpandedMapAction expected) {
         buttons.activate(id);
         const auto value = map.takeRequest();
-        require(value && value->action == expected && !map.takeRequest(), "Default map request was lost or repeated");
+        require(value && *value == expected && !map.takeRequest(), "Default map request was lost or repeated");
     };
     if (routeEdits) {
         const auto cue = [](ExpandedMap &map, std::string_view key = "sounds/addlink.wav", float gain = .25f) {
@@ -602,7 +602,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Close pressed artwork or feedback changed");
         buttons.pointer(PointerAction::Up, 606, 576);
         const auto mouseClose = map->takeRequest();
-        require(mouseClose && mouseClose->action == ExpandedMapAction::Close, "Mouse close did not request return");
+        require(mouseClose && *mouseClose == ExpandedMapAction::Close, "Mouse close did not request return");
         buttons.pointer(PointerAction::Move, 350, 212);
         image = frame(*map);
         const auto panel = pixel(image, 335, 232);
@@ -663,7 +663,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         shared->resources.reset();
         map->setEventTime(7000);
         buttons.pointer(PointerAction::Up, 202, 580);
-        WorldMapViewport camera(1024);
+        WorldMapViewport camera({23, 50, 978, 519});
         camera.setZoom(2.92f);
         auto p = camera.project(session.state()->hosts[1].location);
         require(same(buttons.get("worldmap " + h1)->bounds, {p.x - 3, p.y - 3, 7, 7}) &&

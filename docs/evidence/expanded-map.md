@@ -1,12 +1,7 @@
 # Prepared expanded map
 
-Historical API. L1d5 records current C++ ownership,
-retirement and checks.
-
-M11b1b2 composes the existing viewport and label solver with location markers,
-hover panels, shared controls and selected intent policy. It can be exercised
-without retail assets. Desktop expansion/return and request consumers remain
-subsequent work.
+See the [view contract](../content/runtime.md#expanded-map) for pack operations
+and [map handoff](map-handoff.md) for Desktop publication.
 
 ## Identity and source
 
@@ -77,33 +72,20 @@ viewport, before hover text. C++ reads the saved code and record data
 without changing either. Standalone LAN-node codes stay scoped to their
 LAN node and do not supply host-level outlines.
 
-Native close/add-link sounds and successful snapshot captions belong at the
-future consumers. This component emits requests without claiming those effects
-succeeded. Connected Load/edit uses the recovered disconnect-first status now.
 Remote-host Cancel behavior beyond the supported gateway model is not implemented.
 
 ## Standalone ownership and pack mapping
 
-[ExpandedMap](../../src/ui/expanded_map.h) owns renderer-bound textures, text,
-layout, camera, controls and one transient selected behavior instance. Shared
-renderer, fonts, content, manager, dialogs and GameSession outlive it. Resource
-bytes are consumed at preparation; images survive removal of that resource owner.
-Construction prepares a drawable candidate. start binds the current publication
-revision; callbacks cannot act before publication or after retirement/cancellation.
-Callbacks retain weak owners and teardown removes only this owner's controls.
+The [pack view](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua)
+chooses the surface, toolbar, connection labels, feedback, sounds and actions.
+[ExpandedMap](../../src/app/expanded_map.h) prepares renderer resources and
+registers controls. Callbacks hold weak references and require the visible
+map and the same session revision. Pending Desktop requests capture the
+current route and connection. A same-agent reload retires the old map.
 
-Base target `org.hackerelite.base:desktop.expanded-map`, feature
-`desktop-expanded-map-v1`, supplies exactly present/advance/activate through
-ContentSet::activate. The [pack guide](../script-boundary.md#accepted-ownership)
-records the public signatures and staged hosts. Lua chooses visibility/color,
-phase cadence and requests. C++ validates ownership, input freshness, zoom and
-connection constraints. Provider errors discard effects, cancel once, retain the
-prepared presentation and use existing failure feedback without default fallback.
-
-Pending requests capture route/connected state. Load also captures savedRoute;
-Edit captures the clicked host inputs. Delivery rechecks these and the session
-publication revision. No request mutates session state or storage. A same-agent
-reload retires the old map even if its agent and gateway still match.
+The adapter validates [route edits](route-edits.md) and [snapshots](route-snapshot.md)
+before publication. Invalid commands retain the prepared presentation,
+clear pending effects and report an error without a default fallback.
 
 Presentation is an input query cached until structural input changes. Source
 route-first order supplies labels; selected saved-link controls use model order.
@@ -134,24 +116,14 @@ restores caller clip, blend and floating color. The compact integer route walker
 is shared with factor one for compact and factor two for expanded mode. Its CPU
 raster and viewport scaling are source adaptations, not native GL pixel oracles.
 
-Base 0.36.0/runtime org.hackerelite.lua-5.5.1.v36 record the new host contract.
-API 1, Lua 5.5.1, numeric patches and checkpoint/session wire formats stay fixed.
-No persisted provider state or gameplay fields are added. Previous identities
-reject read-only; translation-only selections remain outside gameplay identity.
-
 ## Checks and remaining work
 
-The synthetic contract checks selected backgrounds, geometry, marker priority,
-hover, clipping/state restoration, factor-two strict cadence/pause/no-catch-up,
-request freshness, modal blocking, retirement, cancellation and owned resources.
-Custom packs cover suppression, redirection, presentation replacement, accented
-reveal and failed/invalid providers without effects or fallback. Layout checks
-independently cover measured height.
+The [Lua checks](../../tests/lua/ui/widgets/expanded_map_test.lua) cover
+layout and action policy. The [synthetic renderer](../../tests/expanded_map.cpp)
+checks backgrounds, markers, hover, clipping, cadence, pause, modal blocking,
+retirement and resource lifetime. [Desktop scenarios](../../tests/lua/scenarios/expanded_map.lua)
+exercise save, edit, reset, reload and replacement views.
 
-Desktop still reports expansion unavailable. M11b1c must prepare a control
-registration transition, retain camera/phase across modes, and explicitly retain
-or suspend selected VMs without overlapping active rules. Current compact and
-expanded owners share IDs and cannot coexist in one manager. Route mutation,
-snapshot success, dialling, map audio, task/trace/revelation/access overlays and
-exact native random/font/GL results remain unimplemented or unverified. Allocation
-failure is not fault-injected; full out-of-memory UI rollback is not claimed.
+The adapter still selects markers, location labels and hover content.
+Exact native random, font and GL results remain unverified. Allocation
+failure is not fault-injected.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/button_background.h"
@@ -31,6 +32,7 @@ public:
 
 private:
     friend class Desktop;
+    const std::optional<PlaySound> &transitionSound() const noexcept;
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;

@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `map.compact` | [Compact map](#compact-map) | None |
+| `map.expanded` | [Expanded map](#expanded-map) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -537,6 +538,7 @@ up to 16 regions with unique IDs, including one map and one connection button.
 | --- | --- |
 | `host.region(id, x, y, w, h, action, tipKey)` | Declare a hit area and its action. An empty tooltip key omits hover text. Keep `worldmap_smallmap` and `worldmap_connect` for tutorial highlights. |
 | `host.route_map(image, intervalMs, radius, border, highlight)` | Use the preceding region for an opaque TIFF from `graphics/` and the route overlay. Set the phase threshold in ms (0–60000), marker radius (0–8 pixels) and two RGB integers. |
+| `host.transition_sound(sample, percent)` | Optional WAV under `sounds/` with gain 0–100. Play once after a successful expansion. |
 | `host.connected_button(labelKey)` | Turn the preceding region into a labeled button that draws and accepts input only while connected. |
 
 The animated route line advances one phase when elapsed time exceeds the
@@ -548,6 +550,40 @@ the command to ignore input. Disconnect requires a live connection. Requests
 expire on route, connection or session changes. The
 [replacement](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/compact_map.lua)
 changes the artwork, animation, button placement and actions.
+
+### Expanded map
+
+The `map.expanded` route selects [hacker-elite:expanded-map](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua).
+On first expansion Desktop calls `open()` and `compose(state, width, defcon)`.
+Return `"form"` after declaring one surface followed by up to 32 controls.
+Include one status field and one button with connected labels. All IDs must
+be unique. The prefixes `worldmap ` and `worldmaptempcon ` belong to location
+controls. Use qualified catalog keys for text.
+
+| Operation | Contract |
+| --- | --- |
+| `host.surface(id, image, x, y, w, h, action, intervalMs)` | Opaque TIFF under `graphics/`, at least 32×32 logical pixels. The action applies to remote location clicks. The route animation advances when elapsed time exceeds the threshold (0–60000 ms). |
+| `host.status(id, x, y, w, h, rate)` | Reveal feedback at 1–60000 ms per grapheme, including while paused. |
+| `host.button(id, x, y, w, h, action, labelKey, tipKey)` | Register a labeled control. |
+| `host.connected(labelKey, tipKey)` | Replace the preceding button's label and tooltip while connected. |
+| `host.slider(id, x, y, w, h, action, labelKey, tipKey, step)` | Optional zoom slider. Set the increment in hundredths (1–300). |
+| `host.image(id, normal, hover, pressed, x, y, w, h, opacity, action, tipKey)` | Three TIFFs under `graphics/` with opacity 0–100. |
+| `host.transition_sound(sample, percent)`, `host.edit_sound(sample, percent)` | Optional WAVs under `sounds/` with gain 0–100. Play after explicit close or a successful append/remove, respectively. Omit for silence. |
+
+On release, `handle(state, action, connected, planned, saved, routed)` sees
+whether the current route extends beyond localhost, a saved route exists
+and the clicked address is on the current route. Return the same state
+and issue at most one `host.command(name, argument)`. Omit it to ignore input.
+
+- `save` snapshots the current route even while connected. Both `save` and
+  `status` take a feedback key. All other commands take an empty string.
+- `append` and `remove` apply only to the clicked remote address. These
+  [edits](../evidence/route-edits.md), `load` and `reset` require a disconnected
+  session. Reset keeps localhost.
+- `zoom`, `zoom-in` and `zoom-out` require a slider. The first reads the pointer.
+- `close`, `connect` and `disconnect` request a Desktop transition. The
+  [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
+  camera and clears transient feedback on reopen.
 
 ### HUD CPU
 

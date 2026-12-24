@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_arrival_sounds.h"
+#include "desktop_input.h"
 #include "company_world_fixture.h"
 #include "app/desktop.h"
 #include "notice_scenario.h"
@@ -390,6 +391,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_RenderPresent(renderer.get()));
         return;
     }
+    const auto script = Detail::readFile(root / "expanded_map.lua", maxScriptSourceBytes);
+    const auto scenario = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
+                              GameSession &session, std::uint32_t now) {
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        using Test::Scenario::number;
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+        auto host = input.bindings(shared.assets->theme, root, {});
+        host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
+        host.push_back({"expect_cue", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+            cue(desktop, std::get<std::string>(a[0]), number(a[1]) / 100.f);
+            return {};
+        }});
+        host.push_back({"hop", {Boolean, Integer}, String, [&](Args a) -> std::string {
+            const auto &model = *session.state();
+            const auto &route = std::get<bool>(a[0]) ? model.savedRoute : model.route;
+            const auto index = static_cast<std::size_t>(number(a[1]));
+            return index < route.size() ? route[index] : "";
+        }});
+        host.push_back({"animating", {}, Boolean, [&](Args) { return desktop.animating(); }});
+        host.push_back({"offline", {}, Nil, [&](Args) -> ScriptValue {
+            auto offline = session.prepareConnection(session.state()->route, false, *shared.content);
+            session.commitConnection(offline);
+            return {};
+        }});
+        ScriptProgram suite(std::string(script.begin(), script.end()), "expanded_map.lua", std::move(host));
+        std::get<std::monostate>(suite.invoke(name));
+    };
     for (bool defcon : {false, true}) {
         auto shared = sharedData();
         GameSession session;
@@ -464,45 +493,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto restored = desktop.buttons().get("worldmap " + address)->bounds;
         require(SDL_RectsEqual(&bounds, &restored), "Zoom/pan camera was lost across modes");
         session.state()->speed = 0;
-        click(desktop, "worldmap_loadconnection", 10003);
-        require(desktop.animating() && !desktop.messages().visible(), "Paused status did not keep Desktop awake");
-        desktop.update(20000);
-        require(!desktop.animating() && !desktop.buttons().get("worldmap_texthelp")->caption.empty(),
-                "Paused status did not finish");
-        click(desktop, "worldmap_cancel", 20001);
-        cue(desktop);
-        click(desktop, "worldmap_smallmap", 20002);
-        cue(desktop);
-        require(desktop.buttons().get("worldmap_texthelp")->caption.empty(), "Reopening replayed an old caption");
-        click(desktop, "worldmap_saveconnection", 20003);
-        require(!desktop.messages().visible() && desktop.takeSoundCommands().empty() &&
-                    session.state()->savedRoute == route,
-                "Desktop did not publish a silent route snapshot");
-        desktop.update(20803);
-        require(desktop.buttons().get("worldmap_texthelp")->caption == "Connection saved",
-                "Desktop did not reveal snapshot feedback");
+        scenario("run", desktop, *shared, session, 10002);
         require(session.state()->route == route && session.state()->randomSeed == rng &&
                     snapshot(root / "active") == files,
-                "Mode handoff mutated gameplay or storage");
-        auto offline = session.prepareConnection(session.state()->route, false, *shared->content);
-        session.commitConnection(offline);
-        desktop.update(20804);
-        click(desktop, "worldmap " + session.state()->hosts[1].address, 20805);
-        cue(desktop, "sounds/addlink.wav");
-        require(session.state()->route == std::vector<std::string>{"127.0.0.1", session.state()->hosts[2].address} &&
-                    session.state()->savedRoute == route,
-                "Desktop route edit changed the wrong hop or snapshot");
-        click(desktop, "worldmap_cancel", 20806);
-        require(session.state()->route.size() == 1 && desktop.buttons().get("worldmap_largemap") &&
-                    desktop.takeSoundCommands().empty(),
-                "Desktop reset closed the map or added a cue");
-        click(desktop, "worldmap_loadconnection", 20807);
-        require(session.state()->route == route && desktop.takeSoundCommands().empty() &&
-                    session.state()->randomSeed == rng && snapshot(root / "active") == files,
                 "Desktop Load lost saved order or changed RNG/storage");
-        click(desktop, "worldmap_close", 20808);
-        cue(desktop);
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
+    }
+    {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->speed = 0;
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
+        scenario("alternate", desktop, *shared, session, 0);
     }
     {
         auto shared = sharedData("expanded-invalid");

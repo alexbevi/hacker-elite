@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded map controls into Lua.**
-Let the pack compose the [fixed controls](../src/ui/expanded_map.cpp),
-labels, close images, pointer actions and animation threshold. Move the
-shared expand and close cue choice out of Desktop. Keep the camera, route
-projection and registration swap native. Check a replacement, the connected
-and disconnected controls, and [handoff](evidence/map-handoff.md) across
-a failed expansion and a successful reopen.
+**Move map markers and location details into Lua.**
+Let the pack choose which links and route hops appear, their marker style
+and the contents of hover panels. Keep [projection and layout](evidence/expanded-map.md)
+native. Refresh the presentation when location inputs change. Check a
+replacement, hidden route hops, remembered accounts, trace boundaries and
+hover targets after editing a route and switching maps.
 
 ## Delivery order
 

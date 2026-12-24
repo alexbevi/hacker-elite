@@ -24,6 +24,7 @@ local function layout()
     host.expect_region("region", "worldmap_connect", x, h + 4, w, 15, "disconnect", "hacker-elite:map.disconnect.tooltip")
     host.expect_text("connected_button", "hacker-elite:map.disconnect.label")
     host.expect_region("region", "worldmap_toprightclick", width - 3, 0, 3, 3, "expand", tip)
+    host.expect_string_integer("transition_sound", "close.wav", 25)
     assert(host.step("compose", host.open(), width, defcon) == "form")
   end
   check(1024, false, "worldmapsmall.tif", 725, 296, 157)

@@ -149,10 +149,12 @@ prepares controls and cues alongside world commands and publishes them after
 commit. The [adapter](src/app/hud_notifications.cpp) binds each slot to an
 accepted ID, formats private text and advances animation between updates.
 
-The [compact map](docs/content/runtime.md#compact-map) declares its image,
-regions, route style and commands in Lua. Its [adapter](src/app/compact_map.cpp)
-projects the current route and checks pending requests against the captured
-connection and session. Desktop [switches maps](docs/evidence/map-handoff.md#standalone-ownership)
+The [compact](docs/content/runtime.md#compact-map) and
+[expanded](docs/content/runtime.md#expanded-map) views declare their surfaces,
+controls, actions and sound choices in Lua. The [compact adapter](src/app/compact_map.cpp)
+projects the route. The [expanded adapter](src/app/expanded_map.cpp) owns the
+camera, marker presentation and checked route edits. Desktop validates pending
+requests and [switches maps](docs/evidence/map-handoff.md#standalone-ownership)
 without resetting the route animation.
 
 Desktop's [active remote page](src/app/desktop.h) owns its view and controls.

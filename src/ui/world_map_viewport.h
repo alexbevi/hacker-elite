@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/world_point.h"
-#include "resources/resources.h"
 #include "ui/image_texture.h"
 
 namespace HackerElite {
@@ -9,7 +8,7 @@ namespace HackerElite {
 // does not call pan while hidden/paused. It contains no session or rule ownership.
 class WorldMapViewport {
 public:
-    explicit WorldMapViewport(int screenWidth);
+    explicit WorldMapViewport(SDL_Rect bounds);
     SDL_Rect bounds() const { return _bounds; }
     float zoom() const { return _zoom; }
     SDL_FPoint scroll() const { return _scroll; }
@@ -31,8 +30,7 @@ class WorldMapViewportView {
 public:
     // Main thread. Renderer outlives the view. Only the selected large-map image
     // is loaded; owned pixels support later zoom preparation without resource I/O.
-    WorldMapViewportView(SDL_Renderer &renderer, const Resources &resources, bool defcon,
-                         const WorldMapViewport &viewport);
+    WorldMapViewportView(SDL_Renderer &renderer, Image source, const WorldMapViewport &viewport);
     // Prepare a candidate camera before assigning it to the live map. Allocation
     // failure retains the preceding texture; panning alone needs no preparation.
     void prepare(const WorldMapViewport &viewport);
