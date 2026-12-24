@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register recurring offer expiry through the pack.**
-Route each saved expiry event through the selected handler. Preserve
-insertion order, expired offer identities and the next deadline across
-restore. Remove the dedicated native dispatch branch.
+**Reload the Lua Finance pane during desktop play.**
+Replace its layout and action mapping while keeping the current balances
+and underlying screen. Verify a live balance update and closing after reload,
+including recovery when a revised layout fails.
 
 ## Desktop and core simulation priorities
 

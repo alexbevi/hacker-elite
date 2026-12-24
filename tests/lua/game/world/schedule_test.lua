@@ -47,6 +47,7 @@ local function restored()
 end
 
 local function handlers()
+  host.expect_strings("register_handler", "offer-expiry", "hacker-elite:missions.expire")
   host.expect_strings("register_handler", "loan-interest", "hacker-elite:bank.loan-interest")
   host.prepare()
   return nil

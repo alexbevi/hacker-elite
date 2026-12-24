@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function prepare()
+  host.register_handler("offer-expiry", "hacker-elite:missions.expire")
   host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")
   return nil
 end

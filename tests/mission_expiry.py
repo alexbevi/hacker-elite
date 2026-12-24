@@ -7,7 +7,6 @@ import subprocess
 import sys
 import tempfile
 
-from gameplay_pack_fixture import behavior_script
 from catalog_fixture import write_json
 from mission_board import mission_pack
 
@@ -30,14 +29,37 @@ def timed_pack(timed):
 
 
 
+def expiry_script(body, deadline="initial and date or date + 604800", prefix=""):
+    return f"""{prefix}
+return {{
+  expire = function(now)
+    {body}
+  end,
+  next_deadline = function(date, initial) return {deadline} end,
+}}
+"""
+
+
+def remove_old_offers(age, first=2):
+    return f"""
+for index = host.offer_count(), {first}, -1 do
+    if host.offer_date(index) + {age} < now then host.remove(host.offer_id(index)) end
+end
+"""
+
+
 def fixtures(root, base):
     timed_pack(root / "timed")
     model = json.loads((base / 'manifest.json').read_text())
-    native = behavior_script(base, 'missions.expire').read_text()
-    custom = (native.replace('host.expire_logs(now - 57600 * 60)', 'host.expire_logs(now - 86400)')
-              .replace('host.expire_news(now - 43200 * 60, true)', 'host.expire_news(now - 2 * 86400, false)')
-              .replace('(), 2, -1', '(), 1, -1').replace('43200 * 60', '5').replace('10080 * 60', '7'))
-    assert custom != native and '(), 1, -1' in custom
+    upkeep = """
+host.expire_logs(now - 40 * 86400)
+host.expire_news(now - 30 * 86400, true)
+"""
+    native = upkeep + remove_old_offers(30 * 86400)
+    custom = """
+host.expire_logs(now - 86400)
+host.expire_news(now - 2 * 86400, false)
+""" + remove_old_offers(5, first=1)
     live = '''return {
 file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
 initialize=function() return nil end,
@@ -53,26 +75,25 @@ generate=function(date,rank,connected)
 end,
 next_deadline=function(date,initial) return initial and date or date+604800 end
 }'''
+    default_expiry = expiry_script(native + "return nil")
     variants = {
-        'custom': custom,
-        'silent': native.replace('host.remove(host.offer_id(index))', 'local ignored = index'),
-        'late-error': native.replace('expire=function(now)', 'expire=function(now) host.remove(host.offer_id(1)); error("late expiry failure")'),
-        'duplicate': native.replace('expire=function(now)', 'expire=function(now) host.remove(host.offer_id(1)); host.remove(host.offer_id(1))'),
-        'assigned': native.replace('expire=function(now)', 'expire=function(now) host.remove(1)'),
-        'bad-index': native.replace('expire=function(now)', 'expire=function(now) host.offer_date(0)'),
-        'module-host': 'host.offer_count()\n' + native,
-        'budget': native.replace('return nil', 'while true do end'),
-        'wrong': native.replace('return nil', 'return true'),
-        'cadence-error': native.replace('or date + 10080 * 60', 'or date'),
-        'cadence-large': native.replace('or date + 10080 * 60', 'or 4294967296'),
-        'feature': native, 'signature': native, 'schema': native,
-        'joint': native,
-        'joint-error': native.replace('return nil', 'error("late expiry failure")'),
-        'joint-cadence-error': native.replace('or date + 10080 * 60', 'or date'),
-        'duplicate-logs': native.replace('host.expire_logs(now - 57600 * 60)',
-                                         'host.expire_logs(now - 57600 * 60); host.expire_logs(now)'),
-        'duplicate-news': native.replace('host.expire_news(now - 43200 * 60, true)',
-                                         'host.expire_news(now - 43200 * 60, true); host.expire_news(now, false)'),
+        'custom': expiry_script(custom + "return nil", "initial and date or date + 7"),
+        'silent': expiry_script('return nil'),
+        'late-error': expiry_script('host.remove(host.offer_id(1)); error("late expiry failure")'),
+        'duplicate': expiry_script('host.remove(host.offer_id(1)); host.remove(host.offer_id(1)); return nil'),
+        'assigned': expiry_script('host.remove(1); return nil'),
+        'bad-index': expiry_script('host.offer_date(0); return nil'),
+        'module-host': expiry_script('return nil', prefix='host.offer_count()'),
+        'budget': expiry_script('while true do end'),
+        'wrong': expiry_script('return true'),
+        'cadence-error': expiry_script('return nil', 'date'),
+        'cadence-large': expiry_script('return nil', 'initial and date or 4294967296'),
+        'feature': default_expiry, 'signature': default_expiry, 'schema': default_expiry,
+        'joint': default_expiry,
+        'joint-error': expiry_script(native + 'error("late expiry failure")'),
+        'joint-cadence-error': expiry_script(native + 'return nil', 'date'),
+        'duplicate-logs': expiry_script(upkeep + 'host.expire_logs(now); return nil'),
+        'duplicate-news': expiry_script(upkeep + 'host.expire_news(now, false); return nil'),
     }
     for name, source in variants.items():
         folder = root / name
@@ -85,6 +106,17 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
         if name == 'custom' or name.startswith(('joint', 'duplicate-')):
             requires.append('world-housekeeping-v1')
+        if name == 'custom':
+            registry = copy.deepcopy(model['behaviors']['world.event-handlers'])
+            registry['script'] = 'scripts/handlers.lua'
+            (folder / registry['script']).write_text("""return {prepare = function()
+  host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")
+  host.register_handler("offer-expiry", "hacker-elite:missions.expire")
+  return nil
+end}""")
+            behaviors['handlers'] = registry
+            replacements['hacker-elite:world.event-handlers'] = 'handlers'
+            requires.append('world-event-handlers-v1')
         if name.startswith('joint'):
             generate = copy.deepcopy(model['behaviors']['missions.generate'])
             generate['script'] = 'scripts/generate.lua'

@@ -190,6 +190,7 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
     void dispatchInterest(const WorldEvent &event);
+    void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -226,6 +227,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
+        Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -340,11 +342,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (event.kind == WorldEventKind::MembershipFee) {
         _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
         _schedule.insert(event.kind, membershipFeeDeadline(*_security._content, event.date, false, _security._cancellation));
-    } else if (event.kind == WorldEventKind::OfferExpiry) {
-        auto expiry = _security._expiry.expire(_after);
-        _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
-        _after = std::move(expiry.state);
-        _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
@@ -354,6 +351,13 @@ void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &even
     _after.loanInterestNext = event.date;
     _after = _security._interest.prepareEvent(_after, _interestAccounts);
     _schedule.insert(event.kind, *_after.loanInterestNext);
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchOfferExpiry(const WorldEvent &event) {
+    auto expiry = _security._expiry.expire(_after);
+    _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
+    _after = std::move(expiry.state);
+    _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

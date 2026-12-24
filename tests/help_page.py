@@ -16,6 +16,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from mission_expiry import expiry_script, remove_old_offers
 from tiff_probe import tiff
 
 
@@ -125,10 +126,11 @@ def variants(root, base):
     expiry["script"] = "scripts/expiry.lua"
     manifest["behaviors"]["expiry"] = expiry
     manifest["replacements"]["hacker-elite:missions.expire"] = "expiry"
-    source = behavior_script(base, "missions.expire").read_text()
-    (folder / "scripts/expiry.lua").write_text(source.replace(
-        "host.expire_news(now - 43200 * 60, true)", "host.expire_news(now - 90 * 86400, true)"
-    ))
+    upkeep = """
+host.expire_logs(now - 40 * 86400)
+host.expire_news(now - 90 * 86400, true)
+"""
+    (folder / "scripts/expiry.lua").write_text(expiry_script(upkeep + remove_old_offers(30 * 86400) + "return nil"))
     scene = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.plot-scene"])
     scene["script"] = "scripts/scene.lua"
     manifest["behaviors"]["scene"] = scene

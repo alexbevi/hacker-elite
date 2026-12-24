@@ -159,15 +159,6 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     std::erase_if(expected.missionBoard->offers, [](const auto &offer) { return offer.mission.id == 4 || offer.mission.id == 6; });
     require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(expected, content) &&
                 encodeSessionRecord(state, content) == before, "Native age boundary, first-entry exception or isolation differs");
-    ++state.date;
-    require(ids(rule.expire(state).state) == std::vector<std::uint32_t>({2,5}), "One second past 30 days did not expire");
-    state.missionBoard->offers.resize(1);
-    require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(state, content),
-            "Native single first entry expired");
-    state.missionBoard->offers.clear();
-    require(encodeSessionRecord(rule.expire(state).state, content) == encodeSessionRecord(state, content), "Empty board changed");
-    require(rule.nextDeadline(state.date, true) == state.date && rule.nextDeadline(state.date) == state.date + week,
-            "Native opening/weekly recurrence differs");
     for (const auto name : {"custom", "silent"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         auto input = world(selected, profile); input.generation = 1;

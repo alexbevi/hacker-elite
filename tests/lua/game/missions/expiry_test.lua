@@ -1,0 +1,76 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local target = "hacker-elite:missions.expire"
+local now = 4000000
+local cutoff = now - 2592000
+
+local function cases()
+  for _, name in ipairs({"boundaries", "past_boundary", "singleton", "empty", "cadence"}) do
+    host.test(name, target, "")
+  end
+  return nil
+end
+
+local function housekeeping(date)
+  host.expect_integer("expire_logs", date - 3456000)
+  host.expect_integer_flag("expire_news", date - 2592000, true)
+end
+
+local function offers()
+  host.stub_count("offer_count", 5)
+  host.stub_index_integer("offer_date", 5, cutoff - 90)
+  host.stub_index_integer("offer_date", 4, cutoff + 120)
+  host.stub_index_integer("offer_date", 3, cutoff - 1)
+  host.stub_index_integer("offer_date", 2, cutoff)
+  host.stub_index_integer("offer_id", 5, 6)
+  host.stub_index_integer("offer_id", 3, 4)
+  host.stub_index_integer("offer_id", 2, 3)
+end
+
+local function boundaries()
+  housekeeping(now)
+  offers()
+  host.expect_integer("remove", 6)
+  host.expect_integer("remove", 4)
+  host.expire(now)
+  return nil
+end
+
+local function past_boundary()
+  housekeeping(now + 1)
+  offers()
+  host.expect_integer("remove", 6)
+  host.expect_integer("remove", 4)
+  host.expect_integer("remove", 3)
+  host.expire(now + 1)
+  return nil
+end
+
+local function singleton()
+  housekeeping(now)
+  host.stub_count("offer_count", 1)
+  host.expire(now)
+  return nil
+end
+
+local function empty()
+  housekeeping(now)
+  host.stub_count("offer_count", 0)
+  host.expire(now)
+  return nil
+end
+
+local function cadence()
+  assert(host.next_deadline(now, true) == now)
+  assert(host.next_deadline(now, false) == now + 604800)
+  return nil
+end
+
+return {
+  cases = cases,
+  boundaries = boundaries,
+  past_boundary = past_boundary,
+  singleton = singleton,
+  empty = empty,
+  cadence = cadence,
+}

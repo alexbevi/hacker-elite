@@ -1434,7 +1434,7 @@
       }
     },
     "missions.expire": {
-      "script": "src/mission_expiry.lua",
+      "script": "src/game/missions/expiry.lua",
       "exports": {
         "expire": {
           "function": "expire",

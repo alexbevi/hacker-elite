@@ -47,13 +47,14 @@ def fixtures(root, base):
         "failed-registration": f'{register}; error("failed after registration")',
     })
 
-    register_handler = 'host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")'
+    register_interest = 'host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")'
+    register_expiry = 'host.register_handler("offer-expiry", "hacker-elite:missions.expire")'
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
-        "registered-interest": register_handler,
-        "missing-handler": "",
-        "duplicate-handler": f"{register_handler}; {register_handler}",
-        "wrong-handler": 'host.register_handler("loan-interest", "hacker-elite:bank.loan-terms")',
-        "failed-handler": f'{register_handler}; error("failed after binding")',
+        "registered-interest": f"{register_interest}; {register_expiry}",
+        "missing-handler": register_interest,
+        "duplicate-handler": f"{register_interest}; {register_interest}",
+        "wrong-handler": 'host.register_handler("offer-expiry", "hacker-elite:bank.loan-interest")',
+        "failed-handler": f'{register_interest}; {register_expiry}; error("failed after binding")',
     })
 
     security = behavior_script(base, "world.security").read_text()

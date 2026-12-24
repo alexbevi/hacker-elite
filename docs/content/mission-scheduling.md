@@ -88,12 +88,18 @@ When preparing a session, the engine activates
 [`hacker-elite:world.event-handlers`](../../packs/hacker-elite/src/game/world/event_handlers.lua).
 This stateless behavior requires `world-event-handlers-v1` and exports only
 `prepare() -> nil`. During that call, `host.register_handler(kind, target)`
-binds a saved event kind to a compatible checked adapter. The required binding
-is `loan-interest` to `hacker-elite:bank.loan-interest`. Its selected provider
-handles the [charge and recurrence](banking.md#loan-interest-candidates).
+binds a saved event kind to a compatible checked adapter. The selected
+registry must declare both bindings.
+
+| Saved event kind | Selected behavior |
+| --- | --- |
+| `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
+| `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
+
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
-The registry lives with the selected session and is rebuilt on restore.
-Pending records keep their kind, date and sequence.
+The session rebuilds the registry on restore. Pending records keep their
+kind, date and insertion sequence, which determines dispatch order among
+equal deadlines.
 
 ### Dispatch
 
@@ -152,11 +158,12 @@ families stay unsupported.
 
 ## Offer ageing and expiry
 
-Selected `hacker-elite:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.151.0/runtime v145.
-It exports exactly `expire(now: integer) -> nil` and
-`next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
-fresh VM. The cadence query has no domain hosts; its result must be a nonzero
+Selected `hacker-elite:missions.expire` requires `mission-expiry-v1`,
+`behaviors-v1`, API 1, Lua 5.5 and a null state schema. The
+[registered adapter](#handler-registration) applies validated effects
+and inserts one successor for each due event. The behavior exports
+`expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
+Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero
 uint32, at least date for initial preparation and strictly later otherwise.
 There is no persisted provider-local state or C++ fallback cadence.
 
