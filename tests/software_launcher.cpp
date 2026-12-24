@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
+#include "inspection_scenario.h"
 #include "company_world_fixture.h"
 #include "game/game_date.h"
 #include "desktop_arrival_sounds.h"
@@ -181,23 +182,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(bool(b), "Software caption is absent");
         return b->caption;
     };
-    const auto send = [&](Desktop &desktop, float x, float y, Uint32 type, std::uint32_t now) {
-        SDL_Event e{};
-        e.type = type;
-        float wx = 0, wy = 0;
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), x, y, &wx, &wy));
-        if (type == SDL_EVENT_MOUSE_MOTION) {
-            e.motion.windowID = SDL_GetWindowID(window.get());
-            e.motion.x = wx;
-            e.motion.y = wy;
-        } else {
-            e.button.windowID = SDL_GetWindowID(window.get());
-            e.button.button = SDL_BUTTON_LEFT;
-            e.button.x = wx;
-            e.button.y = wy;
-        }
-        desktop.event(e, now);
-    };
+    const Test::InspectionScenario scenario(*renderer, *window, root, "launcher.lua");
     const auto cue = [&](Desktop &desktop, unsigned count = 1) {
         auto commands = desktop.takeSoundCommands();
         require(commands.size() == count, "Wrong software cue count");
@@ -294,71 +279,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto category = desktop.buttons().get("hud_swmenu 1");
-        if (!category)
-            throw std::runtime_error("Software menu failed: " + desktop.takeError().value_or("no error reported"));
-        require(category && category->bounds.x == 3 && category->bounds.y == 678 && category->bounds.w == 100,
-                "Software menu did not begin at the native anchor");
-        desktop.update(1498);
-        require(category->bounds.y == 577, "Category slide completed early");
-        desktop.update(1499);
-        require(category->bounds.y == 576 && desktop.buttons().get("hud_swmenu 10")->bounds.y == 678,
-                "Category slide final geometry changed");
-        cue(desktop);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
         unsigned presses = 0;
         desktop.buttons().setPressFeedback([&] { ++presses; });
-        click(desktop, "hud_swmenu 1", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
-        click(desktop, "hud_swmenu 2", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
-        click(desktop, "hud_swmenu 10", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
-        require(presses == 1, "Category availability/File Utilities press callbacks changed");
-        click(desktop, "hud_swmenu 1", 1501, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        const auto copier = desktop.buttons().get("hud_software 0"), deleter = desktop.buttons().get("hud_software 1");
-        require(copier && deleter && copier->caption == "File_Copier v2.0" && deleter->caption == "File_Deleter v1.0" &&
-                    !desktop.buttons().get("hud_software 2") && copier->bounds.x == 105 && deleter->bounds.y == 576,
-                "Program grouping, maximum version, file order or anchor changed");
-        desktop.update(1751);
-        require(deleter->bounds.y == 559, "Program rows did not fan upward");
-        click(desktop, "hud_software 0", 1800, SDL_EVENT_MOUSE_MOTION);
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1801);
-        require(desktop.buttons().getCurrentButton() == copier && !desktop.buttons().highlighted(),
-                "Blank motion lost retained program name");
-        desktop.update(2800);
-        require(!desktop.buttons().get("hud_version 0"), "Version menu lost its strict deadline");
-        desktop.update(2801);
-        cue(desktop);
-        require(desktop.buttons().get("hud_version 0")->bounds.x == 247 &&
-                    desktop.buttons().get("hud_version 0")->bounds.w == 120 &&
-                    caption(desktop, "hud_version 0") == "File_Copier v1.0" &&
-                    caption(desktop, "hud_version 1") == "File_Copier v2.0" &&
-                    caption(desktop, "hud_version 2") == "File_Copier v2.0" &&
-                    caption(desktop, "hud_version 3") == "File_Copier v2.0" && !desktop.buttons().get("hud_version 4"),
-                "Version copies were sorted/deduplicated or used the wrong anchor");
-        desktop.update(3301);
-        frame(desktop);
-        click(desktop, "hud_swmenu 1", 3302, SDL_EVENT_MOUSE_MOTION);
-        require(bool(desktop.buttons().get("hud_version 0")), "Same-category hover removed an existing version menu");
-        cue(desktop, 0);
-        click(desktop, "hud_swmenu 2", 3303, SDL_EVENT_MOUSE_MOTION);
-        require(!desktop.buttons().get("hud_software 0") && !desktop.buttons().get("hud_version 0"),
-                "Empty category retained submenus");
-        cue(desktop, 0);
-        click(desktop, "hud_swmenu 1", 3304, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        desktop.update(3804);
-        click(desktop, "hud_software 0", 3805, SDL_EVENT_MOUSE_BUTTON_UP);
-        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible() &&
-                    session.tasks()->first("File_Copier"),
-                "Matching rounded File Copier version did not launch");
-        desktop.update(10000);
-        require(desktop.buttons().get("filecopier_progress 1") &&
-                    session.tasks()->record(session.tasks()->first("File_Copier"))->version == 2,
-                "Launched File Copier lost its native view or selected version");
-        const auto commands = desktop.takeSoundCommands();
-        require(commands.size() == 1 && std::get<PlaySound>(commands.front()).resource == "sounds/runsoftware.wav",
-                "File Copier launch did not publish its run cue");
-        require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
-                "Software browsing/selection changed records or files");
+        scenario("grouping", desktop, *shared, 1001, {
+            {"presses", {}, Integer, [&](Args) { return std::int64_t(presses); }},
+            {"version", {String}, Number, [&](Args a) {
+                auto &tasks = *session.tasks();
+                const auto task = tasks.first(Test::Scenario::text(a[0]));
+                return task ? double(tasks.record(task)->version) : -1.0;
+            }},
+            {"unchanged", {}, Boolean, [&](Args) {
+                return encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files;
+            }},
+        });
     }
     {
         auto shared = sharedData();
@@ -369,116 +304,54 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        settle(desktop);
-        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        desktop.update(2002);
-        click(desktop, "hud_software 0", 2003, SDL_EVENT_MOUSE_MOTION);
-        click(desktop, "hud_status", 2004, SDL_EVENT_MOUSE_MOTION);
-        desktop.update(3004);
-        require(!desktop.buttons().get("hud_version 0"), "Foreign current control opened versions");
-        click(desktop, "hud_software 0", 3005, SDL_EVENT_MOUSE_MOTION);
-        desktop.update(5000);
-        require(!desktop.buttons().get("hud_version 0"), "One-shot deadline restarted on the same row");
-        click(desktop, "hud_software 1", 5001, SDL_EVENT_MOUSE_MOTION);
-        click(desktop, "hud_software 0", 5002, SDL_EVENT_MOUSE_MOTION);
-        const auto passive = desktop.buttons().add("software-passive", {600, 730, 10, 10});
-        passive->on(PointerAction::Move, {});
-        passive->on(PointerAction::Up, {});
-        send(desktop, 601, 731, SDL_EVENT_MOUSE_MOTION, 5003);
-        send(desktop, 601, 731, SDL_EVENT_MOUSE_BUTTON_UP, 5004);
-        require(bool(desktop.buttons().get("hud_swmenu 1")), "Passive release dismissed software");
-        model.speed = 0;
-        desktop.update(7000);
-        require(!desktop.buttons().get("hud_version 0"), "Paused HUD advanced version policy");
-        model.speed = 1;
-        desktop.update(7001);
-        require(bool(desktop.buttons().get("hud_version 0")), "Resume lost UI-time deadline/passive name");
-        cue(desktop);
-        desktop.buttons().remove(passive);
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_BUTTON_DOWN, 7002);
-        require(bool(desktop.buttons().get("hud_swmenu 1")), "Outside down dismissed software");
-        SDL_Event ignored{};
-        ignored.type = SDL_EVENT_KEY_DOWN;
-        ignored.key.key = SDLK_ESCAPE;
-        desktop.event(ignored, 7002);
-        ignored = {};
-        ignored.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        ignored.button.windowID = SDL_GetWindowID(window.get()) + 100;
-        ignored.button.button = SDL_BUTTON_LEFT;
-        desktop.event(ignored, 7002);
-        ignored.button.windowID = SDL_GetWindowID(window.get());
-        ignored.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(ignored, 7002);
-        require(bool(desktop.buttons().get("hud_swmenu 1")), "Escape/right/foreign release dismissed software");
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_BUTTON_UP, 7003);
-        require(!desktop.buttons().get("hud_swmenu 1"), "Blank release did not dismiss software");
-        cue(desktop, 0);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario("deadline", desktop, *shared, 1001, {
+            {"passive", {}, Nil, [&](Args) -> ScriptValue {
+                const auto passive = desktop.buttons().add("software-passive", {600, 730, 10, 10});
+                passive->on(PointerAction::Move, {});
+                passive->on(PointerAction::Up, {});
+                return {};
+            }},
+            {"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                model.speed = Test::Scenario::number(a[0]);
+                return {};
+            }},
+        });
     }
-    {
-        auto shared = sharedData();
+    for (std::string_view name : {"stale", "rescan", "siblings", "full", "replacement", "rollback", "missing"}) {
+        const bool custom = name == "replacement" || name == "rollback" || name == "missing";
+        auto shared = sharedData(custom ? "quick" : "");
         GameSession session;
         prepare(*shared, session);
-        Test::editFile(session.state()->gateway.files, 0, [](FileData &file) { file.version = 2.04f; });
+        auto &bank = session.state()->gateway.files;
+        if (name == "stale") Test::editFile(bank, 0, [](FileData &file) { file.version = 2.04f; });
+        if (name == "full") {
+            bank.format();
+            for (unsigned i = 0; i < FileBank::maxFiles; ++i)
+                require(bank.insert({"Tool_" + std::to_string(i), 2, 0, 0, 0, 1, 1}).has_value(),
+                        "Cannot populate launcher fixture");
+        }
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        settle(desktop);
-        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        desktop.update(2002);
-        click(desktop, "hud_software 0", 2003);
-        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
-                "Unmatched rounded version fabricated a task result");
-        cue(desktop, 0);
-        click(desktop, "hud_software", 2004);
-        desktop.update(2604);
-        cue(desktop);
-        click(desktop, "hud_swmenu 1", 2605, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        desktop.update(3105);
-        session.state()->gateway.files.format();
-        click(desktop, "hud_software 0", 3106);
-        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
-                "Removed program fabricated a task result");
-    }
-    {
-        auto shared = sharedData();
-        GameSession session;
-        prepare(*shared, session);
-        auto &model = *session.state();
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
-        open(desktop);
-        settle(desktop);
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1502);
-        const auto color = [&](SDL_Surface &surface) {
-            Uint8 r, g, b, a;
-            check(SDL_ReadSurfacePixel(&surface, 4, 577, &r, &g, &b, &a));
-            return std::array{r, g, b};
-        };
-        auto normal = frame(desktop);
-        const auto normalColor = color(*normal);
-        for (const auto &file : model.gateway.files.entries())
-            if (file && file->data.title != "Tutorial") model.gateway.files.erase(file->id);
-        click(desktop, "hud_swmenu 1", 1503, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        require(!desktop.buttons().get("hud_software 0"), "Empty available category fabricated programs");
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1504);
-        auto selected = frame(desktop);
-        require(color(*selected) != normalColor, "Empty available category lost native selected drawing");
-        click(desktop, "hud_swmenu 2", 1505, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop, 0);
-        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1506);
-        auto retained = frame(desktop);
-        require(color(*retained) == color(*selected), "Unavailable hover cleared the native empty-menu selection");
-        click(desktop, "hud_swmenu 1", 1507, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        click(desktop, "hud_swmenu 1", 1508, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        model.gateway.files.insert({"File_Copier",2,1,0,0,1,1},14);
-        click(desktop, "hud_swmenu 1", 1509, SDL_EVENT_MOUSE_MOTION);
-        cue(desktop);
-        require(bool(desktop.buttons().get("hud_software 0")),
-                "Empty submenu visibility blocked a fresh inventory scan");
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario(std::string(name), desktop, *shared, 1001, {
+            {"format", {}, Nil, [&](Args) -> ScriptValue {
+                bank.format();
+                return {};
+            }},
+            {"remove_utilities", {}, Nil, [&](Args) -> ScriptValue {
+                for (const auto &file : bank.entries())
+                    if (file && file->data.title != "Tutorial") bank.erase(file->id);
+                return {};
+            }},
+            {"install", {String}, Nil, [&](Args a) -> ScriptValue {
+                require(bank.insert({Test::Scenario::text(a[0]), 2, 1, 0, 0, 1, 1}, 40).has_value(),
+                        "Cannot install test utility");
+                return {};
+            }},
+        });
     }
     for (const auto variant : {"bad-category", "bad-tooltip"}) {
         auto shared = sharedData(variant);
@@ -581,37 +454,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        settle(desktop);
-        const auto menu = desktop.buttons().get("hud_swmenu 1");
-        click(desktop, "hud_status", 1502);
-        require(desktop.buttons().get("status_title") && desktop.buttons().get("hud_swmenu 1") == menu,
-                "Status retired software");
-        click(desktop, "worldmap_smallmap", 1503);
-        require(desktop.buttons().get("worldmap_largemap") && desktop.buttons().get("hud_swmenu 1") == menu,
-                "Map expansion retired software");
-        desktop.takeSoundCommands();
-        click(desktop, "hud_hardware", 1504);
-        click(desktop, "hw_showgateway", 1505);
-        require(desktop.buttons().get("gateway_background") && desktop.buttons().get("hud_swmenu 1") == menu,
-                "Layout retired software");
-        click(desktop, "hud_software", 1506);
-        require(!desktop.buttons().get("hud_swmenu 1") && desktop.buttons().get("gateway_background"),
-                "Software toggle retired sibling layout");
-        session.state()->gateway.files.insert({"Unknown_App",2,1,0,0,1,1},40);
-        click(desktop, "hud_software", 1507);
-        require(desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
-                "File metadata did not admit an additional program");
-        desktop.update(2107);
-        click(desktop, "hud_swmenu 1", 2500, SDL_EVENT_MOUSE_MOTION);
-        require(caption(desktop, "hud_software 2") == "Unknown_App v1.0",
-                "Additional program lost its canonical title or category");
-    }
-    {
-        auto shared = sharedData();
-        GameSession session;
-        prepare(*shared, session);
         auto &initial = *session.state();
         Test::addCompanyWorld(initial);
         initial.setCampaignProgramVersion("revelation", 2.5f);
@@ -705,8 +547,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            SoftwareLauncher launcher(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                                      shared->assets->theme, buttons, messages, session, 0);
+            SoftwareLauncher launcher(*renderer, *shared, buttons, messages, session, 0);
             launcher.takeSoundCommands();
             buttons.remove("hud_swmenu 1");
             const auto replacement = buttons.add("hud_swmenu 1", {0, 0, 1, 1});
@@ -722,8 +563,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            SoftwareLauncher launcher(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                                      shared->assets->theme, buttons, messages, session, 0, false, token);
+            SoftwareLauncher launcher(*renderer, *shared, buttons, messages, session, 0, token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             launcher.draw();

@@ -173,7 +173,7 @@ At standalone commit 1fc518f:
 | [SessionSoftware/SessionGateway](../../src/game/session_state.h) | Title, size, start slot and version only; no sparse indices, instance IDs, type/category/encryption/compression or remote banks. |
 | [Session creation](../../src/game/session_creation.cpp) and [default Lua](../../packs/hacker-elite/src/session_initialize.lua) | software(title,slot,size,version) cannot declare the full recovered value. |
 | [Session record](../../src/game/session_record.cpp) | HESESS01/body version 1 requires the old software array and integer draft attachment; strict fields make a silent schema change invalid. |
-| [Memory](../../src/app/memory_pane.cpp), [launcher](../../src/ui/software_launcher.cpp), [task admission](../../src/game/game_session.cpp) | Read the software-only model; the launcher infers three categories through temporary C++ metadata. |
+| [Memory](../../src/app/memory_pane.cpp), [launcher](../../src/app/software_launcher.cpp), [task admission](../../src/game/game_session.cpp) | Read the software-only model; the launcher infers three categories through temporary C++ metadata. |
 | [Composer](../../src/ui/mail_composer.cpp) | Orders by memory slot, retains a slot instead of Data, and clears missing-title selection. Those source adapters differ from native behavior. |
 
 A read-only inspection of a save written by the v100 build under the installed
@@ -208,8 +208,8 @@ physical UI, listening and other-platform parity remain unverified.
 FileData/FileBank in src/game/file_bank.* replace the active software list.
 Session initialization supplies the recovered default metadata through selected
 Lua gateway_file. Memory uses the bank map and native type palettes; launcher
-and composer use sparse-entry order. C++ owns copy/storage/UI mechanisms, with
-no new UX Lua provider. The default fields above now live in the base initializer.
+and composer use sparse-entry order. See the [launcher mapping](software-launcher.md#source-adapter-and-pack-mapping)
+for current selection behavior. The default fields above live in the base initializer.
 
 The bank keeps trailing holes, Formatted and durable bank-local IDs independent
 of native indices. IDs increase through deletion and Format; references still

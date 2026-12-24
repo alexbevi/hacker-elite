@@ -66,6 +66,7 @@ local ending = form("hacker-elite:ending", "none")
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
     ["hud.header"] = form("hacker-elite:hud-header", "none"),
+    ["hud.software"] = form("hacker-elite:software-launcher", "none"),
     ["hud.toolbar"] = form("hacker-elite:hud-toolbar", "none"),
     ["map.compact"] = form("hacker-elite:compact-map", "none"),
     ["map.expanded"] = form("hacker-elite:expanded-map", "none"),

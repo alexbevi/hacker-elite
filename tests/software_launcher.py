@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check C++ software menus, deadlines and publication with authored data."""
+"""Check pack-owned software menus, deadlines and publication with authored data."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,9 @@ from tiff_probe import tiff
 
 
 def fixtures(root, base):
+    tests = Path(__file__).parent.resolve()
+    shutil.copyfile(tests / "lua/scenarios/software_launcher.lua", root / "launcher.lua")
+    shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
     connection_fixtures(root, base)
     write_gateway_catalog(root)
     layout_images(root)

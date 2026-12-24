@@ -21,7 +21,7 @@ enum class RemoteTextStyle {
     LocalText,
     MiniTitle,
     OverlayTitle,
-    SoftwareLabel,
+    MenuLabel,
     ClippedBody,
     ClippedTitle,
     ConsoleText,

@@ -29,6 +29,33 @@ public:
             input.point(area.x + 1.f, area.y + 1.f, false);
             return {};
         }});
+        host.push_back({"move_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+            input.point(Scenario::number(a[0]), Scenario::number(a[1]), false);
+            return {};
+        }});
+        host.push_back({"highlighted", {}, Boolean, [&](Args) { return bool(desktop.buttons().highlighted()); }});
+        host.push_back({"down", {String}, Nil, [&](Args a) -> ScriptValue {
+            const auto area = input.button(Scenario::text(a[0]))->bounds;
+            float x, y;
+            Scenario::check(SDL_RenderCoordinatesToWindow(&_renderer, area.x + 1.f, area.y + 1.f, &x, &y));
+            input.mouseButton(x, y, true);
+            return {};
+        }});
+        host.push_back({"down_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+            float x, y;
+            Scenario::check(SDL_RenderCoordinatesToWindow(&_renderer, Scenario::number(a[0]), Scenario::number(a[1]), &x, &y));
+            input.mouseButton(x, y, true);
+            return {};
+        }});
+        host.push_back({"release_other", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const bool foreign = std::get<bool>(a[0]);
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(&_window) + foreign;
+            event.button.button = foreign ? SDL_BUTTON_LEFT : SDL_BUTTON_RIGHT;
+            desktop.event(event, ++now);
+            return {};
+        }});
         host.push_back({"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             input.point(Scenario::number(a[0]), Scenario::number(a[1]), true);
             return {};
@@ -44,11 +71,18 @@ public:
         host.push_back({"pressed", {String}, Boolean, [&](Args args) {
             return desktop.buttons().state(input.button(Scenario::text(args[0]))) == ButtonState::Pressed;
         }});
-        host.push_back({"expect_close", {Integer}, Nil, [&](Args args) -> ScriptValue {
+        const auto expectSound = [&](const std::string &resource, int gain) {
             const auto cues = desktop.takeSoundCommands();
             const auto *cue = cues.size() == 1 ? std::get_if<PlaySound>(&cues[0]) : nullptr;
-            Scenario::require(cue && cue->resource == "sounds/close.wav" && cue->gain == Scenario::number(args[0]) / 100.f,
-                              "Expected a single close cue at the selected gain");
+            Scenario::require(cue && cue->resource == resource && cue->gain == gain / 100.f,
+                              "Expected a single sound at the selected gain");
+        };
+        host.push_back({"expect_sound", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+            expectSound(Scenario::text(a[0]), Scenario::number(a[1]));
+            return {};
+        }});
+        host.push_back({"expect_close", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            expectSound("sounds/close.wav", Scenario::number(args[0]));
             return {};
         }});
         host.insert(host.end(), extra.begin(), extra.end());

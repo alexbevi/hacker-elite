@@ -1,12 +1,5 @@
 # Installed-software launcher
 
-This record covers the native software menu and delayed launch selection. C++ owns the
-current menu. The Lua presentation contract below is historical.
-
-M12c2 migrates the launcher through selected org.hackerelite.base:desktop.software.
-It belongs to Desktop's HUD, independently of local panes, remote pages, map,
-layout and pending dialler. Task execution remains an explicit unavailable result.
-
 ## Native reference
 
 Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
@@ -27,7 +20,7 @@ The local executable matched the recorded hash.
 | SoftwareClick 0x080812f0 | Parse the one-decimal caption version into float, then check a live installed title/version. Match invokes TaskManager::RunSoftware and runsoftware.wav; every outcome closes the menu. |
 | Gateway::GiveStartingSoftware 0x08113b20 / Data::SetDetails 0x08111960 | File_Copier/File_Deleter are category 1; Tutorial is category 10. Data fields store type, size, version and category separately. |
 
-[M12c1 input evidence](launcher-input.md) establishes blank-release dismissal,
+[Input evidence](launcher-input.md) establishes blank-release dismissal,
 retained name versus visible highlight, and x87 hover-time truncation. The source
 HUD adapter skips map/software policy updates while paused. Standalone motion
 continues on UI time while that source pause gate controls the deadline rule.
@@ -37,33 +30,17 @@ hover with a visible program row and closing do not request it.
 ToggleSubMenu sets currentsubmenu and requests its cue even when its fresh scan
 finds no entries. IsVisibleSubMenu then returns false, so repeated hover rescans
 and replays. An unavailable-category hover cannot clear that selected ID because
-its removal branch requires a visible submenu. The C++ launcher preserves these
-control-flow consequences while open. An earlier empty-list return skipped them;
-category selection and cue eligibility are independent of row count.
-Retirement starts fresh view/provider state, as in the source adapter. It does
-not retain the native static category marker left by an empty menu across reopen.
+its removal branch requires a visible submenu. The default view preserves that
+selection until the launcher closes. Reopening resets the menu even when the
+native static marker would have survived.
 
 ## Source adapter and pack mapping
 
-The source model contains applications but lacks arbitrary native category
-metadata. Default Lua maps only the three verified starting titles. An unmapped
-title reports the source adapter's catalogue-unavailable notice before publishing
-controls. Existing menus retain their entry availability; program/version scans
-read a new bounded inventory snapshot in slot order. Custom providers may map
-additional saved identities without modifying C++.
-
-M13c2 rechecked these callers and DataBank storage. File indices and memory
-placements live in separate arrays. The source-model slot ordering above is an
-adapter, not native file-order parity. No launcher behavior changes in that slice.
-See [the file picker evidence](mail-files.md) for the storage anchors and gap.
-
-Lua owns category availability, grouping/order, maximum-version selection,
-one-shot hover policy, row motion durations, menu sounds and the requested launch
-outcome. C++ owns the snapshot, scoped controls, checked staging, shared text and
-gradient rendering, motion interpolation and live launch-integrity check.
-Twenty-three catalog IDs extract headings/tooltips, the starting program display
-labels, version formatting and source-adapter notices. Saved titles, row IDs and
-selection values stay independent of translations.
+The [launcher](../content/runtime.md#software-launcher) holds category availability
+from opening time. The [inventory helper](../../packs/hacker-elite/src/ui/widgets/installed_software.lua)
+reads type-2 programs in current sparse file-entry order on each scan.
+It uses the saved category and title to select rows. Market labels and
+fallback keys affect presentation only.
 
 Canonical selection reproduces native one-decimal formatting followed by float
 parsing. A pinned ICU Message in locale en formats the raw saved float promoted
@@ -74,30 +51,18 @@ existing macOS 13 deployment target. Labels and displayed version suffixes use
 separately authorized catalogs. Reference English retains native overflow; shaped
 translations must fit the title/version regions before a row publishes.
 
-Every exported call stages menu/anchor/notice/close and bounded sound commands.
-Typed successful return and live ownership precede publication. Failure cancels
-once, keeps accepted rows, stops animation/deadline and discards new intent/cues.
-There is no default fallback. A toolbar toggle uses the independently selected
-navigation provider to retire a failed launcher. Owned dialogs and foreign or
-reused controls have separate lifetimes. Desktop keeps menu draw/hit order below
-the dialler and modal; shared MessageBox raises only its own registrations.
-
-The native task manager has not migrated. A selected default match closes the
-launcher and displays the source's Software unavailable notice, with no task,
-inventory mutation, save or runsoftware.wav. A removed or unmatched rounded
-version closes silently. Existing EffectPlayback loads/caches menu WAVs on demand;
-there is no new decoder or startup preload dependency.
-
-Base 0.52.0/runtime v52 version the new hosts and selected behavior. Dependencies,
-toolchains, Lua numeric patches, saved fields/schemas and wire versions stay
-fixed. v51 records require their previous runtime/content; translations retain
-gameplay identity. The [pack guide](../script-boundary.md#accepted-ownership)
-defines the new API rather than treating native functions as an authoring API.
+The [adapter](../../src/app/software_launcher.cpp) checks the released row
+against the live inventory before handing a launch to Desktop. The default
+view closes silently when the rounded version is absent. A valid selection
+without a supported task displays the unavailable notice. A preparation error
+leaves the old controls in place and discards the new cues. A toolbar toggle
+can retire a failed launcher. Desktop keeps it below the dialler and modal.
 
 ## Checks and limits
 
-[Authored contracts](../../tests/software_launcher.cpp) cover grouping, duplicates,
-motion, hover deadlines/name retention/pause, selection revalidation, sibling and
-dialog lifetime, custom providers, translation and failed preparation/invocation.
-These do not prove native visual/audio parity, retail playthrough, an
-arbitrary software catalogue, purchases, task execution or untested platforms.
+[Lua scenarios](../../tests/lua/scenarios/software_launcher.lua) cover the
+animation and deadline boundaries, file order, duplicates, stale selection,
+pause, empty-menu rescans and replacement behavior. [Task and rendering
+checks](../../tests/software_launcher.cpp) exercise translated labels,
+publication failures and task windows. They do not establish retail
+pixel or audio parity.

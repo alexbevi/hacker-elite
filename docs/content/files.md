@@ -33,12 +33,9 @@ alone is not a global reference. Native randomized insertion and relayout remain
 separate unimplemented policy/RNG contracts. Ordinary insertion does not grow
 capacity. Formatted is saved history and stays true after a later insertion.
 
-Memory resolves slots and native type colors. The launcher scans type-2 values
-and stored categories in file-entry order, preserving first-title order and the
-strictly greatest version. The known three software captions retain catalog
-keys desktop.software.program.file_copier, program.file_deleter and
-program.tutorial in the base namespace. Additional program titles display their
-canonical value; a general catalog-backed label mapping is not added here.
+[Memory](runtime.md#memory-pane) resolves slots and native type colors.
+The [launcher](runtime.md#software-launcher) groups type-2 files by stored
+category and title, preserving first-title order and the greatest version.
 Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.

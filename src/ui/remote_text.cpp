@@ -73,9 +73,9 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         if (style == Style::ClippedTitle)
             value.shaped->baseline = bounds.y + 5 + bounds.h / 2;
     }
-    if (value.shaped && style == Style::SoftwareLabel) {
+    if (value.shaped && style == Style::MenuLabel) {
         if (value.shaped->lines.size() != 1)
-            throw std::runtime_error("Software labels require a single line");
+            throw std::runtime_error("Menu labels require a single line");
         // Fallback-font descenders must remain inside the fixed row.
         value.shaped->baseline =
             bounds.y + std::clamp(3 + bounds.h / 2, value.shaped->above, bounds.h - value.shaped->below);
@@ -113,7 +113,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     const bool dimmed = part.style == Style::DimmedMenuOption || part.style == Style::DimmedColumn;
     const auto color = part.ink ? *part.ink : dimmed ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
-                          part.style == Style::SoftwareLabel)
+                          part.style == Style::MenuLabel)
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
@@ -126,10 +126,10 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     if (part.legacy) {
         const bool unclipped = part.legacyOverflow || part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
                                part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
-                               part.style == Style::SoftwareLabel;
+                               part.style == Style::MenuLabel;
         if (!applyClip(unclipped ? nullptr : &part.bounds)) return;
         int baseline = part.baseline ? *part.baseline
-                       : insetCaption || part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
+                       : insetCaption || part.style == Style::MenuLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::Location    ? part.bounds.y + 12
                        : inset || column || part.style == Style::GridCell ? part.bounds.y + 10
                        : button                            ? part.bounds.y + part.bounds.h / 2 + 2

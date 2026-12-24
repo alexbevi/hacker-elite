@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the software launcher into Lua.**
-Use the [launcher evidence](evidence/software-launcher.md) to move menu
-composition, category and version selection, fan timing and launch requests
-from the [controller](../src/ui/software_launcher.cpp). Keep live inventory
-validation and task admission at the session boundary. Exercise replacement,
-duplicate versions, the strict hover deadline and stale launches in Lua.
-Preserve the [input contract](evidence/launcher-input.md) across pane changes.
+**Move Connection Analysis into Lua.**
+Use the [native evidence](evidence/software-market.md#connection-analysis-hud)
+to move the [diagram](../src/app/connection_analysis_pane.cpp), resource
+selection, scan timing and device actions into the pack. Keep image decoding
+and checked task targeting in C++. Test the first scan, pause, disconnect,
+[device targeting](content/software.md#security-bypass-tasks) and a replacement
+view through Lua.
 
 ## Delivery order
 

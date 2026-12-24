@@ -271,6 +271,7 @@ one data source for the authorized operation.
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
+| `hud.software` | [Software launcher](#software-launcher) | None |
 | `hud.toolbar` | [HUD toolbar](#hud-toolbar) | None |
 | `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
 | `login.options` | [Login Options](#login-options) | None |
@@ -848,6 +849,35 @@ or `host.command("close", "")`, or omit the command to suppress the click.
 The host retains the original row identity and rejects stale requests.
 The [replacement](../../tests/fixtures/view-packs/compact-notices/src/ui/widgets/hud_notifications.lua)
 puts missions first, silences mail and changes selected clicks.
+
+### Software launcher
+
+`hud.software` selects [hacker-elite:software-launcher](../../packs/hacker-elite/src/ui/widgets/software_launcher.lua).
+The [toolbar](#hud-toolbar) toggles this overlay independently of local panes.
+Return a nonempty state from `open()`. Use `compose(state, count)` to prepare
+the first menu and return `"menu"`. Each invocation sees the current
+[file array](files.md#gateway-file-bank-contract), including holes. For indices
+1 through `count`, `host.file_type(i)` returns −1 for an empty entry. Read
+`host.category(i)`, `host.title(i)` and `host.version(i)` only for live entries.
+
+| Operation | Contract |
+| --- | --- |
+| `host.menu(level)` | Replace one column and remove its descendants. Levels 1–4 require a nonempty parent except at the root. Emit up to 256 rows. Leave a submenu empty to remove it. |
+| `host.row(id, label, tip, x, y, w, h, targetY, ms, hover, release, pressable, opacity)` | Use a unique control ID and qualified catalog keys. Empty tip disables the tooltip. Height is 1–64. The row slides vertically from y to targetY over 0–2147483647 ms. Empty hover keeps normal pointer feedback. Empty release does nothing. The last argument is the idle text alpha byte. |
+| `host.item(i, fallback, suffix, inset, suffixWidth)` | Bind an installed program to the next row. Leave its label empty. The market name takes priority over the fallback catalog key. Empty fallback uses the saved title. The suffix key receives numeric `version`. Measured columns can expand to fit. |
+| `host.size(level)`, `host.selected(level)` | Read the published row count and retained ID, or zero and an empty string for an absent column. |
+| `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
+| `host.play(sample, percent)` | Stage a WAV below `sounds/` at 0–100 percent gain. Menu sounds publish with the controls. Launch sounds publish with a successful task. |
+| `host.launch(titleKey, bodyKey)` | Request the program bound to the released row and return `"close"`. An unsupported task uses these error keys with `program` and `version` in the body. |
+
+`handle(state, count, action, id, x, y, width, title, version, current)` receives
+the row's live bounds, canonical title and rounded selection version.
+`current` checks the [retained pointer name](../evidence/launcher-input.md).
+A blank left release sends `outside` with no row. Return `"menu"` to keep
+the overlay or `"close"` to dismiss it. A failed call preserves the previous
+controls, drops new cues and stops further actions until the next toggle.
+The [replacement](../../tests/fixtures/view-packs/quick-launch/src/ui/widgets/launcher.lua)
+launches a utility directly without category or version submenus.
 
 ### HUD toolbar
 

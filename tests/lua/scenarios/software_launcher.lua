@@ -1,0 +1,212 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local files, empty, other = "hud_swmenu 1", "hud_swmenu 2", "hud_swmenu 10"
+local copier, deleter, first = "hud_software 0", "hud_software 1", "hud_version 0"
+
+local function click(id)
+  host.mouse(id, false)
+end
+
+local function menu_sound()
+  host.expect_sound("sounds/softwaremenu.wav", 100)
+end
+
+local function settle()
+  host.tick(500)
+  menu_sound()
+end
+
+local function browse()
+  host.move(files)
+  settle()
+end
+
+local function grouping()
+  assert(host.bounds(files, "x") == 3 and host.bounds(files, "y") == 678 and host.bounds(files, "w") == 100)
+  host.tick(497)
+  assert(host.bounds(files, "y") == 577)
+  host.tick(1)
+  assert(host.bounds(files, "y") == 576 and host.bounds(other, "y") == 678)
+  menu_sound()
+  host.down(files)
+  host.down(empty)
+  host.down(other)
+  assert(host.presses() == 1)
+
+  host.move(files)
+  menu_sound()
+  assert(host.caption(copier) == "File_Copier v2.0" and host.caption(deleter) == "File_Deleter v1.0")
+  assert(not host.exists("hud_software 2"))
+  assert(host.bounds(copier, "x") == 105 and host.bounds(deleter, "y") == 576)
+  host.tick(250)
+  assert(host.bounds(deleter, "y") == 559)
+  host.move(copier)
+  host.move_at(600, 730)
+  assert(host.current() == copier and not host.highlighted())
+  host.tick(999)
+  assert(not host.exists(first))
+  host.tick(1)
+  menu_sound()
+  assert(host.bounds(first, "x") == 247 and host.bounds(first, "w") == 120)
+  assert(host.caption(first) == "File_Copier v1.0")
+  for i = 1, 3 do assert(host.caption("hud_version " .. i) == "File_Copier v2.0") end
+  assert(not host.exists("hud_version 4"))
+  host.advance(500)
+
+  local old = host.control(first)
+  host.move(files)
+  assert(host.control(first) == old and host.silent())
+  host.move(empty)
+  assert(not host.exists(copier) and not host.exists(first) and host.silent())
+  browse()
+  host.activate_retired(old)
+  assert(host.exists(copier) and host.silent())
+  click(copier)
+  assert(not host.exists(files) and not host.modal() and host.version("File_Copier") == 2.0)
+  host.tick(6200)
+  assert(host.exists("filecopier_progress 1") and host.version("File_Copier") == 2.0)
+  host.expect_sound("sounds/runsoftware.wav", 100)
+  assert(host.unchanged())
+  return nil
+end
+
+local function deadline()
+  settle()
+  browse()
+  host.move(copier)
+  host.move("hud_status")
+  host.tick(1000)
+  assert(not host.exists(first))
+  host.move(copier)
+  host.tick(1995)
+  assert(not host.exists(first))
+  host.move(deleter)
+  host.move(copier)
+  host.passive()
+  host.release_at(601, 731)
+  assert(host.exists(files))
+  host.speed(0)
+  host.tick(2000)
+  assert(not host.exists(first))
+  host.speed(1)
+  host.tick(1)
+  assert(host.exists(first))
+  menu_sound()
+  host.release("software-passive")
+  host.down_at(600, 730)
+  assert(host.exists(files))
+  host.key("Escape", false)
+  host.release_other(true)
+  host.release_other(false)
+  assert(host.exists(files))
+  host.release_at(600, 730)
+  assert(not host.exists(files) and host.silent())
+  return nil
+end
+
+local function stale()
+  settle()
+  browse()
+  click(copier)
+  assert(not host.exists(files) and not host.modal() and host.silent())
+  click("hud_software")
+  settle()
+  browse()
+  host.format()
+  click(copier)
+  assert(not host.exists(files) and not host.modal() and host.silent())
+  return nil
+end
+
+local function rescan()
+  settle()
+  host.move_at(600, 730)
+  local normal = host.rgb(4, 577)
+  host.remove_utilities()
+  host.move(files)
+  menu_sound()
+  assert(not host.exists(copier))
+  host.move_at(600, 730)
+  local selected = host.rgb(4, 577)
+  assert(selected ~= normal)
+  host.move(empty)
+  assert(host.silent())
+  host.move_at(600, 730)
+  assert(host.rgb(4, 577) == selected)
+  for i = 1, 2 do
+    host.move(files)
+    menu_sound()
+  end
+  host.install("File_Copier")
+  host.move(files)
+  menu_sound()
+  assert(host.exists(copier))
+  return nil
+end
+
+local function siblings()
+  settle()
+  local menu = host.control(files)
+  click("hud_status")
+  assert(host.exists("status_title") and host.control(files) == menu)
+  click("worldmap_smallmap")
+  assert(host.exists("worldmap_largemap") and host.control(files) == menu)
+  click("hud_hardware")
+  click("hw_showgateway")
+  assert(host.exists("gateway_background") and host.control(files) == menu)
+  click("hud_software")
+  assert(not host.exists(files) and host.exists("gateway_background"))
+  host.install("Unknown_App")
+  click("hud_software")
+  assert(host.exists(files) and not host.modal())
+  host.tick(600)
+  host.move(files)
+  assert(host.caption("hud_software 2") == "Unknown_App v1.0")
+  return nil
+end
+
+local function full()
+  settle()
+  browse()
+  assert(host.caption(copier) == "Tool_0 v1.0")
+  assert(host.caption("hud_software 255") == "Tool_255 v1.0")
+  assert(not host.exists("hud_software 256"))
+  return nil
+end
+
+local function missing()
+  host.tick(100)
+  host.format()
+  click("quick_copy")
+  assert(host.modal() and host.contains(host.diagnostic(), "stale"))
+  assert(host.exists("quick_copy") and not host.exists("filecopier_progress 1") and host.silent())
+  return nil
+end
+
+local function replacement()
+  assert(not host.exists(files) and host.silent())
+  assert(host.bounds("quick_copy", "y") == 500)
+  host.tick(50)
+  assert(host.bounds("quick_copy", "y") == 450)
+  host.tick(50)
+  assert(host.bounds("quick_copy", "y") == 400)
+  host.release_at(600, 730)
+  assert(host.exists("quick_copy"))
+  click("quick_copy")
+  assert(not host.exists("quick_copy") and host.exists("filecopier_progress 1"))
+  host.expect_sound("sounds/runsoftware.wav", 35)
+  return nil
+end
+
+local function rollback()
+  local row = host.control("quick_copy")
+  click("bad_menu")
+  assert(host.modal() and host.diagnostic() ~= "" and host.silent())
+  assert(not host.exists("duplicate") and host.control("quick_copy") == row)
+  host.dismiss()
+  click("bad_menu")
+  assert(not host.modal() and host.diagnostic() == "" and host.silent())
+  return nil
+end
+
+return { grouping = grouping, deadline = deadline, stale = stale, rescan = rescan, siblings = siblings,
+         full = full, replacement = replacement, rollback = rollback, missing = missing }

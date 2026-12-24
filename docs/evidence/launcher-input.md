@@ -27,7 +27,7 @@ annotations or native execution were performed.
 | MemoryInterface::MemoryBlockHighlight 0x0807afa0 / PhoneDialler::UpdateDisplay 0x0807cc60 | Direct EclHighlightButton feedback does not write currentbuttonname. |
 
 SoftwareHighlight instructions 0x0807ff99..0x0807ffaf set x87 truncation,
-FISTP the accurate time and restore the control word. M12c2 must preserve that
+FISTP the accurate time and restore the control word. The launcher preserves that
 timer conversion, strict deadline, retained name and live registration check.
 The full category/program/version grouping and selection recovery remains
 separate from this input implementation.
@@ -50,13 +50,12 @@ clears the application-owned name.
 findAt exposes the same reverse-registration, inclusive query used by dispatch.
 It includes passive, zero-size and negative-origin controls and uses wide edge
 arithmetic. Calling it does not dispatch or change pointer, press, hover or
-tooltip state. The future launcher can observe blank releases through this query
+tooltip state. The launcher observes blank releases through this query
 while the shared manager still owns normal dispatch once.
 
-There are no Lua hosts, rules, strings or persistent fields in this slice.
-Base 0.51.0/runtime v51 and gameplay identity remain fixed. The future selected
-software provider will own category mapping, grouping, presentation, timing and
-launch requests; C++ retains input, rendering and state-integrity mechanisms.
+The [launcher view](../content/runtime.md#software-launcher) schedules a
+one-shot check at 1001 ms. The adapter supplies the result of comparing the
+live current control with the retained row.
 
 ## Checks and limits
 
@@ -65,6 +64,5 @@ blank motion, direct/keyboard feedback, live name reuse, stale owners, replaceme
 rollback/Retain, lifecycle clearing and inclusive hit queries. Affected map,
 link and notification drivers check their custom hover integration; memory hover
 checks that group highlighting does not change the current name.
-These
-contracts do not implement software menus or prove native visual/audio parity,
-task execution or runtime behavior on untested platforms.
+The [launcher scenarios](../../tests/lua/scenarios/software_launcher.lua)
+cover the strict deadline and releases over passive controls or blank space.

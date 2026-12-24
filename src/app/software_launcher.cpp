@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/software_launcher.h"
+#include "app/view_audio.h"
+#include <algorithm>
+#include <cmath>
+
+namespace HackerElite {
+namespace {
+using Args = std::span<const ScriptValue>;
+using namespace ViewArguments;
+
+float displayedVersion(const Message &format, float value) {
+    // Native selection reparses the one-decimal caption into a float. Keep that
+    // protocol independent of translated labels and locale-specific numerals.
+    const auto bytes = format.format({{"version", double(value)}});
+    unsigned tenths = 0;
+    for (const auto c : bytes) {
+        if (c >= '0' && c <= '9')
+            tenths = tenths * 10 + static_cast<unsigned>(c - '0');
+        else if (c != '.')
+            throw std::runtime_error("Cannot normalize software version");
+    }
+    return static_cast<float>(double(tenths) / 10.0);
+}
+} // namespace
+
+SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                                   MessageBox &messages, GameSession &session, std::uint32_t now,
+                                   ScriptCancellation cancellation, Launch launch)
+    : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
+      _locale(shared.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
+      _canonicalVersion(shared.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
+                        {{"version", ArgumentType::Number}}),
+      _form(std::make_shared<GameEntry::Form>(*shared.content, "hud.software", "", "Software")),
+      _menu(renderer, shared, buttons, _form->target,
+            [this, form = std::weak_ptr(_form)](const auto &action, Button &button, ViewMenu::Event event) {
+                if (form.lock()) dispatch(action, button, event);
+            }) {
+    if (!SDL_GetRenderWindow(&renderer)) throw std::invalid_argument("Software requires a window renderer");
+    if (!session.state()) throw std::runtime_error("Software requires a live session");
+    _agent = session.state()->profile.registration.name;
+    if (!live()) throw std::runtime_error("Software requires a booted session");
+    invoke("", nullptr, ViewMenu::Event::Outside);
+}
+
+bool SoftwareLauncher::live() const {
+    const auto *state = _session.state();
+    return _form && !(_cancellation && _cancellation->load()) && state && state->bootComplete &&
+           _session.revision() == _revision && state->profile.registration.name == _agent;
+}
+
+void SoftwareLauncher::cancel() {
+    _form.reset();
+    _menu.clear();
+    _sounds.clear();
+    if (auto owned = _dialog.lock(); owned && _buttons.contains(owned)) _messages.close();
+    _dialog.reset();
+}
+
+void SoftwareLauncher::fail(const std::exception &why) {
+    _failed = true;
+    _error = why.what();
+    _sounds.discardStaged();
+    const auto &catalogs = _form->content.catalogs();
+    if (_messages.showError(catalogs.lookup(_locale, "hacker-elite:ui.action.failed.title"),
+                            catalogs.lookup(_locale, "hacker-elite:ui.action.failed.body"), _now))
+        _dialog = _buttons.get("msgbox_title");
+}
+
+CatalogSelection SoftwareLauncher::caption(const std::string &title, const std::string &fallback) const {
+    const auto &products = _session.softwareCatalogue();
+    const auto product = std::ranges::find(products, title, &SoftwareProduct::title);
+    if (product != products.end()) return _form->content.lookup(softwareMarketTarget, _locale, product->name);
+    if (!fallback.empty()) return _menu.text(fallback);
+    return CatalogSelection{{title, _locale, false}, {}, "hacker-elite"};
+}
+
+void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch,
+                                     const FileBank &bank) const {
+    using enum ScriptKind;
+    const auto entry = [&bank](Args a) {
+        return bank.at(number(a[0], 1, int(bank.entries().size())) - 1);
+    };
+    const auto file = [entry](Args a) -> const FileData & {
+        const auto *stored = entry(a);
+        if (!stored) throw std::runtime_error("Missing file");
+        return stored->data;
+    };
+    host.push_back({"file_type", {Integer}, Integer, [entry](Args a) {
+        const auto *stored = entry(a);
+        return std::int64_t(stored ? stored->data.type : -1);
+    }});
+    host.push_back({"category", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).softwareType); }});
+    host.push_back({"title", {Integer}, String, [file](Args a) { return file(a).title; }});
+    host.push_back({"version", {Integer}, Number, [file](Args a) { return double(file(a).version); }});
+    host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil, [this, file, &batch](Args a) -> ScriptValue {
+        const auto &data = file(a);
+        if (data.type != 2) throw std::runtime_error("Expected an installed program");
+        batch.item({caption(data.title, string(a[1])), _menu.text(string(a[2]), {{"version", double(data.version)}}),
+                    number(a[3], 0, 1023), number(a[4], 1, 1024), data.title,
+                    displayedVersion(_canonicalVersion, data.version)});
+        return {};
+    }});
+}
+
+void SoftwareLauncher::launch(const ViewMenu::Row &row, const NoticeKeys &notice, std::vector<PlaySound> cues) {
+    const Selection selection{row.tag, float(row.value), std::move(cues)};
+    const auto matches = [&](const auto &entry) {
+        return entry && entry->data.type == 2 && entry->data.title == selection.title &&
+               entry->data.version == selection.version;
+    };
+    if (!std::ranges::any_of(_session.state()->gateway.files.entries(), matches))
+        throw std::runtime_error("Software selection is stale");
+    if (_launch && _launch(selection)) return;
+    const auto title = _menu.text(notice.title);
+    const auto body = _menu.text(notice.body, {{"program", row.label.text}, {"version", row.value}});
+    if (!_messages.showError(title, body, _now)) throw std::runtime_error("Software notice could not publish");
+    _dialog = _buttons.get("msgbox_title");
+}
+
+void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event) {
+    using enum ScriptKind;
+    if (!_menu.registered()) throw std::runtime_error("Software registrations changed");
+    _session.state()->validate(_form->content);
+    const bool initial = action.empty();
+    const auto &bank = _session.state()->gateway.files;
+    ViewMenu::Batch batch(_menu, _now);
+    auto host = batch.bindings();
+    bindInventory(host, batch, bank);
+    std::optional<NoticeKeys> notice;
+    std::vector<PlaySound> cues;
+    host.push_back({"play", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+        if (cues.size() >= maxSoundCommandsPerInvocation) throw std::runtime_error("Too many menu sounds");
+        cues.push_back({ViewAudio::sample(a[0]), number(a[1], 0, 100) / 100.f});
+        return {};
+    }});
+    host.push_back({"launch", {String, String}, Nil, [&](Args a) -> ScriptValue {
+        if (notice || event != ViewMenu::Event::Release || !row || !row->suffix)
+            throw std::runtime_error("Launch requires a released program row");
+        notice = NoticeKeys{string(a[0]), string(a[1])};
+        return {};
+    }});
+
+    std::vector<ScriptValue> args{_form->page, std::int64_t(bank.entries().size())};
+    if (!initial) {
+        const auto routed = GameEntry::handle(_form->content, _form->operation, {"action", action}, false);
+        if (routed.empty()) return;
+        const auto bounds = row ? row->control->bounds : SDL_Rect{};
+        args.insert(args.end(), {routed, row ? row->id : "", std::int64_t(bounds.x), std::int64_t(bounds.y),
+                                 std::int64_t(bounds.w), row ? row->tag : "", row ? row->value : 0.0,
+                                 row && _buttons.getCurrentButton() == row->control});
+    }
+    ScriptLimits limits;
+    limits.hostCalls = 4096;
+    limits.instructions = 250000;
+    const auto result = _form->content.invokeView(_form->target, initial ? "compose" : "handle", args,
+                                                  std::move(host), limits);
+    const bool closing = result == "close";
+    if ((result != "menu" && !closing) || (closing && initial) || (notice && !closing))
+        throw std::runtime_error("Invalid software menu result");
+    if (!live()) throw std::runtime_error("Software menu cancelled");
+    if (!notice) {
+        for (auto &cue : cues) _sounds.stage(std::move(cue));
+        _sounds.preparePublication();
+    }
+    batch.publish(initial, closing);
+    if (notice) launch(*row, *notice, std::move(cues));
+    if (closing) _menu.clear();
+    _sounds.publish();
+}
+
+void SoftwareLauncher::dispatch(const std::string &action, Button &button, ViewMenu::Event event) {
+    if (!live() || _failed || (event != ViewMenu::Event::Timer && _messages.visible())) return;
+    const auto *row = _menu.find(button);
+    if (!row || !_buttons.contains(row->control)) return;
+    const auto control = row->control;
+    try {
+        invoke(action, row, event);
+        if (event == ViewMenu::Event::Hover && live() && _buttons.contains(control)) _buttons.hover(control, _now);
+    } catch (const std::exception &why) {
+        fail(why);
+    }
+}
+
+void SoftwareLauncher::event(const SDL_Event &source, std::uint32_t now) {
+    _now = now;
+    if (!visible() || _failed || _messages.visible() || source.type != SDL_EVENT_MOUSE_BUTTON_UP ||
+        source.button.button != SDL_BUTTON_LEFT ||
+        source.button.windowID != SDL_GetWindowID(SDL_GetRenderWindow(&_renderer))) return;
+    auto e = source;
+    if (!SDL_ConvertEventToRenderCoordinates(&_renderer, &e)) throw std::runtime_error(SDL_GetError());
+    const auto x = std::floor(double(e.button.x)), y = std::floor(double(e.button.y));
+    if (!std::isfinite(x) || !std::isfinite(y)) throw std::runtime_error("Invalid software pointer");
+    if (x >= 0 && y >= 0 && x < 1024 && y < 768 && _buttons.findAt({int(x), int(y)})) return;
+    try {
+        invoke("outside", nullptr, ViewMenu::Event::Outside);
+    } catch (const std::exception &why) {
+        fail(why);
+    }
+}
+
+void SoftwareLauncher::update(std::uint32_t now) {
+    _now = now;
+    if (!live()) return cancel();
+    if (_failed) return;
+    try {
+        if (!_menu.registered()) throw std::runtime_error("Software registrations changed");
+        _menu.update(now, _session.state()->speed != 0);
+    } catch (const std::exception &why) {
+        fail(why);
+    }
+}
+
+void SoftwareLauncher::draw() {
+    if (live() && _menu.registered()) _menu.draw();
+}
+
+std::vector<SoundCommand> SoftwareLauncher::takeSoundCommands() {
+    auto result = _sounds.take();
+    return live() ? std::move(result) : std::vector<SoundCommand>{};
+}
+} // namespace HackerElite

@@ -139,7 +139,17 @@ updates bound captions and the pressed image from published values without
 rerunning composition on each tick. Desktop applies speed changes through
 checked session commands. The [pack toolbar](docs/content/runtime.md#hud-toolbar)
 chooses pane actions and the independent launcher toggle. Desktop publishes
-the selection after the destination opens. The [CPU widget](docs/content/runtime.md#hud-cpu)
+the selection after the destination opens.
+
+The [software launcher](docs/content/runtime.md#software-launcher) reads the
+installed files and chooses categories, programs, versions and launch cues
+in Lua. The [menu renderer](src/app/view_menu.cpp) replaces a column and its
+descendants together, retains live controls across animation and delivers
+one-shot timers. The [adapter](src/app/software_launcher.cpp) checks the
+released row against the current file bank. Desktop publishes launch sounds
+only after the task and its window are installed.
+
+The [CPU widget](docs/content/runtime.md#hud-cpu)
 composes controls when task identities change. C++ binds each row to a
 live task handle and interpolates widths between updates.
 

@@ -2484,8 +2484,7 @@ void Desktop::toggleSoftware(std::uint32_t now) {
         return;
     }
     ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
-    auto next = std::make_unique<SoftwareLauncher>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized,
+    auto next = std::make_unique<SoftwareLauncher>(*_renderer, *_shared, _buttons, _messages, *_session, now,
         ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
     next->draw();
     _software = std::move(next);
@@ -3698,8 +3697,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
         throw std::runtime_error("Software launch requires a live Desktop");
     try {
         const bool revelation = selection.title == "Revelation";
-        if (revelation) _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
-        _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
+        for (const auto &cue : selection.cues) _sounds.stage(cue);
         _sounds.preparePublication();
         if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") &&
             !_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
