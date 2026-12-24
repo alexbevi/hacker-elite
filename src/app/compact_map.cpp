@@ -2,7 +2,7 @@
 #include "app/compact_map.h"
 #include "app/game_entry.h"
 #include "app/view_audio.h"
-#include "ui/map_trace.h"
+#include "app/map_route_view.h"
 #include "ui/public_server_controls.h"
 #include "ui/restore_clip.h"
 #include "ui/view_image.h"
@@ -28,10 +28,9 @@ Presentation project(const SessionState &model, SDL_Rect bounds) {
         const auto *host = model.findHost(address);
         if (!host || host->location.x < 0 || host->location.x >= 594 || host->location.y < 0 || host->location.y >= 315)
             throw std::runtime_error("Invalid compact map host location");
-        if (model.connected || result.points.empty())
-            result.points.push_back(
-                {bounds.x + static_cast<int>(static_cast<long double>(host->location.x) / 594 * bounds.w),
-                 bounds.y + static_cast<int>(static_cast<long double>(host->location.y) / 315 * bounds.h)});
+        result.points.push_back(
+            {bounds.x + static_cast<int>(static_cast<long double>(host->location.x) / 594 * bounds.w),
+             bounds.y + static_cast<int>(static_cast<long double>(host->location.y) / 315 * bounds.h)});
     }
     return result;
 }
@@ -54,6 +53,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::shared_ptr<Button> surface, strip;
     SDL_Rect bounds{};
     Presentation initial{};
+    MapRouteView routeView;
     Image image;
     RemoteText disconnect;
     Rgb border{}, highlight{};
@@ -186,6 +186,7 @@ CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::stri
     _state->compose(data, resources, width, force);
     if (_state->stopped()) throw std::runtime_error("Compact map preparation cancelled");
     _state->initial = project(initial, _state->bounds);
+    _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, _state->initial.points.size());
     _state->sync(initial);
 }
 CompactMap::~CompactMap() { cancel(); }
@@ -251,7 +252,7 @@ CompactMapView::CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, con
       _text(renderer, fonts, theme), _legacy(renderer, fonts.get(FontRole::Small)),
       _foreground(theme.color("DefaultText").rgb()) {}
 void CompactMapView::draw(const CompactMap &map) {
-    const auto &state = *map._state;
+    auto &state = *map._state;
     if (state.fonts != _fonts)
         throw std::invalid_argument("Compact map view requires its preparation's fonts");
     if (state.stopped())
@@ -260,6 +261,14 @@ void CompactMapView::draw(const CompactMap &map) {
     if (state.started && !model)
         return;
     const auto presentation = model ? project(*model, state.bounds) : state.initial;
+    if (model && !state.failed) {
+        try {
+            state.routeView.prepare(state.form, model->gateway.upgrades, presentation.connected,
+                                    presentation.points.size(), state.session->displayedTraceCursor().value_or(-1));
+        } catch (const std::exception &why) {
+            state.fail(why);
+        }
+    }
     const RestoreClip clip(_renderer);
     struct RestoreBlend {
         SDL_Renderer *renderer;
@@ -273,18 +282,8 @@ void CompactMapView::draw(const CompactMap &map) {
     if (buttons.contains(state.surface)) {
         _image.draw(state.bounds.x, state.bounds.y, ImageDrawMode::Opaque);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
-        const auto boundary = model ? mapTraceBoundary(*state.session) : std::nullopt;
-        if (presentation.connected)
-            drawMapRoute(*_renderer, presentation.points, patterns[state.phase], 1, boundary);
-        check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
-        for (std::size_t i = 0; i < presentation.points.size(); ++i) {
-            if (boundary && i == *boundary + 1)
-                check(SDL_SetRenderDrawColor(_renderer, 255, 0, 0, 255));
-            const auto point = presentation.points[i];
-            const auto side = 2 * state.radius + 1;
-            const SDL_FRect marker{point.x - state.radius, point.y - state.radius, side, side};
-            check(SDL_RenderFillRect(_renderer, &marker));
-        }
+        if (const auto &style = state.routeView.style(); style && style->visible <= presentation.points.size())
+            drawMapRoute(*_renderer, presentation.points, patterns[state.phase], *style, state.radius);
         const bool highlighted = buttons.state(state.surface) != ButtonState::Normal;
         const Rgb border = highlighted ? state.highlight : state.border;
         check(SDL_SetRenderDrawColor(_renderer, border.r, border.g, border.b, 255));

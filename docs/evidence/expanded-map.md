@@ -126,6 +126,7 @@ retirement and resource lifetime. [Desktop scenarios](../../tests/lua/scenarios/
 exercise save, edit, reset, reload, replacement hover panels and rejection
 of duplicate markers. A full 256-link bank checks later composition batches.
 
-C++ still computes remembered account levels and the trace boundary.
+C++ still computes remembered account levels. The [shared map view](map-handoff.md#map-show-trace)
+selects trace colors independently of location dots.
 Exact native random, font and GL results remain unverified. Allocation
 failure is not fault-injected.

@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local route = (...).route
 local function compose(state, width, defcon)
   host.region("toggle", 20, 4, 188, 15, "zoom", "hacker-elite:map.compact.tooltip")
   host.connected_button("hacker-elite:map.disconnect.label")
@@ -14,4 +15,4 @@ local function handle(state, action, connected)
   return state
 end
 
-return { open = function() return "alternate" end, compose = compose, handle = handle }
+return { open = function() return "alternate" end, compose = route.wrap(compose), handle = handle }

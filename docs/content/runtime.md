@@ -527,6 +527,31 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
 
+### Map route styling
+
+The [compact](#compact-map) and [expanded](#expanded-map) views share
+[route composition](../../packs/hacker-elite/src/ui/widgets/map_controls.lua).
+Both implement `compose(state, "route", connected, count, cursor)`. The route
+starts at localhost and includes up to 256 points. The trace cursor counts
+back from the destination, starting at zero. A missing trace or a prepared
+view without a live session supplies −1.
+
+Query `host.has_upgrade(id)` by protocol name. Call
+`host.route_style(visible, prefix, base, accent, factor)` once and return
+`"form"`. Show the first `visible` points (1 through `count`). The first
+`prefix` of those points (1 through `visible`) use the base RGB color.
+Each segment uses its destination's color. The rest use the accent RGB
+color. The stipple pattern advances once per `factor` pixels (1–256).
+Compact squares follow the same colors. Expanded location markers have
+[their own style](#map-locations).
+
+The [adapter](../../src/app/map_route_view.h) reuses the result while the
+connection flag, route length, cursor and installed upgrades match. Camera
+movement and stipple animation reuse the style. The expanded view checks a
+proposed route's style before publishing the edit. See the
+[trace rule](../evidence/map-handoff.md#map-show-trace) and a
+[replacement](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/route.lua).
+
 ### Compact map
 
 The `map.compact` route selects [hacker-elite:compact-map](../../packs/hacker-elite/src/ui/widgets/compact_map.lua)

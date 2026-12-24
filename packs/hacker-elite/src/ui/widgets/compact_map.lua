@@ -22,4 +22,8 @@ local function handle(state, action, connected)
   return state
 end
 
-return { open = function() return "compact" end, compose = compose, handle = handle }
+return {
+  open = function() return "compact" end,
+  compose = map.withRoute(compose, { planned = false, factor = 1 }),
+  handle = handle,
+}

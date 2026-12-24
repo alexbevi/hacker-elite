@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local route = (...).route
 local key = "hacker-elite:map.expanded."
 
 local function locations(first, last)
@@ -37,4 +38,4 @@ local function handle(state, action)
   return state
 end
 
-return { open = function() return "alternate" end, compose = compose, handle = handle }
+return { open = function() return "atlas" end, compose = route.wrap(compose), handle = handle }

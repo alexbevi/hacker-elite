@@ -499,7 +499,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto name : {"alternate", "rollback"}) {
+    for (const auto name : {"alternate", "rollback", "invalidStyle"}) {
         auto shared = sharedData("alternate");
         GameSession session;
         prepare(*shared, session);

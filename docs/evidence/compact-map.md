@@ -40,7 +40,8 @@ x+width-1/y+height-1. Pointer bounds retain the existing inclusive event edge.
 
 The [pack view](../content/runtime.md#compact-map) selects the saved
 variant's TIFF, registers hit areas and chooses border colors, marker size,
-timing and actions. [CompactMap](../../src/app/compact_map.cpp) checks
+timing and actions. The [route rule](../content/runtime.md#map-route-styling)
+decides which hops and trace colors to show. [CompactMap](../../src/app/compact_map.cpp) checks
 the image, text, geometry and control ownership during composition. A failed
 view drops its registrations without selecting a fallback. The renderer draws
 the bitmap opaquely, then the route, markers and border. Its integer line

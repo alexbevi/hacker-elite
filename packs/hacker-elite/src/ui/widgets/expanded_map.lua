@@ -57,4 +57,8 @@ local function handle(state, action, connected, planned, saved, routed)
   return state
 end
 
-return { open = function() return "expanded" end, compose = compose, handle = handle }
+return {
+  open = function() return "expanded" end,
+  compose = map.withRoute(compose, { planned = true, factor = 2 }),
+  handle = handle,
+}

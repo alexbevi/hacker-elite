@@ -2,7 +2,7 @@
 #include "app/expanded_map.h"
 #include "app/compact_map.h"
 #include "ui/map_route.h"
-#include "ui/map_trace.h"
+#include "scripts/program.h"
 #include "app/catalog_login_options.h"
 #include "game/access_codes.h"
 #include "game/session_command.h"
@@ -359,99 +359,87 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto candidate = session.prepareConnection(std::move(path), connected, *shared->content);
             session.commitConnection(candidate);
         };
-        const auto requestTrace = [&] {
-            auto candidate = session.prepareSecurity(SecurityEvent::TraceRequest);
-            session.commitSecurity(candidate);
-            require(session.displayedTraceCursor() == 0, "Test connection did not start simulated trace");
-        };
-        const auto advanceTrace = [&] {
-            const auto &progress = session.security()->progress;
-            session.state()->date = std::max(progress.deadline, progress.nextUpdate) + 1;
-            auto candidate = session.prepareWorldUpdate();
-            session.commitSecurity(candidate);
-            require(session.displayedTraceCursor() == 1, "Test trace did not advance one hop");
-        };
-        ButtonManager largeButtons, smallButtons;
-        MessageBox largeMessages(shared->data, largeButtons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        MessageBox smallMessages(shared->data, smallButtons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        auto large = make(*shared, session, largeButtons, largeMessages);
-        large->start();
-        CompactMap small(shared->data, *shared->content, "en", shared->assets->fonts, smallButtons,
-                         smallMessages, session, model, *shared->resources, 1024);
-        CompactMapView smallView(*renderer, shared->assets->fonts, shared->assets->theme, small);
-        small.start();
-        const auto smallFrame = [&] {
-            check(SDL_SetRenderClipRect(renderer.get(), nullptr));
-            check(SDL_SetRenderDrawColor(renderer.get(), 3, 5, 7, 255));
-            check(SDL_RenderClear(renderer.get()));
-            smallView.draw(small);
-            Frame result(SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
-            check(bool(result));
-            return result;
-        };
-        connect(route);
-        requestTrace();
-        advanceTrace();
-        large->update(0);
-        auto whiteLarge = frame(*large);
-        auto whiteSmall = smallFrame();
-        require(!mapTraceBoundary(session) && same(pixel(whiteSmall, 824, 102), {255, 255, 255}),
-                "Unowned active trace changed compact markers");
-        connect({"127.0.0.1"}, false);
-        model.account.balance = 6000;
-        connect({"127.0.0.1", "128.185.0.8"});
-        auto login = session.prepareAuthentication(model.profile.registration.name, model.profile.registration.password);
-        require(login.has_value(), "Map upgrade purchase login failed");
-        session.commitAuthentication(*login);
-        auto purchase = session.prepareSoftwarePurchase("hud-mapshowtrace", 1, *shared->content);
-        require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Map Show Trace purchase failed");
-        session.commitSoftwarePurchase(purchase, *shared->content);
-        connect({"127.0.0.1"}, false);
-        connect(route);
-        requestTrace();
-        large->update(0);
-        require(same(pixel(smallFrame(), 824, 102), {255, 255, 255}),
-                "Cursor zero marked the destination red");
-        advanceTrace();
-        require(mapTraceBoundary(session) == 1, "Owned trace chose the wrong boundary");
-        const auto seed = model.randomSeed;
-        const auto redLarge = frame(*large);
-        const auto redSmall = smallFrame();
-        require(same(pixel(redSmall, 824, 52), {255, 255, 255}) &&
-                    same(pixel(redSmall, 824, 102), {255, 0, 0}),
-                "Compact markers did not change strictly after the traced boundary");
-        unsigned largeColored = 0, smallColored = 0;
-        for (int y = 230; y < 355; ++y) {
-            const auto original = pixel(whiteLarge, 352, y);
-            largeColored += same(original, {255, 255, 255});
-            require(same(pixel(redLarge, 352, y), same(original, {255, 255, 255}) ? Rgb{255, 0, 0} : original),
-                    "Expanded route color changed stipple geometry");
-        }
-        for (int y = 59; y < 95; ++y) {
-            const auto original = pixel(whiteSmall, 824, y);
-            smallColored += same(original, {255, 255, 255});
-            require(same(pixel(redSmall, 824, y), same(original, {255, 255, 255}) ? Rgb{255, 0, 0} : original),
-                    "Compact route color changed stipple geometry");
-        }
-        require(largeColored && smallColored && seed == model.randomSeed &&
-                    same(pixel(redLarge, 349, 376), pixel(whiteLarge, 349, 376)),
-                "Map route drawing missed the trace, changed dots or consumed RNG");
+        const auto script = Detail::readFile(root / "map_trace.lua", maxScriptSourceBytes);
         const auto profile = model.profile;
-        session.save(*shared->sessions, *shared->content);
-        connect({"127.0.0.1"}, false);
-        large->update(0);
-        require(!mapTraceBoundary(session) && !same(pixel(smallFrame(), 824, 102), {255, 0, 0}),
-                "Disconnect retained trace color");
-        auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
-        session.publish(restored, *shared->content);
-        const auto &upgrades = session.state()->gateway.upgrades;
-        require(std::ranges::find(upgrades, "HUD_MapShowTrace") != upgrades.end() &&
-                    !mapTraceBoundary(session) && !session.displayedTraceCursor(),
-                "Reopening lost purchased Map Show Trace or restored transient trace");
-        connect(route);
-        requestTrace();
-        advanceTrace();
-        require(mapTraceBoundary(session) == 1, "Reopened upgrade did not display a new trace");
+        for (const auto name : {"run", "restored"}) {
+            if (std::string_view(name) == "restored") {
+                auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+                session.publish(restored, *shared->content);
+            }
+            auto &state = *session.state();
+            const auto &fonts = shared->assets->fonts;
+            ButtonManager largeButtons, smallButtons;
+            MessageBox largeMessages(shared->data, largeButtons, fonts, shared->content->catalogs(), "en", 1024, 768);
+            MessageBox smallMessages(shared->data, smallButtons, fonts, shared->content->catalogs(), "en", 1024, 768);
+            auto large = make(*shared, session, largeButtons, largeMessages);
+            large->start();
+            CompactMap small(shared->data, *shared->content, "en", fonts, smallButtons, smallMessages,
+                             session, state, *shared->resources, 1024);
+            CompactMapView smallView(*renderer, fonts, shared->assets->theme, small);
+            small.start();
+            std::vector<Frame> frames;
+            using enum ScriptKind;
+            using Args = std::span<const ScriptValue>;
+            const auto number = [](const ScriptValue &v) { return std::get<std::int64_t>(v); };
+            ScriptProgram scenario(std::string(script.begin(), script.end()), "map_trace.lua", {
+                {"connect", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+                    if (std::get<bool>(a[0])) connect(route);
+                    else connect({route.front()}, false);
+                    large->update(0);
+                    return {};
+                }},
+                {"request_trace", {}, Nil, [&](Args) -> ScriptValue {
+                    auto candidate = session.prepareSecurity(SecurityEvent::TraceRequest);
+                    session.commitSecurity(candidate);
+                    return {};
+                }},
+                {"cursor", {}, Integer, [&](Args) { return std::int64_t(session.displayedTraceCursor().value_or(-1)); }},
+                {"advance", {}, Nil, [&](Args) -> ScriptValue {
+                    const auto &progress = session.security()->progress;
+                    state.date = std::max(progress.deadline, progress.nextUpdate) + 1;
+                    auto candidate = session.prepareWorldUpdate();
+                    session.commitSecurity(candidate);
+                    return {};
+                }},
+                {"purchase", {String}, Nil, [&](Args a) -> ScriptValue {
+                    state.account.balance = 6000;
+                    connect({route.front(), route[1]});
+                    auto login = session.prepareAuthentication(profile.registration.name, profile.registration.password);
+                    require(login.has_value(), "Map upgrade purchase login failed");
+                    session.commitAuthentication(*login);
+                    auto purchase = session.prepareSoftwarePurchase(std::get<std::string>(a[0]), 1, *shared->content);
+                    require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Upgrade purchase failed");
+                    session.commitSoftwarePurchase(purchase, *shared->content);
+                    connect({route.front()}, false);
+                    return {};
+                }},
+                {"save", {}, Nil, [&](Args) -> ScriptValue {
+                    session.save(*shared->sessions, *shared->content);
+                    return {};
+                }},
+                {"capture", {Boolean}, Integer, [&](Args a) -> std::int64_t {
+                    const auto seed = state.randomSeed;
+                    if (std::get<bool>(a[0])) {
+                        frames.push_back(frame(*large));
+                    } else {
+                        check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+                        check(SDL_SetRenderDrawColor(renderer.get(), 3, 5, 7, 255));
+                        check(SDL_RenderClear(renderer.get()));
+                        smallView.draw(small);
+                        frames.emplace_back(SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                        check(bool(frames.back()));
+                    }
+                    require(seed == state.randomSeed && !large->takeError() && !small.takeError(),
+                            "Drawing a route failed or consumed gameplay RNG");
+                    return frames.size();
+                }},
+                {"pixel", {Integer, Integer, Integer}, Integer, [&](Args a) -> std::int64_t {
+                    const auto c = pixel(frames.at(number(a[0]) - 1), number(a[1]), number(a[2]));
+                    return (c.r << 16) | (c.g << 8) | c.b;
+                }},
+            }, ScriptLimits{.hostCalls = 512});
+            std::get<std::monostate>(scenario.invoke(name));
+        }
     }
     {
         auto shared = sharedData();

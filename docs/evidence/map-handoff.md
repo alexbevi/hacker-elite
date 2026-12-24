@@ -119,7 +119,20 @@ active flag and cursor. The software market grants
 [HUD_MapShowTrace as bit 1](software-market.md). These are static reads of
 the game binary.
 
+The [shared Lua rule](../content/runtime.md#map-route-styling) checks the
+upgrade and chooses the color change. With an active trace, the white
+prefix contains the route length minus the cursor. Compact mode hides
+planned hops and uses stipple factor one. Expanded mode shows the plan
+and uses factor two. Both preserve the same phase across the color change.
+
 ## Verification limits
+
+[Lua cases](../../tests/lua/ui/widgets/map_route_test.lua) check both
+views at the gateway and destination, including an unowned upgrade and a
+replacement. The [trace scenario](../../tests/lua/scenarios/map_trace.lua)
+buys the upgrade, compares route pixels on both maps and starts a new
+trace after save and restore.
+
 
 Synthetic map-handoff checks cover ordinary/DEFCON overlay pixels, retained remote
 Links controls and blocked callbacks, compact/expanded phase and boundary transfer,

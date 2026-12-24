@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -94,6 +95,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite expanded map ") as directory:
         root = Path(directory)
         fixtures(root, Path(base))
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/map_trace.lua", root / "map_trace.lua")
         font = Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"
         result = subprocess.run(
             [contract, str(root), data, base, str(font)],

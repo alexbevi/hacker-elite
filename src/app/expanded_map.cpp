@@ -12,7 +12,7 @@
 #include "game/access_codes.h"
 #include "game/session_command.h"
 #include "ui/map_route.h"
-#include "ui/map_trace.h"
+#include "app/map_route_view.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 #include "ui/world_map_layout.h"
@@ -178,6 +178,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<int> observedAccess;
     std::vector<Input> observed;
     std::vector<Node> nodes;
+    MapRouteView routeView;
     std::vector<WorldPoint> route;
     std::vector<std::string> routeAddresses;
     std::shared_ptr<Button> surface, statusField, slider, connection;
@@ -482,8 +483,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             throw std::runtime_error("Invalid expanded map command");
         }
         SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::Route, std::move(route));
+        auto nextView = routeView;
+        const auto &preview = edit.state();
+        nextView.prepare(form, preview.gateway.upgrades, preview.connected, preview.route.size());
         sounds.preparePublication();
-        refresh(edit.state(), &edit);
+        refresh(preview, &edit);
+        routeView = std::move(nextView);
         sounds.publish();
     }
     void activate(const std::string &action, const std::string &address = {}) {
@@ -775,8 +780,17 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             drawText(part, bounds.x, baseline, color);
     }
     void draw() {
-        if (stopped() || !buttons->contains(surface) || (started && !live()))
+        const auto *model = live();
+        if (stopped() || !buttons->contains(surface) || (started && !model))
             return;
+        if (model && !failed) {
+            const auto cursor = model->route == routeAddresses ? session->displayedTraceCursor() : std::nullopt;
+            try {
+                routeView.prepare(form, model->gateway.upgrades, connected, route.size(), cursor.value_or(-1));
+            } catch (const std::exception &why) {
+                fail(why);
+            }
+        }
         RenderState restore(*renderer);
         check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
         const auto bounds = camera->bounds();
@@ -815,14 +829,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                     check(SDL_RenderFillRect(renderer, &rect));
                 }
             }
-            if (restore.within(bounds)) {
+            if (routeView.style() && restore.within(bounds)) {
                 std::vector<SDL_Point> points;
                 for (const auto p : route)
                     points.push_back(camera->project(p));
-                const auto *model = live();
-                const auto boundary = model && connected && model->route == routeAddresses
-                    ? mapTraceBoundary(*session) : std::nullopt;
-                drawMapRoute(*renderer, points, mapRoutePatterns[phase], 2, boundary);
+                drawMapRoute(*renderer, points, mapRoutePatterns[phase], *routeView.style());
             }
             for (const auto &node : nodes) {
                 const auto &control = node.button;
@@ -911,6 +922,7 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
                                      session, initial, seed, force, std::move(cancellation));
     _state->compose(resources, width, initial);
+    _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, initial.route.size());
     _state->refresh(initial);
 }
 std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {

@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move map trace presentation into Lua.**
-Use the [shared map module](../packs/hacker-elite/src/ui/widgets/map_controls.lua)
-to decide whether and where [Map Show Trace](evidence/map-handoff.md#map-show-trace)
-changes the route color in both views. Keep projection, clipping and line
-drawing native. Check upgrade ownership, the first and last hop, disconnect,
-restore and a replacement pack. Avoid running Lua for unchanged frames.
+**Move the Status pane into Lua.**
+Have the pack compose the [pane](../src/ui/status_pane.cpp), choose
+rating and legal captions, show completed mission awards and handle close.
+Keep text shaping, reveal and control replacement native. Exercise the
+[Status contract](evidence/status-pane.md) with a replacement view, a
+paused game, a rating change and a map transition. Move the interaction
+and presentation expectations into Lua.
 
 ## Delivery order
 
