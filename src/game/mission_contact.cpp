@@ -80,13 +80,15 @@ MissionContactResult MissionContactRule::question(MissionContactQuestion questio
     const auto index = static_cast<std::size_t>(question);
     require(checkActive() && index < questions.size() && input.rank <= 65535, "Invalid or inactive Contact question");
     try {
+        constexpr std::size_t maxReplies = 2;
         MissionContactResult result{MissionContactOutcome::Unsupported, {}, {}, {}, {}, input.randomSeed};
+        result.replies.reserve(maxReplies);
         SessionRandom random(input.randomSeed);
         bool invoking = false;
         const auto active = [&] { require(checkActive() && invoking, "Contact hosts require an active question"); };
         const auto text = [&](const std::string &key) { return SessionText{std::string(missionContactTarget),key,{}}; };
         const auto addReply = [&](SessionText reply) {
-            active(); require(result.replies.size() < 2, "Contact reply limit exceeded");
+            active(); require(result.replies.size() < maxReplies, "Contact reply limit exceeded");
             result.replies.push_back(std::move(reply));
         };
         const auto argument = [&](std::span<const ScriptValue> a) -> SessionText & {
