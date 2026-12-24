@@ -189,7 +189,32 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 Move the lock and subnet decision for a newly staged hop into Lua.
 Keep path structure, visibility, adjacency and saved route validation in
 the session. Exercise default and replacement rules on staging, including
-a blocked hop and preservation of an already staged path.
+a blocked hop and preservation of an already staged path. Then start the
+[desktop and core simulation slices](#priority-after-the-current-slice).
+
+## Priority after the current slice
+
+Move the desktop and core gameplay ahead of further standalone screen
+conversions. Alternate small desktop and simulation slices where they share
+an end-to-end path.
+
+1. **Desktop shell.** Start with the HUD pause and speed controls. Let the
+   pack compose the controls, route the action and show the accepted state.
+   Keep the session clock and checked command publication. Verify input,
+   pause, reload and restore in Lua, then delete the displaced native
+   layout and routing. Expand the same path to panes, mail, maps and task
+   windows.
+2. **Core simulation dispatch.** Start with one existing recurring event,
+   such as loan interest. Let the pack register the handler and own its
+   eligibility, effects and recurrence. Keep generic queue operations and
+   transaction validation in the engine. Compare saved state and ordered
+   effects across restart, and remove the migrated C++ dispatch branch.
+   Expand by domain through tool and task progression, missions and the
+   campaign.
+
+Move the affected gameplay tests to Lua and retire superseded tests in each
+slice. Resume other screen families after the desktop and simulation paths
+are established, or when a screen is needed to exercise one of those paths.
 
 ## Delivery order
 
