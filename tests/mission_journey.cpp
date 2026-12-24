@@ -3953,14 +3953,15 @@ struct CareerNpcAssignment {
     SessionMission mission;
 };
 
-CareerNpcAssignment awaitCareerNpcAssignment(Tour &t, std::uint32_t kind, std::string_view data = {}) {
+template<class Matches>
+CareerNpcAssignment awaitCareerNpcAssignment(Tour &t, Matches matches) {
     const auto &state = *t.session.state();
     std::optional<CareerNpcAssignment> assignment;
     t.until([&] {
         for (const auto &person : state.npcWorld->people) {
             if (person.missions.empty()) continue;
             const auto &mission = person.missions.front();
-            if (mission.type == kind && (data.empty() || mission.data == data)) {
+            if (matches(mission)) {
                 assignment = CareerNpcAssignment{person.person, mission};
                 return true;
             }
@@ -4002,7 +4003,9 @@ void followCareerNpcFiles(Tour &t) {
         return std::ranges::any_of(files.entries(), [](const auto &file) { return file.has_value(); });
     };
 
-    const auto theft = awaitCareerNpcAssignment(t, 1, "ALL");
+    const auto theft = awaitCareerNpcAssignment(t, [](const SessionMission &mission) {
+        return mission.type == 1 && mission.data == "ALL";
+    });
     const auto original = bank(theft.mission);
     const auto assigned = state.date;
     require(hasFiles(original), "The NPC theft did not start with any target files");
@@ -4011,7 +4014,9 @@ void followCareerNpcFiles(Tour &t) {
                 hasCareerNpcConnection(state, theft.investigator, theft.mission.target, assigned),
             "NPC ALL theft failed to connect or changed the target file bank");
 
-    const auto deletion = awaitCareerNpcAssignment(t, 2, "ALL");
+    const auto deletion = awaitCareerNpcAssignment(t, [](const SessionMission &mission) {
+        return mission.type == 2 && mission.data == "ALL";
+    });
     require(hasFiles(bank(deletion.mission)), "The NPC deletion did not start with any target files");
     awaitCareerNpcExecution(t, deletion);
     const auto &formatted = bank(deletion.mission);
@@ -4021,7 +4026,7 @@ void followCareerNpcFiles(Tour &t) {
 
 void followCareerNpcShutdown(Tour &t) {
     const auto &state = *t.session.state();
-    const auto shutdown = awaitCareerNpcAssignment(t, 8);
+    const auto shutdown = awaitCareerNpcAssignment(t, [](const SessionMission &mission) { return mission.type == 8; });
     const auto &address = shutdown.mission.data;
     const auto *target = state.findComputer(address);
     require(target && target->running, "The recurring NPC shutdown did not start with a running target");
@@ -4034,14 +4039,16 @@ void followCareerNpcShutdown(Tour &t) {
 
 void followCareerNpcTransfer(Tour &t) {
     const auto &state = *t.session.state();
-    const auto transfer = awaitCareerNpcAssignment(t, 7);
-    require(transfer.mission.accountChange.has_value(), "The recurring NPC bank job has no transfer objective");
+    const auto transfer = awaitCareerNpcAssignment(t, [&](const SessionMission &mission) {
+        if (mission.type != 7 || !mission.accountChange) return false;
+        const auto &objective = *mission.accountChange;
+        if (objective.source == objective.destination || objective.amount <= 0) return false;
+        const auto source = state.financialAccount(objective.source);
+        return source && source->balance >= objective.amount && state.financialAccount(objective.destination);
+    });
     const auto &objective = *transfer.mission.accountChange;
     const auto source = state.financialAccount(objective.source);
     const auto destination = state.financialAccount(objective.destination);
-    require(source && destination && objective.source != objective.destination &&
-                objective.amount > 0 && source->balance >= objective.amount,
-            "The recurring NPC transfer has no funded source and distinct destination");
 
     const auto actor = state.findPerson(transfer.investigator)->name;
     const auto assigned = state.date;
