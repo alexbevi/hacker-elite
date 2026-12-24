@@ -373,10 +373,8 @@ struct PublicServicePage::State {
             return std::ranges::find(pending, *topicAccess->personalMessage) == pending.end();
         return !std::ranges::equal(pending, *topicAccess->personalMailRows);
     }
-    bool messagePage() const { return welcome || topicPage(); }
     PublicServiceRequest messageAction() const {
         if (personalMailPage() && topicAccess->personalMessage) return PublicServiceRequest::BackToPersonalMail;
-        if (kind == PublicServiceKind::Introversion && welcome) return PublicServiceRequest::Password;
         return PublicServiceRequest::Menu;
     }
     std::string_view siteKey() const {
@@ -606,6 +604,8 @@ struct PublicServicePage::State {
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
+        if (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion))
+            return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
         if (kind == PublicServiceKind::InterNic) return "internic";
@@ -617,7 +617,10 @@ struct PublicServicePage::State {
         using enum PublicServiceRequest;
         if (welcome) {
             if (kind == PublicServiceKind::Company && name == "contacts") return About;
-            if (kind != PublicServiceKind::Company && name == "menu") return Menu;
+            if (kind == PublicServiceKind::Introversion && name == "password") return Password;
+            if (name == "menu" && (kind == PublicServiceKind::InterNic || kind == PublicServiceKind::StockMarket ||
+                                   kind == PublicServiceKind::Andromeda))
+                return Menu;
         } else if (administrationAccess) {
             if (name == "menu") return Menu;
             if (name == "logs" && administrationAccess->logsPermitted) return Logs;
@@ -730,23 +733,23 @@ struct PublicServicePage::State {
             return;
         }
         const auto topicKey = topicPage() ? "topic." + std::string(topicAccess->topic) : std::string{};
-        label(messagePage()?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
-        const auto subtitle = topicPage() ? topicKey + ".title" : welcome ? "welcome.subtitle" : "menu.subtitle";
-        label(messagePage()?"messagescreen_subtitle":"menuscreen_subtitle",
-            prepare(subtitle,RemoteTextStyle::Subtitle,{80,80,350,20}));
+        label(topicPage() ? "messagescreen_maintitle" : "menuscreen_maintitle",
+              prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        label(topicPage() ? "messagescreen_subtitle" : "menuscreen_subtitle",
+              prepare(topicPage() ? topicKey + ".title" : "menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
         if (personalMailPage()) {
             presentPersonalMail(snapshot);
             return;
         }
-        if (messagePage()) {
-            body=lookup(topicPage()?topicKey+".body":"welcome.body");
+        if (topicPage()) {
+            body = lookup(topicKey + ".body");
             (void)prepareRemoteText(shared.data,shared.assets->fonts,body,RemoteTextStyle::Body,{50,120,400,245},reference);
             auto empty=body;empty.message.text.clear();
             label("messagescreen_message",prepareRemoteText(shared.data,shared.assets->fonts,empty,RemoteTextStyle::Body,{50,120,400,245},reference));
-            const bool briefing = topicPage() && kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing";
+            const bool briefing = kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing";
             const auto duration = briefing ? briefingDuration : 2000;
             reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,duration);
-            const auto key = topicPage() ? "topic.back" : "welcome.ok";
+            constexpr auto key = "topic.back";
             const SDL_Rect bounds{288, 365, 134, 27};
             auto button=label("messagescreen_click 1 "+route.back(),prepare(key,RemoteTextStyle::Button,bounds));
             button->tooltip=lookup(key).message.text;buttons.validateTooltip(button->tooltip);
@@ -1676,7 +1679,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     if (s.form && event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)))
         return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
-    if (s.live() && s.messagePage() && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
+    if (s.live() && s.topicPage() && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
         s.request=s.messageAction();return true;
     }
@@ -1863,7 +1866,7 @@ void PublicServicePage::draw() {
         }
         return;
     }
-    if(s.messagePage()) {
+    if (s.topicPage()) {
         s.painter.draw(s.text[2]);
         const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
         s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);

@@ -1,15 +1,15 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local prefix = "hacker-elite:public-service.company."
+local exits = {company = "contacts", introversion = "password", andromeda = "menu"}
 
 local function open()
   return "reception"
 end
 
 local function handle(state, action, running, site)
-  if action == "visit" and site == "company" then
-    host.command("contacts", "")
+  if action == "visit" then
+    host.command(assert(exits[site]), "")
   elseif action == "invalid" then
-    host.command("menu", "")
+    host.command(site == "andromeda" and "password" or "menu", "")
   else
     return ""
   end
@@ -17,9 +17,17 @@ local function handle(state, action, running, site)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, company, server)
-  assert(site == "company" and company == "Fixture Company" and server == "Fixture Public")
-  host.string_arg("server", server)
-  host.text("intro", host.format(prefix .. "welcome.body"), "body", 80, 120, 360, 120, "", "")
+  local prefix = "hacker-elite:public-service." .. site .. "."
+  local body = prefix .. "welcome.body"
+  if site == "company" then
+    assert(company == "Fixture Company" and server == "Fixture Public")
+    host.string_arg("server", server)
+    body = host.format(body)
+  else
+    assert(exits[site] and company == "" and server == "")
+    host.use_measured()
+  end
+  host.text("intro", body, "body", 80, 120, 360, 120, "", "")
   host.reveal(2000)
   local ok = prefix .. "welcome.ok"
   host.text("visit", ok, "button", 80, 260, 80, 20, "visit", "")
@@ -27,4 +35,4 @@ local function compose(state, address, initial, count, selected, changed, site, 
   return "form"
 end
 
-return { open = open, handle = handle, compose = compose }
+return {open = open, handle = handle, compose = compose}

@@ -191,8 +191,10 @@ retains typed access for its navigation requests and other specific operations.
 Desktop routes password, computer and public-service input in their own phases
 so modal priority and task refresh stay with the event loop. Lua composes
 [service notices](docs/content/authentication.md#service-notice-view)
-from site facts or saved text. The public-service adapter enforces read-only
-access even when a pack replaces the view.
+from site facts or saved text and selects the next screen for
+[public welcomes](docs/content/authentication.md#public-welcome-view).
+The adapter keeps notices read-only and checks welcome destinations against
+the connected site even when a pack replaces the view.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

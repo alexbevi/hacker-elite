@@ -60,6 +60,7 @@ struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
     std::uint32_t now=0;
+    std::string development;
     std::string internic="458.615.48.651";
     Fixture(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,std::string name,const fs::path &retail={},
             std::optional<Restore> restore={}) {
@@ -75,13 +76,14 @@ struct Fixture {
             ((name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
-        if (!restore && name == "access-terminal")
-            args.insert(args.end(), {"--pack", path(root / "bulletin"), "--dev-pack", path(base)});
-        if (!restore && (name == "bank-opening" || name == "stock-registration"))
-            args.insert(args.end(), {"--pack", path(root / "enroll"), "--dev-pack", path(base)});
+        if (!restore && name == "access-terminal") development = "bulletin";
+        if ((!restore && name == "andromeda") || (restore && name == "introversion")) development = "reception";
+        if (!restore && (name == "bank-opening" || name == "stock-registration")) development = "enroll";
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
             (restore && name == "stock-trading-custom"))
-            args.insert(args.end(), {"--pack", path(root / "ticker"), "--dev-pack", path(base)});
+            development = "ticker";
+        if (!development.empty())
+            args.insert(args.end(), {"--pack", path(root / development), "--dev-pack", path(base)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -497,14 +499,15 @@ struct Tour {
     }
 };
 void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, const std::string &name,
-                    const std::string &address) {
+                    const std::string &address, const char *script = "public_services.lua") {
     using namespace HackerElite::Test::Scenario;
     auto &f = tour.f;
     auto &game = f.session;
     DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
-    auto host = input.bindings(f.shared->assets->theme, root, name == "bulletin" ? name : "");
+    auto host = input.bindings(f.shared->assets->theme, root, f.development);
     Snapshots<std::vector<std::uint8_t>> records;
     std::optional<SessionState> snapshot;
+    TaskHandle task{};
     std::weak_ptr<Button> watched;
     host.insert(host.end(), {
         {"connect", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
@@ -543,7 +546,46 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
         }},
         {"link", {String}, Integer, [&](Args a) -> std::int64_t {
             const auto &links = game.state()->links;
-            return std::ranges::find(links, text(a[0])) - links.begin();
+            const auto found = std::ranges::find(links, text(a[0]));
+            return found == links.end() ? -1 : found - links.begin();
+        }},
+        {"listed", {String}, Boolean, [&](Args a) {
+            const auto *site = game.state()->findHost(text(a[0]));
+            require(site, "Missing service location");
+            return site->listed;
+        }},
+        {"launch", {String, Integer}, Integer, [&](Args a) -> std::int64_t {
+            task = tour.launch(text(a[0]), number(a[1]));
+            return task.instance;
+        }},
+        {"lookup_ready", {}, Boolean, [&](Args) {
+            const auto *lookup = game.ipLookup(task);
+            require(lookup, "Missing lookup");
+            return lookup->phase == IpLookupPhase::Result;
+        }},
+        {"breaker", {}, String, [&](Args) -> std::string {
+            const auto *breaker = game.passwordBreaker(task);
+            if (!breaker) return "";
+            return breaker->targeted ? "targeted" : "idle";
+        }},
+        {"can_submit", {String}, Boolean, [&](Args a) {
+            try {
+                (void)game.preparePasswordAuthentication(text(a[0]));
+                return true;
+            } catch (const std::logic_error &) {
+                return false;
+            }
+        }},
+        {"level", {}, Integer, [&](Args) -> std::int64_t {
+            return game.remotePrincipal() ? game.remotePrincipal()->security : -1;
+        }},
+        {"permits", {String}, Boolean, [&](Args a) {
+            return game.permitsRemote(remoteOperation(text(a[0])).value());
+        }},
+        {"last_log", {String}, String, [&](Args a) {
+            const auto *site = game.state()->findComputer(text(a[0]));
+            require(site && site->logs && !site->logs->entries().empty(), "Missing service log");
+            return site->logs->entries().back().visible.value().data[0].value();
         }},
         {"pause", {Boolean}, Nil, [&](Args a) -> ScriptValue {
             game.state()->speed = std::get<bool>(a[0]) ? 0 : 1;
@@ -578,8 +620,8 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             return snapshot->sameWorld(*game.state());
         }},
     });
-    const auto bytes = Detail::readFile(root / "public_services.lua", maxScriptSourceBytes);
-    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "public services", std::move(host), {.hostCalls = 1024});
+    const auto bytes = Detail::readFile(root / script, maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host), {.hostCalls = 1024});
     const std::array<ScriptValue, 3> args{name, address, game.state()->account.bank};
     std::get<std::monostate>(suite.invoke(entry, args));
 }
@@ -1735,140 +1777,18 @@ void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
     Fixture f(root, data, base, font, "andromeda", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
     Tour t(renderer, f);
-    auto &state = *f.session.state();
-    state.speed = 1;
-    t.connect(andromedaAddress);
-    t.wait(20);
-    const auto advance = std::string("messagescreen_click 1 ") + andromedaAddress;
-    require(t.button("messagescreen_maintitle")->caption == "Andromeda" &&
-                t.button("messagescreen_subtitle")->caption == "Public bulletin" &&
-                t.button("messagescreen_message")->caption.starts_with("This relay is open"),
-            "Andromeda welcome did not replace the dialler");
-    const auto logs = state.findComputer(andromedaAddress)->logs->entries();
-    const auto progress = state.progress;
-    require(!logs.empty(), "Andromeda did not record the connection");
-    t.click(advance);
-    const std::array topics{
-        std::array{"charter", "Charter", "privacy and access"},
-        std::array{"directory", "Directory", "12 February 2010"},
-        std::array{"support", "Support network", "Their names remain private"},
-    };
-    for (std::size_t i = 0; i < topics.size(); ++i) {
-        t.wait(12);
-        require(t.button("menuscreen_subtitle")->caption == "Bulletin index", "Andromeda topic did not return to the index");
-        int precedingY = 0;
-        for (const auto &[id, title, fragment] : topics) {
-            const auto row = t.button(std::string("andromeda_topic ") + id);
-            require(row->caption == title && row->bounds.y > precedingY, "Andromeda topic order or caption changed");
-            precedingY = row->bounds.y;
-        }
-        const auto &[id, title, fragment] = topics[i];
-        t.click(std::string("andromeda_topic ") + id);
-        t.wait(20);
-        require(t.button("messagescreen_subtitle")->caption == title &&
-                    t.button("messagescreen_message")->caption.find(fragment) != std::string::npos &&
-                    state.connected && state.route.back() == andromedaAddress && !f.session.remotePrincipal() &&
-                    state.findComputer(andromedaAddress)->logs->entries() == logs && state.progress == progress,
-                "Andromeda topic lost its text, route or read-only state");
-        if (i == 1) t.key(SDLK_RETURN);
-        else t.click(advance);
-    }
-    require(t.button("menuscreen_subtitle")->caption == "Bulletin index", "Last Andromeda topic did not return to the index");
-    t.home();
-    require(!t.desktop.buttons().get("andromeda_topic charter"), "Disconnect retained Andromeda's menu controls");
-    t.connect(andromedaAddress);
-    require(t.button("messagescreen_subtitle")->caption == "Public bulletin", "Andromeda reconnect inherited a topic");
-    t.home();
+    publicScenario(t, root, "andromeda", restore ? "restored" : "preview", andromedaAddress, "service_topics.lua");
 }
 void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restricted, bool restore) {
     Fixture f(root, data, base, font, restricted ? "introversion-restricted" : "introversion", {},
               restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    auto &state = *f.session.state();
     if (!restore) {
         f.session.save(*f.shared->sessions, *f.shared->content);
         return;
     }
-    require(state.initializedWorld->role(introversionAddress) == InitializedComputerRole::Introversion &&
-                !state.findHost(introversionAddress)->listed &&
-                std::ranges::find(state.links, introversionAddress) == state.links.end(),
-            "Studio recovery exposed the hidden address");
     Tour t(renderer, f);
-    state.speed = 1;
-    const auto lookup = t.launch("IP_Lookup", 10);
-    const auto suffix = std::to_string(lookup.instance);
-    t.click("iplookup_display " + suffix);
-    t.key(SDLK_ESCAPE);
-    t.text(introversionAddress);
-    t.click("iplookup_go " + suffix);
-    for (unsigned i = 0; i < 30 && f.session.ipLookup(lookup)->phase != IpLookupPhase::Result; ++i) t.frame();
-    require(f.session.ipLookup(lookup)->phase == IpLookupPhase::Result &&
-                std::ranges::find(state.links, introversionAddress) != state.links.end(),
-            "IP Lookup did not publish the hidden studio link");
-    t.click("iplookup_close " + suffix);
-    t.connect(introversionAddress);
-    require(t.button("messagescreen_subtitle")->caption == "Staff archive", "Studio welcome is missing");
-    const auto logs = [&]() -> const auto & { return state.findComputer(introversionAddress)->logs->entries(); };
-    const auto existingLogs = logs().size();
-    bool denied = false;
-    try { (void)f.session.preparePasswordAuthentication(studioCode); }
-    catch (const std::logic_error &) { denied = true; }
-    require(denied && !f.session.remotePrincipal(), "Studio authentication did not require its current field");
-    t.key(SDLK_RETURN); t.wait(2);
-    require(t.button("passwordscreen_maintitle")->caption == "Introversion Software" &&
-                !t.desktop.buttons().get("useridscreen_name"), "Studio did not open its standalone password screen");
-    t.click("passwordscreen_password");
-    t.text("wrong"); t.wait(2);
-    require(!f.session.remotePrincipal() && logs().size() == existingLogs,
-            "Wrong studio password changed access or logs");
-    t.key(SDLK_ESCAPE);
-    if (restricted) {
-        t.text(studioCode); t.wait(2);
-    } else {
-        const auto breaker = t.launch("Password_Breaker", 4);
-        t.click("passwordbreaker " + std::to_string(breaker.instance));
-        t.click("passwordscreen_password");
-        require(f.session.passwordBreaker(breaker) && f.session.passwordBreaker(breaker)->targeted,
-                "Studio rejected the scoped raw password task");
-        for (unsigned i = 0; i < 250 && !f.session.remotePrincipal(); ++i) t.frame();
-        require(!f.session.passwordBreaker(breaker), "Finished studio password task retained its target");
-    }
-    require(f.session.remotePrincipal() && f.session.remotePrincipal()->security == 1 &&
-                t.button("menuscreen_subtitle")->caption == "Sequel notebook" &&
-                logs().size() == existingLogs + 1 &&
-                logs().back().visible->data[0] == "Password authentication accepted",
-            "Studio did not publish the authenticated notebook and password log together");
-    require(f.session.permitsRemote(RemoteOperation::BrowseProjectNotes) == !restricted,
-            "Studio topic access did not use selected policy");
-    const std::array topics{std::pair{"overview", "Project overview"}, std::pair{"review", "Review of Uplink"},
-        std::pair{"field-teams", "Field teams"}, std::pair{"network", "A visual network"},
-        std::pair{"multiplayer", "A shared world"}, std::pair{"other", "Other proposals"}};
-    int previousY = 0;
-    for (const auto &[topic, title] : topics) {
-        t.wait(12);
-        const auto control = t.button("introversion_topic " + std::string(topic));
-        require(control->caption == title && control->bounds.y > previousY, "Notebook topic order is wrong");
-        previousY = control->bounds.y;
-        t.click(control->id());
-        if (restricted) {
-            require(t.desktop.buttons().contains(control) && !t.desktop.buttons().get("messagescreen_message"),
-                    "Selected policy allowed a restricted notebook topic");
-            continue;
-        }
-        t.wait(20);
-        require(t.button("messagescreen_subtitle")->caption == title &&
-                    !t.button("messagescreen_message")->caption.empty(),
-                "Notebook did not open its selected topic");
-        if (std::string_view(topic) == "overview")
-            t.click("messagescreen_click 1 " + std::string(introversionAddress));
-        else
-            t.key(SDLK_RETURN);
-        t.wait(2);
-        require(t.button("menuscreen_subtitle")->caption == "Sequel notebook" &&
-                    logs().size() == existingLogs + 1, "Returning from a topic altered the authenticated connection");
-    }
-    t.home();
-    require(!f.session.remotePrincipal(), "Studio retained its grant on disconnect");
+    publicScenario(t, root, "introversion", restricted ? "restricted" : "preview", introversionAddress, "service_topics.lua");
 }
 void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool restricted, bool restore,

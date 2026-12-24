@@ -296,7 +296,8 @@ required level is lower than the current level. See the [shared password and
 menu evidence](password-administration.md). The [standalone
 notebook](../content/authentication.md#introversion-notebook) maps the six topics
 in constructor order to a distinct menu and original captions. The selected
-authentication rule owns the threshold, and C++ owns the page transitions.
+authentication rule owns the threshold. The [Lua welcome](../content/authentication.md#public-welcome-view)
+requests the password field. Desktop checks the grant before opening the notebook.
 
 These constructor and dispatcher reads used Linux x86 revision
 `1792877132011:57ded7a6:3`.

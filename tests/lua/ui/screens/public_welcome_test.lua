@@ -12,7 +12,9 @@ local function destinations()
   for _, action in ipairs({"ok", "return"}) do
     assert(host.resolve(state, action, true, "company") == state)
     assert(host.command() == "contacts" and host.argument() == "")
-    for _, site in ipairs({"internic", "stock-market"}) do
+    assert(host.resolve(state, action, true, "introversion") == state)
+    assert(host.command() == "password" and host.argument() == "")
+    for _, site in ipairs({"internic", "stock-market", "andromeda"}) do
       assert(host.resolve(state, action, true, site) == state)
       assert(host.command() == "menu" and host.argument() == "")
     end
@@ -24,8 +26,10 @@ end
 
 local function pause()
   local state = host.open()
-  assert(host.resolve(state, "return", false, "company") == "" and host.command() == "")
-  assert(host.resolve(state, "ok", false, "company") == state and host.command() == "contacts")
+  for _, site in ipairs({"company", "internic", "stock-market", "andromeda", "introversion"}) do
+    assert(host.resolve(state, "return", false, site) == "" and host.command() == "")
+    assert(host.resolve(state, "ok", false, site) == state and host.command() ~= "")
+  end
   return nil
 end
 

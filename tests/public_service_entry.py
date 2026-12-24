@@ -593,6 +593,8 @@ if __name__ == '__main__':
         if '--mainframe-menu' in sys.argv:
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)
+        reload_fixture(root, "reception")
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/service_topics.lua", root / "service_topics.lua")
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')
             sys.exit(0)

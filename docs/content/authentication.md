@@ -823,8 +823,8 @@ A successful dial logs on the destination computer and grants no principal.
 ### Introversion notebook
 
 Introversion is unlisted. IP Lookup accepts its known address and adds a saved
-link. The Desktop opens the staff welcome, then the shared password field by
-click or Return. The captured challenge has difficulty 30 in the default
+link. The [staff welcome](#public-welcome-view) leads to the shared password
+field. The captured challenge has difficulty 30 in the default
 opening. Manual input and raw Password Breaker work use the same field proof.
 Acceptance prepares the Password access log and a full remote principal, then
 publishes both with the preflighted notebook menu.
@@ -907,7 +907,8 @@ It also checks grant retirement on password rotation.
 
 ### Andromeda bulletin
 
-Dialling the saved Andromeda Access Terminal opens a public welcome. The
+Dialling the saved Andromeda Access Terminal opens a
+[public welcome](#public-welcome-view). The
 [shared C++ service controller](../../src/app/public_service_page.cpp) identifies
 the ARC-affiliated, untargetable type-0 computer by its raw name and address.
 The welcome leads to an index with Charter, Directory and Support network in
@@ -1094,25 +1095,33 @@ uses the ordinary welcome after those checks. Selected `world.authentication`
 connection admission still applies. Entry creates no Guest record, authentication
 grant or financial identity.
 
+### Public welcome view
+
 The [game entry](runtime.md#game-entry) selects the
 [public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 by site and maps both Return keys to `return`. The [form](runtime.md#sheets-and-forms)
 receives three extra arguments, `site`, `company` and `server`. For `company`,
 the last two values are the raw company and computer names. The view formats
 `public-service.company.title` and `public-service.company.welcome.body`
-with the corresponding named arguments. For `internic` and `stock-market`,
-both names are empty and the view selects fixed messages.
+with the corresponding named arguments. Other sites receive empty names and
+use fixed catalog messages.
+
+| Site | Allowed command | Button bounds (x, y, width, height) |
+| --- | --- | --- |
+| `company` | `contacts` | 300, 370, 40, 20 |
+| `internic`, `stock-market` | `menu` | 300, 370, 40, 20 |
+| [`introversion`](#introversion-notebook) | `password` | 288, 365, 134, 27 |
+| [`andromeda`](#andromeda-bulletin) | `menu` | 288, 365, 134, 27 |
 
 The [shared welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
-starts a two-second body reveal. Public sites place OK at 300,370 with a
-40×20 button. `handle(state, action, running, site)` accepts `ok` immediately
-and `return` while running, including keypad Return. Only `contacts` is valid
-for an ordinary company. InterNIC and the [stock market](#stock-market-quotes)
-accept `menu`. Both commands require an empty argument. F5 keeps elapsed
-reveal time on the public welcome. A failed reload keeps the old controls.
+reveals the body over two seconds of UI time, including while paused.
+Introversion and Andromeda use measured text. `handle(state, action, running, site)`
+accepts `ok` immediately and `return` while running. The adapter requires an
+empty argument and checks the command against the current site. No welcome
+grants access. F5 preserves elapsed reveal time. A failed reload or destination
+setup keeps the connected welcome and its controls.
 
-Invalid welcome text leaves Links and the disconnected world intact. Failed
-contact preparation retains the connected welcome. The
+Invalid welcome text leaves Links and the disconnected world intact. The
 [native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
 records the contact page's absent return destination.
 

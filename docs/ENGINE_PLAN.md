@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Introversion and Andromeda welcomes into Lua.**
-Use the [public welcome](content/authentication.md#public-company-bank-and-internic-entry)
-to compose the [staff welcome](content/authentication.md#introversion-notebook)
-and [bulletin](content/authentication.md#andromeda-bulletin). Preserve button
-geometry, caption timing and Return behavior. Only the staff welcome may
-request its password form. Keep the bulletin public and verify the two
-destinations, rejected actions and reload in Lua.
+**Move the notebook and bulletin indexes into Lua.**
+Share row layout, animation and activation between the
+[staff notebook](content/authentication.md#introversion-notebook) and
+[public bulletin](content/authentication.md#andromeda-bulletin). Let the
+pack select labels and order. Validate topic requests against the connected
+site and staff permissions. Exercise disabled rows, reload, rejected actions
+and return from each topic in the [Lua journeys](../tests/lua/scenarios/service_topics.lua).
+Keep topic bodies separate.
 
 ## Delivery order
 

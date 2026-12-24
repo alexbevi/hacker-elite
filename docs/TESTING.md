@@ -243,6 +243,8 @@ See the [payment checks](testing/recipes.md#financial-claims) for capture option
 
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
+The [staff and bulletin scenarios](../tests/lua/scenarios/service_topics.lua)
+check reload during reveal, rejected navigation, sign-in and topic access.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or
@@ -431,7 +433,7 @@ During voice playback, edit [`remote_voice.lua`](../packs/hacker-elite/src/ui/sc
 or its site route in [`main.lua`](../packs/hacker-elite/src/app/main.lua) and
 press F5. Check that the waveform and sentence continue and that a match
 still requires clicking Access.
-On a company, InterNIC or stock market welcome, edit
+On a [public welcome](content/authentication.md#public-welcome-view), edit
 [`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 and press F5 during the reveal. Text should continue from the original start
 time. Try Return before the last character appears. Change the `public_welcome`
