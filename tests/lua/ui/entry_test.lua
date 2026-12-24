@@ -261,6 +261,7 @@ local function public_services()
     for _, site in ipairs({"introversion", "andromeda", "protovision", "plot-personal"}) do
         check_form(site .. ".topic-index", "hacker-elite:topic-index", "", {"topic"})
     end
+    check_form("protovision.exercise", "hacker-elite:signal-exercise", "", {"1", "close"})
     for _, route in ipairs({"introversion.topic.field-teams", "andromeda.topic.charter",
                             "protovision.topic.hints", "protovision.topic.briefing"}) do
         assert(host.lookup(route) == "hacker-elite:service-topic")

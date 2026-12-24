@@ -313,6 +313,7 @@
     "bank-account": { "script": "src/ui/screens/bank_account.lua" },
     "bank-menu": { "script": "src/ui/screens/bank_menu.lua", "imports": ["menu"] },
     "topic-index": { "script": "src/ui/screens/topic_index.lua", "imports": ["menu", "service_topics"] },
+    "signal-exercise": { "script": "src/ui/screens/signal_exercise.lua" },
     "service-topic": { "script": "src/ui/screens/service_topic.lua", "imports": ["welcome"] },
     "public-menu": { "script": "src/ui/screens/public_menu.lua", "imports": ["menu"] },
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote", "menu", "remote_menus"] },

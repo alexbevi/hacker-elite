@@ -250,6 +250,10 @@ return from a topic to the replacement index. The notebook scenario also
 adds and removes a note in a temporary copy of the pack while signed in.
 The game server checks the first clickable launcher frame, F5 during both
 reveals, a moved launcher and rejected requests from the hints page.
+The [exercise journey](../tests/lua/scenarios/signal_exercise.lua) measures
+overlapping outlines in the rendered frame, checks cue commands and replaces
+the grid during play. It covers failed and declined completion and reopening
+a completed save in a new process.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or
@@ -451,6 +455,9 @@ Press F5 during the slide. Open the new first row. Edit
 [`service_topic.lua`](../packs/hacker-elite/src/ui/screens/service_topic.lua)
 and reload during the reveal. The caption should keep advancing. Return to
 the edited index without another sign-in.
+On the [signal grid](../packs/hacker-elite/src/ui/screens/signal_exercise.lua),
+click a node, move it in the source and press F5. The first pulse should
+finish where it began. The next click should pulse at the new position.
 On the public menu for a bank, InterNIC or the Stock Market, edit
 [`public_menu.lua`](../packs/hacker-elite/src/ui/screens/public_menu.lua).
 Press F5 while the rows move. Check that the slide continues and that

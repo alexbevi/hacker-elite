@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_list.h"
 #include "app/view_arguments.h"
+#include "app/view_audio.h"
+#include "content/view_action.h"
 #include "game/game_date.h"
 #include <algorithm>
 #include <sstream>
@@ -82,6 +84,41 @@ SDL_Rect ViewList::surfaceBounds() const {
 void ViewList::setSurfaceCaption(std::string value) {
     if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
     _canvas._surface->caption.swap(value);
+}
+
+ViewAction ViewList::handleEffects(Args args, std::uint32_t now) {
+    using enum ScriptKind;
+    std::optional<Outline> outline;
+    std::optional<PlaySound> sound;
+    ScriptHostFunction expand{"expand_outline", {Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer},
+        Nil, [&](Args a) -> ScriptValue {
+            if (outline || _outlines.size() >= 256) throw std::runtime_error("Too many animated outlines");
+            const int x = number(a[0], 1, 1023);
+            const int y = number(a[1], 1, 767);
+            const int w = 2 * std::min(x, 1024 - x);
+            const int h = 2 * std::min(y, 768 - y);
+            outline.emplace(x, y, number(a[2], 1, w), number(a[3], 1, h), number(a[4], 1, w),
+                            number(a[5], 1, h), packedColor(a[6]), now, number(a[7], 1, 60000));
+            return {};
+        }};
+    auto result = handleView(_canvas._shared.content, _canvas._target, args, {expand, ViewAudio::cue("play", sound)});
+    if (!result.state.empty() && result.state != string(args.front()))
+        throw std::runtime_error("Unexpected form state");
+    if (!sound && !outline) return result;
+    if (result.command || result.state.empty()) throw std::runtime_error("Effects require a local action");
+    if (sound) {
+        if (_sounds.size() >= maxPendingSoundCommands) throw std::runtime_error("Sound command queue is full");
+        _sounds.reserve(_sounds.size() + 1);
+    }
+    if (outline) _outlines.push_back(*outline);
+    if (sound) _sounds.emplace_back(std::move(*sound));
+    _now = now;
+    return result;
+}
+
+void ViewList::resumeEffects(ViewList &previous) noexcept {
+    _outlines = std::move(previous._outlines);
+    _sounds = std::move(previous._sounds);
 }
 
 bool ViewList::revealedButton(std::string_view id) const {
@@ -1136,6 +1173,7 @@ void ViewList::event(const SDL_Event &event) {
 
 void ViewList::update(std::uint32_t now, bool animateButtons) {
     _now = now;
+    std::erase_if(_outlines, [now](const auto &outline) { return now - outline.start >= outline.duration; });
     advance(now);
     _canvas.update(now, animateButtons);
     for (const auto index : _revealButtons) {
@@ -1182,7 +1220,7 @@ bool ViewList::animating() const {
         const auto &field = entry.second;
         return field.content && field.content->caption.active();
     })) return true;
-    return _next < _cues.size() || _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
+    return !_outlines.empty() || _next < _cues.size() || _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
 }
 
 RemoteText ViewList::panelText(const CatalogSelection &value) const {
@@ -1316,6 +1354,16 @@ void ViewList::draw(int selectedRow) {
     _canvas.draw(false, [this, selectedRow] {
         drawRows(_rows, _body ? &_body->text : nullptr, selectedRow);
         drawFields(_fields, false);
+        for (const auto &item : _outlines) {
+            const auto elapsed = _now - item.start;
+            if (elapsed >= item.duration) continue;
+            const float t = float(elapsed) / item.duration;
+            const float w = item.width + t * (item.targetWidth - item.width);
+            const float h = item.height + t * (item.targetHeight - item.height);
+            const SDL_FRect box{item.x - w / 2, item.y - h / 2, w, h};
+            check(SDL_SetRenderDrawColor(&_canvas._renderer, item.color.r, item.color.g, item.color.b, 255));
+            check(SDL_RenderRect(&_canvas._renderer, &box));
+        }
     });
 }
 } // namespace HackerElite

@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Protovision exercise into Lua.**
-Let the pack draw the [game-server grid](content/authentication.md#protovision-game-server),
-handle node clicks and schedule overlapping pulses and cues on the UI clock.
-Keep the existing completion rule behind a checked Close request.
-Move the exercise assertions into the [Lua journey](../tests/lua/scenarios/service_topics.lua).
-Check that Return leaves the grid open, failed completion preserves the
-exercise and reopening after a save cannot publish a duplicate article.
+**Move personal computer Mail Settings into Lua.**
+Let the pack compose the [queue and reader](content/authentication.md#plot-personal-computer),
+page through long messages and route View, Cancel, Back and Close. Keep
+delivery and cancellation behind checked session operations. Preserve the
+visit's pending rows during F5 and Back. Test delivery while reading, stale
+cancellation, repeated copies and reopening with the
+[personal computer journey](../tests/lua/scenarios/service_topics.lua).
 
 ## Delivery order
 

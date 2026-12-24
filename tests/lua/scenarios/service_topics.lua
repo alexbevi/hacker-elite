@@ -404,11 +404,30 @@ local function enter_exercise(name)
   if name == "preview" then host.manifest("original") end
 end
 
+local function game_server(address, restricted)
+  local code = restricted and "game-fixture-key" or "joshua"
+  assert(host.role(address) == "protovision" and host.challenge(address, code, -1))
+  host.connect(address, false)
+  assert(host.caption("passwordscreen_maintitle") == "Protovision")
+  assert(not host.exists(body) and not host.exists("useridscreen_name"))
+  if not restricted then
+    local task = host.launch("Password_Breaker", 4)
+    host.click("passwordbreaker " .. task)
+    host.click(password)
+    host.frames(12)
+    assert(host.breaker() == "targeted" and host.breaker_progress("threshold") == -1)
+    assert(host.breaker_progress("locked") == 0 and not host.authorized())
+    host.click("passwordbreaker_close " .. task)
+  end
+  return code
+end
+
 local function protovision(name, address)
   local restricted = name == "restricted"
+  local code = game_server(address, restricted)
   local logs = host.log_count(address)
   reject_password(address, logs)
-  host.text_input(restricted and "game-fixture-key" or "joshua")
+  host.text_input(code)
   host.frames(12)
   check_login(address, logs, "games.browse", restricted)
   assert(host.caption("menuscreen_maintitle") == "Protovision")

@@ -507,6 +507,10 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     auto &game = f.session;
     DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
     auto host = input.bindings(f.shared->assets->theme, root, f.development);
+    Snapshots<SessionNews> articles;
+    const auto article = [&](Args a) -> const SessionNews & {
+        return game.state()->news.value().at(number(a[0]) - 1);
+    };
     Snapshots<std::vector<std::uint8_t>> records;
     std::optional<SessionState> snapshot;
     TaskHandle task{};
@@ -574,6 +578,18 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             if (!breaker) return "";
             return breaker->targeted ? "targeted" : "idle";
         }},
+        {"breaker_progress", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto *breaker = game.passwordBreaker(task);
+            require(breaker, "Missing password task");
+            if (text(a[0]) == "threshold") return breaker->progress.threshold;
+            if (text(a[0]) == "locked") return breaker->progress.locked;
+            throw std::invalid_argument("Invalid progress field");
+        }},
+        {"challenge", {String, String, Integer}, Boolean, [&](Args a) {
+            const auto *site = game.state()->findComputer(text(a[0]));
+            return site && site->passwordChallenge && site->passwordChallenge->password == text(a[1]) &&
+                   site->passwordChallenge->difficulty == number(a[2]);
+        }},
         {"can_submit", {String}, Boolean, [&](Args a) {
             try {
                 (void)game.preparePasswordAuthentication(text(a[0]));
@@ -615,6 +631,32 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
         {"high_security", {String}, Boolean, [&](Args a) {
             const auto *computer = game.state()->findComputer(text(a[0]));
             return computer && computer->highSecurity;
+        }},
+        {"rgb_pixels", {Integer, Integer, Integer, Integer, Integer}, Integer, [&](Args a) {
+            return input.count(a, [&](int r, int g, int b) { return ((r << 16) | (g << 8) | b) == number(a[4]); });
+        }},
+        {"route", {}, String, [&](Args) {
+            std::string route;
+            for (const auto &address : game.state()->route) {
+                if (!route.empty()) route += " ";
+                route += address;
+            }
+            return route;
+        }},
+        {"objective_mask", {}, Integer, [&](Args) -> std::int64_t {
+            return game.state()->progress.value().legacySpecialMask();
+        }},
+        {"news_count", {}, Integer, [&](Args) -> std::int64_t { return game.state()->news.value().size(); }},
+        {"article", {Integer}, Integer, [&](Args a) { return articles.capture(article(a)); }},
+        {"article_today", {Integer}, Boolean, [&](Args a) { return article(a).date == game.state()->date; }},
+        {"article_type", {Integer}, Integer, [&](Args a) -> std::int64_t { return article(a).type; }},
+        {"article_text", {Integer, String}, String, [&](Args a) {
+            const auto &item = article(a);
+            if (text(a[1]) == "data1") return item.data1;
+            if (text(a[1]) == "data2") return item.data2;
+            if (text(a[1]) == "headline") return std::get<SessionText>(item.headline).key;
+            if (text(a[1]) == "details") return std::get<SessionText>(item.details.value()).key;
+            throw std::invalid_argument("Invalid article field");
         }},
         {"record", {}, Integer, [&](Args) { return records.capture(f.record()); }},
         {"snapshot", {}, Nil, [&](Args) -> ScriptValue {
@@ -1782,118 +1824,30 @@ void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
 void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool restricted, bool restore,
                         SimulationTest checkpoint) {
+    std::string mode = restricted ? "restricted" : "preview";
+    switch (checkpoint) {
+    case SimulationTest::Failed: mode = "failed"; break;
+    case SimulationTest::Declined: mode = "declined"; break;
+    case SimulationTest::Save: mode = "save"; break;
+    case SimulationTest::Reopen: mode = "reopen"; break;
+    case SimulationTest::Standard: break;
+    }
     const bool completed = checkpoint == SimulationTest::Reopen;
-    Fixture f(root, data, base, font, restricted ? "protovision-restricted" :
-              checkpoint == SimulationTest::Failed ? "protovision-failed" :
-              checkpoint == SimulationTest::Declined ? "protovision-declined" :
-              checkpoint == SimulationTest::Standard ? "protovision" : "protovision-checkpoint", {},
+    std::string profile = "protovision";
+    if (completed || checkpoint == SimulationTest::Save) profile += "-checkpoint";
+    else if (mode != "preview") profile += "-" + mode;
+    Fixture f(root, data, base, font, profile, {},
               restore ? std::optional(Fixture::Restore{false, completed}) : std::nullopt);
     if (!restore) {
         f.session.save(*f.shared->sessions, *f.shared->content);
         return;
     }
-    constexpr auto address = protovisionAddress;
-    const auto *state = f.session.state();
-    const auto code = restricted ? gameFixtureCode : "joshua";
-    require(state->initializedWorld->role(address) == InitializedComputerRole::Protovision &&
-                state->findComputer(address)->passwordChallenge == SessionPasswordChallenge{code, -1},
-            "Game server recovery lost the standalone challenge");
     Tour t(renderer, f);
     f.session.state()->speed = 1;
-    t.connect(address);
-    require(t.button("passwordscreen_maintitle")->caption == "Protovision" &&
-                !t.desktop.buttons().get("messagescreen_message") && !t.desktop.buttons().get("useridscreen_name"),
-            "Game server did not dial directly to its password field");
-    if (!restricted) {
-        const auto breaker = t.launch("Password_Breaker", 4);
-        const auto suffix = std::to_string(breaker.instance);
-        t.click("passwordbreaker " + suffix);
-        t.click("passwordscreen_password");
-        t.wait(12);
-        const auto *snapshot = f.session.passwordBreaker(breaker);
-        require(snapshot && snapshot->targeted && snapshot->progress.threshold == -1 &&
-                    snapshot->progress.locked == 0 && !f.session.remotePrincipal(),
-                "The game server's negative difficulty allowed a password tool grant");
-        t.click("passwordbreaker_close " + suffix);
-    }
-    const auto mode = restricted ? "restricted" : "default";
-    publicScenario(t, root, "protovision", f.development.empty() ? mode : "preview", address, "service_topics.lua");
-    if (!restricted) {
-        const auto beforeExercise = f.record();
-        const auto flags = state->progress->legacySpecialMask();
-        constexpr int completionBit = 1 << 11;
-        require(flags == (completed ? 0x20 | completionBit : 0x20) && state->news->size() == (completed ? 2 : 1),
-                "The exercise began with the wrong saved progress");
-        const auto previousNews = *state->news;
-        constexpr auto node = "protovision_simulation_node 0";
-        const auto takeZaps = [&] {
-            return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const SoundCommand &command) {
-                const auto *sound = std::get_if<PlaySound>(&command);
-                return sound && sound->resource == "sounds/zap.wav";
-            });
-        };
-        const auto pulseEdges = [&] {
-            t.desktop.draw();
-            const SDL_Rect bounds = t.button(node)->bounds;
-            const SDL_Rect sample{bounds.x + bounds.w / 2, bounds.y - 35, 1, 35};
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-                SDL_RenderReadPixels(&renderer, &sample), SDL_DestroySurface);
-            check(bool(pixels));
-            int edges = 0;
-            for (int y = 0; y < pixels->h; ++y) {
-                std::uint8_t red, green, blue, alpha;
-                check(SDL_ReadSurfacePixel(pixels.get(), 0, y, &red, &green, &blue, &alpha));
-                if (red == 114 && green == 219 && blue == 176) ++edges;
-            }
-            return edges;
-        };
-        takeZaps();
-        require(pulseEdges() == 0, "A new exercise carried over a practice pulse");
-        t.click(node);
-        t.wait(2);
-        t.click(node);
-        t.wait(2);
-        require(takeZaps() == 2 && takeZaps() == 0 && pulseEdges() == 2,
-                "Repeated clicks did not produce independent pulses and one zap each");
-        t.wait(8);
-        require(pulseEdges() == 1, "The older practice pulse did not expire independently");
-        t.wait(1);
-        require(pulseEdges() == 0, "The remaining practice pulse did not expire");
-        for (int i = 0; i < 8; ++i)
-            t.click("protovision_simulation_node " + std::to_string(i));
-        require(takeZaps() == 8, "Clicking every practice node did not produce one zap per node");
-        if (checkpoint == SimulationTest::Standard)
-            desktopCapture(renderer, t, root / "protovision-simulation-entry.bmp");
-        t.key(SDLK_RETURN); t.wait(2);
-        require(t.desktop.buttons().get("protovision_simulation_close") && f.record() == beforeExercise,
-                "Practice signals or Return changed the world before explicit Close");
-        if (checkpoint == SimulationTest::Failed) {
-            t.desktop.draw();
-            t.desktop.buttons().activate("protovision_simulation_close");
-            t.desktop.update(f.now += 110);
-            require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
-                        t.desktop.buttons().get("protovision_simulation_close") && f.record() == beforeExercise,
-                    "A failing native completion rule published an effect or retired the exercise");
-            t.desktop.buttons().activate(node);
-            require(takeZaps() == 0, "A modal accepted a practice signal underneath it");
-            return;
-        }
-        t.click("protovision_simulation_close");
-        const bool declined = checkpoint == SimulationTest::Declined;
-        require(!state->connected && state->route == std::vector<std::string>{"127.0.0.1"} && !f.session.remotePrincipal() &&
-                    state->progress->legacySpecialMask() == (declined ? flags : flags | completionBit),
-                "Closing the exercise did not publish completion with the disconnect");
-        if (completed || declined) require(*state->news == previousNews, "Close added an unexpected article");
-        else {
-            const auto &article = state->news->front();
-            require(state->news->size() == 2 && state->news->back() == previousNews.front() &&
-                        article.date == state->date && article.type == 0 && article.data1 == " " && article.data2 == " " &&
-                        std::get<SessionText>(article.headline).key == "hacker-elite:news.protovision.headline",
-                    "First close did not prepend exactly one dated news item");
-        }
-        if (checkpoint == SimulationTest::Save)
-            f.session.save(*f.shared->sessions, *f.shared->content);
-    }
+    publicScenario(t, root, "protovision", mode, protovisionAddress, "service_topics.lua");
+    if (!restricted) publicScenario(t, root, "exercise", mode, protovisionAddress, "signal_exercise.lua");
+    if (checkpoint == SimulationTest::Save)
+        f.session.save(*f.shared->sessions, *f.shared->content);
 }
 void fixedNoticeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool custom, bool restore) {

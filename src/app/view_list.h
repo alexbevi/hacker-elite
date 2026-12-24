@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/view_canvas.h"
+#include "audio/sound_command.h"
 #include "ui/scroll_text.h"
 #include "ui/row_gradient.h"
 #include <list>
 
 namespace HackerElite {
+struct ViewAction;
 class ViewList {
 public:
     enum class Layout { List, Sheet, Form, Sparse, Strips };
@@ -59,6 +61,9 @@ public:
     void startTimers(std::uint32_t now) noexcept { _origin = now; }
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
+    ViewAction handleEffects(std::span<const ScriptValue> args, std::uint32_t now);
+    void resumeEffects(ViewList &previous) noexcept;
+    std::vector<SoundCommand> takeSoundCommands() { return std::exchange(_sounds, {}); }
     bool revealedButton(std::string_view id) const;
     bool inputRegion(std::string_view id) const;
     int highlightRow(int slot);
@@ -161,6 +166,13 @@ private:
     };
     void schedule(std::span<const ScriptValue> args);
     void advance(std::uint32_t now);
+    struct Outline {
+        int x, y, width, height, targetWidth, targetHeight;
+        Rgb color;
+        std::uint32_t start, duration;
+    };
+    std::vector<Outline> _outlines;
+    std::vector<SoundCommand> _sounds;
     std::vector<std::size_t> _revealButtons;
     std::vector<Cue> _cues;
     std::size_t _next = 0;

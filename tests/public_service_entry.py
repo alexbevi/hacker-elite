@@ -619,14 +619,16 @@ if __name__ == '__main__':
         reload_fixture(root, "reception")
         reception = root / "reception"
         index = json.loads((reception / "original.json").read_text())
-        for name, view in (("index", "topic-index"), ("reader", "service-topic")):
+        for name, view in (("index", "topic-index"), ("reader", "service-topic"), ("grid", "signal-exercise")):
             source = view.replace("-", "_")
             index["views"][name] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:" + view}
             write_json(reception / f"{name}.json", index)
             broken = copy.deepcopy(index)
-            broken["views"][name]["script"] = "src/ui/screens/failed.lua"
+            invalid = "incomplete" if name == "grid" else "failed"
+            broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
-        shutil.copyfile(Path(__file__).parent / "lua/scenarios/service_topics.lua", root / "service_topics.lua")
+        for scenario in ("service_topics.lua", "signal_exercise.lua"):
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')
             sys.exit(0)

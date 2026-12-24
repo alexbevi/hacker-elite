@@ -247,6 +247,14 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             _paths.push_back({_shared.assets.theme.color(string(a[0])).rgb(), number(a[1], 0, 8), {}});
             return {};
         }},
+        {"segment", {Integer, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_paths.size() >= 32) throw std::runtime_error("Too many view paths");
+            const auto point = [&](int offset) {
+                return SDL_FPoint{float(number(a[offset], 0, 1023)), float(number(a[offset + 1], 0, 767))};
+            };
+            _paths.push_back({packedColor(a[4]), 0, {point(0), point(2)}});
+            return {};
+        }},
         {"point", {Number, Number}, Nil, [this](Args a) -> ScriptValue {
             if (_paths.empty() || _paths.back().points.size() >= 256)
                 throw std::runtime_error("Expected an open view path with space");

@@ -19,9 +19,11 @@ struct ViewAction {
     std::optional<ViewCommand> command;
 };
 
-inline ViewAction handleView(const ContentSet &content, std::string_view target, std::span<const ScriptValue> args) {
+inline ViewAction handleView(const ContentSet &content, std::string_view target, std::span<const ScriptValue> args,
+                             std::vector<ScriptHostFunction> host = {}) {
     ViewAction result;
-    result.state = content.invokeView(target, "handle", args, {Engine::commandBinding(result.command)});
+    host.push_back(Engine::commandBinding(result.command));
+    result.state = content.invokeView(target, "handle", args, std::move(host));
     if (result.state.size() > 256) throw std::runtime_error("View state is too large");
     if (result.command && result.state != std::get<std::string>(args.front()))
         throw std::runtime_error("A command cannot change view state");

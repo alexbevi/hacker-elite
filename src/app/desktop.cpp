@@ -2996,6 +2996,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
         return;
     _now = now;
+    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
+    if (!_shared->developmentPacks.empty() && developmentInput(event, window)) return;
     if (auto *service = publicService(); service && service->isSimulation()) {
         service->event(event, now);
         consume(now);
@@ -3003,10 +3005,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
-        event.button.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_renderer)) &&
-        _session->state()->speed && _session->tasks()) _session->tasks()->deselect();
-    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
-    if (!_shared->developmentPacks.empty() && developmentInput(event, window)) return;
+        event.button.windowID == window && _session->state()->speed && _session->tasks())
+        _session->tasks()->deselect();
     const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
         (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
     if (capturedEvent && std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) {

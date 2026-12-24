@@ -73,21 +73,6 @@ RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
     throw std::logic_error("Service has no topics");
 }
 struct PublicServicePage::State {
-    static constexpr std::uint32_t pulseDuration = 1200;
-    struct Simulation {
-        static constexpr std::array<SDL_Point, 8> positions{{
-            {192, 260}, {390, 226}, {650, 226}, {808, 260},
-            {192, 460}, {390, 500}, {650, 500}, {808, 460}
-        }};
-        struct Pulse {
-            std::size_t node;
-            std::uint32_t startedAt;
-        };
-        std::vector<Pulse> pulses;
-        std::size_t pendingSounds = 0;
-        std::array<std::shared_ptr<Button>, positions.size()> nodes;
-        std::shared_ptr<Button> close;
-    };
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
         explicit Source(std::weak_ptr<State> state):owner(std::move(state)){}
@@ -242,7 +227,6 @@ struct PublicServicePage::State {
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::optional<TopicAccess> topicAccess;
-    std::optional<Simulation> simulation;
     std::optional<LanView> lan;
     std::string company;
     std::unique_ptr<ViewList> view;
@@ -500,74 +484,10 @@ struct PublicServicePage::State {
         }
         return prepareRemoteText(shared.data, shared.assets->fonts, value, style, bounds, reference);
     }
-    void presentSimulation() {
-        simulation.emplace();
-        controls.add("protovision_simulation_panel", {0, 0, 1024, 768});
-        label("protovision_simulation_title", prepare("simulation.title", RemoteTextStyle::Title, {64, 48, 896, 30}));
-        label("protovision_simulation_instructions",
-            prepare("simulation.instructions", RemoteTextStyle::Body, {64, 92, 896, 45}));
-        for (std::size_t i = 0; i < Simulation::positions.size(); ++i) {
-            const auto [x, y] = Simulation::positions[i];
-            const SDL_Rect rect{x - 26, y - 18, 52, 36};
-            const auto key = shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.protovision.simulation.node",
-                {{"node", std::string(1, static_cast<char>('A' + i))}});
-            auto button = label("protovision_simulation_node " + std::to_string(i),
-                prepareRemoteText(shared.data, shared.assets->fonts, key, RemoteTextStyle::Button, rect, false));
-            pointerFeedback(button);
-            button->on(PointerAction::Up, [weak=self, i](Button &) {
-                const auto s = weak.lock();
-                if (!s || !s->live() || !s->simulation || s->controls.messages().visible()) return;
-                s->simulation->pulses.push_back({i, s->now});
-                ++s->simulation->pendingSounds;
-            });
-            simulation->nodes[i] = std::move(button);
-        }
-        simulation->close = label("protovision_simulation_close",
-            prepare("simulation.close", RemoteTextStyle::Button, {766, 634, 194, 36}));
-        action(simulation->close, PublicServiceRequest::CloseSimulation);
-    }
-    void drawSimulation() {
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        check(SDL_SetRenderDrawColor(&renderer, 13, 21, 27, 255));
-        check(SDL_RenderFillRect(&renderer, nullptr));
-        const SDL_FRect panel{64, 153, 896, 439};
-        check(SDL_SetRenderDrawColor(&renderer, 21, 36, 43, 255));
-        check(SDL_RenderFillRect(&renderer, &panel));
-        check(SDL_SetRenderDrawColor(&renderer, 43, 65, 71, 255));
-        check(SDL_RenderRect(&renderer, &panel));
-        for (float x = 120; x < 960; x += 56)
-            check(SDL_RenderLine(&renderer, x, 154, x, 591));
-        for (float y = 208; y < 592; y += 55)
-            check(SDL_RenderLine(&renderer, 65, y, 959, y));
-        check(SDL_SetRenderDrawColor(&renderer, 65, 113, 116, 255));
-        for (const auto [x, y] : Simulation::positions)
-            check(SDL_RenderLine(&renderer, 512, 370, static_cast<float>(x), static_cast<float>(y)));
-        painter.draw(text[0]);
-        painter.draw(text[1]);
-        const auto paintButton = [&](const RemoteText &caption, const std::shared_ptr<Button> &button) {
-            check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
-            backgrounds.button(caption.bounds, buttons.state(button));
-            painter.draw(caption);
-        };
-        for (std::size_t i = 0; i < simulation->nodes.size(); ++i)
-            paintButton(text[2 + i], simulation->nodes[i]);
-        if (!simulation->pulses.empty()) {
-            check(SDL_SetRenderClipRect(&renderer, nullptr));
-            check(SDL_SetRenderDrawColor(&renderer, 114, 219, 176, 255));
-            for (const auto &event : simulation->pulses) {
-                const float scale = static_cast<float>(now - event.startedAt) / pulseDuration;
-                const float width = 54 + scale * 65, height = 38 + scale * 65;
-                const auto [x, y] = Simulation::positions[event.node];
-                const SDL_FRect pulse{x - width / 2, y - height / 2, width, height};
-                check(SDL_RenderRect(&renderer, &pulse));
-            }
-        }
-        paintButton(text.back(), simulation->close);
-    }
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
-        if ((topicAccess && !personalMailPage() && !simulationPage()) ||
+        if ((topicAccess && !personalMailPage()) ||
             (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion)))
             return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
@@ -618,6 +538,12 @@ struct PublicServicePage::State {
     }
     ViewAction dispatch(const Engine::Input &input, bool repeated) const {
         const bool running = session.state()->speed > 0;
+        if (simulationPage()) {
+            const auto action = GameEntry::handle(form->content, form->operation, input, repeated);
+            if (action.empty()) return {};
+            const std::array<ScriptValue, 3> args{form->page, action, running};
+            return view->handleEffects(args, now);
+        }
         if (topicPage()) return form->dispatch(input, running, repeated, viewSite(), topicAccess->topic);
         if (welcome || topicAccess) return form->dispatch(input, running, repeated, viewSite());
         return form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
@@ -627,6 +553,12 @@ struct PublicServicePage::State {
         try {
             const auto [next, command] = dispatch(input, repeated);
             if (!command) return !next.empty();
+            if (simulationPage()) {
+                if (command->name != "close" || !command->argument.empty())
+                    throw std::runtime_error("Invalid exercise command");
+                request = PublicServiceRequest::CloseSimulation;
+                return true;
+            }
             if (topicPage()) {
                 if (command->name == "menu" && command->argument.empty())
                     request = PublicServiceRequest::Menu;
@@ -674,6 +606,8 @@ struct PublicServicePage::State {
             form.emplace(*shared.content, select, site + ".public-welcome", "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+        } else if (simulationPage()) {
+            form.emplace(*shared.content, select, site + ".exercise", "", "Exercise");
         } else if (topicPage()) {
             const auto *index = select ? select(site + ".topic-index") : nullptr;
             form.emplace(index ? *index : *shared.content, select, topicRoute(topicAccess->topic), "", "Service topic");
@@ -697,14 +631,13 @@ struct PublicServicePage::State {
                 if (const auto owner = weak.lock()) owner->viewAction({"action", action});
             });
         view->compose(form->page, route.back(), model, now);
+        if (simulationPage() && std::ranges::none_of(view->registrations(), [&](const auto &button) {
+            return button->bounds.w == 1024 && button->bounds.h == 768 && view->inputRegion(button->id());
+        })) throw std::runtime_error("Exercise requires a full-window input region");
     }
     void present(const SessionState &snapshot, const GameEntry::SelectView &select) {
         if (const auto site = viewSite(); !site.empty()) {
             presentView(snapshot, select, site);
-            return;
-        }
-        if (simulationPage()) {
-            presentSimulation();
             return;
         }
         if (kind == PublicServiceKind::LanRouter) {
@@ -1610,6 +1543,7 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     next._state->view->update(now);
     next._state->now = now;
     next.draw();
+    next._state->view->resumeEffects(*s.view);
     _state.swap(next._state);
     start();
     replacement.commit();
@@ -1619,11 +1553,10 @@ std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() cons
 void PublicServicePage::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
-    if (s.simulation) {
-        for (const auto &control : s.controls.registrations())
+    if (s.simulationPage()) {
+        for (const auto &control : s.registrations())
             s.buttons.bringToFront(control->id());
         s.controls.messages().raise();
-        return s.buttons.event(s.renderer, event);
     }
     if (s.live() && s.showsRadioTransmitter() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
@@ -1676,12 +1609,6 @@ void PublicServicePage::update(std::uint32_t now) {
                 s.request = PublicServiceRequest::BackToPersonalMail;
             return;
         }
-        if (s.simulation) {
-            std::erase_if(s.simulation->pulses, [now](const auto &pulse) {
-                return now - pulse.startedAt >= State::pulseDuration;
-            });
-            return;
-        }
         s.refreshLan();
         if (s.lan)
             s.lan->updatePreview(s.shared.data, s.shared.assets->fonts, now, s.reference);
@@ -1701,7 +1628,6 @@ bool PublicServicePage::animating() const {
     if (s.view) return s.live() && s.view->animating();
     const auto *page = s.nodeStatusPage();
     return s.live() && ((s.reveal && s.reveal->active()) ||
-        (s.simulation && !s.simulation->pulses.empty()) ||
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         (page && !s.lan->parked && page->reveal && page->reveal->active()));
@@ -1711,10 +1637,8 @@ std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
 }
 std::vector<SoundCommand> PublicServicePage::takeSoundCommands() {
     auto &s = *_state;
-    if (!s.live() || !s.simulation || s.simulation->pendingSounds == 0) return {};
-    std::vector<SoundCommand> result(s.simulation->pendingSounds, PlaySound{"sounds/zap.wav", .25f});
-    s.simulation->pendingSounds = 0;
-    return result;
+    if (!s.live() || !s.view) return {};
+    return s.view->takeSoundCommands();
 }
 bool PublicServicePage::isTopic() const { return _state->topicPage(); }
 bool PublicServicePage::isPersonalMail() const { return _state->personalMailPage(); }
@@ -1750,7 +1674,7 @@ void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::s
     start();
     replacement.commit();
 }
-bool PublicServicePage::isSimulation() const { return _state->simulation.has_value(); }
+bool PublicServicePage::isSimulation() const { return _state->simulationPage(); }
 bool PublicServicePage::canLaunchSimulation() const {
     return _state->live() && _state->briefingPage();
 }
@@ -1775,7 +1699,6 @@ void PublicServicePage::draw() {
     }
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
     struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
-    if (s.simulation) { s.drawSimulation(); return; }
     if (s.started) s.refreshLan();
     if (s.lan && (s.lan->open || s.lan->parked)) { s.drawLan(); return; }
     s.painter.draw(s.text[0]);

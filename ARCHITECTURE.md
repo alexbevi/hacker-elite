@@ -197,8 +197,10 @@ The pack registers [topic rows](docs/content/authentication.md#service-topic-ind
 and [readers](docs/content/authentication.md#read-only-service-topics) from
 one definition. Lua schedules the briefing and launcher captions. The engine
 makes a delayed button clickable with its first visible grapheme. The adapter
-checks the requested route, current view and access rights. C++ still controls
-the exercise itself and personal computer actions.
+checks the requested route, current view and access rights. The
+[signal exercise](packs/hacker-elite/src/ui/screens/signal_exercise.lua)
+schedules local effects separately from the command that ends the exercise.
+C++ still presents personal computer mail.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

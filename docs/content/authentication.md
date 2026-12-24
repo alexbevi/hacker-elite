@@ -852,9 +852,12 @@ Desktop rechecks the live `games.browse` grant before opening the exercise.
 The second row shows the clue about the unlisted Introversion site without
 displaying its address.
 
-The exercise uses an original eight-node signal grid. Each accepted click starts its own
-1,200 ms pulse and requests a cue. Multiple pulses on one node can overlap.
-Return leaves the exercise open.
+The `protovision.exercise` route opens the [signal grid](../../packs/hacker-elite/src/ui/screens/signal_exercise.lua).
+Its form needs a stationary `region` covering the full window so clicks cannot
+reach the desktop. Lua lays out eight nodes. Each click starts an independent
+1,200 ms [outline and cue](runtime.md#local-view-effects). Return leaves the
+grid open. F5 preserves active effects and the grant. A rejected layout keeps
+the previous controls. The only accepted command is `host.command("close", "")`.
 
 Close evaluates the selected stateless `world.protovision-completion` rule.
 The public export remains `finish(completed)`. Providers with

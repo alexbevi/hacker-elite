@@ -274,6 +274,7 @@ one data source for the authorized operation.
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
 | `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
 | `introversion.topic.<id>`, `andromeda.topic.<id>`, `protovision.topic.hints`, `protovision.topic.briefing` | [Service topics](authentication.md#read-only-service-topics) | None |
+| `protovision.exercise` | [Signal exercise](authentication.md#protovision-game-server) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
@@ -1531,8 +1532,9 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-welcome-view),
-[service topic indexes](authentication.md#service-topic-indexes) and
+[service topic indexes](authentication.md#service-topic-indexes),
 [readers](authentication.md#read-only-service-topics),
+[signal exercise](authentication.md#protovision-game-server),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
 [account overviews](banking.md#account-overview),
@@ -1610,6 +1612,7 @@ strings omit the binding or tooltip.
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` or `active-outline` to paint only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
+| `segment(x1, y1, x2, y2, rgb)` | Draw a straight line between integer points on the canvas in a packed RGB color. Shares the 32-path budget and drawing order with `path`. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
 | `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
 | `gradient(id, x, y, w, h, a, b, border, action, tip)` | Fill two triangles with color A at top left and bottom right, B at the other corners. Draw a one-pixel inset border. Colors are integers from 0 to 0xffffff in RGB order. Minimum size is 2×2. |
@@ -1823,6 +1826,22 @@ field immediately or reveal it over time. The first reveal starts from
 clips it to the field. Each composition can decode up to 16 MiB of images.
 Omitted fields retain their contents. The engine validates complete captions,
 pictures and the proposed frame before accepting a command.
+
+### Local view effects
+
+The [signal exercise](authentication.md#protovision-game-server) enables two
+operations during `handle`. A local action can request one of each and must
+return the current form state without a command. Effects publish together
+only after successful validation. They run on the UI clock through pause and
+F5. Replacing the layout leaves existing outlines at their original coordinates
+and does not replay sounds. Leaving the page retires the effects.
+
+- `host.expand_outline(x, y, w, h, end_w, end_h, rgb, ms)` draws a centered
+  rectangle above the controls. Sizes interpolate linearly over 1–60,000 ms.
+  Use positive integer sizes that keep both rectangles inside the canvas
+  and a packed RGB color. Up to 256 outlines can overlap.
+- `host.play(file, gain)` queues a WAV relative to `sounds/` at 0–100 percent
+  gain. The pending queue holds up to 64 requests.
 
 ### Editable forms
 
