@@ -496,8 +496,10 @@ executable artifacts from CMake's File API. CTest remains the execution owner;
 the helper adds target selection and rejects builds from another checkout.
 
 The main executable is standalone on Linux, Windows and macOS. Dependency and
-minimum toolchain versions belong in [README](README.md) and CMake. Installed
-packs contain manifests, scripts, catalogs and licenses. Evidence, test fixtures
+minimum toolchain versions belong in [README](README.md) and CMake. MSVC
+executables reserve an 8 MiB stack so nested Lua calls can reach the
+[fine-assignment limit](docs/content/fines-and-investigations.md#selected-player-fine-assignment).
+Installed packs contain manifests, scripts, catalogs and licenses. Evidence, test fixtures
 and development tracking are repository-only. [NOTICE](NOTICE) and [LICENSES](LICENSES/)
 retain attribution; preserve original notices in adapted code.
 

@@ -20,7 +20,7 @@ def invoke(binary,data,base,root,cases,pack=None):
     write_json(root/'cases.json',cases)
     command=[str(binary),str(data),str(base),str(root)]+([str(pack)] if pack else [])
     result=subprocess.run(command,text=True,capture_output=True,timeout=180)
-    assert result.returncode==0,result.stderr
+    assert result.returncode == 0, f"Fine assignment exited with {result.returncode:#x}\n{result.stderr}"
     assert not result.stderr,result.stderr
     return json.loads(result.stdout)
 

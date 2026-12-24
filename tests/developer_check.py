@@ -104,7 +104,11 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.build / "direct").exists())
         cache = self.build / "CMakeCache.txt"
-        cache.write_text(cache.read_text().replace(self.source.as_posix(), (self.source / "other").as_posix()))
+        home_entry = "CMAKE_HOME_DIRECTORY:INTERNAL="
+        entries = cache.read_text().splitlines()
+        home_index = next(i for i, entry in enumerate(entries) if entry.startswith(home_entry))
+        entries[home_index] = home_entry + (self.source / "other").as_posix()
+        cache.write_text("\n".join(entries) + "\n")
         result = self.run_check("--list")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("another checkout", result.stderr)
