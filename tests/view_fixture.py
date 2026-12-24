@@ -11,7 +11,17 @@ def lan_preview_fixture(root):
     reload_fixture(root, "reception")
     pack = root / "reception"
     manifest = json.loads((pack / "original.json").read_text())
-    for name, script in (("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport")):
+    screens = pack / "src/ui/screens"
+    source = (screens / "lan_preview.lua").read_text()
+    (screens / "front_links.lua").write_text(
+        source.replace('"links", "nodes"', '"nodes", "links"')
+        .replace('"background", "caption", "markers"', '"markers", "background", "caption"')
+    )
+    (screens / "duplicate_layer.lua").write_text(source.replace('"links", "nodes"', '"links", "links"'))
+    for name, script in (
+        ("preview", "lan_preview"), ("bad-preview", "incomplete"), ("bad-area", "invalid_viewport"),
+        ("front-links", "front_links"), ("duplicate-layer", "duplicate_layer"),
+    ):
         manifest["views"]["preview"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-preview"}
         write_json(pack / f"{name}.json", manifest)
 

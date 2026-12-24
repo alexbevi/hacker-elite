@@ -56,6 +56,12 @@ local function compose(state, address, initial, count, selected, changed, bridge
       end
     end
   end
+  for _, layer in ipairs({"panel", "pursuit", "links", "nodes", "preview", "controls"}) do
+    host.layer(layer)
+  end
+  for _, layer in ipairs({"background", "caption", "markers"}) do
+    host.node_layer(layer)
+  end
   return "form"
 end
 

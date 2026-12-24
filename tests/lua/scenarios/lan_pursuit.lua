@@ -13,6 +13,22 @@ local function reload(name)
   assert(host.same_pursuit() and host.lan_path() == "3,7,15" and host.lan_node() == 15)
 end
 
+local function check_layer_order(hub)
+  local id = "lansystem 7"
+  local hub_x, hub_y = host.bounds(id, "x"), host.bounds(id, "y")
+  local x, y = hub_x + 5, hub_y + host.bounds(id, "h") // 2
+  local followed = (225 << 16) | (75 << 8) | 59
+  assert(host.rgb(x, y) ~= followed and host.rgb(hub_x, hub_y + 5) == followed)
+  reload("front-links")
+  assert(not host.modal() and host.control(id) == hub)
+  assert(host.rgb(x, y) == followed, "Reordered wire did not draw above the hub")
+  assert(host.rgb(hub_x, hub_y + 5) ~= followed, "Background did not cover the reordered marker")
+  reload("duplicate-layer")
+  assert(host.modal() and host.contains(host.diagnostic(), "Duplicate LAN draw layer links"))
+  host.dismiss()
+  assert(host.control(id) == hub and host.rgb(x, y) == followed and host.rgb(hub_x, hub_y + 5) ~= followed)
+end
+
 local function replace_map()
   click("lansystem 7")
   host.advance(400)
@@ -30,6 +46,7 @@ local function replace_map()
   assert(host.caption(detail) == current and host.caption(status) == "Receiver")
   assert(host.bounds("lansystem 7", "w") == 89 and host.control("lansystem 7") == hub)
   host.dismiss()
+  check_layer_order(hub)
   reload("original")
   assert(not host.modal() and host.control(status) == warning and host.caption(status) == following)
   assert(host.bounds(status, "x") == 54 and host.bounds("lansystem 7", "w") == 85)

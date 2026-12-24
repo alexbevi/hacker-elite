@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the remaining LAN View draw order into Lua.**
-Let the [LAN preview](content/authentication.md#lan-view-labels-and-previews)
-choose how the map, pursuit banner, links, nodes and markers are layered.
-Keep clipping, projection, rendering and checked path operations in the host.
-Verify preview navigation, overlays and a replacement drawing order.
+**Move LAN map appearance rules into Lua.**
+Let the [preview form](content/authentication.md#lan-view-labels-and-previews)
+choose colors for discovered links, staged paths, pursuit and node markers.
+Keep geometry, visibility facts and rendering in the host. Verify replacement
+colors, partial discovery, relationship markers and pursuit.
 
 ## Delivery order
 

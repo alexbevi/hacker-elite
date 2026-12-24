@@ -130,6 +130,11 @@ struct PublicServicePage::State {
             bool subnet;
             bool operator==(const Variant &) const = default;
         };
+        enum class Layer { Panel, Pursuit, Links, Nodes, Preview, Controls };
+        enum class NodeLayer { Background, Caption, Markers };
+        static constexpr std::array layerNames{"panel", "pursuit", "links", "nodes", "preview", "controls"};
+        static constexpr std::array nodeLayerNames{"background", "caption", "markers"};
+        static constexpr SDL_Color administratorColor{225, 75, 59, 255};
         struct Layout {
             struct Row {
                 RemoteText known, heading;
@@ -138,6 +143,8 @@ struct PublicServicePage::State {
             std::unique_ptr<GameEntry::Form> form;
             std::vector<Control> controls;
             std::vector<Row> rows;
+            std::vector<Layer> layers;
+            std::vector<NodeLayer> nodeLayers;
             SDL_Rect overview, full, fitted, viewport;
             RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
             RemoteText unknown;
@@ -255,6 +262,11 @@ struct PublicServicePage::State {
             }
             control.bounds = {static_cast<int>(control.x), static_cast<int>(control.y), w, h};
         }
+        void drawLinks(SDL_Renderer &renderer, SDL_Rect clip, std::span<const std::uint32_t> path,
+                       std::optional<std::uint32_t> administratorNode) const;
+        void drawNodes(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, RemoteTextPainter &painter,
+                       SDL_Rect clip, std::span<const std::uint32_t> path,
+                       std::optional<std::uint32_t> administratorNode) const;
         void draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, RemoteTextPainter &painter,
                   const ButtonManager &buttons, std::span<const std::uint32_t> path,
                   std::optional<std::uint32_t> administratorNode,
@@ -1292,6 +1304,21 @@ struct PublicServicePage::State {
                 throw std::runtime_error("Duplicate LAN button in the same mode");
             return {};
         }});
+        const auto layerBinding = []<class Layer, std::size_t N>(std::string name, std::vector<Layer> &order,
+                                                               const std::array<const char *, N> &names) {
+            return ScriptHostFunction{std::move(name), {String}, Nil, [&order, &names](auto args) -> ScriptValue {
+                const auto &name = std::get<std::string>(args[0]);
+                const auto found = std::ranges::find(names, name);
+                if (found == names.end()) throw std::runtime_error("Unknown LAN draw layer " + name);
+                const auto layer = static_cast<Layer>(found - names.begin());
+                if (std::ranges::find(order, layer) != order.end())
+                    throw std::runtime_error("Duplicate LAN draw layer " + name);
+                order.push_back(layer);
+                return {};
+            }};
+        };
+        model.bindings.push_back(layerBinding("layer", layout.layers, LanView::layerNames));
+        model.bindings.push_back(layerBinding("node_layer", layout.nodeLayers, LanView::nodeLayerNames));
         canvas.compose(form.page, route.back(), model, now);
         std::size_t consumed = 0;
         const auto take = [&](const std::string &id) {
@@ -1345,6 +1372,9 @@ struct PublicServicePage::State {
             command->caption = fixed(id);
         if (canvas.registrations().size() != consumed)
             throw std::runtime_error("Unexpected LAN preview controls");
+        if (layout.layers.size() != LanView::layerNames.size() || layout.layers.front() != LanView::Layer::Panel ||
+            layout.nodeLayers.size() != LanView::nodeLayerNames.size())
+            throw std::runtime_error("LAN draw order requires each layer once with the panel first");
         return layout;
     }
     template<class Control>
@@ -1431,23 +1461,12 @@ struct PublicServicePage::State {
                       session.lanPursuit().administrator, lanPursuitStatus());
     }
 };
-void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds,
-                                             RemoteTextPainter &painter, const ButtonManager &buttons,
-                                             std::span<const std::uint32_t> path,
-                                             std::optional<std::uint32_t> administratorNode,
-                                             const RemoteText *status) const {
-    const auto panel = overlay->bounds;
-    const auto &mapClip = fullSize ? layout.viewport : panel;
+void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Rect mapClip,
+                                                  std::span<const std::uint32_t> path,
+                                                  std::optional<std::uint32_t> administratorNode) const {
     const SDL_FRect wireClip{float(mapClip.x), float(mapClip.y), float(mapClip.w), float(mapClip.h)};
-    check(SDL_SetRenderClipRect(&renderer, &panel));
-    backgrounds.panel(panel);
-    if (status) {
-        check(SDL_SetRenderClipRect(&renderer, &status->bounds));
-        painter.draw(*status);
-    }
     check(SDL_SetRenderClipRect(&renderer, &mapClip));
     const auto administratorStep = administratorNode ? std::ranges::find(path, *administratorNode) : path.end();
-    constexpr SDL_Color administratorColor{225, 75, 59, 255};
     for (const auto &link : topology.links) {
         if (link.visibility == 0) continue;
         const auto findControl = [&](std::uint32_t id) {
@@ -1499,6 +1518,12 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
             SDL_GetRectAndLineIntersectionFloat(&wireClip, &start.x, &start.y, &end.x, &end.y))
             check(SDL_RenderLine(&renderer, start.x, start.y, end.x, end.y));
     }
+}
+
+void PublicServicePage::State::LanView::drawNodes(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds,
+                                                  RemoteTextPainter &painter, SDL_Rect mapClip,
+                                                  std::span<const std::uint32_t> path,
+                                                  std::optional<std::uint32_t> administratorNode) const {
     const auto &inspectedNode = *topology.find(inspected);
     const auto &guards = inspectedNode.mainServerGuards;
     const auto authLock = inspectedNode.authentication ? inspectedNode.authentication->locks.front() : std::nullopt;
@@ -1519,37 +1544,78 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
         SDL_Rect clip;
         if (!SDL_GetRectIntersection(&bounds, &mapClip, &clip)) continue;
         check(SDL_SetRenderClipRect(&renderer, &clip));
-        if (level) {
-            const auto style = node.node->id == selected ? ButtonState::Pressed :
-                               std::ranges::find(path, id) != path.end() ? ButtonState::Highlighted : ButtonState::Normal;
-            backgrounds.button(bounds, style);
-        }
-        if (node.caption) painter.draw(*node.caption, 255, &clip);
-        const bool administrator = level && administratorNode == node.node->id;
-        if (administrator || related) {
-            if (administrator)
-                check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
-                                             administratorColor.b, administratorColor.a));
-            else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
-            const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-            check(SDL_RenderRect(&renderer, &marker));
-        }
-        if (subnet) {
-            check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
-            const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
-            check(SDL_RenderFillRect(&renderer, &underline));
+        for (const auto layer : layout.nodeLayers) {
+            switch (layer) {
+            case NodeLayer::Background:
+                if (level) {
+                    const auto style = node.node->id == selected ? ButtonState::Pressed :
+                                       std::ranges::find(path, id) != path.end() ? ButtonState::Highlighted : ButtonState::Normal;
+                    backgrounds.button(bounds, style);
+                }
+                break;
+            case NodeLayer::Caption:
+                if (node.caption) painter.draw(*node.caption, 255, &clip);
+                break;
+            case NodeLayer::Markers: {
+                const bool administrator = level && administratorNode == node.node->id;
+                if (administrator || related) {
+                    if (administrator)
+                        check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
+                                                     administratorColor.b, administratorColor.a));
+                    else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
+                    const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+                    check(SDL_RenderRect(&renderer, &marker));
+                }
+                if (subnet) {
+                    check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
+                    const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
+                    check(SDL_RenderFillRect(&renderer, &underline));
+                }
+                break;
+            }
+            }
         }
     }
-    if (preview) {
-        painter.draw(layout.rows[preview->row].heading);
-        painter.draw(preview->visible);
-    }
-    for (const auto &control : layout.controls) {
-        if (!control.visible) continue;
-        const auto &caption = control.visible->caption;
-        check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
-        backgrounds.button(caption.bounds, buttons.state(control.button));
-        painter.draw(caption);
+}
+
+void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds,
+                                             RemoteTextPainter &painter, const ButtonManager &buttons,
+                                             std::span<const std::uint32_t> path,
+                                             std::optional<std::uint32_t> administratorNode,
+                                             const RemoteText *status) const {
+    const auto panel = overlay->bounds;
+    const auto mapClip = fullSize ? layout.viewport : panel;
+    for (const auto layer : layout.layers) {
+        switch (layer) {
+        case Layer::Panel:
+            check(SDL_SetRenderClipRect(&renderer, &panel));
+            backgrounds.panel(panel);
+            break;
+        case Layer::Pursuit:
+            if (status) painter.draw(*status);
+            break;
+        case Layer::Links:
+            drawLinks(renderer, mapClip, path, administratorNode);
+            break;
+        case Layer::Nodes:
+            drawNodes(renderer, backgrounds, painter, mapClip, path, administratorNode);
+            break;
+        case Layer::Preview:
+            if (preview) {
+                painter.draw(layout.rows[preview->row].heading);
+                painter.draw(preview->visible);
+            }
+            break;
+        case Layer::Controls:
+            for (const auto &control : layout.controls) {
+                if (!control.visible) continue;
+                const auto &caption = control.visible->caption;
+                check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
+                backgrounds.button(caption.bounds, buttons.state(control.button));
+                painter.draw(caption);
+            }
+            break;
+        }
     }
 }
 

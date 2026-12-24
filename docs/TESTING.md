@@ -288,7 +288,9 @@ the replacement controls after a hop leaves the dialog visible on
 another node. The bridge replay rejects an invalid confirmation catalog
 before a path reset and checks the replacement confirmation in both directions.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
-and check that an invalid viewport preserves the working layout and pursuit.
+and check that invalid viewport or layer declarations preserve the working
+layout and pursuit. The replay measures a replacement drawing a followed
+wire above the node and its pursuit marker behind the node background.
 Use `lan-menu-contract` for [reload over a granted
 menu](../tests/lua/scenarios/lan_menu.lua), `lan-status-nodes-contract`
 for [fax clues, saved notes

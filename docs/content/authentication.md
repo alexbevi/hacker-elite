@@ -1352,8 +1352,8 @@ own status notes.
 #### LAN View labels and previews
 
 The [preview form](../../packs/hacker-elite/src/ui/screens/lan_preview.lua)
-at `lan.preview` chooses the node labels, inspection heading, description
-and reveal duration. Inspecting a level-1 node shows its kind immediately
+at `lan.preview` chooses the node labels, inspection heading, description,
+reveal duration and draw order. Inspecting a level-1 node shows its kind immediately
 and reveals its description over two seconds. Its map label stays Unknown
 and the staged path stays intact. Back and panning keep the preview running.
 A new inspection restarts the reveal. Closing the map retires the caption.
@@ -1374,6 +1374,14 @@ encloses the projected node rectangles from the first origin to the last
 node's far edge. Inside `full`, `viewport` clips nodes and wires. Each
 inner area must fit a whole node. Replace `i` with the row number.
 
+Call `host.layer(name)` once for each map layer. The default order is
+`panel`, `pursuit`, `links`, `nodes`, `preview` and `controls`.
+The panel must come first. Within the node pass, call
+`host.node_layer(name)` once for each layer. The default order is
+`background`, `caption`, then `markers` for each node, including its
+relationship outline and subnet underline. The host clips each draw pass
+and preserves node hit areas independently of draw order.
+
 | Label IDs | Placement |
 | --- | --- |
 | `unknown` | Set the common node size at (0, 0). Allow at least 9 × 5 pixels for the subnet underline. |
@@ -1384,8 +1392,8 @@ inner area must fit a whole node. Replace `i` with the row number.
 
 F5 targets the open map even above an authenticated menu. A successful
 reload keeps the inspected node, preview elapsed time, scale, pan center,
-active page and pursuit deadline. The new geometry, captions and actions
-take effect together. A rejected layout leaves
+active page and pursuit deadline. The new geometry, captions, actions and
+draw order take effect together. A rejected layout leaves
 the previous controls and reveal running. Releasing a button held during a
 successful reload clears its pressed state without invoking the new action.
 
