@@ -1243,11 +1243,21 @@ status. Same-named terminals retain separate addresses and log banks.
 ### External LAN router
 
 A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
-reached through normal dialling. `PublicServicePage` presents the router status
-using the `hacker-elite:public-service.lan-router` catalog prefix and
-formats the company name in `.title`. Its body and any authored note reveal
-over two seconds, including on a gateway without LAN View. The Desktop
-preflights the page through the usual connection transaction and selected
+reached through normal dialling. The [game entry](runtime.md#game-entry)
+selects the [LAN status form](../../packs/hacker-elite/src/ui/screens/lan_status.lua)
+for `lan.status`. After the six [form arguments](runtime.md#sheets-and-forms),
+`compose` receives the company, a modem flag and the saved note or an empty
+string. The address argument holds the local number for a modem.
+
+The form returns `"form"` with three passive `host.text` labels named
+`messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
+Only the last can use `host.reveal`. The default appends the note to the
+catalog message and reveals both over two seconds, including without LAN
+View. F5 on a visible entry page preserves elapsed time and the staged path.
+A rejected layout leaves the previous labels in place. Password prompts and
+map previews have separate owners in `PublicServicePage`.
+
+Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
 the Player no principal, file access or Console access. Disconnect retires
 the router page. [Native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)

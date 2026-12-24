@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the external LAN router status screen into Lua.**
-Compose the [router status](content/authentication.md#external-lan-router)
-from the saved company, entry type and authored note. Preserve the two-second
-reveal and elapsed time on F5. Check entry with and without LAN View, returning
-from the map, failed replacement and disconnect. Move these assertions into
-a Lua scenario while keeping the session's topology and access checks intact.
+**Move internal LAN status messages into Lua.**
+Extend the [status form](content/authentication.md#external-lan-router) to
+select the subtitle, body, notes and reveal for informational nodes. Remove
+the C++ catalog table. Verify typed and authored notes, F5 after a hop,
+return to the router and the existing access gates. Keep map inspection
+separate from connecting to a node.
 
 ## Delivery order
 

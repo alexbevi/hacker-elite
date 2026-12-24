@@ -243,6 +243,8 @@ local function challenges()
 end
 
 local function public_services()
+    check_form("lan.status", "hacker-elite:lan-status", "", {})
+    assert(event("lan.status", "key", "Return") == "")
     check_dialog("service.notice", "service-notice", "return")
     check_dialog("public-server.about", "public-server-about", "return")
     check_dialog("public-server.membership", "public-server-membership", "return")

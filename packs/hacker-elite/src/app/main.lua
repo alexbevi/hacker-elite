@@ -131,6 +131,7 @@ local routes = {
     ["files.list"] = list("hacker-elite:remote-files", nil, "file-server", escape_only),
     ["logs.read"] = logs,
     ["bank.statement.read"] = logs,
+    ["lan.status"] = form("hacker-elite:lan-status", "none"),
     ["service.notice"] = form("hacker-elite:service-notice", "none", nil, acknowledge),
     ["andromeda.public-welcome"] = public_welcome,
     ["introversion.public-welcome"] = public_welcome,

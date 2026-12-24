@@ -21,6 +21,7 @@ public:
     // No callbacks run here; cancellation/replacement/destruction never produce completion.
     bool update(std::uint32_t now, bool enabled = true);
     void cancel() { _pending.reset(); }
+    std::uint32_t duration() const { return _pending ? _pending->duration : 0; }
     bool active() const { return bool(_pending); }
     const std::string &text() const { return _text; }
 

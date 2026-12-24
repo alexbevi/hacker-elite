@@ -1033,6 +1033,18 @@ void ViewList::syncScrollbar() {
     if (_scroll) _scroll->publishRange(_count, std::min(_offset, std::max(0, _count - _window)));
 }
 
+ViewList::Label ViewList::takeLabel(std::string_view id) {
+    for (auto &item : _canvas._items) {
+        if (!item.control || item.control->id() != id) continue;
+        if (!item.source || !item.text || item.duration || item.button || item.link || item.hidden ||
+            item.shape != ViewCanvas::Shape::None || !item.control->tooltip.empty() ||
+            (item.caption && !item.control->caption.empty()))
+            break;
+        return {std::move(*item.source), std::move(*item.text), item.caption ? item.caption->duration() : 0};
+    }
+    throw std::runtime_error("Expected a static label for " + std::string(id));
+}
+
 void ViewList::compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now) {
     const bool initial = _registrations.empty();
     Batch batch(*this, model, now);

@@ -1,0 +1,134 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local title, subtitle, body = "messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"
+local preview, detail = "lan_node_preview", "lan_node_detail"
+local router = "External router"
+local message = "Router connection established. Internal services require separate access."
+
+local function partial(id, full)
+  local text = host.caption(id)
+  assert(#text > 0 and #text < #full and string.sub(full, 1, #text) == text, text)
+  return text
+end
+
+local function reload(name)
+  host.manifest(name)
+  host.key("F5", false)
+end
+
+local function replace_status(full)
+  local saved, identity, path = host.record(), host.control(body), host.lan_path()
+  local before = partial(body, full)
+  reload("router")
+  assert(host.bounds(body, "x") == 72 and host.caption(subtitle) == "Internal hub", host.diagnostic())
+  local current = partial(body, full)
+  assert(#current >= #before and #current <= #before + 1)
+  reload("bad-router")
+  assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
+  assert(not host.exists("gap") and host.caption(body) == current and host.bounds(body, "x") == 72)
+  host.dismiss()
+  reload("original")
+  assert(host.bounds(body, "x") == 54 and host.caption(subtitle) == router)
+  assert(host.control(body) == identity and host.record() == saved and host.lan_path() == path)
+  assert(not host.authorized() and #partial(body, full) >= #current)
+end
+
+local function open()
+  return host.bounds("lan_title", "w") > 0
+end
+
+local function connect(id)
+  host.click("lansystem " .. id)
+  host.click("lan_connect")
+end
+
+local function hubs(capture, full)
+  local saved = host.record()
+  local hub = "Use discovered links to reach neighboring systems."
+  host.click("hud_lanview")
+  assert(open() and host.caption(preview) == "Router" and host.caption("lansystem 3") == "Router")
+  assert(host.caption("lansystem 31") == "Unknown" and not host.exists("lansystem 49"))
+  assert(host.caption(detail) == "")
+  host.frames(4)
+  partial(detail, "A router provides an entry point to the network.")
+  host.click("lansystem 31")
+  assert(host.caption(detail) == "")
+  host.frames(8)
+  partial(detail, hub)
+  assert(host.caption(preview) == "Hub" and host.lan_path() == "3")
+  for _, id in ipairs({20, 17, 31}) do
+    connect(id)
+    assert(host.caption(subtitle) == router and open() and host.lan_path() == "3")
+  end
+  host.click("lansystem 7")
+  assert(host.lan_path() == "3,7")
+  host.click("lansystem 20")
+  host.click("lan_back")
+  host.click("lansystem 31")
+  assert(host.caption(preview) == "Hub" and host.caption("lansystem 31") == "Unknown")
+  assert(host.lan_path() == "3,7" and host.lan_node() == 3)
+  host.frames(18)
+  partial(detail, hub)
+  host.frames(1)
+  assert(host.caption(detail) == hub)
+  if capture then host.capture("lan-entry-topology") end
+  host.click("lan_connect")
+  assert(host.caption(subtitle) == "Internal hub" and not open())
+  assert(host.bounds(preview, "w") == 0 and host.bounds(detail, "w") == 0 and host.caption(detail) == "")
+  assert(host.lan_node() == 7 and host.record() == saved and not host.authorized())
+  host.click("hud_lanview")
+  assert(host.caption(detail) == "")
+  connect(20)
+  assert(host.caption(subtitle) == "Internal hub" and not open())
+  host.click("hud_lanview")
+  connect(3)
+  assert(host.caption(subtitle) == router and not open() and host.caption(body) == "")
+  host.advance(750)
+  replace_status(full)
+  host.advance(1250)
+  assert(host.caption(body) == full)
+  host.click("hud_lanview")
+  connect(20)
+  assert(host.caption(subtitle) == router and open())
+  connect(7)
+  host.click("hud_lanview")
+  host.click("lan_cancel")
+  assert(host.caption(subtitle) == router and open() and host.record() == saved)
+end
+
+local function has_map(name)
+  return name == "lan-hubs" or name == "lan-anchors"
+end
+
+local function visit(name, address, capture)
+  local logs = host.log_count(address)
+  local full = name == "lan-hubs" and message .. "\n\nEast wing · étage 2" or message
+  host.connect(address, false)
+  host.key("Return", false)
+  host.advance(750)
+  assert(host.caption(title) == "Fixture Company" and host.caption(subtitle) == router)
+  assert(not host.exists("messagescreen_click 1 " .. address) and not host.exists("menuscreen_maintitle"))
+  assert(not host.authorized() and not host.permits("console.open") and not host.permits("files.list"))
+  assert(host.log_count(address) == logs + 1 and host.paired_log(address, 2, "PLAYER"))
+  assert(host.exists("hud_lanview") == has_map(name))
+  partial(body, full)
+  if name == "lan-hubs" or name == "lan-no-upgrade" then replace_status(full) end
+  host.advance(1200)
+  partial(body, full)
+  host.advance(50)
+  assert(host.caption(body) == full)
+  if name == "lan-hubs" then hubs(capture, full) end
+  return nil
+end
+
+local function disconnect(name)
+  host.home()
+  assert(not host.connected() and not host.exists(subtitle) and not host.exists("lansystem 7"))
+  assert(host.exists("hud_lanview") == has_map(name))
+  return nil
+end
+
+return {
+  visit = function(name, address) return visit(name, address, true) end,
+  restore = function(name, address) return visit(name, address, false) end,
+  disconnect = disconnect,
+}

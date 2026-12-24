@@ -291,6 +291,7 @@
     "agent-registration": { "script": "src/ui/screens/agent_registration.lua", "imports": ["public_server"] },
     "public-server-membership": { "script": "src/ui/screens/public_server_membership.lua", "imports": ["public_server"] },
     "public-server-menu": { "script": "src/ui/screens/public_server_menu.lua", "imports": ["public_server", "menu"] },
+    "lan-status": { "script": "src/ui/screens/lan_status.lua", "imports": ["service_message"] },
     "service-notice": { "script": "src/ui/screens/service_notice.lua", "imports": ["welcome", "service_message"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome", "service_message"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },

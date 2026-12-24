@@ -77,7 +77,8 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && name == "access-terminal") development = "bulletin";
-        if (name == "plot-personal" || (!restore && name == "andromeda") ||
+        if (name == "plot-personal" || name == "lan-hubs" || name == "lan-no-upgrade" ||
+            (!restore && name == "andromeda") ||
             (restore && (name == "introversion" || name == "introversion-restricted" || name == "protovision")))
             development = "reception";
         if (!restore && (name == "bank-opening" || name == "stock-registration")) development = "enroll";
@@ -295,6 +296,7 @@ struct Fixture {
                         {49, LanNodeKind::Hub, 300, 125, 0}
                     }, {{3, 7, 3}, {3, 17, 1}, {7, 20, 3}, {7, 31, 3}, {20, 49, 0}}};
                     if (name == "lan-hubs") {
+                        computer.lanTopology->nodes.front().authoredNote = "East wing · étage 2";
                         auto &links = computer.lanTopology->links;
                         std::swap(links.front().from, links.front().to);
                         links.insert(links.begin(), {{3, 7, 1}, {17, 3, 1}});
@@ -614,6 +616,25 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
         {"permits", {String}, Boolean, [&](Args a) {
             return game.permitsRemote(remoteOperation(text(a[0])).value());
         }},
+        {"lan_path", {}, String, [&](Args) {
+            std::string result;
+            for (auto id : game.lanPath()) {
+                if (!result.empty()) result += ",";
+                result += std::to_string(id);
+            }
+            return result;
+        }},
+        {"lan_node", {}, Integer, [&](Args) -> std::int64_t {
+            const auto *node = game.currentLanNode();
+            return node ? node->id : -1;
+        }},
+        {"paired_log", {String, Integer, String}, Boolean, [&](Args a) {
+            const auto &logs = game.state()->findComputer(text(a[0]))->logs.value().entries();
+            if (logs.empty()) return false;
+            const auto &last = logs.back();
+            return last.visible && last.original == last.visible && last.visible->type == number(a[1]) &&
+                   last.visible->owner == text(a[2]);
+        }},
         {"last_log", {String}, String, [&](Args a) {
             const auto *site = game.state()->findComputer(text(a[0]));
             require(site && site->logs && !site->logs->entries().empty(), "Missing service log");
@@ -762,76 +783,6 @@ void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
-void navigateLanHubs(Tour &t, const fs::path &capture) {
-    const auto record = t.f.record();
-    const auto status = [&] { return t.button("messagescreen_subtitle")->caption; };
-    const auto open = [&] { return t.button("lan_title")->bounds.w > 0; };
-    t.click("hud_lanview");
-    const auto preview = t.button("lan_node_preview");
-    const auto detail = t.button("lan_node_detail");
-    require(open() && preview->caption == "Router" && t.button("lansystem 3")->caption == "Router" &&
-            t.button("lansystem 31")->caption == "Unknown" && !t.desktop.buttons().get("lansystem 49"),
-            "LAN view exposed a hidden system or skipped the entry router");
-    const std::string routerDetail = "A router provides an entry point to the network.";
-    const std::string hubDetail = "Use discovered links to reach neighboring systems.";
-    require(detail->caption.empty(), "The router preview appeared before its reveal");
-    t.wait(4);
-    require(!detail->caption.empty() && detail->caption != routerDetail && routerDetail.starts_with(detail->caption),
-            "The router preview did not reveal a partial description");
-    t.click("lansystem 31");
-    require(detail->caption.empty(), "The unknown node preview retained the previous reveal");
-    t.wait(8);
-    require(!detail->caption.empty() && detail->caption != hubDetail && hubDetail.starts_with(detail->caption) &&
-                preview->caption == "Hub" && t.f.session.lanPath().size() == 1,
-            "Inspecting the unknown hub did not start a new reveal while preserving the route");
-    for (const auto id : {"lansystem 20", "lansystem 17", "lansystem 31"}) {
-        t.click(id);
-        t.click("lan_connect");
-        require(status() == "External router" && open() &&
-                    std::ranges::equal(t.f.session.lanPath(), std::array{3u}),
-                "LAN view admitted a hop without a fully discovered wire");
-    }
-    t.click("lansystem 7");
-    require(std::ranges::equal(t.f.session.lanPath(), std::array{3u, 7u}),
-            "An earlier partial wire hid the fully discovered reverse wire");
-    t.click("lansystem 20");
-    t.click("lan_back");
-    t.click("lansystem 31");
-    require(preview->caption == "Hub" && t.button("lansystem 31")->caption == "Unknown" &&
-            t.f.session.lanPath().back() == 7 && t.f.session.currentLanNode()->id == 3,
-            "Inspecting an unknown node changed its discovery or the staged route");
-    t.wait(18);
-    require(detail->caption != hubDetail && hubDetail.starts_with(detail->caption),
-            "The description finished before two seconds");
-    t.frame();
-    require(detail->caption == hubDetail, "The unknown hub's description did not finish");
-    if (!capture.empty()) desktopCapture(t.renderer, t, capture);
-    t.click("lan_connect");
-    require(status() == "Internal hub" && !open() && preview->bounds.w == 0 &&
-            detail->bounds.w == 0 && detail->caption.empty() &&
-            t.f.session.currentLanNode()->id == 7 && t.f.record() == record && !t.f.session.remotePrincipal(),
-            "Hub connect lost the staged selection, visibility or Guest authority");
-    t.click("hud_lanview");
-    require(detail->caption.empty(), "Reopening the map reused a finished description");
-    t.click("lansystem 20");
-    t.click("lan_connect");
-    require(status() == "Internal hub" && !open(), "LAN view failed to extend the current path after reopening");
-    t.click("hud_lanview");
-    t.click("lansystem 3");
-    t.click("lan_connect");
-    require(status() == "External router" && !open(), "Returning to an earlier node did not reopen its router page");
-    t.click("hud_lanview");
-    t.click("lansystem 20");
-    t.click("lan_connect");
-    require(status() == "External router" && open(), "Returning to the router retained the truncated path");
-    t.click("lansystem 7");
-    t.click("lan_connect");
-    t.click("hud_lanview");
-    t.click("lan_cancel");
-    require(status() == "External router" && open() && t.f.record() == record,
-            "Reset did not return to the router with a fresh path on the same connection");
-}
-
 void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
     tour.click("hud_lanview");
     const auto router = tour.button("lansystem 3")->bounds;
@@ -959,37 +910,10 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                     "Rejected router route published a connection or target log");
         } else {
             require(router->layout == ComputerLayout::LanRouter, "Opening lost the captured router layout");
-            const auto before = router->logs->entries().size();
-            t.connect(lanAddress);
-            t.key(SDLK_RETURN);
-            t.wait(12);
-            if (scenario == "lan-no-upgrade") {
-                constexpr std::string_view full = "Router connection established. Internal services require separate access.";
-                const auto caption = t.button("messagescreen_message");
-                require(!caption->caption.empty() && caption->caption != full && full.starts_with(caption->caption),
-                        "A router without LAN View skipped the caption reveal");
-                t.wait(7);
-                require(caption->caption == full, "Router caption did not finish without LAN View");
-            }
-            const auto &logs = state.findComputer(lanAddress)->logs->entries();
-            require(t.button("messagescreen_maintitle")->caption == "Fixture Company" &&
-                        t.button("messagescreen_subtitle")->caption == "External router" &&
-                        !t.desktop.buttons().get("messagescreen_click 1 " + std::string(lanAddress)) &&
-                        !t.desktop.buttons().get("menuscreen_maintitle") && !f.session.remotePrincipal() &&
-                        !f.session.permitsRemote(RemoteOperation::OpenConsole) &&
-                        !f.session.permitsRemote(RemoteOperation::ListFiles) &&
-                        logs.size() == before + 1 && logs.back().visible && logs.back().original == logs.back().visible &&
-                        logs.back().visible->type == 2 && logs.back().visible->owner == "PLAYER",
-                    "External router did not render read-only entry with paired connection evidence");
-            if (scenario == "lan-hubs") navigateLanHubs(t, restore ? fs::path{} : root / "lan-entry-topology.bmp");
-            else if (scenario == "lan-anchors") verifyAnchoredLinks(t, restore ? fs::path{} : root / "lan-entry-panning.bmp");
-            else require(!t.desktop.buttons().get("hud_lanview"), "LAN view opened without captured topology and the HUD upgrade");
-            t.home();
-            require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle") &&
-                    !t.desktop.buttons().get("lansystem 7"),
-                    "Disconnect retained the router presentation");
-            require(bool(t.desktop.buttons().get("hud_lanview")) == (scenario == "lan-hubs" || scenario == "lan-anchors"),
-                    "Disconnect changed the installed LAN View toolbar control");
+            publicScenario(t, root, restore ? "restore" : "visit", name, lanAddress, "lan_router.lua");
+            if (scenario == "lan-anchors")
+                verifyAnchoredLinks(t, restore ? fs::path{} : root / "lan-entry-panning.bmp");
+            publicScenario(t, root, "disconnect", name, lanAddress, "lan_router.lua");
         }
         if (!restore && !rejected) f.session.save(*f.shared->sessions, *f.shared->content);
     }

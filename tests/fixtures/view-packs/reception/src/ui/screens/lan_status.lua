@@ -1,0 +1,20 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local prefix = "hacker-elite:public-service.lan-router."
+
+local function compose(state, address, initial, count, selected, changed, company, modem, note)
+  assert(not modem and company == "Fixture Company")
+  host.string_arg("company", company)
+  host.text("messagescreen_maintitle", host.format(prefix .. "title"), "title", 72, 82, 410, 30, "", "")
+  host.text("messagescreen_subtitle", prefix .. "hub.subtitle", "subtitle", 72, 120, 410, 25, "", "")
+  local body = prefix .. "body"
+  if note ~= "" then
+    host.text_arg("status", body)
+    host.string_arg("note", note)
+    body = host.format(prefix .. "with-note")
+  end
+  host.text("messagescreen_message", body, "clipped-body", 72, 163, 395, 200, "", "")
+  host.reveal(2000)
+  return "form"
+end
+
+return {open = function() return "preview" end, handle = function() return "" end, compose = compose}

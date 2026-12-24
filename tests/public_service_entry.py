@@ -253,6 +253,8 @@ def lan_router_entry(command, root):
             if name == 'lan-anchors':
                 expected_ids.append(50)
             assert list(nodes) == expected_ids
+            if name == 'lan-hubs':
+                assert nodes[3]['authored_note'] == "East wing · étage 2"
             assert nodes[3]['visibility'] == 2
             anchors = [edge.get('anchors') for edge in router['lan_topology']['links']]
             if name == 'lan-anchors':
@@ -620,17 +622,17 @@ if __name__ == '__main__':
         reception = root / "reception"
         index = json.loads((reception / "original.json").read_text())
         for name, view in (("index", "topic-index"), ("reader", "service-topic"),
-                           ("grid", "signal-exercise"), ("mail", "personal-mail")):
-            if name == "mail":
+                           ("grid", "signal-exercise"), ("mail", "personal-mail"), ("router", "lan-status")):
+            if name in ("mail", "router"):
                 index = json.loads((reception / "original.json").read_text())
             source = view.replace("-", "_")
             index["views"][name] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:" + view}
             write_json(reception / f"{name}.json", index)
             broken = copy.deepcopy(index)
-            invalid = "incomplete" if name == "grid" else "failed"
+            invalid = "incomplete" if name in ("grid", "router") else "failed"
             broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
-        for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua"):
+        for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')

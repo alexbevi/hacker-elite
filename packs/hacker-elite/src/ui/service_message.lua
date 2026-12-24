@@ -5,7 +5,7 @@ local function site_title(site, company)
   if site == "plot-personal" then
     host.string_arg("owner", company)
     title = host.format(title)
-  elseif site == "company" or site == "access-terminal" then
+  elseif site == "company" or site == "access-terminal" or site == "lan-router" then
     host.string_arg("company", company)
     title = host.format(title)
   end

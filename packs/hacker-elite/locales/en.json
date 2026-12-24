@@ -2967,6 +2967,11 @@
     "public-service.access-terminal.title": {"format": "icu-mf1", "text": "{company}", "arguments": {"company": "string"}},
     "public-service.access-terminal.welcome.subtitle": "Access terminal",
     "public-service.access-terminal.welcome.body": "Public sign-in is unavailable at this terminal.",
+    "public-service.lan-router.with-note": {
+      "format": "icu-mf1",
+      "text": "{status}\n\n{note}",
+      "arguments": {"status": "string", "note": "string"}
+    },
     "public-service.lan-router.title": {
       "format": "icu-mf1",
       "text": "{company}",

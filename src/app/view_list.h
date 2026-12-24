@@ -47,6 +47,12 @@ public:
     std::string composeCanvas(std::span<const ScriptValue> args, std::uint32_t now,
                               std::optional<ScriptHostFunction> query = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
+    struct Label {
+        CatalogSelection source;
+        RemoteText text;
+        std::uint32_t duration;
+    };
+    Label takeLabel(std::string_view id);
     void draw(int selectedRow = 0);
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     void publishCaption(ViewCanvas::Caption value) { _canvas.publishCaption(std::move(value)); }
