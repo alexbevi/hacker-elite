@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose which LAN View controls appear.**
-Replace the native list of [map buttons](content/authentication.md#lan-view-navigation)
-and visibility groups with pack composition. Add or remove a control on F5
-without rebuilding. Check entry-only and staged paths, an unreachable
-selection, both scales and a held click. Preserve the session's checks
-even when a replacement offers an unavailable action.
+**Move LAN node selection and inspection into Lua.**
+Let the pack decide when a [node click](content/authentication.md#lan-view-navigation)
+starts a preview, changes selection or requests a path extension. Remove
+the duplicate link scan in `LanView`. Keep path validation in `GameSession`.
+Check unknown, in-path and unreachable nodes, partially discovered parallel
+links, reopening the map, tool targets, locks and subnets.
 
 ## Delivery order
 

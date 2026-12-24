@@ -212,8 +212,11 @@ preserving the connection, staged path, elapsed time and access gates.
 prepares the map areas, pursuit captions, navigation controls and node
 labels in one Lua call to `compose`. The adapter projects each node once per
 map change. Wire anchors, rendering, tool targeting and hit tests share
-that position. Each navigation click uses the current form's
-`handle` and passes its command through the viewport or session checks.
+that position. Lua chooses the buttons for all eight combinations of
+scale, path and selection. The adapter switches between prepared variants
+without calling Lua again and reuses matching button IDs on reload.
+Each navigation click invokes the current form's `handle`. The viewport and session
+still validate its commands.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

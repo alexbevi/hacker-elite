@@ -1,0 +1,64 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local directions = {"left", "right", "up", "down"}
+local pan = {
+  ["pan-left"] = {"pan-x", "-100"}, ["pan-right"] = {"pan-x", "100"},
+  ["pan-up"] = {"pan-y", "-100"}, ["pan-down"] = {"pan-y", "100"},
+}
+local commands = {close = true, back = true, reset = true, connect = true,
+                  ["full-size"] = true, ["fit-map"] = true}
+
+local function handle(state, action, full_size)
+  local movement = pan[action]
+  if movement and full_size then
+    host.command(movement[1], movement[2])
+  elseif commands[action] then
+    host.command(action, "")
+  else
+    return ""
+  end
+  return state
+end
+
+local function show_controls(full_size, has_hops, different_node)
+  local function show(id, source)
+    host.show("lan_" .. id, "lan_" .. (source or id), full_size, has_hops, different_node)
+  end
+
+  show("title")
+  if has_hops then
+    show("back")
+    show("cancel")
+  end
+  if different_node then show("connect") end
+  show("scale", full_size and "fit" or "scale")
+  if full_size then
+    for _, direction in ipairs(directions) do show("pan_" .. direction) end
+  end
+end
+
+local function compose(prefix)
+  local function button(id, key, x, y, width, height, action)
+    host.text("lan_" .. id, prefix .. key, "center", x, y, width, height, action or key, "")
+  end
+
+  button("title", "title", 54, 81, 295, 26, "close")
+  button("scale", "full-size", 355, 81, 102, 26)
+  button("fit", "fit-map", 355, 81, 102, 26)
+  button("back", "back", 57, 422, 121, 28)
+  button("cancel", "reset", 188, 422, 121, 28)
+  button("connect", "connect", 319, 422, 135, 28)
+  for i, direction in ipairs(directions) do
+    button("pan_" .. direction, "pan-" .. direction, 57 + (i - 1) * 102, 457, 90, 26)
+  end
+
+  local flags = {false, true}
+  for _, full_size in ipairs(flags) do
+    for _, has_hops in ipairs(flags) do
+      for _, different_node in ipairs(flags) do
+        show_controls(full_size, has_hops, different_node)
+      end
+    end
+  end
+end
+
+return {compose = compose, handle = handle}

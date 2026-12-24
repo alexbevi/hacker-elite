@@ -45,6 +45,9 @@ public:
         _controls.push_back(button);
         return button;
     }
+    void remove(const std::shared_ptr<Button> &button) {
+        if (std::erase(_controls, button)) _buttons.remove(button);
+    }
     void show(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
         if (_messages.show(title, body, now)) _dialog = _buttons.get("msgbox_title");
     }

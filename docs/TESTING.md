@@ -259,8 +259,10 @@ compares rendered pages through F5 and delivery. It also checks visit
 membership, cancellation rollback and repeated copies after reopening.
 Run `python3 tools/check.py lan-router-entry-contract` for the
 [router journey](../tests/lua/scenarios/lan_router.lua) with and without LAN
-View. It checks F5 during reveals and a held click, swaps Back and Reset,
-and checks anchored wires and one-pixel targets after resizing the map.
+View. It adds and removes buttons on F5 during a reveal and a held click,
+checks rollback on an ID conflict and swaps Back and Reset. It also tries
+Connect on an unreachable node and Reset at entry, then checks anchored
+wires and one-pixel targets after resizing the map.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
 and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted

@@ -28,9 +28,33 @@ local function compose(state, address, initial, count, selected, changed, bridge
   button("fit", "fit-map", 342, 81)
   button("back", "reset", 57, 422, "restart")
   button("cancel", "back", 188, 422)
-  button("connect", "connect", 319, 422)
-  for i, direction in ipairs({"left", "right", "up", "down"}) do
-    button("pan_" .. direction, "pan-" .. direction, 64 + (i - 1) * 100, 457)
+  button("join", "connect", 319, 422)
+  button("retry", "reset", 57, 422, "restart")
+  button("pan_left", "pan-left", 64, 457)
+  button("pan_right", "pan-right", 164, 457)
+  local flags = {false, true}
+  for _, full in ipairs(flags) do
+    for _, hops in ipairs(flags) do
+      for _, other in ipairs(flags) do
+        local function show(id, source)
+          host.show("lan_" .. id, "lan_" .. (source or id), full, hops, other)
+        end
+        show("title")
+        show("scale", full and "fit" or "scale")
+        if hops then
+          show("back")
+          show("cancel")
+        else
+          show("retry")
+        end
+        if full then
+          show("pan_left")
+          show("pan_right")
+        else
+          show("join")
+        end
+      end
+    end
   end
   return "form"
 end

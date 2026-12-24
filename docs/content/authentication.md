@@ -1323,12 +1323,25 @@ successful reload clears its pressed state without invoking the new action.
 
 #### LAN View navigation
 
-The [map form](../../packs/hacker-elite/src/ui/screens/lan_preview.lua)
-supplies each button with `host.text(id, key, "center", x, y, w, h, action, "")`.
-Use a nonempty action and a static caption. The adapter draws the background
-and keeps the live control IDs stable.
+The [navigation widget](../../packs/hacker-elite/src/ui/widgets/lan_navigation.lua)
+declares static captions with a nonempty action using
+`host.text(id, key, "center", x, y, w, h, action, "")`. During the same
+`compose`, call `host.show(id, source, full_size, has_hops, different_node)`
+for each combination where the button should appear. Both IDs must name
+previously declared action labels. The first identifies the live button.
+The second supplies its bounds, caption and action.
 
-| Form ID | When shown | Default action |
+`has_hops` means the staged path extends past the entry node.
+`different_node` compares the selection with the active node regardless
+of reachability. Omit a combination to hide the button. Each button may
+appear once per combination. If you declare actions, show at least one.
+The first `show` for each ID establishes drawing and hit order.
+
+F5 reuses buttons with unchanged IDs and retires removed buttons and their
+callbacks. A conflict with an existing control outside the map rejects the
+replacement and leaves the previous map active.
+
+| Default label ID | When shown | Default action |
 | --- | --- | --- |
 | `lan_title` | While open | Close the map |
 | `lan_back`, `lan_cancel` | Staged path has more than one node | Back, Reset |
@@ -1347,7 +1360,7 @@ only over a fully discovered link from its tail. Parallel links each keep their
 own discovery state. Finding opposite ends on two separate links leaves the
 hop unavailable until at least one link is fully discovered. Connect opens the
 selected in-path node and truncates the staged path after it. Back retracts the last
-hop and selects the new tail. Back and Reset are hidden when the path has
+hop and selects the new tail. The default widget hides Back and Reset when the path has
 only its entry node. Reset reopens LAN View over the entry page, including
 when the previous page was a password challenge. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing

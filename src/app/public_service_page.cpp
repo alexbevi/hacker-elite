@@ -100,19 +100,19 @@ struct PublicServicePage::State {
     };
     struct LanView {
         static constexpr SDL_Rect hiddenBounds{-100, -100, 0, 0};
-        enum Group { Always, Route, Destination, Scale, Pan };
-        struct Slot {
-            const char *id;
-            Group group;
-        };
-        static constexpr std::array slots{
-            Slot{"lan_title", Always}, Slot{"lan_back", Route}, Slot{"lan_cancel", Route},
-            Slot{"lan_connect", Destination}, Slot{"lan_scale", Scale},
-            Slot{"lan_pan_left", Pan}, Slot{"lan_pan_right", Pan}, Slot{"lan_pan_up", Pan}, Slot{"lan_pan_down", Pan},
+        struct Mode {
+            bool fullSize, hasHops, differentNode;
+            auto operator<=>(const Mode &) const = default;
         };
         struct Command {
             RemoteText caption;
             std::string action;
+        };
+        struct Control {
+            std::string id;
+            std::shared_ptr<Button> button;
+            std::map<Mode, std::shared_ptr<const Command>> variants;
+            const Command *visible = nullptr;
         };
 
         struct NodeControl {
@@ -134,14 +134,17 @@ struct PublicServicePage::State {
                 ViewList::Label detail;
             };
             std::unique_ptr<GameEntry::Form> form;
-            std::array<Command, slots.size()> commands;
-            Command fit;
+            std::vector<Control> controls;
             std::vector<Row> rows;
             SDL_Rect overview, full, fitted, viewport;
             RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
             RemoteText unknown;
             std::optional<std::array<RemoteText, 3>> bridge;
 
+            Control *find(const std::string &id) {
+                const auto it = std::ranges::find(controls, id, &Control::id);
+                return it == controls.end() ? nullptr : &*it;
+            }
             const RemoteText *bridgeLabel(const LanNode &node, const std::optional<LanIsolationBridge> &inspected) const {
                 if (!inspected || !bridge || !node.lock) return nullptr;
                 const bool first = inspected->locks[0] == node.id;
@@ -163,10 +166,6 @@ struct PublicServicePage::State {
         bool open = false, parked = false, fullSize = false;
         SDL_Point center{}, minimum{}, maximum{};
         std::vector<NodeControl> nodes;
-        std::array<std::shared_ptr<Button>, slots.size()> commandButtons;
-        const Command &command(std::size_t slot) const {
-            return fullSize && slots[slot].group == Scale ? layout.fit : layout.commands[slot];
-        }
         struct Preview {
             std::size_t row;
             std::uint32_t started;
@@ -734,8 +733,10 @@ struct PublicServicePage::State {
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
         button->on(PointerAction::Down, [weak = self](Button &control) {
-            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                s->buttons.press(s->buttons.get(control.id()));
+            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible()) {
+                const auto button = s->buttons.get(control.id());
+                if (button.get() == &control) s->buttons.press(button);
+            }
         });
         button->on(PointerAction::Up, [weak = self, operation](Button &control) {
             if (const auto s = weak.lock(); s && !SDL_RectsEqual(&control.bounds, &LanView::hiddenBounds) &&
@@ -859,17 +860,19 @@ struct PublicServicePage::State {
             lan->detailLabel->bounds = hidden;
             lan->detailLabel->caption.clear();
         }
-        for (std::size_t i = 0; i < lan->commandButtons.size(); ++i) {
-            const auto &button = lan->commandButtons[i];
-            const auto &caption = lan->command(i).caption;
-            button->caption = caption.text;
-            const auto group = LanView::slots[i].group;
-            const bool available = group == LanView::Always || group == LanView::Scale ||
-                (group == LanView::Route && lan->path.size() > 1) ||
-                (group == LanView::Destination && lan->selected != lan->current) ||
-                (group == LanView::Pan && lan->fullSize);
-            button->bounds = lan->open && available ? caption.bounds : hidden;
-            if (lan->open && available) buttons.bringToFront(button->id());
+        const LanView::Mode mode{lan->fullSize, lan->path.size() > 1, lan->selected != lan->current};
+        for (auto &control : lan->layout.controls) {
+            const auto variant = control.variants.find(mode);
+            control.visible = lan->open && variant != control.variants.end() ? variant->second.get() : nullptr;
+            if (!control.visible) {
+                control.button->caption.clear();
+                control.button->bounds = hidden;
+                continue;
+            }
+            const auto &caption = control.visible->caption;
+            control.button->bounds = caption.bounds;
+            control.button->caption = caption.text;
+            buttons.bringToFront(control.id);
         }
     }
     void refreshLan() {
@@ -1140,10 +1143,11 @@ struct PublicServicePage::State {
         }
         syncLanPage();
     }
-    void mapAction(std::size_t slot) {
-        if (!lan->open) return;
+    void mapAction(const std::string &id) {
+        const auto *control = lan->layout.find(id);
+        if (!lan->open || !control || !control->visible) return;
         const auto &form = *lan->layout.form;
-        const std::array<ScriptValue, 3> args{form.page, lan->command(slot).action, lan->fullSize};
+        const std::array<ScriptValue, 3> args{form.page, control->visible->action, lan->fullSize};
         const auto result = form.submit(args);
         if (!result.command) return;
         const auto &[name, argument] = *result.command;
@@ -1194,9 +1198,26 @@ struct PublicServicePage::State {
         };
         model.extra = {lan->bridge.has_value()};
         ButtonManager staging;
-        std::map<std::string, std::string> actions;
+        std::map<std::string, std::shared_ptr<LanView::Command>> actions;
         ViewList canvas(renderer, ViewSource(shared, form.content), staging, controls.messages(), form.target, now,
-            [&](const auto &button, std::string action) { actions.emplace(button->id(), std::move(action)); });
+            [&](const auto &button, std::string action) {
+                auto command = std::make_shared<LanView::Command>();
+                command->action = std::move(action);
+                actions.emplace(button->id(), std::move(command));
+            });
+        using enum ScriptKind;
+        model.bindings.push_back({"show", {String, String, Boolean, Boolean, Boolean}, Nil, [&](auto a) -> ScriptValue {
+            const auto &id = std::get<std::string>(a[0]);
+            const auto source = actions.find(std::get<std::string>(a[1]));
+            if (!actions.contains(id) || source == actions.end())
+                throw std::runtime_error("Expected a declared LAN control");
+            auto *control = layout.find(id);
+            if (!control) control = &layout.controls.emplace_back(id);
+            const LanView::Mode mode{std::get<bool>(a[2]), std::get<bool>(a[3]), std::get<bool>(a[4])};
+            if (!control->variants.emplace(mode, source->second).second)
+                throw std::runtime_error("Duplicate LAN button in the same mode");
+            return {};
+        }});
         canvas.compose(form.page, route.back(), model, now);
         std::size_t consumed = 0;
         const auto take = [&](const std::string &id) {
@@ -1244,23 +1265,45 @@ struct PublicServicePage::State {
             layout.rows.push_back({node("node" + suffix), fixed("heading" + suffix),
                                    take("detail" + suffix)});
         }
-        const auto command = [&](const char *id) {
-            if (!actions.contains(id)) throw std::runtime_error(std::string("Missing LAN action for ") + id);
-            return LanView::Command{fixed(id), std::move(actions.at(id))};
-        };
-        for (std::size_t i = 0; i < layout.commands.size(); ++i)
-            layout.commands[i] = command(LanView::slots[i].id);
-        layout.fit = command("lan_fit");
-        if (actions.size() != layout.commands.size() + 1 || canvas.registrations().size() != consumed)
+        if (!actions.empty() && layout.controls.empty())
+            throw std::runtime_error("Missing LAN button visibility");
+        for (const auto &[id, command] : actions)
+            command->caption = fixed(id);
+        if (canvas.registrations().size() != consumed)
             throw std::runtime_error("Unexpected LAN preview controls");
         return layout;
     }
-    void reloadPreview(const ContentSet &content, std::uint32_t time) {
-        auto layout = composeMap([&content](std::string_view) { return &content; });
+    void installMap(LanView::Layout layout, std::uint32_t time) {
+        std::optional<LanView::Preview> preview;
         if (lan->preview)
-            lan->preview = LanView::Preview(shared, layout, lan->preview->row, lan->preview->started, time);
+            preview.emplace(shared, layout, lan->preview->row, lan->preview->started, time);
+        auto &previous = lan->layout;
+        try {
+            for (auto &control : layout.controls) {
+                if (const auto *old = previous.find(control.id)) {
+                    control.button = old->button;
+                    continue;
+                }
+                if (buttons.get(control.id)) throw std::runtime_error("LAN control identity conflicts");
+                control.button = controls.add(control.id, LanView::hiddenBounds);
+                lanAction(control.button, [id = control.id](State &s) { s.mapAction(id); });
+            }
+        } catch (...) {
+            for (const auto &control : layout.controls)
+                if (control.button && !previous.find(control.id)) controls.remove(control.button);
+            throw;
+        }
+        for (const auto &old : previous.controls) {
+            if (layout.find(old.id)) continue;
+            old.button->bounds = LanView::hiddenBounds;
+            controls.remove(old.button);
+        }
+        lan->preview = std::move(preview);
         lan->layout = std::move(layout);
         now = time;
+    }
+    void reloadPreview(const ContentSet &content, std::uint32_t time) {
+        installMap(composeMap([&content](std::string_view) { return &content; }), time);
         setLanControls();
     }
     void presentLan(const SessionState &snapshot, const GameEntry::SelectView &select) {
@@ -1368,11 +1411,6 @@ struct PublicServicePage::State {
         lan->previewLabel = controls.add("lan_node_preview", {});
         lan->detailLabel = controls.add("lan_node_detail", {});
         lan->pursuitLabel = controls.add("lan_pursuit_status", LanView::hiddenBounds);
-        for (std::size_t i = 0; i < lan->commandButtons.size(); ++i) {
-            auto &button = lan->commandButtons[i];
-            button = controls.add(LanView::slots[i].id, LanView::hiddenBounds);
-            lanAction(button, [i](State &s) { s.mapAction(i); });
-        }
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
             subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
@@ -1404,7 +1442,7 @@ struct PublicServicePage::State {
             });
             lan->nodes.push_back({&node, std::move(button), row});
         }
-        lan->layout = composeMap(select);
+        installMap(composeMap(select), now);
         syncLanPage();
     }
     void drawLan() {
@@ -1524,12 +1562,11 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
         painter.draw(layout.rows[preview->row].heading);
         painter.draw(preview->visible);
     }
-    for (std::size_t i = 0; i < commandButtons.size(); ++i) {
-        const auto &button = commandButtons[i];
-        if (button->bounds.w == 0) continue;
-        const auto &caption = command(i).caption;
+    for (const auto &control : layout.controls) {
+        if (!control.visible) continue;
+        const auto &caption = control.visible->caption;
         check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
-        backgrounds.button(caption.bounds, buttons.state(button));
+        backgrounds.button(caption.bounds, buttons.state(control.button));
         painter.draw(caption);
     }
 }
