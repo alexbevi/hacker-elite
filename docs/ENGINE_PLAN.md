@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the recurring recent-hack check in the pack.**
-Preserve the order of affected actors, age rules and each saved event's
-deadline. Verify restored continuation and rollback when the selected rule
-fails.
+**Reload the Lua CPU HUD during desktop play.**
+Keep the selected task, priorities and running task windows while replacing
+the controls. Verify that invalid edits leave the existing HUD usable.
 
 ## Desktop and core simulation priorities
 

@@ -10790,9 +10790,11 @@ day of the following month at 01:01:01.
 date. On day 1 it moves the counter at +8 into +0xc and zeroes +8. Otherwise
 it subtracts the signed +0xc counter divided by four, truncated toward zero,
 from +4 with 32-bit wrapping. Both branches clamp negative values at +4 and
-+0xc to zero. This path consumes no RNG and emits no text.
++0xc to zero. This path consumes no RNG and emits no text. Read-only
+reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the split
+between the current date and the saved deadline for the pack registry mapping.
 
-[SessionSecurity](../../src/game/session_security.cpp) visits the captured
+[Scheduled dispatch](../../src/game/scheduled_world_dispatch.cpp) visits the captured
 canonical computer cohort. The selected
 [world.recent-hacks](../content/security.md#scheduled-recent-hack-updates) rule
 updates each host's saved counters and chooses the successor. The focused

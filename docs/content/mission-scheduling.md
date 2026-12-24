@@ -98,6 +98,7 @@ registry must declare these bindings.
 | `membership-fee` | [`hacker-elite:world.membership-fee`](financial-world.md#monthly-membership-fee) |
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
+| `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

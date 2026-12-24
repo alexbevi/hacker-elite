@@ -1641,8 +1641,9 @@ effects remain unsupported; live tracing alone does not complete chapter 2.
 
 ### Scheduled recent-hack updates
 
-`hacker-elite:world.recent-hacks` requires `recent-hacks-v1` and has no
-provider state. `next_deadline(date, year, month, day, initial) -> integer`
+The [pack registry](mission-scheduling.md#handler-registration) binds
+`recent-hack-check` to `hacker-elite:world.recent-hacks`. The behavior requires
+`recent-hacks-v1` and has no provider state. `next_deadline(date, year, month, day, initial) -> integer`
 receives the current game date when seeding a missing event and the event's
 scheduled date when recurring. Only this invocation can call
 `host.date(year, month, day, hour, minute, second)` to convert calendar fields
@@ -1669,6 +1670,8 @@ and its sequence. Opening retains each queued deadline. When several checks
 are due, each consumes the counters left by its predecessor and schedules its
 own successor from its stored deadline. The first pending check uses the
 recurring-event reservation. Additional checks use ordinary queue capacity.
+The [Lua rule tests](../../tests/lua/game/world/recent_hacks_test.lua) cover
+rollover, signed decay, overflow and weekly cadence.
 [Native mapping](../evidence/session-start-date.md#recent-hack-notification).
 
 ### Trace Tracker presentation

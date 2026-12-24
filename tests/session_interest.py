@@ -52,12 +52,13 @@ def fixtures(root, base):
     register_membership = 'host.register_handler("membership-fee", "hacker-elite:world.membership-fee")'
     register_due = 'host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")'
     register_growth = 'host.register_handler("company-growth", "hacker-elite:world.company-growth")'
+    register_recent = 'host.register_handler("recent-hack-check", "hacker-elite:world.recent-hacks")'
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
-        "registered-interest": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}",
-        "missing-handler": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}",
+        "registered-interest": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; {register_recent}",
+        "missing-handler": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}",
         "duplicate-handler": f"{register_interest}; {register_interest}",
         "wrong-handler": 'host.register_handler("offer-expiry", "hacker-elite:bank.loan-interest")',
-        "failed-handler": f'{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; error("failed after binding")',
+        "failed-handler": f'{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; {register_recent}; error("failed after binding")',
     })
 
     security = behavior_script(base, "world.security").read_text()

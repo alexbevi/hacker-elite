@@ -199,6 +199,7 @@ private:
     void generateMissions(const WorldEvent &event);
     void dispatchMissionDueCheck(const WorldEvent &event);
     void dispatchCompanyGrowth(const WorldEvent &event);
+    void dispatchRecentHackCheck(const WorldEvent &event);
 
     SessionSecurity &_security;
     SessionState &_after;
@@ -233,6 +234,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
         Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
+        Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -335,12 +337,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
         _schedule.insert(event.kind, _security._reset.nextDeadline(event.date));
         _effects.reset = true;
-    } else if (event.kind == WorldEventKind::RecentHackCheck) {
-        updateRecentHacks(*_security._content, _after, _security._cancellation);
-        _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchRecentHackCheck(const WorldEvent &event) {
+    updateRecentHacks(*_security._content, _after, _security._cancellation);
+    _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchCompanyGrowth(const WorldEvent &event) {

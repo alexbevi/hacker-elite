@@ -1765,7 +1765,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
     },
     "world.recent-hacks": {
-      "script": "src/recent_hacks.lua",
+      "script": "src/game/world/recent_hacks.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "integer", "integer", "integer", "boolean"], "result": "integer"},
         "update": {"function": "update", "arguments": ["integer", "integer", "integer", "integer"], "result": "nil"}

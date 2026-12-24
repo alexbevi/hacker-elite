@@ -71,6 +71,8 @@ end}'''
     scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks)
     scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks.replace(
         'return nil', 'if current==10 then error("reset-publication-private-marker") end;return nil'))
+    scripts['recent-hacks-deadline-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks.replace(
+        'return d+(i and 7 or 17)', 'if not i then error("reset-publication-private-marker") end; return d + 7 '))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)

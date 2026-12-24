@@ -1058,18 +1058,20 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     std::ofstream output(root / "recent-hacks-continued.bin", std::ios::binary);
     output.write(reinterpret_cast<const char *>(continued.data()), continued.size());
 
-    const auto broken = ContentSet::load({base, root / "recent-hacks-error"}, &data);
-    Fixture failure(broken, root / "recent-hacks-failure", root);
-    auto &failed = *failure.session.state();
-    resetCalendar(failed, date(7, 1));
-    failed.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
-    failed.date = date(3, 2);
-    failed.worldNextUpdate = first;
-    counters(failed, Test::companyPublic) = {21, 0, 16};
-    counters(failed, Test::companyInternal) = {40, 10, 20};
-    const auto before = failure.record();
-    rejects([&] { (void)failure.session.prepareWorldUpdate(); });
-    require(failure.record() == before, "A failed counter callback published before the cohort completed");
+    for (const auto *name : {"recent-hacks-error", "recent-hacks-deadline-error"}) {
+        const auto broken = ContentSet::load({base, root / name}, &data);
+        Fixture failure(broken, root / (std::string(name) + "-profiles"), root);
+        auto &failed = *failure.session.state();
+        resetCalendar(failed, date(7, 1));
+        failed.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
+        failed.date = date(3, 2);
+        failed.worldNextUpdate = first;
+        counters(failed, Test::companyPublic) = {21, 0, 16};
+        counters(failed, Test::companyInternal) = {40, 10, 20};
+        const auto before = failure.record();
+        rejects([&] { (void)failure.session.prepareWorldUpdate(); });
+        require(failure.record() == before, "Recent-hack failure published counters or changed the queue");
+    }
 
     // The day of execution can differ from the day in the event's saved deadline.
     resetCalendar(state, date(7, 1));

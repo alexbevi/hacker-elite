@@ -267,6 +267,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},
         {"expect_integers", {String, Integer, Integer}, Nil, expect},
+        {"expect_three_integers", {String, Integer, Integer, Integer}, Nil, expect},
         {"expect_draw", {String, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
             return {};
