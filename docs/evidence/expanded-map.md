@@ -25,7 +25,7 @@ identified Linux retail binary.
 | DrawLocation | 0x08085390 | Fully contained grown hover target; IP/owner panel, native gradient and blue border. |
 | ZoomButtonDraw / ZoomButtonClick | 0x08084e90 / 0x08082e80 | Native ramp/indicator, release proposes 1+3*relativeX/width. |
 | ZoomInClick / ZoomOutClick | 0x08082e00 / 0x08082d80 | Float 0.1 delta passed to zoom change. |
-| SaveCurrentConnection / LoadConnection | 0x08082500 / 0x08082390 | Save snapshot; connected Load rejects with a caption. Actual snapshot operations are deferred here. |
+| SaveCurrentConnection / LoadConnection | 0x08082500 / 0x08082390 | Save snapshots the route. Connected Load rejects with a caption. See [route snapshots](route-snapshot.md). |
 | LocationClick / CancelClick / CloseClick | 0x08087060 / 0x08086be0 / 0x08086ba0 | Connected edit rejects; gateway Cancel resets a planned route, otherwise closes; close preserves route. |
 | ConnectDraw / ConnectMouseMove / ConnectClick | 0x08086d00 / 0x08086de0 / 0x08086ed0 | Caption/tooltip follows connected state; action delegates to connection ownership. |
 | EclRegisterCaptionChange / textbutton_draw | 0x08178780 / 0x080554b0 | Default status duration is strlen*50ms; clipped text-button rendering. |
@@ -87,12 +87,13 @@ The adapter validates [route edits](route-edits.md) and [snapshots](route-snapsh
 before publication. Invalid commands retain the prepared presentation,
 clear pending effects and report an error without a default fallback.
 
-Presentation is an input query cached until structural input changes. Source
-route-first order supplies labels; selected saved-link controls use model order.
-A copied solver preserves known placement when only temporary labels change.
-Hidden/unsaved route hops use one temporary control representation, following the
-source safety correction rather than native rebuild-dependent duplicate controls.
-Independent UI randomness remains separate from session RNG.
+The [location module](../content/runtime.md#map-locations) selects markers,
+colors, account outlines, hover fields and polling cadence. The adapter
+reuses its presentation until location inputs or remembered levels change.
+Labels follow route-first order. Saved-link controls use link order. A
+copied solver preserves existing placement when only temporary labels
+change. Hidden or unsaved hops have a single temporary control each.
+UI randomness remains separate from session RNG.
 
 English base ASCII names/owners retain the source's 63-byte payload limit. Other
 text stays UTF-8, uses measured shaping/fallback and never truncates bytes.
@@ -119,11 +120,12 @@ raster and viewport scaling are source adaptations, not native GL pixel oracles.
 ## Checks and remaining work
 
 The [Lua checks](../../tests/lua/ui/widgets/expanded_map_test.lua) cover
-layout and action policy. The [synthetic renderer](../../tests/expanded_map.cpp)
+layout, marker priorities, outlines and action policy. The [synthetic renderer](../../tests/expanded_map.cpp)
 checks backgrounds, markers, hover, clipping, cadence, pause, modal blocking,
 retirement and resource lifetime. [Desktop scenarios](../../tests/lua/scenarios/expanded_map.lua)
-exercise save, edit, reset, reload and replacement views.
+exercise save, edit, reset, reload, replacement hover panels and rejection
+of duplicate markers. A full 256-link bank checks later composition batches.
 
-The adapter still selects markers, location labels and hover content.
+C++ still computes remembered account levels and the trace boundary.
 Exact native random, font and GL results remain unverified. Allocation
 failure is not fault-injected.

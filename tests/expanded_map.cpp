@@ -525,6 +525,31 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!white(image, a.x - 2, a.y - 2) && topPixels(image, a) == 0 && topPixels(image, b) > 0,
                 "Account poll kept a rotated credential or cleared an unrelated outline");
     }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        while (model.links.size() < 256) {
+            auto host = model.hosts[1];
+            host.address = "fixture-" + std::to_string(model.links.size());
+            host.location = {int(model.links.size()) * 2, 140};
+            host.display = 0;
+            model.links.push_back(host.address);
+            model.hosts.push_back(std::move(host));
+        }
+        auto &last = model.hosts.back();
+        last.display = 1;
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto map = make(*shared, session, buttons, messages);
+        map->start();
+        const auto id = "worldmap " + last.address;
+        require(buttons.get(id) && buttons.get("worldmaptempcon 0"), "Map did not compose the full link bank");
+        last.display = 0;
+        map->update(1);
+        require(!buttons.get(id) && !map->takeError(), "A later marker batch retained a hidden link");
+    }
     for (const bool defcon : {false, true}) {
         auto shared = sharedData();
         GameSession session;
@@ -542,9 +567,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Map/control geometry changed");
         const auto h1 = session.state()->hosts[1].address, h2 = session.state()->hosts[2].address,
                    h3 = session.state()->hosts[3].address;
-        require(buttons.get("worldmaptempcon 0") && buttons.get("worldmaptempcon 0")->caption == h2 &&
-                    !buttons.get("worldmap " + h3),
-                "Default visibility/temporary controls changed");
+        require(!buttons.get("worldmap " + h3), "Unsaved host outside the route acquired a marker");
         buttons.activate("worldmap_close");
         require(!map->takeRequest(), "Prepared map acted before publication");
         auto image = frame(*map);

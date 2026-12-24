@@ -5,6 +5,7 @@ local key = "hacker-elite:map.expanded."
 local function cases()
   host.test("route", "hacker-elite:entry", "")
   host.test("layout", target, "")
+  host.test("markers", target, "")
   host.test("navigation", target, "")
   host.test("edits", target, "")
   host.test("replacement", target, "alternate-map")
@@ -37,12 +38,45 @@ local function layout()
     host.expect_strings("connected", "hacker-elite:map.disconnect.label", "hacker-elite:map.disconnect.tooltip")
     host.expect_image("image", "worldmap_close", "close.tif", "close_h.tif", "close_c.tif",
       605, y + 1, 13, 13, 85, "close", key .. "close.tooltip")
+    host.expect_hover("hover", "hacker-elite:map.location.ip", "address", "hacker-elite:map.location.owner", "owner",
+      0x081400, 0x08147c, 0x518ad7, 0xffffff, -15, 20)
+    host.expect_integer("account_poll", 5000)
     host.expect_string_integer("transition_sound", "close.wav", 25)
     host.expect_string_integer("edit_sound", "addlink.wav", 25)
     assert(host.step("compose", host.open(), width, defcon) == "form")
   end
   compose(1024, false, "worldmaplarge.tif", 978, 519, 574)
   compose(1280, true, "worldmaplarge_defcon.tif", 1234, 655, 710)
+  return nil
+end
+
+local function markers()
+  local location = "hacker-elite:map.location."
+  local function link(i, display, saved, routed, referenced, level)
+    host.stub_index_integer("display", i, display)
+    host.stub_index_integer("access", i, level)
+    host.stub_index_flag("localhost", i, i == 1)
+    host.stub_index_flag("saved", i, saved)
+    host.stub_index_flag("routed", i, routed)
+    host.stub_index_flag("referenced", i, referenced)
+  end
+  local function marker(i, temporary, rgb, outline)
+    host.expect_marker("marker", i, temporary, rgb, outline, "", location .. "tooltip", "address")
+  end
+
+  link(1, 0, false, true, false, -1)
+  link(2, 2, true, true, true, 1)
+  link(3, 0, true, true, false, 3)
+  link(4, 1, false, true, false, 0)
+  link(5, 0, true, false, true, 1)
+  link(6, 2, true, false, false, -1)
+  host.expect_marker("marker", 1, false, 0xffffff, "", location .. "localhost", location .. "localhost-tooltip", "")
+  marker(2, false, 0x00ff00, "solid")
+  marker(3, true, 0xffffff, "dashed")
+  marker(4, true, 0xffffff, "")
+  marker(6, false, 0xff7f00, "")
+  local state = host.open()
+  assert(host.step_range("compose", state, 1024, false, 1, 6) == "form")
   return nil
 end
 
@@ -87,4 +121,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, layout = layout, navigation = navigation, edits = edits, replacement = replacement }
+return { cases = cases, route = route, layout = layout, markers = markers, navigation = navigation, edits = edits, replacement = replacement }

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local map = (...).map_controls
+local map, locations = (...).map_controls, (...).map_locations
 local key = map.key .. "expanded."
 
 local function toolbar(y)
@@ -21,12 +21,14 @@ local function toolbar(y)
     605, y + 1, 13, 13, 85, "close", key .. "close.tooltip")
 end
 
-local function compose(state, width, defcon)
+local function compose(state, width, defcon, first, last)
+  if first then return locations.present(first, last) end
   local w = width - 46
   local h = w * 316 // 595
   local image = defcon and "worldmaplarge_defcon.tif" or "worldmaplarge.tif"
   host.surface("worldmap_largemap", image, 23, 50, w, h, "location", 200)
   toolbar(50 + h + 5)
+  locations.configure()
   map.transition()
   host.edit_sound("addlink.wav", 25)
   return "form"

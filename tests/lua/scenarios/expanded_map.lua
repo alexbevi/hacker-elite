@@ -13,6 +13,8 @@ end
 
 local function run()
   local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  local hidden = "worldmaptempcon 0"
+  assert(host.caption(hidden) == c and not host.exists("worldmap " .. c))
   click("worldmap_loadconnection")
   assert(host.animating() and not host.modal())
   host.tick(9997)
@@ -30,28 +32,51 @@ local function run()
   assert(host.caption("worldmap_texthelp") == "Connection saved")
   host.offline()
   host.tick(1)
-  click("worldmap " .. b)
+  local id = "worldmap " .. b
+  local marker = host.control(id)
+  click(id)
   host.expect_cue("sounds/addlink.wav", 25)
   route(false, a, c)
+  assert(host.control(id) == marker and host.caption(hidden) == c)
+  assert(host.contains(host.tooltip(id), b))
   route(true, a, b, c)
   click("worldmap_cancel")
   route(false, a)
+  assert(not host.exists(hidden))
   assert(host.exists("worldmap_largemap") and host.silent())
   click("worldmap_loadconnection")
   route(false, a, b, c)
-  assert(host.silent())
+  assert(host.caption(hidden) == c and host.silent())
   click("worldmap_close")
   host.expect_cue("sounds/close.wav", 25)
   return nil
 end
 
+local function openAlternate()
+  host.activate("toggle")
+  host.tick(1)
+  assert(host.silent() and not host.exists("worldmap_largemap"))
+end
+
+local function checkMarker(id)
+  local x, y = host.bounds(id, "x"), host.bounds(id, "y")
+  assert(host.caption(id) == "Load" and host.tooltip(id) == "Store the current connection settings")
+  assert(host.rgb(x + 1, y + 1) == 0x22bbdd)
+  host.interact("hover", id)
+  assert(host.rgb(x + 12, y + 14) == 0xaabbcc)
+  assert(host.rgb(x + 13, y + 15) == 0x112233)
+  host.interact("reset", "")
+end
+
 local function alternate()
   local toggle = host.control("toggle")
   local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
-  host.activate("toggle")
-  host.tick(1)
+  openAlternate()
   local atlas = host.control("atlas")
-  assert(host.silent() and not host.exists("worldmap_largemap"))
+  local id = "worldmap " .. c
+  local marker = host.control(id)
+  assert(not host.exists("worldmap " .. b) and not host.exists("worldmaptempcon 0"))
+  checkMarker(id)
   assert(host.bounds("atlas", "x") == 100 and host.bounds("atlas", "w") == 800)
   assert(host.rgb(800, 400) == 0x14283c and host.caption("store") == "Save")
   click("store")
@@ -61,9 +86,9 @@ local function alternate()
   click("exit")
   host.expect_cue("sounds/click.wav", 50)
   assert(host.control("toggle") == toggle)
-  host.activate("toggle")
-  host.tick(1)
-  assert(host.control("atlas") == atlas and host.silent())
+  openAlternate()
+  assert(host.control("atlas") == atlas and host.control(id) == marker)
+  checkMarker(id)
 
   click("invalid")
   assert(host.modal() and host.diagnostic() ~= "" and host.silent())
@@ -73,4 +98,18 @@ local function alternate()
   return nil
 end
 
-return { run = run, alternate = alternate }
+local function rollback()
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  openAlternate()
+  local id = "worldmap " .. c
+  local marker = host.control(id)
+  host.offline()
+  host.tick(1)
+  click(id)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid map marker order"))
+  assert(host.silent() and host.control(id) == marker)
+  route(false, a, b, c)
+  return nil
+end
+
+return { run = run, alternate = alternate, rollback = rollback }

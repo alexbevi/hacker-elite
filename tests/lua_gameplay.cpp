@@ -62,6 +62,13 @@ struct RuleCalls {
         };
     }
 
+    auto stub() {
+        return [this](Args args) -> ScriptValue {
+            answers[std::get<std::string>(args[0])][args.size() == 2 ? ScriptValue{} : args[1]] = args.back();
+            return {};
+        };
+    }
+
     void verify() const {
         if (!expected.empty()) throw std::runtime_error("Missing rule call to " + expected.front().name);
     }
@@ -152,6 +159,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
         {"expect_strings", {String, String, String}, Nil, cues.expect()},
         {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
+        {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},
+        {"stub_index_integer", {String, Integer, Integer}, Nil, cues.stub()},
+        {"stub_index_flag", {String, Integer, Boolean}, Nil, cues.stub()},
+        {"step_range", {String, String, Integer, Boolean, Integer, Integer}, String, callView},
         {"expect_surface", {String, String, String, Integer, Integer, Integer, Integer, String, Integer}, Nil, cues.expect()},
         {"expect_timed_rect", {String, String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_button", {String, String, Integer, Integer, Integer, Integer, String, String, String}, Nil, cues.expect()},
@@ -228,10 +240,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     using Args = RuleCalls::Args;
     RuleCalls calls;
     const auto expect = calls.expect();
-    const auto stub = [&](Args args) -> ScriptValue {
-        calls.answers[std::get<std::string>(args[0])][args.size() == 2 ? ScriptValue{} : args[1]] = args.back();
-        return {};
-    };
+    const auto stub = calls.stub();
     std::vector<ScriptHostFunction> operations{
         {"stub_count", {String, Integer}, Nil, stub},
         {"stub_boolean", {String, Boolean}, Nil, stub},

@@ -568,6 +568,8 @@ controls. Use qualified catalog keys for text.
 | `host.connected(labelKey, tipKey)` | Replace the preceding button's label and tooltip while connected. |
 | `host.slider(id, x, y, w, h, action, labelKey, tipKey, step)` | Optional zoom slider. Set the increment in hundredths (1–300). |
 | `host.image(id, normal, hover, pressed, x, y, w, h, opacity, action, tipKey)` | Three TIFFs under `graphics/` with opacity 0–100. |
+| `host.hover(topKey, topField, bottomKey, bottomField, start, endColor, border, ink, dx, dy)` | Declare one two-row [location panel](#map-locations). Supply four packed RGB colors and offsets from the marker control in logical pixels (±1024 horizontally, ±768 vertically). |
+| `host.account_poll(ms)` | Declare one interval (1–60000 ms) for refreshing remembered account levels while running. |
 | `host.transition_sound(sample, percent)`, `host.edit_sound(sample, percent)` | Optional WAVs under `sounds/` with gain 0–100. Play after explicit close or a successful append/remove, respectively. Omit for silence. |
 
 On release, `handle(state, action, connected, planned, saved, routed)` sees
@@ -584,6 +586,34 @@ and issue at most one `host.command(name, argument)`. Omit it to ignore input.
 - `close`, `connect` and `disconnect` request a Desktop transition. The
   [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
   camera and clears transient feedback on reopen.
+
+#### Map locations
+
+The [location module](../../packs/hacker-elite/src/ui/widgets/map_locations.lua)
+selects markers through `compose(state, width, defcon, first, last)`. On the
+initial call without indices, configure the surface and controls above.
+Subsequent calls cover one-based inclusive ranges of up to 96 locations
+each. Return `"form"` from each call. The adapter supplies route hops first,
+starting at localhost, then other known saved links in link order.
+
+- Read the current range with `host.localhost(i)`, `host.saved(i)`,
+  `host.routed(i)`, `host.referenced(i)`, `host.display(i)` and `host.access(i)`.
+  References come from messages or missions. Display is 0, 1 or 2.
+  Access is the remembered security level or −1 when absent. Credentials
+  stay private.
+- Emit `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
+  in ascending index order. Include localhost as a permanent marker. Skip
+  other indices to hide them. Temporary controls follow route order and can
+  be relaid without moving permanent labels. Outline is `""`, `"solid"` or
+  `"dashed"`. An empty caption key uses the address.
+- Each hover row and tooltip takes a qualified catalog key and a field.
+  Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
+  string argument of that name.
+
+The adapter recomposes only when location inputs or account levels change.
+It checks levels on structural changes, resume and each poll. It stages all
+batches before publishing controls or a route edit. Invalid output leaves
+the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
 ### HUD CPU
 

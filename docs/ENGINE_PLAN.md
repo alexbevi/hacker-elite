@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move map markers and location details into Lua.**
-Let the pack choose which links and route hops appear, their marker style
-and the contents of hover panels. Keep [projection and layout](evidence/expanded-map.md)
-native. Refresh the presentation when location inputs change. Check a
-replacement, hidden route hops, remembered accounts, trace boundaries and
-hover targets after editing a route and switching maps.
+**Move map trace presentation into Lua.**
+Use the [shared map module](../packs/hacker-elite/src/ui/widgets/map_controls.lua)
+to decide whether and where [Map Show Trace](evidence/map-handoff.md#map-show-trace)
+changes the route color in both views. Keep projection, clipping and line
+drawing native. Check upgrade ownership, the first and last hop, disconnect,
+restore and a replacement pack. Avoid running Lua for unchanged frames.
 
 ## Delivery order
 

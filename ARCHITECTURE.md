@@ -152,8 +152,9 @@ accepted ID, formats private text and advances animation between updates.
 The [compact](docs/content/runtime.md#compact-map) and
 [expanded](docs/content/runtime.md#expanded-map) views declare their surfaces,
 controls, actions and sound choices in Lua. The [compact adapter](src/app/compact_map.cpp)
-projects the route. The [expanded adapter](src/app/expanded_map.cpp) owns the
-camera, marker presentation and checked route edits. Desktop validates pending
+projects the route. Lua [selects markers and hover details](docs/content/runtime.md#map-locations).
+The [expanded adapter](src/app/expanded_map.cpp) projects locations, measures
+labels, retains controls and checks route edits. Desktop validates pending
 requests and [switches maps](docs/evidence/map-handoff.md#standalone-ownership)
 without resetting the route animation.
 
