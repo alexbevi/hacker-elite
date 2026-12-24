@@ -1248,12 +1248,13 @@ selects the [LAN status form](../../packs/hacker-elite/src/ui/screens/lan_status
 for `lan.status`. After the six [form arguments](runtime.md#sheets-and-forms),
 `compose` receives the company, node kind, saved note and terminal dial-up
 number. Missing strings are empty. The address argument holds the local
-number for a modem.
+number for `modem` and is empty for `modem-welcome`.
 
 | Kind | Message |
 | --- | --- |
 | `router`, `modem` | External entry or a return to the node. A wired modem shows the message after password verification. |
 | `hub`, `lock`, `receiver` | Status of the entered node. |
+| `modem-welcome` | Shared [modem prompt](#lan-dial-up-entry) with no number or note. |
 | `terminal-welcome` | Shared password prompt with empty notes, no number and zero receivers. |
 | `terminal` | [Authorized message](#captured-lan-terminals) with the terminal's notes and receiver list. |
 | `transmitter` | Immediate instructions above the [radio panel](#lan-radio). |
@@ -1264,13 +1265,13 @@ number for a modem.
 
 The form returns `"form"` with three passive `host.text` labels named
 `messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. The default displays transmitter, lock
-dialog and bridge messages immediately. Other pages reveal the body, catalog
-clue and saved note together over two seconds, with a blank line between parts.
+Only the last can use `host.reveal`. The modem prompt, transmitter, lock
+dialog and bridge messages appear immediately by default. Other pages
+reveal the body, catalog clue and saved note together over two seconds,
+with a blank line between parts.
 This also works without LAN View. F5 on a visible status page preserves
 elapsed time and the staged path. A rejected layout leaves the previous
-labels in place. `PublicServicePage` retains password prompts and access
-controls.
+labels in place. `PublicServicePage` retains the entry and lock buttons.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
@@ -1641,6 +1642,11 @@ leaves an open modem prompt and its tool target usable. On acceptance the
 modem status opens without moving the active node. Access to the main-server
 services requires entering and finishing that server's parent. A later hop
 or disconnect revokes the modem's grant.
+
+With LAN View, the [status form](#external-lan-router) prepares one
+`modem-welcome` for all modems. Its labels stay hidden while the [password form](#remote-password-form)
+is active. F5 on the open map preserves the password field and tool target.
+Closing the map returns F5 to the password form's own reload rules.
 
 Files, the security systems and log banks belong to the canonical computer.
 Access-log route fields keep the literal dialled addresses. The selected

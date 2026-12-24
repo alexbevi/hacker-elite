@@ -255,11 +255,17 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-radio' in sys.argv or '--lan-generated' in sys.argv:
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
-        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge')):
-            reload_fixture(root, "reception")
+        if '--lan-modem' in sys.argv or '--lan-generated' in sys.argv:
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_modem.lua", root / "lan_modem.lua")
+        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge', '--lan-modem')):
+            if '--lan-modem' in sys.argv:
+                lan_preview_fixture(root)
+            else:
+                reload_fixture(root, "reception")
             pack = root / "reception"
             for name, target, script in (("radio", "lan-radio", "lan_radio"), ("bad-radio", "lan-radio", "invalid_radio"),
-                                         ("access", "lan-status", "lan_access"), ("bad-access", "lan-status", "incomplete")):
+                                         ("access", "lan-status", "lan_access"), ("bad-access", "lan-status", "incomplete"),
+                                         ("bad-field", "remote-password", "incomplete")):
                 manifest = json.loads((pack / "original.json").read_text())
                 manifest["views"]["replacement"] = {"script": f"src/ui/screens/{script}.lua",
                                                     "replaces": f"hacker-elite:{target}"}

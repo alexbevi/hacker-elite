@@ -69,7 +69,7 @@ struct Fixture {
     bool lan() const { return name.starts_with("lan-"); }
     bool developmentViews() const {
         return name == "lan-pursuit-default" || name == "lan-radio-default" ||
-               name == "lan-locks-retained" || name == "lan-bridge-shared-lock";
+               name == "lan-locks-retained" || name == "lan-bridge-shared-lock" || name == "lan-modem-internal";
     }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
@@ -2233,13 +2233,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
                 !game.lanPasswordNode() && !game.remoteIdentity() &&
                 !t.desktop.buttons().get("passwordscreen_password") && bool(t.desktop.buttons().get("hud_lanview")) == hud,
                 "Dial-up entry did not select the modem status as Guest");
-        const auto caption = t.button("messagescreen_message");
-        require(!caption->caption.ends_with(modemNote), "Dial-up status appeared in full on entry");
-        t.frame(true, hud ? 899 : 1999);
-        require(!caption->caption.empty() && !caption->caption.ends_with(modemNote), "Dial-up status completed early");
-        t.frame(true, 1);
-        require(caption->caption.find(modemNumber) != std::string::npos && caption->caption.ends_with(modemNote),
-                "Dial-up status did not finish revealing its number and note");
+        lanScenario(t, "lan_modem.lua", "dialled");
         require(game.currentLanNode()->visibility == 2, "Successful dial did not reveal its modem");
         const auto &log = physical()->logs->entries().back();
         require(log.visible && log.visible == log.original && log.visible->type == 2,
@@ -2257,10 +2251,8 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     }
 
     const auto launchModem = [&] {
-        const auto status = t.desktop.buttons().get("messagescreen_message");
-        require(game.lanPasswordNode() && t.button("passwordscreen_maintitle")->caption == "Modem" &&
-                !game.remotePrincipal() && (!status || status->caption.find(modemNote) == std::string::npos),
-                "Internal modem exposed its note or skipped the guarded password field");
+        require(game.lanPasswordNode() && !game.remotePrincipal(), "Modem skipped its password challenge");
+        lanScenario(t, "lan_modem.lua", "guarded");
         auto field = t.button("passwordscreen_password");
         const auto task = t.launch("Password_Breaker", 4);
         t.click("passwordbreaker " + std::to_string(task.instance));
@@ -2270,10 +2262,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
                 game.passwordScreenKey() == modemNumber, "Modem target used the wrong password challenge");
         const auto physicalEpoch = game.lanConnectionEpoch();
         if (internal) {
-            t.click("hud_lanview");
-            t.click("lansystem 25");
-            t.click("lan_connect");
-            t.click("lan_title");
+            lanScenario(t, "lan_modem.lua", "retain");
             require(game.currentLanNode()->id == 25 && game.lanPasswordNode() && game.lanPasswordNode()->id == 24 &&
                         game.passwordScreenKey() == modemNumber && t.desktop.buttons().contains(field) && !game.remoteIdentity(),
                     "The page-less hop lost the open modem challenge or its dial-up number");
@@ -2281,7 +2270,10 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         field->caption = "lan-fixture-password";
         t.frames(2);
         require(game.lanPasswordNode() && t.desktop.buttons().contains(field), "Main-server password opened the modem");
-        if (internal) require(game.passwordBreaker(task), "The modem hop lost its Password Breaker target");
+        if (internal) {
+            const auto *retained = game.passwordBreaker(task);
+            require(retained && retained->targeted, "The modem hop lost its Password Breaker target");
+        }
         field->caption = "fixture-modem-password";
         t.frames(4);
         const auto *identity = game.remoteIdentity();
@@ -2289,11 +2281,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
                 !game.lanPasswordNode() && !game.permitsRemote(RemoteOperation::ListFiles) &&
                 !t.desktop.buttons().contains(field),
                 "Accepted modem password did not open the status with scoped authority");
-        const auto caption = t.button("messagescreen_message");
-        require(!caption->caption.ends_with(modemNote), "Modem status appeared in full after authentication");
-        t.frame(true, 2000);
-        require(caption->caption.find(modemNumber) != std::string::npos && caption->caption.ends_with(modemNote),
-                "Accepted modem status did not finish revealing its number and note");
+        lanScenario(t, "lan_modem.lua", "accepted");
         if (internal) require(game.lanConnectionEpoch() == physicalEpoch && game.currentLanNode()->id == 25 &&
                                   std::ranges::equal(game.lanPath(), std::array{3u, 7u, 24u, 25u}),
                               "The retained modem login changed traversal");
@@ -2304,7 +2292,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
 
     game.state()->speed = 1;
     if (internal) {
-        t.click("hud_lanview"); t.click("lansystem 7"); t.click("lansystem 24"); t.click("lan_connect");
+        lanScenario(t, "lan_modem.lua", "wired");
         launchModem();
         require(game.state()->route.back() == f.address, "Internal modem changed the dialled route");
         return;
@@ -4798,6 +4786,7 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Bridge reset did not publish the guarded modem entry");
     t.click("msgbox_close");
     t.click("hud_lanview");
+    lanScenario(t, "lan_modem.lua", "guarded");
     t.button("passwordscreen_password")->caption = topology().find(modem)->passwordChallenge->password;
     t.frames(4);
     require(game.remoteIdentity() && !game.remotePrincipal() && !game.lanPasswordNode(),

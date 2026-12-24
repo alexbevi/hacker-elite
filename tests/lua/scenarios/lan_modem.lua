@@ -1,0 +1,83 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local body, subtitle = "messagescreen_message", "messagescreen_subtitle"
+local field = "passwordscreen_password"
+local status = "Dial-up connection established.\nLocal number: 01234-567890\n\nThe evening shift uses this line."
+local replacement = "This security lock is open. Systems on either side can communicate."
+
+local function click(id)
+  host.mouse(id, true)
+  host.mouse(id, false)
+end
+
+local function reload(name, failure)
+  local path = host.lan_path()
+  host.manifest(name)
+  host.key("F5", false)
+  assert(host.lan_path() == path)
+  if failure then
+    assert(host.modal() and host.contains(host.diagnostic(), failure), host.diagnostic())
+    host.dismiss()
+  else
+    assert(not host.modal(), host.diagnostic())
+  end
+end
+
+local function dialled()
+  assert(not host.exists(field) and host.caption(body) ~= status)
+  host.tick(host.exists("hud_lanview") and 899 or 1999)
+  local partial = host.caption(body)
+  assert(#partial > 0 and #partial < #status and string.sub(status, 1, #partial) == partial)
+  host.tick(1)
+  assert(host.caption(body) == status)
+  return nil
+end
+
+local function wired()
+  reload("access")
+  assert(host.caption(subtitle) == "Internal hub")
+  reload("bad-access", "Expected a static label")
+  assert(host.bounds(body, "x") == 72)
+  click("hud_lanview")
+  click("lansystem 7")
+  click("lansystem 24")
+  click("lan_connect")
+  return nil
+end
+
+local function guarded(development)
+  assert(host.caption("passwordscreen_maintitle") == "Modem")
+  assert(host.caption("passwordscreen_subtitle") == "Password verification required")
+  assert(host.exists(field) and not host.permits("files.list"))
+  assert(host.bounds(body, "w") == 0)
+  assert(host.caption(body) == (development and replacement or "This modem requires password verification."))
+  return nil
+end
+
+local function retain()
+  local target = host.control(field)
+  click("hud_lanview")
+  reload("bad-area", "Invalid LAN projection area")
+  reload("original")
+  click("lansystem 25")
+  click("lan_connect")
+  click("lan_title")
+  assert(host.lan_node() == 25 and host.control(field) == target)
+  reload("bad-field", "Missing stationary password field")
+  assert(host.control(field) == target)
+  guarded(true)
+  return nil
+end
+
+local function accepted(development)
+  assert(not host.exists(field) and not host.permits("files.list"))
+  if development then
+    assert(host.bounds(body, "x") == 72)
+    reload("original")
+  end
+  assert(host.bounds(body, "x") == 54 and host.caption(body) ~= status)
+  host.tick(2000)
+  assert(host.caption(body) == status)
+  return nil
+end
+
+return {dialled = dialled, wired = wired, guarded = guarded, retain = retain, accepted = accepted}

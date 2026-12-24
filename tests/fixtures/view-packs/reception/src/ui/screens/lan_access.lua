@@ -12,6 +12,10 @@ local function compose(state, address, initial, count, selected, changed, compan
   elseif kind == "bridge" then
     body = prefix .. "lock.body"
     duration = 400
+  elseif kind == "modem-welcome" then
+    assert(address == "" and count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
+    body = prefix .. "lock.body"
+    duration = nil
   elseif kind == "terminal-welcome" then
     assert(count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
     body = prefix .. "terminal.body"
@@ -26,7 +30,7 @@ local function compose(state, address, initial, count, selected, changed, compan
   host.text("messagescreen_maintitle", host.format(prefix .. "title"), "title", 72, 82, 410, 30, "", "")
   host.text("messagescreen_subtitle", prefix .. "hub.subtitle", "subtitle", 72, 120, 410, 25, "", "")
   host.text("messagescreen_message", body, "body", 72, 163, 395, 200, "", "")
-  host.reveal(duration)
+  if duration then host.reveal(duration) end
   return "form"
 end
 

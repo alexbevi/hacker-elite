@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the guarded LAN modem message into Lua.**
-Use the [LAN status form](content/authentication.md#external-lan-router)
-for the [modem prompt](content/authentication.md#lan-dial-up-entry).
-Keep the number and notes out of the prompt. Check direct dial, wired
-entry, bridge reset and a retained prompt after a hop. Preserve the
-password field and tool target across F5 and a rejected layout.
+**Move the LAN entry buttons into Lua.**
+Let the [status form](content/authentication.md#external-lan-router) lay out
+the modem, terminal, log server, main server and authentication entry
+controls and route their actions. Share the button code across node kinds.
+Check pointer and keyboard entry, F5 and rejection of a broken replacement.
+Keep challenge admission and access checks in the session.
 
 ## Delivery order
 

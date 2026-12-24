@@ -4,6 +4,7 @@ local format_frequency = (...).lan_frequency.format
 
 local pages = {
   router = {prefix = ""},
+  ["modem-welcome"] = {body = "modem.guarded", subtitle = "main-server.subtitle", immediate = true},
   modem = {prefix = "modem.", subtitle = "main-server.subtitle", dial = true},
   hub = {prefix = "hub."},
   lock = {prefix = "lock.", subtitle = "main-server.subtitle"},
@@ -47,7 +48,7 @@ local function terminal_notes(prefix, body, dial_up, count)
 end
 
 local function message(prefix, page, address, note, dial_up, count)
-  local body = prefix .. page.prefix .. "body"
+  local body = prefix .. (page.body or page.prefix .. "body")
   if page.dial then
     host.string_arg("number", address)
     body = host.format(body)

@@ -5398,6 +5398,12 @@ Both direct dialling and password acceptance open the same MessageScreen.
 Its body reveals over 2,000 ms through `MessageScreenInterface::Create`
 `0x080a5400`.
 
+At revision `1792877132011:0c9fe5fc:47`, `GenerateModem` sets the password
+screen headings to Modem and Password verification required. The company
+title, Local Area Network subtitle and dial-up text belong to the destination
+screen. The standalone `modem-welcome` labels sit behind the active password
+form. They add no extra step to the native flow.
+
 `Connection::Connect` `0x08120520` retains the dialled location in the route
 and resolves it through `VLocation::GetComputer` for the physical log bank.
 Relay logs retain the next location's address. `LanMonitor::BeginAttack`
