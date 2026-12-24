@@ -598,6 +598,9 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 Edit `src/ui/widgets/hud_header.lua` and press **Shift+F5** to reload the header.
 Run `python3 tools/check.py desktop-contract` for the
 [header reload scenario](../tests/lua/scenarios/hud_header_reload.lua).
+Run `python3 tools/check.py status-contract` for
+[Status pane reload](../tests/lua/scenarios/status.lua), including failed
+layout preparation and closing over the expanded map.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

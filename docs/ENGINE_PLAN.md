@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Status pane during desktop play.**
-Replace the pane's composition and actions while preserving the live
-ratings, headings and underlying screen. Exercise a rejected edit and
-a successful close after reload.
+**Register recurring offer expiry through the pack.**
+Route each saved expiry event through the selected handler. Preserve
+insertion order, expired offer identities and the next deadline across
+restore. Remove the dedicated native dispatch branch.
 
 ## Desktop and core simulation priorities
 

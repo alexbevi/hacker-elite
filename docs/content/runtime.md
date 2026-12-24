@@ -972,7 +972,9 @@ Declare at most one `host.close_sound(sample, percent)` for title and toolbar
 close. Omit it for silence. In `handle(state, action)`, use
 `host.command("close", "")` and return the current state to close. Switching
 panes or previewing a new rating emits no close cue. Reopening reads fresh
-values. [Timing and native layout](../evidence/status-pane.md)
+values. During [development reload](#development-reload), F5 recomposes
+the open pane from its entry snapshot and keeps the accepted Lua selection
+for subsequent openings. [Timing and native layout](../evidence/status-pane.md)
 
 ### HUD CPU
 
@@ -1584,6 +1586,9 @@ Views normally restart at `open`. [Console](security.md#console-view)
 recomposes the active directory without replaying entry. Desktop prepares the initial composition, text, images and
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
+
+If the Status pane is open, **F5** reloads that pane and preserves the
+underlying page or expanded map. The new layout restarts caption reveals.
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload

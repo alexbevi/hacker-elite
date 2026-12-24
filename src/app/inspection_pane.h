@@ -6,12 +6,14 @@
 #include "ui/pane_presentation.h"
 #include <functional>
 #include <optional>
+#include <string_view>
 #include <variant>
 
 struct SDL_Renderer;
 
 namespace HackerElite {
 class ButtonManager;
+class ContentSet;
 struct CatalogLoginData;
 class MessageBox;
 class ViewForm;
@@ -30,25 +32,27 @@ public:
     enum class Action { Close, Layout };
     using Source = std::variant<HudStatusState, Hardware>;
     using IsCurrent = std::function<bool()>;
-    InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-                   Source source, IsCurrent current, std::uint32_t now);
+    static constexpr std::string_view statusOperation = "pane.status";
+    InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                   ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now);
     ~InspectionPane() override;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
     void preflight(HudStatusRatings ratings);
+    void reload(const ContentSet &content, std::uint32_t now);
     void draw() override;
     void raise();
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     const std::optional<PlaySound> &closeSound() const { return _closeSound; }
-    bool isStatus() const { return _objectives.has_value(); }
+    bool isStatus() const { return _status.has_value(); }
     std::optional<Action> takeRequest();
     std::optional<std::string> takeError();
     void cancel();
 
 private:
-    std::unique_ptr<ViewForm> compose(std::variant<HudStatusRatings, Hardware> source,
-                                      std::optional<PlaySound> &cue);
+    std::unique_ptr<ViewForm> compose(const ContentSet &content, std::variant<HudStatusRatings, Hardware> source,
+                                      std::optional<PlaySound> &cue, std::uint32_t now);
     bool registered() const;
     void failure(const std::exception &why);
 
@@ -56,7 +60,7 @@ private:
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
-    std::optional<std::vector<std::uint32_t>> _objectives;
+    std::optional<HudStatusState> _status;
     IsCurrent _current;
     std::uint32_t _now;
     std::unique_ptr<ViewForm> _view;

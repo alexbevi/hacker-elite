@@ -17,6 +17,7 @@ from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from gateway_layout_fixture import layout_images
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
@@ -87,6 +88,7 @@ if __name__ == "__main__":
         tests = Path(__file__).parent.resolve()
         shutil.copyfile(tests / "lua/scenarios/status.lua", Path(directory) / "status.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-status", Path(directory) / "status-alternate")
+        reload_fixture(Path(directory), "alternate-status")
         result = subprocess.run(
             [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,

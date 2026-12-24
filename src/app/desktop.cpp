@@ -2159,12 +2159,16 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
         return true;
     }
-    if (action != ViewReload::Action::Reload || _messages.visible() || _expandedActive) return false;
+    if (action != ViewReload::Action::Reload || _messages.visible()) return false;
     const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+    auto *status = header ? nullptr : inspectionPane();
+    if (status && !status->isStatus()) status = nullptr;
+    if (_expandedActive && !status) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
-                                     : std::ranges::any_of(_remotePage.registrations(), pressed);
+                                     : std::ranges::any_of(status ? status->registrations() : _remotePage.registrations(),
+                                                           pressed);
         if (!ownsPress) return false;
     }
 
@@ -2180,6 +2184,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
             accepted = std::move(candidate);
+        } else if (status) {
+            reload(*status, InspectionPane::statusOperation);
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
@@ -2519,7 +2525,10 @@ std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Sourc
         return current && current->bootComplete && session->revision() == revision &&
                current->profile.registration.name == agent;
     };
-    return std::make_unique<InspectionPane>(*_renderer, *_shared, _buttons, _messages, std::move(source),
+    const auto *selected = std::holds_alternative<HudStatusState>(source)
+        ? selectedView(InspectionPane::statusOperation) : nullptr;
+    const auto &content = selected ? *selected : *_shared->content;
+    return std::make_unique<InspectionPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
                                              std::move(isCurrent), _now);
 }
 

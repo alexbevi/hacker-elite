@@ -64,7 +64,7 @@ removes only owned controls. No view/reveal state is saved.
 
 The [Desktop scenario](../../tests/lua/scenarios/status.lua) covers rating
 labels and grades, timing, pause, reopening, awards, map transitions and
-replacement actions. The [adapter checks](../../tests/status.cpp) cover
+replacement actions and live reload. The [adapter checks](../../tests/status.cpp) cover
 saved state, invalid indices, translation failures, combining text, modal
 ownership and teardown. The [world check](../../tests/desktop_world.cpp)
 exercises successful and rejected rating previews. These synthetic checks

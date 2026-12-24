@@ -56,26 +56,28 @@ void bindHardware(const InspectionPane::Hardware &hardware, ViewForm::Model &mod
 }
 } // namespace
 
-InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                               MessageBox &messages, Source source, IsCurrent current, std::uint32_t now)
+InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                               ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
+                               std::uint32_t now)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _current(std::move(current)),
       _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Inspection requires a live booted session");
     if (auto *status = std::get_if<HudStatusState>(&source)) {
-        _objectives = std::move(status->completedObjectives);
-        _view = compose(status->ratings, _closeSound);
+        _status = std::move(*status);
+        _view = compose(content, _status->ratings, _closeSound, now);
     } else {
-        _view = compose(std::get<Hardware>(source), _closeSound);
+        _view = compose(content, std::get<Hardware>(source), _closeSound, now);
     }
     if (!_current()) throw std::runtime_error("Inspection cancelled during preparation");
 }
 
 InspectionPane::~InspectionPane() { cancel(); }
 
-std::unique_ptr<ViewForm> InspectionPane::compose(std::variant<HudStatusRatings, Hardware> source,
-                                                  std::optional<PlaySound> &cue) {
+std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content,
+                                                  std::variant<HudStatusRatings, Hardware> source,
+                                                  std::optional<PlaySound> &cue, std::uint32_t now) {
     using enum ScriptKind;
-    ViewForm::Model model{isStatus() ? "pane.status" : "pane.hardware", "", {}, {}, _now};
+    ViewForm::Model model{isStatus() ? std::string(statusOperation) : "pane.hardware", "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings{ViewAudio::cue("close_sound", cue)};
     if (const auto *hardware = std::get_if<Hardware>(&source)) {
         bindHardware(*hardware, model, bindings);
@@ -85,7 +87,7 @@ std::unique_ptr<ViewForm> InspectionPane::compose(std::variant<HudStatusRatings,
         bindings.push_back({"completed", {Integer}, Boolean, [this](auto args) {
             const auto id = std::get<std::int64_t>(args[0]);
             if (id < 0 || id > UINT32_MAX) throw std::runtime_error("Invalid objective ID");
-            return std::ranges::binary_search(*_objectives, static_cast<std::uint32_t>(id));
+            return std::ranges::binary_search(_status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
     auto dispatch = [this, canOpen = !isStatus() && model.diagram.empty()](ViewForm::Event event) {
@@ -102,7 +104,7 @@ std::unique_ptr<ViewForm> InspectionPane::compose(std::variant<HudStatusRatings,
             failure(why);
         }
     };
-    return std::make_unique<ViewForm>(_renderer, _shared, *_shared.content, _buttons, _messages, std::move(model),
+    return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
                                       std::move(dispatch), std::move(bindings));
 }
 
@@ -115,7 +117,22 @@ void InspectionPane::preflight(HudStatusRatings ratings) {
     // Roll back even a successful preview. Status retains its entry snapshot until reopened.
     ButtonManager::Replacement preview(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
-    compose(ratings, cue);
+    compose(_view->content(), ratings, cue, _now);
+}
+
+void InspectionPane::reload(const ContentSet &content, std::uint32_t now) {
+    if (!_status || !registered() || !_current()) throw std::runtime_error("Status reload is inactive");
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(_buttons, _view->registrations());
+    std::optional<PlaySound> cue;
+    auto next = compose(content, _status->ratings, cue, now);
+    if (!_current()) throw std::runtime_error("Status cancelled during reload");
+
+    _view = std::move(next);
+    _closeSound = std::move(cue);
+    _now = now;
+    _failed = false;
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
 void InspectionPane::failure(const std::exception &why) {

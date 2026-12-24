@@ -36,7 +36,7 @@ Files snapshot(const fs::path &root) {
 }
 InspectionPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                       const GameSession &session, ScriptCancellation cancellation = {}) {
-    return InspectionPane(renderer, shared, buttons, messages,
+    return InspectionPane(renderer, shared, *shared.content, buttons, messages,
                       sessionHudStatus(*session.state()),
                       [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0);
 }
@@ -56,12 +56,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "alternate-status"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->locale = std::move(locale);
-        if (!variant.empty())
+        if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("status-" + std::string(variant))}, &shared->data));
         return shared;
@@ -117,7 +119,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         using enum ScriptKind;
         using Test::Scenario::Args;
         Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
-        auto host = input.bindings(shared.assets->theme, root, {});
+        auto host = input.bindings(shared.assets->theme, root, name == "reload" ? "alternate-status" : "");
         host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
         host.push_back({"stale_click", {String}, Nil, [&](Args args) -> ScriptValue {
             auto &agent = model.profile.registration.name;
@@ -192,6 +194,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         scenario(std::string_view(variant).empty() ? "ratings" : "replacement", desktop, *shared, model, 1001);
         require(!desktop.takeError(), "Status scenario failed");
+    }
+    {
+        auto shared = sharedData("reload");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.uplinkRating = 1;
+        model.neuromancerRating = 5;
+        model.speed = 0;
+        model.progress.emplace().completedObjectives = {1, 5, 10, 15};
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        scenario("reload", desktop, *shared, model, 1001);
+        require(!desktop.takeError(), "Status reload scenario failed");
     }
     {
         auto shared = sharedData("alternate");

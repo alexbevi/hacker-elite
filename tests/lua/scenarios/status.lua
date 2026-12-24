@@ -109,4 +109,58 @@ local function replacement()
   return nil
 end
 
-return { entry = entry, reopen = reopen, ratings = ratings, replacement = replacement }
+local function reload_manifest(name)
+  host.manifest(name)
+  host.key("F5", false)
+end
+
+local function reload()
+  local remote = host.control("linksscreen_link 0")
+  local original = host.control(title)
+  host.ratings(2, 10)
+
+  reload_manifest("invalid")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.control(title) == original and not host.exists("partial"))
+  assert(host.control("linksscreen_link 0") == remote and host.silent())
+  host.dismiss()
+
+  host.mouse(title, true)
+  reload_manifest("replacement")
+  assert(host.diagnostic() == "" and not host.exists(title))
+  assert(host.caption("inspect") == "None" and host.exists("dismiss"))
+  host.mouse("dismiss", false)
+  host.activate_retired(original)
+  assert(host.exists("dismiss") and host.control("linksscreen_link 0") == remote and host.silent())
+
+  reload_manifest("original")
+  host.tick(5000)
+  assert(host.caption(uplink) == "GRADE 16 UPLINK AGENT\nRating: Registered")
+  assert(host.caption(neuro) == "NEUROMANCER (Unofficial)\nRating: Neutral")
+  awards()
+
+  reload_manifest("replacement")
+  click("dismiss")
+  assert(not host.exists("dismiss") and host.sounds("sounds/close.wav", 40) == 1)
+  assert(host.control("linksscreen_link 0") == remote)
+  host.ratings(3, 10)
+  click("hud_status")
+  assert(host.exists("dismiss") and not host.exists(title))
+  click("dismiss")
+  assert(host.sounds("sounds/close.wav", 40) == 1)
+
+  click("worldmap_smallmap")
+  click("hud_status")
+  local map = host.control("worldmap_largemap")
+  host.sounds("sounds/close.wav", -1)
+  reload_manifest("original")
+  host.tick(5000)
+  assert(host.control("worldmap_largemap") == map and host.exists(title) and host.silent())
+  assert(host.caption(uplink) == "GRADE 14 UPLINK AGENT\nRating: Novice")
+  click(title)
+  assert(not host.exists(title) and host.control("worldmap_largemap") == map)
+  assert(host.sounds("sounds/close.wav", 25) == 1)
+  return nil
+end
+
+return { entry = entry, reopen = reopen, ratings = ratings, replacement = replacement, reload = reload }
