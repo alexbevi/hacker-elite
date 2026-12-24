@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move first-time startup policy into Lua.**
-Let the pack choose Login or New User from the saved first-time flag or,
-when absent, roster emptiness. Move the [preference decisions](../src/app/startup_policy.cpp)
-for successful transitions into the same owner. Keep listing, writes and
-retry state in the host. Check [native defaults](evidence/startup-routing.md),
-replacement choices, failed scans and settings-only retries. Move policy
-assertions from [the routing test](../tests/startup_routing.cpp) into Lua.
+**Move Login Options into Lua.**
+Let a pack view compose the [Options screen](../src/app/options_screen.cpp),
+choose labels, cycle values, toggle settings and map Apply, Cancel and Escape.
+Keep device changes, font preparation and preference writes in the host.
+Preserve [rollback and activation order](evidence/audio-settings.md#options-screen).
+Check a replacement layout, keyboard and pointer input, discarded edits,
+failed Apply and restart. Move choice and input assertions to Lua.
 
 ## Delivery order
 

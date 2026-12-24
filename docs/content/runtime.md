@@ -330,6 +330,33 @@ screen can query or submit commands. F5 resolves the operation again and
 retains the last accepted selection per operation. A missing route during
 reload leaves the old view live.
 
+### First-time startup
+
+When application settings are enabled, Frontend prepares Login and calls
+`handle("startup", kind, key, 0, 0, false)` on the [game entry](#game-entry).
+The [startup module](../../packs/hacker-elite/src/app/startup.lua) owns the
+default decisions. An entry replacement must handle these events.
+
+| Kind | Keys | Default results in key order |
+| --- | --- | --- |
+| `saved` | `first-time`, `returning` | `onboarding.connect`, `login` |
+| `roster` | `empty`, `populated` | `onboarding.connect`, `login` |
+| `published` | `new-user` | `first-time` |
+| `published` | `login`, `resume`, `gateway-connected`, `gateway-booted`, `logoff` | `returning` |
+
+Only an absent flag triggers the roster query for this decision. Lua receives
+no profile names, counts or paths. Return `login` or `onboarding.connect`.
+A read, listing or selection error leaves Login open. Retry reads fresh inputs.
+A failed screen preparation leaves the old flag intact.
+
+After the destination is live, `published` asks which flag to save.
+Initial Login and an explicit return to Login both send `login`. Initial
+loading and the New User button both send `new-user`. Return `first-time`
+for true or `returning` for false. A failed decision or write retains the
+live screen. Retry repeats only the failed decision or the pending write.
+A later transition supersedes the pending update. Invalid results never
+select a default. See [native behavior and adaptations](../evidence/startup-routing.md).
+
 ### Login screen
 
 The entry route `login` selects [hacker-elite:login](../../packs/hacker-elite/src/ui/screens/login.lua).

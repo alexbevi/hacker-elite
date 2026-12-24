@@ -9,6 +9,10 @@ local function open(operation)
 end
 
 local function handle(operation, kind, action, x, y, repeated, extra)
+    if operation == "startup" then
+        if kind == "published" then return "returning" end
+        return "login"
+    end
     assert(operation == "login" and kind == "action")
     assert(x == 0 and y == 0 and not repeated and extra == nil)
     if action == "archive" then return "check" end

@@ -17,19 +17,13 @@ The native program was not run.
 | LoginInterface::NewGameClick, 0x080ec110 | Set true before screen 3 and the initial timer. Playlist activation is outside this transport slice. |
 | ScriptLibrary::Script42, 0x0805fd80 | Ensure the local HUD exists, clear first-time, then enter remote page 6. |
 
-Absent first-time flags use the active roster; a listing error prevents startup
-selection. New User sets true after installing its screen. Explicit return,
-resume, completion and logoff clear false. These extra clears deliberately
-extend the native Script42 boundary; persistence is checked separately.
-
 ## Storage and ownership
 
 [Preferences](../../src/config/preferences.h) freezes an explicit directory as an
-absolute path. In M8c1 the caller supplied an existing directory and the
-frontend still opened Login directly. The [startup routing record](startup-routing.md)
-covers later path selection and startup integration.
+absolute path. See [audio and options settings](audio-settings.md) for the
+additional fields in v2 and v3.
 
-preferences.json is UTF-8 JSON with exactly two fields:
+The v1 `preferences.json` format has two fields.
 
 ```json
 {"format":"hacker-elite.preferences.v1","game_firsttime":true}
@@ -56,11 +50,9 @@ This developer probe is not a game-options UI.
 
 ## Content boundary and checks
 
-Preferences are C++ platform state, outside packs, agent saves and gameplay
-fingerprints. M8c2 must use the selected content flow for recovered startup choice
-and restrict any preference-changing host to this known flag. No arbitrary file
-I/O belongs in Lua. This slice adds no Lua/API, base release, runtime or existing
-save-format change; base 0.30.0/runtime v30 compatibility remains unchanged.
+Application settings live outside packs, agent saves and gameplay fingerprints.
+The [game entry](../content/runtime.md#first-time-startup) selects the
+first-time value. Only the host can perform the write.
 
 The synthetic driver uses separate processes and a disposable non-ASCII/spaced
 path. It checks missing/read/write/restart, independent JSON output, idempotent

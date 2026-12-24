@@ -13,6 +13,13 @@ from desktop import fixtures as desktop_fixtures
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    arrival = Path(__file__).parent / "fixtures/view-packs/arrival"
+    shutil.copytree(arrival, root / "startup-arrival")
+    rejected = shutil.copytree(arrival, root / "startup-rejected")
+    manifest = json.loads((rejected / "manifest.json").read_text())
+    manifest["views"]["entry"]["script"] = "src/app/rejected.lua"
+    write_json(rejected / "manifest.json", manifest)
+
     broken_feedback = root / "bad-feedback-base"
     shutil.copytree(base, broken_feedback)
     catalog_path = broken_feedback / "locales/en.json"

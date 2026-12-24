@@ -1,8 +1,8 @@
 # M10d5 saved audio settings
 
 Application preferences now store independent music/effects volumes, global mute
-and music enable. Frontend applies them before its first music request, including
-an explicit login startup override. The installed preferences probe can inspect
+and music enable. Frontend applies them before its first music request.
+The installed preferences probe can inspect
 or change them without retail assets. Login provides an [Options screen](#options-screen).
 
 ## Evidence and defaults
@@ -65,9 +65,8 @@ Reads and writes stay independent of session, gameplay/content and retail data.
 
 Frontend reads one preference snapshot before startup selection. Invalid initial
 settings retain login, suppress sound/music service and offer explicit read retry.
-Repair alone does not retry. A login override still loads audio settings but does
-not run the startup choice or write first-time state. The shared authored failure
-caption now says application settings rather than startup settings.
+Retry rereads the settings before invoking the [startup policy](../content/runtime.md#first-time-startup).
+Repair alone does not retry.
 
 Frontend::setAudioPreferences persists before applying. Preference failure leaves
 current playback/settings intact; an explicit repeated call can retry. Invalid

@@ -10,7 +10,6 @@
 #include <fstream>
 #include <iostream>
 #include <map>
-#include <limits>
 
 namespace {
 using namespace HackerElite;
@@ -144,21 +143,50 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     {
-        require(chooseFirstTime({}, 0) && !chooseFirstTime({}, 1) &&
-                    chooseFirstTime(true, {}) && !chooseFirstTime(false, {}),
-                "Native startup flag/roster choice changed");
-        require(!chooseFirstTime({}, std::numeric_limits<std::size_t>::max()), "Roster emptiness depends on VM integer range");
-        for (const auto event :
-             {StartupTransition::NewUser, StartupTransition::ReturnToLogin, StartupTransition::Resume,
-              StartupTransition::GatewayConnected, StartupTransition::GatewayBooted, StartupTransition::Logoff})
-            require(firstTimeAfter(event) == (event == StartupTransition::NewUser), "Transition flag changed");
-        rejects([&] { chooseFirstTime({}, {}); });
-        rejects([&] { chooseFirstTime(true, 1); });
-        rejects([&] { firstTimeAfter(static_cast<StartupTransition>(-1)); });
         const IcuData runtime(data);
         for (const auto name : {"retired-feature", "retired-target"})
             rejects([&] { ContentSet::load({base, root / name}, &runtime); },
                     std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
+    }
+    {
+        auto f = fixture(false, "arrival");
+        {
+            Frontend frontend(*window, *renderer, *f.shared, 0);
+            require(frontend.login() && !frontend.failed() && f.shared->preferences->firstTime() == true,
+                    "Replacement did not choose Login and persist its own flag for an empty roster");
+        }
+        f.shared->preferences->setFirstTime(false);
+        const auto before = snapshot(f.config);
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.loading() && !frontend.failed() && snapshot(f.config) == before,
+                "Replacement did not honor its saved flag or rewrote unchanged preferences");
+        click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
+        require(frontend.login() && f.shared->preferences->firstTime() == true,
+                "Return did not use the replacement preference decision");
+    }
+    {
+        auto f = fixture(false, "arrival");
+        std::ofstream(f.active / "Opaque.usr") << "opaque";
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.login() && frontend.failed() && frontend.login()->controls.messages.visible() &&
+                    !frontend.session() && fs::is_empty(f.config), "Invalid destination silently selected a screen");
+        fs::remove(f.active / "Opaque.usr");
+        click(frontend, frontend.login()->controls.buttons, "msgbox_yes", 100);
+        frontend.update(101);
+        require(frontend.login() && f.shared->preferences->firstTime() == true,
+                "Startup retry did not pass a fresh roster observation to the entry");
+    }
+    {
+        auto f = fixture(true, "rejected");
+        const auto before = snapshot(f.config);
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        auto *owner = frontend.loading();
+        require(owner && owner->messages.visible() && frontend.failed() && snapshot(f.config) == before,
+                "A failed preference decision lost the published destination or applied a fallback flag");
+        click(frontend, owner->buttons, "msgbox_yes", 100);
+        frontend.update(101);
+        require(frontend.loading() == owner && owner->messages.visible() && snapshot(f.config) == before,
+                "Preference decision retry lost its owner or changed settings");
     }
     {
         auto f = fixture();
@@ -350,7 +378,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "C++ startup, restart/preferences, transition flags and retained preference retry passed\n";
+    std::cout << "Lua startup, restart/preferences, transition flags and retained preference retry passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

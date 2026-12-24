@@ -7,7 +7,6 @@
 #include "audio/menu_music.h"
 #include "audio/click_sound.h"
 #include "audio/effect_playback.h"
-#include "app/startup_policy.h"
 #include "app/desktop.h"
 #include "app/obituary_screen.h"
 #include "app/makers_screen.h"
@@ -82,6 +81,11 @@ private:
     };
     LoginFontChange prepareLoginFonts(unsigned preset, std::uint32_t now);
     void publishLoginFonts(LoginFontChange change);
+    enum class StartupTransition { NewUser, ReturnToLogin, Resume, GatewayConnected, GatewayBooted, Logoff };
+    struct PreferenceUpdate {
+        StartupTransition transition;
+        std::optional<bool> value;
+    };
     void persistPreference(StartupTransition transition);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
@@ -148,7 +152,7 @@ private:
     OpeningRandom _openingRandom;
     // The async future joins on destruction, before the caller releases shared storage and content.
     std::future<AutosaveResult> _autosave;
-    std::optional<bool> _pendingPreferenceValue;
+    std::optional<PreferenceUpdate> _pendingPreference;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
     struct SaveNotice {
         std::string_view key;

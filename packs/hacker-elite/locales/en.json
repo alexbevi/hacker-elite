@@ -903,7 +903,7 @@
     "quicksave.damaged-title": "Unreadable quicksave",
     "quicksave.failed-title": "Quicksave unavailable",
     "quicksave.failed": "The slot could not complete the requested action. Close this message and check the slot again.",
-    "preferences.startup.failed": "Application settings or the agent roster could not be read. Retry? Choose No to stay at login without changing those settings.",
+    "preferences.startup.failed": "Could not choose the startup screen. Retry? Choose No to stay at login without changing your settings.",
     "preferences.update.failed": "First-time settings could not be updated. The current screen and game are retained. Retry? Choose No to continue; restarting may use the older settings.",
     "map.expanded.save.label": "Save",
     "map.expanded.save.tooltip": "Store the current connection settings",

@@ -25,7 +25,7 @@ records checks without asserting fresh native execution.
 | Gateway connection and completion | Selected explanation/movement/dialling, completion record before startup, retained retry. [Explanation](gateway-explanation.md), [connection](gateway-connection.md), [dialling](gateway-dialling.md), [completion](gateway-completion.md). | Covered locally |
 | Native timing, retry and cancellation | The named UI tests check strict/equality/wrap/late-update branches, prefix/reveal order, failed preparation, host-effect staging and retained candidates. Native anchors and deliberate source differences are in each evidence record. The fast restart fixture does not replace those timing checks. | Covered for the recovered contracts |
 | Restore supported onboarding after process restart | startup-routing-contract now starts a second executable process. It returns from saved first-time loading, selects the UI-generated agent and reaches the saved gateway explanation without creating a session or changing profile bytes/mtimes. | Covered by a fresh frontend process |
-| First-time preference persistence | Selected choose/after policy, checked application store, explicit login override, queued retry and retained destination after settings failure. [Startup](startup-routing.md), [storage](firsttime-preferences.md); startup-routing-contract/preferences-contract. | Covered locally with explicit isolated directories |
+| First-time preference persistence | Lua chooses the screen and first-time flag. A failed write leaves the destination open and offers a settings-only retry. [Startup](startup-routing.md), [storage](firsttime-preferences.md); startup-routing-contract/preferences-contract. | Covered locally with explicit isolated directories |
 
 ## M9 requirements
 

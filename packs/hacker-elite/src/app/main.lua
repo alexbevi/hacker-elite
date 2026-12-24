@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
+local startup = (...).startup
 local escape_only = { Escape = "escape" }
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 
@@ -192,6 +193,7 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key, x, y, repeated)
+    if operation == "startup" then return startup.handle(kind, key) end
     if operation == "connect" and kind == "site" then return landings[key] or "" end
     local route = assert(route_for(operation))
     if kind == "sequence" then return route.exits and route.exits[key] or "" end

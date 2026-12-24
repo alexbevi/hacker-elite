@@ -10,6 +10,7 @@
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
@@ -123,22 +124,24 @@ void Frontend::chooseStartup(std::uint32_t now) {
     if (!_shared->preferences)
         return;
     try {
-        const auto saved = settings.firstTime;
-        std::optional<std::size_t> count;
-        if (!saved.has_value()) {
+        Engine::Input startup;
+        if (settings.firstTime.has_value()) {
+            startup = {"saved", *settings.firstTime ? "first-time" : "returning"};
+        } else {
             if (!_shared->profiles)
                 throw std::runtime_error("Startup requires an active profile directory");
             const auto listing = _shared->profiles->list();
             if (listing.error)
                 throw std::runtime_error("Startup roster scan failed");
-            count = listing.entries.size();
+            startup = {"roster", listing.entries.empty() ? "empty" : "populated"};
         }
-        const bool first = chooseFirstTime(saved, count);
-        _startupNotice = false;
-        if (first)
+        const auto destination = GameEntry::handle(*_shared->content, "startup", startup, false);
+        if (destination == "onboarding.connect")
             enterLoading(now);
-        else
+        else if (destination == "login")
             persistPreference(StartupTransition::ReturnToLogin);
+        else
+            throw std::runtime_error("Invalid startup destination");
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Startup selection failed; explicit retry required\n", stderr);
@@ -242,18 +245,28 @@ void Frontend::persistPreference(StartupTransition transition) {
         return;
     _startupNotice = false;
     _retryStartup = false;
-    _pendingPreferenceValue = firstTimeAfter(transition);
+    _pendingPreference = PreferenceUpdate{transition, {}};
     _retryPreference = false;
     retryPreference();
 }
 void Frontend::retryPreference() {
+    if (!_pendingPreference) return;
     try {
-        if (_pendingPreferenceValue.has_value()) {
-            const auto result = _shared->preferences->setFirstTime(*_pendingPreferenceValue);
-            if (result.cleanup)
-                std::fputs("Hacker Elite: Preferences saved; staging cleanup needs attention\n", stderr);
-            _pendingPreferenceValue.reset();
+        auto &update = *_pendingPreference;
+        if (!update.value.has_value()) {
+            static constexpr std::array events{
+                "new-user", "login", "resume", "gateway-connected", "gateway-booted", "logoff"
+            };
+            const auto event = events.at(static_cast<std::size_t>(update.transition));
+            const auto flag = GameEntry::handle(*_shared->content, "startup", {"published", event}, false);
+            if (flag != "first-time" && flag != "returning")
+                throw std::runtime_error("Invalid first-time preference");
+            update.value = flag == "first-time";
         }
+        const auto result = _shared->preferences->setFirstTime(*update.value);
+        if (result.cleanup)
+            std::fputs("Hacker Elite: Preferences saved; staging cleanup needs attention\n", stderr);
+        _pendingPreference.reset();
         _preferenceNotice = false;
     } catch (const std::exception &) {
         _failed = true;

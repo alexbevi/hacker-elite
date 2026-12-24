@@ -1,7 +1,8 @@
 # Selected first-time startup
 
-This record covers startup from the saved first-time flag and the settings-only retry.
-C++ owns the route.
+The [startup module](../../packs/hacker-elite/src/app/startup.lua) chooses
+the destination and flag. [Frontend](../../src/app/frontend.cpp) prepares
+screens, reads the roster and writes preferences.
 
 ## Native and source evidence
 
@@ -28,27 +29,21 @@ extend the proven native Script42 boundary. Storage reports write failures.
 
 ## Standalone ownership
 
-[Startup policy](../../src/app/startup_policy.cpp) uses the saved first-time
-flag, or an empty active roster when the flag is absent.
-
 Normal launch selects SDL_GetPrefPath("HackerElite", "HackerElite") for its
 application settings and profile directories. Configured developer login uses
 its supplied settings directory or the application default. The saved first-time
 preference and roster choose startup; there is no CLI selection override.
 The asset-free smoke window never discovers or writes preferences.
 
-Frontend prepares Login before choosing the destination. A read or roster error
-keeps it open and offers a retry. Retrying rereads the settings and roster.
-A failed destination preparation leaves the current screen and flag in place.
-
-Once the new screen is live, a preference-write failure offers a settings-only
-retry. It does not reopen the previous screen or repeat the session transition.
-Later successful transitions replace the pending write. The store is single
-writer and does not guarantee recovery from power loss.
+The [entry contract](../content/runtime.md#first-time-startup) separates
+startup retry from settings-only retry. The [store](firsttime-preferences.md)
+is single-writer and does not guarantee recovery from power loss.
 
 ## Compatibility and validation
 
-The preference file format is unchanged. The startup checks use disposable
-settings and profiles. They cover saved and absent flags, read errors,
-failed destination preparation, and settings-only retry after publication.
+The preference file format is unchanged. [Lua cases](../../tests/lua/ui/startup_test.lua)
+cover the default and replacement decisions. [Frontend checks](../../tests/startup_routing.cpp)
+use disposable settings and profiles to exercise saved and absent flags,
+failed reads, invalid routes, destination preparation, rejected preference
+decisions, settings-only retry and fresh-process restoration.
 They do not establish physical-input or audiovisual parity.

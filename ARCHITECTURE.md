@@ -454,8 +454,10 @@ SDL owns device/window/event lifetime. MikMod decodes tracker music; the audio
 owner mixes decoded data and applies preferences. Playback and cues remain C++
 presentation mechanisms. Decoder tests do not establish audible quality.
 
-Normal startup uses the saved first-time preference and agent roster. Tutorial
-launches belong to the in-game Gateway Setup and Software controls.
+The [pack entry](docs/content/runtime.md#first-time-startup) chooses the
+startup screen and first-time flag. Frontend owns roster access, preference
+storage and retry. Tutorial launches belong to the in-game Gateway Setup and
+Software controls.
 The [Login Options screen](docs/evidence/audio-settings.md#options-screen)
 stages window, font, button motion and audio choices in application preferences.
 Frontend prepares a replacement Login with an immutable font set before saving
