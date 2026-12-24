@@ -102,6 +102,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite market page ") as directory:
         root = Path(directory)
         variants(root, base)
+        shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
+        shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
         shop = root / "shop"
         shutil.copytree(repository / "tests/fixtures/view-packs/shop", shop)
         manifest = json.loads((shop / "manifest.json").read_text())

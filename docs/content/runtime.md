@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
+| `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | None |
 | `pane.finance` | [Finance pane](#finance-pane) | None |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | None |
@@ -645,6 +646,39 @@ The adapter recomposes only when location inputs or account levels change.
 It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+
+### Connection Analysis pane
+
+`pane.connection-analysis` selects [hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua).
+Return an initial phase from `open()` and `"diagram"` from
+`compose(phase, initial, started_ms, connected, name, available, count, monitor, flagged)`.
+The presentation clock runs during pause. A new endpoint or change in
+whether its security description fits the declared capacity starts a new
+scan at the initial phase. Monitor updates keep the scan start time and
+device snapshot. The flagged device ordinal is zero-based.
+
+On first composition declare the frame, optional `close_sound` and
+`host.capacity(1..64)`. Register up to 64 controls with `host.node(id, action)`.
+Use `host.icon_set(name, normal, hover, pressed, border_key)` for up to
+24 TIFF textures under `graphics/`. Empty hover or pressed paths reuse
+the normal image. An empty key draws opaque pixels. A theme color key
+clears only matching pixels connected to an edge.
+
+Each composition replaces the dynamic layer. Omitted nodes lose their hit
+regions, captions and tips. Retained controls keep their identity.
+
+| Operation | Contract |
+| --- | --- |
+| `host.device_type(row)`, `host.enabled(row)`, `host.bypassed(row)` | Read a one-based row from the effective security snapshot. |
+| `host.place(id, icon, x, y, w, h, row)` | Position a node and set its hit bounds. Use row zero for a non-device. Images draw at decoded size. |
+| `host.legend(id, key, x, y, w, h, arg, value, tip, tipArg)` | Draw clipped catalog text and set the node caption. Empty ID draws text alone. Optional string argument and tooltip keys may be empty. A tooltip receives the caption as its named argument. |
+| `host.dash(x1, y1, x2, y2, rgb, period, length, offset, ms)` | Animate a horizontal or vertical segment behind nodes. Distances are pixels and the interval advances one pixel. Up to 64 segments and 64 labels. |
+| `host.after(ms, phase)` | Request one new snapshot after 1–3,600,000 ms from the scan start. Omit to stop polling. |
+
+`handle(state, action, false, row)` may ignore input or request `close` or
+`target` with an empty argument. Only a current device row can target a
+[selected task](software.md#security-bypass-tasks). The [replacement](../../tests/fixtures/view-packs/alternate-analysis/src/ui/panes/connection_analysis.lua)
+changes the deadline and maps two controls to the same device.
 
 ### Memory pane
 
@@ -1404,7 +1438,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `text-button` (clipped text on a button), `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` or `active-outline` to paint only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |

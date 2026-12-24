@@ -42,6 +42,7 @@ public:
 
 private:
     friend class ViewList;
+    friend class ViewDiagram;
     enum class Shape { None, Button, ButtonFrame, Icon, Panel, PanelLabel, Up, Down, Frame, TextFrame, Highlight };
     struct Item {
         Shape shape = Shape::None;

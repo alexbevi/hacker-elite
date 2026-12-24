@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Connection Analysis into Lua.**
-Use the [native evidence](evidence/software-market.md#connection-analysis-hud)
-to move the [diagram](../src/app/connection_analysis_pane.cpp), resource
-selection, scan timing and device actions into the pack. Keep image decoding
-and checked task targeting in C++. Test the first scan, pause, disconnect,
-[device targeting](content/software.md#security-bypass-tasks) and a replacement
-view through Lua.
+**Move the mail reader into Lua.**
+Use the [native evidence](evidence/mail-reader.md) to move [message presentation](../src/ui/mail_reader.cpp),
+scrolling, timing and Close, Reply and Delete decisions into the pack.
+Keep message identity validation and checked session mutations in C++.
+Test replacement, scrolling, stale selections, reply prefill and deletion
+through Lua.
 
 ## Delivery order
 

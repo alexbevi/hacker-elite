@@ -149,6 +149,14 @@ one-shot timers. The [adapter](src/app/software_launcher.cpp) checks the
 released row against the current file bank. Desktop publishes launch sounds
 only after the task and its window are installed.
 
+[Connection Analysis](docs/content/runtime.md#connection-analysis-pane)
+chooses scan deadlines, icons, labels, route geometry and device actions
+in Lua. The [diagram renderer](src/app/view_diagram.cpp) retains controls
+and textures across scans. The [adapter](src/app/connection_analysis_pane.cpp)
+keeps device data fixed between scans while monitor updates can redraw
+the outline. Desktop forwards the captured endpoint and ordinal for
+session validation.
+
 The [CPU widget](docs/content/runtime.md#hud-cpu)
 composes controls when task identities change. C++ binds each row to a
 live task handle and interpolates widths between updates.

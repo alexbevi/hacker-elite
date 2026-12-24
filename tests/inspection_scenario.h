@@ -20,6 +20,7 @@ public:
         using Scenario::Args;
         Scenario::DesktopInput input{&_renderer, &_window, &desktop, now, {}};
         auto host = input.bindings(shared.assets->theme, _root, {});
+        host.push_back({"millis", {}, Integer, [&](Args) { return std::int64_t(now); }});
         host.push_back({"current", {}, String, [&](Args) {
             const auto control = desktop.buttons().getCurrentButton();
             return control ? control->id() : std::string{};

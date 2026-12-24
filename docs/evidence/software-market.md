@@ -150,8 +150,9 @@ bypassed bytes. At 0x08063aa0 it calls `SecuritySystem::GetName` for the
 caption. Numeric levels belong to the
 [remote Security page](criminal-authentication.md#remote-security-settings).
 
-[ConnectionAnalysisPane](../../src/app/connection_analysis_pane.cpp) prepares
-these images from the mounted graphics archive and clears edge-connected
+The [pack diagram](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua)
+selects the mounted images and scan deadline. The [renderer](../../src/app/view_diagram.cpp)
+clears edge-connected
 background pixels before uploading the badge textures. The standalone panel uses a
 292×386 frame, evenly spaced devices, an alternating final caption and an
 animated white route with a red outline for the monitored device. State
@@ -165,7 +166,7 @@ through the same archive and opaque drawing path as the other toolbar controls.
 The [toolbar fixture](../../tests/hud_toolbar.cpp) checks normal, hovered,
 pressed and selected pixels with distinct images and checks the click action.
 
-The [software market fixture](../../tests/software_market_page.cpp) checks
+The [market scenario](../../tests/lua/scenarios/connection_analysis.lua) checks
 purchase, pane replacement, scan reveal, decoded image pixels, disconnect
 and saved ownership. It uses a non-black theme key and checks that the badge
 corners show the panel while an enclosed pixel of the same RGB stays opaque.

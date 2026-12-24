@@ -137,10 +137,11 @@ game state unchanged. The session API neither saves nor calls the UI.
 
 ### Connection Analysis
 
-With `HUD_ConnectionAnalysis` installed, the [toolbar](runtime.md#hud-toolbar) opens Connection
-Analysis under the map. The diagram connects the gateway to the current
-target. After a short scan, it names the security systems along the path and
-shows whether they are active. Hover over a system to read its exact status.
+With `HUD_ConnectionAnalysis` installed, the [toolbar](runtime.md#hud-toolbar) opens the
+[pack diagram](runtime.md#connection-analysis-pane) under the map. It connects
+the gateway to the current target. Devices accept clicks while scanning.
+The fourth whole-second boundary reveals their names and status, even
+during pause. The same interval applies to later scans. Hover over a system to read its exact status.
 Disconnect clears the remote endpoint and security indicators. The upgrade is
 saved through `gateway.upgrades`. The open pane and scan are transient.
 [Native analyser evidence](../evidence/software-market.md#connection-analysis-hud)

@@ -2448,6 +2448,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = _layout->closeSound()) _sounds.stage(*cue);
     } else if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && analysisPane()) {
+        if (const auto &cue = analysisPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && memoryPane()) {
         if (const auto &cue = memoryPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && financePane()) {
@@ -2892,8 +2894,14 @@ void Desktop::consume(std::uint32_t now) {
         _logoff = true;
     if (auto action = _toolbar->takeRequest())
         request(LocalNavigation{*action}, now);
-    if (analysisPane() && analysisPane()->takeCloseRequest())
-        request(LocalNavigation{HudAction::None}, now);
+    if (auto *analysis = analysisPane()) {
+        if (auto error = analysis->takeError()) {
+            record("desktop.connection-analysis", *error);
+            _viewFailure = true;
+        } else if (analysis->takeCloseRequest()) {
+            request(LocalNavigation{HudAction::None}, now);
+        }
+    }
     if (auto notification = _notifications->takeRequest(); notification && live()) {
         const auto &state = *_session->state();
         const auto [kind, index, id] = notification->entry;

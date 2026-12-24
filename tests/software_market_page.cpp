@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "inspection_scenario.h"
 #include "debug/session_encoding.h"
 #include "software_market_world_fixture.h"
 #include "game/session_creation.h"
@@ -45,11 +45,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    Test::InspectionScenario diagram(*renderer, *window, root, "connection_analysis.lua");
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "dictionary"}) {
+          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "dictionary"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
+        const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis";
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -62,7 +64,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
-            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom")
+            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -80,7 +82,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                           SessionRandom(12345));
         state.bootComplete = true;
         if (test == "default") Test::addFinancialMarketWorld(state);
-        if (test == "analysis" || test == "bypass-custom") {
+        if (analysis) {
             Test::addFinancialMarketWorld(state);
             auto market = std::ranges::find(state.companyWorld->computers, "128.185.0.8", &SessionComputer::address);
             market->security.systems = {{1, 5, true, false}, {2, 5, true, false}, {4, 5, true, false}};
@@ -249,267 +251,106 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(diskSnapshot(home) == disk, "Dictionary Hacker wrote storage during purchase or launch");
             continue;
         }
-        if (test == "analysis" || test == "bypass-custom") {
-            require(!desktop.buttons().get("hud_analyser"), "Unowned upgrade appeared in the toolbar");
+        if (analysis) {
+            using enum ScriptKind;
+            using Test::Scenario::number;
+            using Test::Scenario::text;
             const auto files = session.state()->gateway.files;
-            click("SWsale 8");
-            click("swsales_accept");
-            const auto icon = button("hud_analyser");
-            require(session.state()->account.balance == 5000 && session.state()->gateway.files == files &&
-                        !desktop.buttons().get("analysis_close"),
-                    "Upgrade did not publish ownership and its toolbar control without opening a pane or consuming memory");
-            advance(701);
-            require(icon->bounds.x == 195 && icon->bounds.y == 726, "Upgrade did not settle beside the main HUD tools");
-
-            click("hud_memory");
-            click("hud_analyser");
-            require(button("analysis_remote")->caption == "Remote: Fixture market" &&
-                        !desktop.buttons().get("memory_title"),
-                    "Analyser did not replace the local pane with the current target");
-            const auto proxy = button("analysis_system 0");
-            const auto firewall = button("analysis_system 1");
-            const auto monitorBadge = button("analysis_system 2");
-            const auto gateway = button("analysis_gateway")->bounds;
-            const auto remote = button("analysis_remote")->bounds;
-            require(gateway.y < proxy->bounds.y && proxy->bounds.y == firewall->bounds.y &&
-                        firewall->bounds.y == monitorBadge->bounds.y && remote.y > monitorBadge->bounds.y &&
-                        proxy->bounds.x < firewall->bounds.x && firewall->bounds.x < monitorBadge->bounds.x,
-                    "Analyser did not place ordered security badges between the endpoints");
-            const auto blueAt = [&](int x, int y) {
-                desktop.draw();
-                const SDL_Rect point{x, y, 1, 1};
-                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-                    SDL_RenderReadPixels(renderer.get(), &point), SDL_DestroySurface);
-                check(bool(pixels));
-                Uint8 r, g, b, a;
-                check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &a));
-                return b;
-            };
-            const auto centerBlue = [&](const Button &control) {
-                const auto &bounds = control.bounds;
-                return blueAt(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
-            };
-            require(gateway.w == 40 && remote.w == 40 && proxy->bounds.w == 32 &&
-                        (!retail.empty() || (centerBlue(*button("analysis_gateway")) == 150 &&
-                                             centerBlue(*button("analysis_remote")) == 180)),
-                    "Analyser did not draw the mounted endpoint images at their decoded size");
-            advance(3000);
-            const auto scanningBlue = centerBlue(*monitorBadge);
-            const auto checkBadgeBorder = [&](const Button &control) {
-                if (!retail.empty()) return;
-                const auto bounds = control.bounds;
-                const auto keyBlue = shared->assets->theme.color("Background").rgb().b;
-                require(blueAt(bounds.x + 1, bounds.y + 1) != keyBlue &&
-                            blueAt(bounds.x + 6, bounds.y + 6) == keyBlue,
-                        "Analyser did not clear only the edge-connected background pixels");
-            };
-            checkBadgeBorder(*monitorBadge);
-            require(proxy->caption == "Scanning..." && proxy->tooltip.empty(),
-                    "Analyser revealed security before the whole-second threshold");
-            advance(1000);
-            const auto activeBlue = centerBlue(*monitorBadge);
-            checkBadgeBorder(*monitorBadge);
-            require(proxy->caption == "Proxy" && proxy->tooltip == "Proxy / Active" &&
-                        firewall->caption == "Firewall" && monitorBadge->caption == "Monitor" &&
-                        monitorBadge->tooltip == "Monitor / Active" &&
-                        (retail.empty() ? activeBlue == 230 && scanningBlue == 110 : activeBlue != scanningBlue),
-                    "Analyser did not reveal the current security systems in target order");
-            session.state()->account.balance = 100000;
-            if (test == "analysis") {
-                require(!desktop.buttons().get("hud_lanview") && button("SWsale 11")->caption.starts_with("HUD_LANView"),
-                        "The market did not offer the unowned LAN View upgrade");
-                click("SWsale 11");
-                click("swsales_accept");
-                const auto lanView = button("hud_lanview");
-                require(session.state()->account.balance == 50000 && session.state()->gateway.files == files &&
-                            !SDL_HasRectIntersection(&lanView->bounds, &icon->bounds),
-                        "LAN View purchase did not publish a separate toolbar control");
-                click("hud_lanview");
-                require(!desktop.buttons().get("lan_overlay"), "LAN View opened a map at the market");
-                require(button("SWsale 10")->caption.starts_with("HUD_MapShowTrace"),
-                        "The market did not offer Map Show Trace");
-                click("SWsale 10");
-                click("swsales_accept");
-                const auto &upgrades = session.state()->gateway.upgrades;
-                require(std::ranges::find(upgrades, "HUD_MapShowTrace") != upgrades.end() &&
-                            session.state()->account.balance == 45000 && session.state()->gateway.files == files,
-                        "Map Show Trace purchase did not publish ownership and the charge");
-                session.state()->account.balance = 100000;
-            }
-            const auto buy = [&](std::string_view offer, int version) {
-                auto order = session.prepareSoftwarePurchase(offer, version, *shared->content);
-                require(order.outcome() == SoftwarePurchaseOutcome::Purchased, "Bypass sale did not admit an owned HUD");
-                session.commitSoftwarePurchase(order, *shared->content);
-            };
-            const auto launch = [&](std::string_view name) {
-                click("hud_software");
-                advance(600);
-                click("hud_swmenu 5");
-                advance(500);
-                std::string id;
-                for (const auto &row : desktop.buttons().drawing())
-                    if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(name))
-                        id = row.button->id();
-                require(!id.empty(), "Purchased bypass is missing from the launcher");
-                click(id);
-                const auto task = session.tasks()->first(name);
-                require(task && session.securityBypass(task) && session.tasks()->selected() == task,
-                        "Launching a bypass did not select it");
-                return task;
-            };
-            const auto taskButton = [](TaskHandle task, std::string_view name) {
-                return "sbypass_" + std::string(name) + " " + std::to_string(task.instance);
-            };
-            const auto selected = [&](std::size_t index) { return session.securityComputer()->systems[index].bypassed; };
-            const auto canonical = session.state()->findComputer("128.185.0.8")->security;
+            const auto links = session.state()->links;
+            const auto address = session.state()->route.back();
+            const auto canonical = [&] { return session.state()->findComputer(address)->security; };
+            auto expected = canonical();
             WorldSecurity access(*shared->content);
-            require(!access.fileTargetAllowed(*session.securityComputer()) &&
-                        !access.logTargetAllowed(*session.securityComputer()), "Fixture security did not start enabled");
-            buy("proxy-bypass", 5);
-            const auto proxyTask = launch("Proxy_Bypass");
-            click(firewall->id());
-            require(!session.tasks()->selected() && !selected(0) && !selected(1),
-                    "Mismatched device did not consume selection without changing security");
-            click(taskButton(proxyTask, "main"), 16, 16);
-            require(session.tasks()->selected() == proxyTask, "Main bypass control did not select the task");
-            click(proxy->id());
-            if (test == "bypass-custom") {
-                require(!session.tasks()->selected() && !selected(0) &&
-                            session.securityBypass(proxyTask)->phase == SecurityBypassPhase::Idle,
-                        "Selected replacement did not reject a sufficient version");
+            const auto task = [&](auto a) { return session.tasks()->first(text(a[0])); };
+            const std::vector<ScriptHostFunction> bindings{
+                {"retail", {}, Boolean, [&](auto) { return !retail.empty(); }},
+                {"set_speed", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                    session.state()->speed = number(a[0]);
+                    return {};
+                }},
+                {"balance", {}, Integer, [&](auto) { return std::int64_t(session.state()->account.balance); }},
+                {"set_balance", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                    session.state()->account.balance = number(a[0]);
+                    return {};
+                }},
+                {"files_unchanged", {}, Boolean, [&](auto) { return session.state()->gateway.files == files; }},
+                {"links_unchanged", {}, Boolean, [&](auto) { return session.state()->links == links; }},
+                {"owns", {String}, Boolean, [&](auto a) {
+                    const auto &upgrades = session.state()->gateway.upgrades;
+                    return std::ranges::find(upgrades, text(a[0])) != upgrades.end();
+                }},
+                {"buy", {String, Integer}, Boolean, [&](auto a) {
+                    auto order = session.prepareSoftwarePurchase(text(a[0]), number(a[1]), *shared->content);
+                    if (order.outcome() != SoftwarePurchaseOutcome::Purchased) return false;
+                    session.commitSoftwarePurchase(order, *shared->content);
+                    return true;
+                }},
+                {"task", {String}, Integer, [&](auto a) { return std::int64_t(task(a).instance); }},
+                {"selected", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->selected().instance); }},
+                {"phase", {String}, String, [&](auto a) -> std::string {
+                    const auto *state = session.securityBypass(task(a));
+                    if (!state) return "";
+                    if (state->phase == SecurityBypassPhase::Idle) return "idle";
+                    return state->phase == SecurityBypassPhase::Paused ? "paused" : "active";
+                }},
+                {"effective", {String}, Boolean, [&](auto a) {
+                    const auto *state = session.securityBypass(task(a));
+                    return state && state->effective;
+                }},
+                {"bypassed", {Integer}, Boolean, [&](auto a) {
+                    return session.securityComputer()->systems.at(number(a[0])).bypassed;
+                }},
+                {"file_access", {}, Boolean, [&](auto) { return access.fileTargetAllowed(*session.securityComputer()); }},
+                {"log_access", {}, Boolean, [&](auto) { return access.logTargetAllowed(*session.securityComputer()); }},
+                {"password_trace", {Boolean}, Boolean, [&](auto a) {
+                    const auto &computer = std::get<bool>(a[0]) ? expected : *session.securityComputer();
+                    const SecurityContext context{computer, {-1, -1}, session.state()->date, {}};
+                    return access.evaluate(SecurityEvent::PasswordTarget, context, {}, SessionRandom(12345)).state.tracing;
+                }},
+                {"unchanged_security", {}, Boolean, [&](auto) { return canonical() == expected; }},
+                {"saved_security", {}, Boolean, [&](auto) {
+                    auto decoded = decodeSessionRecord(snapshot(), profile, *shared->content);
+                    return decoded.findComputer(address)->security == expected;
+                }},
+                {"disable", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                    const std::array index{std::size_t(number(a[0]))};
+                    auto change = session.prepareSystemDisable({index});
+                    session.commitSecurity(change);
+                    expected.systems.at(index.front()).enabled = false;
+                    return {};
+                }},
+                {"probe", {String}, Boolean, [&](auto a) { return bool(session.ipProbe(task(a))); }},
+                {"messages", {}, Integer, [&](auto) { return std::int64_t(session.state()->messages.size()); }},
+                {"latest", {}, String, [&](auto) {
+                    return formatSessionText(*shared->content, "en", session.state()->messages.back().body);
+                }},
+                {"connected", {}, Boolean, [&](auto) { return session.state()->connected; }},
+            };
+            const auto inspect = [&](const std::string &name) {
+                now = diagram(name, desktop, *shared, now, bindings);
+                if (auto error = desktop.takeError()) throw std::runtime_error(*error);
+            };
+            inspect("purchase");
+            if (test == "alternate-analysis") {
+                inspect("replacement");
                 continue;
             }
-            require(selected(0) && session.securityBypass(proxyTask)->effective &&
-                        access.logTargetAllowed(*session.securityComputer()) && !selected(1),
-                    "Sufficient Proxy Bypass did not apply to the selected ordinal");
-            advance(1000);
-            click(taskButton(proxyTask, "pause"), 4, 4);
-            require(!selected(0) && !access.logTargetAllowed(*session.securityComputer()) &&
-                        session.securityBypass(proxyTask)->phase == SecurityBypassPhase::Paused,
-                    "Pause did not restore proxy enforcement");
-            click(taskButton(proxyTask, "pause"), 4, 4);
-            require(selected(0), "Resume did not restore the bypass");
-            click(taskButton(proxyTask, "close"), 4, 4);
-            require(!selected(0) && !session.securityBypass(proxyTask),
-                    "Close did not restore proxy enforcement and retire the tool");
-
-            buy("firewall-bypass", 5);
-            const auto firewallTask = launch("Firewall_Bypass");
-            click(firewall->id());
-            require(selected(1) && !selected(0) && access.fileTargetAllowed(*session.securityComputer()),
-                    "Firewall Bypass did not publish the effective file-access decision");
-            advance(1000);
-            click(taskButton(firewallTask, "close"), 4, 4);
-            require(!selected(1) && !access.fileTargetAllowed(*session.securityComputer()),
-                    "Closing Firewall Bypass did not restore enforcement");
-
-            buy("monitor-bypass", 4);
-            const auto weakMonitor = launch("Monitor_Bypass");
-            click(monitorBadge->id());
-            require(!selected(2) && session.securityBypass(weakMonitor)->phase == SecurityBypassPhase::Idle,
-                    "Version 4 bypassed a level 5 monitor");
-            advance(1000);
-            click(taskButton(weakMonitor, "close"), 4, 4);
-            buy("monitor-bypass", 5);
-            const auto monitorTask = launch("Monitor_Bypass");
-            click(monitorBadge->id());
-            require(selected(2) && session.securityBypass(monitorTask)->effective &&
-                        session.state()->findComputer("128.185.0.8")->security == canonical,
-                    "Monitor Bypass did not apply transiently without changing saved security");
-            const auto passwordTriggersTrace = [&](const SecurityComputer &security) {
-                const SecurityContext context{security, {-1, -1}, session.state()->date, {}};
-                return access.evaluate(SecurityEvent::PasswordTarget, context, {}, SessionRandom(12345)).state.tracing;
-            };
-            require(passwordTriggersTrace(canonical) && !passwordTriggersTrace(*session.securityComputer()),
-                    "Monitor Bypass did not suppress the monitor's password-target trace request");
-            const auto encoded = snapshot();
-            const auto decoded = decodeSessionRecord(encoded, profile, *shared->content);
-            require(decoded.findComputer("128.185.0.8")->security == canonical,
-                    "The active bypass leaked into a saved security record");
-            const std::array<std::size_t, 1> monitor{2};
-            auto change = session.prepareSystemDisable({monitor});
-            session.commitSecurity(change);
-            auto disabled = canonical;
-            disabled.systems[2].enabled = false;
-            buy("ip-probe", 3);
-            click("hud_software");
-            advance(600);
-            click("hud_swmenu 10");
-            advance(500);
-            std::string probeLauncher;
-            for (const auto &row : desktop.buttons().drawing())
-                if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("IP_Probe"))
-                    probeLauncher = row.button->id();
-            require(!probeLauncher.empty(), "Purchased IP Probe is missing from the launcher");
-            click(probeLauncher);
-            const auto probe = session.tasks()->first("IP_Probe");
-            require(probe && session.ipProbe(probe), "Purchased IP Probe did not launch its task");
-            const auto probeSuffix = " " + std::to_string(probe.instance);
-            click("ipprobe_display" + probeSuffix);
-            SDL_Event event{};
-            event.type = SDL_EVENT_KEY_DOWN;
-            event.key.windowID = SDL_GetWindowID(window.get());
-            event.key.key = SDLK_ESCAPE;
-            desktop.event(event, ++now);
-            event = {};
-            event.type = SDL_EVENT_TEXT_INPUT;
-            event.text.windowID = SDL_GetWindowID(window.get());
-            event.text.text = "128.185.0.8";
-            desktop.event(event, ++now);
-            require(button("ipprobe_display" + probeSuffix)->caption == "128.185.0.8",
-                    "Probe field did not accept the virtual address");
-            const auto beforeProbe = *session.state();
-            click("ipprobe_go" + probeSuffix);
-            advance(1100);
-            require(session.state()->messages.size() == beforeProbe.messages.size() + 1,
-                    "Probe did not publish one HUD-visible message");
-            const auto report = formatSessionText(*shared->content, "en", session.state()->messages.back().body);
-            require(report.find("Monitor, level 5 · Disabled · Bypassed") != std::string::npos &&
-                        report.find("Proxy, level 5 · Enabled\n") != std::string::npos &&
-                        session.state()->links == beforeProbe.links && selected(2) &&
-                        session.state()->findComputer("128.185.0.8")->security == disabled,
-                    "Probe omitted effective bypass or changed the virtual computer");
-            click("ipprobe_close" + probeSuffix);
-            advance(1000);
-            click(taskButton(monitorTask, "close"), 4, 4);
-
-            advance(4000);
-            const auto inactiveBlue = centerBlue(*monitorBadge);
-            checkBadgeBorder(*monitorBadge);
-            require(monitorBadge->tooltip == "Monitor / Disabled" &&
-                        (retail.empty() ? inactiveBlue == 75 : inactiveBlue != activeBlue),
-                    "Analyser refresh did not redraw the disabled system");
-            const int routeX = (proxy->bounds.x + proxy->bounds.w + firewall->bounds.x) / 2;
-            const int routeY = proxy->bounds.y + proxy->bounds.h / 2;
-            const auto routeBlue = blueAt(routeX, routeY);
-            advance(280);
-            require(routeBlue != blueAt(routeX, routeY), "Analyser route did not animate between devices");
-            click("hud_analyser");
-            require(!desktop.buttons().get("analysis_close"), "Toolbar toggle did not close the pane");
-            click("hud_analyser");
-            const auto removeOnDisconnect = launch("Proxy_Bypass");
-            click(proxy->id());
-            require(selected(0), "Connection-change fixture did not activate the bypass");
-            click("worldmap_connect");
-            for (int i = 0; i < 8 && session.securityBypass(removeOnDisconnect); ++i) advance(1000);
-            require(!session.securityBypass(removeOnDisconnect), "Disconnect left the bound bypass running");
-            require(!session.state()->connected && button("analysis_remote")->caption == "No remote connection" &&
-                        button("analysis_system 0")->caption.empty() &&
-                        button("analysis_system 0")->tooltip.empty(),
-                    "Disconnect left stale security labels in the pane");
-            click("analysis_close");
-            require(!desktop.buttons().get("analysis_close"), "Analyser title did not close the pane");
+            inspect("scan");
+            if (test == "bypass-custom") {
+                inspect("custom");
+                continue;
+            }
+            inspect("upgrades");
+            inspect("devices");
+            inspect("report");
+            inspect("disconnect");
             require(diskSnapshot(home) == disk, "Analysis or purchase wrote storage implicitly");
             session.save(*shared->sessions, *shared->content);
             auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
             GameSession replay;
             replay.publish(restored, *shared->content);
             Desktop reopened(*renderer, *shared, replay, *replay.state(), now, Desktop::Entry::Restored);
-            require(reopened.buttons().get("hud_analyser") && !reopened.buttons().get("analysis_close"),
-                    "Restored ownership did not restore the toolbar affordance");
-            require(reopened.buttons().get("hud_lanview") && !reopened.buttons().get("lan_overlay"),
-                    "Restored LAN View ownership did not restore the toolbar control");
-            require(!desktop.takeError(), "Connection Analysis reported an unexpected controller error");
+            diagram("restored", reopened, *shared, now);
             continue;
         }
         const SDL_Rect firstRow{20, 50, 624, 17};
