@@ -180,6 +180,15 @@ struct Fixture {
             }
             if (lan() && !generated) {
                 Test::stageLanMainServer(target);
+                if (mode.starts_with("lan-hop-")) {
+                    auto &lan = *target.lanTopology;
+                    lan.nodes.push_back({.id = 24, .kind = LanNodeKind::Lock, .x = 100, .y = 90,
+                        .visibility = 2, .lock = LanLock{true, false}});
+                    lan.nodes.push_back({.id = 25, .kind = LanNodeKind::Hub, .x = 200, .y = 90,
+                        .visibility = 2, .validSubnets = {15}});
+                    lan.links.push_back({7, 24, 3});
+                    lan.links.push_back({7, 25, 3});
+                }
                 if (mode == "lan-default" || mode == "lan-custom" || research) {
                     target.lanTopology->find(3)->authoredNote = routerNote;
                     target.lanTopology->find(7)->authoredNote = hubNote;
@@ -4937,6 +4946,13 @@ void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     require(!work(), "Spoof retained its finished strip on a disconnected work tick");
 }
 
+void lanHopJourney(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    const auto entry = std::string_view(f.name).substr(std::string_view("lan-hop-").size());
+    lanScenario(t, "lan_hop.lua", entry);
+}
+
 void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
@@ -5372,6 +5388,11 @@ int main(int argc,char **argv) {
             mode.starts_with("lan-generated-upper-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             generatedMultiStageLanJourney(f, *renderer);
+            return 0;
+        }
+        if (mode.starts_with("lan-hop-")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            lanHopJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-generated-subnet")) {

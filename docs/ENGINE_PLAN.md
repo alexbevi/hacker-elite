@@ -185,14 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN hop eligibility into the pack.**
-Move the lock and subnet decision for a newly staged hop into Lua.
-Keep path structure, visibility, adjacency and saved route validation in
-the session. Exercise default and replacement rules on staging, including
-a blocked hop and preservation of an already staged path. Then start the
-[desktop and core simulation slices](#priority-after-the-current-slice).
+**Move HUD pause and speed controls into the pack.**
+Compose the controls and route their checked commands from Lua. Exercise
+pause, speed changes, reload and restore in a Lua scenario.
 
-## Priority after the current slice
+## Desktop and core simulation priorities
 
 Move the desktop and core gameplay ahead of further standalone screen
 conversions. Alternate small desktop and simulation slices where they share

@@ -974,6 +974,7 @@ private:
     const LanTopology *connectedLan() const noexcept;
     const LanNode *lanPageNode() const noexcept;
     const LanNode *lanPasswordPage() const noexcept;
+    bool matchesLanSubnet(const LanNode &node) const;
     bool lanSubnetAllowed(const LanNode &node) const;
     void setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const;
     void resetLanTraversal() noexcept;

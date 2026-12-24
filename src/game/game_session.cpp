@@ -788,21 +788,23 @@ std::span<const std::uint32_t> GameSession::lanPath() const {
     if (!_lanPath.empty()) return _lanPath;
     return {&entry->id, 1};
 }
+bool GameSession::matchesLanSubnet(const LanNode &node) const {
+    return _lanSpoof && std::ranges::find(node.validSubnets, *_lanSpoof) != node.validSubnets.end();
+}
 bool GameSession::lanSubnetAllowed(const LanNode &node) const {
-    return node.validSubnets.empty() ||
-        (_lanSpoof && std::ranges::find(node.validSubnets, *_lanSpoof) != node.validSubnets.end());
+    return node.validSubnets.empty() || matchesLanSubnet(node);
 }
 bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const {
     const auto *entry = lanEntryNode();
     if (!entry || path.empty() || path.front() != entry->id) return false;
     const auto retained = static_cast<std::size_t>(std::ranges::mismatch(path, _lanPath).in1 - path.begin());
+    std::unique_ptr<BehaviorInstance> hopRule;
     for (std::size_t i = 1; i < path.size(); ++i) {
         const auto *node = lan.find(path[i]);
         if (!node || node->visibility != 2) return false;
         const auto prior = path.first(i);
         const bool newStep = i >= retained;
-        if (newStep && (std::ranges::find(prior, node->id) != prior.end() || lan.isLocked(*node) || !lanSubnetAllowed(*node)))
-            return false;
+        if (newStep && std::ranges::find(prior, node->id) != prior.end()) return false;
         // Only a retained radio hop can revisit a node or reach it without a wire.
         if ((newStep || node->kind != LanNodeKind::RadioReceiver) &&
             std::ranges::none_of(lan.links, [&](const LanLink &link) {
@@ -810,12 +812,28 @@ bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint
                     ((link.from == path[i - 1] && link.to == node->id) ||
                      (link.to == path[i - 1] && link.from == node->id));
             })) return false;
+        if (!newStep) continue;
+        if (!hopRule) {
+            constexpr auto target = "hacker-elite:world.lan-hop";
+            const auto &content = *_security->_content;
+            const auto selected = content.behavior(target);
+            const auto &exports = selected.declaration.exports;
+            const auto allow = exports.find("allow");
+            using enum ScriptKind;
+            if (!selected.requirements.contains("lan-hop-v1") || selected.declaration.stateSchema ||
+                exports.size() != 1 || allow == exports.end() || allow->second.result != Boolean ||
+                allow->second.arguments != std::vector{Boolean, Boolean, Boolean})
+                throw std::runtime_error("LAN hop rule requires stateless allow(boolean, boolean, boolean) -> boolean");
+            hopRule = content.activate(target, {}, _security->_cancellation);
+        }
+        const std::array<ScriptValue, 3> facts{lan.isLocked(*node), !node->validSubnets.empty(), matchesLanSubnet(*node)};
+        if (!std::get<bool>(hopRule->invoke("allow", facts))) return false;
     }
     return true;
 }
 bool GameSession::stageLanPath(std::span<const std::uint32_t> path) {
     const auto *lan = connectedLan();
-    if (!lan || !_lanConnectionEpoch || !validLanPath(*lan, path)) return false;
+    if (!lan || !_security || !_lanConnectionEpoch || !validLanPath(*lan, path)) return false;
     if (!std::ranges::equal(_lanPath, path)) {
         std::vector<std::uint32_t> next(path.begin(), path.end());
         _lanPath.swap(next);

@@ -31,7 +31,8 @@ def selected_lan_cases(arguments):
         'lan-force-redial', 'lan-force-public-redial'))
     groups.add_argument('--lan-subnet', dest='cases', action='store_const', const=(
         'lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
-        'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom'))
+        'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom',
+        'lan-hop-default', 'lan-hop-custom', 'lan-hop-error'))
     parser.add_argument('--case')
     selection, remaining = parser.parse_known_args(arguments)
     if selection.case is None:
@@ -421,6 +422,20 @@ if __name__ == '__main__':
             run_generated('lan-generated-modem-error')
             sys.exit(0)
         if '--lan-subnet' in sys.argv:
+            shutil.copyfile(Path(__file__).parent / 'lua/scenarios/lan_hop.lua', root / 'lan_hop.lua')
+            replacement(root, base, 'lan-hop-custom', [('world.lan-hop', 'lan-hop-v1', '''
+                local function allow(locked, restricted, matches_subnet)
+                    return locked or not restricted or matches_subnet
+                end
+                return {allow = allow}
+            ''')])
+            replacement(root, base, 'lan-hop-error', [('world.lan-hop', 'lan-hop-v1', '''
+                local function allow(locked, restricted, matches_subnet)
+                    if locked then error("fixture locked hop") end
+                    return not restricted or matches_subnet
+                end
+                return {allow = allow}
+            ''')])
             replacement(root, base, 'lan-generated-subnet-refused', [
                 ('tasks.lan-spoof', 'lan-spoof-v1',
                  'return {required=function() return 113 end, succeeds=function() return false end}'),

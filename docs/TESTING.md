@@ -272,6 +272,12 @@ ignore an unknown node or inspect a reachable hub without staging a hop.
 `lan-probe-task-contract` checks inspection immediately after a link reveals
 its unknown far end. [Lua view cases](../tests/lua/ui/screens/lan_preview_test.lua)
 check that only clicks request tool targeting.
+Run `python3 tools/check.py lan-subnet-contract` for subnet traversal and Probe
+redials. Use `--case lan-hop-default`, `--case lan-hop-custom` or
+`--case lan-hop-error` to select a [LAN hop scenario](../tests/lua/scenarios/lan_hop.lua).
+These check lock and subnet refusal, replacement policy, and route preservation
+when the replacement fails.
+
 Use `lua-gameplay` for [radio signal decisions](../tests/lua/ui/screens/lan_radio_test.lua)
 and `lan-radio-contract` for [terminal notes, tuning and timer
 delivery](../tests/lua/scenarios/lan_radio.lua). The latter replaces the

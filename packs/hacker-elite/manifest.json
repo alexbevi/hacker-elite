@@ -75,6 +75,7 @@
     "lan-force-v1",
     "lan-pursuit-v1",
     "lan-locks-v1",
+    "lan-hop-v1",
     "lan-isolation-v1",
     "lan-radio-v1",
     "security-reset-v3",
@@ -1276,6 +1277,17 @@
         "instructions": 3000000,
         "host_calls": 65536
       }
+    },
+    "world.lan-hop": {
+      "script": "src/game/world/lan_hop.lua",
+      "exports": {
+        "allow": {
+          "function": "allow",
+          "arguments": ["boolean", "boolean", "boolean"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null
     },
     "world.lan-locks": {
       "script": "src/lan_locks.lua",

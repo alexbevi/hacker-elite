@@ -1468,14 +1468,26 @@ the selected tool after navigation. The default widget inspects at visibility
 1 and selects at visibility 2. It requests a hop only when the node is
 absent from the staged path. Only clicks offer tool targets.
 
-The session accepts a new hop only over a fully discovered link from
-the path tail, subject to locks and subnet access. Parallel links each keep their
-own discovery state. Finding opposite ends on two separate links leaves the
-hop unavailable until at least one link is fully discovered. Connect opens the
-selected in-path node and truncates the staged path after it. Back retracts the last
-hop and selects the new tail. The default widget hides Back and Reset
-at entry. Reset reopens LAN View over the entry page, including
-when the previous page was a password challenge. Hub entry starts the same
+The session accepts an ordinary new hop to a fully visible node over a
+fully discovered link from the path tail. It rejects repeated nodes. Parallel
+links each keep their own discovery state. Finding opposite ends on two
+separate links leaves the hop unavailable until at least one link is fully
+discovered.
+
+The selected `hacker-elite:world.lan-hop` behavior requires `lan-hop-v1` and
+a null state schema. Its only export is
+`allow(locked, restricted, matches_subnet) -> boolean`, with three boolean
+inputs and no host operations. The session supplies the current lock or
+main-server guard state, whether the node lists allowed subnets, and whether
+the live spoof matches that list. The default rule requires an unlocked node
+and a matching spoof when the node is restricted. A refusal or provider
+failure leaves the staged path intact. Retained hops skip this decision.
+[LAN Probe](tasks.md#lan-probe) checks eligibility for its own link work.
+
+Connect opens the selected in-path node and truncates the staged path after
+it. Back retracts the last hop and selects the new tail. The default widget
+hides Back and Reset at entry. Reset reopens LAN View over the entry page,
+including when the previous page was a password challenge. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing
 physical connection. Disconnect discards the current path. The catalog text
 uses the router prefix under `.hub` and `.view`.
@@ -1487,11 +1499,11 @@ and after closing LAN View leaves the active page and staged route in place.
 [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
 scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
 targets a visible node and can reveal its incident links. The view uses committed
-node and link visibility for the next selection. At a subnet-restricted node,
-a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
-Inspecting the restricted node underlines its allowed subnets on the map,
-including at positions of undiscovered nodes. The markers leave discovery
-and traversal to the usual checks. Existing path prefixes remain available.
+node and link visibility for the next selection. [LAN Spoof](tasks.md#lan-spoof)
+sets the live subnet identity. Inspecting a restricted node underlines its
+allowed subnets on the map, including at positions of undiscovered nodes.
+The markers leave discovery and traversal to the usual checks. Existing path
+prefixes remain available.
 Reset and disconnect clear the spoof.
 
 LAN View opens in the fitted overview on a new connection. **Full size**
