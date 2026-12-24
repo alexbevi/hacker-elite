@@ -309,8 +309,9 @@ replacement collect any pending job first. See the
 [autosave contract](docs/content/sessions.md#background-autosave).
 
 The [pack widget](docs/content/runtime.md#quicksave-widget) presents the
-desktop and recovery slots and selects a slot. Frontend owns the desktop
-action dialog and coordinates checked operations. SessionStorage publishes
+desktop and recovery slots and chooses desktop actions, prompts and
+confirmation text. Frontend performs the selected operation against the
+slot header captured on click. SessionStorage publishes
 each quicksave separately from the primary slots, and GameSession reuses
 checked restore while keeping the live primary generation.
 Terminal recovery verifies the quicksave and the selected terminal record

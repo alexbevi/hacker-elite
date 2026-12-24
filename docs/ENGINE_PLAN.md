@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the desktop quicksave choices into Lua.**
-Let the [slot view](content/runtime.md#quicksave-widget) choose the immediate
-action, dialog text, buttons and cancellation path. Keep snapshot capture,
-checked storage and session publication in the host. Preserve the
-[quicksave contract](content/sessions.md#quicksaves) and exercise empty,
-filled, stale and damaged slots in the [desktop journey](../tests/login_restore.cpp).
+**Move the HUD header into Lua.**
+Replace the [header controller](../src/ui/hud_header.cpp) with a pack view
+for the date, location, speed buttons and logoff controls. Let Lua choose
+the images, hit regions, labels, pause prompt and resume action. Keep time
+advancement, resource decoding and session publication with their existing
+owners. Preserve the [header interactions](../tests/hud_header.cpp) and
+tutorial control IDs. Exercise cancellation and a replacement layout.
 
 ## Delivery order
 

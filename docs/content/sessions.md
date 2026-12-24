@@ -2615,8 +2615,9 @@ name. Each numbered file holds a small `HEQSAV01` header with the in-game
 date and UTC seconds, followed by an ordinary checksummed session record.
 The header lets the HUD read timestamps without decoding the world. Empty
 slots require no files. Save and replace stage a complete file in the same
-directory and publish by rename. Load, replace, and delete check that the
-selected slot is still current. A damaged record cannot replace live state.
+directory and publish by rename. Opening a desktop dialog captures a fresh
+slot header. Load, replace and delete check it again when the player chooses
+an action. A damaged record cannot replace live state.
 
 Frontend captures the current draft with the snapshot. Quickload collects any
 pending autosave and prepares the restored session and desktop before replacing
@@ -2628,8 +2629,8 @@ Normal autosave, logoff, and quit can later save the loaded state.
 When a retired agent has an available quicksave, the Disavowed screen and
 saved score report show the five slots at the bottom right. Click a filled
 slot to load it. Empty slots and unreadable headers are inactive.
-Recovery checks both the selected
-quicksave and the current terminal record before publishing a new desktop.
+Recovery checks both the selected quicksave and the current terminal
+record before publishing a new desktop.
 It uses the terminal record's generation so ordinary saving can continue.
 A stale or damaged slot leaves the report and primary save intact.
 

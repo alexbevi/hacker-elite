@@ -103,12 +103,6 @@ private:
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
                        const char *&stage, const TerminalSessionOpening *terminal = nullptr);
     void consumeTerminal(std::uint32_t now, std::string_view destination = {});
-    enum class QuicksaveOperation { Load, Save, Delete };
-    struct QuicksaveRequest {
-        QuicksaveOperation operation;
-        unsigned slot;
-        std::optional<QuicksaveInfo> expected;
-    };
     void consumeQuicksaves(std::uint32_t now);
     void bindTerminalPublication(Desktop &desktop);
     void serviceAutosave(std::uint32_t now);
@@ -160,7 +154,6 @@ private:
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
-    std::optional<QuicksaveRequest> _pendingQuicksave;
     TerminalScreen *terminal(std::string_view operation) const {
         return _terminal && _terminal->form.operation() == operation ? _terminal.get() : nullptr;
     }

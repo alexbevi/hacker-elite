@@ -2,6 +2,7 @@
 local function cases()
   host.test("route", "hacker-elite:entry", "")
   host.test("selection", "hacker-elite:quicksaves", "")
+  host.test("dialogs", "hacker-elite:quicksaves", "")
   host.test("replacement", "hacker-elite:quicksaves", "moved-slots")
   return nil
 end
@@ -27,9 +28,35 @@ local function selection()
   return nil
 end
 
+local function dialogs()
+  local state = host.open()
+  local key = "hacker-elite:quicksave."
+  local function send(event, present, dated)
+    assert(host.step_flags("handle", state, event, false, present, dated) == state)
+  end
+
+  host.expect_strings("command", "save", "")
+  send("selected", false, false)
+
+  for _, dated in ipairs({ true, false }) do
+    local title = dated and "title" or "damaged-title"
+    host.expect_strings("dialog", key .. title, key .. "actions")
+    host.expect_strings("choice", key .. "load", "load")
+    host.expect_strings("choice", key .. "save", "save")
+    host.expect_strings("choice", key .. "delete", "delete")
+    host.expect_strings("choice", key .. "cancel", "")
+    send("selected", true, dated)
+  end
+
+  host.expect_strings("dialog", key .. "title", key .. "saved")
+  host.expect_strings("choice", key .. "close", "")
+  send("confirmation", false, true)
+  return nil
+end
+
 local function replacement()
   select_slot(host.open(), "first", true, "1")
   return nil
 end
 
-return { cases = cases, route = route, selection = selection, replacement = replacement }
+return { cases = cases, route = route, selection = selection, dialogs = dialogs, replacement = replacement }

@@ -2593,8 +2593,6 @@ SessionState Desktop::quicksaveSnapshot() const {
     if (composer()) snapshot.draft = composer()->draft();
     return snapshot;
 }
-void Desktop::setQuicksaves(const QuicksaveSlots &slots) { _quicksaves.setSlots(slots); }
-std::optional<unsigned> Desktop::takeQuicksaveRequest() { return _quicksaves.takeRequest(); }
 void Desktop::installComposer(const MailReplyRequest *reply) {
     if (reply) {
         const auto &entry = reply->entry;

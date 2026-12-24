@@ -186,7 +186,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_RenderPresent(renderer.get()));
     };
     const auto original = snapshot(root / "active");
-    if (quicksaves) {
+    const auto defaultQuicksaves = [&] {
         auto shared = sharedData();
         const auto profile = put(*shared, "Quicksaves", true, true, true);
         const auto other = put(*shared, "OtherSlots", true, true, true);
@@ -251,11 +251,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(currentDate != date && slotControl != frontend.desktop()->buttons().get("hud_quicksave 0"),
                 "Quicksave fixture did not reopen a newer state");
         desktopClick(frontend, "hud_quicksave 0", 2101);
-        for (unsigned i = 0; i < 4; ++i) {
-            const auto button = frontend.desktop()->buttons().get("msgbox_choice " + std::to_string(i));
-            require(button && button->caption == std::array{"Load", "Save", "Delete", "Cancel"}[i],
-                    "Filled slot opened the wrong choices");
-        }
         desktopClick(frontend, "msgbox_choice 3", 2102);
         require(storage.quicksaves(profile) == saved, "Cancel changed the saved slot");
         desktopClick(frontend, "hud_quicksave 1", 2103);
@@ -279,7 +274,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Stale deletion changed the replacement or returned the wrong error");
         }
         desktopClick(frontend, "hud_quicksave 1", 2110);
+        auto newer = frontend.desktop()->quicksaveSnapshot();
+        newer.date = currentDate;
+        storage.saveQuicksave(1, replaced[1], newer, content);
+        const auto changed = storage.quicksaves(profile);
         desktopClick(frontend, "msgbox_choice 2", 2111);
+        require(!frontend.desktop()->messages().errorReference().empty() && storage.quicksaves(profile) == changed,
+                "A pending Delete choice removed the new contents of a slot");
+        desktopClick(frontend, "msgbox_close", 2112);
+        desktopClick(frontend, "hud_quicksave 1", 2113);
+        desktopClick(frontend, "msgbox_choice 2", 2114);
         require(!storage.quicksaves(profile)[1] && storage.quicksaves(profile)[0] == saved[0] &&
                     frontend.desktop()->buttons().get("hud_quicksave 1")->tooltip == "Quicksave slot 2",
                 "Delete changed another slot or retained the filled indicator");
@@ -295,17 +299,42 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(bool(corrupt), "Could not corrupt quicksave fixture");
         }
         auto *desktop = frontend.desktop();
-        desktopClick(frontend, "hud_quicksave 0", 2112);
-        desktopClick(frontend, "msgbox_choice 0", 2113);
+        desktopClick(frontend, "hud_quicksave 0", 2115);
+        require(desktop->buttons().get("msgbox_title")->caption == "Unreadable quicksave",
+                "The dialog used the old slot header");
+        desktopClick(frontend, "msgbox_choice 0", 2116);
         require(frontend.desktop() == desktop && frontend.session()->date == date &&
                     !desktop->messages().errorReference().empty() && snapshot(root / "active") == afterLogoff,
                 "Corrupt quickload replaced the desktop, changed files or lost its error reference");
         std::cout << "Quickload dialog reference=" << desktop->messages().errorReference() << '\n';
-        desktopClick(frontend, "msgbox_close", 2114);
-        desktopClick(frontend, "hud_mainmenu", 2115);
+        desktopClick(frontend, "msgbox_close", 2117);
+        desktopClick(frontend, "hud_mainmenu", 2118);
         const auto loggedOff = storage.load(profile, content);
         require(frontend.login() && loggedOff && loggedOff->state.generation == current + 1 && loggedOff->state.date == date,
                 "Normal save after quickload reused the outdated generation");
+        return profile;
+    };
+    if (quicksaves) {
+        const auto profile = defaultQuicksaves();
+        {
+            auto custom = sharedData("moved-slots");
+            const auto &storage = *custom->sessions;
+            Frontend alternate(*window, *renderer, *custom, 0);
+            proceed(alternate, "Quicksaves", 2200);
+            const auto unchanged = storage.quicksaves(profile);
+            desktopClick(alternate, "custom-slot", 2201);
+            auto &messages = alternate.desktop()->messages();
+            require(messages.visible() && storage.quicksaves(profile) == unchanged,
+                    "Replacement could not defer an empty-slot save");
+            desktopClick(alternate, "msgbox_choice 0", 2202);
+            require(!messages.visible() && storage.quicksaves(profile) == unchanged,
+                    "Replacement cancel triggered a write");
+            desktopClick(alternate, "custom-slot", 2203);
+            desktopClick(alternate, "msgbox_choice 1", 2204);
+            require(!messages.errorReference().empty() && storage.quicksaves(profile) == unchanged,
+                    "Invalid save confirmation reached storage");
+            std::cout << "Confirmation reference=" << messages.errorReference() << '\n';
+        }
         removeAgent("OtherSlots");
         removeAgent("Quicksaves");
         fs::remove_all(root / "active" / "saves");

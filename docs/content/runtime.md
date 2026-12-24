@@ -540,6 +540,21 @@ and the saved report share this view. Connection Lost has no recovery slots.
   together using the captured headers. Failure leaves both views active
   with their original controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
 
+On the desktop, return the current state from both dialog events.
+
+| Event | Allowed response |
+| --- | --- |
+| `handle(state, "selected", false, present, dated)` | The host rereads the slot on click. Offer a dialog, do nothing or issue `host.command("save", "")` for an empty slot. |
+| `handle(state, "confirmation", false, false, dated)` | Prepare an optional dismissal-only dialog from the candidate snapshot before writing. The host displays it after a successful save. |
+
+Use `host.dialog(titleKey, bodyKey)` once, followed by one to four
+`host.choice(labelKey, action)` calls in display order. Keys use the view's
+catalog dependencies. A dated title receives `timestamp` and the confirmation
+body receives the one-based `slot`. An empty action dismisses the dialog.
+The other actions are `save`, `load` and `delete`. Load and Delete require
+a present slot. Storage rechecks the header captured on selection before
+applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_test.lua).
+
 ### Makers
 
 The report's pi control requests `credits` with the `form` observation.

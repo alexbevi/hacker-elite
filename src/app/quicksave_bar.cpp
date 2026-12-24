@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/quicksave_bar.h"
 #include "app/game_entry.h"
+#include "app/view_arguments.h"
 #include "app/view_list.h"
 #include "game/game_date_text.h"
 #include <chrono>
@@ -25,6 +26,7 @@ struct QuicksaveBar::Display {
     QuicksaveSlots slots;
     std::unique_ptr<ViewList> view;
     std::string action;
+    std::optional<Request> pending;
 
     Display(const ContentSet &content, const QuicksaveSlots &snapshot)
         : form(content, "quicksaves", "slots", "Quicksave widget"), slots(snapshot) {}
@@ -85,6 +87,81 @@ std::optional<unsigned> QuicksaveBar::takeRequest() {
         _display->view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", SDL_GetTicks());
         return {};
     }
+}
+
+void QuicksaveBar::Dialog::show(MessageBox &messages, std::uint32_t now) {
+    messages.showChoices(title, body, now, std::move(choices));
+}
+
+std::optional<QuicksaveBar::Dialog> QuicksaveBar::prompt(unsigned slot, const std::optional<QuicksaveInfo> &info,
+                                                       std::optional<std::uint32_t> savedDate) {
+    using enum ScriptKind;
+    using ViewArguments::string;
+    const auto &form = _display->form;
+    const auto date = savedDate.value_or(info ? info->date : 0);
+    const auto text = [&](const std::string &key, const MessageArguments &values = {}) {
+        return form.content.viewText(form.target, _shared.locale, key, values);
+    };
+    const auto bindChoice = [&](const std::string &action) -> MessageBox::Callback {
+        if (action.empty()) return {};
+        if (savedDate) throw std::runtime_error("Save confirmation can only dismiss");
+        Operation operation;
+        if (action == "save") operation = Operation::Save;
+        else if (info && action == "load") operation = Operation::Load;
+        else if (info && action == "delete") operation = Operation::Delete;
+        else throw std::runtime_error("Invalid quicksave action");
+
+        return [this, weak = std::weak_ptr(_display), request = Request{operation, slot, info}] {
+            if (auto display = weak.lock()) {
+                _messages.close();
+                display->pending = request;
+            }
+        };
+    };
+    const std::array<ScriptValue, 5> args{form.page, std::string(savedDate ? "confirmation" : "selected"),
+                                          false, info.has_value(), date != 0};
+    std::optional<Dialog> dialog;
+    std::optional<ViewCommand> command;
+    const auto state = form.content.invokeView(form.target, "handle", args, {
+        Engine::commandBinding(command),
+        {"dialog", {String, String}, Nil, [&](auto a) -> ScriptValue {
+            if (dialog) throw std::runtime_error("Duplicate quicksave dialog");
+            MessageArguments title, body;
+            if (date) {
+                const auto time = formatGameDate(form.content.catalogs(), _shared.locale, GameDate(date));
+                title.emplace("timestamp", time.longText.message.text);
+            }
+            if (savedDate) body.emplace("slot", std::int64_t(slot + 1));
+            dialog.emplace(Dialog{text(string(a[0]), title), text(string(a[1]), body), {}});
+            return {};
+        }},
+        {"choice", {String, String}, Nil, [&](auto a) -> ScriptValue {
+            if (!dialog || dialog->choices.size() == 4) throw std::runtime_error("Invalid quicksave choices");
+            dialog->choices.push_back({text(string(a[0])), bindChoice(string(a[1]))});
+            return {};
+        }}
+    });
+    if (state != form.page || (dialog && dialog->choices.empty()))
+        throw std::runtime_error("Invalid quicksave dialog");
+    if (command) {
+        if (dialog || info || savedDate || command->name != "save" || !command->argument.empty())
+            throw std::runtime_error("Invalid immediate quicksave command");
+        _display->pending = Request{Operation::Save, slot, {}};
+    }
+    return dialog;
+}
+
+void QuicksaveBar::select(unsigned slot, const std::optional<QuicksaveInfo> &info, std::uint32_t now) {
+    if (auto dialog = prompt(slot, info, {})) dialog->show(_messages, now);
+}
+
+std::optional<QuicksaveBar::Request> QuicksaveBar::takeOperation() {
+    if (!_display) return {};
+    return std::exchange(_display->pending, {});
+}
+
+std::optional<QuicksaveBar::Dialog> QuicksaveBar::confirmation(unsigned slot, std::uint32_t date) {
+    return prompt(slot, {}, date);
 }
 
 std::optional<QuicksaveBar::RecoverySlot> QuicksaveBar::takeRecoveryRequest() {

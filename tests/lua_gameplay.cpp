@@ -171,6 +171,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         }},
         {"layout", {String, String}, String, callView},
         {"step", {String, String, Integer, Boolean}, String, callView},
+        {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
         {"step_text", {String, String, String}, String, callView},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"format", {args[0]}, args[1]});

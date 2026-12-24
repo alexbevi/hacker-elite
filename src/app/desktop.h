@@ -95,8 +95,7 @@ public:
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
     void storeState();
-    void setQuicksaves(const QuicksaveSlots &slots);
-    std::optional<unsigned> takeQuicksaveRequest();
+    QuicksaveBar &quicksaves() { return _quicksaves; }
     SessionState quicksaveSnapshot() const;
     using TerminalAcceptance = std::function<SessionPublication()>;
     using TerminalPublication = std::function<void(const SessionState &, std::uint32_t, const TerminalAcceptance &)>;

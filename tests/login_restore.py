@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite login restore ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
+        if "--quicksaves" in sys.argv[4:]:
+            shutil.copytree(Path(__file__).parent / "fixtures/view-packs/moved-slots", root / "restore-moved-slots")
         result = subprocess.run(
             [
                 contract,
@@ -61,6 +64,10 @@ if __name__ == "__main__":
                       if line.startswith("Quickload dialog reference=")]
             failure, = [line for line in result.stderr.splitlines() if f"error: ref={shown} " in line]
             assert "Quicksave slot 1 -> read quicksave" in failure and "code=session-storage.record" in failure
+            rejected, = [line.split("=", 1)[1] for line in result.stdout.splitlines()
+                         if line.startswith("Confirmation reference=")]
+            assert any(f"error: ref={rejected} " in line and "Quicksave slot 2 -> prepare save confirmation" in line
+                       for line in result.stderr.splitlines())
             assert "Quicksaves.usr" not in failure and str(root) not in failure
             sys.exit(0)
         assert "Profile loading frame could not present" not in result.stderr

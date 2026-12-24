@@ -6,7 +6,6 @@
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
-#include "game/game_date_text.h"
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
@@ -989,7 +988,7 @@ std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &
 }
 
 void Frontend::refreshQuicksaves(Desktop &desktop, const OnboardingProfile &profile) {
-    if (_shared->sessions) desktop.setQuicksaves(readQuicksaves(profile));
+    if (_shared->sessions) desktop.quicksaves().setSlots(readQuicksaves(profile));
 }
 QuicksaveSlots Frontend::readQuicksaves(const OnboardingProfile &profile) const {
     try {
@@ -1086,75 +1085,55 @@ void Frontend::consumeTerminal(std::uint32_t now, std::string_view destination) 
 }
 
 void Frontend::consumeQuicksaves(std::uint32_t now) {
-    auto request = std::exchange(_pendingQuicksave, {});
-    const auto pressed = _desktop->takeQuicksaveRequest();
+    auto &bar = _desktop->quicksaves();
+    const auto pressed = bar.takeRequest();
+    auto request = bar.takeOperation();
     if ((!pressed && !request) || !_shared->sessions || !_session.state() || _session.state()->obituary)
         return;
     const unsigned slot = request ? request->slot : *pressed;
     const auto &profile = _session.state()->profile;
     const auto &storage = *_shared->sessions;
     const auto &content = *_shared->content;
-    const auto &catalogs = content.catalogs();
-    const auto &locale = _shared->locale;
-    const auto label = [&](std::string_view key) {
-        return catalogs.lookup(locale, "hacker-elite:quicksave." + std::string(key));
-    };
-    const auto title = [&](std::uint32_t date) {
-        if (!date) return label("damaged-title");
-        const auto timestamp = formatGameDate(catalogs, locale, GameDate(date)).longText.message.text;
-        return catalogs.format(locale, "hacker-elite:quicksave.title", {{"timestamp", timestamp}});
-    };
     const char *stage = "inspect slot";
     try {
         if (!request) {
             const auto info = storage.quicksaves(profile).at(slot);
-            if (info) {
-                std::vector<MessageBox::Choice> choices;
-                constexpr std::array operations{QuicksaveOperation::Load, QuicksaveOperation::Save, QuicksaveOperation::Delete};
-                constexpr std::array keys{"load", "save", "delete"};
-                for (std::size_t i = 0; i < operations.size(); ++i) {
-                    choices.push_back({label(keys[i]), [this, pending = QuicksaveRequest{operations[i], slot, info}] {
-                        _desktop->messages().close();
-                        _pendingQuicksave = pending;
-                    }});
-                }
-                choices.push_back({label("cancel"), {}});
-                stage = "prepare slot actions";
-                _desktop->messages().showChoices(title(info->date), label("actions"), now, std::move(choices));
-                return;
-            }
-            request = QuicksaveRequest{QuicksaveOperation::Save, slot, {}};
+            stage = "prepare slot actions";
+            bar.select(slot, info, now);
+            request = bar.takeOperation();
+            if (!request) return;
         }
         switch (request->operation) {
-        case QuicksaveOperation::Save: {
+        case QuicksaveBar::Operation::Save: {
             stage = "capture current agent state";
             const auto snapshot = _desktop->quicksaveSnapshot();
-            const auto confirmation = title(snapshot.date);
-            const auto body = catalogs.format(locale, "hacker-elite:quicksave.saved",
-                                              {{"slot", std::int64_t(slot + 1)}});
+            stage = "prepare save confirmation";
+            auto confirmation = bar.confirmation(slot, snapshot.date);
             stage = "write quicksave";
             const auto result = storage.saveQuicksave(slot, request->expected, snapshot, content);
             if (result.cleanup)
                 std::fputs("Hacker Elite: Quicksave published; staging cleanup needs attention\n", stderr);
             stage = "show saved quicksave";
             refreshQuicksaves(*_desktop, profile);
-            _desktop->messages().showChoices(confirmation, body, now, {{label("close"), {}}});
+            if (confirmation) confirmation->show(_desktop->messages(), now);
             return;
         }
-        case QuicksaveOperation::Delete:
+        case QuicksaveBar::Operation::Delete:
             stage = "delete quicksave";
             storage.deleteQuicksave(slot, request->expected.value(), profile, content);
             stage = "refresh quicksave slots";
             refreshQuicksaves(*_desktop, profile);
             return;
-        case QuicksaveOperation::Load:
+        case QuicksaveBar::Operation::Load:
             loadQuicksave({slot, request->expected.value()}, profile, now, stage);
             return;
         }
     } catch (...) {
         const auto reference = reportSessionFailure("Quicksave slot " + std::to_string(slot + 1), stage,
             std::current_exception(), 0, _session.state()->generation);
-        _desktop->messages().showDiagnostic(label("failed-title"), label("failed"), Debug::errorReferenceText(reference), now);
+        const auto &catalogs = content.catalogs();
+        _desktop->messages().showDiagnostic(catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed-title"),
+            catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed"), Debug::errorReferenceText(reference), now);
     }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {

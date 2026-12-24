@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
-#include "ui/button_manager.h"
+#include "ui/message_box.h"
 #include <functional>
 
 namespace HackerElite {
-class MessageBox;
 class QuicksaveBar {
 public:
     enum class Placement { Desktop, Recovery };
+    enum class Operation { Load, Save, Delete };
+    struct Request {
+        Operation operation;
+        unsigned slot;
+        std::optional<QuicksaveInfo> expected;
+    };
+    struct Dialog {
+        CatalogSelection title, body;
+        std::vector<MessageBox::Choice> choices;
+        void show(MessageBox &messages, std::uint32_t now);
+    };
     struct RecoverySlot {
         unsigned slot;
         QuicksaveInfo info;
@@ -21,11 +31,16 @@ public:
     void setSlots(const QuicksaveSlots &slots);
     void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage);
     std::optional<unsigned> takeRequest();
+    void select(unsigned slot, const std::optional<QuicksaveInfo> &info, std::uint32_t now);
+    std::optional<Request> takeOperation();
+    std::optional<Dialog> confirmation(unsigned slot, std::uint32_t date);
     std::optional<RecoverySlot> takeRecoveryRequest();
     void draw();
 
 private:
     struct Display;
+    std::optional<Dialog> prompt(unsigned slot, const std::optional<QuicksaveInfo> &info,
+                                 std::optional<std::uint32_t> savedDate);
     void replace(const ContentSet &content, const QuicksaveSlots &slots, std::uint32_t now,
                  const std::function<void()> &reloadPage = {});
     SDL_Renderer &_renderer;
