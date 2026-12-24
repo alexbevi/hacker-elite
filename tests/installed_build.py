@@ -81,7 +81,7 @@ subprocess.run([sys.executable, str(storage_checks), str(storage_probe), str(ses
 opening_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_opening.py"
 subprocess.run([sys.executable, str(opening_checks), str(storage_probe), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=180)
 pack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gameplay_pack.py"
-subprocess.run([sys.executable, str(pack_checks), str(pack_probe)], check=True, timeout=180)
+subprocess.run([sys.executable, str(pack_checks), str(pack_probe), str(icu_data)], check=True, timeout=180)
 behaviors = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "behavior_selection.py"
 subprocess.run([sys.executable, str(behaviors), str(pack_probe)], check=True, timeout=120)
 help_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_help.py"
