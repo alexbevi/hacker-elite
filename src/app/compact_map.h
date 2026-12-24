@@ -9,9 +9,13 @@
 #include "ui/remote_text.h"
 
 namespace HackerElite {
+class CompactMapView;
+struct ViewSource;
+
 enum class CompactMapAction { Expand, Disconnect };
 class CompactMap {
 public:
+    static constexpr std::string_view operation = "map.compact";
     CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
                const Resources &resources, int screenWidth, bool forceLocalized = false,
@@ -36,6 +40,8 @@ private:
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
+    std::unique_ptr<CompactMapView> reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth,
+                                           std::uint32_t now);
     void clearDisconnectCaption() noexcept;
     std::string connectionCaption(bool connected) const;
     void publishConnectionCaption(std::string caption) noexcept;

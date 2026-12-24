@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/view_audio.h"
 #include "app/map_route_view.h"
+#include "app/view_source.h"
 #include "ui/public_server_controls.h"
 #include "ui/restore_clip.h"
 #include "ui/view_image.h"
@@ -69,7 +70,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     State(const IcuData &data, const ContentSet &packs, const FontSet &faces, std::string language,
           ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model,
           bool force, ScriptCancellation token)
-        : form(packs, "map.compact", "", "Compact map"), fonts(&faces), locale(std::move(language)),
+        : form(packs, CompactMap::operation, "", "Compact map"), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway),
           controls(data, packs.catalogs(), faces, locale, force, {&manager, &dialogs}),
           session(&owner), cancellation(std::move(token)) {}
@@ -241,6 +242,29 @@ std::string CompactMap::connectionCaption(bool connected) const {
 }
 void CompactMap::publishConnectionCaption(std::string caption) noexcept {
     _state->strip->caption = std::move(caption);
+}
+std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth,
+                                                   std::uint32_t now) {
+    auto &old = *_state;
+    const auto *model = old.live();
+    if (!model || old.pending)
+        throw std::runtime_error("Compact map cannot reload during a transition");
+    using Replacement = ButtonManager::Replacement;
+    auto &buttons = old.controls.buttons();
+    Replacement replacement(buttons, old.controls.registrations());
+    CompactMap next(view.data, view.content, view.locale, view.assets.fonts, buttons, old.controls.messages(),
+                    *old.session, *model, view.resources, screenWidth, view.localized, old.cancellation);
+    next.setAnimation(animation());
+    next.setEventTime(now);
+    next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),
+                                   old.session->displayedTraceCursor().value_or(-1));
+    auto output = std::make_unique<CompactMapView>(renderer, view.assets.fonts, view.assets.theme, next);
+    output->draw(next);
+
+    _state.swap(next._state);
+    start();
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    return output;
 }
 void CompactMap::clearDisconnectCaption() noexcept { _state->strip->caption.clear(); }
 void CompactMap::setAnimation(MapAnimation value) noexcept {

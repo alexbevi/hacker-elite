@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the compact Lua world map during desktop play.**
-Keep the active route, connection state and route animation phase while
-replacing the controls. Verify invalid layout rollback and handoff to the
-expanded map.
+**Register the recurring recent-hack check in the pack.**
+Preserve the order of affected actors, age rules and each saved event's
+deadline. Verify restored continuation and rollback when the selected rule
+fails.
 
 ## Desktop and core simulation priorities
 

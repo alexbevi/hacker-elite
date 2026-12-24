@@ -181,6 +181,9 @@ struct DesktopInput {
                 } else if (key.starts_with("Alt+")) {
                     event.key.mod = SDL_KMOD_ALT;
                     key.erase(0, 4);
+                } else if (key.starts_with("Ctrl+")) {
+                    event.key.mod = SDL_KMOD_CTRL;
+                    key.erase(0, 5);
                 }
                 event.key.key = SDL_GetKeyFromName(key.c_str());
                 check(event.key.key != SDLK_UNKNOWN);

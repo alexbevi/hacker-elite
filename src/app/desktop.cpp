@@ -2164,7 +2164,9 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     if (action != ViewReload::Action::Reload || _messages.visible()) return false;
     const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
     const bool notices = !header && (event.key.mod & SDL_KMOD_ALT) != 0;
-    const bool independent = header || notices;
+    const bool compact = !header && !notices && (event.key.mod & SDL_KMOD_CTRL) != 0;
+    if (compact && (_expandedActive || _layout)) return false;
+    const bool independent = header || notices || compact;
     auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
     auto *finance = independent ? nullptr : financePane();
@@ -2176,12 +2178,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     if (_expandedActive && !local && !notices && !map) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
-        const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
-                                     : std::ranges::any_of(notices ? _notifications->registrations()
-                                                                  : local ? _localPane.registrations()
-                                                                  : map ? map->registrations()
-                                                                        : _remotePage.registrations(), pressed);
-        if (!ownsPress) return false;
+        const auto ownsPress = [&] {
+            if (header) return std::ranges::any_of(_header->registrations(), pressed);
+            if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
+            if (compact) return std::ranges::any_of(_map->registrations(), pressed);
+            if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
+            if (map) return std::ranges::any_of(map->registrations(), pressed);
+            return std::ranges::any_of(_remotePage.registrations(), pressed);
+        };
+        if (!ownsPress()) return false;
     }
 
     const auto reload = [&](auto &page, std::string_view target) {
@@ -2217,6 +2222,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             _notificationView = std::move(view);
             _notifications = std::move(next);
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+            accepted = std::move(candidate);
+        } else if (compact) {
+            auto &accepted = _viewSources[std::string(CompactMap::operation)];
+            auto candidate = reloadViews();
+            _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
             accepted = std::move(candidate);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);

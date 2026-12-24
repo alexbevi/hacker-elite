@@ -57,8 +57,27 @@ if __name__ == "__main__":
         assert source.count(marker_batch) == 1
         (pack / invalid["views"]["expanded"]["script"]).write_text(
             source.replace(marker_batch, '  if first then error("Rejected marker batch") end'))
-        for name, manifest in (("manifest", original), ("original", original),
-                               ("replacement", replacement), ("invalid", invalid)):
+        compact = copy.deepcopy(original)
+        compact["views"]["alternate-map"]["replaces"] = "hacker-elite:compact-map"
+        bad_compact = copy.deepcopy(compact)
+        script = Path(compact["views"]["alternate-map"]["script"])
+        bad_compact["views"]["alternate-map"]["script"] = script.with_name("rejected_compact.lua").as_posix()
+        compact_script = pack / script
+        source = compact_script.read_text()
+        strip = 'host.region("toggle", 20, 4,'
+        assert source.count(strip) == 1
+        source = source.replace(strip, 'host.region("toggle", 728, 3,')
+        compact_script.write_text(source)
+        normal_route = "compose = route.wrap(compose)"
+        assert source.count(normal_route) == 1
+        (pack / bad_compact["views"]["alternate-map"]["script"]).write_text(source.replace(normal_route, """
+compose = function(state, part, ...)
+  if part == "route" then error("Rejected compact route style") end
+  return compose(state, part, ...)
+end"""))
+        manifests = (("manifest", original), ("original", original), ("replacement", replacement),
+                     ("invalid", invalid), ("compact", compact), ("bad-compact", bad_compact))
+        for name, manifest in manifests:
             write_json(pack / (name + ".json"), manifest)
         font = tests / "fixtures/calendar-fallback.ttf"
         result = subprocess.run(

@@ -610,6 +610,11 @@ expire on route, connection or session changes. The
 [replacement](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/compact_map.lua)
 changes the artwork, animation, button placement and actions.
 
+**Ctrl+F5** reloads the visible compact map independently of the desktop page.
+The new layout uses the current route, connection and trace cursor, and keeps
+the animation phase and time boundary. Expansion and collapse carry that phase
+between views. A failed reload leaves the compact controls usable.
+
 ### Expanded map
 
 The `map.expanded` route selects [hacker-elite:expanded-map](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua).
@@ -1623,7 +1628,8 @@ Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
-Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications).
+Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
+or **Ctrl+F5** to reload the visible [compact map](#compact-map).
 
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,

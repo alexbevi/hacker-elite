@@ -169,9 +169,56 @@ local function reload()
   return nil
 end
 
+local function reload_compact()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  local remote = host.control("linksscreen_link 0")
+  local surface = host.control("worldmap_smallmap")
+  local disconnect = host.control("worldmap_connect")
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  assert(host.caption("worldmap_connect") == "Disconnect")
+
+  host.select_manifest("map-reload", "bad-compact")
+  host.key("Ctrl+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected compact route style"))
+  assert(host.control("worldmap_smallmap") == surface and host.control("worldmap_connect") == disconnect)
+  assert(not host.exists("panel") and host.control("linksscreen_link 0") == remote)
+  route(false, a, b, c)
+  assert(host.silent())
+  host.dismiss()
+
+  host.select_manifest("map-reload", "compact")
+  host.mouse("worldmap_smallmap", true)
+  host.key("Ctrl+F5", false)
+  assert(host.diagnostic() == "" and not host.exists("worldmap_smallmap"))
+  assert(host.caption("toggle") == "Disconnect" and host.control("linksscreen_link 0") == remote)
+  assert(host.rgb(55, 61) == 0x14283c and host.rgb(56, 61) == 0xaa44ee, "Reload reset the route phase")
+  local panel = host.control("panel")
+  click("panel")
+  host.activate_retired(disconnect)
+  assert(host.caption("toggle") == "Disconnect" and host.silent())
+  route(false, a, b, c)
+
+  click("toggle")
+  local error = host.diagnostic()
+  assert(host.exists("worldmap_largemap") and not host.exists("panel") and host.silent(), error)
+  assert(host.rgb(352, 300) == 0xffffff, "Expanded map lost the retained route phase")
+  host.select_manifest("map-reload", "bad-compact")
+  host.key("Ctrl+F5", false)
+  assert(not host.modal() and host.diagnostic() == "" and host.exists("worldmap_largemap"))
+  click("worldmap_close")
+  host.expect_cue("sounds/close.wav", 25)
+  assert(host.control("panel") == panel and host.caption("toggle") == "Disconnect")
+  assert(host.control("linksscreen_link 0") == remote and host.silent())
+  route(false, a, b, c)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
+  reload_compact = reload_compact,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,
