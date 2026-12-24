@@ -64,6 +64,7 @@ local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 local links = form("hacker-elite:links", "none", "links")
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
+    ["credits"] = form("hacker-elite:makers", "none"),
     ["login.options"] = {
         view = "hacker-elite:options",
         keys = navigation,

@@ -3,6 +3,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,9 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite obituary ') as folder:
         root = Path(folder)
         fixtures(root, Path(base))
+        tests = Path(__file__).parent
+        shutil.copyfile(tests / "lua/scenarios/makers.lua", root / "makers.lua")
+        shutil.copytree(tests / "fixtures/view-packs/afterword", root / "afterword")
         result = subprocess.run([contract, str(root), data, base,
             str(Path(__file__).parent.resolve() / 'fixtures/calendar-fallback.ttf')],
             capture_output=True, text=True, cwd=root, timeout=90, env=os.environ.copy())

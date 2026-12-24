@@ -37,7 +37,7 @@ private:
         bool button = false, link = false, region = false, hitBox = false;
         std::optional<Rgb> fill;
         std::optional<Rgb> boxColor;
-        bool outline = false;
+        bool outline = false, activeOnly = false;
         bool scaled = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;

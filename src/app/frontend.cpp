@@ -223,15 +223,19 @@ bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std:
     return true;
 }
 
+std::unique_ptr<FormScreen> Frontend::prepareMenu(ViewForm::Model model) {
+    model.requireControls = true;
+    const auto &views = menuViews(model.operation);
+    return std::make_unique<FormScreen>(*_renderer, *_shared, views, std::move(model), Rgb{0, 0, 0});
+}
+
 void Frontend::enterOptions(std::uint32_t now) {
     try {
         _preferenceDraft = {{}, _audioPreferences, _optionsPreferences};
-        ViewForm::Model model{"login.options", "", preferenceSnapshot(_preferenceDraft), {}, now};
-        model.requireControls = true;
+        ViewForm::Model model{settingsOperation, "", preferenceSnapshot(_preferenceDraft), {}, now};
         for (auto [width, height] : windowResolutions)
             model.points.push_back({width, height});
-        const auto &views = menuViews(model.operation);
-        _options = std::make_unique<FormScreen>(*_renderer, *_shared, views, std::move(model), Rgb{0, 0, 0});
+        _menu = prepareMenu(std::move(model));
     } catch (const std::exception &error) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
         _login->controls.messages.showError(
@@ -261,17 +265,17 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
     int previousWidth = 0, previousHeight = 0;
     bool resized = false, saved = false;
     try {
-        _options->event(event);
-        const auto command = _options->takeCommand();
+        _menu->event(event);
+        const auto command = _menu->takeCommand();
         if (!command) return;
         if (command->name == "cancel" && command->argument.empty()) {
-            _options.reset();
+            _menu.reset();
             return;
         }
         auto settings = _preferenceDraft;
         if (command->name != "apply" || !command->argument.empty()) {
             stagePreference(settings, *command);
-            _options->form.recompose(preferenceSnapshot(settings), now);
+            _menu->form.recompose(preferenceSnapshot(settings), now);
             _preferenceDraft = settings;
             return;
         }
@@ -291,7 +295,7 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
         if (result.cleanup)
             std::fputs("Hacker Elite: Options saved; staging cleanup needs attention\n", stderr);
         _optionsPreferences = settings.options;
-        _options.reset();
+        _menu.reset();
         publishLoginFonts(std::move(fonts));
         applyAudioPreferences(settings.audio);
         serviceMusic();
@@ -299,7 +303,7 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
         if (resized && !saved && !SDL_SetWindowSize(_window, previousWidth, previousHeight))
             HE_DEBUG(1, Debug::Component::Graphics, "Could not restore the previous window size: %s", SDL_GetError());
         HE_DEBUG(1, Debug::Component::Ui, "Options could not apply: %s", error.what());
-        auto &messages = saved ? _login->controls.messages : _options->messages;
+        auto &messages = saved ? _login->controls.messages : _menu->messages;
         messages.showError(
             _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, saved ? "hacker-elite:options.audio-failed" :
@@ -451,7 +455,7 @@ void Frontend::enterLogin(std::uint32_t now) {
     try {
         finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
-        _makers.reset();
+        _menu.reset();
         _obituary.reset();
         _disavowed.reset();
         _terminalRecovery.reset();
@@ -514,9 +518,8 @@ void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) 
     }
 }
 ButtonManager &Frontend::activeButtons() {
-    if (_options) return _options->buttons;
+    if (_menu) return _menu->buttons;
     if (_disavowed) return _disavowed->buttons;
-    if (_makers) return _makers->buttons;
     if (_obituary) return _obituary->buttons;
     if (_desktop) return _desktop->buttons();
     if (_boot) return _boot->buttons;
@@ -527,9 +530,8 @@ ButtonManager &Frontend::activeButtons() {
     throw std::logic_error("Frontend has no active screen");
 }
 MessageBox &Frontend::activeMessages() {
-    if (_options) return _options->messages;
+    if (_menu) return _menu->messages;
     if (_disavowed) return _disavowed->messages;
-    if (_makers) return _makers->messages;
     if (_obituary) return _obituary->messages;
     if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
@@ -1066,9 +1068,11 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
 void Frontend::consumeTerminal(std::uint32_t now) {
     if (_obituary && _obituary->takeMakersRequest()) {
         try {
-            auto next = std::make_unique<MakersScreen>(*_renderer, *_shared);
+            ViewForm::Model model{"credits", "", {}, {}, now};
+            model.localNavigation = true;
+            auto next = prepareMenu(std::move(model));
             next->draw();
-            _makers = std::move(next);
+            _menu = std::move(next);
             _obituary.reset();
             _terminalRecovery.reset();
             HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=makers");
@@ -1363,19 +1367,15 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
         if (!_close && _audioPreferencesReady) _click.play();
     });
-    if (_options) {
-        if (developmentInput(*_options, event, now)) return;
-        consumeOptions(event, now);
+    if (_menu) {
+        if (developmentInput(*_menu, event, now)) return;
+        if (options()) consumeOptions(event, now);
+        else if (_menu->navigate(event, "login", now)) enterLogin(now);
         return;
     }
     if (_disavowed) {
         _disavowed->event(event,now);
         consumeTerminal(now);
-        return;
-    }
-    if (_makers) {
-        _makers->event(event, now);
-        if (_makers->takeExitRequest()) enterLogin(now);
         return;
     }
     if (_obituary) {
@@ -1461,10 +1461,6 @@ void Frontend::update(std::uint32_t now) {
         _disavowed->update(now);
         consumeTerminal(now);
     }
-    else if (_makers) {
-        _makers->update(now);
-        if (_makers->takeExitRequest()) enterLogin(now);
-    }
     else if (_obituary) {
         _obituary->update(now);
         consumeTerminal(now);
@@ -1474,7 +1470,7 @@ void Frontend::update(std::uint32_t now) {
         consumeDesktop(now);
     }
     else if (_boot) {_boot->update(now);consumeBoot(now);}
-    else if (_options) _options->update(now);
+    else if (_menu) _menu->update(now);
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
     else if (_publicScreen) {
@@ -1495,24 +1491,22 @@ void Frontend::update(std::uint32_t now) {
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     if (_disavowed) _disavowed->draw();
-    else if (_makers) _makers->draw();
     else if (_obituary) _obituary->draw();
     else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
-    else if (_options) _options->draw();
+    else if (_menu) _menu->draw();
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
     else if (_publicScreen) _publicScreen->draw();
 }
 bool Frontend::animating() const {
     if (_disavowed) return _disavowed->animating();
-    if (_makers) return _makers->animating();
     if (_obituary) return _obituary->animating();
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();
-    if (_options) return _options->animating();
+    if (_menu) return _menu->animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();
     return _publicScreen && _publicScreen->animating();

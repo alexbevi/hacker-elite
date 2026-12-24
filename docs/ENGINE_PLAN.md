@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Makers credits into Lua.**
-Let the pack select and compose [Makers](../src/app/makers_screen.cpp),
-choose the contributor details on hover and control name reveal and exit.
-Preserve [the existing timing and return to Login](evidence/obituary-ui.md)
-and the no-write guarantee. Check repeated hover, switching during a reveal,
-replacement layout, cleanup and exit in the [obituary journey](../tests/obituary_screen.cpp).
+**Move the obituary report into Lua.**
+Compose the [frozen report](../src/app/obituary_screen.cpp) from captured
+values. Let the pack select labels, awards, artwork and the actions for
+Login and [Makers](content/runtime.md#makers). Keep record verification
+and quicksave recovery in the host. Preserve [native formatting and award order](evidence/obituary-ui.md).
+Exercise a replacement layout, invalid report, recovery and no-write reopen
+in the [report journey](../tests/obituary_screen.cpp) with Lua assertions.
 
 ## Delivery order
 

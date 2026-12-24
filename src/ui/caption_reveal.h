@@ -16,6 +16,7 @@ public:
     // Replaces pending work without changing visible text until update. Zero duration becomes 1 ms.
     // Caller supplies one uint32 millisecond clock; durations/observation gaps must be below 2^31 ms.
     void start(std::string target, std::uint32_t now, std::uint32_t duration);
+    void startStepped(std::string target, std::uint32_t now, std::uint32_t interval);
     // True only on completion, after removing pending work. Empty targets preserve visible text.
     // No callbacks run here; cancellation/replacement/destruction never produce completion.
     bool update(std::uint32_t now, bool enabled = true);
@@ -28,6 +29,7 @@ private:
         TextBuffer target;
         std::uint32_t start, duration;
         float rate;
+        std::uint32_t interval = 0;
     };
     IcuData _data;
     std::string _text;

@@ -43,6 +43,21 @@ std::optional<ViewCommand> FormScreen::takeCommand() {
     return form.handle(*input).command;
 }
 
+bool FormScreen::navigate(const SDL_Event &input, std::string_view destination, std::uint32_t now) {
+    try {
+        event(input);
+        auto action = std::exchange(_event, {});
+        if (!action) return false;
+        const auto command = form.navigate(*action, now);
+        if (!command) return false;
+        if (command->name == "open" && command->argument == destination) return true;
+        throw std::runtime_error("Invalid menu destination");
+    } catch (const std::exception &error) {
+        fail(error, now);
+        return false;
+    }
+}
+
 void FormScreen::update(std::uint32_t now, bool animateButtons) {
     try {
         form.update(now, animateButtons);

@@ -8,7 +8,6 @@
 #include "audio/effect_playback.h"
 #include "app/desktop.h"
 #include "app/obituary_screen.h"
-#include "app/makers_screen.h"
 #include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
 #include "game/game_session.h"
@@ -45,7 +44,8 @@ public:
     const MenuMusic &menuMusic() const { return _music; }
     const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
-    FormScreen *options() const { return _options.get(); }
+    FormScreen *menu() const { return _menu.get(); }
+    FormScreen *options() const { return _menu && _menu->form.operation() == settingsOperation ? menu() : nullptr; }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerForm *about() const;
     PublicServerForm *publicMenu() const;
@@ -55,7 +55,6 @@ public:
     LoadingSequence *connection() const { return _connection.get(); }
     LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
-    MakersScreen *makers() const { return _makers.get(); }
     ObituaryScreen *obituary() const { return _obituary.get(); }
     DisavowedScreen *disavowed() const {
         return connectionLost() ? nullptr : _disavowed.get();
@@ -74,6 +73,8 @@ private:
     void applyAudioPreferences(const AudioPreferences &settings);
     const ContentSet &menuViews(std::string_view operation) const;
     bool developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now);
+    static constexpr auto settingsOperation = "login.options";
+    std::unique_ptr<FormScreen> prepareMenu(ViewForm::Model model);
     void enterOptions(std::uint32_t now);
     void consumeOptions(const SDL_Event &event, std::uint32_t now);
     struct LoginFontChange {
@@ -165,7 +166,6 @@ private:
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
     std::optional<QuicksaveRequest> _pendingQuicksave;
-    std::unique_ptr<MakersScreen> _makers;
     std::unique_ptr<ObituaryScreen> _obituary;
     std::unique_ptr<DisavowedScreen> _disavowed, _pendingDisavowed;
     struct TerminalRecovery {
@@ -179,7 +179,7 @@ private:
     std::unique_ptr<LoadingSequenceView> _bootView;
     std::unique_ptr<LoginScreen> _login;
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _menuViews;
-    std::unique_ptr<FormScreen> _options;
+    std::unique_ptr<FormScreen> _menu;
     PreferenceValues _preferenceDraft;
     enum class ExplanationResponse { Retry, Login };
     std::optional<ExplanationResponse> _explanationResponse;

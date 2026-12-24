@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `login.options` | [Login Options](#login-options) | None |
+| `credits` | [Makers](#makers) | None |
 | `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
 | `profile.feedback` | [Profile feedback](#profile-feedback) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
@@ -464,6 +465,28 @@ Send `cancel` or `apply` with an empty argument to discard or
 Reopening Options uses the last accepted view and the active settings.
 See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
 and [screen journey](../../tests/lua/scenarios/options.lua).
+
+### Makers
+
+The report's pi control requests `credits` with the `form` observation.
+The default entry selects [hacker-elite:makers](../../packs/hacker-elite/src/ui/screens/makers.lua).
+This form has local navigation and receives no profile or session data.
+
+- `open()` supplies the initial state. Use
+  `compose(state, "", true, 0, false, false)` to register the controls
+  and return `"form"`.
+- Use `host.on_hover(id, action)` once per hover target. The control must
+  belong to the current form. The entry maps the action as it would a click.
+  Click binding remains independent.
+- `handle(state, action)` returns an empty string to ignore input, the same
+  state to keep the current display and timers, or a new state to compose
+  at the input time. A failed transition keeps the previous controls and clock.
+  [Development reload](#development-reload) restarts at `open()`.
+- To return to Login, issue `host.command("open", "login")` and return the
+  current state. No other destination is available from this form.
+
+See the [replacement layout](../../tests/fixtures/view-packs/afterword/src/ui/screens/afterword.lua)
+and [native timing](../evidence/obituary-ui.md#makers).
 
 ### Profile loading frame
 
@@ -831,7 +854,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Login Options](#login-options), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
+to enable F5 in [Login Options](#login-options), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
@@ -910,7 +933,7 @@ strings omit the binding or tooltip.
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
 | `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
-| `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use an RGB integer from 0 to 0xffffff. |
+| `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` for a fill only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
@@ -926,6 +949,7 @@ strings omit the binding or tooltip.
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
+| `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
 | `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body by grapheme. The keyed variant supplies the initial caption. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256

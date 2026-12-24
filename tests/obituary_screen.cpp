@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "content/sha256.h"
 #include "game/session_creation.h"
 #include "game/terminal_session.h"
 #include "profiles/onboarding_identity.h"
@@ -235,50 +236,68 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "report-text"}, &shared->data));
     auto *translated = shared.get();
     const auto beforeMakers = snapshot(root / "active");
-    {
+    const auto script = Detail::readFile(root / "makers.lua", 65536);
+    for (bool custom : {false, true}) {
+        if (custom) translated->developmentPacks = {base, root / "report-text", root / "afterword"};
         Frontend frontend(*window, *renderer, *translated, 0);
         proceed(frontend);
         require(frontend.obituary() &&
                     frontend.obituary()->buttons.get("obituary_mainmenu")->tooltip == "Return from frozen report",
                 "Report bypassed selected catalog");
-        const auto makersBounds = frontend.obituary()->buttons.get("pi")->bounds;
-        send(frontend, makersBounds, SDL_EVENT_MOUSE_BUTTON_DOWN, 2999);
-        send(frontend, makersBounds, SDL_EVENT_MOUSE_BUTTON_UP, 3000);
-        require(frontend.makers() && !frontend.obituary() && !frontend.login() && !frontend.session(),
-                "Makers did not replace the terminal screen");
-        auto &makers = *frontend.makers();
-        require(!makers.buttons.get("recovery_quicksave 0") && !makers.buttons.get("obituary_mainmenu"),
-                "Makers retained obituary controls");
-        const SDL_Rect nameArea{478, 227, 420, 56};
-        const SDL_Rect detailArea{478, 298, 420, 180};
-        const auto emptyName = pixels(frontend, nameArea);
-        const auto emptyDetails = pixels(frontend, detailArea);
-        require(!makers.animating(), "Makers initially selected an entry");
-        const auto delay = makers.buttons.get("makers_delay");
-        require(delay && delay->caption == "Chris Delay", "Missing first Makers entry");
-        send(frontend, delay->bounds, SDL_EVENT_MOUSE_MOTION, 3100);
-        require(makers.animating() && pixels(frontend, detailArea) != emptyDetails, "Hover did not select entry");
-        frontend.update(3199);
-        require(pixels(frontend, nameArea) == emptyName, "Name revealed before the first 100 ms interval");
-        frontend.update(3200);
-        require(pixels(frontend, nameArea) != emptyName, "Name missed the first 100 ms interval");
-        send(frontend, delay->bounds, SDL_EVENT_MOUSE_MOTION, 3250);
-        send(frontend, {10, 100, 10, 10}, SDL_EVENT_MOUSE_MOTION, 3300);
-        frontend.update(4200);
-        require(!makers.animating() && pixels(frontend, nameArea) != emptyName,
-                "Leaving the entry or rehovering it disrupted the reveal");
-        const auto delayDetails = pixels(frontend, detailArea);
-        const auto john = makers.buttons.get("makers_knottenbelt");
-        require(john && john->caption == "John Knottenbelt", "Missing last Makers entry");
-        send(frontend, john->bounds, SDL_EVENT_MOUSE_MOTION, 4300);
-        require(makers.animating() && pixels(frontend, nameArea) == emptyName &&
-                    pixels(frontend, detailArea) != delayDetails,
-                "Changing entries did not replace the details and restart the name");
-        const auto exit = makers.buttons.get("makers_exit");
-        require(bool(exit), "Makers exit control is missing");
-        send(frontend, exit->bounds, SDL_EVENT_MOUSE_BUTTON_DOWN, 4400);
-        send(frontend, exit->bounds, SDL_EVENT_MOUSE_BUTTON_UP, 4401);
-        require(frontend.login() && !frontend.makers() && !frontend.obituary(), "Makers exit did not reach Login");
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto number = [](const ScriptValue &value) { return static_cast<int>(std::get<std::int64_t>(value)); };
+        const auto button = [&](Args a) {
+            const auto &id = std::get<std::string>(a[0]);
+            if (frontend.menu()) return frontend.menu()->buttons.get(id);
+            if (frontend.obituary()) return frontend.obituary()->buttons.get(id);
+            throw std::runtime_error("No terminal controls");
+        };
+        ScriptProgram suite(std::string(script.begin(), script.end()), "makers.lua", {
+            {"screen", {}, String, [&](Args) -> ScriptValue {
+                if (frontend.login() && !frontend.menu() && !frontend.obituary()) return std::string("login");
+                if (frontend.menu() && !frontend.login() && !frontend.obituary())
+                    return std::string(frontend.menu()->form.operation());
+                return std::string{};
+            }},
+            {"live", {}, Boolean, [&](Args) { return bool(frontend.session()); }},
+            {"animating", {}, Boolean, [&](Args) { return frontend.animating(); }},
+            {"exists", {String}, Boolean, [&](Args a) { return bool(button(a)); }},
+            {"caption", {String}, String, [&](Args a) {
+                const auto control = button(a);
+                require(bool(control), "Missing terminal caption");
+                return control->caption;
+            }},
+            {"pixels", {Integer, Integer, Integer, Integer}, String, [&](Args a) {
+                const auto bytes = pixels(frontend, {number(a[0]), number(a[1]), number(a[2]), number(a[3])});
+                return ContentDetail::sha256({reinterpret_cast<const char *>(bytes.data()), bytes.size()});
+            }},
+            {"move", {Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                send(frontend, {number(a[0]) - 1, number(a[1]) - 1, 1, 1}, SDL_EVENT_MOUSE_MOTION, number(a[2]));
+                return {};
+            }},
+            {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto control = button(a);
+                require(bool(control), "Missing terminal control");
+                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_DOWN, number(a[1]) - 1);
+                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_UP, number(a[1]));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                frontend.update(number(a[0]));
+                return {};
+            }},
+            {"reload", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                frontend.event(event, number(a[0]));
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{custom};
+        std::get<std::monostate>(suite.invoke("run", args));
         proceed(frontend);
         require(frontend.obituary() && frontend.obituary()->buttons.get("obituary_name")->caption == "Agent Zoë O'Connor",
                 "The same retired profile did not reopen after viewing Makers");

@@ -23,6 +23,7 @@ public:
         ViewCanvas::Images *retainedImages = nullptr;
         std::vector<SDL_Point> points{};
         bool requireControls = false;
+        bool localNavigation = false;
     };
     struct Event {
         Engine::Input input;
@@ -45,6 +46,7 @@ public:
     void event(const SDL_Event &event);
     Result handle(const Event &event) const { return handle(event, _model.extra); }
     Result handle(const Event &event, std::vector<ScriptValue> extra) const;
+    std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void draw();
     void update(std::uint32_t now, bool animateButtons = true);
@@ -60,9 +62,10 @@ public:
 
 private:
     struct Display;
+    std::string resolve(const Event &event) const;
     std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
-                                     std::vector<ScriptHostFunction> extra = {});
+                                     std::vector<ScriptHostFunction> extra = {}, std::string page = {});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;

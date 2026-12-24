@@ -249,8 +249,10 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         {"paint_box", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty()) throw std::runtime_error("Box requires a control");
             const auto &style = string(a[0]);
-            if (style != "fill" && style != "outline") throw std::runtime_error("Unknown box style");
+            if (style != "fill" && style != "outline" && style != "active-fill")
+                throw std::runtime_error("Unknown box style");
             _items.back().outline = style == "outline";
+            _items.back().activeOnly = style == "active-fill";
             _items.back().boxColor = packedColor(a[1]);
             return {};
         }},
@@ -313,6 +315,16 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             reveal(number(a[0], 1, 60000), {});
             return {};
         }},
+        {"reveal_steps", {Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().text || _items.back().text->style != Style::ClippedTitle ||
+                _items.back().caption)
+                throw std::runtime_error("Stepped reveal requires a new clipped title");
+            auto &item = _items.back();
+            item.caption.emplace(_shared.data);
+            item.caption->startStepped(item.text->text, _started, number(a[0], 1, 60000));
+            showPrefix(item);
+            return {};
+        }},
         {"reveal_from", {Integer, String}, Nil, [this](Args a) -> ScriptValue {
             reveal(number(a[0], 1, 60000), string(a[1]));
             return {};
@@ -372,9 +384,9 @@ void ViewCanvas::reveal(int duration, std::string initialKey) {
 void ViewCanvas::showPrefix(Item &item) {
     auto value = *item.source;
     value.message.text = item.caption->text();
-    auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, Style::Body, item.destination,
+    auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, item.text->style, item.destination,
                                    item.text->legacy);
-    if (shown.shaped) {
+    if (shown.style == Style::Body && shown.shaped) {
         const auto &full = *item.text->shaped;
         if (shown.shaped->above > full.above || shown.shaped->lineHeight > full.lineHeight ||
             *full.baseline + int(shown.shaped->lines.size() - 1) * full.lineHeight + shown.shaped->below >
@@ -405,6 +417,7 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
         }
         if (elapsed && item.caption && item.caption->active()) {
             item.caption->update(now);
+            if (item.shown && item.shown->text == item.caption->text()) continue;
             try {
                 showPrefix(item);
             } catch (...) {
@@ -519,7 +532,7 @@ void ViewCanvas::render(bool complete) {
             if (item.scaled) texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode);
             else texture->draw(bounds.x, bounds.y, item.imageMode);
         }
-        if (item.boxColor) {
+        if (item.boxColor && (!item.activeOnly || state != ButtonState::Normal)) {
             const auto &box = item.hitBox ? item.control->bounds : bounds;
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             if (item.outline) border(box, *item.boxColor);

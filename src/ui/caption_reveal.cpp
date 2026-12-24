@@ -21,12 +21,25 @@ void CaptionReveal::start(std::string target, std::uint32_t now, std::uint32_t d
     _pending = std::move(request);
 }
 
+void CaptionReveal::startStepped(std::string target, std::uint32_t now, std::uint32_t interval) {
+    TextBuffer validated(_data, std::move(target));
+    if (!interval || validated.graphemes() > std::numeric_limits<std::int32_t>::max() / interval)
+        throw std::invalid_argument("Invalid caption interval or duration");
+    const auto duration = static_cast<std::uint32_t>(validated.graphemes()) * interval;
+    _pending = std::make_unique<Request>(Request{std::move(validated), now, duration, 0, interval});
+    _text.clear();
+}
+
 bool CaptionReveal::update(std::uint32_t now, bool enabled) {
     if (!_pending) return false;
     const auto &request = *_pending;
     if (enabled && static_cast<std::int32_t>(now - request.start) < 0) return false;
     const bool finished = !enabled || now - request.start >= request.duration;
-    if (request.rate != 0.0f) {
+    if (request.interval) {
+        const auto count = (now - request.start) / request.interval;
+        if (finished) _text = request.target.text();
+        else if (request.target.byteOffsets()[count] != _text.size()) _text = request.target.reveal(count);
+    } else if (request.rate != 0.0f) {
         if (finished) _text = request.target.text();
         else {
             // Native stores the rate and current clock as float before extended arithmetic.

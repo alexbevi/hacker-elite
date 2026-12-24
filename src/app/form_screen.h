@@ -28,6 +28,7 @@ public:
                ViewForm::Model model, Rgb background, PublicServerPageHost host = {});
     virtual void reload(const ContentSet &content, std::uint32_t now);
     std::optional<ViewCommand> takeCommand();
+    bool navigate(const SDL_Event &input, std::string_view destination, std::uint32_t now);
     ViewReload reloadInput;
     void event(const SDL_Event &event) {
         if (messages.visible()) buttons.event(_renderer, event);

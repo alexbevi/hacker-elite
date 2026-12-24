@@ -15,6 +15,10 @@ struct ViewForm::Display {
     Display(const ContentSet &content, std::string_view operation)
         : form(content, operation, "", "Editable form") {}
 
+    Display(const GameEntry::Form &current, std::string page) : form(current) {
+        form.page = std::move(page);
+    }
+
     void draw() {
         view->draw();
         if (input) input->draw(std::time(nullptr));
@@ -65,8 +69,10 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 }
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
-                                                     std::vector<ScriptHostFunction> extra) {
-    auto next = std::make_shared<Display>(content, _model.operation);
+                                                     std::vector<ScriptHostFunction> extra, std::string page) {
+    const auto start = _model.localNavigation ? now : _model.start;
+    auto next = page.empty() ? std::make_shared<Display>(content, _model.operation)
+                             : std::make_shared<Display>(_display->form, std::move(page));
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
             if (weak.lock()) _dispatch({{"action", action}});
@@ -96,7 +102,32 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
         }});
     }
     form.bindings.insert(form.bindings.end(), extra.begin(), extra.end());
-    next->view->compose(next->form.page, _model.address, form, _model.start);
+    std::map<std::string, std::string> hover;
+    if (_model.localNavigation) {
+        form.bindings.push_back({"on_hover", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](auto args) -> ScriptValue {
+                const auto &action = ViewArguments::string(args[1]);
+                if (action.empty() || action.size() > 128 || !hover.emplace(ViewArguments::string(args[0]), action).second)
+                    throw std::runtime_error("Invalid hover binding");
+                return {};
+            }});
+    }
+    next->view->compose(next->form.page, _model.address, form, start);
+    for (const auto &[id, action] : hover) {
+        const auto &controls = next->view->registrations();
+        auto button = _buttons.get(id);
+        if (!button || std::ranges::find(controls, button) == controls.end())
+            throw std::runtime_error("Hover requires a control on this form");
+        button->on(PointerAction::Move, [this, weak = std::weak_ptr(next), action](Button &control) {
+            if (weak.expired()) return;
+            const auto target = _buttons.get(control.id());
+            if (target.get() != &control) return;
+            const bool entering = target != _buttons.highlighted();
+            _buttons.hover(target, static_cast<std::uint32_t>(SDL_GetTicks()));
+            if (entering && _buttons.state(target) == ButtonState::Highlighted)
+                _dispatch({{"action", action}});
+        });
+    }
     if (_model.requireControls && next->view->registrations().empty())
         throw std::runtime_error("Empty form");
     if (!_model.editors.empty()) {
@@ -158,13 +189,39 @@ void ViewForm::event(const SDL_Event &event) {
     }
 }
 
+std::string ViewForm::resolve(const Event &event) const {
+    return GameEntry::handle(content(), operation(), event.input, event.repeated);
+}
+
 ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> extra) const {
     const auto &form = _display->form;
-    const auto action = GameEntry::handle(form.content, form.operation, event.input, event.repeated);
+    const auto action = resolve(event);
     if (action.empty()) return {};
     extra.insert(extra.begin(), {form.page, action});
     return {true, form.submit(extra).command};
 }
+
+std::optional<ViewCommand> ViewForm::navigate(const Event &event, std::uint32_t now) {
+    if (!_model.localNavigation) throw std::logic_error("Expected a navigation form");
+    const auto &form = _display->form;
+    const auto action = resolve(event);
+    if (action.empty()) return {};
+    const std::array<ScriptValue, 2> args{form.page, action};
+    auto result = handleView(form.content, form.target, args);
+    if (!result.state.empty() && result.state != form.page) {
+        const auto hover = _buttons.highlighted();
+        const auto pointer = _buttons.pointerPosition();
+        ButtonManager::Replacement replacement(_buttons, registrations());
+        _display = prepare(form.content, now, {}, std::move(result.state));
+        replacement.commit();
+        if (hover && pointer) {
+            const auto current = _buttons.findAt(*pointer);
+            if (current && current->id() == hover->id()) _buttons.highlight(current);
+        }
+    }
+    return result.command;
+}
+
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }

@@ -320,6 +320,9 @@ until another explicit fatal request. [Obituary capture](src/game/obituary.h)
 requires known facts and changes no live state. Save the complete candidate
 before retiring Desktop. Keep the source model alive until its views close.
 [Report presentation](docs/evidence/obituary-ui.md) consumes the saved result.
+The [credits view](docs/content/runtime.md#makers) shares the menu form with
+Login Options. Lua selects the local page on input. The host replaces controls
+and starts caption timers together after preparing the page.
 [Player preparation](docs/content/sessions.md#player-runtime-preparation-and-gateway-value)
 still defaults the initial high-security count to zero in C++.
 

@@ -21,6 +21,19 @@ template<class F> void rejects(F operation, std::string_view diagnostic) {
     throw std::runtime_error("Expected failure: " + std::string(diagnostic));
 }
 
+void steppedTiming(const IcuData &data) {
+    CaptionReveal caption(data, "old");
+    constexpr auto start = std::numeric_limits<std::uint32_t>::max() - 50;
+    caption.startStepped("A\u0301B", start, 100);
+    require(caption.text().empty() && !caption.update(start + 99) && caption.text().empty(),
+            "Stepped reveal started too early");
+    require(!caption.update(start + 100) && caption.text() == "A\u0301", "Split or delayed the first grapheme");
+    rejects([&] { caption.startStepped("bad", start, 0); }, "Invalid caption");
+    rejects([&] { caption.startStepped("bad", start, 0x7fffffff); }, "Invalid caption");
+    require(caption.update(start + 200) && caption.text() == "A\u0301B" && !caption.active(),
+            "Stepped reveal did not finish across clock wrap");
+}
+
 void nativeTiming(const IcuData &data, const std::filesystem::path &base) {
     CaptionReveal caption(data, "previous");
     caption.start("abcd", 0, 200);
@@ -157,6 +170,7 @@ int main(int argc, char *argv[]) {
         if (argc != 3) return 2;
         const IcuData data(argv[1]);
         nativeTiming(data, argv[2]); ownership(data); unicodeAndFailure(data); clocks(data);
+        steppedTiming(data);
         panePublication(data);
         std::cout << "Caption timing, Unicode boundaries, replacement, completion and cancellation passed\n";
         return 0;
