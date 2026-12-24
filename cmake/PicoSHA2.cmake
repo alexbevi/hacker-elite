@@ -1,7 +1,5 @@
-include(FetchContent)
-
 # v1.0.1, immutable commit; use only the header, not upstream examples/tests.
-FetchContent_Declare(picosha2_source
+hacker_elite_declare_dependency(picosha2_source
     URL https://codeload.github.com/okdshin/PicoSHA2/tar.gz/161cb3fc4170fa7a3eca9e582cebd27cc4d1fe29
     URL_HASH SHA256=6cf473a00c98298d3ddee0aed853e3c799791f49dbc01c996ea46cb248e85802
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE

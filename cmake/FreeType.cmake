@@ -1,5 +1,3 @@
-include(FetchContent)
-
 function(hacker_elite_add_freetype)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
     set(BUILD_SHARED_LIBS OFF)
@@ -8,7 +6,7 @@ function(hacker_elite_add_freetype)
         set(FT_DISABLE_${dependency} ON)
     endforeach()
     set(FT_ENABLE_ERROR_STRINGS ON)
-    FetchContent_Declare(freetype_source
+    hacker_elite_declare_dependency(freetype_source
         URL https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz
         URL_HASH SHA256=93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE

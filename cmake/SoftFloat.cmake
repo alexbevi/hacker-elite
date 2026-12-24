@@ -1,8 +1,6 @@
-include(FetchContent)
-
 # Official Release 3e archive. Build integer-only extended arithmetic, without
 # compiler intrinsics or assumptions about the host's long double format.
-FetchContent_Declare(softfloat_source
+hacker_elite_declare_dependency(softfloat_source
     URL https://www.jhauser.us/arithmetic/SoftFloat-3e.zip
     URL_HASH SHA256=21130ce885d35c1fe73fc1e1bf2244178167e05c6747cad5f450cc991714c746
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE

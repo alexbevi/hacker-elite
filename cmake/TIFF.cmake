@@ -1,5 +1,3 @@
-include(FetchContent)
-
 function(hacker_elite_add_tiff)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
     set(BUILD_SHARED_LIBS OFF)
@@ -14,7 +12,7 @@ function(hacker_elite_add_tiff)
     set(tiff-static ON)
     set(lzw ON)
     set(packbits ON)
-    FetchContent_Declare(libtiff
+    hacker_elite_declare_dependency(libtiff
         URL https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz
         URL_HASH SHA256=4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE

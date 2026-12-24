@@ -1,5 +1,3 @@
-include(FetchContent)
-
 function(hacker_elite_add_harfbuzz)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
     set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
@@ -15,7 +13,7 @@ function(hacker_elite_add_harfbuzz)
         set(HB_BUILD_${component} OFF)
     endforeach()
     set(HB_BUILD_GPU_DEMO OFF)
-    FetchContent_Declare(harfbuzz_source
+    hacker_elite_declare_dependency(harfbuzz_source
         URL https://github.com/harfbuzz/harfbuzz/releases/download/15.0.0/harfbuzz-15.0.0.tar.xz
         URL_HASH SHA256=968536e9abd782f07f7954044c0c4020199fcdd39b41d221ec42d2a3be4a44df
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE

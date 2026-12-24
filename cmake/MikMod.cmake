@@ -1,5 +1,3 @@
-include(FetchContent)
-
 # Only the library's no-sound software driver is used; SDL owns future device I/O.
 function(hacker_elite_add_mikmod)
     set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
@@ -11,7 +9,7 @@ function(hacker_elite_add_mikmod)
     set(ENABLE_STATIC ON)
     set(DISABLE_DEPACKERS ON)
     set(DISABLE_HQMIXER ON)
-    FetchContent_Declare(mikmod_source
+    hacker_elite_declare_dependency(mikmod_source
         URL https://downloads.sourceforge.net/project/mikmod/libmikmod/3.3.16/libmikmod-3.3.16.tar.gz
         URL_HASH SHA256=7b24e41468b0dfe7fae1104ae6a0d7c52e04a65e1851b268c7074e4d06685a53
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE

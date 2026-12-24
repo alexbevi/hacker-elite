@@ -610,6 +610,11 @@ unless another target consumes them. Third-party source archives and hashes
 are pinned in [cmake](cmake/); their adapters and patches remain project-owned.
 Builds require neither an external engine checkout nor Ghidra.
 
+GitHub Actions restores pinned downloads into `HACKER_ELITE_DEPENDENCY_CACHE`.
+CMake verifies the archives and extracts them into each job's build tree.
+Linux and macOS also restore compiler outputs through ccache. The Windows
+Visual Studio job uses the archive cache.
+
 The focused check helper derives test commands from generated CTest files and
 executable artifacts from CMake's File API. CTest remains the execution owner;
 the helper adds target selection and rejects builds from another checkout.

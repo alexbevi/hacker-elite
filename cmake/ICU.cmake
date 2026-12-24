@@ -1,8 +1,6 @@
-include(FetchContent)
-
 # ICU's supported builds use Autoconf or MSBuild. Keep this static adapter tied
 # to the release's own source lists rather than maintaining a parallel file list.
-FetchContent_Declare(icu_source
+hacker_elite_declare_dependency(icu_source
     URL https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz
     URL_HASH SHA256=06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE

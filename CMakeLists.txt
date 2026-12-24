@@ -25,6 +25,7 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
+include(cmake/DependencyArchives.cmake)
 include(cmake/SDL.cmake)
 include(cmake/JSON.cmake)
 include(cmake/PicoSHA2.cmake)
