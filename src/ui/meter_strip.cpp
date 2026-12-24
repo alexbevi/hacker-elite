@@ -9,7 +9,16 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
+int allocationWidth(double fraction, int width) {
+    return (ExtendedFloat::fromDouble(fraction) * ExtendedFloat::fromInteger(width)).truncate();
+}
 } // namespace
+
+void MeterStrip::settle(double fraction) {
+    if (!meter) return;
+    start = target = allocationWidth(fraction, width);
+    parts[*meter].button->bounds.w = target;
+}
 
 void MeterStrip::update(double fraction, std::uint32_t now) {
     if (!meter) return;
@@ -22,7 +31,7 @@ void MeterStrip::update(double fraction, std::uint32_t now) {
         const float rate = static_cast<float>(target - start) / duration;
         current = start + static_cast<int>(static_cast<double>(rate) * elapsed);
     }
-    const int next = (ExtendedFloat::fromDouble(fraction) * ExtendedFloat::fromInteger(width)).truncate();
+    const int next = allocationWidth(fraction, width);
     if (target != next) {
         start = current;
         target = next;

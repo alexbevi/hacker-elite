@@ -175,7 +175,10 @@ struct DesktopInput {
                 event.type = SDL_EVENT_KEY_DOWN;
                 event.key.windowID = SDL_GetWindowID(window) + std::get<bool>(a[1]);
                 auto key = text(a[0]);
-                if (key.starts_with("Shift+")) {
+                if (key.starts_with("Ctrl+Shift+")) {
+                    event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT;
+                    key.erase(0, 11);
+                } else if (key.starts_with("Shift+")) {
                     event.key.mod = SDL_KMOD_SHIFT;
                     key.erase(0, 6);
                 } else if (key.starts_with("Alt+")) {

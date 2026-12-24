@@ -17,6 +17,7 @@ struct MeterStrip {
     std::optional<std::size_t> meter;
     int width = 0, start = 0, target = 0;
     std::uint32_t duration = 0, started = 0;
+    void settle(double fraction);
     void update(double fraction, std::uint32_t now);
     bool animating() const;
 };

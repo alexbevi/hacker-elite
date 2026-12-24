@@ -35,7 +35,8 @@ Files files(const fs::path &root) {
 struct Sdl {
     ~Sdl() { SDL_Quit(); }
 };
-void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Theme &theme, TaskRegistry &tasks) {
+void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Theme &theme, TaskRegistry &tasks,
+              std::string_view scenario = "run") {
     using enum ScriptKind;
     using Test::Scenario::Args;
     using Test::Scenario::number;
@@ -50,9 +51,17 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
         require(tasks.remove(tasks.snapshot().at(number(a[0])).handle), "Could not retire task");
         return {};
     }});
+    host.push_back({"task_id", {Integer}, Integer, [&](Args a) {
+        return std::int64_t(tasks.snapshot().at(number(a[0])).handle.instance);
+    }});
+    host.push_back({"select", {Integer}, Nil, [&](Args a) -> ScriptValue {
+        tasks.select(tasks.snapshot().at(number(a[0])).handle);
+        return {};
+    }});
+    host.push_back({"selected", {}, Integer, [&](Args) { return std::int64_t(tasks.selected().instance); }});
     const auto script = Detail::readFile(root / "hud_cpu.lua", maxScriptSourceBytes);
     ScriptProgram suite(std::string(script.begin(), script.end()), "hud_cpu.lua", std::move(host));
-    std::get<std::monostate>(suite.invoke("run", {}));
+    std::get<std::monostate>(suite.invoke(scenario, {}));
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -67,7 +76,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned number = 0;
-    const auto sharedData = [&](std::string locale = "en", bool custom = false) {
+    const auto sharedData = [&](std::string locale = "en", bool custom = false, bool reload = false) {
         const auto home = root / ("replay-profiles-" + std::to_string(++number));
         fs::create_directory(home);
         const auto &resources = retail.empty() ? root : retail;
@@ -77,6 +86,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (custom)
             for (const auto &name : {"org.example.tutorial", "org.example.cpu-policy"})
                 args.insert(args.end(), {"--pack", utf8(examples / name)});
+        if (reload)
+            args.insert(args.end(), {"--pack", utf8(root / "compact-cpu"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
@@ -653,6 +664,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                   << " resources, SDL " << SDL_GetCurrentVideoDriver() << '/' << SDL_GetRendererName(renderer.get())
                   << '\n';
         return;
+    }
+    {
+        auto [shared, home] = sharedData("en", false, true);
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto before = files(home);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 1;
+        taskRows({renderer.get(), window.get(), &desktop, now, {}}, root, shared->assets->theme, *session.tasks(),
+                 "reload");
+        require(files(home) == before, "CPU reload wrote profile storage");
     }
     {
         auto [shared, home] = sharedData();

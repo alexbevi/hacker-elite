@@ -1033,6 +1033,11 @@ to the [registry](tasks.md#session-owned-transient-tasks). The
 [replacement](../../tests/fixtures/view-packs/compact-cpu/src/ui/widgets/hud_cpu.lua)
 uses a wider meter that increases priority and an arrow that shows the task.
 
+**Ctrl+Shift+F5** reloads the CPU HUD independently. The candidate builds the
+heading and every row from the live task snapshot. The bars start at their
+current allocation under the new widths. Task handles, selection, priority
+and open windows stay live. A rejected row leaves the prior HUD usable.
+
 ### HUD header
 
 The `hud.header` route selects [hacker-elite:hud-header](../../packs/hacker-elite/src/ui/widgets/hud_header.lua)
@@ -1630,6 +1635,7 @@ discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
+Press **Ctrl+Shift+F5** to reload the [CPU HUD](#hud-cpu).
 
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,

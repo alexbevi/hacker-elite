@@ -29,7 +29,7 @@ struct HudCpu::State : std::enable_shared_from_this<State> {
     std::optional<Click> pending;
 
     State(SDL_Renderer &display, ViewSource shared, ButtonManager &manager)
-        : renderer(display), source(std::move(shared)), buttons(manager), form(source.content, "hud.cpu", "", "HUD CPU"),
+        : renderer(display), source(std::move(shared)), buttons(manager), form(source.content, HudCpu::operation, "", "HUD CPU"),
           painter(renderer, source.assets.fonts) {}
 
     ~State() {
@@ -134,6 +134,32 @@ HudCpu::HudCpu(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons
 }
 HudCpu::~HudCpu() = default;
 void HudCpu::cancel() { _state.reset(); }
+
+std::vector<std::shared_ptr<Button>> HudCpu::registrations() const {
+    std::vector<std::shared_ptr<Button>> controls;
+    if (!_state) return controls;
+    const auto append = [&](const MeterStrip &strip) {
+        for (const auto &part : strip.parts) controls.push_back(part.button);
+    };
+    append(_state->header);
+    for (const auto &row : _state->rows) append(row.strip);
+    return controls;
+}
+
+void HudCpu::reload(ViewSource source, std::span<const TaskRecord> tasks, std::uint32_t now) {
+    if (!_state || _state->pending)
+        throw std::runtime_error("CPU HUD cannot reload during a pending task action");
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(_state->buttons, registrations());
+    HudCpu next(_state->renderer, std::move(source), _state->buttons);
+    next.synchronize(tasks, now);
+    for (std::size_t i = 0; i < tasks.size(); ++i)
+        next._state->rows[i].strip.settle(tasks[i].cpu.priority);
+    next.draw();
+
+    _state.swap(next._state);
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+}
 
 void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
     if (!_state) return;

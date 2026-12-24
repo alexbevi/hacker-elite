@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua CPU HUD during desktop play.**
-Keep the selected task, priorities and running task windows while replacing
-the controls. Verify that invalid edits leave the existing HUD usable.
+**Register the recurring security reset in the pack.**
+Preserve scan order, staged reset effects and the previous deadline used
+for recurrence. Compare tied events and restored continuation.
 
 ## Desktop and core simulation priorities
 

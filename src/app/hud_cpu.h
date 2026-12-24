@@ -8,6 +8,7 @@
 namespace HackerElite {
 class HudCpu {
 public:
+    static constexpr std::string_view operation = "hud.cpu";
     struct TaskRequest {
         enum class Action { Show, DecreasePriority, IncreasePriority };
         TaskHandle task;
@@ -24,6 +25,9 @@ public:
     void cancel();
 
 private:
+    friend class Desktop;
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    void reload(ViewSource source, std::span<const TaskRecord> tasks, std::uint32_t now);
     struct State;
     std::shared_ptr<State> _state;
 };

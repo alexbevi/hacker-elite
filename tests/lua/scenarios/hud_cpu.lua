@@ -40,4 +40,47 @@ local function run()
   return nil
 end
 
-return { run = run }
+local function reload()
+  host.run_tutorial()
+  host.run_tutorial()
+  host.tick(500)
+  host.mouse("svb_increase 0", false)
+  local priorities = {host.priority(0), host.priority(1)}
+  local first, second = host.task_id(0), host.task_id(1)
+  local title_0, title_1 = "tutorial_title " .. first, "tutorial_title " .. second
+  local window_0, window_1 = host.control(title_0), host.control(title_1)
+  local old_scale = host.control("svb_scalebar")
+  local old_first, old_second = host.control("svb_priority 0"), host.control("svb_priority 1")
+  local old_increase = host.control("svb_increase 0")
+  host.select(1)
+
+  host.select_manifest("compact-cpu", "invalid")
+  host.key("Ctrl+Shift+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected second CPU row"))
+  assert(host.control("svb_scalebar") == old_scale and not host.exists("partial_scale"))
+  assert(host.control("svb_priority 0") == old_first and host.control("svb_priority 1") == old_second)
+  assert(not host.exists("partial_task 0") and host.selected() == second)
+  host.dismiss()
+
+  host.select_manifest("compact-cpu", "replacement")
+  host.mouse("svb_increase 0", true)
+  host.key("Ctrl+Shift+F5", false)
+  assert(host.diagnostic() == "" and not host.exists("svb_scalebar") and host.exists("scale"))
+  assert(host.control(title_0) == window_0 and host.control(title_1) == window_1)
+  assert(host.task_count() == 2 and host.selected() == second)
+  assert(priorities[1] > 0.69 and priorities[2] < 0.31)
+  assert(host.bounds("task 0", "w") == 111 and host.bounds("task 1", "w") == 47,
+    "Replacement meters did not show the retained allocations")
+  host.mouse("task 0", false)
+  host.activate_retired(old_increase)
+  assert(host.priority(0) == priorities[1] and host.priority(1) == priorities[2])
+  host.mouse("task 1", false)
+  assert(host.priority(1) > priorities[2] and host.task_id(1) == second)
+  host.retire(0)
+  host.tick(100)
+  assert(host.task_count() == 1 and host.task_id(0) == second and host.selected() == second)
+  assert(host.control(title_1) == window_1 and host.exists("task 0") and not host.exists("task 1"))
+  return nil
+end
+
+return { run = run, reload = reload }

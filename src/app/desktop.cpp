@@ -2162,11 +2162,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         return true;
     }
     if (action != ViewReload::Action::Reload || _messages.visible()) return false;
-    const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-    const bool notices = !header && (event.key.mod & SDL_KMOD_ALT) != 0;
-    const bool compact = !header && !notices && (event.key.mod & SDL_KMOD_CTRL) != 0;
+    const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+    const bool control = (event.key.mod & SDL_KMOD_CTRL) != 0;
+    const bool cpu = shift && control;
+    const bool header = shift && !cpu;
+    const bool notices = !shift && (event.key.mod & SDL_KMOD_ALT) != 0;
+    const bool compact = !shift && !notices && control;
     if (compact && (_expandedActive || _layout)) return false;
-    const bool independent = header || notices || compact;
+    const bool independent = header || notices || compact || cpu;
     auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
     auto *finance = independent ? nullptr : financePane();
@@ -2175,10 +2178,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *mail = independent ? nullptr : composer();
     const bool local = status || finance || memory || notification || mail;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
-    if (_expandedActive && !local && !notices && !map) return false;
+    if (_expandedActive && !local && !notices && !cpu && !map) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const auto ownsPress = [&] {
+            if (cpu) return std::ranges::any_of(_cpu->registrations(), pressed);
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
@@ -2206,7 +2210,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (header) {
+        if (cpu) {
+            auto &accepted = _viewSources[std::string(HudCpu::operation)];
+            auto candidate = reloadViews();
+            auto *tasks = _session->tasks();
+            if (!tasks || !tasks->active()) throw std::runtime_error("CPU HUD requires an active task registry");
+            _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
+            accepted = std::move(candidate);
+        } else if (header) {
             auto &accepted = _viewSources[std::string(HudHeader::operation)];
             auto candidate = reloadViews();
             _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);

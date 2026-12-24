@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 from desktop import fixtures
+from view_fixture import reload_fixture
 
 
 if __name__ == "__main__":
@@ -20,7 +21,24 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/hud_cpu.lua", Path(directory) / "hud_cpu.lua")
         if not resources:
-            fixtures(Path(directory), base)
+            root = Path(directory)
+            fixtures(root, base)
+            reload_fixture(root, "compact-cpu")
+            (root / "compact-cpu/src/ui/widgets/failed.lua").write_text("""
+return {
+  open = function() return "cpu" end,
+  compose = function(_, index)
+    if index < 0 then
+      host.scale("partial_scale", "hacker-elite:hud.cpu.scale", 450, 10, 160, 8)
+    else
+      host.meter("partial_task " .. index, "", 450, 20 + 12 * index, 160, 10, 200, "priority")
+      if index == 1 then error("Rejected second CPU row") end
+    end
+    return "form"
+  end,
+  handle = function() return "" end,
+}
+""")
         result = subprocess.run([str(contract), directory, str(data), str(base),
                                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples),
                                  *resources],
