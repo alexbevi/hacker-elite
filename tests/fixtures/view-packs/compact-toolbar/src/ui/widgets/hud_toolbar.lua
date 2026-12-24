@@ -1,5 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function compose(state, height, upgrade)
+local function compose(state, height, part)
+  if part == "lan-view" then
+    host.text("inspect_lan", "hacker-elite:public-service.lan-router.view.toggle", "button",
+      370, height - 30, 40, 24, "inspect-lan", "")
+    return "form"
+  end
+  local upgrade = part == "connection-analysis"
   local y = height - 30
   local action = upgrade and "inspect" or "shortcut"
   host.image(action, "hud/memory.tif", "hud/memory_h.tif", "hud/memory_c.tif",
@@ -9,8 +15,11 @@ local function compose(state, height, upgrade)
   return "form"
 end
 
-local function handle(state, action, upgraded, selected)
-  if action == "shortcut" and selected ~= "finance" then
+local function handle(state, action, upgraded, selected, lan_view)
+  if action == "inspect-lan" then
+    if not lan_view then return "" end
+    host.command("toggle-lan", "")
+  elseif action == "shortcut" and selected ~= "finance" then
     host.command("navigate", "finance")
   elseif action == "inspect" or action == "shortcut" then
     host.command("navigate", "connection-analysis")

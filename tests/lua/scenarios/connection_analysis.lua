@@ -99,7 +99,7 @@ end
 local function upgrades()
   assert(not host.exists("hud_lanview") and host.contains(host.caption("SWsale 11"), "HUD_LANView"))
   upgrade(11)
-  assert(host.balance() == 50000)
+  assert(host.balance() == 50000 and host.owns("HUD_LANView") and host.caption("hud_lanview") == "LAN")
   assert(host.bounds("hud_lanview", "x") >= host.bounds(toolbar, "x") + host.bounds(toolbar, "w"))
   click("hud_lanview")
   assert(not host.exists("lan_overlay") and host.contains(host.caption("SWsale 10"), "HUD_MapShowTrace"))
@@ -253,7 +253,7 @@ end
 
 local function restored()
   assert(host.exists(toolbar) and not host.exists(title))
-  assert(host.exists("hud_lanview") and not host.exists("lan_overlay"))
+  assert(host.caption("hud_lanview") == "LAN" and not host.exists("lan_overlay"))
   return nil
 end
 

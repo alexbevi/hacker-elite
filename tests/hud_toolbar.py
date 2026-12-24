@@ -95,6 +95,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite toolbar ") as temp:
         fixtures(Path(temp), Path(base))
         shutil.copytree(Path(__file__).parent / "fixtures/view-packs/compact-toolbar", Path(temp) / "toolbar-compact")
+        invalid = shutil.copytree(Path(temp) / "toolbar-compact", Path(temp) / "toolbar-bad-lan")
+        script = invalid / "src/ui/widgets/hud_toolbar.lua"
+        script.write_text(script.read_text().replace("370, height - 30", "1024, height - 30"))
         result = subprocess.run(
             [
                 contract,

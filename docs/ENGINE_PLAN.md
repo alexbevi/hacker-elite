@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN View HUD control into Lua.**
-Use the existing HUD composition to lay out the control and its caption.
-Test visibility on restore and after installing the upgrade, toggling
-above a password page and a rejected replacement. Keep the session's
-upgrade and connection checks authoritative.
+**Move the remaining LAN View draw order into Lua.**
+Let the [LAN preview](content/authentication.md#lan-view-labels-and-previews)
+choose how the map, pursuit banner, links, nodes and markers are layered.
+Keep clipping, projection, rendering and checked path operations in the host.
+Verify preview navigation, overlays and a replacement drawing order.
 
 ## Delivery order
 

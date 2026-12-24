@@ -34,7 +34,7 @@ public:
     void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }
     void drawFrame();
-    void draw(bool complete = false, const std::function<void()> &overlay = {});
+    void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false);
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating(std::uint32_t now) const;
     void showError(const std::string &title, const std::string &body, std::uint32_t now) {
@@ -89,7 +89,7 @@ private:
     void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
     void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
-    void render(bool complete);
+    void render(bool complete, bool highlightIdle);
     SDL_Renderer &_renderer;
     ViewSource _shared;
     PublicServerControls _controls;

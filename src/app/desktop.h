@@ -267,7 +267,6 @@ private:
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
-    RemoteText prepareLanViewToggle();
     void prepareNavigationPublication();
     void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                       const RetainedLanMenuChoice *choice = nullptr);
@@ -521,9 +520,6 @@ private:
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;
     std::unique_ptr<HudNotificationsView> _notificationView;
-    RemoteTextPainter _lanTogglePainter;
-    std::optional<RemoteText> _lanViewToggle;
-    ButtonBackgrounds _lanToggleBackgrounds;
     TooltipView _tooltips;
     MessageBoxView _messageView;
     std::optional<std::string> _error;

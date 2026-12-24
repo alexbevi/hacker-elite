@@ -3,7 +3,13 @@ local icon = (...).hud_icon.draw
 local key = "hacker-elite:hud.toolbar."
 local toolbar = (...).toolbar_panes
 
-local function compose(state, height, upgrade)
+local function compose(state, height, part)
+  if part == "lan-view" then
+    host.text("hud_lanview", "hacker-elite:public-service.lan-router.view.toggle", "button",
+      222, height - 42, 32, 24, "lan-view", "")
+    return "form"
+  end
+  local upgrade = part == "connection-analysis"
   if not upgrade then
     icon("hud_software", "hud/software", 3, height - 70, 53, "software", "toolbar.software")
   end
@@ -22,7 +28,12 @@ local function compose(state, height, upgrade)
   return "form"
 end
 
-local function handle(state, action, upgraded, selected)
+local function handle(state, action, upgraded, selected, lan_view)
+  if action == "lan-view" then
+    if not lan_view then return "" end
+    host.command("toggle-lan", "")
+    return state
+  end
   if action == "software" then
     host.command("navigate", action)
     return state

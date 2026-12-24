@@ -619,7 +619,7 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
     }
 }
 
-void ViewCanvas::render(bool complete) {
+void ViewCanvas::render(bool complete, bool highlightIdle) {
     for (const auto &[bounds, color] : _underlays) fill(bounds, color);
     for (const auto &[color, radius, points] : _paths) {
         if (points.size() < 2) throw std::runtime_error("A view path requires two points");
@@ -636,7 +636,8 @@ void ViewCanvas::render(bool complete) {
         if (item.hidden && !complete) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (!item.sprite && (bounds.x < 0 || bounds.y < 0)) continue;
-        const auto state = _controls.buttons().state(item.control);
+        auto state = _controls.buttons().state(item.control);
+        if (highlightIdle && state == ButtonState::Normal) state = ButtonState::Highlighted;
         if (item.control == _surface) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
             _paintSurface(bounds, state);
@@ -692,7 +693,7 @@ void ViewCanvas::render(bool complete) {
     }
 }
 
-void ViewCanvas::draw(bool complete, const std::function<void()> &overlay) {
+void ViewCanvas::draw(bool complete, const std::function<void()> &overlay, bool highlightIdle) {
     auto *renderer = &_renderer;
     const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect previous{};
@@ -713,7 +714,7 @@ void ViewCanvas::draw(bool complete, const std::function<void()> &overlay) {
             SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         }
     } restore{renderer, clipped, previous, blend, r, g, b, a};
-    render(complete);
+    render(complete, highlightIdle);
     if (overlay) {
         check(SDL_SetRenderClipRect(renderer, nullptr));
         overlay();

@@ -1085,22 +1085,30 @@ launches a utility directly without category or version submenus.
 
 The `hud.toolbar` route selects [hacker-elite:hud-toolbar](../../packs/hacker-elite/src/ui/widgets/hud_toolbar.lua)
 with the `form` observation. Desktop calls `open()` once, then calls
-`compose(state, height, upgrade)` for two groups. Return `"form"` for each.
-The first group (`false`) needs at least one image. The second (`true`)
-is prepared at startup and attached only with
-[Connection Analysis](software.md#connection-analysis). Its slide clock
-starts on attachment. Neither group runs Lua on each frame.
+`compose(state, height, part)` for `base`, `connection-analysis` and
+`lan-view`. Return `"form"` for each. The base needs at least one control.
+Desktop prepares both upgrade sections at startup and attaches each only
+when the session owns its upgrade. The Connection Analysis slide clock
+starts on attachment. The sections run Lua during preparation and input.
 
-Use `host.image`, `host.image_label` and `host.slide` for both groups.
+Use `host.image`, `host.image_label` and `host.slide` for the base and
+[Connection Analysis](software.md#connection-analysis) sections. On
+`lan-view`, use one stationary `host.text` button with an action. Desktop
+draws it above the remote page and applies the pursuit highlight while
+the button is idle.
 The default header and toolbar share the [HUD icon helper](../../packs/hacker-elite/src/ui/widgets/hud_icon.lua).
 Call `host.toggle_when(pane)` after an image to show its pressed texture
 while selected and its normal texture while physically pressed.
 
-`handle(state, action, upgraded, selected)` receives the routed action,
-whether upgrade controls are attached and the last acknowledged pane.
-Issue one `host.command("navigate", destination)` and return the same state,
-or omit the command to ignore input. Pane names are `hardware`, `memory`,
-`status`, `finance`, `send-mail` and `connection-analysis`. The last requires
+`handle(state, action, analysis_installed, selected, lan_view_installed)`
+receives the routed action, the attached upgrade flags and the last
+acknowledged pane. Use `host.command("toggle-lan", "")` to request LAN
+View without changing the local pane. Desktop checks upgrade ownership
+and the current LAN before toggling.
+For pane navigation, issue `host.command("navigate", destination)`.
+Return the same state with either command, or omit the command to ignore
+input. Pane names are `hardware`, `memory`, `status`, `finance`, `send-mail`
+and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each request before
 selection changes. Neither `none` nor `software` highlights an icon.

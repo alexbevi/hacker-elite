@@ -157,7 +157,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(toolbar.takeRequest() == HudAction::None, "Selected toolbar button did not request local close");
         }
         toolbar.setSelection(HudAction::None);
-        toolbar.installConnectionAnalysis(701);
+        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 701);
         toolbar.update(1401);
         const auto analysis = buttons.get("hud_analyser");
         const auto mail = buttons.get("hud_sendmail");
@@ -179,6 +179,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(toolbar.takeRequest() == HudAction::None, "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
         toolbar.setSelection(HudAction::Memory);
+        require(!buttons.get("hud_lanview"), "LAN View appeared before attachment");
+        toolbar.installUpgrade(HudUpgrade::LanView, 1401);
+        const auto lan = buttons.get("hud_lanview");
+        const SDL_Rect lanBounds{222, 726, 32, 24};
+        require(lan && SDL_RectsEqual(&lan->bounds, &lanBounds) && lan->caption == "LAN",
+                "Default LAN View control differs");
+        click(toolbar, buttons, "hud_lanview");
+        require(toolbar.takeLanViewRequest() && !toolbar.takeRequest() && toolbar.selection() == "memory",
+                "LAN View toggle changed the local pane");
+        click(toolbar, buttons, "hud_lanview");
+        toolbar.removeUpgrade(HudUpgrade::LanView);
+        require(!buttons.get("hud_lanview") && !toolbar.takeLanViewRequest(), "Removed LAN View retained an intent");
         click(toolbar, buttons, "hud_software");
         require(toolbar.takeRequest() == HudAction::Software,
                 "Software menu did not issue its independent toggle intent");
@@ -211,15 +223,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(shortcut->bounds.x == 300 && !toolbar.animating(), "Replacement slide duration ignored");
         {
             ButtonManager::Replacement purchase(buttons, {});
-            toolbar.installConnectionAnalysis(400);
+            toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 400);
             require(bool(buttons.get("inspect")), "Upgrade missing during purchase preparation");
         }
         require(!buttons.get("inspect") && !toolbar.animating(), "Rolled back upgrade remained active");
+        {
+            ButtonManager::Replacement purchase(buttons, {});
+            toolbar.installUpgrade(HudUpgrade::LanView, 400);
+            require(bool(buttons.get("inspect_lan")), "LAN upgrade missing during purchase preparation");
+        }
+        require(!buttons.get("inspect_lan"), "Rolled back LAN upgrade remained attached");
+        toolbar.installUpgrade(HudUpgrade::LanView, 450);
+        const auto lan = buttons.get("inspect_lan");
+        require(lan && lan->bounds.x == 370 && lan->bounds.y == 450 && !buttons.get("hud_lanview"),
+                "Replacement LAN layout did not supply the installed control");
+        click(toolbar, buttons, "inspect_lan");
+        require(toolbar.takeLanViewRequest(), "Replacement LAN control did not request the map");
         auto conflict = buttons.add("inspect", {0, 0, 1, 1});
-        rejects([&] { toolbar.installConnectionAnalysis(450); });
+        rejects([&] { toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 450); });
         require(buttons.contains(conflict), "Upgrade replaced a foreign control");
         buttons.remove(conflict);
-        toolbar.installConnectionAnalysis(500);
+        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 500);
         require(toolbar.animating() && shortcut->bounds.x == 300, "Upgrade failed to start independently");
         toolbar.update(550);
         require(buttons.get("inspect")->bounds.x == 269, "Upgrade did not truncate its stored float displacement");
@@ -232,16 +256,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Selected destination ignored");
         toolbar.setSelection(HudAction::ConnectionAnalysis);
         click(toolbar, buttons, "inspect");
-        toolbar.removeConnectionAnalysis();
+        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
         require(!toolbar.takeRequest() && !buttons.get("inspect"), "Removed upgrade retained an intent");
-        toolbar.installConnectionAnalysis(700);
+        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 700);
         toolbar.update(700, false);
         require(buttons.get("inspect")->bounds.x == 340, "Disabled upgrade animation did not settle");
-        toolbar.removeConnectionAnalysis();
-        toolbar.installConnectionAnalysis(800);
+        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
+        toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 800);
         toolbar.update(850);
         require(buttons.get("inspect")->bounds.x == 269, "Reinstalled upgrade did not restart");
-        toolbar.removeConnectionAnalysis();
+        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
         toolbar.setSelection(HudAction::Finance);
         click(toolbar, buttons, "shortcut");
         require(!toolbar.takeRequest() && toolbar.takeError() && messages.visible(),
@@ -276,15 +300,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));
     }
-    {
-        auto shared = sharedData("bad-tip");
+    for (const auto variant : {"bad-tip", "bad-lan"}) {
+        auto shared = sharedData(variant);
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 100); });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
-                "Failed tooltip preparation registered partial controls or a modal");
+                "Failed toolbar preparation registered partial controls or a modal");
     }
     for (const auto variant : {"retired-feature", "retired-target"})
         rejects([&] { auto ignored = sharedData(variant); });

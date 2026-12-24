@@ -6,6 +6,7 @@
 
 namespace HackerElite {
 enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Software, ConnectionAnalysis };
+enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
     // The desktop owns shared controls/dialogs and selected content. Preparation
@@ -24,12 +25,14 @@ public:
     static std::string_view name(HudAction action);
     std::string_view selection() const;
     void setSelection(HudAction action);
-    void installConnectionAnalysis(std::uint32_t now);
-    void removeConnectionAnalysis();
+    void installUpgrade(HudUpgrade upgrade, std::uint32_t now);
+    void removeUpgrade(HudUpgrade upgrade);
+    bool takeLanViewRequest();
     bool animating() const;
     std::optional<HudAction> takeRequest();
     std::optional<std::string> takeError();
     void draw();
+    void drawLanView(bool highlighted);
     void cancel();
 
 private:

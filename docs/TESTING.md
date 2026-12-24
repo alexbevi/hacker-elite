@@ -257,6 +257,10 @@ a completed save in a new process.
 The [Mail Settings journey](../tests/lua/scenarios/personal_mail.lua)
 compares rendered pages through F5 and delivery. It also checks visit
 membership, cancellation rollback and repeated copies after reopening.
+Use `hud-toolbar-contract` for the [LAN View button's replacement layout
+and attachment rollback](../tests/hud_toolbar.cpp).
+`software-market-page-contract` checks its visibility after purchase and
+restore in the [upgrade scenario](../tests/lua/scenarios/connection_analysis.lua).
 Run `python3 tools/check.py lan-router-entry-contract` for the
 [router journey](../tests/lua/scenarios/lan_router.lua) with and without LAN
 View. It adds and removes buttons on F5 during a reveal and a held click,
