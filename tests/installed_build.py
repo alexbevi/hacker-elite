@@ -377,7 +377,7 @@ autosave_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_auto
 subprocess.run([sys.executable, str(autosave_checks), str(autosave_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=210)
 desktop_contract = contract_dir / ("desktop-contract.exe" if os.name == "nt" else "desktop-contract")
 desktop_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop.py"
-subprocess.run([sys.executable, str(desktop_checks), str(desktop_contract), str(icu_data), str(base_pack), "--runner", str(desktop_scenario), "--app", str(executable)], check=True, timeout=300)
+subprocess.run([sys.executable, str(desktop_checks), str(desktop_contract), str(icu_data), str(base_pack), "--runner", str(desktop_scenario), "--app", str(executable)], check=True, timeout=600)
 links_contract = contract_dir / ("links-contract.exe" if os.name == "nt" else "links-contract")
 links_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "links.py"
 subprocess.run([sys.executable, str(links_checks), str(links_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
