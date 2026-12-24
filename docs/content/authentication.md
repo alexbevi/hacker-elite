@@ -1355,13 +1355,34 @@ and return `state`. Use an empty argument for `close`, `back`, `reset`,
 signed decimal integer string. Positive steps move the viewport right or
 down. The adapter clamps the viewport and checks every route change.
 
-Navigation selection requires level 2. A known node extends the staged path
-only over a fully discovered link from its tail. Parallel links each keep their
+#### LAN node input
+
+On a click the form receives
+`handle(state, "node", full_size, kind, visibility, in_path)`. Opening
+the map at the active node sends `"open-node"` with the same fields.
+The kind uses the [preview names](#lan-view-labels-and-previews).
+Hidden nodes receive no input. Omit a command to leave the selection,
+inspection and path alone. Otherwise return `state` and issue one
+`host.command(name, argument)` for that node.
+
+| Command | Effect |
+| --- | --- |
+| `inspect` | Restart the preview without changing the selected destination. |
+| `select` | Inspect and select a known node without changing the path. |
+| `extend` | Inspect and select a known node and request a new hop. A refused hop leaves it selected. |
+
+Use an empty argument or, for clicks only, `"target"` to offer the node to
+the selected tool after navigation. The default widget inspects at visibility
+1 and selects at visibility 2. It requests a hop only when the node is
+absent from the staged path. Only clicks offer tool targets.
+
+The session accepts a new hop only over a fully discovered link from
+the path tail, subject to locks and subnet access. Parallel links each keep their
 own discovery state. Finding opposite ends on two separate links leaves the
 hop unavailable until at least one link is fully discovered. Connect opens the
 selected in-path node and truncates the staged path after it. Back retracts the last
-hop and selects the new tail. The default widget hides Back and Reset when the path has
-only its entry node. Reset reopens LAN View over the entry page, including
+hop and selects the new tail. The default widget hides Back and Reset
+at entry. Reset reopens LAN View over the entry page, including
 when the previous page was a password challenge. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing
 physical connection. Disconnect discards the current path. The catalog text

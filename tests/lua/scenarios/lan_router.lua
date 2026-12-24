@@ -46,6 +46,7 @@ local function connect(id)
   host.click("lan_connect")
 end
 
+local router_detail = "A router provides an entry point to the network."
 local hub_detail = "Use discovered links to reach neighboring systems."
 
 local function replace_preview(full_size)
@@ -98,6 +99,7 @@ local function zoom()
 end
 
 local function panned()
+  assert(host.caption(preview) == "Hub" and host.lan_path() == "3", "Clipped node was not inspected")
   host.click("lansystem 20")
   assert(host.caption(preview) == "Hub" and host.lan_path() == "3")
   host.frames(4)
@@ -117,7 +119,15 @@ local function remap()
 end
 
 local function reopen()
+  host.click("lansystem 3")
+  host.frames(2)
+  partial(detail, router_detail)
+  host.click("lansystem 7")
+  assert(host.caption(preview) == "Receiver" and host.caption(detail) == "")
+  assert(host.lan_path() == "3", "Full-size inspection staged a reachable hop")
   reload("original")
+  assert(host.caption(preview) == "Hub" and host.bounds("lan_connect", "w") == 0,
+         "Inspecting the hub changed the selected destination")
   connect(7)
   assert(host.lan_node() == 7 and not open())
   host.click("hud_lanview")
@@ -167,6 +177,8 @@ local function replace_navigation()
   host.click("lansystem 20")
   host.frames(3)
   local shown = partial(detail, hub_detail)
+  host.click("lansystem 31")
+  assert(host.caption(detail) == shown, "Ignoring an unknown node restarted the preview")
   host.click("lan_retry")
   assert(host.caption(detail) == shown and host.lan_path() == "3")
   host.click("lan_join")
@@ -192,7 +204,7 @@ local function hubs(capture, full)
   assert(host.caption("lansystem 31") == "Unknown" and not host.exists("lansystem 49"))
   assert(host.caption(detail) == "")
   host.frames(4)
-  partial(detail, "A router provides an entry point to the network.")
+  partial(detail, router_detail)
   host.click("lansystem 31")
   assert(host.caption(detail) == "")
   host.frames(8)
@@ -242,6 +254,15 @@ local function hubs(capture, full)
   assert(host.caption(subtitle) == router and open() and host.record() == saved)
 end
 
+local function probe(name)
+  local far = name == "lan-probe-custom" and "lansystem 17" or "lansystem 7"
+  assert(host.caption(far) == "Unknown")
+  host.click(far)
+  assert(host.caption(far) == "Unknown" and host.caption(preview) == "Hub")
+  assert(host.bounds("lan_connect", "w") == 0 and host.lan_path() == "3")
+  return nil
+end
+
 local function has_map(name)
   return name == "lan-hubs" or name == "lan-anchors"
 end
@@ -277,6 +298,7 @@ end
 return {
   visit = function(name, address) return visit(name, address, true) end,
   restore = function(name, address) return visit(name, address, false) end,
+  probe = probe,
   zoom = zoom,
   panned = panned,
   remap = remap,

@@ -845,8 +845,6 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &captu
     lastColumn(edgePoint);
     buttons.pointer(PointerAction::Down, edgePoint.x, edgePoint.y);
     buttons.pointer(PointerAction::Up, edgePoint.x, edgePoint.y);
-    require(tour.button("lan_node_preview")->caption == "Hub" && tour.f.session.lanPath().size() == 1,
-            "Clicking the last map column did not inspect the clipped node");
     scenario("panned");
     const auto downHub = tour.button("lansystem 7")->bounds;
     const int wireX = (movedRouter.x + movedRouter.w + movedHub.x) / 2;
@@ -1152,12 +1150,7 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
         if (name == "lan-probe-default")
             require(link(5) == 3 && link(6) == 3, "Probe failed to reveal both parallel links and the loopback in one tick");
         t.desktop.draw();
-        const auto farEnd = t.button(custom ? "lansystem 17" : "lansystem 7");
-        require(farEnd->caption == "Unknown", "LAN View did not show the discovered far end");
-        t.click(farEnd->id());
-        require(farEnd->caption == "Unknown" && t.button("lan_node_preview")->caption == "Hub" &&
-                t.button("lan_connect")->bounds.w == 0 && f.session.lanPath().size() == 1,
-                "Inspecting the far end of a new link made it navigable");
+        publicScenario(t, root, "probe", std::string(name), lanAddress, "lan_router.lua");
         if (!partial || restore) {
             finish();
             require(link(1) == (custom ? 3 : 2) && link(0) == (custom ? 0 : 3) &&

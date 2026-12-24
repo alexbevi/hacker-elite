@@ -156,13 +156,9 @@ struct PublicServicePage::State {
         std::vector<Variant> variants;
         Layout layout;
         LanView(LanTopology captured, std::uint32_t entry)
-            : topology(std::move(captured)), root(entry), current(root), selected(root), inspected(root) {
-            path.reserve(topology.nodes.size());
-            path.push_back(root);
-        }
+            : topology(std::move(captured)), root(entry), current(root), selected(root), inspected(root) {}
         LanTopology topology;
         std::uint32_t root, current, selected, inspected;
-        std::vector<std::uint32_t> path;
         bool open = false, parked = false, fullSize = false;
         SDL_Point center{}, minimum{}, maximum{};
         std::vector<NodeControl> nodes;
@@ -230,21 +226,6 @@ struct PublicServicePage::State {
         std::optional<BridgePage> bridge;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
-        bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
-        void select(const LanNode &node) {
-            const auto level = visibility(node);
-            if (level == 0) return;
-            inspected = node.id;
-            if (level == 1) return;
-            selected = node.id;
-            if (inPath(selected)) return;
-            const auto tail = path.back();
-            if (std::ranges::any_of(topology.links, [&](const LanLink &link) {
-                    return link.visibility == 3 && ((link.from == tail && link.to == selected) ||
-                                                    (link.to == tail && link.from == selected));
-                })) path.push_back(selected);
-        }
-        bool canConnect() const { return selected != current && inPath(selected); }
         void centerOnCurrent() {
             const auto &node = *topology.find(current);
             center = {node.x, node.y};
@@ -279,13 +260,13 @@ struct PublicServicePage::State {
             control.bounds = {static_cast<int>(control.x), static_cast<int>(control.y), w, h};
         }
         void draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, RemoteTextPainter &painter,
-                  const ButtonManager &buttons, std::optional<std::uint32_t> administratorNode,
+                  const ButtonManager &buttons, std::span<const std::uint32_t> path,
+                  std::optional<std::uint32_t> administratorNode,
                   const RemoteText *status) const;
         void reset() {
             current = selected = inspected = root;
             preview.reset();
             centerOnCurrent();
-            path.resize(1);
             retainedPage.reset();
         }
     };
@@ -860,7 +841,7 @@ struct PublicServicePage::State {
             lan->detailLabel->bounds = hidden;
             lan->detailLabel->caption.clear();
         }
-        const LanView::Mode mode{lan->fullSize, lan->path.size() > 1, lan->selected != lan->current};
+        const LanView::Mode mode{lan->fullSize, lan->open && session.lanPath().size() > 1, lan->selected != lan->current};
         for (auto &control : lan->layout.controls) {
             const auto variant = control.variants.find(mode);
             control.visible = lan->open && variant != control.variants.end() ? variant->second.get() : nullptr;
@@ -1034,8 +1015,6 @@ struct PublicServicePage::State {
         }
         lan->current = lan->selected = session.currentLanNode()->id;
         lan->retainedPage.reset();
-        const auto path = session.lanPath();
-        lan->path.assign(path.begin(), path.end());
         lan->open = false;
         refreshLan();
         syncLanPage();
@@ -1092,21 +1071,39 @@ struct PublicServicePage::State {
         command("up_coarse", {344, 257, 80, 25}, tune(10));
         command("test", {68, 295, 180, 27}, [](State &s) { s.startRadio(); });
     }
-    void selectLanNode(std::uint32_t id) {
-        const auto size = lan->path.size();
-        lan->preview.reset();
-        lan->select(*lan->topology.find(id));
-        if (lan->path.size() == size) return;
-        try {
-            if (session.stageLanPath(lan->path)) return;
-        } catch (...) {
-            lan->path.pop_back();
-            throw;
+    void selectLanNode(const LanNode &node, const SDL_Rect *hit = nullptr) {
+        const auto level = lan->visibility(node);
+        if (!level) return;
+        const auto path = session.lanPath();
+        const auto &form = *lan->layout.form;
+        const std::array<ScriptValue, 6> args{
+            form.page, std::string(hit ? "node" : "open-node"), lan->fullSize,
+            lanViewKind(node.kind), std::int64_t(level), std::ranges::find(path, node.id) != path.end()
+        };
+        const auto result = form.submit(args);
+        if (!result.command) return;
+        const auto &[name, argument] = *result.command;
+        if (!argument.empty() && (!hit || argument != "target"))
+            throw std::runtime_error("Invalid LAN node target");
+        if (name != "inspect") {
+            if (level != 2 || (name != "select" && name != "extend"))
+                throw std::runtime_error("Invalid LAN node selection");
+            if (name == "extend") {
+                std::vector<std::uint32_t> candidate(path.begin(), path.end());
+                candidate.push_back(node.id);
+                session.stageLanPath(candidate);
+            }
+            lan->selected = node.id;
         }
-        lan->path.pop_back();
+        lan->inspected = node.id;
+        lan->preview.reset();
+        if (argument == "target") {
+            if (const auto *tasks = session.tasks(); tasks && tasks->selected())
+                session.targetLanTool(tasks->selected(), node.id, {hit->x - 20, hit->y + hit->h + 5});
+        }
     }
     void openLanViewAtCurrent() {
-        selectLanNode(lan->current);
+        selectLanNode(*lan->topology.find(lan->current));
         lan->centerOnCurrent();
         lan->open = true;
     }
@@ -1116,8 +1113,9 @@ struct PublicServicePage::State {
             lan->reset();
             lan->open = true;
         } else {
-            if (!lan->canConnect()) return;
-            const auto afterSelection = std::ranges::find(lan->path | std::views::reverse, lan->selected).base();
+            const auto path = session.lanPath();
+            const auto afterSelection = std::ranges::find(path | std::views::reverse, lan->selected).base();
+            if (afterSelection == path.begin() || lan->selected == lan->current) return;
             const bool hasEntryPage = lan->topology.find(lan->selected)->kind != LanNodeKind::FileServer;
             std::optional<LanView::RetainedPage> previousPage;
             if (!hasEntryPage) {
@@ -1125,9 +1123,8 @@ struct PublicServicePage::State {
                 if (!previousPage)
                     previousPage.emplace(lan->current, displayedLanPasswordPending(), nodeStatusAccepted());
             }
-            if (!session.enterLanNode({lan->path.begin(), afterSelection})) return;
+            if (!session.enterLanNode({path.begin(), afterSelection})) return;
             lan->current = lan->selected;
-            lan->path.erase(afterSelection, lan->path.end());
             lan->retainedPage = std::move(previousPage);
             if (!hasEntryPage) {
                 setLanControls();
@@ -1163,13 +1160,13 @@ struct PublicServicePage::State {
         } else if (name == "close") {
             lan->open = false;
         } else if (name == "back") {
-            if (lan->path.size() <= 1) return;
-            const auto shorter = std::span(lan->path).first(lan->path.size() - 1);
-            if (!session.stageLanPath(shorter)) return;
-            lan->path.pop_back();
-            lan->selected = lan->path.back();
+            const auto path = session.lanPath();
+            if (path.size() <= 1) return;
+            const auto shorter = path.first(path.size() - 1);
+            const auto tail = shorter.back();
+            if (session.stageLanPath(shorter)) lan->selected = tail;
         } else if (name == "reset") {
-            if (lan->path.size() > 1) setLanNode(true);
+            if (session.lanPath().size() > 1) setLanNode(true);
             return;
         } else if (name == "connect") {
             return setLanNode(false);
@@ -1431,13 +1428,9 @@ struct PublicServicePage::State {
             const auto row = std::size_t(std::ranges::find(lan->variants, variant) - lan->variants.begin());
             if (row == lan->variants.size()) lan->variants.push_back(variant);
             auto button = controls.add("lansystem " + std::to_string(node.id), LanView::hiddenBounds);
-            lanAction(button, [id = node.id](State &s) {
-                s.selectLanNode(id);
-                if (const auto *tasks = s.session.tasks(); tasks && tasks->selected()) {
-                    const auto control = std::ranges::find(s.lan->nodes, id, [](const auto &node) { return node.node->id; });
-                    const auto &bounds = control->bounds;
-                    s.session.targetLanTool(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
-                }
+            lanAction(button, [index = lan->nodes.size()](State &s) {
+                const auto &control = s.lan->nodes[index];
+                s.selectLanNode(*control.node, &control.bounds);
                 s.setLanControls();
             });
             lan->nodes.push_back({&node, std::move(button), row});
@@ -1447,11 +1440,13 @@ struct PublicServicePage::State {
     }
     void drawLan() {
         if (lan->open)
-            lan->draw(renderer, backgrounds, painter, buttons, session.lanPursuit().administrator, lanPursuitStatus());
+            lan->draw(renderer, backgrounds, painter, buttons, session.lanPath(),
+                      session.lanPursuit().administrator, lanPursuitStatus());
     }
 };
 void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds,
                                              RemoteTextPainter &painter, const ButtonManager &buttons,
+                                             std::span<const std::uint32_t> path,
                                              std::optional<std::uint32_t> administratorNode,
                                              const RemoteText *status) const {
     const auto panel = overlay->bounds;
@@ -1539,7 +1534,7 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
         check(SDL_SetRenderClipRect(&renderer, &clip));
         if (level) {
             const auto style = node.node->id == selected ? ButtonState::Pressed :
-                               inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
+                               std::ranges::find(path, id) != path.end() ? ButtonState::Highlighted : ButtonState::Normal;
             backgrounds.button(bounds, style);
         }
         if (node.caption) painter.draw(*node.caption, 255, &clip);

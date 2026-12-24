@@ -262,7 +262,11 @@ Run `python3 tools/check.py lan-router-entry-contract` for the
 View. It adds and removes buttons on F5 during a reveal and a held click,
 checks rollback on an ID conflict and swaps Back and Reset. It also tries
 Connect on an unreachable node and Reset at entry, then checks anchored
-wires and one-pixel targets after resizing the map.
+wires and one-pixel targets after resizing the map. The replacement can
+ignore an unknown node or inspect a reachable hub without staging a hop.
+`lan-probe-task-contract` checks inspection immediately after a link reveals
+its unknown far end. [Lua view cases](../tests/lua/ui/screens/lan_preview_test.lua)
+check that only clicks request tool targeting.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
 and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted

@@ -3654,8 +3654,9 @@ directly. `lan-router-entry-contract` checks denied and successful
 parallel-link traversal through LAN View and a standalone save and reopen.
 
 The standalone adapter stores the captured unprotected router/hub graph in body 65
-and stages navigation in the connection-bound `PublicServicePage`. Committing
-the dial records the entry node's visibility at level 2. [LAN Scan](#lan-scan-discovery)
+and stages navigation in `GameSession` on requests from the
+[LAN navigation widget](../../packs/hacker-elite/src/ui/widgets/lan_navigation.lua).
+Committing the dial records the entry node's visibility at level 2. [LAN Scan](#lan-scan-discovery)
 can publish node visibility in captures with scan parameters. LAN View is presented
 inside the connected router page and uses original catalog text. Internal hops
 keep the same external connection and publish no duplicate dial evidence. The
@@ -3746,9 +3747,12 @@ with a matching subnet restored the hop. Repeating Back and changing the
 spoof to a mismatched node before reopening left the hop retracted. The
 remote page stayed the same in both cases. The window measured 923 × 717.
 
-Standalone `PublicServicePage` uses the same checked selection on open
-and on a node click. The pursuit fixture follows the restored path. The
-lock and subnet fixtures cover reopening with a retracted guarded hop.
+The default [node handler](../content/authentication.md#lan-node-input)
+uses the same selection policy on open and on a node click. Only the click
+offers a tool target, after selection. Rechecked `Create`, `SelectSystem`,
+`LanSystemClick` at `0x08078fe0` and `ExtendConnection` in Linux x86
+revision `1792877132011:0c9fe5fc:47`. The pursuit fixture follows the restored
+path. The lock and subnet fixtures cover reopening with a retracted guarded hop.
 
 #### LAN Scan discovery
 

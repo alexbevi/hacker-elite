@@ -7,7 +7,19 @@ local pan = {
 local commands = {close = true, back = true, reset = true, connect = true,
                   ["full-size"] = true, ["fit-map"] = true}
 
-local function handle(state, action, full_size)
+local function node_action(visibility, in_path)
+  if visibility == 1 then return "inspect" end
+  if visibility == 2 then return in_path and "select" or "extend" end
+end
+
+local function handle(state, action, full_size, kind, visibility, in_path)
+  if action == "node" or action == "open-node" then
+    local command = node_action(visibility, in_path)
+    if not command then return "" end
+    host.command(command, action == "node" and "target" or "")
+    return state
+  end
+
   local movement = pan[action]
   if movement and full_size then
     host.command(movement[1], movement[2])

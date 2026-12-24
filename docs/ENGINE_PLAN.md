@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN node selection and inspection into Lua.**
-Let the pack decide when a [node click](content/authentication.md#lan-view-navigation)
-starts a preview, changes selection or requests a path extension. Remove
-the duplicate link scan in `LanView`. Keep path validation in `GameSession`.
-Check unknown, in-path and unreachable nodes, partially discovered parallel
-links, reopening the map, tool targets, locks and subnets.
+**Move the LAN radio transmitter controls into Lua.**
+Let the pack lay out the [tuner](content/authentication.md#lan-radio),
+format the frequency and status, and choose tuning steps and Test actions.
+Verify changed controls on F5, Return activation, band limits and reload
+during a pending signal. Preserve the tuned frequency, queued deadlines and
+session authority over receiver admission.
 
 ## Delivery order
 

@@ -215,8 +215,9 @@ map change. Wire anchors, rendering, tool targeting and hit tests share
 that position. Lua chooses the buttons for all eight combinations of
 scale, path and selection. The adapter switches between prepared variants
 without calling Lua again and reuses matching button IDs on reload.
-Each navigation click invokes the current form's `handle`. The viewport and session
-still validate its commands.
+The form's `handle` chooses inspection, selection, hop requests and tool
+targeting. The session alone stores and validates the staged route. The
+map borrows it for each input or draw and retains no span across a change.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

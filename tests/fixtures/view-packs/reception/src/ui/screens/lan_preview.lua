@@ -59,8 +59,15 @@ local function compose(state, address, initial, count, selected, changed, bridge
   return "form"
 end
 
-local function handle(state, action, full_size)
-  if action == "restart" then
+local function handle(state, action, full_size, kind, visibility, in_path)
+  if action == "node" or action == "open-node" then
+    if visibility == 1 then return "" end
+    if full_size and kind == "hub" then
+      host.command("inspect", "")
+    else
+      host.command(in_path and "select" or "extend", "")
+    end
+  elseif action == "restart" then
     host.command("reset", "")
   elseif full_size and action == "pan-left" then
     host.command("pan-x", "-25")

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
   host.test("pan", "hacker-elite:lan-preview", "")
+  host.test("selection", "hacker-elite:lan-preview", "")
   return nil
 end
 
@@ -20,4 +21,19 @@ local function pan()
   return nil
 end
 
-return {cases = cases, pan = pan}
+local function selection()
+  local state = host.open()
+  local function expect(action, visibility, in_path, command, target)
+    assert(host.item_action(state, action, false, "hub", visibility, in_path) == state)
+    assert(host.command() == command and host.argument() == target)
+  end
+
+  expect("node", 1, false, "inspect", "target")
+  expect("node", 2, false, "extend", "target")
+  expect("node", 2, true, "select", "target")
+  expect("open-node", 2, false, "extend", "")
+  expect("open-node", 2, true, "select", "")
+  return nil
+end
+
+return {cases = cases, pan = pan, selection = selection}
