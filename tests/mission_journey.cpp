@@ -3929,20 +3929,6 @@ void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restored
             "The paid career transfer did not publish its priority investigation");
     const auto investigationId = investigation->mission.id;
 
-    // A separate traced connection supplies paired computer evidence for the investigator.
-    const bool clockWasRunning = t.clockRuns;
-    t.clockRuns = false;
-    connectFinancialBank(t, objective.source.bank);
-    t.click("menuscreentext 2 2 " + objective.source.bank);
-    t.click("useridscreen_name");
-    t.text(std::to_string(objective.source.number));
-    const auto breaker = t.launch("Password_Breaker", 4);
-    t.click("useridscreen_image");
-    require(t.session.security()->progress.tracing, "The source bank did not start tracing the new connection");
-    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
-    t.disconnect();
-    t.clockRuns = clockWasRunning;
-
     const auto paid = home.parent_path() / "financial-career-default-experienced-profiles";
     saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment, investigationId);
     std::cout << "Experienced career completed its generated account-change job and received payment\n";
@@ -4100,8 +4086,25 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
                event.agent == name && event.date > state.date;
     }), "NPC uptake did not schedule the investigator's attempt");
 
-    const auto evidence = std::ranges::find_if(bankLogs(), [](const auto &pair) {
-        return pair.visible && pair.original == pair.visible && pair.visible->owner == "PLAYER" &&
+    const auto *accounts = state.findFinancialBank(bank);
+    require(accounts && !accounts->entries().empty(), "The investigation's bank has no customer account");
+    const auto account = accounts->entries().front().number;
+    const bool clockWasRunning = t.clockRuns;
+    t.clockRuns = false;
+    const auto evidenceDate = state.date;
+    connectFinancialBank(t, bank);
+    t.click("menuscreentext 2 2 " + bank);
+    t.click("useridscreen_name");
+    t.text(std::to_string(account));
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click("useridscreen_image");
+    require(t.session.security()->progress.tracing, "The source bank did not start tracing the new connection");
+    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    t.disconnect();
+    t.clockRuns = clockWasRunning;
+
+    const auto evidence = std::ranges::find_if(bankLogs(), [evidenceDate](const auto &pair) {
+        return pair.visible && pair.original == pair.visible && pair.visible->date >= evidenceDate && pair.visible->owner == "PLAYER" &&
                pair.visible->type == 2 && pair.visible->suspicious != 0;
     });
     require(evidence != bankLogs().end(), "The investigator has no suspicious Player connection at the source bank");
