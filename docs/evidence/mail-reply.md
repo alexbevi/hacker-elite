@@ -46,8 +46,8 @@ before constructing the composer. It prepares the controls and first draw
 before retiring the reader, so a failed handoff leaves the reader in place.
 
 MailComposer fits each target at whole graphemes within the existing
-127/127/32768-byte limits and validates the layout. It stages CaptionReveal
-for 1 ms on To, 50 ms per fitted subject byte and 1000 ms on Body.
+127/127/32768-byte limits and validates the layout. The [Lua composer](../content/runtime.md#mail-composer)
+requests reveals of 1 ms on To, 50 ms per fitted subject byte and 1000 ms on Body.
 
 Typing during a reveal leaves the pending animation active, as in the native
 composer. Completion stops future overwrites. Empty targets never overwrite
@@ -73,7 +73,7 @@ metadata survives Reply; the original mail is not deleted.
 
 [Reader scenarios](../../tests/lua/scenarios/mail_reader.lua) cover current
 and stale identities, replacement templates and failed reply publication.
-[Composer checks](../../tests/mail_composer.cpp) cover reveal deadlines,
+[Composer scenarios](../../tests/lua/scenarios/mail_composer.lua) cover reveal deadlines,
 editing, partial storage, retained attachments and localized truncation.
 Synthetic fixtures leave native audiovisual parity, OS-level IME usability
 and retail playthrough unverified.

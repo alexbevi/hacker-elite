@@ -219,6 +219,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "startup"] },
   "view_modules": {
+    "mail_pickers": { "script": "src/ui/panes/mail_pickers.lua" },
     "document": { "script": "src/ui/panes/document.lua" },
     "gateway": { "script": "src/ui/panes/gateway.lua" },
     "inspection": { "script": "src/ui/panes/inspection.lua" },
@@ -250,6 +251,7 @@
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
+    "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"]},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},

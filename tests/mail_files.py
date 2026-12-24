@@ -2,6 +2,7 @@
 """Exercise attachment metadata selection with authored desktop data."""
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from desktop import fixtures as desktop_fixtures
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/mail_pickers.lua", root / "mail_pickers.lua")
     cases = [
         ("translation", {"desktop.compose.files.title": "Choix e\u0301 {value}",
                          "desktop.compose.files.empty": "Aucun fichier e\u0301"}),

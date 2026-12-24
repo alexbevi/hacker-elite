@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check C++ address selection, snapshots and failure publication."""
+"""Check Lua address selection, snapshots and failure publication."""
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from desktop import fixtures as desktop_fixtures
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/mail_pickers.lua", root / "mail_pickers.lua")
     cases = [
         ("translation", {"desktop.compose.address.contact": "Choix e\u0301 {value}",
                          "desktop.compose.address.empty": "Aucun contact e\u0301"}),

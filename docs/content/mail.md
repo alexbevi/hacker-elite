@@ -1500,11 +1500,11 @@ authored claim from its text or attachment.
 
 ### Composer Send
 
-MailComposer now emits one owned SessionDraft from the committed captions at the
-Send click. It captures the visible prefix of a reveal, not its future target,
-and excludes IME preedit. Claims and Data are copied with those fields. A pending
-request coalesces duplicate callbacks; cancellation, failed ownership or teardown
-discards it. C++ owns this UX path, with no new Lua UI behavior or host.
+The [composer view](runtime.md#mail-composer) requests Send. Its adapter
+captures one owned SessionDraft with the visible committed text, claims
+and copied Data. Pending reveal targets and IME preedit stay out of the
+snapshot. Duplicate callbacks coalesce until the request is taken.
+Cancellation, ownership loss and teardown discard the request.
 
 Desktop passes the snapshot to checked admission, temporarily detaches the
 composer/picker registrations, and prepares prospective notification callbacks,
@@ -1536,7 +1536,5 @@ completed restart, the existing Finance presentation and no repeated outcome.
 These use synthetic input and controlled game dates; physical listening/native
 raster and other-platform acceptance remain separate.
 
-The temporary desktop.compose.send.unavailable.title/body keys retire. No Lua
-signature, feature, provider/schema, runtime/base version, numeric patch or
-body-7 field changes. Fifteen providers remain. Incoming player attachments,
+Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.

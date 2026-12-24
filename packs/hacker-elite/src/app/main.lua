@@ -1,6 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
 local startup = (...).startup
+local draft_keys = {
+    Tab = "tab", Backspace = "backspace", Escape = "escape",
+    Return = "return", ["Keypad Enter"] = "return",
+}
 local escape_only = { Escape = "escape" }
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 
@@ -73,6 +77,7 @@ local routes = {
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
     ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none"),
+    ["pane.composer"] = form("hacker-elite:mail-composer", "none", nil, draft_keys),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["pane.memory"] = form("hacker-elite:memory-pane", "none"),

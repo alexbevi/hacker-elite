@@ -558,9 +558,10 @@ std::size_t ViewCanvas::bindCaption() {
     return _items.size() - 1;
 }
 
-ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value) const {
+ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value,
+                                                RemoteTextStyle style) const {
     const auto &item = _items.at(index);
-    return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, Style::ClippedButton,
+    return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, style,
                                      item.destination, !_localized), value.message.text};
 }
 

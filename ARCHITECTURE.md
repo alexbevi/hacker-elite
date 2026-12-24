@@ -216,6 +216,13 @@ resolves saved text through its producer and checks the captured slot and ID
 before deletion, abandonment or reply. The form renderer measures wrapped
 text and handles clipping, scroll gestures and caption animation.
 
+The [composer](docs/content/runtime.md#mail-composer) defines field order,
+editing commands, reply timing and picker rows in Lua. Its
+[adapter](src/app/mail_composer.cpp) binds the form to SDL text input, keeps
+IME previews separate from committed text and captures an owned draft for
+[Send](docs/content/mail.md#composer-send). A picker keeps the raw value
+behind each displayed label until selection or dismissal.
+
 [Finance](docs/content/runtime.md#finance-pane)
 uses a retained table. Lua schedules balance refreshes and chooses row actions.
 The [adapter](src/app/finance_pane.cpp) previews changes before the session

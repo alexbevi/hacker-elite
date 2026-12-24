@@ -27,7 +27,8 @@ public:
         std::string text;
     };
     std::size_t bindCaption();
-    Caption prepareCaption(std::size_t index, const CatalogSelection &value) const;
+    Caption prepareCaption(std::size_t index, const CatalogSelection &value,
+                           RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     void publishCaption(Caption value) noexcept;
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;

@@ -81,6 +81,14 @@ struct DesktopInput {
         desktop->event(event, ++now);
     }
 
+    void textInput(const std::string &value, bool foreign) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_TEXT_INPUT;
+        event.text.windowID = SDL_GetWindowID(window) + foreign;
+        event.text.text = value.c_str();
+        desktop->event(event, ++now);
+    }
+
     auto frame() {
         desktop->draw();
         auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
@@ -121,12 +129,22 @@ struct DesktopInput {
                 mouse(text(a[0]), std::get<bool>(a[1]));
                 return {};
             }},
-            {"text_input", {String}, Nil, [this](Args a) -> ScriptValue {
+            {"preedit", {String, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 SDL_Event event{};
-                event.type = SDL_EVENT_TEXT_INPUT;
-                event.text.windowID = SDL_GetWindowID(window);
-                event.text.text = text(a[0]).c_str();
+                event.type = SDL_EVENT_TEXT_EDITING;
+                event.edit.windowID = SDL_GetWindowID(window);
+                event.edit.text = text(a[0]).c_str();
+                event.edit.start = number(a[1]);
+                event.edit.length = number(a[2]);
                 desktop->event(event, ++now);
+                return {};
+            }},
+            {"text_input", {String}, Nil, [this](Args a) -> ScriptValue {
+                textInput(text(a[0]), false);
+                return {};
+            }},
+            {"foreign_text", {String}, Nil, [this](Args a) -> ScriptValue {
+                textInput(text(a[0]), true);
                 return {};
             }},
             {"tooltip", {String}, String, [this](Args a) { return button(text(a[0]))->tooltip; }},

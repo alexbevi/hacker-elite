@@ -1,12 +1,7 @@
 # Composer address picker
 
-Historical composer provider contract. [L1d13](mail-composer.md) moves its
-fixed actions, prefill and picker policy into C++; catalogs remain translatable.
-Desktop navigation is still pending retirement.
-
-M13c1 opens a transient address list from mission contacts and selects a recipient
-through the selected desktop.compose provider. File selection and sending remain
-separate work.
+The [composer](../content/runtime.md#mail-composer) opens a transient
+address list from accepted mission contacts.
 
 ## Native reference
 
@@ -42,12 +37,10 @@ and publish the exact destination at completion. Native zero intervals become
 The address picker uses saved SessionMission.contact values in order and
 preserves duplicates. Closing removes only its scoped controls.
 
-Selected desktop.compose Lua owns To toggle, row order, empty presentation,
-movement durations and selection intent. MailComposer captures current raw
-contacts for each activate call and retains the opening snapshot when rows
-publish. A selected row keeps its captured value if missions later reorder/change;
-reopening refreshes the snapshot. No live mission pointer is retained. Indices
-are transient snapshot keys, not persistent content identities.
+The [Lua picker](../../packs/hacker-elite/src/ui/panes/mail_pickers.lua)
+chooses the toggle action, row order, labels, motion and reveal durations.
+The adapter captures the raw contact for each row at opening. Mission
+changes cannot redirect a click. Reopening refreshes the snapshot.
 
 [MailPicker](../../src/ui/mail_picker.cpp) owns prepared row text,
 controls and linear movement. At 1024x768 the anchor is 578,210; row width/height
@@ -64,32 +57,18 @@ following native registration rather than the source's generic row tooltip.
 The shared button renderer follows the existing source adapter; native raster
 parity is not claimed.
 
-The chosen contact goes through choose_contact(index). Default Lua fits raw To,
-schedules its bounded byte count times 50 ms and closes the list. Only To's
-pending caption work is replaced; Subject/Body keep their deadlines. UTF-8 fitting
-and reveals retain whole graphemes. Empty targets keep native zero-rate behavior.
-Clear cancels pending text work but leaves the picker open, as in the source.
-Pane retirement captures visible committed text and destroys the list. No
-unsolicited save, mail dispatch or attachment mutation is introduced.
-
-Hosts stage rows, closure and To animation until a successful typed return.
-Failures keep accepted fields/rows, stop editing/provider calls and row movement,
-and report the existing localized failure notice without default fallback.
-Custom providers may reorder/subset contacts, change labels, suppress selection
-or choose replacement To text through the same API.
-
-Existing engine-created state limits missions to 256 and contacts to 127 bytes.
-Rows retain native unclamped positions without added scrolling; long lists can
-extend outside the viewport. Base 0.56.0/runtime v56 version the new hosts/export.
-Dependencies, toolchains, Lua numeric patches and saved fields/schema/wire
-versions stay fixed. v55 records need prior runtime/content; translation-only
-contributions retain gameplay identity. See the
-[pack API](../script-boundary.md#accepted-ownership).
+On selection the default view requests a To reveal of 50 ms per contact
+byte and closes the list. Subject and Body keep their deadlines. Empty
+targets preserve edits. Clear stops pending text work and leaves the list
+open. Failure keeps accepted fields and rows, stops input and motion and
+reports an error without fallback. Contacts are limited to 127 bytes.
+Up to 256 unclamped rows can extend outside the viewport.
 
 ## Verification boundary
 
-[Authored checks](../../tests/mail_address_book.cpp) cover geometry, duplicate/
-snapshot order, movement deadlines, empty/toggle behavior, selected/default/custom
-outcomes, sibling reveals, translation, failed publication and scoped teardown.
+[Picker scenarios](../../tests/lua/scenarios/mail_pickers.lua) cover duplicate
+contacts, snapshot order, movement deadlines, empty rows, sibling reveals,
+translation, registration loss and failed publication. [Teardown checks](../../tests/mail_address_book.cpp)
+verify that reused control names survive cancellation.
 Fixtures use no retail assets. Native visual/audio parity, OS-level IME usability,
 retail playthrough and other-platform execution remain separate acceptance work.

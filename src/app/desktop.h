@@ -30,7 +30,7 @@
 #include "app/software_launcher.h"
 #include "app/notification_pane.h"
 #include "ui/pane_presentation.h"
-#include "ui/mail_composer.h"
+#include "app/mail_composer.h"
 #include "app/public_server_form.h"
 #include "app/view_reload.h"
 #include "ui/tooltip.h"

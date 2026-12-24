@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the mail composer into Lua.**
-Start with [field layout and editing](evidence/mail-composer.md) and
-[reply prefill](evidence/mail-reply.md). Give the pack control of labels,
-focus order, reveal timing and Close, Clear and Send actions. Keep text
-input, IME, validated draft storage and checked send publication in C++.
-Exercise a replacement view, partial replies, retained claims and attachments,
-save/reload and failed handoffs through Lua. Move picker policy with its
-[composer](../src/ui/mail_composer.cpp) callers.
+**Move local pane routing into Lua.**
+Trace [toolbar actions](evidence/hud-toolbar.md), notification clicks and
+[map handoff](evidence/map-handoff.md) through [Desktop](../src/app/desktop.cpp).
+Let the application select the destination and decide whether to toggle,
+replace or keep a pane. Keep registration lifetime and checked publication
+in C++. Exercise a replacement route, failed preparation, focus, draft
+capture and stale clicks through Lua. Preserve the current pane on failure.
 
 ## Delivery order
 

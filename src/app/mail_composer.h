@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "app/catalog_login_options.h"
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/scroll_text.h"
 #include "ui/message_box.h"
@@ -12,10 +14,8 @@ class MailComposer final : public PanePresentation {
 public:
     // Shared services/window outlive the local pane. Draft storage is explicit.
     // Optional prefill is borrowed only during construction.
-    MailComposer(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
-                 const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
-                 GameSession &session, const Resources &resources, const SessionDraft &initial, std::uint32_t now,
-                 bool forceLocalized = false, ScriptCancellation cancellation = {},
+    MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+                 GameSession &session, const SessionDraft &initial, std::uint32_t now, ScriptCancellation cancellation = {},
                  const MailPrefill *prefill = nullptr);
     ~MailComposer() override;
     MailComposer(const MailComposer &) = delete;
@@ -31,6 +31,7 @@ public:
     SessionDraft draft() const;
     std::optional<SessionDraft> takeSendRequest();
     bool takeCloseRequest();
+    const std::optional<PlaySound> &closeSound() const;
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;
     void cancel();

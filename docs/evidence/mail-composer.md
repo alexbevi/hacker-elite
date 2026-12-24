@@ -26,23 +26,15 @@ execution or annotations were performed.
 | textbutton_keypress 0x08054280 | Byte Backspace, Escape clears, Return appends LF, other input appends. |
 | keyboard 0x08050e80 | Escape reaches the editable first; Tab follows global editable order. Backtick is reserved for screenshots. Return first checks the remote binding, then appends LF to the highlighted editable. There is no Return-to-Send binding. |
 
-M13a's [reader evidence](mail-reader.md) records the shared native scrolling and
-header drawing anchors. Reply's separate native trigger is EmailReply 0x080667c0;
-it is not wired by M13b1.
+The [reader evidence](mail-reader.md) records the shared native scrolling and
+header drawing anchors. [Reply](mail-reply.md) starts at EmailReply 0x080667c0.
 
 ## Source comparison and adapters
 
-The source uses SessionDraft instead of native global Message, captures visible
-captions on retirement/save, updates its editable scrollbar range as text grows,
-and reports Send unavailable. Its Clear briefly resets core fields to empty
-while publishing one-space captions. Standalone publishes the native one-space
-values and cleared attachment together. Existing fresh-session empty draft
-initialization remains unchanged. This immediate update is an explicit source
-adapter to native changed-refresh, not a recovered native timing claim.
-
-The file caption resolves the retained slot using SessionGateway::findSoftwareAt:
-any slot within a software item's occupied range identifies that item. It does
-not copy file data. Reply, pickers, mission detail and dispatch are excluded.
+Standalone captures visible captions into SessionDraft on retirement or save.
+Clear publishes one-space captions and the cleared attachment together.
+Fresh drafts start empty. Immediate publication adapts native changed-refresh.
+The [file picker](mail-files.md) supplies a copied attachment.
 
 Native byte editing becomes append-only UTF-8/grapheme-safe editing and IME
 preview/commit. Header English wrapping/clips retain the reference path; measured
@@ -54,8 +46,10 @@ reserved backtick reject without modifying committed text.
 
 ## Standalone mapping
 
-[MailComposer](../../src/ui/mail_composer.cpp) owns the fields and editor.
-Catalogs supply its labels. Saved draft text remains literal input.
+The [Lua form](../content/runtime.md#mail-composer) chooses labels, focus
+order, actions and [address](mail-address-book.md) and file picker layouts.
+[MailComposer](../../src/app/mail_composer.cpp) validates field declarations,
+binds the editors and stores literal draft text.
 
 Desktop prepares/draws a replacement before capturing and retiring the current
 composer. New Mail toggles the pane; local/mail/map/layout replacement captures
@@ -71,9 +65,10 @@ input. Window and shared services outlive editors on the main thread.
 
 ## Verification boundary
 
-[Composer checks](../../tests/mail_composer.cpp) cover editing/UTF-8 bounds,
-IME preview/cancel/commit, focus/input handoff, occupied attachment slots, Clear,
-local replacement, record round-trip, failed publication and cancellation. [Desktop checks](../../tests/desktop.cpp) capture visible
+[Composer scenarios](../../tests/lua/scenarios/mail_composer.lua) cover UTF-8
+bounds, IME preview, focus order, Clear, local replacement, record round-trip
+and failed publication. [Lifetime checks](../../tests/mail_composer.cpp)
+exercise input ownership and cancellation. [Desktop checks](../../tests/desktop.cpp) capture visible
 fields before real frontend autosave, exit and failed-logoff retry. Fixtures are
 authored and use no retail assets. Native visual/audio parity,
 retail playthrough, OS-level IME usability and other-platform execution remain

@@ -2450,6 +2450,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
     } else if (closePane && analysisPane()) {
         if (const auto &cue = analysisPane()->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && composer()) {
+        if (const auto &cue = composer()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && notificationPane()) {
         if (const auto &cue = notificationPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && memoryPane()) {
@@ -2578,9 +2580,8 @@ void Desktop::installComposer(const MailReplyRequest *reply) {
     }
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-        composer() ? composer()->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
+    auto next = std::make_unique<MailComposer>(*_renderer, *_shared, _buttons, _messages, *_session,
+        composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{},
         reply ? &reply->fields : nullptr);
     next->draw();
     retireLocal();

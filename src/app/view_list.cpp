@@ -45,10 +45,7 @@ ViewCanvas::Caption ViewList::alternateCaption(const std::string &key) const {
     if (items.empty() || !items.back().button || !items.back().text ||
         items.back().text->style != RemoteTextStyle::Button)
         throw std::runtime_error("Alternate caption requires a button label");
-    const auto value = _canvas.lookup(key);
-    auto label = prepareRemoteText(_canvas._shared.data, _canvas._shared.assets.fonts, value,
-                                   RemoteTextStyle::Button, items.back().destination, !_canvas._localized);
-    return {items.size() - 1, std::move(label), value.message.text};
+    return _canvas.prepareCaption(items.size() - 1, _canvas.lookup(key), RemoteTextStyle::Button);
 }
 
 ScriptHostFunction ViewList::feedbackBinding() {

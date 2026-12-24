@@ -33,9 +33,10 @@ MailPicker::MailPicker(SDL_Renderer &renderer, const FontSet &fonts, const Theme
                        MailPickerLayout layout, std::vector<MailPickerRow> rows, std::uint32_t now,
                        std::function<void(std::size_t)> selected) {
     const auto anchor = layout.anchor;
-    if (rows.empty() || rows.size() > 256 || (anchor.w != 140 && anchor.w != 120) || anchor.h != 15 ||
-        (layout.spacing != 20 && layout.spacing != -17) ||
-        (layout.prefix != "sendmail_addressbook" && layout.prefix != "sendmail_file"))
+    if (rows.empty() || rows.size() > 256 || anchor.x < 0 || anchor.y < 0 || anchor.w < 1 || anchor.h < 1 ||
+        anchor.w > 1024 - anchor.x || anchor.h > 768 - anchor.y || !layout.spacing ||
+        layout.spacing < -768 || layout.spacing > 768 || layout.prefix.empty() || layout.prefix.size() > 240 ||
+        layout.prefix.find('\0') != std::string::npos)
         throw std::runtime_error("Invalid mail picker rows");
     _state = std::make_shared<State>(renderer, fonts, theme, buttons, std::move(layout), std::move(rows), now,
                                      std::move(selected));

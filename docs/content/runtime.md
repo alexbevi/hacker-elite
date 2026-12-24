@@ -265,6 +265,7 @@ one data source for the authorized operation.
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
+| `pane.composer` | [Mail composer](#mail-composer) | None |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | None |
 | `pane.finance` | [Finance pane](#finance-pane) | None |
@@ -727,6 +728,44 @@ open when the sender is unknown.
 The [replacement](../../tests/fixtures/view-packs/alternate-mail/src/ui/panes/mail_reader.lua)
 shows only the subject and changes the poll interval, reply template
 and close cue. See [native behavior](../evidence/mail-reader.md).
+
+### Mail composer
+
+`pane.composer` selects [hacker-elite:mail-composer](../../packs/hacker-elite/src/ui/panes/mail_composer.lua).
+Return `"form"` from `compose(state, "form", reply, toBytes, subjectBytes, bodyBytes)`.
+The adapter fits reply targets to whole graphemes before reporting byte counts.
+It keeps draft text, claims and the attachment in the session or editor.
+
+- Declare both headers with `host.field(name, id, x, y, w, h, tooltip)` using
+  `to` and `subject`. Declare one `host.editor(prefix, x, y, w, h, up, track, down)`
+  for the body, including its scrollbar and three tooltip keys.
+  Declaration order sets Tab order.
+- Follow the file button with `host.attachment(emptyKey, attachedKey, argument)`.
+  The adapter supplies the file title to the attached template.
+- For replies only, call `host.prefill(toMs, subjectMs, bodyMs)` once after the
+  fields. Only committed, visible text enters a saved draft or [Send](mail.md#composer-send).
+
+For each [picker](../../packs/hacker-elite/src/ui/panes/mail_pickers.lua),
+`compose(state, "contacts" or "files", count)` returns `"picker"`.
+Declare `host.picker(prefix, x, y, w, h, spacing)` and one to 256 rows with
+`host.row(index, key, argument, tooltip, slideMs, recipientMs)`. Use the
+one-based index from `host.value(index)` to bind a raw contact or file
+title to its label. Zero creates a passive row. A file selection resolves
+the captured title against the current bank and [copies its data](../evidence/mail-files.md#copied-data-attachment).
+
+`handle(state, action, contactsOpen, filesOpen, editing)` may ignore an
+action or issue one command. Use an empty argument except for `clear`,
+which seeds all three fields. The base view uses one space.
+
+| Input | Commands |
+| --- | --- |
+| Button | `close`, `clear`, `send`, `contacts`, `files`, `hide-contacts`, `hide-files` |
+| Editing key | `next`, `erase`, `empty`, `newline` |
+| `selected-contact` or `selected-file` | `address` or `attach` respectively, or `dismiss` for either |
+
+The [replacement](../../tests/fixtures/view-packs/alternate-composer/src/ui/panes/mail_composer.lua)
+changes focus order, reveal durations, the close cue and the available actions.
+Its file picker shows only the final snapshot entry.
 
 ### Mission details
 

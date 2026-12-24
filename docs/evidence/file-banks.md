@@ -174,7 +174,7 @@ At standalone commit 1fc518f:
 | [Session creation](../../src/game/session_creation.cpp) and [default Lua](../../packs/hacker-elite/src/session_initialize.lua) | software(title,slot,size,version) cannot declare the full recovered value. |
 | [Session record](../../src/game/session_record.cpp) | HESESS01/body version 1 requires the old software array and integer draft attachment; strict fields make a silent schema change invalid. |
 | [Memory](../../src/app/memory_pane.cpp), [launcher](../../src/app/software_launcher.cpp), [task admission](../../src/game/game_session.cpp) | Read the software-only model; the launcher infers three categories through temporary C++ metadata. |
-| [Composer](../../src/ui/mail_composer.cpp) | Orders by memory slot, retains a slot instead of Data, and clears missing-title selection. Those source adapters differ from native behavior. |
+| [Composer](mail-files.md#copied-data-attachment) | Orders by memory slot, retains a slot instead of Data, and clears missing-title selection. Those source adapters differ from native behavior. |
 
 A read-only inspection of a save written by the v100 build under the installed
 v101 engine confirms the three saved software starts 14,15,17 and an integer

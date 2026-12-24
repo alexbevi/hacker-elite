@@ -1,16 +1,7 @@
 # Composer file picker
 
-Historical composer provider contract. [L1d13](mail-composer.md) moves its
-fixed actions, prefill and picker policy into C++; catalogs remain translatable.
-The descriptions of the retired provider below are historical.
-
-[T7a1 file-bank recovery](file-banks.md) now specifies the native metadata,
-sparse indices and owned-copy requirements for replacing this source adapter.
-It also verifies that the native Message serializer omits attached Data;
-persisted standalone draft copies require an explicit engine contract.
-
-M13c2 selects retained attachment metadata through desktop.compose. It does not
-copy Data, send mail or run a software task.
+The [composer](../content/runtime.md#mail-composer) lists the gateway's
+[sparse file bank](file-banks.md) and attaches a copy to the draft.
 
 <a id="t10a-copied-data-attachment-2026-11-12"></a>
 
@@ -24,23 +15,13 @@ Data. On release it captures visible fields, selects the first current raw-title
 match, clones all Data metadata, marks changed and closes the picker. A missing
 match retains the old attachment. No annotations or native execution were performed.
 
-Inspection shows that T7a2 already supplies these owned-copy semantics in the
-C++ composer and body-6 draft storage. T9c1 now supplies the real downloaded file.
-T10a therefore adds integration coverage rather than another attachment owner:
-launch/copy/store the test file, use Mission Reply, select the actual Data in the
-picker and preserve recipient/subject/body and all attachment fields on reload.
-The attachment owns its value after deletion of the gateway file. Attaching does
-not remove the source, debit an account or complete a mission. The existing
-mail-files/composer tests cover duplicate-title selection, missing-title retention,
-translations, UTF-8 editing and preparation failures.
-
-This is C++ UX and metadata ownership; there is no new Lua behavior/host, catalog,
-runtime identity or schema. Standalone draft persistence remains an intentional
-extension: native Message serialization omits attached Data. The tutorial uses
-the implemented File picker. The copier's internal
-[Message target](file-copier.md#message-target-reachability) has no verified stock
-composer control. Incoming attachments remain unsupported. Sending/evaluation
-remains T10b, and chapter-two observation/acceptance remains T11.
+The tutorial exercises Mission Reply with a downloaded file and checks
+the draft on reload. Attachment leaves the source, account and mission
+untouched. The copy survives deletion of the source. Persisting it is a
+standalone extension because native Message serialization omits attached Data.
+The copier's internal [Message target](file-copier.md#message-target-reachability)
+has no verified stock composer control. Incoming attachments remain unsupported.
+See [Send](../content/mail.md#composer-send) for publication.
 
 ## Native reference
 
@@ -69,48 +50,19 @@ controls; retirement closes both.
 
 ## Source adapter and standalone ownership
 
-The source model stores software title, version, size and memory placement. It
-has no native file index or holes. This slice preserves its ascending-slot rows
-and lowest-current-slot title match, including duplicate versions. These are
-source-model behavior, not proof of native file order. It retains a slot rather
-than a copied Data object. If the selected title disappears, the source clears
-attachment metadata; native retains the previous copied attachment. Recovering
-and representing native file identities, holes and copied attachments remains
-separate work. The same distinction corrects the earlier launcher's overly broad
-native slot-order claim; no launcher behavior changes here.
+The [Lua picker](../../packs/hacker-elite/src/ui/panes/mail_pickers.lua)
+chooses order, labels, empty rows, motion and selection actions. The
+[adapter](../../src/app/mail_composer.cpp) retains each displayed row's
+raw title. It validates the current file bank and prepares the label and
+draft copy before publication. Selection captures visible committed fields
+and leaves pending reply deadlines intact. A preparation error keeps the
+accepted state and reports failure without fallback.
 
-Selected desktop.compose Lua owns ordering, empty/toggle presentation, movement
-durations and attachment intent. MailComposer captures bounded raw inventory at
-each action, retaining the accepted opening snapshot for clicked row keys.
-choose_file reads the captured title and resolves it against a fresh current
-snapshot. Display labels can be translated or replaced without changing that
-lookup. Snapshot indices are transient, never saved.
-
-C++ validates indices, current start slots, labels, phases and effect combinations.
-It prepares rows/first draw before publication and commits selection only after
-typed return. Selection captures visible committed fields and changes the File
-label/slot together. Pending reply reveals keep their deadlines; IME preview is
-not stored. There is no automatic save. Failures retain accepted rows and state,
-stop provider/edit/motion work and show the existing failure notice without
-calling the default rule.
-
-MailPicker now serves both lists, sharing prepared text, scoped registrations
-and linear movement. Files start at 598,683 with 120x15 rows and -17 spacing.
-The latest opened picker draws last, matching registration/hit order. Clear
-keeps both lists; each toggle closes only its own list. Retirement removes owned
-identities without removing newer controls that reused a name. Renderer, fonts,
-theme and manager outlive the view. It has no session or script authority.
-
-Custom providers can reorder/subset rows, change framing, suppress selection or
-choose another current file through the same API. Their choices are extension
-behavior, not native parity. The passive empty row follows native registration
-rather than the source's generic tooltip. Native positions remain unclamped and
-unscrolled under the existing 256-item model limit.
-
-Base 0.57.0/runtime v57 version the hosts/export and rule. Dependencies, Lua
-numeric patches, saved fields/schema and wire versions stay fixed. v56 records
-need prior runtime/content; translation-only contributions retain gameplay
-identity. See the [pack API](../script-boundary.md#accepted-ownership).
+[MailPicker](../../src/ui/mail_picker.cpp) shares prepared text, scoped
+controls and linear movement across both lists. Files start at 598,683
+with 120x15 rows and -17 spacing. Up to 256 rows extend without clamping
+or scrolling. The latest picker draws last. Clear keeps both lists and
+each toggle closes only its own. Retirement removes only owned controls.
 
 ## Button backgrounds
 
@@ -135,9 +87,9 @@ physical-input/audio parity. No rules, catalogs, saved state or runtime API chan
 
 ## Verification boundary
 
-[Authored checks](../../tests/mail_files.cpp) cover slot order, duplicate versions,
-movement, empty/toggle behavior, current/captured lookup, retained fields and
-metadata, sibling pickers/reveals, custom/translated outcomes and staged failures.
-Existing address/composer/reader/Desktop checks cover shared owners. Fixtures
-use no retail assets. Native file-index/copy semantics, visual/audio parity, OS-level IME
-usability, retail playthrough and other-platform execution remain acceptance gaps.
+[Picker scenarios](../../tests/lua/scenarios/mail_pickers.lua) cover sparse
+order, duplicate versions, movement, empty rows, changed or missing files,
+retained fields and metadata, sibling pickers, translations and staged failures.
+The [replacement composer](../../tests/lua/scenarios/mail_composer.lua) checks
+a filtered picker. Synthetic checks leave native audiovisual parity, physical
+input, retail playthrough and other platforms unverified.
