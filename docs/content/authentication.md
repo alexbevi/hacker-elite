@@ -893,17 +893,27 @@ An accepted password records the normal access log and opens the
 
 The selected authentication rule admits `personal.browse` and `files.list`
 through security level 10 by default. The menu lists Files, then Mail settings.
-Files opens the computer's saved bank in the shared Files page. Mail Settings
-captures the pending outgoing messages queued by a
-[selected scene](sessions.md#personal-computer-mail) when the topic opens.
-Messages added during a visit appear on reopening. View opens the subject,
-recipient and body, with paging for longer messages. Back returns to the queue.
-Cancel records cancellation and consumes one pending copy. A scheduled
-delivery consumes one copy and publishes its message and grants. Both
-hide the row for the current Mail Settings visit, including across View
-and Back. Delivery of an open message returns the reader to the list.
-Close returns to the authenticated menu. Opening Mail Settings again shows
-any remaining copy. Disconnect retires the grant.
+Files opens the computer's saved bank in the shared Files page.
+[Mail Settings](../../packs/hacker-elite/src/ui/screens/personal_mail.lua)
+opens the [pending queue](sessions.md#personal-computer-mail) through
+`plot-personal.topic.mail`. The [form](runtime.md#sheets-and-forms) receives
+the owner after the standard arguments. The list exposes the current visit's
+rows. The reader sets `selected` and exposes only the open message.
+Use `host.value(i, field, 0)` for the string ID (`id`) or `recipient` and
+`host.cell(i, field)` for the saved `subject` or the reader's `body`.
+
+`handle(state, action, running, reading, first, capacity, last)` receives the
+[measured text window](runtime.md#sheets-and-forms). In the list, `view` and
+`cancel` require a pending ID from this visit. The reader accepts `line`
+with a zero-based first line in range. Back sends `back` in the reader and
+`menu` in the list, both with an empty argument. Either Return key performs
+the same action while running.
+
+F5 keeps the visit's IDs and clamps the first line to the new layout.
+Delivery of a different row leaves the reader in place. Delivery of the open
+message returns to the list. New rows and remaining copies appear on the
+next visit. Closing the list keeps the authenticated menu. Disconnect
+retires the grant.
 
 Body 96 saves the layout on the existing computer. It requires a type-16
 computer, a standalone challenge, and a file bank. A
@@ -1180,7 +1190,7 @@ Add `public-service.introversion.topic.<id>.title` and
 [English catalog](../../packs/hacker-elite/locales/en.json).
 Reload the index with F5. A new topic opens from the index's accepted pack.
 F5 inside the reader changes only that topic and keeps elapsed reveal time.
-[Personal computer actions](#plot-personal-computer) use a separate controller.
+[Mail Settings](#plot-personal-computer) has its own form and checked commands.
 
 ### Public service menus
 

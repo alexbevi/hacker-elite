@@ -269,8 +269,12 @@ local function public_services()
         assert(event(route, "key", "Return") == "return" and event(route, "key", "Keypad Enter") == "return")
         assert(event(route, "key", "Escape") == "")
     end
+    local mail = "plot-personal.topic.mail"
+    assert(host.lookup(mail) == "hacker-elite:personal-mail")
+    assert(event(mail, "action", "view 20") == "view 20")
+    assert(event(mail, "key", "Return") == "return" and event(mail, "key", "Keypad Enter") == "return")
     for _, route in ipairs({"andromeda.topic.overview", "introversion.topic.charter",
-                            "protovision.topic.simulation", "plot-personal.topic.mail"}) do
+                            "protovision.topic.simulation", "plot-personal.topic.files"}) do
         assert(host.lookup(route) == "")
     end
     local menu = "hacker-elite:public-menu"

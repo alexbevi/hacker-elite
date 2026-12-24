@@ -170,6 +170,7 @@ local routes = {
     },
     ["missions.contact"] = form("hacker-elite:mission-contact", "none", "replies"),
     ["missions.list"] = list("hacker-elite:mission-board", "missions", "mission-board"),
+    ["plot-personal.topic.mail"] = form("hacker-elite:personal-mail", "none", nil, acknowledge),
     ["protovision.exercise"] = form("hacker-elite:signal-exercise", "none"),
     ["news.read"] = list("hacker-elite:news", "news", "none"),
     ["hardware.purchase"] = {

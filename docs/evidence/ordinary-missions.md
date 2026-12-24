@@ -679,8 +679,8 @@ its row. `Script61` at `0x0805e680` also calls
 `PlotGenerator+0x18d` to one.
 
 Standalone stores cancellation by scene-authored row ID. Selected scenes
-read the ID that matters for their own rules. C++ owns the authenticated
-list, message viewer and checked cancellation.
+read the ID that matters for their own rules. The [pack view](../content/authentication.md#plot-personal-computer)
+displays the list and reader. The session checks cancellation.
 
 `Run_Act1Scene7` at `0x0814bb70` reads the flag at
 `PlotGenerator+0x18d`. A nonzero flag skips delivery. Otherwise the scene

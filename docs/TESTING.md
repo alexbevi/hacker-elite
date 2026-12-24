@@ -254,6 +254,9 @@ The [exercise journey](../tests/lua/scenarios/signal_exercise.lua) measures
 overlapping outlines in the rendered frame, checks cue commands and replaces
 the grid during play. It covers failed and declined completion and reopening
 a completed save in a new process.
+The [Mail Settings journey](../tests/lua/scenarios/personal_mail.lua)
+compares rendered pages through F5 and delivery. It also checks visit
+membership, cancellation rollback and repeated copies after reopening.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or
@@ -455,6 +458,9 @@ Press F5 during the slide. Open the new first row. Edit
 [`service_topic.lua`](../packs/hacker-elite/src/ui/screens/service_topic.lua)
 and reload during the reveal. The caption should keep advancing. Return to
 the edited index without another sign-in.
+Open a long message in [Mail Settings](../packs/hacker-elite/src/ui/screens/personal_mail.lua).
+Page down, edit the reader buttons and press F5. Verify that the page stays
+in place and Back shows the same pending rows.
 On the [signal grid](../packs/hacker-elite/src/ui/screens/signal_exercise.lua),
 click a node, move it in the source and press F5. The first pulse should
 finish where it began. The next click should pulse at the new position.

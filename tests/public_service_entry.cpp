@@ -77,7 +77,7 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && name == "access-terminal") development = "bulletin";
-        if ((!restore && name == "andromeda") ||
+        if (name == "plot-personal" || (!restore && name == "andromeda") ||
             (restore && (name == "introversion" || name == "introversion-restricted" || name == "protovision")))
             development = "reception";
         if (!restore && (name == "bank-opening" || name == "stock-registration")) development = "enroll";
@@ -507,6 +507,16 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     auto &game = f.session;
     DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
     auto host = input.bindings(f.shared->assets->theme, root, f.development);
+    Snapshots<SessionPersonalMail> outgoing;
+    std::optional<SessionPersonalMailCancel> cancellation;
+    std::optional<SessionSecurityChange> update;
+    const auto message = [&](Args a) -> const SessionPersonalMail & {
+        return game.state()->personalMail.at(number(a[0]) - 1);
+    };
+    const auto nextScene = [&] {
+        auto &events = game.state()->worldSchedule.value().events;
+        return std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    };
     Snapshots<SessionNews> articles;
     const auto article = [&](Args a) -> const SessionNews & {
         return game.state()->news.value().at(number(a[0]) - 1);
@@ -642,6 +652,66 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
                 route += address;
             }
             return route;
+        }},
+        {"image_record", {String}, Integer, [&](Args a) {
+            tour.desktop.draw();
+            const auto bounds = tour.button(text(a[0]))->bounds;
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&tour.renderer, &bounds), SDL_DestroySurface);
+            Test::Scenario::check(bool(pixels));
+            const auto *data = static_cast<const std::uint8_t *>(pixels->pixels);
+            return records.capture({data, data + pixels->pitch * pixels->h});
+        }},
+        {"outgoing_count", {}, Integer, [&](Args) -> std::int64_t { return game.state()->personalMail.size(); }},
+        {"outgoing_id", {Integer}, Integer, [&](Args a) -> std::int64_t { return message(a).id; }},
+        {"outgoing_status", {Integer}, String, [&](Args a) {
+            return std::string(personalMailStatusName(message(a).status));
+        }},
+        {"outgoing_extra", {Integer}, Integer, [&](Args a) -> std::int64_t { return message(a).additionalPending; }},
+        {"outgoing_pending", {Integer}, Boolean, [&](Args a) { return message(a).pending(); }},
+        {"outgoing", {Integer}, Integer, [&](Args a) { return outgoing.capture(message(a)); }},
+        {"prepare_cancel", {Integer}, Boolean, [&](Args a) {
+            cancellation.reset();
+            try { cancellation.emplace(game.preparePersonalMailCancel(number(a[0]))); }
+            catch (const std::logic_error &) { return false; }
+            return true;
+        }},
+        {"commit_cancel", {}, Boolean, [&](Args) {
+            auto &prepared = cancellation.value();
+            try { game.commitPersonalMailCancel(prepared); }
+            catch (const std::logic_error &) { return false; }
+            return true;
+        }},
+        {"message_count", {}, Integer, [&](Args) -> std::int64_t { return game.state()->messages.size(); }},
+        {"same_codes", {}, Boolean, [&](Args) { return snapshot.value().codes == game.state()->codes; }},
+        {"same_world", {}, Boolean, [&](Args) { return snapshot.value().sameWorld(*game.state()); }},
+        {"next_scene", {Integer, Integer}, Boolean, [&](Args a) {
+            const auto event = nextScene();
+            return event != game.state()->worldSchedule->events.end() && event->plot &&
+                   event->plot->act == number(a[0]) && event->plot->scene == number(a[1]);
+        }},
+        {"due_scene", {Integer, Integer, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            auto &state = *game.state();
+            auto &schedule = state.worldSchedule.value();
+            if (std::get<bool>(a[2])) {
+                const auto event = nextScene();
+                require(event != schedule.events.end(), "Missing scheduled scene");
+                schedule.events.erase(event);
+            }
+            schedule.insertPlotScene(state.date - 1, {std::uint32_t(number(a[0])), std::uint32_t(number(a[1]))});
+            state.worldNextUpdate = state.date - 1;
+            return {};
+        }},
+        {"prepare_update", {}, Boolean, [&](Args) {
+            update.reset();
+            try { update.emplace(game.prepareWorldUpdate()); }
+            catch (const std::exception &) { return false; }
+            return true;
+        }},
+        {"commit_update", {}, Nil, [&](Args) -> ScriptValue {
+            game.commitSecurity(update.value());
+            update.reset();
+            return {};
         }},
         {"objective_mask", {}, Integer, [&](Args) -> std::int64_t {
             return game.state()->progress.value().legacySpecialMask();
@@ -1417,7 +1487,6 @@ enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestrict
 enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
 void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restore) {
-    using MailStatus = SessionPersonalMail::Status;
     Fixture f(root, data, base, font, "plot-personal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
     if (!restore) {
         auto &state = *f.session.state();
@@ -1529,193 +1598,8 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             "Scene notice did not publish its inbox, revealed link and code to the right owners");
     Tour t(renderer, f);
     f.session.state()->speed = 1;
-    t.connect(personalAddress);
-    require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&
-                !t.desktop.buttons().get("plot-personal_topic files"), "Personal computer bypassed its password page");
-    bool denied = false;
-    try { (void)f.session.preparePasswordAuthentication(personalCode); }
-    catch (const std::logic_error &) { denied = true; }
-    require(denied, "Personal computer accepted a password without the live field");
-    denied = false;
-    try { (void)f.session.preparePersonalMailCancel(20); }
-    catch (const std::logic_error &) { denied = true; }
-    require(denied, "Personal computer allowed mail cancellation before authentication");
     publicScenario(t, root, "personal", {}, personalAddress, "service_topics.lua");
-    const auto closeMail = std::string("messagescreen_click 1 ") + personalAddress;
-    const auto queue = state.personalMail;
-    require(queue.size() == 2 && queue[0].id == 10 &&
-                queue[0].status == (restore ? MailStatus::Sent : MailStatus::Pending) &&
-                queue[1].id == 20 && queue[1].status == (restore ? MailStatus::Cancelled : MailStatus::Pending) &&
-                queue[1].additionalPending == (restore ? 0u : 1u),
-            "Mail Settings lost the scene's saved outgoing statuses");
-    if (!restore) {
-        const auto reopen = [&] {
-            t.click(closeMail);
-            t.wait(12);
-            t.click("plot-personal_topic mail");
-        };
-        const auto sendReplacement = [&] {
-            const auto messages = state.messages.size();
-            state.worldSchedule->insertPlotScene(state.date - 1, {2, 10});
-            state.worldNextUpdate = state.date - 1;
-            t.frame();
-            require(state.messages.size() == messages + 1 && state.personalMail[0].pending(),
-                    "Scheduled delivery did not leave a replacement copy");
-        };
-        require(t.button("personal-mail-subject 10")->caption == "Weather dispatch", "Mail Settings lost the pending subject");
-        t.click("personal-mail-view 10");
-        require(t.button("personal-mail-recipient")->caption == "To dispatch@fixture.test" &&
-                    t.button("personal-mail-body")->caption == "The noon readings are ready." &&
-                    state.personalMail == queue,
-                "Viewing a pending message lost its text or changed the queue");
-        t.click(closeMail);
-        t.click("personal-mail-view 20");
-        const auto body = t.button("personal-mail-body")->bounds;
-        const auto bodyPixels = [&] {
-            t.desktop.draw();
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-                SDL_RenderReadPixels(&renderer, &body), SDL_DestroySurface);
-            check(bool(pixels));
-            const auto *first = static_cast<const std::uint8_t *>(pixels->pixels);
-            std::vector<std::uint8_t> result(first, first + pixels->pitch * pixels->h);
-            check(SDL_RenderPresent(&renderer));
-            return result;
-        };
-        const auto firstPage = bodyPixels();
-        t.click("personal-mail-page-down");
-        t.click("personal-mail-page-down");
-        const auto laterPage = bodyPixels();
-        require(laterPage != firstPage, "Paging did not change the rendered message body");
-        sendReplacement();
-        require(bodyPixels() == laterPage, "Delivery of another row reset the reader's current page");
-        t.click("personal-mail-page-up");
-        t.click("personal-mail-page-up");
-        require(bodyPixels() == firstPage && state.personalMail[1] == queue[1],
-                "Paging back changed the message or its queue row");
-        t.click(closeMail);
-        require(!t.desktop.buttons().get("personal-mail-view 10"), "Returning to the list restored the delivered row");
-        reopen();
-        const auto beforeCancel = state.personalMail;
-        auto stale = f.session.preparePersonalMailCancel(20);
-        t.click("personal-mail-cancel 20");
-        bool rejected = false;
-        try { f.session.commitPersonalMailCancel(stale); }
-        catch (const std::logic_error &) { rejected = true; }
-        require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == beforeCancel[0] &&
-                    state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20 &&
-                    state.personalMail[1].additionalPending == 1 && !t.desktop.buttons().get("personal-mail-cancel 20") &&
-                    !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-subject 20"),
-                "Cancel changed the wrong row or accepted a stale cancellation");
-        t.click("personal-mail-view 10");
-        t.click(closeMail);
-        t.frame();
-        require(!t.desktop.buttons().get("personal-mail-cancel 20"),
-                "Returning from another message restored a cancelled row during the same visit");
-        reopen();
-        require(t.desktop.buttons().get("personal-mail-cancel 20") && state.personalMail[1].additionalPending == 1,
-                "Reopening Mail Settings lost the remaining copy");
-        t.click("personal-mail-cancel 20");
-        require(!state.personalMail[1].pending() && !t.desktop.buttons().get("personal-mail-cancel 20"),
-                "Cancelling the remaining copy left its controls visible");
-
-        const auto sendAndReplace = [&] {
-            sendReplacement();
-            require(!t.desktop.buttons().get("personal-mail-body") &&
-                        !t.desktop.buttons().get("personal-mail-view 10") &&
-                        !t.desktop.buttons().get("personal-mail-cancel 10"),
-                    "Scheduled delivery left the retired row active during this visit");
-        };
-        sendAndReplace();
-        const auto afterDelivery = state.personalMail;
-        reopen();
-        t.click("personal-mail-view 10");
-        sendAndReplace();
-        require(state.personalMail == afterDelivery, "Replacement changed the saved mail row");
-        reopen();
-        t.click("personal-mail-view 10");
-        auto staleCancel = f.session.preparePersonalMailCancel(10);
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 6});
-        state.worldNextUpdate = state.date - 1;
-        const auto before = state;
-        rejected = false;
-        try { (void)f.session.prepareWorldUpdate(); }
-        catch (const std::exception &) { rejected = true; }
-        require(rejected && state.sameWorld(before), "Failed scheduled delivery published a message, grant or status");
-        auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
-        event->plot->scene = 7;
-        const auto messageCount = state.messages.size();
-        auto sending = f.session.prepareWorldUpdate();
-        require(state.personalMail[0].pending() && state.messages.size() == messageCount,
-                "Scheduled delivery published before commit");
-        f.session.commitSecurity(sending);
-        rejected = false;
-        try { f.session.commitPersonalMailCancel(staleCancel); }
-        catch (const std::logic_error &) { rejected = true; }
-        require(rejected && state.personalMail[0].status == MailStatus::Sent &&
-                    state.personalMail[1].status == MailStatus::Cancelled && state.messages.size() == messageCount + 1,
-                "Scheduled delivery duplicated mail or accepted stale cancellation");
-        t.frame();
-    } else {
-        auto &events = state.worldSchedule->events;
-        const auto successor = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
-        require(successor != events.end() && successor->plot == PlotScene{2, 8},
-                "Saved delivery lost the next scene");
-        events.erase(successor);
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 8});
-        state.worldNextUpdate = state.date - 1;
-        const auto messageCount = state.messages.size();
-        const auto codes = state.codes;
-        auto repeated = f.session.prepareWorldUpdate();
-        f.session.commitSecurity(repeated);
-        require(state.personalMail == queue && state.messages.size() == messageCount && state.codes == codes,
-                "Reopened delivery repeated the sent message or its grants");
-    }
-    require(!t.desktop.buttons().get("personal-mail-body") && !t.desktop.buttons().get("personal-mail-view 10") &&
-                !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-cancel 20"),
-            "Mail Settings retained controls for sent or cancelled messages");
-    if (restore) {
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 11});
-        state.worldNextUpdate = state.date - 1;
-        t.frame();
-        t.frame();
-        require(state.personalMail.size() == 3 && state.personalMail.back().id == 30 &&
-                    state.personalMail.back().pending() &&
-                    !t.desktop.buttons().get("personal-mail-view 30") &&
-                    !t.desktop.buttons().get("personal-mail-cancel 30"),
-                "A scheduled addition changed the open Mail Settings controls");
-        t.click(closeMail);
-        t.wait(12);
-        t.click("plot-personal_topic mail");
-        require(t.button("personal-mail-subject 30")->caption == "Weather dispatch" &&
-                    t.desktop.buttons().get("personal-mail-cancel 30"),
-                "Reopening Mail Settings lost the newly queued row");
-        t.click("personal-mail-view 30");
-        require(t.button("personal-mail-body")->caption == "The noon readings are ready.",
-                "Mail Settings could not read the newly queued message");
-        t.click(closeMail);
-    }
-    t.click(closeMail);
-    require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
-            "Mail settings did not return through the same authenticated connection");
-    if (restore) {
-        const auto priorCount = state.findComputer(personalAddress)->logs->entries().size();
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 3});
-        state.worldNextUpdate = state.date - 1;
-        auto logged = f.session.prepareWorldUpdate();
-        f.session.commitSecurity(logged);
-        require(f.session.remotePrincipal() && state.findComputer(personalAddress)->logs->entries().size() == priorCount + 1,
-                "A log-only scene lost its append or invalidated the current grant");
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 2});
-        state.worldNextUpdate = state.date - 1;
-        auto rotated = f.session.prepareWorldUpdate();
-        require(f.session.remotePrincipal(), "Rotation retired access before publication");
-        f.session.commitSecurity(rotated);
-        require(!f.session.remotePrincipal() && state.connected &&
-                    state.findComputer(personalAddress)->passwordChallenge->difficulty == 55,
-                "Scene password rotation kept a stale grant or dropped the connection");
-    }
-    t.home();
-    require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
+    publicScenario(t, root, "mail", restore ? "restore" : "new", personalAddress, "personal_mail.lua");
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
     const auto delivered = std::ranges::find(state.messages, "dispatch@fixture.test", &SessionMessage::sender);
     const SessionCode outboundCode{sparePersonalAddress, passwordAccessCode("spare-fixture-code")};

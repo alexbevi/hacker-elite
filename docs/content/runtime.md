@@ -274,6 +274,7 @@ one data source for the authorized operation.
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
 | `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
 | `introversion.topic.<id>`, `andromeda.topic.<id>`, `protovision.topic.hints`, `protovision.topic.briefing` | [Service topics](authentication.md#read-only-service-topics) | None |
+| `plot-personal.topic.mail` | [Mail Settings](authentication.md#plot-personal-computer) | None |
 | `protovision.exercise` | [Signal exercise](authentication.md#protovision-game-server) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
@@ -1534,6 +1535,7 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [public welcomes](authentication.md#public-welcome-view),
 [service topic indexes](authentication.md#service-topic-indexes),
 [readers](authentication.md#read-only-service-topics),
+[Mail Settings](authentication.md#plot-personal-computer),
 [signal exercise](authentication.md#protovision-game-server),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
@@ -1786,6 +1788,11 @@ sheet rows. The scrollbar is optional and unoccupied slots stay clickable.
 The model can retain an offset past the last full window. The thumb clamps
 independently. The first column supplies the row's control caption.
 
+- `host.paginate()` marks the preceding `clipped-body` as the view's one
+  paged label. It returns true when the measured lines exceed the available
+  height. A reveal cannot share the label. [Mail Settings](authentication.md#plot-personal-computer)
+  receives the first visible line, number of lines that fit and last valid
+  starting line. Offsets start at zero. Without a paged label all three are zero.
 - `host.measure_column(field, format, argument)` measures the widest entry
   across the model. Use it for up to eight columns. `host.line_height(key)`
   returns the maximum of the measured heights and that label's height.

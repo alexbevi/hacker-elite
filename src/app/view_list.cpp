@@ -121,6 +121,17 @@ void ViewList::resumeEffects(ViewList &previous) noexcept {
     _sounds = std::move(previous._sounds);
 }
 
+void ViewList::showLines(int first) {
+    if (!_pagedLabel || first < 0 || first > _windowLines.last)
+        throw std::runtime_error("Invalid text offset");
+    auto &item = _canvas._items.at(*_pagedLabel);
+    const auto &lines = item.text->shaped->lines;
+    const auto begin = lines.begin() + first;
+    std::vector<TextBoxLine> visible(begin, begin + _windowLines.capacity);
+    item.shown->shaped->lines.swap(visible);
+    _windowLines.first = first;
+}
+
 bool ViewList::revealedButton(std::string_view id) const {
     return std::ranges::any_of(_revealButtons, [&](std::size_t index) {
         const auto &item = _canvas._items[index];
@@ -158,6 +169,22 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         _window = size;
         for (int i = 0; i < size; ++i) _bounds.push_back({x, y + i * pitch, w, h});
     };
+    host.push_back({"paginate", {}, Boolean, [this](Args) -> ScriptValue {
+        if (_pagedLabel || _canvas._items.empty()) throw std::runtime_error("Expected one paged label");
+        auto &item = _canvas._items.back();
+        if (!item.text || item.text->style != RemoteTextStyle::ClippedBody || !item.text->shaped ||
+            item.caption || item.shown || item.button || item.link)
+            throw std::runtime_error("Paging requires a clipped body");
+        const auto &box = *item.text->shaped;
+        const int bottom = box.baseline.value() - box.bounds.y + box.below;
+        const int capacity = 1 + std::max(0, box.bounds.h - bottom) / box.lineHeight;
+        const int count = int(box.lines.size());
+        _pagedLabel = _canvas._items.size() - 1;
+        _windowLines = {0, std::min(capacity, count), std::max(0, count - capacity)};
+        item.shown = item.text;
+        item.shown->shaped->lines.resize(_windowLines.capacity);
+        return count > capacity;
+    }});
     host.push_back({"reveal_button", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
         if (_canvas._items.empty()) throw std::runtime_error("Missing reveal button");
         auto &item = _canvas._items.back();

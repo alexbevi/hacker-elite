@@ -149,6 +149,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"form", {String, String, Boolean, String, String, String, String, String}, String, handle},
         {"permissions", {String, String, Boolean, Boolean, Boolean, Boolean}, String, handle},
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
+        {"paged_input", {String, String, Boolean, Boolean, Integer, Integer, Integer}, String, handle},
         {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},

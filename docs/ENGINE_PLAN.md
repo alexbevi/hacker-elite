@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move personal computer Mail Settings into Lua.**
-Let the pack compose the [queue and reader](content/authentication.md#plot-personal-computer),
-page through long messages and route View, Cancel, Back and Close. Keep
-delivery and cancellation behind checked session operations. Preserve the
-visit's pending rows during F5 and Back. Test delivery while reading, stale
-cancellation, repeated copies and reopening with the
-[personal computer journey](../tests/lua/scenarios/service_topics.lua).
+**Move the external LAN router status screen into Lua.**
+Compose the [router status](content/authentication.md#external-lan-router)
+from the saved company, entry type and authored note. Preserve the two-second
+reveal and elapsed time on F5. Check entry with and without LAN View, returning
+from the map, failed replacement and disconnect. Move these assertions into
+a Lua scenario while keeping the session's topology and access checks intact.
 
 ## Delivery order
 

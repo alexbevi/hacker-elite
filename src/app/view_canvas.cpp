@@ -443,7 +443,7 @@ void ViewCanvas::drawFrame() {
 }
 
 void ViewCanvas::reveal(int duration, std::string initialKey) {
-    if (_items.empty() || !_items.back().source || _items.back().caption)
+    if (_items.empty() || !_items.back().source || _items.back().caption || _items.back().shown)
         throw std::runtime_error("Reveal requires a new caption");
     auto &item = _items.back();
     const auto style = item.text->style;

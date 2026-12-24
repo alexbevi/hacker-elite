@@ -200,7 +200,10 @@ makes a delayed button clickable with its first visible grapheme. The adapter
 checks the requested route, current view and access rights. The
 [signal exercise](packs/hacker-elite/src/ui/screens/signal_exercise.lua)
 schedules local effects separately from the command that ends the exercise.
-C++ still presents personal computer mail.
+[Mail Settings](docs/content/authentication.md#plot-personal-computer) uses a
+snapshot of pending message IDs. Lua lays out the queue and chooses the
+reader offset from measured line counts. Desktop prepares any replacement
+controls before committing a cancellation or delivery to the session.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

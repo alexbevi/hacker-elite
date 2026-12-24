@@ -7,6 +7,7 @@
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <map>
 #include <ranges>
 #include <set>
@@ -233,10 +234,6 @@ struct PublicServicePage::State {
     std::optional<GameEntry::Form> form;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
-    std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> mailActions;
-    std::optional<std::size_t> mailBodyIndex;
-    std::vector<TextBoxLine> mailBodyLines;
-    std::size_t mailBodyOffset = 0, mailPageSize = 0;
     CatalogSelection body;
     bool closedSite = false;
     std::unique_ptr<CaptionReveal> reveal;
@@ -269,7 +266,6 @@ struct PublicServicePage::State {
         const auto *computer=snapshot.computerAt(route.back());
         closedSite = computer && computer->siteNotice.has_value();
         const bool indexed = hasTopicIndex(kind);
-        if (indexed) reference = false;
         if (details && !indexed) throw std::logic_error("Service has no topic index");
         topicAccess = std::move(details);
         if (topicAccess && topicAccess->personalMessage && !personalMailPage())
@@ -345,22 +341,12 @@ struct PublicServicePage::State {
             return std::ranges::find(pending, *topicAccess->personalMessage) == pending.end();
         return !std::ranges::equal(pending, *topicAccess->personalMailRows);
     }
-    PublicServiceRequest messageAction() const {
-        if (personalMailPage() && topicAccess->personalMessage) return PublicServiceRequest::BackToPersonalMail;
-        return PublicServiceRequest::Menu;
-    }
     std::string_view siteKey() const {
         if (kind == PublicServiceKind::Andromeda) return "andromeda";
         if (kind == PublicServiceKind::PlotPersonal) return "plot-personal";
         return initializedComputerRoleName(*roles->role(route.back()));
     }
     CatalogSelection lookup(std::string_view key) const {
-        if (kind == PublicServiceKind::PlotPersonal && key == "title")
-            return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.title", {{"owner", company}});
-        if (hasTopicIndex(kind)) {
-            return shared.content->catalogs().lookup(shared.locale, "hacker-elite:public-service." +
-                std::string(siteKey()) + "." + std::string(key));
-        }
         const auto id = "hacker-elite:public-service.lan-router." + std::string(key);
         if (key == "title") return shared.content->catalogs().format(shared.locale, id, {{"company", company}});
         return shared.content->catalogs().lookup(shared.locale, id);
@@ -372,104 +358,60 @@ struct PublicServicePage::State {
         auto button=controls.add(std::move(id),value.bounds);button->caption=value.text;
         text.push_back(std::move(value));return button;
     }
-    void pointerFeedback(const std::shared_ptr<Button> &button) {
-        button->on(PointerAction::Down,[weak=self](Button &b){
-            if(const auto s=weak.lock();s && s->live())s->buttons.press(s->buttons.get(b.id()));
-        });
-        button->on(PointerAction::Move,[weak=self](Button &b){
-            if(const auto s=weak.lock();s && s->live())s->buttons.hover(s->buttons.get(b.id()),s->now);
-        });
-    }
-    void action(const std::shared_ptr<Button> &button, PublicServiceRequest intent,
-                std::optional<std::uint32_t> personalMessage = {}) {
-        button->on(PointerAction::Up,[weak=self,intent,personalMessage](Button &){
-            if (const auto s=weak.lock();s && s->live() && !s->controls.messages().visible()) {
-                s->request=intent;
-                s->requestedPersonalMessage = personalMessage;
-            }
-        });
-        pointerFeedback(button);
-    }
-    void pagePersonalMailBody(bool forward) {
-        auto &lines = text[*mailBodyIndex].shaped->lines;
-        const auto last = mailBodyLines.size() - mailPageSize;
-        mailBodyOffset = forward ? std::min(last, mailBodyOffset + mailPageSize) :
-            mailBodyOffset - std::min(mailBodyOffset, mailPageSize);
-        const auto first = mailBodyLines.begin() + mailBodyOffset;
-        lines.assign(first, first + mailPageSize);
-    }
-    void presentPersonalMail(const SessionState &snapshot) {
+    void mailModel(ViewList::Model &model, const SessionState &snapshot) {
         std::vector<std::uint32_t> rows;
-        for (const auto &message : snapshot.personalMail) {
-            if (pendingPersonalMail(message)) rows.push_back(message.id);
+        std::vector<const SessionPersonalMail *> messages;
+        const auto selected = topicAccess->personalMessage;
+        for (const auto &row : snapshot.personalMail) {
+            if (!pendingPersonalMail(row)) continue;
+            rows.push_back(row.id);
+            if (!selected || row.id == *selected) messages.push_back(&row);
         }
+        if (selected && messages.empty()) throw std::logic_error("Personal message is no longer pending");
         topicAccess->personalMailRows = std::move(rows);
-        const auto button = [&](std::string id, std::string_view key, SDL_Rect bounds) {
-            const auto index = text.size();
-            auto control = label(std::move(id), prepare(key, RemoteTextStyle::Button, bounds));
-            mailActions.emplace_back(index, control);
-            return control;
+        model.extra = {company};
+        model.hasSelection = selected.has_value();
+        model.selected = [selected](int) { return selected.has_value(); };
+        model.count = int(messages.size());
+        model.value = [messages](int index, std::string_view field, int) {
+            const auto &message = *messages.at(index - 1);
+            if (field == "id") return std::to_string(message.id);
+            if (field == "recipient") return message.recipient;
+            throw std::invalid_argument("Unknown mail value");
         };
-        const auto command = [&](std::string id, std::string_view key, SDL_Rect bounds, PublicServiceRequest intent,
-                                 std::optional<std::uint32_t> message = {}) {
-            action(button(std::move(id), key, bounds), intent, message);
+        model.cell = [this, messages, selected](int index, std::string_view field) {
+            const auto &message = *messages.at(index - 1);
+            if (field != "subject" && !(selected && field == "body"))
+                throw std::invalid_argument("Unknown mail text");
+            return formatSessionTextSelection(form->content, shared.locale,
+                                              field == "subject" ? message.subject : message.body);
         };
-        const auto field = [&](std::string id, CatalogSelection caption, SDL_Rect bounds) {
-            label(std::move(id), prepareRemoteText(shared.data, shared.assets->fonts,
-                caption, RemoteTextStyle::ClippedBody, bounds, false));
-        };
-        const auto recipient = [&](const SessionPersonalMail &message) {
-            return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.mail.recipient",
-                {{"recipient", message.recipient}});
-        };
-        const auto subject = [&](const SessionPersonalMail &message) {
-            return formatSessionTextSelection(*shared.content, shared.locale, message.subject);
-        };
-        if (topicAccess->personalMessage) {
-            const auto id = *topicAccess->personalMessage;
-            const auto message = std::ranges::find_if(snapshot.personalMail, [&](const auto &row) {
-                return pendingPersonalMail(row) && row.id == id;
-            });
-            if (message == snapshot.personalMail.end()) throw std::logic_error("Personal message is no longer pending");
-            field("personal-mail-recipient", recipient(*message), {57, 118, 380, 22});
-            field("personal-mail-subject", subject(*message), {57, 143, 380, 23});
-            field("personal-mail-body", formatSessionTextSelection(*shared.content, shared.locale, message->body),
-                  {57, 174, 380, 177});
-            auto &box = *text.back().shaped;
-            const auto firstLineBottom = *box.baseline - box.bounds.y + box.below;
-            mailPageSize = 1 + std::max(0, box.bounds.h - firstLineBottom) / box.lineHeight;
-            if (box.lines.size() > mailPageSize) {
-                mailBodyIndex = text.size() - 1;
-                mailBodyLines = box.lines;
-                box.lines.resize(mailPageSize);
-                const auto pager = [&](std::string_view direction, int x, bool forward) {
-                    auto control = button("personal-mail-page-" + std::string(direction),
-                                          "mail.page-" + std::string(direction), {x, 365, 100, 27});
-                    control->on(PointerAction::Up, [weak = self, forward](Button &) {
-                        if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                            s->pagePersonalMailBody(forward);
-                    });
-                    pointerFeedback(control);
-                };
-                pager("up", 57, false);
-                pager("down", 169, true);
-            }
-        } else {
-            int y = 116;
-            for (const auto &message : snapshot.personalMail) {
-                if (!pendingPersonalMail(message)) continue;
-                const auto suffix = std::to_string(message.id);
-                field("personal-mail-subject " + suffix, subject(message), {57, y, 212, 23});
-                field("personal-mail-recipient " + suffix, recipient(message), {57, y + 23, 212, 23});
-                command("personal-mail-view " + suffix, "mail.view", {278, y + 8, 65, 27},
-                        PublicServiceRequest::ViewPersonalMail, message.id);
-                command("personal-mail-cancel " + suffix, "mail.cancel", {351, y + 8, 84, 27},
-                        PublicServiceRequest::CancelPersonalMail, message.id);
-                y += 58;
+    }
+    void mailAction(const ViewCommand &command) {
+        const auto &[name, argument] = command;
+        const bool reading = topicAccess->personalMessage.has_value();
+        if (argument.empty() && name == (reading ? "back" : "menu")) {
+            request = reading ? PublicServiceRequest::BackToPersonalMail : PublicServiceRequest::Menu;
+            return;
+        }
+        if (reading && name == "line") {
+            int first = 0;
+            const auto end = argument.data() + argument.size();
+            const auto parsed = std::from_chars(argument.data(), end, first);
+            if (parsed.ec != std::errc{} || parsed.ptr != end) throw std::runtime_error("Invalid text offset");
+            view->showLines(first);
+            return;
+        }
+        if (!reading && (name == "view" || name == "cancel")) {
+            for (const auto &message : session.state()->personalMail) {
+                if (pendingPersonalMail(message) && std::to_string(message.id) == argument) {
+                    requestedPersonalMessage = message.id;
+                    request = name == "view" ? PublicServiceRequest::ViewPersonalMail : PublicServiceRequest::CancelPersonalMail;
+                    return;
+                }
             }
         }
-        command("messagescreen_click 1 " + route.back(), topicAccess->personalMessage ? "mail.back" : "topic.back",
-                {288, 365, 134, 27}, messageAction());
+        throw std::runtime_error("Invalid personal mail command");
     }
     CatalogSelection modemMessage(std::string_view number) const {
         return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.modem.body",
@@ -487,7 +429,7 @@ struct PublicServicePage::State {
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
-        if ((topicAccess && !personalMailPage()) ||
+        if (topicAccess ||
             (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion)))
             return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
@@ -544,6 +486,11 @@ struct PublicServicePage::State {
             const std::array<ScriptValue, 3> args{form->page, action, running};
             return view->handleEffects(args, now);
         }
+        if (personalMailPage()) {
+            const auto page = view->textWindow();
+            return form->dispatch(input, running, repeated, topicAccess->personalMessage.has_value(),
+                                  std::int64_t(page.first), std::int64_t(page.capacity), std::int64_t(page.last));
+        }
         if (topicPage()) return form->dispatch(input, running, repeated, viewSite(), topicAccess->topic);
         if (welcome || topicAccess) return form->dispatch(input, running, repeated, viewSite());
         return form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
@@ -557,6 +504,10 @@ struct PublicServicePage::State {
                 if (command->name != "close" || !command->argument.empty())
                     throw std::runtime_error("Invalid exercise command");
                 request = PublicServiceRequest::CloseSimulation;
+                return true;
+            }
+            if (personalMailPage()) {
+                mailAction(*command);
                 return true;
             }
             if (topicPage()) {
@@ -608,6 +559,9 @@ struct PublicServicePage::State {
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
         } else if (simulationPage()) {
             form.emplace(*shared.content, select, site + ".exercise", "", "Exercise");
+        } else if (personalMailPage()) {
+            form.emplace(*shared.content, select, topicRoute("mail"), "", "Mail settings");
+            mailModel(model, snapshot);
         } else if (topicPage()) {
             const auto *index = select ? select(site + ".topic-index") : nullptr;
             form.emplace(index ? *index : *shared.content, select, topicRoute(topicAccess->topic), "", "Service topic");
@@ -667,10 +621,7 @@ struct PublicServicePage::State {
             if (lan) presentLan(snapshot);
             return;
         }
-        if (!personalMailPage()) throw std::logic_error("Missing service topic");
-        label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label("messagescreen_subtitle", prepare("topic.mail.title", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        presentPersonalMail(snapshot);
+        throw std::logic_error("Missing public service view");
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
         button->on(PointerAction::Down, [weak = self](Button &control) {
@@ -1540,6 +1491,10 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
                            *s.session.state(), s.startedAt, s.landing, s.administrationAccess, s.topicAccess,
                            [&content](std::string_view) { return &content; });
+    const auto previous = s.view->textWindow();
+    const auto current = next._state->view->textWindow();
+    if (previous.first && current.last)
+        next._state->view->showLines(std::min(previous.first, current.last));
     next._state->view->update(now);
     next._state->now = now;
     next.draw();
@@ -1580,10 +1535,6 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     if (s.form && event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)))
         return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
-    if (s.live() && s.personalMailPage() && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
-        event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
-        s.request=s.messageAction();return true;
-    }
     return s.buttons.event(s.renderer,event);
 }
 void PublicServicePage::dispatchLanRadioTimers(std::uint32_t now) {
@@ -1602,10 +1553,7 @@ void PublicServicePage::update(std::uint32_t now) {
     try {
         if (s.view) {
             s.view->update(now);
-            return;
-        }
-        if (s.personalMailPage()) {
-            if (!s.controls.messages().visible() && s.personalMailNeedsRefresh())
+            if (s.personalMailPage() && !s.controls.messages().visible() && s.personalMailNeedsRefresh())
                 s.request = PublicServiceRequest::BackToPersonalMail;
             return;
         }
@@ -1667,7 +1615,8 @@ void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::s
 
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session, snapshot, s.now,
-                           Entry::Menu, {}, std::move(access));
+                           Entry::Menu, {}, std::move(access),
+                           [&s](std::string_view) { return &s.form->content; });
     next.draw();
     publish();
     _state.swap(next._state);
@@ -1734,15 +1683,6 @@ void PublicServicePage::draw() {
         else if (s.lan && s.lan->modemGate && s.lan->modemGate->bounds.w)
             drawAction(*s.lan->openPassword, s.lan->modemGate);
         if (s.lan) s.drawLan();
-        return;
-    }
-    s.painter.draw(s.text[1]);
-    for (std::size_t i = 2; i < s.text.size(); ++i) {
-        const auto &caption = s.text[i];
-        check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
-        const auto button = std::ranges::find(s.mailActions, i, &decltype(s.mailActions)::value_type::first);
-        if (button != s.mailActions.end()) s.backgrounds.button(caption.bounds, s.buttons.state(button->second));
-        s.painter.draw(caption);
     }
 }
 } // namespace HackerElite

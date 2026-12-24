@@ -317,6 +317,10 @@ local function introversion(name, address)
 end
 
 local function personal(name, address)
+  host.connect(address, false)
+  assert(host.caption("passwordscreen_maintitle") == "Fixture Company's personal computer")
+  assert(not host.exists("plot-personal_topic files"))
+  assert(not host.can_submit("personal-fixture-code") and not host.prepare_cancel(20))
   reject_password(address, host.log_count(address))
   host.click("passwordscreen_codes")
   host.frames(20)

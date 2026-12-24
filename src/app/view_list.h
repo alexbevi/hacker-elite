@@ -64,6 +64,11 @@ public:
     ViewAction handleEffects(std::span<const ScriptValue> args, std::uint32_t now);
     void resumeEffects(ViewList &previous) noexcept;
     std::vector<SoundCommand> takeSoundCommands() { return std::exchange(_sounds, {}); }
+    struct TextWindow {
+        int first = 0, capacity = 0, last = 0;
+    };
+    TextWindow textWindow() const { return _windowLines; }
+    void showLines(int first);
     bool revealedButton(std::string_view id) const;
     bool inputRegion(std::string_view id) const;
     int highlightRow(int slot);
@@ -173,6 +178,8 @@ private:
     };
     std::vector<Outline> _outlines;
     std::vector<SoundCommand> _sounds;
+    TextWindow _windowLines;
+    std::optional<std::size_t> _pagedLabel;
     std::vector<std::size_t> _revealButtons;
     std::vector<Cue> _cues;
     std::size_t _next = 0;

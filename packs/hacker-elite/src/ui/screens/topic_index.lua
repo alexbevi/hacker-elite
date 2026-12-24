@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menu = (...).menu
+local service_message = (...).service_message
 local topics = (...).service_topics.rows
 
 local function open()
@@ -18,12 +19,7 @@ end
 
 local function compose(state, address, initial, count, selected, changed, site, owner, enabled)
   local rows = assert(topics[site])
-  local prefix = "hacker-elite:public-service." .. site .. "."
-  local title = prefix .. "title"
-  if site == "plot-personal" then
-    host.string_arg("owner", owner)
-    title = host.format(title)
-  end
+  local title, prefix = service_message.title(site, owner)
   host.use_measured()
   menu.heading(title, prefix .. "menu.subtitle")
 
