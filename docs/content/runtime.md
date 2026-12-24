@@ -263,6 +263,7 @@ one data source for the authorized operation.
 | `login` | [Login screen](#login-screen) | None |
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
+| `pane.hardware` | [Hardware pane](#hardware-pane) | None |
 | `pane.status` | [Status pane](#status-pane) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
@@ -640,6 +641,22 @@ The adapter recomposes only when location inputs or account levels change.
 It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+
+### Hardware pane
+
+`pane.hardware` selects [hacker-elite:hardware-pane](../../packs/hacker-elite/src/ui/panes/hardware.lua).
+During composition, `host.number(0, field)` reads the installed `modem`, gateway
+definition’s `bandwidth`, `memory`, `cpu_count`, `devices_count` or `upgrades_count`.
+`host.cpu(index)` reads an installed speed. `host.equipment(kind, index)`
+reads a saved label from `"devices"` or `"upgrades"` in stored order. Indices
+start at one. An invalid field, kind or index rejects the candidate pane.
+Reopen to read changed hardware.
+
+Hardware shares the [Status close protocol](#status-pane). Its handler may
+also issue `host.command("layout", "")` to open the [gateway overlay](../evidence/gateway-layout.md).
+A successful opening plays the pane’s selected close sound and retires the
+pane. Repeated requests while the overlay is visible leave the pane intact
+and play no cue. [Native layout and timing](../evidence/hardware-pane.md)
 
 ### Status pane
 
@@ -1282,7 +1299,7 @@ strings omit the binding or tooltip.
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
-| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body by grapheme. The keyed variant supplies the initial caption. Durations are 1 to 60,000 ms. |
+| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body or `local-text` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
@@ -1413,6 +1430,8 @@ To compose a localized message, set up to 16 distinct named arguments with
 `host.text_arg(name, ref)`. The last resolves a text reference or a catalog
 key. `host.format(key)` consumes the arguments and returns a text reference
 for the current composition. Unused arguments reject the batch.
+`host.message_text(key)` reads a qualified catalog message as a string when
+a view needs to combine it with saved text or line breaks.
 
 When a model provides decimal fields, `host.decimal_arg(name, index, field)`
 adds the numeric value as a named catalog argument and returns true. A

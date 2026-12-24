@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_canvas.h"
+#include "ui/caption_batch.h"
 #include "ui/view_image.h"
 #include "app/view_arguments.h"
 
@@ -405,9 +406,11 @@ void ViewCanvas::drawFrame() {
 }
 
 void ViewCanvas::reveal(int duration, std::string initialKey) {
-    if (_items.empty() || !_items.back().text || _items.back().text->style != Style::Body || _items.back().caption)
-        throw std::runtime_error("Reveal requires a new body");
+    if (_items.empty() || !_items.back().source || _items.back().caption)
+        throw std::runtime_error("Reveal requires a new caption");
     auto &item = _items.back();
+    if (item.text->style != Style::Body && (item.text->style != Style::LocalText || !initialKey.empty()))
+        throw std::runtime_error("Expected a body or local text caption");
     item.caption.emplace(_shared.data);
     item.caption->start(item.text->text, _started, duration);
     if (initialKey.empty()) return showPrefix(item);
@@ -452,9 +455,8 @@ void ViewCanvas::restartSlides(std::uint32_t now) noexcept {
 void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     const auto elapsed = now - _started;
     const bool started = elapsed < 0x80000000U;
-    std::vector<Caption> changes;
-    for (std::size_t i = 0; i < _items.size(); ++i) {
-        auto &item = _items[i];
+    CaptionBatch changes;
+    for (auto &item : _items) {
         if (item.duration && !item.settled) {
             if (!animateButtons || (started && elapsed >= item.duration)) {
                 item.control->bounds = item.destination;
@@ -471,18 +473,14 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
             item.caption->update(now);
             if (item.shown && item.shown->text == item.caption->text()) continue;
             try {
-                changes.push_back({i, preparePrefix(item), item.caption->text()});
+                changes.stage(item.shown, *item.control, preparePrefix(item));
             } catch (...) {
                 item.caption->cancel();
                 throw;
             }
         }
     }
-    for (auto &change : changes) {
-        auto &item = _items[change.index];
-        item.shown = std::move(change.label);
-        item.control->caption.swap(change.text);
-    }
+    changes.publish();
 }
 
 bool ViewCanvas::animating(std::uint32_t now) const {

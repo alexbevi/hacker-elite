@@ -603,8 +603,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             ButtonManager buttons;
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             {
-                HardwarePane hardware(shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                                      messages, fresh, *definition, now);
+                InspectionPane hardware(*renderer, *shared, buttons, messages,
+                    InspectionPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now);
                 require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
             }
             GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,

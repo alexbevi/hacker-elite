@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check C++ hardware inspection and local-pane replacement with authored data."""
+"""Check Lua hardware inspection and local-pane replacement with authored data."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -82,6 +83,9 @@ if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite hardware ") as directory:
         fixtures(Path(directory), Path(base))
+        tests = Path(__file__).parent.resolve()
+        shutil.copyfile(tests / "lua/scenarios/hardware.lua", Path(directory) / "hardware.lua")
+        shutil.copytree(tests / "fixtures/view-packs/alternate-hardware", Path(directory) / "hardware-alternate")
         result = subprocess.run(
             [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,

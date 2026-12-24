@@ -48,15 +48,10 @@ Native item catalog reconstruction is separate.
 
 ## Standalone mapping
 
-[GatewayLayout](../../src/ui/gateway_layout.h) activates selected
-`org.hackerelite.base:desktop.gateway-layout`. Lua chooses occupancy, tooltip IDs
-and arguments, the modem cap and close intent. C++ provides checked snapshot
-reads, definition geometry, textures, formatting and scoped controls. Nine
-catalog IDs and the exact public API are recorded in the
-[pack guide](../script-boundary.md#accepted-ownership) and
-provenance.
-
-Default selected navigation checks layout_open before opening, so repeated View
+The [Hardware form](../content/runtime.md#hardware-pane) can request this
+overlay. [GatewayLayout](../../src/ui/gateway_layout.cpp) still determines
+slot occupancy, tooltip arguments, modem cap, image selection and close
+handling in C++. Desktop checks whether the overlay is open so repeated View
 Gateway neither retires a newer local pane nor plays another cue. Entry prepares
 all targets/images and a reversible registration replacement before retiring the
 local pane and active map controls. Both map owners survive but hidden compact
@@ -75,19 +70,15 @@ button/image path. No resource pixels are tracked. The fixed Desktop remains
 1024x768 logically; the geometry helper preserves stored-float scaling/truncation
 without claiming a general responsive layout.
 
-Provider start failure leaves the old view and reports through navigation.
-Close failure cancels once, keeps the overlay/map state, discards staged intent
-and reports an owned dialog. A replacement may suppress close or change occupancy;
-there is no default fallback. Base 0.49.0/runtime v49 version the new hosts without
-new saved fields or wire schemas. Translation-only changes preserve gameplay
-identity. Historical layout-unavailable strings remain unused catalog entries.
+Preparation failure preserves the old view and reports through navigation.
+Close failure leaves the overlay and map state intact and reports an owned
+dialog. Historical layout-unavailable strings remain unused catalog entries.
 
 ## Checks and limits
 
 [Synthetic contracts](../../tests/gateway_layout.cpp) check centering, selected
 image order, occupancy/tooltips, pointer feedback, read-only state, map/local/
 remote handoff, repeated entry, hidden-provider suspension, failure rollback,
-replacement providers, translation and cancellation. Hardware and frontend tests
-now traverse the real layout handoff. These checks do not
+translation and cancellation. Hardware and frontend checks exercise the layout handoff. These checks do not
 establish native visual/audio parity, original save compatibility, purchases,
 memory/task behavior or runtime success on untested platforms.

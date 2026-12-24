@@ -2435,13 +2435,14 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
     const auto *layout = std::get_if<LayoutAction>(&navigation);
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
     const bool closePane = (toolbar && *toolbar == HudAction::None) || (notification && notification->close);
-    const bool changeLayout = layout && (*layout == LayoutAction::Close || !_layout);
+    const bool openLayout = layout && *layout == LayoutAction::Open && !_layout;
+    const bool changeLayout = openLayout || (layout && *layout == LayoutAction::Close);
     if (notification && !notification->close && !_notifications->current(notification->entry)) {
         throw std::runtime_error(notification->entry.kind == NotificationKind::Message
             ? "Mail selection requires its current notification" : "Mission selection requires its current notification");
     }
-    if (closePane && statusPane()) {
-        if (const auto &cue = statusPane()->closeSound()) _sounds.stage(*cue);
+    if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
+        if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
     } else if (closePane || changeLayout) {
         _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
     }
@@ -2458,7 +2459,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
             installLocal(*toolbar);
     } else if (layout) {
         if (changeLayout)
-            installLayout(*layout == LayoutAction::Open);
+            installLayout(openLayout);
     } else if (notification) {
         if (notification->entry.kind == NotificationKind::Message)
             installMail(notification->entry);
@@ -2494,7 +2495,7 @@ void Desktop::installLocal(HudAction pane) {
             next->draw();
             retireLocal();
             _localPane.install(std::move(next));
-        } else if (pane == HudAction::Status) {
+        } else if (pane == HudAction::Status || pane == HudAction::Hardware) {
             const auto &state = *_session->state();
             auto isCurrent = [session = _session, revision = _session->revision(),
                               agent = state.profile.registration.name] {
@@ -2502,8 +2503,16 @@ void Desktop::installLocal(HudAction pane) {
                 return current && current->bootComplete && session->revision() == revision &&
                        current->profile.registration.name == agent;
             };
-            auto next = std::make_unique<StatusPane>(*_renderer, *_shared, _buttons, _messages, sessionHudStatus(state),
-                                                     std::move(isCurrent), _now);
+            const auto source = [&]() -> InspectionPane::Source {
+                if (pane == HudAction::Status) return sessionHudStatus(state);
+                if (!state.gateway.snapshot && _gatewayDefinitions.entries().empty())
+                    _gatewayDefinitions.load(*_shared->resources);
+                const auto *definition = state.gateway.resolveDefinition(_gatewayDefinitions);
+                if (!definition) throw std::runtime_error("Selected gateway definition is missing");
+                return InspectionPane::Hardware{state.gateway, *definition};
+            };
+            auto next = std::make_unique<InspectionPane>(*_renderer, *_shared, _buttons, _messages, source(),
+                                                         std::move(isCurrent), _now);
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Memory) {
@@ -2514,19 +2523,6 @@ void Desktop::installLocal(HudAction pane) {
             next->draw();
             retireLocal();
             _localPane.install(std::move(next));
-        } else if (pane == HudAction::Hardware) {
-            if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
-                _gatewayDefinitions.load(*_shared->resources);
-            const auto *definition = _session->state()->gateway.resolveDefinition(_gatewayDefinitions);
-            if (!definition)
-                throw std::runtime_error("Selected gateway definition is missing");
-            auto next = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
-                                                       _shared->assets->fonts, _buttons, _messages, *_session,
-                                                       *definition, _now, _shared->localized);
-            auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*next);
-            retireLocal();
-            _localPane.install(HardwareLocalPane{std::move(next), std::move(view)});
         } else if (pane == HudAction::Finance) {
             auto next =
                 std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
@@ -2970,23 +2966,17 @@ void Desktop::consume(std::uint32_t now) {
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
-    if (auto *status = statusPane()) {
-        if (auto error = status->takeError())
-            record("desktop.status", *error);
-        if (status->takeCloseRequest())
-            request(LocalNavigation{HudAction::None}, now);
-    }
     if (auto *memory = memoryPane()) {
         if (auto error = memory->takeError())
             record("desktop.memory", *error);
         if (memory->takeCloseRequest())
             request(LocalNavigation{HudAction::None}, now);
     }
-    if (auto *hardware = hardwarePane()) {
-        if (auto error = hardware->takeError())
-            record("desktop.hardware", *error);
-        if (auto action = hardware->takeRequest()) {
-            if (*action == HardwareAction::Close)
+    if (auto *pane = inspectionPane()) {
+        if (auto error = pane->takeError())
+            record(pane->isStatus() ? "desktop.status" : "desktop.hardware", *error);
+        if (auto action = pane->takeRequest()) {
+            if (*action == InspectionPane::Action::Close)
                 request(LocalNavigation{HudAction::None}, now);
             else
                 request(LocalNavigation{LayoutAction::Open}, now);
@@ -3051,10 +3041,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         links->setEventTime(now);
     if (financePane())
         financePane()->setEventTime(now);
-    if (hardwarePane())
-        hardwarePane()->setEventTime(now);
-    if (statusPane())
-        statusPane()->setEventTime(now);
+    if (auto *pane = inspectionPane())
+        pane->setEventTime(now);
     if (mailPane()) { mailPane()->setEventTime(now); mailPane()->event(event); }
     if (missionPane()) { missionPane()->setEventTime(now); missionPane()->event(event); }
     if (_software) {
@@ -3156,10 +3144,8 @@ void Desktop::update(std::uint32_t now) {
         _software->update(now);
     if (financePane() && _session->state()->speed)
         financePane()->update(now);
-    if (hardwarePane())
-        hardwarePane()->update(now);
-    if (statusPane())
-        statusPane()->update(now);
+    if (auto *pane = inspectionPane())
+        pane->update(now);
     if (auto *analysis = analysisPane()) {
         try {
             analysis->update(*_session, now);
@@ -3283,9 +3269,9 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
     if (const auto *finance = _localPane.pair<FinanceLocalPane>();
         finance && (before.account != after.account || before.financial != after.financial))
         finance->view->preflight(*finance->controller, after);
-    if (auto *status = statusPane();
-        status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-        status->preflight({after.uplinkRating, after.neuromancerRating});
+    if (auto *pane = inspectionPane(); pane && pane->isStatus() &&
+        (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
+        pane->preflight({after.uplinkRating, after.neuromancerRating});
     return notifications;
 }
 void Desktop::publishMail(PreparedSessionCommand &change) {
@@ -3564,7 +3550,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::needsRedrawOnTimeout() const {
-    return !live() || _session->state()->connected || hardwarePane() || statusPane() || !_taskWindows.empty() || animating();
+    return !live() || _session->state()->connected || inspectionPane() || !_taskWindows.empty() || animating();
 }
 bool Desktop::animating() const {
     return live() &&
@@ -3638,9 +3624,10 @@ void Desktop::draw() {
 }
 TutorialObservation Desktop::tutorialObservation() const {
     auto *menu = computer();
-    const auto pane = hardwarePane()   ? TutorialPane::Hardware
+    const auto *inspection = inspectionPane();
+    const auto pane = inspection && inspection->isStatus() ? TutorialPane::Status
+                      : inspection     ? TutorialPane::Hardware
                       : memoryPane()   ? TutorialPane::Memory
-                      : statusPane()   ? TutorialPane::Status
                       : financePane()  ? TutorialPane::Finance
                       : mailPane()     ? TutorialPane::Mail
                       : missionPane()  ? TutorialPane::Mission
@@ -3963,7 +3950,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     else commit();
     _layout.reset();
     _software.reset();
-    if (analysisPane() || hardwarePane()) installLocal(HudAction::None);
+    if (analysisPane() || (inspectionPane() && !inspectionPane()->isStatus())) installLocal(HudAction::None);
     _toolbar->removeConnectionAnalysis();
     _buttons.remove(_buttons.get("hud_lanview"));
     _lanViewToggle.reset();

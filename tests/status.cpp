@@ -34,9 +34,9 @@ Files snapshot(const fs::path &root) {
                                                          e.last_write_time()};
     return result;
 }
-StatusPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+InspectionPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                       const GameSession &session, ScriptCancellation cancellation = {}) {
-    return StatusPane(renderer, shared, buttons, messages,
+    return InspectionPane(renderer, shared, buttons, messages,
                       sessionHudStatus(*session.state()),
                       [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0);
 }
@@ -214,7 +214,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     std::ranges::all_of(accepted, [&](const auto &button) { return buttons.contains(button); }),
                 "Preview replaced accepted controls");
         buttons.activate("dismiss");
-        require(pane.takeCloseRequest() && !pane.takeError(), "Preview retired the accepted callback");
+        require(pane.takeRequest() == InspectionPane::Action::Close && !pane.takeError(), "Preview retired the accepted callback");
     }
     for (const auto field : {"uplink", "neuromancer"}) {
         auto shared = sharedData();
@@ -322,24 +322,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto pane = statusPane(*renderer, *shared, buttons, messages, session);
             buttons.activate("status_title");
             buttons.activate("status_title");
-            require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Status Close was not one-shot");
+            require(pane.takeRequest() == InspectionPane::Action::Close && !pane.takeRequest(), "Status Close was not one-shot");
             require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                                   shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                     "Cannot show status modal");
             buttons.activate("status_title");
-            require(!pane.takeCloseRequest(), "Shared modal leaked a status intent");
+            require(!pane.takeRequest(), "Shared modal leaked a status intent");
             messages.close();
             pane.update(250);
             const auto old = buttons.get("status_uplinkrating")->caption;
             buttons.remove("status_neuromancerrating");
             const auto replacement = buttons.add("status_neuromancerrating", {0, 0, 1, 1});
             buttons.activate("status_title");
-            require(pane.takeError() && messages.visible() && !pane.takeCloseRequest(),
+            require(pane.takeError() && messages.visible() && !pane.takeRequest(),
                     "Status ownership loss did not stop its action");
             messages.close();
             pane.update(10000);
             buttons.activate("status_title");
-            require(!pane.takeError() && !pane.takeCloseRequest() && !messages.visible() &&
+            require(!pane.takeError() && !pane.takeRequest() && !messages.visible() &&
                         buttons.get("status_uplinkrating")->caption == old,
                     "Failed status retried or published captions/Close");
             pane.cancel();
@@ -353,7 +353,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             token->store(true);
             pane.update(500);
             pane.cancel();
-            require(buttons.contains(replacement) && buttons.contains(foreign) && !pane.takeCloseRequest(),
+            require(buttons.contains(replacement) && buttons.contains(foreign) && !pane.takeRequest(),
                     "Cancelled/stale status altered replacement controls");
             buttons.remove(replacement);
         }

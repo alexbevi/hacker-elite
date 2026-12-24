@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Hardware pane into Lua.**
-Compose the [Hardware pane](../src/ui/hardware_pane.cpp) from its entry
-snapshot. Move headings, captions, reveal timing, close and View Gateway
-actions into the pack. Keep catalog loading and control replacement native.
-Check the [Hardware contract](evidence/hardware-pane.md) with paused reveals,
-a replacement view and a gateway layout transition. Move presentation and
-interaction assertions into Lua.
+**Move the gateway layout into Lua.**
+Have the pack choose slot occupancy, images, tooltips, placement and close
+actions for [View Gateway](../src/ui/gateway_layout.cpp). Share the modem
+cap and installed hardware reads with Hardware. Keep resource decoding,
+clipping and transactional control replacement native. Exercise the
+[gateway contract](evidence/gateway-layout.md) with a replacement view,
+a restored definition, failed image preparation and compact map restoration.
+Move interaction and presentation expectations into Lua.
 
 ## Delivery order
 

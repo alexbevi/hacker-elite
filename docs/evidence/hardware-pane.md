@@ -1,7 +1,6 @@
 # Hardware inspection pane
 
-This record covers the Hardware pane. C++ owns the current controller. [View
-Gateway](gateway-layout.md) opens a separate overlay.
+This record covers Hardware inspection. [View Gateway](gateway-layout.md) opens a separate overlay.
 
 ## Native reference
 
@@ -20,7 +19,7 @@ The native program was not run.
 | EclRegisterCaptionChange 0x08178780 | Calls the explicit-duration overload 0x08178710 with strlen(caption) * 50 ms. |
 | text_draw 0x08054f10 | Clips to the control, wraps its caption, draws DefaultText at x+10/y+10 with 15-pixel line steps and no background fill. |
 | HWInterface::MiniTitleDraw 0x0806d7a0 | TitleText, font 7, x+10/y+10. Its nominal 80-pixel width does not limit the text draw. |
-| HWInterface::TitleClick 0x0806d820 / ShowGatewayClick 0x0806d7f0 | Title selects local none. View Gateway requests the separate HUD-owned GatewayInterface; its implementation is deferred here. |
+| HWInterface::TitleClick 0x0806d820 / ShowGatewayClick 0x0806d7f0 | Title selects local none. View Gateway requests the separate HUD-owned GatewayInterface. |
 
 The 1024x768 source geometry uses the already recovered local panel
 725,187,296,480. Header is 728,190,289,15. Hardware mini-title is 768,227,80,20;
@@ -43,52 +42,24 @@ purchases. Default initial lists are empty. Nonempty saved labels remain verbati
 
 ## Standalone and pack mapping
 
-[HardwarePane](../../src/ui/hardware_pane.h) activates
-`org.hackerelite.base:desktop.hardware` through ContentSet, using the same public
-API for base and replacement providers. Lua sums CPUs, caps modem bandwidth,
-chooses empty/list presentation, line endings and caption rates. All new static
-text and numeric/list patterns have qualified catalog IDs and translator context.
-Provenance lists
-the fourteen IDs; pending-layout feedback is authored. The [pack contract](../script-boundary.md#accepted-ownership)
-records hosts, phases, limits and replacement behavior.
+The [Hardware form](../content/runtime.md#hardware-pane) sums CPU speeds,
+caps bandwidth, formats saved labels, places controls and selects reveal
+durations. It shares [framing and close behavior](../../packs/hacker-elite/src/ui/panes/inspection.lua)
+with Status. The form receives a single snapshot. Reveals use UI time during
+pause, retaining native ASCII timing and advancing Unicode by grapheme.
 
-C++ owns an entry snapshot, validation, formatting/layout, scoped controls and
-CaptionReveal. The source loop services ButtonManager animation outside paused
-Desktop polling; this pane likewise uses UI time even when game time is paused.
-ASCII default timing remains exact. Unicode uses grapheme counts rather than
-partial UTF-8 bytes. A candidate prepares all targets before registration. Each
-animation update prepares every changed prefix/caption before publishing any.
-Provider failure cancels once, preserves the accepted view, discards intents and
-reports an error; it never calls a default rule. Activation may suppress an action.
-
-Desktop lazily loads and retains one GatewayDefinitions catalog on first hardware
-entry. It requires the exact selected definition and keeps that owner unchanged
-for its lifetime. This defers the native World's eager load until its first
-standalone consumer. Metadata failure preserves the old pane and follows existing
-Desktop navigation failure handling. Pane replacement uses the same reversible
-registration transaction as finance. Remote pages and pending diallers survive;
-expansion retires the local pane. No transient pane/animation state is saved.
-
-Default title/toolbar close routes through selected Desktop navigation and
-publishes close.wav at quarter gain after success. View Gateway currently retains
-the pane and shows explicit unavailable feedback. It does not fabricate an overlay
-or remove the map. Layout, memory inspection and hardware mutation remain later
-work. Base 0.48.0/runtime v48 version the new hosts and hardware selection. API 1,
-Lua/numeric patches, session schema and wire versions stay fixed.
+Desktop prefers the saved gateway definition and otherwise loads the mounted
+catalog on first use. Missing definitions, invalid content or failed rendering
+leave the accepted controls intact. A successful [layout transition](gateway-layout.md)
+retires Hardware and hides the map. Opening Hardware over an existing layout
+leaves that layout in place. Neither pane nor caption state is saved.
 
 ## Checks and acceptance boundary
 
-[Hardware contracts](../../tests/hardware.cpp) exercise live Desktop selection,
-aggregation/caps, source list ordering, native timing, paused UI animation,
-modal gating, sibling retention, finance replacement, expanded-map transitions,
-metadata failure and caching, custom presentation/suppression, phase/type/budget
-errors, bounded lists, cancellation, stale ownership and unchanged saved state.
-A pixel comparison checks the mini-title against direct large-font TitleText
-drawing at the native baseline, using tiny input bounds to expose clipping.
-The combining-mark translation check traverses each revealed UTF-8 prefix and
-renders it, while retaining the base gameplay identity. The frontend driver also
-opens hardware and reports the deferred layout action.
-
-Fixtures are authored. Local SDL drivers are not an interactive retail
-playthrough or proof of native pixels/audio. Retail data parsing was checked in
-M12a1a; this slice does not claim a retail hardware screenshot comparison.
+The [Desktop scenario](../../tests/lua/scenarios/hardware.lua) checks totals,
+caps, list order, empty captions, timing, paused reopening, replacement actions,
+close gain and map transitions. The [adapter checks](../../tests/hardware.cpp)
+cover snapshot and file integrity, metadata caching, malformed content,
+cancellation, ownership loss, Unicode prefixes, list bounds and mini-title
+rendering. The fixtures use synthetic data. They leave native visual and
+audible comparison open.

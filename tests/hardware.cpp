@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
-#include "app/desktop.h"
+#include "desktop_input.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -106,6 +106,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1000);
         click(desktop, "hud_hardware", 1001);
     };
+    const auto script = Detail::readFile(root / "hardware.lua", maxScriptSourceBytes);
+    const auto scenario = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
+                              std::uint32_t now) {
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+        auto host = input.bindings(shared.assets->theme, root, {});
+        host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
+        host.push_back({"expect_close", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto cues = desktop.takeSoundCommands();
+            const auto *cue = cues.size() == 1 ? std::get_if<PlaySound>(&cues[0]) : nullptr;
+            require(cue && cue->resource == "sounds/close.wav" && cue->gain == Test::Scenario::number(args[0]) / 100.f,
+                    "Expected a single close cue at the selected gain");
+            return {};
+        }});
+        ScriptProgram suite(std::string(script.begin(), script.end()), "hardware.lua", std::move(host));
+        std::get<std::monostate>(suite.invoke(name));
+        return input.now;
+    };
     const auto capture = [&] {
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(SDL_RenderReadPixels(renderer.get(), nullptr),
                                                                       SDL_DestroySurface);
@@ -147,97 +166,45 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
         desktop.update(1000);
-        const auto remote = desktop.buttons().get("linksscreen_link 0"), header = desktop.buttons().get("hud_date");
-        auto before = frame(desktop);
-        click(desktop, "hud_hardware", 1001);
-        require(caption(desktop, "hw_title") == "GATEWAY" && caption(desktop, "hw_cpu").empty() &&
-                    desktop.buttons().get("hw_cpu")->bounds.x == 728 &&
-                    desktop.buttons().get("hw_cpu")->bounds.y == 257 &&
-                    desktop.buttons().get("hw_hardwaretitle")->bounds.x == 768 &&
-                    desktop.buttons().get("hw_hardware")->bounds.h == 240 &&
-                    desktop.buttons().get("hw_showgateway")->bounds.y == 649,
-                "Hardware registration or initial caption changed");
-        require(desktop.buttons().get("linksscreen_link 0") == remote && desktop.buttons().get("hud_date") == header,
-                "Hardware replaced a sibling owner");
-        desktop.update(2000);
-        require(caption(desktop, "hw_hardware") != "DEVICES\nDevice B\nDevice A\n",
-                "Device reveal completed before 1000 ms");
-        desktop.update(2001);
-        require(caption(desktop, "hw_hardware") == "DEVICES\nDevice B\nDevice A\n",
-                "Device order or fixed reveal changed");
-        const std::string total = "Total CPU speed: 30 Ghz";
-        const auto complete = 1001 + static_cast<std::uint32_t>(total.size()) * 50;
-        desktop.update(complete - 1);
-        require(caption(desktop, "hw_cpu") != total, "CPU reveal finished before its default duration");
-        desktop.update(complete);
-        require(caption(desktop, "hw_cpu") == total, "CPU reveal missed its default duration boundary");
-        desktop.update(6001);
-        require(caption(desktop, "hw_cpu") == total &&
-                    caption(desktop, "hw_modem") == "Bandwidth: 7 Gq/s" &&
-                    caption(desktop, "hw_memory") == "Memory Capacity: 24 Gq" &&
-                    caption(desktop, "hw_hudupgrades") == "Custom feature\nOther\n",
-                "Hardware aggregation, cap or labels changed");
-        auto after = frame(desktop);
-        require(color(before.get(), 20, 200) == color(after.get(), 20, 200), "Hardware painted outside its panel");
-        const auto layout = desktop.buttons().get("hw_showgateway")->bounds;
-        require(color(after.get(), layout.x + 2, layout.y + 2) == std::array<Uint8, 3>{0, 0, 255},
-                "Hardware Show Gateway lost its button background");
-        click(desktop, "hw_showgateway", 6002);
-        require(desktop.buttons().get("gateway_background") && !desktop.buttons().get("hw_title") &&
-                    !desktop.buttons().get("worldmap_smallmap") && !desktop.messages().visible(),
-                "Layout did not retire hardware and hide the map");
-        require(desktop.takeSoundCommands().size() == 1, "Layout entry lost its close cue");
-        click(desktop, "gateway_close", 6002);
-        require(!desktop.buttons().get("gateway_background") && desktop.buttons().get("worldmap_smallmap") &&
-                    desktop.takeSoundCommands().size() == 1,
-                "Layout close did not restore compact mode");
-        click(desktop, "hud_hardware", 6002);
+        auto now = scenario("entry", desktop, *shared, 1000);
         require(desktop.messages().show(
                     shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 6002),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), now),
                 "Cannot prepare modal gating check");
-        click(desktop, "hw_title", 6003);
-        require(desktop.buttons().get("hw_title") && desktop.takeSoundCommands().empty(), "Modal leaked a close");
-        click(desktop, "msgbox_title", 6004);
-        click(desktop, "hw_title", 6005);
-        const auto sounds = desktop.takeSoundCommands();
-        require(!desktop.buttons().get("hw_title") && sounds.size() == 1 &&
-                    std::holds_alternative<PlaySound>(sounds[0]) &&
-                    std::get<PlaySound>(sounds[0]).resource == "sounds/close.wav" &&
-                    std::get<PlaySound>(sounds[0]).gain == .25f,
-                "Hardware close did not publish one quarter-gain cue");
+        now = scenario("modal", desktop, *shared, now);
         require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
                 "Hardware changed saved state");
         model.gateway.cpus = {55};
         model.gateway.modem = 3;
         model.gateway.security.clear();
         model.gateway.upgrades.clear();
-        click(desktop, "hud_hardware", 6006);
-        desktop.update(12006);
-        require(caption(desktop, "hw_cpu") == "Total CPU speed: 55 Ghz" &&
-                    caption(desktop, "hw_modem") == "Bandwidth: 3 Gq/s" &&
-                    caption(desktop, "hw_hardware") == "DEVICES\nNone" &&
-                    caption(desktop, "hw_hudupgrades") == "None\n",
-                "Reopened hardware lost empty lists or modem branch");
+        model.speed = 0;
+        now = scenario("reopen", desktop, *shared, now);
         model.gateway.cpus = {99};
-        desktop.update(13006);
-        require(caption(desktop, "hw_cpu") == "Total CPU speed: 55 Ghz", "Hardware repolled its entry snapshot");
-        click(desktop, "hud_finance", 13007);
-        require(!desktop.buttons().get("hw_title") && desktop.buttons().get("finance_title"),
-                "Finance did not replace hardware");
-        click(desktop, "hud_hardware", 13008);
-        require(!desktop.buttons().get("finance_title") && desktop.buttons().get("hw_title"),
-                "Hardware did not replace finance");
-        click(desktop, "worldmap_smallmap", 13009);
-        require(bool(desktop.buttons().get("worldmap_largemap")) && !desktop.buttons().get("hw_title") &&
-                    !desktop.buttons().get("localint_background"),
-                "Map expansion retained hardware");
-        click(desktop, "hud_hardware", 13010);
-        require(bool(desktop.buttons().get("worldmap_largemap")) && desktop.buttons().get("hw_title"),
-                "Hardware closed the expanded map");
-        click(desktop, "hud_hardware", 13011);
-        require(!desktop.buttons().get("hw_title"), "Repeated toolbar hardware selection did not close");
-        require(!desktop.takeError(), "Base hardware reported an error");
+        scenario("transitions", desktop, *shared, now);
+    }
+    for (bool reject : {false, true}) {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.modem = 50;
+        if (reject) {
+            model.gateway.memory = 32;
+            Test::resizeBank(model.gateway.files, model.gateway.memory);
+        }
+        model.validate(*shared->content);
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        if (reject) {
+            scenario("rejected", desktop, *shared, 1000);
+        } else {
+            click(desktop, "hud_hardware", 1001);
+            scenario("replacement", desktop, *shared, 1001);
+        }
     }
     {
         auto shared = sharedData();
@@ -402,14 +369,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
+        const InspectionPane::Hardware source{session.state()->gateway, *definition};
         auto token = std::make_shared<std::atomic_bool>(false);
         {
-            HardwarePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                              *definition, 0);
+            InspectionPane pane(*renderer, *shared, buttons, messages, source, [] { return true; }, 0);
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("hw_showgateway");
             buttons.activate("hw_title");
-            require(pane.takeRequest() == HardwareAction::Layout && !pane.takeRequest(),
+            require(pane.takeRequest() == InspectionPane::Action::Layout && !pane.takeRequest(),
                     "Hardware replaced or repeated a pending intent");
             require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                                   shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
@@ -418,14 +385,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(!pane.takeRequest(), "Shared modal leaked a hardware intent");
             messages.close();
             buttons.activate("hw_title");
-            require(pane.takeRequest() == HardwareAction::Close && !pane.takeRequest(),
+            require(pane.takeRequest() == InspectionPane::Action::Close && !pane.takeRequest(),
                     "Hardware Close was not a one-shot fixed intent");
             require(encodeSessionRecord(*session.state(), *shared->content) == state,
                     "Hardware intents changed session state");
         }
         {
-            HardwarePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                              *definition, 0, false, token);
+            InspectionPane pane(*renderer, *shared, buttons, messages, source, [token] { return !token->load(); }, 0);
             const auto old = buttons.get("hw_cpu");
             token->store(true);
             pane.update(10000);
@@ -436,8 +402,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Hardware retirement removed a foreign control");
         {
-            HardwarePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                              *definition, 0);
+            InspectionPane pane(*renderer, *shared, buttons, messages, source, [] { return true; }, 0);
             buttons.remove("hw_cpu");
             const auto replacement = buttons.add("hw_cpu", {0, 0, 1, 1});
             const auto title = buttons.get("hw_title"), upgrades = buttons.get("hw_hudupgrades");

@@ -70,6 +70,7 @@ local routes = {
     ["map.compact"] = form("hacker-elite:compact-map", "none"),
     ["map.expanded"] = form("hacker-elite:expanded-map", "none"),
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
+    ["pane.hardware"] = form("hacker-elite:hardware-pane", "none"),
     ["pane.status"] = form("hacker-elite:status-pane", "none"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),

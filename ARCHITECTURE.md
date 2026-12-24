@@ -184,12 +184,13 @@ high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
 Desktop owns one active local pane. Paired views retire with their controllers.
-The [Status form](docs/content/runtime.md#status-pane) receives an entry snapshot
-of ratings and completed objectives. Desktop checks session identity. Proposed
-rating changes compose a temporary form, then restore the original controls
+[Hardware](docs/content/runtime.md#hardware-pane) and [Status](docs/content/runtime.md#status-pane)
+share an [inspection adapter](src/app/inspection_pane.cpp). Each Lua form reads
+an entry snapshot, composes its controls and chooses actions. The adapter
+checks session identity and owns control lifetime. The canvas publishes each
+batch of revealed captions together. A proposed rating change previews Status
+with the original completed objectives and restores the original controls
 and reveal position even when the preview succeeds.
-Hardware and Status prepare caption changes as a batch and publish only while
-the pane is current.
 Replacing a pane stores the current Compose draft or Memory view state as
 appropriate. The software launcher and gateway layout own separate overlays.
 

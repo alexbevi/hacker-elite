@@ -516,6 +516,11 @@ struct ViewList::Batch {
             argument(string(a[0]), string(a[1]));
             return {};
         }});
+        host.push_back({"message_text", {String}, String, [this](Args a) {
+            auto value = canvas.lookup(string(a[0]));
+            countText(value);
+            return std::move(value.message.text);
+        }});
         host.push_back({"text_arg", {String, String}, Nil, [this](Args a) -> ScriptValue {
             argument(string(a[0]), lookup(a[1]).message.text);
             return {};

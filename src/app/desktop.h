@@ -19,7 +19,6 @@
 #include "app/expanded_map.h"
 #include "ui/finance_pane.h"
 #include "ui/gateway_layout.h"
-#include "ui/hardware_pane.h"
 #include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
@@ -28,7 +27,7 @@
 #include "app/link_source.h"
 #include "app/view_form.h"
 #include "ui/memory_pane.h"
-#include "app/status_pane.h"
+#include "app/inspection_pane.h"
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"
 #include "ui/mission_pane.h"
@@ -511,7 +510,6 @@ private:
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
     using FinanceLocalPane = PairedPage<FinancePane, FinancePaneView>;
-    using HardwareLocalPane = PairedPage<HardwarePane, HardwarePaneView>;
     class ActiveLocalPane {
     public:
         template <typename Pane>
@@ -533,19 +531,15 @@ private:
         bool animating() const;
 
     private:
-        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane, HardwareLocalPane,
-                     std::unique_ptr<MemoryPane>, std::unique_ptr<StatusPane>, std::unique_ptr<MailComposer>,
+        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane,
+                     std::unique_ptr<MemoryPane>, std::unique_ptr<InspectionPane>, std::unique_ptr<MailComposer>,
                      std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;
     };
     FinancePane *financePane() const {
         const auto *pair = _localPane.pair<FinanceLocalPane>();
         return pair ? pair->controller.get() : nullptr;
     }
-    HardwarePane *hardwarePane() const {
-        const auto *pair = _localPane.pair<HardwareLocalPane>();
-        return pair ? pair->controller.get() : nullptr;
-    }
-    StatusPane *statusPane() const { return _localPane.get<StatusPane>(); }
+    InspectionPane *inspectionPane() const { return _localPane.get<InspectionPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }
