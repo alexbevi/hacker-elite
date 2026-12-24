@@ -42,8 +42,8 @@ y + h/2 + 2. Logoff is a Desktop request, not a save performed by the header.
 
 The [view adapter](../../src/app/hud_header.cpp) prepares the modal before
 requesting speed zero so a failed translation cannot strand a running game
-in pause. Restoring a paused desktop opens the dialog during preparation.
-Speed four has no icon in the default pack. English keeps the integer
+in pause. The game entry chooses the dialog during restored desktop
+preparation. Speed four has no icon in the default pack. English keeps the integer
 centering and baseline above. Localized labels use shaped text clipped to
 the field while the full caption stays available.
 
@@ -56,5 +56,5 @@ glyph coverage, without reproducing retail letterforms.
 The [SDL check](../../tests/hud_header.cpp) uses synthetic bitmaps and fonts.
 It checks selected pixels, clip restoration, location publication, ownership
 and clock integration. The [Lua scenario](../../tests/lua/scenarios/hud_header.lua)
-covers pause input and replacement controls. These checks do not establish
-retail raster, timing or audio parity.
+covers pause input, replacement controls and a paused save reopened through
+Login. These checks do not establish retail raster, timing or audio parity.

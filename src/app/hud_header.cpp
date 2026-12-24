@@ -137,7 +137,13 @@ void HudHeader::cancel() {
     _state->view.reset();
 }
 void HudHeader::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
-void HudHeader::showPause(std::uint32_t now) { _state->showPause(now); }
+void HudHeader::restore(std::uint32_t now, unsigned speed) {
+    auto &state = *_state;
+    const auto action = GameEntry::handle(state.form.content, state.form.operation, {"restore", std::to_string(speed)}, false);
+    if (action.empty()) return;
+    if (action != "dialog") throw std::runtime_error("Invalid HUD restore action");
+    state.showPause(now);
+}
 void HudHeader::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (!_state->stopped()) {
         _state->now = now;

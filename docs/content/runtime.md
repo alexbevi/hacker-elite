@@ -1022,7 +1022,13 @@ Return the same state with one `host.command(name, argument)` or return an
 empty string to ignore the input. `speed` takes a string from `"1"` through
 `"4"`. `pause` and `logoff` take an empty argument. Pause prepares its modal
 before stopping the clock. Only a speed command can dismiss it when
-`responding` is true. Restoring a paused desktop opens the same modal.
+`responding` is true.
+
+Before publishing a restored desktop, the engine calls the selected entry's
+`handle("hud.header", "restore", speed, 0, 0, false)`, where `speed` is the
+saved speed as a string. Return `"dialog"` to open the selected header's
+declared dialog or an empty string to leave it closed. The default entry
+requests it at speed zero. Opening the dialog preserves the saved speed.
 The [replacement fixture](../../tests/fixtures/view-packs/compact-header/src/ui/widgets/hud_header.lua)
 moves the location field and resumes at speed four.
 

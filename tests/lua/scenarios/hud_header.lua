@@ -37,4 +37,18 @@ local function replacement()
   return nil
 end
 
-return { pause = pause, replacement = replacement }
+local function restored(restarted, saved_date)
+  assert(host.modal() and host.caption("msgbox_title") == "Message")
+  if restarted then
+    host.update(20000)
+    assert(host.message() == "Uplink is paused\nClick Close to continue")
+    assert(host.date() == saved_date and not host.animating())
+    host.click("msgbox_close", 20000)
+  else
+    host.click("msgbox_close", 999)
+  end
+  assert(host.speed() == 1 and not host.modal())
+  return nil
+end
+
+return { pause = pause, replacement = replacement, restored = restored }

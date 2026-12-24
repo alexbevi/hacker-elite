@@ -23,7 +23,7 @@ public:
 
 private:
     friend class Desktop;
-    void showPause(std::uint32_t now);
+    void restore(std::uint32_t now, unsigned speed);
     struct LocationPresentation {
         std::string address;
         std::optional<ViewCanvas::Caption> caption;

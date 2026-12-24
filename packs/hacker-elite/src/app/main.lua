@@ -232,6 +232,7 @@ local function handle(operation, kind, key, x, y, repeated)
     local route = assert(route_for(operation))
     if kind == "sequence" then return route.exits and route.exits[key] or "" end
     if kind == "action" then return key end
+    if kind == "restore" and operation == "hud.header" and key == "0" then return "dialog" end
     if repeated and route.ignore_repeat then return "" end
     if kind == "key" then return route.keys[key] or "" end
     return ""

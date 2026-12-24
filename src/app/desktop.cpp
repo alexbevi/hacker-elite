@@ -118,7 +118,7 @@ Desktop::~Desktop() {
 bool Desktop::live() const {
     return _started && _session->revision() == _revision && _session->state() && _session->state()->bootComplete;
 }
-void Desktop::prepareRestoredPause() { _header->showPause(_now); }
+void Desktop::prepareRestoredHud(unsigned speed) { _header->restore(_now, speed); }
 void Desktop::start(std::uint32_t now) noexcept {
     if (_started)
         return;

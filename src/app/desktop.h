@@ -80,7 +80,7 @@ public:
     ~Desktop();
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
-    void prepareRestoredPause();
+    void prepareRestoredHud(unsigned speed);
     // After checked session publication. Scalar-only; no Lua or allocation.
     void start(std::uint32_t now) noexcept;
     void event(const SDL_Event &event, std::uint32_t now);

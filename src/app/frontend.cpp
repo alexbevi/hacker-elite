@@ -981,7 +981,7 @@ std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &
         [] { return static_cast<std::uint32_t>(SDL_GetTicks()); }, WorldUpdateExecution::Background);
     desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
     refreshQuicksaves(*desktop, state.profile);
-    if (!state.speed) desktop->prepareRestoredPause();
+    desktop->prepareRestoredHud(state.speed);
     bindTerminalPublication(*desktop);
     desktop->draw();
     return desktop;

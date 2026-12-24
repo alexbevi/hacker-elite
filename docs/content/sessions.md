@@ -1931,9 +1931,8 @@ and selected store path. It resets connected/active route to disconnected localh
 while preserving savedRoute, boot, date/RNG and all other fields. It does not save or
 replace live state. The frontend can inspect its const candidate to prepare a
 complete destination and retain the same preparation across explicit save retry.
-When the restored desktop has paused speed, it opens the
-[pack header's pause dialog](runtime.md#hud-header). The default Close
-action resumes at Normal speed.
+The [selected game entry](runtime.md#hud-header) receives the saved speed
+before the restored desktop is published.
 
 GameSession publication rechecks a restored canonical snapshot or saves a new
 candidate before transferring live ownership. The captured snapshot retains both

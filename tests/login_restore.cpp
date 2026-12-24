@@ -11,6 +11,7 @@
 #include "game/mission_generation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "scripts/program.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
 #include <iostream>
@@ -498,6 +499,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         expected.worldNextUpdate = 0;
         const auto files = snapshot(root / "active");
         fs::rename(mask, parked);
+        const auto hudScript = Detail::readFile(root / "hud_header.lua", 65536);
         for (unsigned restart = 0; restart < 2; ++restart) {
             Frontend frontend(*window, *renderer, *shared, 0);
             proceed(frontend, "Booted", 100);
@@ -510,11 +512,31 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
                         frontend.desktop()->buttons().get("text2 0 0")->caption == "Welcome back to your Gateway",
                     "Restoration skipped the native login acknowledgement or repeated Started");
-            require(frontend.desktop()->messages().visible() &&
-                        frontend.desktop()->buttons().get("msgbox_title")->caption == "Message",
-                    "Paused restore did not show the shared pause modal");
+            using enum ScriptKind;
+            using Args = std::span<const ScriptValue>;
+            ScriptProgram hud(std::string(hudScript.begin(), hudScript.end()), "hud_header.lua", {
+                {"modal", {}, Boolean, [&](Args) { return frontend.desktop()->messages().visible(); }},
+                {"caption", {String}, String, [&](Args a) {
+                    const auto control = frontend.desktop()->buttons().get(std::get<std::string>(a[0]));
+                    require(bool(control), "Missing HUD caption");
+                    return control->caption;
+                }},
+                {"message", {}, String, [&](Args) { return std::string(frontend.desktop()->messages().text()); }},
+                {"speed", {}, Integer, [&](Args) { return std::int64_t(frontend.session()->speed); }},
+                {"date", {}, Integer, [&](Args) { return std::int64_t(frontend.session()->date); }},
+                {"animating", {}, Boolean, [&](Args) { return frontend.animating(); }},
+                {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                    frontend.update(std::get<std::int64_t>(a[0]));
+                    return {};
+                }},
+                {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                    desktopClick(frontend, std::get<std::string>(a[0]), std::get<std::int64_t>(a[1]));
+                    return {};
+                }}
+            });
+            const std::array<ScriptValue, 2> hudArgs{restart != 0, std::int64_t(saved.date)};
+            std::get<std::monostate>(hud.invoke("restored", hudArgs));
             if (!restart) {
-                desktopClick(frontend, "msgbox_close", 999);
                 frontend.update(999);
                 require(frontend.session()->speed == 1 && frontend.session()->date == saved.date &&
                             frontend.session()->worldNextUpdate == saved.date + 2 &&
@@ -526,14 +548,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "A repeat frame advanced the world sweep cursor early");
                 continue;
             }
-            frontend.update(20000);
-            require(frontend.desktop()->messages().text() == "Uplink is paused\nClick Close to continue",
-                    "Restored pause modal did not reveal the standard text");
-            require(frontend.session()->date == saved.date && !frontend.animating(),
-                    "Restored paused speed advanced time or failed to finish UI motion");
-            desktopClick(frontend, "msgbox_close", 20000);
-            require(frontend.session()->speed == 1 && !frontend.desktop()->messages().visible(),
-                    "Closing the restored pause modal did not resume at Normal speed");
             desktopClick(frontend, "okbutton 0 0 127.0.0.1", 20001);
             require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
                         !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
