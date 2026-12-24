@@ -17,7 +17,8 @@ from registration import translation
 
 def fixtures(root, base):
     explanation_fixtures(root, base)
-    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/relay", root / "relay")
+    for pack in ("relay", "lobby"):
+        shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / pack, root / pack)
     previous = root / "base-before-completion"
     shutil.copytree(base, previous)
     manifest = json.loads((previous / "manifest.json").read_text())

@@ -143,6 +143,26 @@ local function custom_loading()
     assert(host.pixel(4, 60) == 0x0d131d)
 end
 
+local function profile_feedback(replaced)
+    assert(host.read_profile("Agent") == "unsupported_format")
+    assert(host.diagnostic())
+    if replaced then
+        assert(host.caption("msgbox_title") == "New User")
+        assert(host.dialog() == "Proceed")
+        assert(host.read_profile("") == "invalid_name")
+        assert(host.diagnostic())
+        assert(host.dialog() == "Check the enabled content packs, then restart the game.")
+        assert(host.failed())
+    else
+        assert(host.caption("msgbox_title") == "Unable to load agent")
+        assert(host.dialog() == "This profile format is not supported.")
+        assert(host.read_profile("Missing") == "io_error")
+        assert(host.dialog() == "The agent profile or completion record could not be read.")
+        host.press("msgbox_close")
+    end
+    assert(host.take() == "" and not host.failed())
+end
+
 local function original()
     loading()
     host.draw()
@@ -152,6 +172,8 @@ local function original()
     assert(host.hit(70, 505) == "username 1")
     select_agent()
     retirement()
+    profile_feedback(false)
+    fields("Agent", "PASSWORD")
 
     for _, x in ipairs({976, 900}) do
         host.set_tooltip("keep")
@@ -182,6 +204,8 @@ local function replacement()
     assert(host.hit(610, 292) == "username 1")
     custom_selection()
     custom_retirement()
+    profile_feedback(true)
+    fields("Agent", "MASK")
     click(976, 448, "")
     click(72, 60, "options")
     click(110, 60, "options")
@@ -212,6 +236,8 @@ end
 local function without_storage(replaced)
     assert(host.name("Agent"))
     if replaced then
+        assert(host.read_profile("Missing") == "io_error")
+        assert(host.failed())
         host.click(72, 460)
         assert(host.failed())
     else

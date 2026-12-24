@@ -46,7 +46,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
     const auto draw = [&] { reveal(); view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); dialogView.draw(messages); check(SDL_RenderPresent(renderer.get())); };
     {
         LoginActions actions(data, defaults, "en", scene, controls);
-        LoginLoading loading(defaults.catalogs(), "en", buttons, messages, &profiles);
+        LoginLoading loading(defaults, "en", buttons, messages, &profiles);
         put("selected"); name->caption = "Agent"; code->caption = std::string(1, '\xff');
         SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;
         check(SDL_PushEvent(&key)); bool delivered = false;
@@ -57,20 +57,23 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         loading.load(request->username, 0); reveal();
         require(loading.takeResult()->succeeded() && !loading.takeResult() && !loading.takeError(), "Owned Name was lost or Code affected decoding");
         require(name->caption == "Later" && code->caption == std::string(1, '\xff'), "Loading altered fields");
-        require(messages.text() == "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged.", "Selected stage was accepted as restored or misrouted");
-        code->caption = "private input"; messages.close();
-        struct Case { const char *fixture; OnboardingError error; const char *body; };
+        require(messages.visible() && messages.errorReference().empty() && !loading.takeRestoreRequest(),
+                "Legacy profile bypassed feedback or acquired a diagnostic");
+        code->caption = "private input";
+        messages.close();
+        struct Case { const char *fixture; OnboardingError error; };
         for (const auto &item : {
-            Case{"opaque", OnboardingError::UnsupportedFormat, "This profile format is not supported."},
-            Case{"corrupt", OnboardingError::Checksum, "The agent profile or its completion record is damaged or inconsistent."},
-            Case{"version", OnboardingError::Version, "This profile was created with an unsupported version."},
-            Case{"fields", OnboardingError::InvalidFields, "The agent profile or its completion record is damaged or inconsistent."},
-            Case{"short", OnboardingError::InvalidSize, "The agent profile or its completion record is damaged or inconsistent."},
-            Case{"compression", OnboardingError::InvalidCompression, "The agent profile or its completion record is damaged or inconsistent."}
+            Case{"opaque", OnboardingError::UnsupportedFormat},
+            Case{"corrupt", OnboardingError::Checksum},
+            Case{"version", OnboardingError::Version},
+            Case{"fields", OnboardingError::InvalidFields},
+            Case{"short", OnboardingError::InvalidSize},
+            Case{"compression", OnboardingError::InvalidCompression}
         }) {
             put(item.fixture); const auto before = Detail::readFile(active / "Agent.usr", 1024);
             loading.load("Agent", 0); reveal(); const auto result = loading.takeResult();
-            require(result && result->error == item.error && messages.text() == item.body && !loading.takeError(), "Record error was hidden or mapped to the wrong feedback");
+            require(result && result->error == item.error && !messages.errorReference().empty() && !loading.takeError(),
+                    "Profile error lost its typed result or diagnostic reference");
             require(Detail::readFile(active / "Agent.usr", 1024) == before && name->caption == "Later" && code->caption == "private input", "Rejected load changed data/fields");
             draw();
         }
@@ -80,31 +83,32 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         put("corrupt", ".tmp"); loading.load("Agent", 0); result = loading.takeResult();
         require(result && result->error == OnboardingError::Checksum && result->part == OnboardingPart::Completion, "Corrupt companion was ignored");
         fs::remove(active / "Agent.tmp"); loading.load("", 0); reveal();
-        require(loading.takeResult()->error == OnboardingError::InvalidName && messages.text() == "This agent name cannot be used to open a profile.", "Empty Name bypassed explicit validation");
+        require(loading.takeResult()->error == OnboardingError::InvalidName && !messages.errorReference().empty(), "Empty Name bypassed explicit validation");
         fs::remove(active / "Agent.usr"); loading.load("Agent", 0); reveal();
-        require(loading.takeResult()->error == OnboardingError::Io && messages.text() == "The agent profile or completion record could not be read.", "Missing profile was cached or treated as a VM failure");
+        require(loading.takeResult()->error == OnboardingError::Io && !messages.errorReference().empty(), "Missing profile was cached or treated as a VM failure");
         put("connected"); loading.load("Agent", 0); reveal();
-        require(loading.takeResult()->succeeded() && messages.text() == "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged." && !loading.takeError(), "Retry did not freshly decode the connected stage");
+        require(loading.takeResult()->succeeded() && messages.visible() && messages.errorReference().empty()
+                && !loading.takeRestoreRequest() && !loading.takeError(), "Corrected file retained an earlier failure");
         loading.cancel(); require(!messages.visible(), "Cancellation retained its own feedback");
         loading.load("Agent", 0); require(!loading.takeResult() && !messages.visible(), "Cancelled consumer performed a new read");
     }
     {
-        LoginLoading missing(defaults.catalogs(), "en", buttons, messages, nullptr);
+        LoginLoading missing(defaults, "en", buttons, messages, nullptr);
         missing.load("Agent", 0); reveal();
-        require(!missing.takeResult() && messages.text() == "Choose a profile directory before loading an agent.", "Missing selection inferred a directory");
+        require(!missing.takeResult() && messages.visible() && messages.errorReference().empty(), "Missing selection inferred a directory");
         messages.close();
         const auto title = defaults.catalogs().lookup("en", "hacker-elite:login.retire.title");
         const auto body = defaults.catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body");
         require(messages.show(title, body, 0), "Could not open unrelated box"); const auto prior = buttons.get("msgbox_title");
         missing.load("Agent", 0); require(!missing.takeError() && buttons.get("msgbox_title") == prior, "Load feedback replaced an unrelated dialog");
         missing.cancel(); require(messages.visible(), "Cancellation closed another owner's dialog"); messages.close();
-        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults.catalogs(), "en", buttons, messages, &absent);
+        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults, "en", buttons, messages, &absent);
         badRoot.load("Agent", 0); require(badRoot.takeResult()->error == OnboardingError::Io && !fs::exists(root / "absent"), "Reader created a missing directory");
     }
     for (const auto variant : {"translation", "missing-glyph"}) {
         const auto content = ContentSet::load({base, root / variant}, &data);
         require(content.sha256() == defaults.sha256(), "Catalog contribution changed gameplay identity");
-        LoginLoading loading(content.catalogs(), "fr", buttons, messages, &profiles);
+        LoginLoading loading(content, "fr", buttons, messages, &profiles);
         loading.load("Agent", 0); reveal(); require(loading.takeResult()->succeeded(), "Translation bypassed checked record loading");
         if (std::string_view(variant) == "translation") {
             require(messages.text() == "Premier essai" && !loading.takeError(), "Translated load feedback was bypassed"); draw();
@@ -116,23 +120,23 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
             require(!loading.takeResult() && !messages.visible(), "Failed feedback owner continued reading files");
         }
     }
-    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
+    const auto missingCatalogs = ContentSet::load({root / "missing-catalogs"}, &data);
     rejects([&] { LoginLoading rejected(missingCatalogs, "en", buttons, messages, &profiles); }, "no owned namespace");
     for (const auto variant : {"retired-feedback", "retired-restore", "retired-target"})
         rejects([&] { ContentSet::load({base, root / variant}, &data); },
                 std::string_view(variant) == "retired-feedback" ? "login-load-feedback-v1" : std::string_view(variant) == "retired-restore" ? "login-restore-v1" : "login.load-feedback");
     {
-        LoginLoading loading(defaults.catalogs(), "en", buttons, messages, &profiles);
+        LoginLoading loading(defaults, "en", buttons, messages, &profiles);
         loading.cancel(); loading.load("Agent", 0);
         require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
     }
     const CatalogLogin fallbackScene(data, defaults, "fr", assets.fonts);
     LoginControls localized(data, assets.fonts, defaults.catalogs(), "fr", fallbackScene);
-    LoginLoading fallbackLoad(defaults.catalogs(), "fr", localized.buttons, localized.messages, &profiles);
+    LoginLoading fallbackLoad(defaults, "fr", localized.buttons, localized.messages, &profiles);
     fallbackLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
     CatalogLoginPreview fallbackView(*renderer, assets, fallbackScene); fallbackView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ load feedback, Code independence, fresh reads, translations and cancellation passed\n";
+    std::cout << "Lua load feedback, Code independence, fresh reads, translations and cancellation passed\n";
 }
 }
 int main(int argc, char *argv[]) {

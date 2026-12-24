@@ -35,8 +35,8 @@ public:
     // Accepted commands only; cancellation/failure discards undrained requests.
     std::vector<SoundCommand> takeSoundCommands();
     bool takeCompletionRetry();
-    void reportCompletionFailure(std::string_view messageId, std::uint32_t now, std::string_view reference = {});
-    void reportStartupFailure(std::string_view messageId, std::uint32_t now, std::string_view reference = {});
+    void reportCompletionFailure(std::string_view reason, std::uint32_t now, std::string_view reference = {});
+    void reportStartupFailure(std::string_view reason, std::uint32_t now, std::string_view reference = {});
     void commitCompletion();
     std::optional<std::string> takeError();
     const std::string &text() const;

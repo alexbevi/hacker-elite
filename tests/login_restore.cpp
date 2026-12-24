@@ -637,7 +637,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto profile = put(*shared, "Intent");
         Frontend frontend(*window, *renderer, *shared, 0);
         auto &login = *frontend.login();
-        LoginLoading consumer(shared->content->catalogs(), "en", login.controls.buttons, login.controls.messages,
+        LoginLoading consumer(*shared->content, "en", login.controls.buttons, login.controls.messages,
                               &*shared->onboarding);
         consumer.load("Intent", 100);
         auto request = consumer.takeRestoreRequest();
@@ -647,13 +647,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         consumer.load("Absent", 201);
         require(!consumer.takeRestoreRequest() && !consumer.takeResult()->succeeded(), "Failed read retained an earlier restore intent");
         consumer.load("Intent", 202);
+        consumer.reportRestoreFailure("destination_failed", 203);
+        require(!consumer.takeRestoreRequest() && login.controls.messages.visible(), "Failed destination left a restore pending");
+        consumer.load("Intent", 204);
         consumer.cancel();
         require(!consumer.takeRestoreRequest(), "Cancellation delivered a pending restore");
         login.controls.messages.show(
             shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
             shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"), 300);
         const auto prior = login.controls.buttons.get("msgbox_title");
-        LoginLoading other(shared->content->catalogs(), "en", login.controls.buttons, login.controls.messages,
+        LoginLoading other(*shared->content, "en", login.controls.buttons, login.controls.messages,
                            &*shared->onboarding);
         other.load("Intent", 400);
         require(!other.takeRestoreRequest() && login.controls.buttons.get("msgbox_title") == prior,

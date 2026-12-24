@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function open(operation)
+    if operation == "gateway.connect" then return "hacker-elite:gateway-connection" end
+    if operation == "profile.feedback" then return "hacker-elite:profile-feedback" end
     if operation == "profile.loading" then return "hacker-elite:profile-loading" end
     assert(operation == "login")
     return "hacker-elite:login"

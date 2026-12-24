@@ -1,11 +1,8 @@
 # Compatible login restoration
 
-This record covers Proceed and saved-profile restoration. See [Login
-loading](login-loading.md) for the current C++ controller and catalogs.
-
-M7c3a connects Proceed to the existing explanation and session/boot destinations.
-The acceptance boundary is prepare-before-publication with retained explicit retry,
-not native world-save import or completed desktop gameplay.
+See [Login loading](login-loading.md) for the loading frame and error messages.
+The host prepares a destination before replacing Login and keeps a failed
+candidate available for explicit retry.
 
 ## Native and source evidence
 
@@ -30,68 +27,26 @@ Synchronous standalone loading follows the source-engine boundary deliberately.
 
 ## Content and ownership
 
-[LoginLoading](../../src/ui/login_loading.cpp) activates the selected
-`org.hackerelite.base:login.load-feedback` instance. Providers opt into
-`login-restore-v1` in addition to the existing feedback feature. C++ reads fresh
-records and checks canonical gameplay, digest and required schemas; only an eligible
-candidate enables request_restore. Lua chooses one message, one restore or no effect.
-An explicit successful nil publishes the staged effect. Wrong result, module-time
-call, duplicate/mixed effects, script failure and cancellation publish nothing.
-An unrelated modal also prevents restoration. No default provider runs after custom
-failure or suppression. Providers lacking the opt-in retain decode-only feedback.
+[LoginLoading](../../src/ui/login_loading.cpp) checks the decoded identity,
+supported schemas and stage before handing a checkpoint to
+[Frontend](../../src/app/frontend.cpp) once. The
+[feedback view](../content/runtime.md#profile-feedback) has no authority
+over acceptance, file access or publication. The
+[save contract](../content/sessions.md#saves-and-compatibility) defines which
+records the active selection can restore.
 
-The former `scripts/login_load_feedback.lua` rule
-requests restore on ready and maps other outcomes to catalogs. New legacy-import,
-gameplay-mismatch, state-unavailable and destination-failed bodies are authored
-feedback, not native text. The [pack guide](../script-boundary.md#accepted-ownership)
-defines status/stage semantics and custom authoring. Credentials remain in C++.
-
-[Frontend](../../src/app/frontend.cpp) retains a pending profile separately from its
-active onboarding state. Selected checkpoints prepare explanation, view and initial
-textures before rereading the checkpoint and replacing login. Connected checkpoints
-use SessionOpening: existing state needs no mask, seed or initialization; genuinely
-absent slots create once and save before boot. A complete candidate survives failed
-destination/publication retries. A different checkpoint invalidates pending work.
-New User/Return prepare their destination before releasing pending/active owners.
-
-Failures keep login, fields and saved bytes. The load consumer owns its error dialog,
-so Proceed can retry after correcting resources or storage without replaying rules.
-Success transfers prepared owners only after checked publication. Booted sessions
-remain preserved and rejected until a real desktop exists. Required persistent Lua
-state and legacy conversion remain unsupported, never silently regenerated.
-
-Base 0.22.0/runtime v22 record the new host and default rule. Earlier v21 gameplay
-records fail compatibility unchanged; no converter or identity stamping is provided.
-API 1, wire versions, Lua/numeric patches and toolchain/dependency pins stay fixed.
-Catalog-only changes still do not affect gameplay identity. Installed selection SHA-256
-is `78f4a453899b4108007f429b6a13addd23b5509279fb8df1f3fc90e241b4cc10`.
+For a selected gateway, Frontend prepares and draws the explanation and
+rereads the checkpoint before replacing Login. For a connected gateway it
+prepares the saved boot or desktop destination before publishing the session.
+An absent session can initialize once. A retained candidate allows retry
+without regenerating its world. Changing checkpoints discards that candidate.
 
 ## Validation boundary
 
-The synthetic login-restore contract exercises selected resume/continuation,
-connected restart with absent mask, saved RNG/state/password preservation despite
-an unrelated entered Code, UTF-8 Élodie and pseudo-locale rendering. It checks
-missing explanation assets, bad boot preparation, explicit retry, New User
-abandonment, booted-state preservation, one-shot intent/cancellation and modal
-ownership. POSIX file-size limits force a partial first save; retry with an absent
-mask proves candidate retention. Windows excludes that resource-limit injection.
-
-Custom French messages, deferred and silent providers, invalid result/effect/scope,
-missing feature and forced legacy/mismatch/state requests test the extension point
-separately from default behavior. Every read-only path compares file bytes and
-modification times. Initial test fixture errors used an invalid age and overlapping
-ICU owners; both were corrected before the passing checks.
-
-Installed-content journeys passed from /tmp through dummy/software and Cocoa/Metal;
-the harness remains a build artifact and consumes installed base/ICU. The installed
-asset-free app lifecycle passed. A v21 session created by the preceding installation
-fails v22 compatibility before missing-mask/invalid-seed work and preserves bytes
-and timestamps. Base/example bytes and all three installed NOTICE copies match.
-The configured Linux/GCC, Windows/MSVC and macOS/AppleClang CI now includes this
-installed-content contract; remote jobs were not run.
-
-These checks establish supported state/ownership and rendered execution, not native
-raster, timing, audible, gameplay or whole-language parity. Linux, Windows, arm64
-macOS, minimum compilers, desktop, clock/autosave/logoff, provider-state transport
-and native world saves remain outside this result. No retail inputs or personal
-profiles were used or changed. The original source checkout remains read-only.
+The [restore contract](../../tests/login_restore.cpp) covers selected and
+connected checkpoints, a saved desktop, Code independence, cancellation,
+modal ownership, failed destination preparation and retry. It checks
+diagnostic references and compares saved files on failure. The
+[driver](../../tests/login_restore.py) uses temporary profiles and synthetic
+assets. POSIX file-size limits exercise a partial first save where supported.
+These checks do not establish native raster, timing or audio parity.

@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
+| `profile.feedback` | [Profile feedback](#profile-feedback) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
@@ -424,6 +425,26 @@ The frame has four extra operations during composition.
   `nearest` or `linear` filter to reuse the texture. The view chooses the
   fallback. See the [replacement](../../tests/fixtures/view-packs/lobby/src/ui/screens/splash.lua)
   and [native loading evidence](../evidence/login-loading.md#loading-frame).
+
+### Profile feedback
+
+Route `profile.feedback` to [hacker-elite:profile-feedback](../../packs/hacker-elite/src/ui/screens/profile_feedback.lua)
+with no collection. The host requests this view only after a failure.
+Both calls return a qualified catalog key from the provider or a direct
+dependency. The host resolves the pair for the current locale before display.
+
+- `open(source)` selects the title for `login` or `gateway`.
+- `compose(source, reason)` selects the body. Login receives profile read
+  and restore failures. Gateway receives checkpoint failures. Either can
+  receive session startup and staging cleanup failures. The [Lua cases](../../tests/lua/ui/screens/profile_feedback_test.lua)
+  cover the reason codes for each source.
+
+The view receives no host operations, profile fields, paths, credentials,
+diagnostic references or input events. It cannot request restore or retry.
+A missing route, invalid result or unusable translation displays the fixed
+action error with any diagnostic reference. The host never calls another
+provider after failure. A broken login feedback view disables further reads
+until Login is recreated. Gateway keeps its Return and Retry controls.
 
 ### Uplink public server About
 

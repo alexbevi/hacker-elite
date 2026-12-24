@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move profile load feedback into Lua.**
-Let the pack choose the message for each [profile read outcome](../src/ui/login_loading.cpp).
-Keep paths, credentials and profile contents private. Leave decoding, schema
-checks, diagnostic references and [restore publication](evidence/login-restore.md)
-in the host. Test replacement, retry after a corrected file and invalid view
-output without losing the current login or exposing technical details.
+**Move Return and Retry controls into Lua.**
+Let the pack lay out and label the [loading sequence controls](../src/ui/loading_sequence.cpp)
+and map pointer and keyboard input to actions. Keep cancellation, checkpoint
+publication and the distinction between completion and startup retries in
+the host. Test replacement layouts, Return during a failed sequence and
+Retry after startup failure without replaying gateway acknowledgement.
 
 ## Delivery order
 

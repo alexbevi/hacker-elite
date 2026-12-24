@@ -576,22 +576,21 @@ void Frontend::completeConnection(std::uint32_t now) {
     } catch (const std::exception &) { std::fputs("Hacker Elite: Could not prepare onboarding completion\n",stderr); }
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
     if (result.succeeded()) { _connection->commitCompletion(); enterSession(*_onboardingProfile,now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
-    const auto id=result.error==OnboardingWriteError::Mismatch || result.error==OnboardingWriteError::InvalidIdentity
-        ? "hacker-elite:gateway.completion.mismatch" : result.cleanup
-        ? "hacker-elite:gateway.save.cleanup" : "hacker-elite:gateway.completion.failed";
-    _connection->reportCompletionFailure(id,now);
+    const bool mismatch = result.error == OnboardingWriteError::Mismatch || result.error == OnboardingWriteError::InvalidIdentity;
+    const auto reason = result.cleanup ? "cleanup_failed" : "gateway_failed";
+    _connection->reportCompletionFailure(mismatch ? "gateway_mismatch" : reason, now);
 }
 
 void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
-    const char *failure = "hacker-elite:session.open.failed";
+    const char *failure = "session_failed";
     const char *stage = "collect pending save";
     std::exception_ptr cause;
     try {
         finishAutosave();
         stage = "select session storage";
         if (!_shared->sessions) {
-            failure = "hacker-elite:session.open.unavailable";
+            failure = "no_storage";
             throw std::runtime_error("Session storage is not selected");
         }
         std::optional<StoredSession> stored;
@@ -639,21 +638,21 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             stage = "prepare session state";
             const CompanyWorldSource worldSource{
                 [&] {
-                    failure = "hacker-elite:session.open.resources";
+                    failure = "read_resources";
                     if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
-                    failure = "hacker-elite:session.open.content";
+                    failure = "prepare_content";
                     return *mask;
                 },
                 [&](std::string_view key) {
-                    failure = "hacker-elite:session.open.resources";
+                    failure = "read_resources";
                     auto bytes = frontendResources(*_shared).read(key);
-                    failure = "hacker-elite:session.open.content";
+                    failure = "prepare_content";
                     return bytes;
                 }};
             const auto makeNew = [&](ScriptCancellation cancellation) {
-                failure = "hacker-elite:session.open.resources";
+                failure = "read_resources";
                 const auto map = worldSource.mask();
-                failure = "hacker-elite:session.open.content";
+                failure = "prepare_content";
                 return createOpeningSession(*_shared->content, profile, map, _openingRandom(),
                                             std::move(cancellation));
             };
@@ -668,10 +667,10 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         const auto destinationStarted = SDL_GetTicks();
         stage = "prepare restored view";
         if (_opening->state()->bootComplete) {
-            failure = "hacker-elite:session.open.desktop-failed";
+            failure = "prepare_desktop";
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
-            failure = "hacker-elite:session.open.boot-failed";
+            failure = "prepare_boot";
             boot = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
                 _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
                 _shared->resourceVariant, LoadingSequenceKind::Boot);
@@ -684,7 +683,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                  static_cast<unsigned long long>(SDL_GetTicks() - destinationStarted));
         // Preflight the destination before publication; the active screen still
         // owns presentation if preparation or the freshness recheck fails.
-        failure = "hacker-elite:session.open.failed";
+        failure = "session_failed";
         stage = "publish session";
         const auto publicationStarted = SDL_GetTicks();
         const auto result = _session.publishLogin(*_opening, *_shared->content);
@@ -720,17 +719,17 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
     } catch (const SessionStorageError &error) {
         cause = std::current_exception();
         if (error.cleanup) {
-            failure = "hacker-elite:gateway.save.cleanup";
+            failure = "cleanup_failed";
         } else if (error.record == SessionRecordCode::UnsupportedState)
-            failure = "hacker-elite:session.open.state-unavailable";
+            failure = "session_state";
         else if (error.code() == SessionStorageCode::Record || error.code() == SessionStorageCode::Checkpoint ||
                  error.code() == SessionStorageCode::Conflict || error.code() == SessionStorageCode::Stale ||
                  error.code() == SessionStorageCode::Aliased || error.code() == SessionStorageCode::NotRegular)
-            failure = "hacker-elite:session.open.changed";
+            failure = "session_changed";
     } catch (const ScriptError &error) {
         cause = std::current_exception();
         if (error.reason == ScriptFailure::Instructions || error.reason == ScriptFailure::Heap || error.reason == ScriptFailure::HostCalls)
-            failure = "hacker-elite:session.open.content-limit";
+            failure = "content_limit";
     } catch (...) {
         cause = std::current_exception();
     }
@@ -763,7 +762,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         const auto reference = reportSessionFailure("Restore profile", "prepare restored view", std::current_exception());
-        _login->loading.reportRestoreFailure("hacker-elite:ui.load.destination-failed.body",
+        _login->loading.reportRestoreFailure("destination_failed",
             now + static_cast<std::uint32_t>(SDL_GetTicks() - started), Debug::errorReferenceText(reference));
     }
 }

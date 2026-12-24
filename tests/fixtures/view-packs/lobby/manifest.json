@@ -19,6 +19,10 @@
       "script": "src/app/main.lua",
       "replaces": "hacker-elite:entry"
     },
+    "feedback": {
+      "script": "src/ui/screens/feedback.lua",
+      "replaces": "hacker-elite:profile-feedback"
+    },
     "splash": {
       "script": "src/ui/screens/splash.lua",
       "replaces": "hacker-elite:profile-loading"

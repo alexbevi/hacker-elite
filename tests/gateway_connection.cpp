@@ -188,7 +188,21 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         token->store(true);screen->update(7345);require(!screen->takeCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }
     {
-        auto screen=page(defaults,"fr");screen->reportCompletionFailure("hacker-elite:gateway.completion.failed",100);screen->update(10000);
+        const auto content = ContentSet::load({base, root / "lobby"}, &shared->data);
+        auto screen = page(content);
+        require(!screen->takeError(), "Feedback fixture failed to enter the connection scene");
+        screen->commitCompletion();
+        screen->reportStartupFailure("no_storage", 100, "HE-7");
+        screen->update(10000);
+        require(!screen->takeError() && screen->messages.text() == "Proceed" && screen->messages.errorReference() == "HE-7",
+                "Gateway startup skipped the selected feedback or lost the diagnostic reference");
+        screen->reportStartupFailure("prepare_boot", 10001, "HE-8");
+        require(screen->takeError() && screen->messages.errorReference() == "HE-8", "Broken feedback hid the startup failure");
+        screen->buttons.activate("gateway_retry");
+        require(screen->takeCompletionRetry() && !screen->takeCompletionRequest(), "Broken feedback lost Retry or replayed completion");
+    }
+    {
+        auto screen=page(defaults,"fr");screen->reportCompletionFailure("gateway_failed",100);screen->update(10000);
         require(!screen->buttons.get("gateway_retry")->caption.empty(),"Retry bypassed fallback-localized catalog text");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->buttons.activate("gateway_retry");screen->cancel();require(!screen->takeCompletionRetry() && !screen->takeCompletionRequest(),"Cancellation delivered queued completion retry");

@@ -414,6 +414,7 @@ end
 local function gateways()
     check_dialog("login", "login", "")
     check_dialog("profile.loading", "profile-loading", "")
+    check_dialog("profile.feedback", "profile-feedback", "")
     check_dialog("onboarding.connect", "initial-loading", "")
     check_dialog("gateway.startup", "gateway-boot", "")
     check_dialog("gateway.connect", "gateway-connection", "")

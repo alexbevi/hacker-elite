@@ -1,128 +1,86 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_loading.h"
+#include "ui/profile_feedback.h"
 #include "profiles/onboarding_identity.h"
 #include "debug/error_report.h"
 
-#include <stdexcept>
 #include <utility>
 
 namespace HackerElite {
-namespace {
-using LoadMessage = std::pair<CatalogSelection, CatalogSelection>;
-const char *failureBody(OnboardingError error) {
-    switch (error) {
-    case OnboardingError::InvalidName: return "hacker-elite:ui.load.invalid-name.body";
-    case OnboardingError::Io:
-    case OnboardingError::NotRegular: return "hacker-elite:ui.load.read-failed.body";
-    case OnboardingError::UnsupportedFormat: return "hacker-elite:ui.load.unsupported.body";
-    case OnboardingError::Version: return "hacker-elite:ui.load.version.body";
-    case OnboardingError::EncodedSizeLimit:
-    case OnboardingError::InvalidCompression:
-    case OnboardingError::InvalidSize:
-    case OnboardingError::Checksum:
-    case OnboardingError::InvalidFields:
-    case OnboardingError::NameMismatch:
-    case OnboardingError::CompletionMismatch: return "hacker-elite:ui.load.corrupt.body";
-    case OnboardingError::None: break;
-    }
-    throw std::logic_error("Unknown profile load failure");
-}
-} // namespace
 
-struct LoginLoading::State {
-    const CatalogSet *catalogs;
-    std::string locale;
-    ButtonManager *buttons;
-    MessageBox *messages;
-    const OnboardingProfiles *profiles;
-    LoadMessage failure;
-    std::weak_ptr<Button> ownedDialog;
-    std::optional<OnboardingProfile> pending;
-    std::optional<OnboardingReadResult> result;
-    std::optional<std::string> error;
-    bool failed = false, cancelled = false;
+LoginLoading::LoginLoading(const ContentSet &content, std::string locale, ButtonManager &buttons,
+                           MessageBox &messages, const OnboardingProfiles *profiles)
+    : _content(content), _locale(std::move(locale)), _buttons(buttons), _messages(messages), _profiles(profiles),
+      _failureTitle(content.catalogs().lookup(_locale, "hacker-elite:ui.action.failed.title")),
+      _failureBody(content.catalogs().lookup(_locale, "hacker-elite:ui.action.failed.body")) {}
 
-    void closeOwned() {
-        if (const auto title = ownedDialog.lock(); title && buttons->contains(title)) messages->close();
-        ownedDialog.reset();
-    }
-    void show(std::string_view bodyId, std::uint32_t now, std::string_view reference = {}) {
-        const auto title = catalogs->lookup(locale, "hacker-elite:ui.load.title");
-        const auto body = catalogs->lookup(locale, bodyId);
-        closeOwned();
-        const bool opened = reference.empty() ? messages->showError(title, body, now)
-                                              : messages->showDiagnostic(title, body, reference, now);
-        if (opened) ownedDialog = buttons->get("msgbox_title");
-    }
-};
-
-LoginLoading::LoginLoading(const CatalogSet &catalogs, std::string locale,
-                           ButtonManager &buttons, MessageBox &messages, const OnboardingProfiles *profiles) {
-    LoadMessage failure{catalogs.lookup(locale, "hacker-elite:ui.action.failed.title"),
-                        catalogs.lookup(locale, "hacker-elite:ui.action.failed.body")};
-    _state = std::make_unique<State>(State{&catalogs, std::move(locale),
-                                          &buttons, &messages, profiles, std::move(failure), {}, {}, {}, {}});
-}
 LoginLoading::~LoginLoading() { cancel(); }
-void LoginLoading::cancel() {
-    _state->cancelled = true;
-    _state->closeOwned();
-    _state->result.reset();
-    _state->error.reset();
-    _state->pending.reset();
+
+void LoginLoading::closeOwned() {
+    if (_buttons.contains(_ownedDialog.lock())) _messages.close();
+    _ownedDialog.reset();
 }
+
+void LoginLoading::cancel() {
+    _cancelled = true;
+    closeOwned();
+    _result.reset();
+    _error.reset();
+    _pending.reset();
+}
+
+void LoginLoading::reject(const std::exception &failure, std::uint32_t now, std::string_view reference) {
+    _cancelled = true;
+    _error = failure.what();
+    _pending.reset();
+    closeOwned();
+    if (_messages.showDiagnostic(_failureTitle, _failureBody, reference, now))
+        _ownedDialog = _buttons.get("msgbox_title");
+}
+
 void LoginLoading::load(std::string_view name, std::uint32_t now) {
-    auto &state = *_state;
-    if (state.cancelled || state.failed) return;
-    state.result.reset();
-    state.pending.reset();
+    if (_cancelled) return;
+    _result.reset();
+    _pending.reset();
     try {
+        if (!_profiles) return reportRestoreFailure("unavailable", now);
         OnboardingProfile loaded;
-        if (state.profiles) state.result = state.profiles->load(name, loaded);
-        const char *body = "hacker-elite:ui.load.unavailable.body";
-        if (state.result && !state.result->succeeded()) {
-            const auto &result = *state.result;
-            const auto detail = result.system ? "system=" + std::to_string(result.system.value()) : std::string{};
-            Debug::ErrorReport report(Debug::Component::SaveLoad,
-                                      std::string("profile-load.") + onboardingErrorCode(result.error), detail);
+        _result = _profiles->load(name, loaded);
+        if (!_result->succeeded()) {
+            const auto reason = onboardingErrorCode(_result->error);
+            const auto detail = _result->system ? "system=" + std::to_string(_result->system.value()) : std::string{};
+            Debug::ErrorReport report(Debug::Component::SaveLoad, std::string("profile-load.") + reason, detail);
             report.frames.emplace_back("read profile checkpoint");
             report.frames.emplace_back("Load agent");
             report.log();
-            state.show(failureBody(result.error), now, Debug::errorReferenceText(report.reference));
-            return;
+            return reportRestoreFailure(reason, now, Debug::errorReferenceText(report.reference));
         }
-        else if (state.result) {
-            if (!loaded.identity)
-                body = "hacker-elite:ui.load.legacy-import.body";
-            else if (!supportedStateSchemas(*loaded.identity))
-                body = "hacker-elite:ui.load.state-unavailable.body";
-            else {
-                if (loaded.stage != OnboardingProfile::Stage::GatewaySelected && loaded.stage != OnboardingProfile::Stage::GatewayConnected)
-                    throw std::logic_error("Unknown standalone stage");
-                state.closeOwned();
-                // An unrelated modal prevents destination publication.
-                if (!state.messages->visible()) state.pending = std::move(loaded);
-                return;
-            }
-        }
-        state.show(body, now);
+        if (!loaded.identity) return reportRestoreFailure("legacy_profile", now);
+        if (!supportedStateSchemas(*loaded.identity)) return reportRestoreFailure("unsupported_state", now);
+        if (loaded.stage != OnboardingProfile::Stage::GatewaySelected && loaded.stage != OnboardingProfile::Stage::GatewayConnected)
+            throw std::logic_error("Unknown standalone stage");
+        closeOwned();
+        if (!_messages.visible()) _pending = std::move(loaded);
     } catch (const std::exception &failure) {
-        state.failed = true;
-        state.error = failure.what();
-        state.closeOwned();
-        if (state.messages->showError(state.failure.first, state.failure.second, now))
-            state.ownedDialog = state.buttons->get("msgbox_title");
+        reject(failure, now);
     }
 }
-std::optional<OnboardingReadResult> LoginLoading::takeResult() { return std::exchange(_state->result, {}); }
-std::optional<OnboardingProfile> LoginLoading::takeRestoreRequest() {
-    if (_state->cancelled || _state->failed) { _state->pending.reset(); return {}; }
-    return std::exchange(_state->pending, {});
-}
-void LoginLoading::reportRestoreFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
-    if (!_state->cancelled) _state->show(messageId, now, reference);
-}
-std::optional<std::string> LoginLoading::takeError() { return std::exchange(_state->error, {}); }
 
+void LoginLoading::reportRestoreFailure(std::string_view reason, std::uint32_t now, std::string_view reference) {
+    if (_cancelled) return;
+    _pending.reset();
+    try {
+        const auto [title, body] = profileFeedback(_content, _locale, "login", reason);
+        closeOwned();
+        if (_messages.showDiagnostic(title, body, reference, now))
+            _ownedDialog = _buttons.get("msgbox_title");
+    } catch (const std::exception &failure) {
+        reject(failure, now, reference);
+    }
+}
+
+std::optional<OnboardingReadResult> LoginLoading::takeResult() { return std::exchange(_result, {}); }
+std::optional<OnboardingProfile> LoginLoading::takeRestoreRequest() { return std::exchange(_pending, {}); }
+std::optional<std::string> LoginLoading::takeError() { return std::exchange(_error, {}); }
 } // namespace HackerElite

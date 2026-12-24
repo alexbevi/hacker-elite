@@ -71,6 +71,13 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         {"name", {String}, Boolean, [&](Args a) {
             return screen.input.replace("userid_name", std::get<std::string>(a[0]));
         }},
+        {"read_profile", {String}, String, [&](Args a) {
+            screen.loading.load(std::get<std::string>(a[0]), clickTime);
+            require(!screen.loading.takeRestoreRequest(), "An invalid profile produced a restore request");
+            const auto result = screen.loading.takeResult();
+            return result ? onboardingErrorCode(result->error) : "unavailable";
+        }},
+        {"diagnostic", {}, Boolean, [&](Args) { return !screen.controls.messages.errorReference().empty(); }},
         {"dialog", {}, String, [&](Args) {
             screen.controls.messages.update(clickTime + 100000);
             return std::string(screen.controls.messages.text());
@@ -118,7 +125,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         }},
         {"tooltip", {}, String, [&](Args) { return buttons.tooltip(); }},
         {"failed", {}, Boolean, [&](Args) {
-            const bool failed = screen.actions.takeError() || screen.roster.takeError();
+            const bool failed = screen.actions.takeError() || screen.roster.takeError() || screen.loading.takeError();
             require(failed == screen.controls.messages.visible(), "Login error and dialog disagree");
             if (failed) {
                 require(!buttons.get("msgbox_yes") && buttons.get("msgbox_title")->caption == "Action failed",

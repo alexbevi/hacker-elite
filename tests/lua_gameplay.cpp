@@ -113,6 +113,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     };
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
+        {"open_with", {String}, String, [&](Args args) { return content.invokeView(test.target, "open", args, {}); }},
         {"lookup", {String}, String, [&](Args args) {
             route = lookupView(content, test.target, std::get<std::string>(args.front()));
             return route.target;

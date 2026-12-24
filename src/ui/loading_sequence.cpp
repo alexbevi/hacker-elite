@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/loading_sequence.h"
+#include "ui/profile_feedback.h"
 #include "ui/legacy_text.h"
 #include "ui/sequence_panel.h"
 #include "app/view_audio.h"
@@ -356,7 +357,7 @@ void LoadingSequence::event(SDL_Renderer &renderer, const SDL_Event &event) {
     else buttons.event(renderer,event);
 }
 bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped(); }
-void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
+void LoadingSequence::reportCompletionFailure(std::string_view reason, std::uint32_t now, std::string_view reference) {
     auto &state=*_state; if (state.stopped()) return;
     if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
     state.sounds.clear();
@@ -368,16 +369,21 @@ void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::u
         retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
     }
     messages.close();
-    const auto title = state.content->catalogs().lookup(state.locale,"hacker-elite:ui.action.failed.title");
-    const auto body = state.content->catalogs().lookup(state.locale,messageId);
-    if (reference.empty()) messages.showError(title, body, now);
-    else messages.showDiagnostic(title, body, reference, now);
+    try {
+        const auto [title, body] = profileFeedback(*state.content, state.locale, "gateway", reason);
+        messages.showDiagnostic(title, body, reference, now);
+    } catch (const std::exception &failure) {
+        state.error = failure.what();
+        const auto &catalogs = state.content->catalogs();
+        messages.showDiagnostic(catalogs.lookup(state.locale, "hacker-elite:ui.action.failed.title"),
+                                catalogs.lookup(state.locale, "hacker-elite:ui.action.failed.body"), reference, now);
+    }
 }
-void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
+void LoadingSequence::reportStartupFailure(std::string_view reason, std::uint32_t now, std::string_view reference) {
     if (!_state->completed) throw std::logic_error("Session startup requires a connected checkpoint");
     const auto tooltip=_state->content->catalogs().lookup(_state->locale,"hacker-elite:session.open.retry-tooltip").message.text;
     buttons.validateTooltip(tooltip);
-    reportCompletionFailure(messageId, now, reference);
+    reportCompletionFailure(reason, now, reference);
     if (auto retry=buttons.get("gateway_retry")) retry->tooltip=tooltip;
 }
 void LoadingSequence::commitCompletion() {
