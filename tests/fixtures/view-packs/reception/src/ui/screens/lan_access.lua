@@ -1,6 +1,21 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router."
 
+local gates = {
+  ["main-server"] = {"lan_main_server_ok", "main-server.ok", "authenticate"},
+  ["log-server"] = {"lan_log_server_ok", "log-server.ok", "password"},
+  authentication = {"lan_authentication_ok", "authentication.ok", "authenticate"},
+  ["modem-welcome"] = {"lan_modem_password", "modem.open", "password"},
+  ["terminal-welcome"] = {"fixture_terminal_continue", "terminal.ok", "password"},
+}
+
+local function handle(state, action, running, button)
+  local gate = gates[button]
+  if not gate or (action ~= button and (action ~= "return" or button == "modem-welcome")) then return "" end
+  host.command(gate[3], "")
+  return state
+end
+
 local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)
   local body = prefix .. "hub.body"
   local duration = 2000
@@ -31,7 +46,9 @@ local function compose(state, address, initial, count, selected, changed, compan
   host.text("messagescreen_subtitle", prefix .. "hub.subtitle", "subtitle", 72, 120, 410, 25, "", "")
   host.text("messagescreen_message", body, "body", 72, 163, 395, 200, "", "")
   if duration then host.reveal(duration) end
+  local gate = gates[kind]
+  if gate then host.text(gate[1], prefix .. gate[2], "center", 310, 374, 90, 24, kind, "") end
   return "form"
 end
 
-return {open = function() return "terminal" end, handle = function() return "" end, compose = compose}
+return {open = function() return "terminal" end, handle = handle, compose = compose}

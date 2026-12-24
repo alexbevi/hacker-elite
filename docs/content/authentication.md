@@ -1269,9 +1269,22 @@ Only the last can use `host.reveal`. The modem prompt, transmitter, lock
 dialog and bridge messages appear immediately by default. Other pages
 reveal the body, catalog clue and saved note together over two seconds,
 with a blank line between parts.
-This also works without LAN View. F5 on a visible status page preserves
-elapsed time and the staged path. A rejected layout leaves the previous
-labels in place. `PublicServicePage` retains the entry and lock buttons.
+Status messages also work without LAN View. Include one stationary
+`host.text` control with style `center` and a nonempty action on
+`modem-welcome`, `terminal-welcome`, `main-server`, `log-server` and
+`authentication`. The other pages have only the three message labels.
+`handle(state, action, running, button_action)` receives the visible
+button's declared action as `button_action`. Clicks supply that action.
+The game entry maps Return and Keypad Enter to `return`. The default
+modem button handles clicks and wired entry still opens its password
+form directly. Return can acknowledge the other four prompts during
+or after the reveal.
+
+The handler can request `host.command("password", "")` or
+`host.command("authenticate", "")`. The session checks the current
+challenge or parent. F5 on a visible status page preserves elapsed time
+and the staged path. A rejected layout preserves the previous labels
+and controls. `PublicServicePage` still lays out the lock buttons.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives

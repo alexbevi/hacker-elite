@@ -2,21 +2,34 @@
 local service = (...).service_message
 local format_frequency = (...).lan_frequency.format
 
+local function ok(id, command)
+  return {id = id, command = command, x = 300, width = 45, enter = true}
+end
+
 local pages = {
   router = {prefix = ""},
-  ["modem-welcome"] = {body = "modem.guarded", subtitle = "main-server.subtitle", immediate = true},
+  ["modem-welcome"] = {
+    body = "modem.guarded", subtitle = "main-server.subtitle", immediate = true,
+    gate = {id = "lan_modem_password", label = "modem.open", command = "password", x = 296, width = 96},
+  },
   modem = {prefix = "modem.", subtitle = "main-server.subtitle", dial = true},
   hub = {prefix = "hub."},
   lock = {prefix = "lock.", subtitle = "main-server.subtitle"},
   bridge = {prefix = "bridge.", immediate = true},
-  authentication = {prefix = "authentication.", subtitle = "main-server.subtitle", tall = true},
+  authentication = {
+    prefix = "authentication.", subtitle = "main-server.subtitle", tall = true,
+    gate = ok("lan_authentication_ok", "authenticate"),
+  },
   ["lock-dialog"] = {prefix = "authentication.accepted.", tall = true, immediate = true},
-  ["terminal-welcome"] = {prefix = "terminal.", subtitle = "main-server.subtitle", tall = true},
+  ["terminal-welcome"] = {
+    prefix = "terminal.", subtitle = "main-server.subtitle", tall = true,
+    gate = ok("lan_terminal_ok", "password"),
+  },
   terminal = {prefix = "terminal.accepted.", terminal = true, tall = true},
   transmitter = {prefix = "radio.transmitter.", immediate = true},
   receiver = {prefix = "radio.receiver."},
-  ["main-server"] = {prefix = "main-server."},
-  ["log-server"] = {prefix = "log-server."},
+  ["main-server"] = {prefix = "main-server.", gate = ok("lan_main_server_ok", "authenticate")},
+  ["log-server"] = {prefix = "log-server.", gate = ok("lan_log_server_ok", "password")},
   ["fax-printer"] = {prefix = "fax-printer.", tall = true},
   ["session-key-server"] = {prefix = "session-key-server.", tall = true},
 }
@@ -74,7 +87,19 @@ local function compose(state, address, initial, count, selected, changed, compan
   host.text("messagescreen_message", body, note ~= "" and "clipped-body" or "body",
             54, 163, 395, height, "", "")
   if not page.immediate then host.reveal(2000) end
+  local gate = page.gate
+  if gate then
+    local label = prefix .. (gate.label or page.prefix .. "ok")
+    host.text(gate.id, label, "center", gate.x, 370, gate.width, 24, kind, "")
+  end
   return "form"
 end
 
-return {open = function() return "status" end, handle = function() return "" end, compose = compose}
+local function handle(state, action, running, kind)
+  local gate = pages[kind].gate
+  if not gate or (action ~= kind and not (action == "return" and gate.enter)) then return "" end
+  host.command(gate.command, "")
+  return state
+end
+
+return {open = function() return "status" end, handle = handle, compose = compose}

@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN entry buttons into Lua.**
-Let the [status form](content/authentication.md#external-lan-router) lay out
-the modem, terminal, log server, main server and authentication entry
-controls and route their actions. Share the button code across node kinds.
-Check pointer and keyboard entry, F5 and rejection of a broken replacement.
-Keep challenge admission and access checks in the session.
+**Move lock and isolation bridge controls into Lua.**
+Use the [LAN status form](content/authentication.md#external-lan-router)
+for both sets of Enable and Disable buttons. Check F5 replacement,
+rejected controls and retained dialogs following a hop. Require the
+same active-node and authority checks before publishing lock changes.
 
 ## Delivery order
 

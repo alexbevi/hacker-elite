@@ -271,7 +271,9 @@ Use `lua-gameplay` for [radio signal decisions](../tests/lua/ui/screens/lan_radi
 and `lan-radio-contract` for [terminal notes, tuning and timer
 delivery](../tests/lua/scenarios/lan_radio.lua). The latter replaces the
 welcome before login, checks note order after authorization and rejects a
-broken layout during reveal. It also checks a replacement sequence during
+broken layout during reveal. It checks a renamed terminal button, rejection
+of an invalid button and keypad entry through the retained replacement.
+It also checks a replacement sequence during
 a pending wait, an invalid delay, repeated Test, cancellation, retuning and
 a reply on a pursuit tick.
 Use `lan-locks-contract` and `lan-bridge-contract` for [authentication, lock

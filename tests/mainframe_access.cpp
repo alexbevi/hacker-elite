@@ -3137,7 +3137,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     lanScenario(t, "lan_radio.lua", "welcome");
     game.state()->speed = 1;
-    t.click("lan_terminal_ok");
+    lanScenario(t, "lan_radio.lua", "enter_terminal");
     t.button("passwordscreen_password")->caption = "wrong-scope-code";
     t.frames(4);
     require(game.lanPasswordNode() && !game.remoteIdentity(), "Invalid terminal password granted access");

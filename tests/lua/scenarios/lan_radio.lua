@@ -73,8 +73,26 @@ local function welcome(development)
   if development then
     reload("access")
     assert(host.bounds(body, "x") == 72 and host.caption(body) == text, host.diagnostic())
-    assert(host.bounds("lan_terminal_ok", "w") > 0 and host.lan_node() == 1)
+    local button = "fixture_terminal_continue"
+    assert(not host.exists("lan_terminal_ok"))
+    assert(host.bounds(button, "x") == 310 and host.lan_node() == 1)
+    local control = host.control(button)
+    reload("bad-entry-button")
+    assert(host.modal() and host.contains(host.diagnostic(), "Expected a stationary LAN entry button"))
+    host.dismiss()
+    assert(host.control(button) == control and host.bounds(button, "x") == 310)
+    assert(not host.exists("passwordscreen_password"))
   end
+  return nil
+end
+
+local function enter_terminal(development)
+  if development then
+    host.key("Keypad Enter", false)
+  else
+    click("lan_terminal_ok")
+  end
+  assert(host.exists("passwordscreen_password"))
   return nil
 end
 
@@ -85,7 +103,7 @@ local function notes(development)
     local partial = host.caption(body)
     local custom = "Frequency 150.4 GHz"
     assert(#partial > 0 and #partial < #custom and string.sub(custom, 1, #partial) == partial)
-    assert(host.bounds("lan_terminal_ok", "w") == 0)
+    assert(host.bounds("fixture_terminal_continue", "w") == 0)
     reload("bad-access")
     assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
     assert(host.caption(body) == partial and host.bounds(body, "x") == 72)
@@ -188,7 +206,7 @@ local function retune(development)
 end
 
 return {
-  welcome = welcome, notes = notes,
+  welcome = welcome, enter_terminal = enter_terminal, notes = notes,
   limits = limits, retune = retune, late_frame = late_frame, miss = miss,
   before_deadline = before_deadline,
   finish = function()

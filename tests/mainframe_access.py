@@ -271,6 +271,11 @@ if __name__ == '__main__':
                                                     "replaces": f"hacker-elite:{target}"}
                 write_json(pack / f"{name}.json", manifest)
         if '--lan-radio' in sys.argv:
+            invalid = (pack / "src/ui/screens/lan_access.lua").read_text().replace('"center", 310', '"text", 310')
+            (pack / "src/ui/screens/invalid_entry.lua").write_text(invalid)
+            manifest = json.loads((pack / "access.json").read_text())
+            manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_entry.lua"
+            write_json(pack / "bad-entry-button.json", manifest)
             factory = """
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
