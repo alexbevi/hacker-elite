@@ -72,9 +72,12 @@ phases.
 
 Frontend checks use the shared SDL dummy output. They verify gateway cues and
 handoff, prepared boot silence on a rejected save, explicit publication retry,
-completion-save retry without replay and queued Return cancellation. POSIX write
-limits fail an actual first save after boot preparation; the Windows branch uses
-an occupied slot and checks earlier rejection. Installed shell startup/close is
+completion-save retry without replay and queued Return cancellation. A
+[replacement entry](../../tests/fixtures/view-packs/detour/src/app/main.lua)
+returns to Membership from connection and boot. Both exits drop undrained
+cues and release the live session without advancing the saved checkpoint.
+POSIX write limits fail an actual first save after boot preparation. The
+Windows branch uses an occupied slot and checks earlier rejection. Installed shell startup/close is
 separate from the contract's direct Frontend navigation.
 
 Physical/listening, native sample/mix/latency parity, scheduling under sustained

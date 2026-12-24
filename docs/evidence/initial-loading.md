@@ -47,9 +47,10 @@ cancellation and destruction cannot call into a replacement screen.
 
 The [loading controls](../content/runtime.md#loading-controls) select the
 standalone Return button and map input independently of scene timers.
-A failed diagram or dialler leaves Return available. Neither Return nor
-scene entry writes a profile. Frontend records the New User startup
-preference after installing the view.
+The [entry](../content/runtime.md#sequence-exits) maps completion to About
+and Return to Login. A failed diagram or dialler leaves Return available.
+Neither Return nor scene entry writes a profile. Frontend records the New
+User startup preference after installing the view.
 
 ## Rendering and continuation boundary
 
@@ -73,5 +74,8 @@ frontend with queued SDL releases. It checks blank and revealed captions,
 geometry, timer equality and rollover, Return, cancellation, fresh login
 controls, failed preparation and profile preservation. A replacement moves
 the label in English and French, then submits an out-of-bounds caption.
-The previous label survives without committing the new scene or handoff. Synthetic rendering
-does not establish native interactive parity or whole-language typography.
+The previous label survives without committing the new scene or handoff.
+A replacement entry redirects completion to Membership and Return to About.
+A queued Enter then opens the menu. A direct jump to registration fails
+without consuming the pending timer. Synthetic rendering does not establish
+native interactive parity or whole-language typography.

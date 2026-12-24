@@ -28,6 +28,7 @@ public:
     static constexpr auto about = "public-server.about";
     static constexpr auto menu = "public-server.menu";
     static constexpr auto membership = "public-server.membership";
+    static bool acceptsPage(std::string_view source, std::string_view target);
     struct Route {
         std::string operation;
     };

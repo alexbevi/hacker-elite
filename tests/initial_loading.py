@@ -147,7 +147,8 @@ if __name__ == "__main__":
         ) as temporary:
             root = Path(temporary)
             fixtures(root)
-            shutil.copytree(FIXTURES / "view-packs/headline", root / "headline")
+            for pack in ("headline", "membership", "detour"):
+                shutil.copytree(FIXTURES / "view-packs" / pack, root / pack)
             subprocess.run(
                 [
                     contract,

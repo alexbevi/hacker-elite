@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -49,10 +50,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         check(SDL_RenderPresent(renderer.get()));
     };
-    const auto release = [&](Frontend &menu, SDL_Rect bounds, std::uint32_t now) {
+    const auto queueRelease = [&](SDL_Rect bounds) {
         SDL_Event event{}; event.type = SDL_EVENT_MOUSE_BUTTON_UP; event.button.windowID = SDL_GetWindowID(window.get()); event.button.button = SDL_BUTTON_LEFT;
         check(SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + bounds.w / 2.f, bounds.y + bounds.h / 2.f, &event.button.x, &event.button.y));
-        check(SDL_PushEvent(&event)); bool delivered = false;
+        check(SDL_PushEvent(&event));
+    };
+    const auto release = [&](Frontend &menu, SDL_Rect bounds, std::uint32_t now) {
+        queueRelease(bounds);
+        SDL_Event event{};
+        bool delivered = false;
         while (SDL_PollEvent(&event)) if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) { menu.event(event, now); delivered = true; }
         require(delivered, "Queued release did not reach the frontend");
     };
@@ -161,6 +167,50 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::cout << "Read-only retail-resource entry, caption, Return and Exit passed with disposable storage\n";
         return;
     }
+    auto originalContent = std::move(startup->content);
+    const auto routed = [&](const char *pack) {
+        startup->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / pack}, &startup->data));
+        require(startup->content->sha256() == defaults.sha256(), "Loading routes changed gameplay identity");
+        return Frontend(*window, *renderer, *startup, 0);
+    };
+    {
+        auto menu = routed("membership");
+        release(menu, menu.login()->controls.buttons.get("newgame")->bounds, 100);
+        Test::finishInitialLoading(menu, 100);
+        require(menu.membership() && menu.membership()->buttons.get("review_benefits") && !menu.failed(),
+                "Completion ignored the entry's replacement destination");
+    }
+    {
+        auto menu = routed("membership");
+        release(menu, menu.login()->controls.buttons.get("newgame")->bounds, 100);
+        queueRelease(menu.loading()->buttons.get("onboarding_return")->bounds);
+        SDL_Event enter{};
+        enter.type = SDL_EVENT_KEY_DOWN;
+        enter.key.windowID = SDL_GetWindowID(window.get());
+        enter.key.key = SDLK_RETURN;
+        check(SDL_PushEvent(&enter));
+        SDL_Event event{};
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_KEY_DOWN)
+                menu.event(event, 101);
+        }
+        menu.update(10000);
+        require(menu.publicMenu() && !menu.loading() && !menu.failed(),
+                "Queued Enter missed the new About screen or the retired timer ran");
+    }
+    {
+        auto menu = routed("detour");
+        release(menu, menu.login()->controls.buttons.get("newgame")->bounds, 100);
+        const auto back = menu.loading()->buttons.get("onboarding_return");
+        release(menu, back->bounds, 101);
+        require(menu.failed() && menu.loading() && menu.loading()->messages.visible() &&
+                    menu.loading()->buttons.contains(back) && !menu.registration() && !menu.session(),
+                "Return bypassed Membership or destroyed the source after rejection");
+        menu.loading()->messages.close();
+        Test::finishInitialLoading(menu, 100);
+        require(menu.about(), "Rejected Return consumed the pending completion");
+    }
+    startup->content = std::move(originalContent);
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
         LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
         screen.update(start + 2000); require(statusText(screen).empty(), "Timer equality or wrap fired early");

@@ -114,7 +114,10 @@ private:
     void finishAutosave();
     void reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference);
     void serviceSaveNotices(std::uint32_t now);
+    enum class SequenceExit { Return, Complete };
     void enterLoading(std::uint32_t now);
+    void leaveSequence(const LoadingSequence &sequence, SequenceExit exit, std::uint32_t now);
+    void retireOnboarding();
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
     PublicServerForm *publicForm(std::string_view operation) const;

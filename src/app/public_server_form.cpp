@@ -112,6 +112,13 @@ void PublicServerForm::fail(const std::exception &error, std::uint32_t now) {
                         catalogs.lookup(_shared.locale, "hacker-elite:ui.action.failed.body"), now);
 }
 
+bool PublicServerForm::acceptsPage(std::string_view source, std::string_view target) {
+    constexpr std::string_view prefix = "public-server.";
+    return source != gateway && source != selected && (target != registration || source == membership) &&
+           target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
+           target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string_view::npos;
+}
+
 std::optional<PublicServerForm::Destination>
 PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) {
     auto event = std::exchange(_event, {});
@@ -150,15 +157,9 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
         }
         if (command->name == "open") {
             const auto &target = command->argument;
-            constexpr std::string_view prefix = "public-server.";
             if (target == "login" && !_controls.embedded()) return Login{};
             if (form.operation() == selected && target == "gateway.connect") return Connect{};
-            if (form.operation() != gateway && form.operation() != selected &&
-                (target != registration || form.operation() == membership) &&
-                target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
-                target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string::npos) {
-                return Route{target};
-            }
+            if (acceptsPage(form.operation(), target)) return Route{target};
         }
         throw std::runtime_error("Invalid public server destination");
     } catch (const std::exception &error) {

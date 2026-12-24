@@ -3,6 +3,7 @@
 """Gateway/boot cue delivery, publication failures and retained retries."""
 
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from session_startup import fixtures as startup_fixtures
 
 def fixtures(root, base):
     startup_fixtures(root, base)
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/detour", root / "detour")
     (root / "sounds").mkdir()
     (root / "sounds/custom.wav").write_bytes(
         wav(struct.pack("<h", 16384) * 66150, bits=16)

@@ -169,7 +169,7 @@ void sequences(CatalogLoginData &shared) {
 void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
               const fs::path &base) {
     unsigned serial = 0;
-    const auto sharedData = [&] {
+    const auto sharedData = [&](std::string_view pack = {}) {
         const auto profiles = root / ("sounds-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
@@ -178,6 +178,8 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+        if (!pack.empty())
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / pack}, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
     const auto click = [&](Frontend &f, const ButtonManager &buttons, std::string_view id, std::uint32_t now) {
@@ -215,8 +217,22 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         require(free == effectVoiceCount - count, "Frontend lost or replayed a gateway/boot cue");
         f.audioOutput().stopEffects();
     };
+    const auto returnToMembership = [&](Frontend &f, CatalogLoginData &shared, LoadingSequence &source, std::uint32_t now) {
+        require(f.onboardingProfile().has_value(), "Missing checkpoint before Return");
+        const auto stage = f.onboardingProfile()->stage;
+        click(f, source.buttons, "onboarding_return", now);
+        f.update(now + 10000);
+        require(f.membership() && !f.connection() && !f.boot() && !f.session() && !f.registrationDraft() &&
+                    !f.onboardingProfile() && !f.failed(), "Return retained the previous session or checkpoint");
+        voices(f, 0);
+        OnboardingProfile saved;
+        require(shared.onboarding->load("Agent", saved).succeeded() && saved.stage == stage,
+                "Replacement Return advanced the durable checkpoint");
+        click(f, f.membership()->buttons, "onboarding_return", now + 10001);
+        require(f.login(), "Could not leave the replacement page");
+    };
     {
-        auto [shared, profiles] = sharedData();
+        auto [shared, profiles] = sharedData("detour");
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
@@ -251,21 +267,17 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         // Stage the first row before Frontend can drain its cue.
         for (const auto elapsed : {6000U, 6101U, 6602U}) f.boot()->update(bootStart + elapsed);
         require(f.boot()->buttons.get("syscheckUOS_0") != nullptr, "Return fixture did not stage a real boot cue");
-        click(f, f.boot()->buttons, "onboarding_return", bootStart + 6603);
-        require(f.login(), "Boot Return failed");
-        voices(f, 0);
+        returnToMembership(f, *shared, *f.boot(), bootStart + 6603);
     }
     {
-        auto [shared, profiles] = sharedData();
+        auto [shared, profiles] = sharedData("detour");
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
         f.connection()->takeSoundCommands();
         f.connection()->update(1908);
         f.connection()->update(2509);
-        click(f, f.connection()->buttons, "onboarding_return", 2510);
-        require(f.login(), "Connection Return failed");
-        voices(f, 0);
+        returnToMembership(f, *shared, *f.connection(), 2510);
     }
     {
         auto [shared, profiles] = sharedData();

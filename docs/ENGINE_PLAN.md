@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move loading destinations into Lua.**
-Let the [pack entry](../packs/hacker-elite/src/app/main.lua) choose the next
-screen after initial loading and after Return. Replace the fixed About and
-Login choices in [Frontend](../src/app/frontend.cpp) with validated requests.
-Keep save and session authority scoped to their current handoffs. Test a
-replacement route, rejected destinations, cancellation and two queued inputs
-across a transition.
+**Move first-time startup policy into Lua.**
+Let the pack choose Login or New User from the saved first-time flag or,
+when absent, roster emptiness. Move the [preference decisions](../src/app/startup_policy.cpp)
+for successful transitions into the same owner. Keep listing, writes and
+retry state in the host. Check [native defaults](evidence/startup-routing.md),
+replacement choices, failed scans and settings-only retries. Move policy
+assertions from [the routing test](../tests/startup_routing.cpp) into Lua.
 
 ## Delivery order
 

@@ -27,6 +27,7 @@ public:
     void update(std::uint32_t now);
     void cancel();
     bool animating() const;
+    std::string_view operation() const;
     bool takeReturnRequest();
     // Rebase a preflighted sequence at publication before its first update.
     void rebaseClock(std::uint32_t now) noexcept;

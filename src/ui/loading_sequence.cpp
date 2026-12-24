@@ -401,6 +401,7 @@ void LoadingSequence::update(std::uint32_t now) {
     messages.update(now); buttons.updateTooltip(now);
 }
 bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->completion || _state->panel.animating() || _state->scene.animating() || messages.animating() || buttons.tooltipAnimating()); }
+std::string_view LoadingSequence::operation() const { return _state->operation; }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
     if (_state->stopped() || _state->failed) { _state->sounds.clear(); return {}; }

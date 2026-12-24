@@ -573,9 +573,8 @@ F5 does not replace a sequence in flight.
   deadline, before sampling movement. A delayed frame starts the next wait
   at the actual dispatch time. Return an empty string without a timer to
   hold the scene. Call `host.finish()` and return an empty string to request
-  the authorized destination. Initial loading opens About, connection requests
-  the connected checkpoint and boot requests the checked desktop handoff.
-  The view cannot write a checkpoint or session.
+  a [sequence exit](#sequence-exits). The view cannot write a checkpoint
+  or session.
 - `host.preload_image(path)` and `host.image(id, path, x, y, w, h)` select a
   relative TIFF under `graphics/`. The host clips natural-size images and
   limits a sequence to 16 images and 16 MiB decoded. Use `host.link(id, x, y, w, 4)`
@@ -619,6 +618,30 @@ available. C++ owns text shaping and clipping, button drawing, textures and stor
 See [initial loading](../evidence/initial-loading.md),
 [gateway movement](../evidence/gateway-connection.md) and
 [boot](../evidence/gateway-boot.md) for native ordering.
+
+### Sequence exits
+
+The [game entry](../../packs/hacker-elite/src/app/main.lua) receives
+`handle(operation, "sequence", exit, 0, 0, false)` once for each navigation
+request. Return an operation name, using `login` or a registered
+[`public-server.*` page](#uplink-public-server-membership). The same access
+checks apply as between public pages. Only Membership can open registration.
+
+| Source operation | Exit | Default destination |
+| --- | --- | --- |
+| `onboarding.connect` | `complete` | `public-server.about` |
+| `onboarding.connect`, `gateway.connect`, `gateway.startup` | `return` | `login` |
+
+An entry replacement must handle the exits it uses. An empty, invalid or
+unavailable destination reports an error and leaves the source installed.
+The [frontend](../../src/app/frontend.cpp) prepares the destination before it
+retires the sequence, drops undrained cues and clears any live registration
+or session. The next queued input goes to the new screen. See the
+[replacement routes](../../tests/fixtures/view-packs/membership/src/app/main.lua).
+
+Gateway connection completion, boot completion and Retry stay with the
+checked checkpoint and session operations. They never dispatch an entry
+exit. A Return cannot advance either checkpoint.
 
 ### Button groups
 
@@ -672,7 +695,8 @@ stays active.
   rectangle inside the canvas. The host shows only the applicable Retry.
 - `handle(stage, kind, key, x, y, repeated)` receives `action` with the button's
   identifier or `key` with an SDL key name. Coordinates are zero. Return
-  `"return"` to leave, `"retry"` to retry a failure or `""` to ignore input.
+  `"return"` to request a [sequence exit](#sequence-exits), `"retry"` to retry
+  a failure or `""` to ignore input.
   The host rejects retry during `running`. Stage `completion` retries the
   checkpoint write. Stage `startup` retries session opening without replaying
   acknowledgement or writing the checkpoint again.

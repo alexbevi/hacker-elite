@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "app/game_entry.h"
 #include "debug/error_report.h"
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
@@ -311,13 +312,7 @@ void Frontend::enterLoading(std::uint32_t now) {
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
                                                           next.get());
         finishAutosave();
-        _opening.reset();
-        _restoreProfile.reset();
-        _session.reset();
-        _autosaveNotice.reset();
-        _exitSaveFailed.reset();
-        _onboardingProfile.reset();
-        _registrationDraft.reset();
+        retireOnboarding();
         _login.reset();
         _loading = std::move(next);
         _loadingView = std::move(view);
@@ -331,6 +326,47 @@ void Frontend::enterLoading(std::uint32_t now) {
             _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
     }
 }
+void Frontend::retireOnboarding() {
+    _pendingDesktop.reset();
+    _completion.reset();
+    _retryDesktop = false;
+    _bootView.reset();
+    _boot.reset();
+    _opening.reset();
+    _restoreProfile.reset();
+    _session.reset();
+    _autosaveNotice.reset();
+    _exitSaveFailed.reset();
+    _connectionView.reset();
+    _connection.reset();
+    _explanationResponse.reset();
+    _gatewayPending = false;
+    _registrationDraft.reset();
+    _onboardingProfile.reset();
+    _loadingView.reset();
+    _loading.reset();
+}
+
+void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit, std::uint32_t now) {
+    try {
+        const auto action = exit == SequenceExit::Return ? "return" : "complete";
+        const auto target = GameEntry::handle(*_shared->content, sequence.operation(), {"sequence", action}, false);
+        if (target == "login") {
+            enterLogin(now);
+            return;
+        }
+        if (!PublicServerForm::acceptsPage(sequence.operation(), target))
+            throw std::runtime_error("Invalid loading destination");
+        enterPublicForm(target, now);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Loading destination rejected\n", stderr);
+        const auto &catalogs = _shared->content->catalogs();
+        activeMessages().showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                   catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+    }
+}
+
 void Frontend::enterLogin(std::uint32_t now) {
     _musicRequest = true;
     try {
@@ -341,16 +377,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _disavowed.reset();
         _terminalRecovery.reset();
         _pendingDisavowed.reset();
-        _pendingDesktop.reset();
-        _completion.reset();
-        _retryDesktop = false;
-        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed.reset();
-        _connectionView.reset(); _connection.reset();
-        _explanationResponse.reset();
-        _gatewayPending = false;
-        _registrationDraft.reset(); _onboardingProfile.reset();
-        _loadingView.reset();
-        _loading.reset();
+        retireOnboarding();
         _publicScreen.reset();
         _publicViews.clear();
         _menuImages = {};
@@ -394,9 +421,11 @@ std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string 
 void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) {
     try {
         auto next = preparePublicForm(operation, now);
-        if (_loading) prepareOpeningMenus(now);
-        _loadingView.reset();
-        _loading.reset();
+        if (_loading || _connection || _boot) {
+            finishAutosave();
+            retireOnboarding();
+            prepareOpeningMenus(now);
+        }
         _publicScreen = std::move(next);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", operation.c_str());
     } catch (const std::exception &) {
@@ -560,7 +589,10 @@ void Frontend::enterConnection(std::uint32_t now) {
 }
 void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway connection failed\n",stderr);}
-    if(_connection->takeReturnRequest()){enterLogin(now);return;}
+    if (_connection->takeReturnRequest()) {
+        leaveSequence(*_connection, SequenceExit::Return, now);
+        return;
+    }
     serviceSounds(_connection->takeSoundCommands());
     if(_connection->takeCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
@@ -773,7 +805,7 @@ void Frontend::consumeBoot(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Boot failed\n");
     }
     if (_boot->takeReturnRequest()) {
-        enterLogin(now);
+        leaveSequence(*_boot, SequenceExit::Return, now);
         return;
     }
     serviceSounds(_boot->takeSoundCommands());
@@ -1292,7 +1324,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_loading) {
         _loading->event(*_renderer, event);
-        if (_loading->takeReturnRequest()) enterLogin(now);
+        if (_loading->takeReturnRequest()) leaveSequence(*_loading, SequenceExit::Return, now);
         return;
     }
     _login->input.event(event);
@@ -1381,7 +1413,7 @@ void Frontend::update(std::uint32_t now) {
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Initial loading failed\n");
         }
-        if(_loading->takeCompletionRequest())enterPublicForm(PublicServerForm::about, now);
+        if (_loading->takeCompletionRequest()) leaveSequence(*_loading, SequenceExit::Complete, now);
     }
     serviceMusic();
     serviceAutosave(now);

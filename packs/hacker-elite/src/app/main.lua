@@ -40,6 +40,12 @@ local function form(view, observation, collection, keys)
     }
 end
 
+local function sequence(view, complete)
+    local route = form(view, "none")
+    route.exits = { ["return"] = "login", complete = complete }
+    return route
+end
+
 local welcome = form("hacker-elite:remote-welcome", "welcome", nil, navigation)
 local userid = form("hacker-elite:remote-userid", "user-id", "codes")
 local password = form("hacker-elite:remote-password", "other", "codes")
@@ -61,9 +67,9 @@ local routes = {
     ["profile.feedback"] = form("hacker-elite:profile-feedback", "none"),
     ["desktop.dial"] = form("hacker-elite:desktop-dialler", "none"),
     ["loading.controls"] = form("hacker-elite:loading-controls", "none"),
-    ["onboarding.connect"] = form("hacker-elite:initial-loading", "none"),
-    ["gateway.startup"] = form("hacker-elite:gateway-boot", "none"),
-    ["gateway.connect"] = form("hacker-elite:gateway-connection", "none"),
+    ["onboarding.connect"] = sequence("hacker-elite:initial-loading", "public-server.about"),
+    ["gateway.startup"] = sequence("hacker-elite:gateway-boot"),
+    ["gateway.connect"] = sequence("hacker-elite:gateway-connection"),
     ["public-server.about"] = form("hacker-elite:public-server-about", "none", nil, acknowledge),
     ["public-server.membership"] = form("hacker-elite:public-server-membership", "none", nil, acknowledge),
     ["public-server.registration"] = form("hacker-elite:agent-registration", "none"),
@@ -188,6 +194,7 @@ end
 local function handle(operation, kind, key, x, y, repeated)
     if operation == "connect" and kind == "site" then return landings[key] or "" end
     local route = assert(route_for(operation))
+    if kind == "sequence" then return route.exits and route.exits[key] or "" end
     if kind == "action" then return key end
     if repeated and route.ignore_repeat then return "" end
     if kind == "key" then return route.keys[key] or "" end

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local routes = {
     login = "hacker-elite:login",
+    ["onboarding.connect"] = "hacker-elite:initial-loading",
     ["gateway.restore"] = "hacker-elite:gateway-login",
     ["loading.controls"] = "hacker-elite:loading-controls",
     ["gateway.startup"] = "hacker-elite:gateway-boot",
@@ -20,6 +21,10 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key)
+    if kind == "sequence" then
+        if operation == "onboarding.connect" and key == "complete" then return "public-server.membership" end
+        if key == "return" then return "public-server.about" end
+    end
     if kind == "action" then return key end
     if kind == "key" and (key == "Return" or key == "Keypad Enter") then return "return" end
     return ""

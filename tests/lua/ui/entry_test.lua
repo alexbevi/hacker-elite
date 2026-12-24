@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("loading", "hacker-elite:entry", "")
     host.test("gateway_dialogs", "hacker-elite:entry", "")
     host.test("gateway_notices", "hacker-elite:entry", "")
     host.test("links", "hacker-elite:entry", "")
@@ -34,6 +35,17 @@ end
 
 local function event(operation, kind, key, repeated)
     return host.event(operation, kind, key, 0, 0, repeated or false)
+end
+
+local function loading()
+    assert(event("onboarding.connect", "sequence", "complete") == "public-server.about")
+    for _, source in ipairs({"onboarding.connect", "gateway.connect", "gateway.startup"}) do
+        assert(event(source, "sequence", "return") == "login")
+        assert(event(source, "sequence", "retry") == "")
+    end
+    assert(event("gateway.connect", "sequence", "complete") == "")
+    assert(event("gateway.startup", "sequence", "complete") == "")
+    return nil
 end
 
 local function report(operation, target, snapshot, exit)
@@ -458,7 +470,7 @@ local function shop()
 end
 
 return {
-    cases = cases, gateway_dialogs = gateway_dialogs, gateway_notices = gateway_notices,
+    cases = cases, loading = loading, gateway_dialogs = gateway_dialogs, gateway_notices = gateway_notices,
     links = links, records = records, console = console,
     sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
