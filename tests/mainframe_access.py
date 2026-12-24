@@ -255,15 +255,16 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-radio' in sys.argv or '--lan-generated' in sys.argv:
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
-        if '--lan-radio' in sys.argv:
+        if '--lan-radio' in sys.argv or '--lan-locks' in sys.argv:
             reload_fixture(root, "reception")
             pack = root / "reception"
             for name, target, script in (("radio", "lan-radio", "lan_radio"), ("bad-radio", "lan-radio", "invalid_radio"),
-                                         ("terminal", "lan-status", "lan_terminal"), ("bad-terminal", "lan-status", "incomplete")):
+                                         ("access", "lan-status", "lan_access"), ("bad-access", "lan-status", "incomplete")):
                 manifest = json.loads((pack / "original.json").read_text())
                 manifest["views"]["replacement"] = {"script": f"src/ui/screens/{script}.lua",
                                                     "replaces": f"hacker-elite:{target}"}
                 write_json(pack / f"{name}.json", manifest)
+        if '--lan-radio' in sys.argv:
             factory = """
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
@@ -347,6 +348,7 @@ if __name__ == '__main__':
         if any(flag in sys.argv for flag in ('--lan', '--lan-locks', '--lan-generated')):
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
         if '--lan-locks' in sys.argv:
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_locks.lua", root / "lan_locks.lua")
             for name, script in {
                 'lan-locks-custom': 'return {apply=function() host.set(0, "enabled", false); return false end}',
                 'lan-locks-error': 'return {apply=function() host.set(0, "enabled", false); error("fixture-private-lock-error") end}',

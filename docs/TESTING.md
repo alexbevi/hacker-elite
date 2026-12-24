@@ -274,6 +274,10 @@ welcome before login, checks note order after authorization and rejects a
 broken layout during reveal. It also checks a replacement sequence during
 a pending wait, an invalid delay, repeated Test, cancellation, retuning and
 a reply on a pursuit tick.
+Use `lan-locks-contract` for [authentication messages and lock
+authority](../tests/lua/scenarios/lan_locks.lua). It changes reveal timing
+on F5 and tries both commands after a hop leaves the dialog visible without
+a grant.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
 and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted

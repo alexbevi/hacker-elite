@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN authentication server messages into Lua.**
+**Move the LAN isolation bridge message into Lua.**
 Use the [LAN status form](content/authentication.md#external-lan-router)
-for the welcome and [lock dialog](content/authentication.md#captured-lan-authentication-servers-and-locks).
-Keep challenge and command authorization in the session. Check the timed
-welcome, immediate grant, retained page after a hop and F5 replacement
-without granting access or resetting challenges.
+for the [bridge](content/authentication.md#lan-isolation-bridge) title,
+subtitle and body. Check immediate display, F5 replacement, a rejected
+layout and the retained dialog after a hop. Preserve the session's
+active-node check for both bridge commands.
 
 ## Delivery order
 

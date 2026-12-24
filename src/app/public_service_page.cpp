@@ -192,21 +192,14 @@ struct PublicServicePage::State {
         std::shared_ptr<Button> detailLabel;
         RemoteText guardedSubtitle{};
         std::shared_ptr<Button> pursuitLabel;
-        std::optional<RemoteText> mainServerOk, logServerOk, terminalOk;
+        std::optional<RemoteText> mainServerOk, logServerOk, terminalOk, authenticationOk;
         std::shared_ptr<Button> overlay, previewLabel, mainServerGate, logServerGate, modemGate, terminalGate;
+        std::shared_ptr<Button> authenticationGate;
         struct RetainedPage {
             std::uint32_t node;
             bool passwordPending, accepted;
         };
         std::optional<RetainedPage> retainedPage;
-        struct NodeStatusPage {
-            CatalogSelection entry, accepted;
-            RemoteText subtitle, acknowledge, visibleBody;
-            std::optional<CaptionReveal> reveal;
-            std::uint32_t duration = 2000;
-        };
-        std::optional<NodeStatusPage> authentication;
-        std::shared_ptr<Button> authenticationGate;
         struct RadioPanel {
             GameEntry::Form form;
             ViewList view;
@@ -313,12 +306,36 @@ struct PublicServicePage::State {
     static constexpr std::string_view statusRoute = "lan.status";
     static constexpr SDL_Rect subtitleBounds{54, 120, 410, 25}, bodyBounds{54, 163, 395, 100};
     struct EntryStatus {
-        RemoteText title;
-        LanView::NodeStatusPage page;
+        RemoteText title, subtitle;
+        ViewList::Label body;
+        std::optional<CaptionReveal> reveal;
+
+        bool animating() const { return reveal && reveal->active(); }
+
+        void prepareBody(const CatalogLoginData &shared) {
+            auto visible = body.source;
+            visible.message.text = reveal->text();
+            const auto &text = body.text;
+            body.text = prepareRemoteText(shared.data, shared.assets->fonts, visible, text.style, text.bounds, text.legacy);
+        }
+
+        void start(const CatalogLoginData &shared, std::uint32_t startedAt, std::uint32_t time) {
+            if (!body.duration) return;
+            reveal.emplace(shared.data);
+            reveal->start(body.source.message.text, startedAt, body.duration);
+            if (time != startedAt) reveal->update(time);
+            prepareBody(shared);
+        }
+
+        const std::string &update(const CatalogLoginData &shared, std::uint32_t time) {
+            reveal->update(time);
+            prepareBody(shared);
+            return body.text.text;
+        }
     };
     struct EntryPages {
         std::map<std::uint32_t, EntryStatus> nodes;
-        std::optional<EntryStatus> terminalWelcome;
+        std::optional<EntryStatus> terminalWelcome, lockDialog;
     };
     EntryPages entries;
     std::optional<PublicServiceRequest> request;
@@ -685,8 +702,7 @@ struct PublicServicePage::State {
         auto body = layout.takeLabel("messagescreen_message");
         if (layout.registrations().size() != 3 || title.duration || subtitle.duration)
             throw std::runtime_error("LAN status requires three labels with only the body timed");
-        return {std::move(title.text), {std::move(body.source), {}, std::move(subtitle.text), {},
-                                        std::move(body.text), {}, body.duration}};
+        return {std::move(title.text), std::move(subtitle.text), std::move(body), {}};
     }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         GameEntry::Form status(*shared.content, select, statusRoute, "", "LAN status");
@@ -708,8 +724,10 @@ struct PublicServicePage::State {
             }
             for (const auto &node : lan->topology.nodes) {
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer ||
-                    node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::IsolationBridge)
+                    node.kind == LanNodeKind::IsolationBridge)
                     continue;
+                if (node.kind == LanNodeKind::Authentication && !pages.lockDialog)
+                    pages.lockDialog = composeEntry(status, route.back(), "lock-dialog");
                 if (node.kind == LanNodeKind::Terminal && !pages.terminalWelcome)
                     pages.terminalWelcome = composeEntry(status, route.back(), "terminal-welcome");
                 pages.nodes.emplace(node.id, composeEntry(status, route.back(), lanViewKind(node.kind), &node,
@@ -720,6 +738,8 @@ struct PublicServicePage::State {
     }
     auto *entryStatus(auto &pages) const {
         const auto *node = lan ? &displayedLanNode() : nullptr;
+        if (node && node->kind == LanNodeKind::Authentication && showsLockCommands())
+            return &pages.lockDialog.value();
         auto found = pages.nodes.find(node ? node->id : 0);
         if (node && displayedLanPasswordPending()) {
             if (node->kind == LanNodeKind::Terminal) return &pages.terminalWelcome.value();
@@ -727,6 +747,7 @@ struct PublicServicePage::State {
         }
         return found == pages.nodes.end() ? nullptr : &found->second;
     }
+    EntryStatus *entryStatus() { return entryStatus(entries); }
     const EntryStatus *entryStatus() const { return entryStatus(entries); }
     const RemoteText &lanTitle() const {
         if (const auto *entry = entryStatus()) return entry->title;
@@ -810,7 +831,7 @@ struct PublicServicePage::State {
         if (lan->authenticationGate) {
             const bool showCommands = showRemotePage && showsLockCommands();
             lan->authenticationGate->bounds = showRemotePage && displayedKind == LanNodeKind::Authentication && !showCommands
-                ? lan->authentication->acknowledge.bounds : hidden;
+                ? lan->authenticationOk->bounds : hidden;
             for (const auto &[text, button] : lan->lockCommands)
                 button->bounds = showCommands ? text.bounds : hidden;
         }
@@ -924,56 +945,18 @@ struct PublicServicePage::State {
         buttons.get("messagescreen_message")->bounds = parked ? LanView::hiddenBounds : lanBody().bounds;
     }
     const RemoteText &lanSubtitle() const {
-        if (const auto *entry = entryStatus()) return entry->page.subtitle;
-        const auto &node = displayedLanNode();
-        const auto kind = node.kind;
-        if (kind == LanNodeKind::Authentication)
-            return showsLockCommands() ? lan->authentication->subtitle : lan->guardedSubtitle;
+        if (const auto *entry = entryStatus()) return entry->subtitle;
+        const auto kind = displayedLanNode().kind;
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
         if (kind == LanNodeKind::Modem) return lan->guardedSubtitle;
         throw std::logic_error("Unknown LAN subtitle");
     }
     const RemoteText &lanBody() const {
-        if (const auto *page = nodeStatusPage()) return page->visibleBody;
+        if (const auto *entry = entryStatus()) return entry->body.text;
         const auto kind = displayedLanNode().kind;
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->body;
         if (kind == LanNodeKind::Modem && displayedLanPasswordPending()) return *lan->guarded;
         throw std::logic_error("Unknown LAN node");
-    }
-    RemoteText statusText(const CatalogSelection &selection) const {
-        return prepareRemoteText(shared.data, shared.assets->fonts, selection, RemoteTextStyle::Body,
-                                 {54, 163, 395, 200}, reference);
-    }
-    const LanView::NodeStatusPage *nodeStatusPage() const {
-        if (const auto *entry = entryStatus()) return &entry->page;
-        if (lan && displayedLanNode().kind == LanNodeKind::Authentication) return &*lan->authentication;
-        return nullptr;
-    }
-    LanView::NodeStatusPage *nodeStatusPage() {
-        return const_cast<LanView::NodeStatusPage *>(std::as_const(*this).nodeStatusPage());
-    }
-    const CatalogSelection &nodeStatusBody(const LanView::NodeStatusPage &page) const {
-        return showsLockCommands() ? page.accepted : page.entry;
-    }
-    void prepareStatusBody(LanView::NodeStatusPage &page) const {
-        auto value = nodeStatusBody(page);
-        if (page.reveal) value.message.text = page.reveal->text();
-        const auto &body = page.visibleBody;
-        if (entryStatus()) {
-            page.visibleBody = prepareRemoteText(shared.data, shared.assets->fonts, value, body.style,
-                                                 body.bounds, body.legacy);
-        } else {
-            page.visibleBody = statusText(value);
-        }
-    }
-    void startStatus(LanView::NodeStatusPage &page, std::uint32_t start, std::uint32_t time) const {
-        page.reveal.reset();
-        if (page.duration && !showsLockCommands()) {
-            page.reveal.emplace(shared.data);
-            page.reveal->start(nodeStatusBody(page).message.text, start, page.duration);
-            if (start != time) page.reveal->update(time);
-        }
-        prepareStatusBody(page);
     }
     void publishStatus() {
         buttons.get("messagescreen_maintitle")->caption = lanTitle().text;
@@ -982,9 +965,9 @@ struct PublicServicePage::State {
     }
     void syncLanPage() {
         if (lan && (!showsRadioTransmitter() || lan->parked)) resetRadio();
-        if (auto *page = nodeStatusPage(); page && (!lan || !lan->parked)) {
+        if (auto *page = entryStatus(); page && (!lan || !lan->parked)) {
             startedAt = now;
-            startStatus(*page, now, now);
+            page->start(shared, now, now);
         }
         publishStatus();
         if (lan) setLanControls();
@@ -994,7 +977,7 @@ struct PublicServicePage::State {
         auto next = entryPages(*session.state(), [&content](std::string_view) { return &content; });
         auto *entry = entryStatus(next);
         if (!entry) throw std::logic_error("Missing LAN status on reload");
-        startStatus(entry->page, startedAt, time);
+        entry->start(shared, startedAt, time);
         entries = std::move(next);
         now = time;
         publishStatus();
@@ -1409,14 +1392,8 @@ struct PublicServicePage::State {
             }
         };
         if (hasNode(LanNodeKind::Authentication)) {
-            auto entry = lookup("authentication.body");
-            auto accepted = lookup("authentication.accepted.body");
-            (void)statusText(entry);
-            (void)statusText(accepted);
-            lan->authentication = LanView::NodeStatusPage{std::move(entry), std::move(accepted),
-                prepare("authentication.accepted.subtitle", RemoteTextStyle::Subtitle, subtitleBounds),
-                prepare("authentication.ok", RemoteTextStyle::Button, {300, 370, 45, 24}), {}, {}};
-            const auto &ack = lan->authentication->acknowledge;
+            lan->authenticationOk = prepare("authentication.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
+            const auto &ack = *lan->authenticationOk;
             lan->authenticationGate = controls.add("lan_authentication_ok", ack.bounds);
             lan->authenticationGate->caption = ack.text;
             lanAction(lan->authenticationGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
@@ -1751,21 +1728,19 @@ void PublicServicePage::update(std::uint32_t now) {
             s.lan->preview->update(s.shared, now);
             s.lan->detailLabel->caption = s.lan->preview->visible.text;
         }
-        if (auto *page = s.nodeStatusPage(); page && (!s.lan || !s.lan->parked) && page->reveal && page->reveal->active()) {
-            page->reveal->update(now);
-            s.prepareStatusBody(*page);
-            s.buttons.get("messagescreen_message")->caption = page->visibleBody.text;
+        if (auto *page = s.entryStatus(); page && (!s.lan || !s.lan->parked) && page->animating()) {
+            s.buttons.get("messagescreen_message")->caption = page->update(s.shared, now);
         }
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
 bool PublicServicePage::animating() const {
     const auto &s=*_state;
     if (s.view) return s.live() && s.view->animating();
-    const auto *page = s.nodeStatusPage();
+    const auto *page = s.entryStatus();
     return s.live() && (
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
-        (page && (!s.lan || !s.lan->parked) && page->reveal && page->reveal->active()));
+        (page && (!s.lan || !s.lan->parked) && page->animating()));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
@@ -1862,7 +1837,7 @@ void PublicServicePage::draw() {
         else if (s.showsLockCommands()) {
             for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
         } else if (s.lan && s.lan->authenticationGate && s.lan->authenticationGate->bounds.w) {
-            drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
+            drawAction(*s.lan->authenticationOk, s.lan->authenticationGate);
         } else if (s.showsBridge()) {
             for (const auto &[caption, button] : s.lan->bridge->commands) drawAction(caption, button);
         } else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)

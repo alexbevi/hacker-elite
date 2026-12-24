@@ -71,7 +71,7 @@ local function welcome(development)
   assert(host.caption(subtitle) == "Local Area Network" and host.contains(text, "requires a password"))
   assert(not host.contains(text, "Relay frequency") and not host.contains(text, dispatch))
   if development then
-    reload("terminal")
+    reload("access")
     assert(host.bounds(body, "x") == 72 and host.caption(body) == text, host.diagnostic())
     assert(host.bounds("lan_terminal_ok", "w") > 0 and host.lan_node() == 1)
   end
@@ -86,7 +86,7 @@ local function notes(development)
     local custom = "Frequency 150.4 GHz"
     assert(#partial > 0 and #partial < #custom and string.sub(custom, 1, #partial) == partial)
     assert(host.bounds("lan_terminal_ok", "w") == 0)
-    reload("bad-terminal")
+    reload("bad-access")
     assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
     assert(host.caption(body) == partial and host.bounds(body, "x") == 72)
     host.dismiss()

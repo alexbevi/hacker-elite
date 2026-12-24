@@ -5466,6 +5466,13 @@ An admitted lock entry reveals its body over 2,000 ms on the shared message
 screen. The standalone lock journey exercises that reveal with an authored
 note after opening the lock and entering it from LAN View.
 
+In Linux x86 revision `1792877132011:0c9fe5fc:47`, the welcome uses
+`MessageScreenInterface::Create` `0x080a5400` and its 2,000 ms caption
+change. `GenerateAuthentication` gives the high-security parent a dialog
+as its success destination. `DialogScreenInterface::Create` `0x08097a80`
+registers the type-2 message immediately with a passive text callback.
+The two type-8 widgets invoke the lock scripts.
+
 `LanMonitor::IsAccessable` `0x08119ad0` rejects a target kind-9 node when
 its primary field is 1. Both `ExtendConnection` `0x08119ec0` and the link stage
 of `LanProbe::Tick` `0x080c9910` use the eligibility check. The probe's system
@@ -5505,8 +5512,8 @@ The [standalone lock contract](../content/authentication.md#captured-lan-authent
 uses the shared high-security parent and selected password/cypher providers.
 `world.lan-locks` owns the slot changes and reports an affected path.
 C++ validates the grant, target slots, topology and publication, and opens
-LAN View for that outcome. The new English labels use the existing status
-controls. `lan-locks-contract`
+LAN View for that outcome. The [status form](../content/authentication.md#external-lan-router)
+uses the standalone English messages for both pages. `lan-locks-contract`
 exercises the scoped password and Decypher work, the blocked path and probe,
 selected default/replacement lock effects, failed publication and fresh-process
 reopen. [Level-zero generation](#level-zero-lan-lock-layouts) uses the same

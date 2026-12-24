@@ -1257,17 +1257,19 @@ number for a modem.
 | `terminal-welcome` | Shared password prompt with empty notes, no number and zero receivers. |
 | `terminal` | [Authorized message](#captured-lan-terminals) with the terminal's notes and receiver list. |
 | `transmitter` | Immediate instructions above the [radio panel](#lan-radio). |
-| `main-server`, `log-server` | Welcome before the separate authentication gate. |
+| `main-server`, `log-server`, `authentication` | Welcome before the separate authentication gate. |
+| `lock-dialog` | Message above the [lock controls](#captured-lan-authentication-servers-and-locks) after completing both challenges. |
 | `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
 
 The form returns `"form"` with three passive `host.text` labels named
 `messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. Except on the transmitter, the
-default reveals the body, catalog clue and saved note together over two
-seconds, with a blank line between parts. This also works without LAN View. F5 on a visible status page
-preserves elapsed time and the staged path. A rejected layout leaves the
-previous labels in place. `PublicServicePage` retains password prompts and
-access controls.
+Only the last can use `host.reveal`. The default displays the transmitter
+and lock dialog immediately. Other pages reveal the body, catalog clue and
+saved note together over two seconds, with a blank line between parts.
+This also works without LAN View. F5 on a visible status page preserves
+elapsed time and the staged path. A rejected layout leaves the previous
+labels in place. `PublicServicePage` retains password prompts and access
+controls.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
@@ -1775,6 +1777,11 @@ the active authentication node and its grant. Returning to the server opens its
 welcome page again. After a completed authentication, the requirements reset.
 Inspecting the server in LAN View outlines its first lock, including when
 that lock is still undiscovered.
+
+The [status form](#external-lan-router) prepares the welcome and lock dialog
+on connection and reload. A hop to a node without a page can leave the
+dialog visible after the grant expires. F5 preserves that distinction.
+The session checks the current node and grant before either command runs.
 
 An enabled lock blocks an extension that would newly add it to the staged
 path. Connect can enter a retained lock step after the lock is enabled.

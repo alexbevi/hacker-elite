@@ -67,7 +67,9 @@ struct Fixture {
     bool custom;
     const ResearchMission *research = nullptr;
     bool lan() const { return name.starts_with("lan-"); }
-    bool developmentViews() const { return name == "lan-pursuit-default" || name == "lan-radio-default"; }
+    bool developmentViews() const {
+        return name == "lan-pursuit-default" || name == "lan-radio-default" || name == "lan-locks-retained";
+    }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -1905,6 +1907,7 @@ void lanScenario(Tour &tour, const char *script, std::string_view entry) {
     bindLan(host, f.session);
     const auto pursuit = f.session.lanPursuit();
     host.push_back({"milliseconds", {}, Integer, [&](Args) { return std::int64_t(f.now); }});
+    host.push_back({"can_operate_locks", {}, Boolean, [&](Args) { return f.session.canOperateLanLocks(); }});
     host.push_back({"same_pursuit", {}, Boolean, [&](Args) { return f.session.lanPursuit() == pursuit; }});
     const auto bytes = Detail::readFile(root / script, maxScriptSourceBytes);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host));
@@ -4135,10 +4138,10 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lansystem 7");
     t.click("lansystem 25");
     t.click("lan_connect");
+    lanScenario(t, "lan_locks.lua", "welcome");
     t.click("lan_authentication_ok");
     t.click("highsecurity_proceed");
-    require(game.canOperateLanLocks(), "Completed checks did not open the lock dialog");
-    const auto enable = t.button("lan_enable_locks");
+    lanScenario(t, "lan_locks.lua", "granted");
     const auto disable = t.button("lan_disable_locks");
     const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
     const auto dialogText = [&](SDL_Color color) {
@@ -4151,12 +4154,9 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lansystem 29");
     t.click("lan_connect");
     t.click("lan_title");
-    require(game.currentLanNode()->id == 29 && !game.canOperateLanLocks() &&
-                enable->bounds.w > 0 && disable->bounds.w > 0 && t.pixelCount(disable->bounds, dialogText) == ink,
-            "Entering the page-less node hid the lock dialog or kept its grant");
     const auto before = *game.state();
-    t.click(enable->id());
-    t.click(disable->id());
+    lanScenario(t, "lan_locks.lua", "retained");
+    require(t.pixelCount(disable->bounds, dialogText) == ink, "Retained lock command changed its rendering");
     require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
                 game.currentLanNode()->id == 29 && std::ranges::equal(game.lanPath(), std::array{3u, 7u, 25u, 29u}),
             "The retained lock dialog applied an unauthorized command");
@@ -4164,8 +4164,7 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("hud_lanview");
     t.click("lansystem 25");
     t.click("lan_connect");
-    require(game.atLanAuthentication() && !game.canOperateLanLocks() && !enable->bounds.w && !disable->bounds.w &&
-                t.button("lan_authentication_ok")->bounds.w > 0, "Returning to the server reused a retired lock grant");
+    lanScenario(t, "lan_locks.lua", "returned");
     game.state()->speed = 1;
     const auto hop = [&](unsigned node) {
         t.click("hud_lanview");
@@ -4283,8 +4282,7 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Authentication preview should outline its first lock without changing authority or lock state");
     }
     t.click("lan_connect");
-    require(game.atLanAuthentication() && !game.canOperateLanLocks() &&
-            t.button("lan_disable_locks")->bounds.w == 0, "Guest access exposed the lock commands");
+    lanScenario(t, "lan_locks.lua", "welcome");
     t.click("lan_authentication_ok");
     require(t.button("highsecurity_maintitle")->caption == "Authentication Server", "Wrong high-security family");
     t.click("highsecurity_proceed");
@@ -4313,8 +4311,8 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(levels()[0].security == 1 && levels()[1].security == 1 && !game.canOperateLanLocks(),
             "Cypher return skipped the parent");
     t.click("highsecurity_proceed");
-    require(game.canOperateLanLocks() && !game.remotePrincipal() && !game.permitsRemote(RemoteOperation::ListFiles) &&
-            t.button("lan_disable_locks")->bounds.w > 0 && levels()[0].security == 10 && levels()[1].security == 10,
+    lanScenario(t, "lan_locks.lua", "granted");
+    require(!game.remotePrincipal() && levels()[0].security == 10 && levels()[1].security == 10,
             "Finished authentication did not publish scoped lock controls");
     if (const auto *capture = std::getenv("HE_LAN_LOCKS_CAPTURE"); capture && f.name == "lan-locks-default") {
         t.desktop.draw();

@@ -207,9 +207,10 @@ controls before committing a cancellation or delivery to the session.
 Lua composes [LAN status messages](docs/content/authentication.md#external-lan-router)
 for each node before the adapter publishes a connection. A terminal has
 a shared welcome without hints and a separate prepared message for each
-password destination. A hop or password result selects the labels and
-starts their reveal. F5 replaces the labels while
-preserving the connection, staged path, elapsed time and access gates.
+password destination. A hop or challenge result selects the prepared
+labels. Each body carries its own reveal duration, including immediate
+display. F5 replaces the labels while preserving the connection, staged
+path, elapsed time and access gates.
 [LAN View](docs/content/authentication.md#lan-view-labels-and-previews)
 prepares the map areas, pursuit captions, navigation controls and node
 labels in one Lua call to `compose`. The adapter projects each node once per

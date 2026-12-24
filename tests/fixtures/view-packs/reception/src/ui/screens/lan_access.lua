@@ -3,7 +3,13 @@ local prefix = "hacker-elite:public-service.lan-router."
 
 local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)
   local body = prefix .. "hub.body"
-  if kind == "terminal-welcome" then
+  local duration = 2000
+  if kind == "authentication" then
+    body = prefix .. "authentication.body"
+    duration = 1000
+  elseif kind == "lock-dialog" then
+    duration = 500
+  elseif kind == "terminal-welcome" then
     assert(count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
     body = prefix .. "terminal.body"
   elseif kind == "terminal" then
@@ -17,7 +23,7 @@ local function compose(state, address, initial, count, selected, changed, compan
   host.text("messagescreen_maintitle", host.format(prefix .. "title"), "title", 72, 82, 410, 30, "", "")
   host.text("messagescreen_subtitle", prefix .. "hub.subtitle", "subtitle", 72, 120, 410, 25, "", "")
   host.text("messagescreen_message", body, "body", 72, 163, 395, 200, "", "")
-  host.reveal(2000)
+  host.reveal(duration)
   return "form"
 end
 
