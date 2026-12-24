@@ -366,14 +366,27 @@ credentials, profile names or paths.
   selection disables further row selections until the screen closes.
 - During composition, `host.bind(id, action)` assigns one action identifier
   to an existing button. Several buttons can share an action. Bind
-  `userid_proceed` for both pointer release and Return. Leave the fields
-  `userid_name` and `userid_code` and the buttons `retireagent` and
-  `retireagent_text` to their host controllers.
-- For buttons the entry maps the bound action before the view receives
+  `userid_proceed` for both pointer release and Return. The host reserves
+  `userid_name` and `userid_code` for editing.
+- For these buttons the entry maps the bound action before the view receives
   `handle("ready", action)`. Return the same state and issue at most one
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
   `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
   current tooltip with the accepted request. Only restore snapshots Name.
+- For [retirement](../evidence/login-retirement.md) use
+  `host.bind_profile(id, action, bytes)` instead of `bind`. The entry maps
+  the action before any profile lookup. The host clamps Name to the requested
+  1–255 bytes at a grapheme boundary. The view receives
+  `handle("ready", action, found, available)` with two booleans for exact
+  membership in a fresh listing and configured storage.
+  Return `"ready"` and optionally stage one `host.dialog(kind, titleKey, bodyKey)`.
+  Both keys use the selected view's catalog scope. The title is plain.
+  Use `"error"` for a plain body or `"reject"` for a body formatted with
+  `agent`. A `"confirm"` dialog offers Yes and No with a formatted body.
+  It requires both booleans and rejects a custom limit below the native
+  255 bytes if that limit shortened Name. Only a live Yes can retire the
+  current Name.
+  Profile actions cannot submit navigation or supply a name or path.
 
 The latest navigation request wins until the frontend consumes it, except that
 a pending [Exit](../evidence/login-exit.md) rejects further activation. F12

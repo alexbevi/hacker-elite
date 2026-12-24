@@ -32,6 +32,12 @@ public:
         std::string caption, tooltip, action;
         std::array<std::string, 3> images;
         std::optional<Fill> fill;
+        int profileBytes = 0;
+    };
+    static constexpr int profilePromptLimit = 255;
+    struct Prompt {
+        CatalogSelection title, body;
+        bool confirm;
     };
 
     // Content and fonts outlive the scene and its input handlers.
@@ -43,6 +49,9 @@ public:
     bool referenceEnglish() const { return _referenceEnglish; }
     const std::vector<TextBox> &boxes() const { return _boxes; }
     const std::vector<Area> &areas() const { return _areas; }
+    std::string mapAction(const std::string &action) const;
+    std::optional<Prompt> profilePrompt(const std::string &event, const std::string &name,
+                                        bool found, bool available) const;
     std::optional<ViewCommand> dispatch(const std::string &action, std::optional<std::size_t> row = {}) const;
     const LoginRows &rows() const { return _rows; }
 
@@ -62,7 +71,7 @@ private:
     const ContentSet &_content;
     const FontSet *_fonts;
     bool _referenceEnglish;
-    std::string _target;
+    std::string _target, _locale;
     std::vector<Area> _areas;
     LoginRows _rows{};
     std::vector<Caption> _captions;

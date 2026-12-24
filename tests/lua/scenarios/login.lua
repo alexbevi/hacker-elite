@@ -47,12 +47,59 @@ local function custom_selection()
     fields("Agent", "MASK")
 end
 
+local function retirement()
+    local function rejected(name, shown)
+        assert(host.name(name))
+        host.click(976, 488)
+        assert(host.dialog() == "Impossible to remove '" .. shown .. "' from the roster.")
+        host.press("msgbox_close")
+    end
+    rejected("", "")
+    rejected("agent", "agent")
+    rejected(string.rep("A", 300), string.rep("A", 255))
+    local prefix = string.rep("A", 253)
+    rejected(prefix .. "A\u{301}", prefix)
+
+    assert(host.name("Agent"))
+    host.click(900, 488)
+    assert(host.dialog() == "Are you sure you want to remove 'Agent' from the roster?")
+    host.press("msgbox_no")
+    assert(host.take() == "" and not host.failed())
+end
+
+local function custom_retirement()
+    assert(host.name("Agent-extra"))
+    click(110, 110, "")
+    host.click(72, 110)
+    assert(host.caption("msgbox_title") == "New User")
+    assert(host.dialog() == "Impossible to remove 'Agent' from the roster.")
+    host.press("msgbox_close")
+    fields("Agent-extra", "MASK")
+    assert(host.name("Agent"))
+    host.click(72, 560)
+    host.press("msgbox_no")
+    assert(host.name("Agent-extra"))
+    host.click(72, 560)
+    assert(host.failed())
+
+    assert(host.name("Missing"))
+    click(72, 110, "")
+    host.click(72, 460)
+    assert(host.failed())
+    assert(host.name("Agent"))
+    click(72, 460, "")
+    host.enter()
+    host.click(72, 510)
+    assert(host.failed() and host.take() == "new-user")
+end
+
 local function original()
     assert(host.help(40) == "")
     assert(host.pixel(976, 448) == 0x323241)
     assert(host.hit(470, 485) == "userid_name")
     assert(host.hit(70, 505) == "username 1")
     select_agent()
+    retirement()
 
     for _, x in ipairs({976, 900}) do
         host.set_tooltip("keep")
@@ -80,6 +127,7 @@ local function replacement()
     assert(host.hit(240, 80) == "userid_name")
     assert(host.hit(610, 292) == "username 1")
     custom_selection()
+    custom_retirement()
     click(976, 448, "")
     click(72, 60, "options")
     click(110, 60, "options")
@@ -107,7 +155,25 @@ local function replacement()
     click(72, 410, "exit")
 end
 
-local function run(replaced)
+local function without_storage(replaced)
+    assert(host.name("Agent"))
+    if replaced then
+        host.click(72, 460)
+        assert(host.failed())
+    else
+        host.click(976, 488)
+        assert(host.caption("msgbox_title") == "Retirement unavailable")
+        host.press("msgbox_close")
+        assert(not host.failed())
+    end
+    assert(host.take() == "")
+end
+
+local function run(replaced, configured)
+    if not configured then
+        without_storage(replaced)
+        return nil
+    end
     assert(host.tab() == "userid_name")
     assert(host.tab() == "userid_code")
     if replaced then replacement() else original() end

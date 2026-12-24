@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move retirement prompts into the login view.**
-Let Lua bind the Retire icon and label and choose the dialog from checked
-membership and storage availability. Keep names private and require a live
-confirmation before any file operation. Follow the [retirement evidence](evidence/login-retirement.md)
-for the prompt bound, Name reread on Yes and roster refresh. Test replacement,
-suppression, stale callbacks, edited fields and failed storage with disposable profiles.
+**Move the profile loading frame into Lua.**
+Let the pack choose the [loading artwork](evidence/login-loading.md#loading-frame),
+exclusions, caption and layout. Keep resource access, image decoding and
+presentation in the host. Check replacement, missing artwork and first-frame
+presentation before synchronous restore. Keep the simulation RNG untouched.
 
 ## Delivery order
 

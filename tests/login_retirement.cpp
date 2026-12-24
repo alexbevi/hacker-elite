@@ -2,7 +2,7 @@
 
 #include "content/content_set.h"
 #include "ui/login_controls.h"
-#include "ui/login_retirement.h"
+#include "ui/login_actions.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -50,10 +50,10 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const ProfileDirectory profiles(active); const ProfileRetirement storage(active, retired);
     LoginRoster roster(data, assets.fonts, content.catalogs(), "en", buttons, controls.messages, input, profiles.list(), scene);
     CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView boxes(*renderer, assets.fonts, assets.theme);
-    const auto make = [&](const CatalogSet &selected) {
-        return std::make_unique<LoginRetirement>(data, selected, "en", buttons, controls.messages, roster, &profiles, &storage);
+    const auto make = [&](const ContentSet &selected) {
+        return std::make_unique<LoginActions>(data, selected, "en", scene, controls, LoginProfiles{roster, &profiles, &storage});
     };
-    std::unique_ptr<LoginRetirement> flow;
+    std::unique_ptr<LoginActions> flow;
     const auto seed = [&] {
         flow.reset(); controls.messages.close();
         std::filesystem::remove_all(active); std::filesystem::remove_all(retired);
@@ -62,7 +62,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         write(active / "Agent.tmp", "opaque companion"); write(active / "Second.usr", "second");
         require(roster.refresh(profiles.list()), "Could not refresh fixture roster");
         require(input.replace("userid_name", "Agent") && input.replace("userid_code", "private"), "Could not seed fields");
-        flow = make(content.catalogs());
+        flow = make(content);
     };
     const auto click = [&](const char *id) { release(input, *renderer, buttons.get(id)); };
     const auto reveal = [&] {
@@ -70,57 +70,44 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         view.draw(&buttons); rows.draw(roster); input.draw(100); boxes.draw(controls.messages); check(SDL_RenderPresent(renderer.get()));
     };
     seed();
-    require(!flow->takeError(), "C++ retirement preparation failed");
-    input.replace("userid_name", ""); click("retireagent"); reveal();
-    require(controls.messages.text() == "Impossible to remove '' from the roster." && !buttons.get("msgbox_yes"), "Empty Name retirement policy/text changed"); click("msgbox_close");
-    input.replace("userid_name", "agent"); click("retireagent_text"); reveal();
-    require(controls.messages.text() == "Impossible to remove 'agent' from the roster.", "Retirement membership became case insensitive"); click("msgbox_close");
-    input.replace("userid_name", std::string(300, 'A')); click("retireagent"); reveal();
-    require(controls.messages.text() == "Impossible to remove '" + std::string(255, 'A') + "' from the roster.", "Default prompt lost its 255-byte bound"); click("msgbox_close");
-    input.replace("userid_name", std::string(253, 'A') + "A\u0301"); click("retireagent"); reveal();
-    require(controls.messages.text() == "Impossible to remove '" + std::string(253, 'A') + "' from the roster.", "Prompt prefix split a grapheme"); click("msgbox_close");
     write(active / "Fresh.usr", "fresh"); input.replace("userid_name", "Fresh"); click("retireagent");
     require(bool(buttons.get("msgbox_yes")), "Membership used the stale rendered roster"); click("msgbox_no");
     input.replace("userid_name", "Agent"); click("retireagent_text"); reveal();
-    require(controls.messages.text() == "Are you sure you want to remove 'Agent' from the roster?" && !flow->takeResult(), "Confirmation changed wording or performed early storage work");
-    click("msgbox_title"); require(std::filesystem::exists(active / "Agent.usr") && !flow->takeResult(), "Title dismissal retired a profile");
-    click("retireagent"); click("msgbox_no"); require(std::filesystem::exists(active / "Agent.usr") && !flow->takeResult(), "No response retired a profile");
+    require(buttons.get("msgbox_yes") && !flow->takeRetirement(), "Confirmation missing or storage ran early");
+    click("msgbox_title"); require(std::filesystem::exists(active / "Agent.usr") && !flow->takeRetirement(), "Title dismissal retired a profile");
+    click("retireagent"); click("msgbox_no"); require(std::filesystem::exists(active / "Agent.usr") && !flow->takeRetirement(), "No response retired a profile");
     const auto name = buttons.get("userid_name"); buttons.pointer(PointerAction::Move, name->bounds.x + 1, name->bounds.y + 1);
     click("retireagent");
     SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_ESCAPE; key.key.windowID = SDL_GetWindowID(window.get()); input.event(key);
     SDL_Event text{}; text.type = SDL_EVENT_TEXT_INPUT; text.text.windowID = SDL_GetWindowID(window.get()); text.text.text = "Second"; input.event(text);
     require(name->caption == "Second" && controls.messages.visible(), "Confirmation blocked native keyboard editing");
-    click("msgbox_yes"); const auto result = flow->takeResult();
+    click("msgbox_yes"); const auto result = flow->takeRetirement();
     require(result && result->succeeded() && !controls.messages.visible() && std::filesystem::exists(active / "Agent.usr")
         && !std::filesystem::exists(active / "Second.usr") && read(retired / "Second.usr") == "second", "Yes froze prompted Name or failed to close/copy/refresh");
     require(name->caption == "Second" && buttons.get("userid_code")->caption == "private", "Retirement cleared Name/Code");
     seed(); click("retireagent"); const auto oldRow = buttons.get("username 0");
     input.replace("userid_name", ""); click("msgbox_yes");
-    require(!flow->takeResult() && buttons.get("username 0") == oldRow && !controls.messages.visible(), "Empty live Name attempted storage or refreshed rows");
+    require(!flow->takeRetirement() && buttons.get("username 0") == oldRow && !controls.messages.visible(), "Empty live Name attempted storage or refreshed rows");
     input.replace("userid_name", "Agent"); click("retireagent"); input.replace("userid_name", "Missing"); click("msgbox_yes");
-    const auto missing = flow->takeResult();
+    const auto missing = flow->takeRetirement();
     require(missing && !missing->succeeded() && missing->stage == RetirementStage::CopyProfile && !controls.messages.visible()
         && buttons.get("username 0") != oldRow && !flow->takeError(), "Yes repeated membership, skipped failed-attempt refresh or created an extra error dialog");
     seed(); const auto opaque = read(active / "Agent.usr"); write(active / "Agent.state0", "slot zero"); write(active / "Agent.state1", "slot one");
     click("retireagent"); auto guard = input.animateFields("Second", "PASSWORD", 50, static_cast<std::uint32_t>(SDL_GetTicks()));
-    click("msgbox_yes"); require(flow->takeResult()->succeeded() && read(retired / "Agent.usr") == opaque
+    click("msgbox_yes"); require(flow->takeRetirement()->succeeded() && read(retired / "Agent.usr") == opaque
         && read(retired / "Agent.state0") == "slot zero" && !std::filesystem::exists(active / "Agent.state1"), "UI retirement lost opaque/session bytes");
     input.updateCaptions(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
     require(name->caption == "Second" && buttons.get("userid_code")->caption == "PASSWORD", "Roster refresh cancelled accepted field animation"); guard.reset();
-    seed(); flow.reset();
-    flow = std::make_unique<LoginRetirement>(data, content.catalogs(), "en", buttons, controls.messages, roster, &profiles, nullptr);
-    click("retireagent"); reveal();
-    require(buttons.get("msgbox_title")->caption == "Retirement unavailable" && !buttons.get("msgbox_yes"), "Missing explicit storage was silently inferred"); click("msgbox_close");
     seed();
-    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
+    const auto missingCatalogs = ContentSet::load({root / "missing-catalogs"}, &data);
     rejects([&] { make(missingCatalogs); }, "no owned namespace");
     click("retireagent"); require(bool(buttons.get("msgbox_yes")), "Failed construction replaced live bindings"); click("msgbox_no");
     for (const auto directory : {"retired-feature", "retired-target"})
         rejects([&] { ContentSet::load({base, root / directory}, &data); },
                 directory == std::string_view("retired-feature") ? "login-retirement-v1" : "login.retire-agent");
     click("retireagent"); flow.reset(); require(!controls.messages.visible(), "Dead retirement owner retained its confirmation");
-    flow = make(content.catalogs());
-    click("retireagent"); auto replacementOwner = make(content.catalogs()); flow.reset(); flow = std::move(replacementOwner);
+    flow = make(content);
+    click("retireagent"); auto replacementOwner = make(content); flow.reset(); flow = std::move(replacementOwner);
     require(!controls.messages.visible(), "Old owner retained its box after handover");
     click("retireagent"); require(bool(buttons.get("msgbox_yes")), "Old owner cancelled replacement bindings"); click("msgbox_no");
     controls.messages.show(content.catalogs().lookup("en", "hacker-elite:ui.action.failed.title"), content.catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100);
@@ -128,21 +115,21 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     seed(); click("retireagent"); flow->cancel();
     require(!controls.messages.visible(), "Cancellation retained its confirmation");
     click("retireagent");
-    require(!flow->takeResult() && !flow->takeError() && !controls.messages.visible() && std::filesystem::exists(active / "Agent.usr"), "Cancelled owner performed work or showed an error");
+    require(!flow->takeRetirement() && !flow->takeError() && !controls.messages.visible() && std::filesystem::exists(active / "Agent.usr"), "Cancelled owner performed work or showed an error");
     seed(); name->caption = "private\xff"; click("retireagent");
-    require(flow->takeError() && !flow->takeResult() && !buttons.get("msgbox_yes")
+    require(flow->takeError() && !flow->takeRetirement() && !buttons.get("msgbox_yes")
         && buttons.get("msgbox_title")->caption == "Action failed" && std::filesystem::exists(active / "Agent.usr"), "Invalid Name performed work or lost fixed feedback");
     click("msgbox_close"); name->caption = "Agent"; click("retireagent");
     require(!controls.messages.visible() && !flow->takeError(), "Failed retirement reactivated");
     seed(); click("retireagent"); name->caption = std::string("private\0", 8); click("msgbox_yes");
-    require(flow->takeError() && !flow->takeResult() && buttons.get("msgbox_title")->caption == "Action failed"
+    require(flow->takeError() && !flow->takeRetirement() && buttons.get("msgbox_title")->caption == "Action failed"
         && !buttons.get("msgbox_yes") && std::filesystem::exists(active / "Agent.usr"), "Invalid live Name reached storage or retained confirmation");
     seed(); std::filesystem::rename(active, root / "hidden"); click("retireagent");
-    require(flow->takeError() && !flow->takeResult() && !buttons.get("msgbox_yes")
+    require(flow->takeError() && !flow->takeRetirement() && !buttons.get("msgbox_yes")
         && buttons.get("msgbox_title")->caption == "Action failed", "Scan failure became a missing-agent prompt");
     std::filesystem::rename(root / "hidden", active);
     seed(); click("retireagent"); buttons.remove(name); auto replacement = buttons.add("userid_name", name->bounds); replacement->caption = "Second";
-    click("msgbox_yes"); require(!flow->takeResult() && std::filesystem::exists(active / "Agent.usr") && replacement->caption == "Second", "Stale owner followed a replacement Name registration");
+    click("msgbox_yes"); require(!flow->takeRetirement() && std::filesystem::exists(active / "Agent.usr") && replacement->caption == "Second", "Stale owner followed a replacement Name registration");
     for (const auto language : {"de", "fr"}) {
         const auto localizedContent = ContentSet::load(language == std::string_view("fr")
             ? std::vector<std::filesystem::path>{base, root / "translation"} : std::vector<std::filesystem::path>{base}, &data);
@@ -152,7 +139,8 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             localizedContent.catalogs(), assets.theme, language, false);
         LoginRoster localRows(data, assets.fonts, localizedContent.catalogs(), language, localControls.buttons, localControls.messages,
             localInput, profiles.list(), localScene);
-        LoginRetirement localFlow(data, localizedContent.catalogs(), language, localControls.buttons, localControls.messages, localRows, &profiles, &storage);
+        LoginActions localFlow(data, localizedContent, language, localScene, localControls,
+                               LoginProfiles{localRows, &profiles, &storage});
         localInput.replace("userid_name", "Agent"); release(localInput, *renderer, localControls.buttons.get("retireagent"));
         localControls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
         require(localControls.messages.text().find("Agent") != std::string_view::npos && bool(localControls.buttons.get("msgbox_yes")), "Localized confirmation did not format literal Name");
@@ -161,14 +149,14 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             require(localControls.buttons.get("msgbox_title")->caption == "Retirer"
                 && localControls.messages.text() == "Retirer Agent ?", "French catalog contribution was bypassed");
             localInput.replace("userid_name", "Second"); release(localInput, *renderer, localControls.buttons.get("msgbox_yes"));
-            require(localFlow.takeResult()->succeeded() && !localControls.messages.visible()
+            require(localFlow.takeRetirement()->succeeded() && !localControls.messages.visible()
                 && std::filesystem::exists(active / "Agent.usr") && !std::filesystem::exists(active / "Second.usr")
                 && read(retired / "Second.usr") == "second", "Translation changed live-Name retirement behavior");
         }
         require(!localFlow.takeError() && !localRows.takeError(), "Localized retirement preparation failed");
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ confirmation, live Name, checked storage, translated text and lifetime contracts passed\n";
+    std::cout << "Lua confirmation, live Name, checked storage, translated text and lifetime contracts passed\n";
 }
 }
 int main(int argc, char *argv[]) {

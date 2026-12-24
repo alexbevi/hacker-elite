@@ -2736,7 +2736,7 @@
         "yes_no": "create_yesnomsgbox 0x08052280",
         "close": "remove_msgbox 0x080521d0"
       },
-      "adaptations": "C++ owns the whole-grapheme 255-byte prompt, fresh exact membership, translated confirmation and close-before-current-Name retirement/refresh. Explicit configuration and the existing checked opaque storage remain separate mechanisms. Storage errors add no dialog."
+      "adaptations": "The Lua login view binds Retire, requests a 255-byte prompt and chooses the dialog and catalog keys. C++ checks the grapheme-safe prefix against a fresh listing and verifies storage availability privately, then closes a live confirmation before rereading Name, attempting checked retirement and refreshing rows."
     },
     "login-roster": {
       "evidence": "docs/evidence/login-roster.md",

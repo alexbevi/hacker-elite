@@ -7,7 +7,7 @@ end
 
 local function compose(reference)
     local exit = reference and "exitgame" or "dismiss"
-    for i, id in ipairs({"newgame", "retireagent", "options", exit}) do
+    for i, id in ipairs({"newgame", "archive", "options", exit}) do
         local y = i * 50
         host.area(id, "button", "", 60, y, 32, 32)
         host.area(id .. "_text", "button", "", 98, y, 100, 20)
@@ -17,6 +17,14 @@ local function compose(reference)
         host.area(id, "button", "", 220, 30 + 40 * i, 180, 22)
         host.fill(id, "PasswordBoxBackground", "DefaultText", 0, false)
     end
+    host.bind_profile("archive", "archive", 5)
+    host.bind_profile("archive_text", "blocked", 5)
+    host.area("unsafe", "button", "", 60, 450, 100, 20)
+    host.bind_profile("unsafe", "unsafe", 255)
+    host.area("rollback", "button", "", 60, 500, 100, 20)
+    host.bind_profile("rollback", "rollback", 255)
+    host.area("short", "button", "", 60, 550, 100, 20)
+    host.bind_profile("short", "short", 5)
     host.bind("newgame", "preferences")
     host.bind("newgame_text", "preferences")
     host.bind("userid_proceed", "signup")
@@ -36,9 +44,18 @@ local function compose(reference)
     return ""
 end
 
-local function handle(state, action, row, extra)
+local function handle(state, action, row, available, extra)
     assert(state == "ready" and extra == nil)
-    if row then
+    if available ~= nil then
+        assert(type(available) == "boolean" and type(row) == "boolean")
+        if action == "check" then
+            if row then host.dialog("reject", "hacker-elite:login.new-user.label", "hacker-elite:login.retire.impossible") end
+        else
+            assert(action == "unsafe" or action == "rollback" or action == "short")
+            host.dialog("confirm", "hacker-elite:login.retire.title", "hacker-elite:login.retire.confirm")
+            if action == "rollback" then return "changed" end
+        end
+    elseif row then
         assert(action == "profile" and type(row) == "number")
         if row == 1 then host.command("fill", "MASK") end
         if row == 3 then host.command("restore", "") end

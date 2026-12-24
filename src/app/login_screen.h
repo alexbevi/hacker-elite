@@ -7,7 +7,6 @@
 #include "ui/login_help.h"
 #include "ui/login_actions.h"
 #include "ui/login_loading.h"
-#include "ui/login_retirement.h"
 #include "ui/tooltip.h"
 
 namespace HackerElite {
@@ -29,10 +28,9 @@ public:
     LoginHelp help;
     LoginControls controls;
     LoginInput input;
-    LoginActions actions;
     LoginLoading loading;
     LoginRoster roster;
-    LoginRetirement retirement;
+    LoginActions actions;
 
 private:
     SDL_Renderer &_renderer;

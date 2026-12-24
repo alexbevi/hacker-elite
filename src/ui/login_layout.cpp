@@ -38,8 +38,36 @@ SDL_Rect LoginRows::bounds(std::size_t index) const {
     return {first.x, first.y + static_cast<int>(index) * stride, first.w, first.h};
 }
 
+std::string CatalogLogin::mapAction(const std::string &action) const {
+    return GameEntry::handle(_content, "login", {"action", action}, false);
+}
+
+std::optional<CatalogLogin::Prompt> CatalogLogin::profilePrompt(const std::string &event, const std::string &name,
+                                                              bool found, bool available) const {
+    using enum ScriptKind;
+    using ViewArguments::string;
+    std::optional<Prompt> prompt;
+    const std::array<ScriptValue, 4> args{std::string("ready"), event, found, available};
+    const auto state = _content.invokeView(_target, "handle", args, {
+        {"dialog", {String, String, String}, Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto &kind = string(a[0]);
+            if (prompt || (kind != "confirm" && kind != "reject" && kind != "error"))
+                throw std::invalid_argument("Invalid profile dialog");
+            if (kind == "confirm" && (!found || !available))
+                throw std::invalid_argument("Profile cannot be retired");
+            MessageArguments values;
+            if (kind != "error") values.emplace("agent", name);
+            prompt = Prompt{_content.viewText(_target, _locale, string(a[1])),
+                            _content.viewText(_target, _locale, string(a[2]), values), kind == "confirm"};
+            return {};
+        }},
+    });
+    if (state != "ready") throw std::invalid_argument("Unexpected profile prompt state");
+    return prompt;
+}
+
 std::optional<ViewCommand> CatalogLogin::dispatch(const std::string &action, std::optional<std::size_t> row) const {
-    const auto event = GameEntry::handle(_content, "login", {"action", action}, false);
+    const auto event = mapAction(action);
     if (event.empty()) return {};
     std::vector<ScriptValue> args{std::string("ready"), event};
     if (row) args.emplace_back(static_cast<std::int64_t>(*row) + 1);
@@ -57,7 +85,7 @@ CatalogLogin::Area &CatalogLogin::area(std::string_view id) {
 
 CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::string_view locale,
                            const FontSet &fonts, bool forceLocalized)
-    : _data(data), _content(content), _fonts(&fonts), _referenceEnglish(!forceLocalized && locale == "en") {
+    : _data(data), _content(content), _fonts(&fonts), _referenceEnglish(!forceLocalized && locale == "en"), _locale(locale) {
     using Args = std::span<const ScriptValue>;
     using enum ScriptKind;
     using namespace ViewArguments;
@@ -97,6 +125,16 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
     _helpOffsets = TextBuffer(data, _shownHelp).byteOffsets();
 
     const std::array<ScriptValue, 1> args{_referenceEnglish};
+    const auto bind = [&](Args a, int bytes) -> ScriptValue {
+        auto &item = area(string(a[0]));
+        const auto &action = string(a[1]);
+        if (item.mode != Area::Mode::Button || !item.action.empty() || !scriptIdentifier(action) ||
+            item.id == "userid_name" || item.id == "userid_code")
+            throw std::invalid_argument("Invalid login action binding");
+        item.action = action;
+        item.profileBytes = bytes;
+        return {};
+    };
     const auto result = content.invokeView(_target, "compose", args, {
         {"area", {String, String, String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto &id = string(a[0]);
@@ -110,16 +148,8 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             _areas.push_back(std::move(item));
             return {};
         }},
-        {"bind", {String, String}, Nil, [&](Args a) -> ScriptValue {
-            auto &item = area(string(a[0]));
-            const auto &action = string(a[1]);
-            if (item.mode != Area::Mode::Button || !item.action.empty() || !scriptIdentifier(action) ||
-                item.id == "userid_name" || item.id == "userid_code" || item.id == "retireagent" ||
-                item.id == "retireagent_text")
-                throw std::invalid_argument("Invalid login action binding");
-            item.action = action;
-            return {};
-        }},
+        {"bind", {String, String}, Nil, [&](Args a) { return bind(a, 0); }},
+        {"bind_profile", {String, String, Integer}, Nil, [&](Args a) { return bind(a, number(a[2], 1, profilePromptLimit)); }},
         {"image", {String, String, String, String}, Nil, [&](Args a) -> ScriptValue {
             auto &item = area(string(a[0]));
             if (item.fill || !item.images[0].empty() || string(a[1]).empty())

@@ -3,7 +3,7 @@ local login = {}
 local prefix = "hacker-elite:login."
 local sidebar = {
     {id = "newgame", action = "register", key = "new-user", art = "newgame", offset = 95, width = 100},
-    {id = "retireagent", key = "retire", art = "loadgame", offset = 68, width = 50},
+    {id = "retireagent", action = "retire", profile_bytes = 255, key = "retire", art = "loadgame", offset = 68, width = 50},
     {id = "options", action = "settings", key = "options", art = "options", offset = 81, width = 80},
     {id = "exitgame", action = "quit", key = "exit", art = "exitgame", offset = 45, width = 50},
 }
@@ -27,13 +27,21 @@ local function image(id, name)
     host.image(id, name .. ".tif", name .. "_h.tif", name .. "_c.tif")
 end
 
+local function bind(id, item)
+    if item.profile_bytes then
+        host.bind_profile(id, item.action, item.profile_bytes)
+    else
+        host.bind(id, item.action)
+    end
+end
+
 local function menu(reference)
     host.area("mainmenu_background", "passive", "", 342, 75, 425, 60)
     host.image("mainmenu_background", "mainmenu/uplinklogo.tif", "", "")
     for index, item in ipairs(sidebar) do
         local y = 432 + (index - 1) * 40
         local key = prefix .. item.key
-        local retire = item.id == "retireagent"
+        local retire = item.action == "retire"
         local icon = key .. (retire and ".icon-tooltip" or ".tooltip")
         local label = key .. (retire and ".label-tooltip" or ".tooltip")
         host.area(item.id, "button", icon, 960, y, 32, 32)
@@ -44,10 +52,8 @@ local function menu(reference)
         else
             host.area(id, "button", label, 700, y, 248, 32)
         end
-        if item.action then
-            host.bind(item.id, item.action)
-            host.bind(id, item.action)
-        end
+        bind(item.id, item)
+        bind(id, item)
         host.text(id, id, "large", "right", "TitleText", 0, 15, 0)
     end
 end
@@ -112,8 +118,21 @@ function login.compose(reference)
     return ""
 end
 
-function login.handle(state, action, row)
-    if row then
+local function retire(found, available)
+    local title = prefix .. "retire.title"
+    if not found then
+        host.dialog("reject", title, prefix .. "retire.impossible")
+    elseif not available then
+        host.dialog("error", "hacker-elite:ui.retirement.unavailable.title", "hacker-elite:ui.retirement.unavailable.body")
+    else
+        host.dialog("confirm", title, prefix .. "retire.confirm")
+    end
+end
+
+function login.handle(state, action, value, available)
+    if available ~= nil then
+        if action == "retire" then retire(value, available) end
+    elseif value then
         if action == "select_agent" then host.command("fill", "PASSWORD") end
     elseif action == "submit" then
         host.command("restore", "")

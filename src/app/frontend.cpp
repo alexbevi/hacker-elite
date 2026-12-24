@@ -1300,14 +1300,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_login->roster.takeError()) {
         _failed = true; std::fputs("Hacker Elite: Roster unavailable\n", stderr);
     }
-    if (_login->retirement.takeError()) {
-        _failed = true; std::fputs("Hacker Elite: Retirement failed\n", stderr);
-    }
-    if (const auto result = _login->retirement.takeResult(); result && !result->succeeded()) {
+    if (const auto result = _login->actions.takeRetirement(); result && !result->succeeded()) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: Retirement storage failed (stage %u, error %d)\n", static_cast<unsigned>(result->stage), result->error.value());
     }
     if (_login->actions.takeError()) {
-        _failed = true; std::fputs("Hacker Elite: Login navigation failed\n", stderr);
+        _failed = true; std::fputs("Hacker Elite: Login action failed\n", stderr);
     }
     if (auto request = _login->actions.takeRequest()) {
         switch (request->destination) {

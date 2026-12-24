@@ -68,6 +68,19 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             for (const auto &name : a) listing.entries.push_back({{}, std::get<std::string>(name)});
             return screen.roster.refresh(std::move(listing));
         }},
+        {"name", {String}, Boolean, [&](Args a) {
+            return screen.input.replace("userid_name", std::get<std::string>(a[0]));
+        }},
+        {"dialog", {}, String, [&](Args) {
+            screen.controls.messages.update(clickTime + 100000);
+            return std::string(screen.controls.messages.text());
+        }},
+        {"press", {String}, Nil, [&](Args a) -> ScriptValue {
+            const auto &id = std::get<std::string>(a[0]);
+            require(bool(buttons.get(id)), "No such control");
+            buttons.activate(id);
+            return {};
+        }},
         {"caption", {String}, String, [&](Args a) {
             const auto button = buttons.get(std::get<std::string>(a[0]));
             require(bool(button), "No such caption");
@@ -107,7 +120,11 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         {"failed", {}, Boolean, [&](Args) {
             const bool failed = screen.actions.takeError() || screen.roster.takeError();
             require(failed == screen.controls.messages.visible(), "Login error and dialog disagree");
-            if (failed) screen.controls.messages.close();
+            if (failed) {
+                require(!buttons.get("msgbox_yes") && buttons.get("msgbox_title")->caption == "Action failed",
+                        "Rejected action published a dialog instead of fixed error feedback");
+                screen.controls.messages.close();
+            }
             return failed;
         }},
         {"pixel", {Integer, Integer}, Integer, [&](Args a) {
@@ -122,7 +139,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             return (r << 16) | (g << 8) | b;
         }},
     });
-    const std::array<ScriptValue, 1> args{replaced};
+    const std::array<ScriptValue, 2> args{replaced, startup.retirement.has_value()};
     std::get<std::monostate>(suite.invoke("run", args));
 }
 
@@ -198,11 +215,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         repeated.draw(0); check(SDL_RenderPresent(renderer.get()));
     }
     require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"), "Screen recreation changed disposable profiles");
+    const auto storage = startup->retirement;
+    startup->retirement.reset();
+    journey(root, *window, *renderer, *startup, false);
+    startup->retirement = storage;
     journey(root, *window, *renderer, *startup, false);
     const auto identity = startup->content->sha256();
     startup->content = std::make_unique<ContentSet>(ContentSet::load({base, root / "lobby"}, &startup->data));
     require(startup->content->sha256() == identity, "Replacing login affected gameplay identity");
     journey(root, *window, *renderer, *startup, true);
+    startup->retirement.reset();
+    journey(root, *window, *renderer, *startup, true);
+    require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"),
+            "A suppressed, invalid or dismissed prompt changed profile files");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Screen teardown, fresh recreation, cancelled work and failed-construction preservation passed\n";
 }

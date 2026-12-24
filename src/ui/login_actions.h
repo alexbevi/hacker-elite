@@ -2,7 +2,9 @@
 
 #pragma once
 
+#include "profiles/profile_retirement.h"
 #include "ui/login_controls.h"
+#include "ui/login_roster.h"
 
 namespace HackerElite {
 
@@ -12,16 +14,24 @@ struct LoginRequest {
     std::string username;
 };
 
+struct LoginProfiles {
+    LoginRoster &roster;
+    const ProfileDirectory *directory;
+    const ProfileRetirement *storage;
+};
+
 class LoginActions {
 public:
-    // The selected scene and live controls outlive this adapter.
+    // The scene, controls and any profile services outlive this adapter.
     LoginActions(const IcuData &data, const ContentSet &content, std::string_view locale,
-                 const CatalogLogin &scene, LoginControls &controls);
+                 const CatalogLogin &scene, LoginControls &controls,
+                 std::optional<LoginProfiles> profiles = {});
     ~LoginActions();
     LoginActions(const LoginActions &) = delete;
     LoginActions &operator=(const LoginActions &) = delete;
     // Owns its Name snapshot. Taking clears the single pending slot.
     std::optional<LoginRequest> takeRequest();
+    std::optional<RetirementResult> takeRetirement();
     // Validation diagnostics stay out of automatic logs/UI.
     std::optional<std::string> takeError();
     void cancel();

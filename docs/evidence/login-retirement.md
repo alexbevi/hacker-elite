@@ -1,12 +1,4 @@
-# Selected retirement flow
-
-This record covers the native retirement prompt and checked operation. See [profile
-retirement](profile-retirement.md) for what is copied and how it is validated.
-
-M7b2 binds Retire through one selected base/custom Lua instance. The
-[storage dependency](profile-retirement.md) supplies checked opaque copies and
-deletion gates; this slice supplies prompt/response policy, formatted catalogs
-and roster refresh. Only disposable profiles were retired during verification.
+# Login retirement
 
 ## Native evidence
 
@@ -14,103 +6,47 @@ Read-only queries verified `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`,
 `x86:LE:32:default`, gcc, base `0x08048000`, 6,710 analyzed functions and imported
 SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 The functions retain saved revision `1792877132011:770c9b27:3`, with no unsaved
-changes. Manager status/instances worked; doctor retains its basename/path mismatch.
-Exact-path metadata/options/decompilation verified the correct analyzed program.
-No Ghidra mutation was made.
+changes.
 
 | Anchor | Address | Reverified contract |
 | --- | --- | --- |
-| `LoginInterface::RetireAgentClick` | `0x080eb300` | Bounded Name copy, exact membership in a fresh listing, confirmation/rejection and native catalog wording. |
+| `LoginInterface::RetireAgentClick` | `0x080eb300` | Bounded Name copy, exact membership in a fresh listing, confirmation or rejection and native catalog wording. |
 | `LoginInterface::RetireAgentMsgboxClick` | `0x080ec090` | Closes box first, rereads full current Name, skips empty Name, otherwise attempts retirement then rebuilds rows regardless of result. |
-| `App::RetireGame` | `0x0804d2f0` | Optional companion then required profile copy; profile-copy success gates removal. M7b1 adds checked I/O and source-derived session protection. |
-| `create_yesnomsgbox` / `remove_msgbox` | `0x08052280` / `0x080521d0` | Title and null No callback dismiss; supplied Yes callback replaces dismissal and must close first. Existing visible boxes reject a new request. |
+| `App::RetireGame` | `0x0804d2f0` | The optional companion copy precedes the required profile copy. Success of the profile copy gates removal. Standalone storage also checks session copies. |
+| `create_yesnomsgbox` / `remove_msgbox` | `0x08052280` / `0x080521d0` | Title and No dismiss the dialog. A supplied Yes callback must close it first. Existing visible boxes reject a new request. |
 
-Keyboard editing/reveal continues beneath the retirement dialog. Its modal
-boundary blocks mouse input; it is not general focus capture.
+Keyboard editing and caption reveal continue while the dialog blocks mouse
+input to the screen behind it.
 
 ## Default rule and ownership
 
-Base `0.6.0` adds `org.hackerelite.base:login.retire-agent`, feature
-`login-retirement-v1`, exactly `activate(string) -> nil` and `confirm(string) -> nil`,
-with null base state schema. Runtime contract advances to
-`org.hackerelite.lua-5.5.1.v6`; Lua/numeric patches and script API 1 are unchanged.
-Gameplay identity changes; no save format or persistence transport is added.
+The [login view](../../packs/hacker-elite/src/ui/screens/login.lua) binds the
+icon and label to one [profile action](../content/runtime.md#login-screen).
+It requests a 255-byte prompt. The host stops at the last complete grapheme
+and tests exact membership in a fresh listing. The default view rejects an
+empty or unknown name, reports unavailable storage for a match without a
+retired directory and otherwise asks for confirmation. The host formats the
+name as the literal catalog argument `agent`.
 
-The former `scripts/login_retire_agent.lua` rule
-owns the 255-byte prompt limit, nonempty/exact-membership choice, catalog IDs,
-empty Yes skip and retire-before-refresh requests. Reference ASCII matches the
-native bound. Unicode clamps to a complete grapheme within that byte budget,
-instead of producing an invalid UTF-8 prefix. Yes receives the full current Name,
-not the prompted value, and does not repeat membership. No/title do no file work.
-Code is never passed. Name/Code values, focus and accepted animation are retained.
-
-[LoginRetirement](../../src/ui/login_retirement.h) activates ContentSet before
-publishing icon/label bindings. Its callbacks retain weak state/control identities.
-The owner closes only its own dialog on cancel/destruction; stale owners cannot
-close a newer box or follow a replacement Name control. The same VM survives
-confirmation and later attempts, retaining transient custom state. All borrowed
-content, controls, messages, roster and storage outlive it.
-
-## Scoped host contract
-
-All operations require an exported invocation; module-time queries/requests fail.
-
-| Operation | Result and contract |
-| --- | --- |
-| `prefix(text: string, bytes: integer)` | String; nonnegative byte budget, clamped at a grapheme boundary. |
-| `agent_exists(name: string)` | Boolean; fresh exact comparison against discovery names. Scan errors fail explicitly. |
-| `retirement_available()` | Boolean; explicit active/storage selections exist in the adapter. This is configuration, not a filesystem health check. |
-| `show_message(title_id: string, body_id: string)` | Nil; stage a plain Close box. |
-| `show_prompt(title_id: string, body_id: string, agent: string)` | Nil; plain title and formatted body with named string argument `agent`. |
-| `show_confirmation(title_id: string, body_id: string, agent: string)` | Nil; the same formatting in a Yes/No box; Yes closes before invoking `confirm` with live Name. |
-| `retire_agent(name: string)` | Nil; stage one checked bundle retirement in the selected directories. |
-| `refresh_roster()` | Nil; stage one fresh roster snapshot. If paired, it must follow retirement. |
-
-Catalog IDs must belong to the provider or a direct dependency.
-ContentSet::format applies the same scope as plain lookup and uses existing
-typed ICU formatting. Name remains literal argument data, never a template/key.
-Existing `login.retire.title`, `.confirm` and `.impossible` own native text.
-Authored `ui.retirement.unavailable.title`/`.body` cover missing storage selections.
-
-Each call returns one explicit nil and stages either one dialog or one retirement,
-one refresh, or retirement followed by refresh. Duplicate/reversed/mixed requests
-reject. Zero requests suppress. Queries execute during Lua; dialogs and file/
-refresh effects publish only after successful return and cancellation checks.
-Script/type/scope/budget failures discard staged work, disable that context and
-show fixed action-error feedback without fallback. Earlier committed work is not
-rolled back. Cancellation shows no error; committed synchronous I/O completes.
-
-M7b1 integrity cannot be bypassed by a pack. A storage failure returns its stage/
-code to the adapter without disabling Lua or adding a dialog. The default still
-refreshes. Scan/text preparation failure during refresh uses the roster's existing
-fixed feedback. Automatic logs contain provider identity and storage stage/code,
-not Name or diagnostic detail; an explicit caller may take owned technical errors.
-
-Custom providers may suppress, change the target Name, replace confirmation/text,
-or request retirement directly from `activate`. The latter deliberately changes
-default confirmation policy; paths and arbitrary filesystem access remain absent.
-The installed English/French dry-run example, retired in L1b4,
-replaces Yes with a message and performs no file work. Directory sharing retains
-manifest/scripts/catalogs/license notices; edits apply after restart.
+[LoginActions](../../src/ui/login_actions.cpp) closes its own dialog before
+reading the full current Name on Yes. Editing and reveal can change this value
+while the question is visible. A missing, replaced or empty field stops the
+attempt. No and title dismissal leave files and rows alone. An accepted Yes
+calls [checked retirement](profile-retirement.md) without another membership
+test, then refreshes the roster even if storage failed. Fields and any active
+reveal survive. Storage failures report stage and error code without an extra
+dialog. A listing error uses fixed error feedback.
 
 ## Application and checks
 
-Live login accepts one `--retired-profiles DIRECTORY` alongside `--profiles`, in
-either order. The retired option alone, duplicates and static-preview use reject.
-Neither directory is inferred or created. Without storage, a matching default
-Name shows authored unavailable feedback; ordinary missing/mistyped names still
-use native rejection. Supplied but unusable directories fail on the checked
-operation. Smoke may select a roster row and exercise Exit; it never clicks Retire
-or Yes, even when storage is configured.
+Use `--retired-profiles DIRECTORY` alongside `--profiles`. Neither directory is
+created. An explicit selection enables the prompt even if the eventual file
+operation will fail.
 
-[Contract checks](../../tests/login_retirement.cpp) exercise queued SDL releases,
-native text/255-byte bounds, grapheme prefixes, fresh/case-sensitive membership,
-live keyboard edits, No/title/empty Yes, opaque/session bytes, failed-attempt
-refresh, retained caption animation, scoped formatting, cancellation and handover.
-Custom checks cover suppression, redirection/direct requests, frozen scripts/VM
-state, staging rollback, bad results, scope/budget failures and no fallback.
-Pseudo and shipped French dry-run dialogs use explicit synthetic fallback fonts;
-they establish layout/data flow, not readable typography or complete language
-coverage. [App cases](../../tests/login_retirement.py) cover configuration and
-read-only smoke. Native interactive parity, profile loading,
-concurrent storage/crash recovery and other-platform execution remain unverified.
+The [Lua journey](../../tests/lua/scenarios/login.lua) covers prompt wording,
+case, byte and grapheme boundaries, replacement bindings, suppression and
+rejected confirmations. [SDL and file checks](../../tests/login_retirement.cpp)
+cover live edits, stale owners, translated dialogs, opaque profiles, session
+slots and refresh after failure. [Application smoke](../../tests/login_retirement.py)
+checks configuration without accepting a prompt. These use disposable files
+and synthetic input. Physical input and native interactive parity remain open.
