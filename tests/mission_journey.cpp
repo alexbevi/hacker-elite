@@ -1170,26 +1170,30 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
 }
 void lookupTraceAddress(Tour &t, const std::string &input, std::string_view address, bool found);
 
-void openFinancialCustomer(Tour &t, const FinancialAccountReference &reference) {
+void connectFinancialBank(Tour &t, const std::string &bank) {
     auto &session = t.session;
-    if (std::ranges::find(session.state()->links, reference.bank) == session.state()->links.end()) {
+    if (std::ranges::find(session.state()->links, bank) == session.state()->links.end()) {
         const bool clockRan = t.clockRuns;
         t.clockRuns = false;
-        lookupTraceAddress(t, reference.bank, reference.bank, true);
+        lookupTraceAddress(t, bank, bank, true);
         t.clockRuns = clockRan;
     }
-    if (session.state()->findHost(reference.bank)->display == 0) {
+    if (session.state()->findHost(bank)->display == 0) {
         t.click("linksscreen_filtertext"); t.key(SDLK_ESCAPE);
-        t.text(session.state()->findComputer(reference.bank)->name); t.click("linksscreen_filter");
+        t.text(session.state()->findComputer(bank)->name); t.click("linksscreen_filter");
         const auto &links = session.state()->links;
-        const auto found = std::ranges::find(links, reference.bank);
+        const auto found = std::ranges::find(links, bank);
         require(found != links.end(), "Completed financial target lost its saved link");
         t.click("linksscreen_showlink 0");
-        require(session.state()->findHost(reference.bank)->display == 1,
+        require(session.state()->findHost(bank)->display == 1,
                 "Saved financial link did not reveal its map location");
         t.click("linksscreen_filtertext"); t.key(SDLK_ESCAPE); t.click("linksscreen_filter");
     }
-    t.connect(reference.bank, Tour::Route::Long);
+    t.connect(bank, Tour::Route::Long);
+}
+void openFinancialCustomer(Tour &t, const FinancialAccountReference &reference) {
+    auto &session = t.session;
+    connectFinancialBank(t, reference.bank);
     t.click("menuscreentext 2 2 " + reference.bank);
     const auto name = std::to_string(reference.number);
     const auto *record = session.state()->findComputer(reference.bank)->records.first("Name", name);
@@ -3923,8 +3927,24 @@ void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restored
     });
     require(investigation != state.missionBoard->offers.end(),
             "The paid career transfer did not publish its priority investigation");
+    const auto investigationId = investigation->mission.id;
+
+    // A separate traced connection supplies paired computer evidence for the investigator.
+    const bool clockWasRunning = t.clockRuns;
+    t.clockRuns = false;
+    connectFinancialBank(t, objective.source.bank);
+    t.click("menuscreentext 2 2 " + objective.source.bank);
+    t.click("useridscreen_name");
+    t.text(std::to_string(objective.source.number));
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click("useridscreen_image");
+    require(t.session.security()->progress.tracing, "The source bank did not start tracing the new connection");
+    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    t.disconnect();
+    t.clockRuns = clockWasRunning;
+
     const auto paid = home.parent_path() / "financial-career-default-experienced-profiles";
-    saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment, investigation->mission.id);
+    saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment, investigationId);
     std::cout << "Experienced career completed its generated account-change job and received payment\n";
 }
 
