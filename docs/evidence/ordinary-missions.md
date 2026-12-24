@@ -2846,21 +2846,14 @@ subsequent new-mail arrivals retain their independent cue contract. The default
 close cue therefore precedes the notification-arrival requests in standalone
 publication. No native execution or Ghidra mutation was performed.
 
-[MissionPane](../../src/ui/mission_pane.cpp) keeps confirmation and the captured
-index/ID in C++. The second release emits a checked request to
-[Desktop](../../src/app/desktop.cpp), which prepares the selected failure outcome,
-notification controls/pixels and local close cue before commit. A scoped button
-replacement retains the previous pane on preparation failure. Successful commit
-retires it, clears selection and publishes the notification/cue candidates. A
-stale selection closes without penalizing another assignment. Pause retains its
-normal modal input block; confirmation, layout, navigation and audio stay in C++.
-
-The [public contract](../content/mission-contact.md#abandon-confirmation-and-publication)
-uses existing world-mail-v4, desktop.mission.abandon/abandon.confirm and generic
-action-failure catalogs. The obsolete unavailable title/body entries are removed.
-Base 0.135.0/runtime v133, 21 behaviors/46 exports, null schemas and body 12 are
-unchanged. The existing Finance, Status and MailReader present the selected game
-consequences; no save or new UI scripting operation is added.
+The [Lua view](../content/runtime.md#mission-details) chooses the confirmation
+label and issues the abandonment request. The
+[notification adapter](../../src/app/notification_pane.cpp) checks the captured
+index and ID. [Desktop](../../src/app/desktop.cpp) prepares the selected failure
+outcome, notification controls, pixels and close cue before commit. A scoped
+button replacement retains the previous pane on preparation failure. Successful
+commit retires it, clears selection and publishes the notifications and cues.
+See the [publication contract](../content/mission-contact.md#abandon-confirmation-and-publication).
 
 The synthetic controller fixture checked confirmation cancellation, pause,
 stale selection and retry after notification failure. Successful abandonment

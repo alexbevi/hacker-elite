@@ -40,7 +40,7 @@ Incoming Data attachments have no standalone saved representation and are omitte
 Desktop prepares the reader before replacing the current pane.
 [Lua](../../packs/hacker-elite/src/ui/panes/mail_reader.lua) builds headers,
 appends links in message order and sorts codes by unsigned address bytes.
-Equal addresses retain message order. The [adapter](../../src/app/mail_reader.cpp)
+Equal addresses retain message order. The [adapter](../../src/app/notification_pane.cpp)
 checks the captured index and ID before deletion or [reply](mail-reply.md).
 Reading alone leaves the saved message unchanged.
 

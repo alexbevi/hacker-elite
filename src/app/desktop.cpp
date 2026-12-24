@@ -2450,8 +2450,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
     } else if (closePane && analysisPane()) {
         if (const auto &cue = analysisPane()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && mailPane()) {
-        if (const auto &cue = mailPane()->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && notificationPane()) {
+        if (const auto &cue = notificationPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && memoryPane()) {
         if (const auto &cue = memoryPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && financePane()) {
@@ -2474,10 +2474,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (changeLayout)
             installLayout(openLayout);
     } else if (notification) {
-        if (notification->entry.kind == NotificationKind::Message)
-            installMail(notification->entry);
-        else
-            installMission(notification->entry);
+        installNotification(notification->entry);
     } else {
         installComposer(&std::get<MailReplyRequest>(navigation));
     }
@@ -2552,27 +2549,12 @@ void Desktop::installLocal(HudAction pane) {
     if (_dialler)
         _dialler->raise();
 }
-void Desktop::installMail(NotificationIdentity entry) {
-    if (!_notifications->current(entry) || entry.kind != NotificationKind::Message)
-        throw std::runtime_error("Mail notification no longer matches its message");
+void Desktop::installNotification(NotificationIdentity entry) {
+    if (!_notifications->current(entry))
+        throw std::runtime_error("Notification no longer matches its entry");
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<MailReader>(*_renderer, *_shared, _buttons, _messages, *_session, entry, _now);
-    next->draw();
-    retireLocal();
-    _localPane.install(std::move(next));
-    _toolbar->setSelection(HudAction::None);
-    _notifications->setSelection(entry);
-    replacement.commit();
-}
-void Desktop::installMission(NotificationIdentity entry) {
-    if (!_notifications->current(entry) || entry.kind != NotificationKind::Mission)
-        throw std::runtime_error("Mission notification no longer matches its entry");
-    const auto old = _localPane.registrations();
-    ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<MissionPane>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-        entry, _now, _shared->localized);
+    auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, _buttons, _messages, *_session, entry, _now);
     next->draw();
     retireLocal();
     _localPane.install(std::move(next));
@@ -2591,13 +2573,7 @@ SessionState Desktop::quicksaveSnapshot() const {
 void Desktop::installComposer(const MailReplyRequest *reply) {
     if (reply) {
         const auto &entry = reply->entry;
-        const auto &state = *_session->state();
-        const bool current = entry.kind == NotificationKind::Message
-            ? mailPane() && mailPane()->entry() == entry && entry.index < state.messages.size() &&
-                state.messages[entry.index].id == entry.id
-            : missionPane() && missionPane()->entry() == entry && entry.index < state.missions.size() &&
-                state.missions[entry.index].id == entry.id;
-        if (!current)
+        if (!notificationPane() || notificationPane()->entry() != entry || !notificationPane()->current())
             throw std::runtime_error("Reply no longer matches its captured notification");
     }
     const auto old = _localPane.registrations();
@@ -2954,22 +2930,14 @@ void Desktop::consume(std::uint32_t now) {
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
-    if (auto *mail = mailPane()) {
-        if (auto error = mail->takeError()) record("desktop.mail", *error);
+    if (auto *pane = notificationPane()) {
+        if (auto error = pane->takeError())
+            record(pane->isMission() ? "desktop.mission" : "desktop.mail", *error);
         if (!_messages.visible()) {
-            if (auto reply = mail->takeReplyRequest())
+            if (auto entry = pane->takeAbandonRequest()) abandonMission(*entry);
+            else if (auto reply = pane->takeReplyRequest())
                 request(LocalNavigation{std::move(*reply)}, now);
-            else if (mail->takeCloseRequest())
-                request(LocalNavigation{HudAction::None}, now);
-        }
-    }
-    if (auto *mission = missionPane()) {
-        if (auto error = mission->takeError()) record("desktop.mission", *error);
-        if (!_messages.visible()) {
-            if (auto entry = mission->takeAbandonRequest()) abandonMission(*entry);
-            else if (auto reply = mission->takeReplyRequest())
-                request(LocalNavigation{std::move(*reply)}, now);
-            else if (mission->takeCloseRequest())
+            else if (pane->takeCloseRequest())
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
@@ -3050,8 +3018,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         financePane()->setEventTime(now);
     if (auto *pane = inspectionPane())
         pane->setEventTime(now);
-    if (mailPane()) { mailPane()->setEventTime(now); mailPane()->event(event); }
-    if (missionPane()) { missionPane()->setEventTime(now); missionPane()->event(event); }
+    if (auto *pane = notificationPane()) {
+        pane->setEventTime(now);
+        pane->event(event);
+    }
     if (_software) {
         _software->setEventTime(now);
         _software->event(event, now);
@@ -3163,10 +3133,8 @@ void Desktop::update(std::uint32_t now) {
             record("desktop.connection-analysis", error.what());
         }
     }
-    if (mailPane())
-        mailPane()->update(now);
-    if (missionPane())
-        missionPane()->update(now);
+    if (notificationPane())
+        notificationPane()->update(now);
     if (composer())
         composer()->update(now);
     if (memoryPane() && _session->state()->speed)
@@ -3288,13 +3256,14 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
     if (notifications) _notifications->publishChange(*notifications);
 }
 void Desktop::abandonMission(NotificationIdentity entry) {
-    if (!missionPane() || missionPane()->entry() != entry || !live() || _messages.visible()) return;
+    const auto *pane = notificationPane();
+    if (!pane || !pane->isMission() || pane->entry() != entry || !live() || _messages.visible()) return;
     if (!_notifications->current(entry)) { request(LocalNavigation{HudAction::None}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
-        const auto removed = missionPane()->registrations();
+        const auto removed = pane->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
-        _sounds.stage(PlaySound{"sounds/close.wav", .25f});
+        if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
         _sounds.preparePublication();
         publishMail(change);
         _localPane.reset();
@@ -3637,8 +3606,8 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : inspection     ? TutorialPane::Hardware
                       : memoryPane()   ? TutorialPane::Memory
                       : financePane()  ? TutorialPane::Finance
-                      : mailPane()     ? TutorialPane::Mail
-                      : missionPane()  ? TutorialPane::Mission
+                      : notificationPane() && notificationPane()->isMission() ? TutorialPane::Mission
+                      : notificationPane() ? TutorialPane::Mail
                       : composer() ? TutorialPane::Composer
                                   : TutorialPane::None;
     auto page = TutorialRemotePage::None;

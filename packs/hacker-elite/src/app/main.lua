@@ -74,6 +74,7 @@ local routes = {
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
     ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none"),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
+    ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["pane.memory"] = form("hacker-elite:memory-pane", "none"),
     ["pane.finance"] = form("hacker-elite:finance-pane", "none"),
     ["pane.hardware"] = form("hacker-elite:hardware-pane", "none"),

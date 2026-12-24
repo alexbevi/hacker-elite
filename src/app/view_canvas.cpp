@@ -51,7 +51,7 @@ Style textStyle(const std::string &name) {
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
     if (name == "link" || name == "clipped-text" || name == "text-button") return Style::ClippedText;
-    if (name == "local-text") return Style::LocalText;
+    if (name == "local-text" || name == "local-row") return Style::LocalText;
     if (name == "option") return Style::MenuOption;
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
@@ -199,7 +199,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.link = name == "link" || name == "wrapped-link";
             if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "column-header" || name == "button" || name == "text-button" ||
-                          name == "clipped-button" || name == "clipped-row";
+                          name == "clipped-button" || name == "clipped-row" || name == "local-row";
             const auto style = textStyle(name);
             if ((style == Style::InsetLarge || style == Style::InsetMedium) && item.destination.w <= 10)
                 throw std::runtime_error("Inset caption requires space inside its margin");

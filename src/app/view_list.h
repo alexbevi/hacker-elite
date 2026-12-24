@@ -46,6 +46,8 @@ public:
                               std::optional<ScriptHostFunction> query = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw(int selectedRow = 0);
+    ViewCanvas::Caption alternateCaption(const std::string &key) const;
+    void publishCaption(ViewCanvas::Caption value) { _canvas.publishCaption(std::move(value)); }
     ScriptHostFunction feedbackBinding();
     void showFeedback(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);

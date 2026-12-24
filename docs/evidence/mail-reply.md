@@ -40,7 +40,7 @@ The body template receives the localized subject as the named argument
 `value`. The captured [raw sender](../content/mail.md#raw-sender-facts)
 supplies the recipient.
 
-MailReader checks the captured slot and message ID before formatting a
+The notification adapter checks the captured slot and message ID before formatting a
 reply and again when handing it to Desktop. Desktop rechecks the message
 before constructing the composer. It prepares the controls and first draw
 before retiring the reader, so a failed handoff leaves the reader in place.

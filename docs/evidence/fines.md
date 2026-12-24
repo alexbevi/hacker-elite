@@ -621,7 +621,7 @@ MissionInterface::AbandonClick at 0x0807c890 uses the pinned binary and revision
 above. The first click changes Abandon to ! ABANDON !. The second validates the
 pane's pointer against the current assignment at its captured index, invokes
 MissionFailed with Player, destroys/removes that mission and returns to no local
-screen. The existing C++ MissionPane/Desktop confirmation already owns this flow.
+screen. The [mission view](../content/runtime.md#mission-details) selects confirmation.
 
 MissionFailed validates both arguments, then changes the world's Player score by
 signed difficulty times -2, even when its person argument is another actor. Its

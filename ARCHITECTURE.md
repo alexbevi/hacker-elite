@@ -207,11 +207,14 @@ slots, gradients, labels, group edges and row actions. The
 [adapter](src/app/memory_pane.cpp) resolves releases against the displayed
 file bank and previews pending changes before committing a file target.
 
-The [mail reader](docs/content/runtime.md#mail-reader) composes headers,
-body sections, scrolling and actions in Lua. The [adapter](src/app/mail_reader.cpp)
-resolves saved text with its producer and keeps the captured sender, index
-and ID for checked replies and deletion. The form renderer measures wrapped
-text and owns clipping, scroll gestures and caption animation.
+The [mail reader](docs/content/runtime.md#mail-reader) and
+[mission details](docs/content/runtime.md#mission-details) use a shared
+[Lua document](packs/hacker-elite/src/ui/panes/document.lua) for headers,
+links, scrolling, polling and footer controls. The views choose actions and
+reply templates. The [notification adapter](src/app/notification_pane.cpp)
+resolves saved text through its producer and checks the captured slot and ID
+before deletion, abandonment or reply. The form renderer measures wrapped
+text and handles clipping, scroll gestures and caption animation.
 
 [Finance](docs/content/runtime.md#finance-pane)
 uses a retained table. Lua schedules balance refreshes and chooses row actions.

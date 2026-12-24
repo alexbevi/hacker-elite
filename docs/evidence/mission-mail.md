@@ -440,7 +440,8 @@ later reads the visible captions, not an unrevealed target string.
 Person::Update 0x08163a20 retains the literal description/body substring predicate
 already recovered above; capturing a claim is not a completion event.
 
-C++ MissionPane resolves one description for both the reply body and owned
+The [notification adapter](../../src/app/notification_pane.cpp) resolves one
+description for both the reply body and owned
 MissionClaim. MailPrefill transports the stable mission ID and that exact text;
 MailComposer retains it independently of the current catalog and its caption
 animation. Visible-draft capture, editing, attachment selection, pane changes
@@ -449,7 +450,7 @@ claims. Failed prefill leaves the source pane and saved draft intact.
 The existing desktop.mission.reply.subject/body catalogs still frame the reply;
 the mission description retains its existing selected producer/catalog identity.
 SessionDraft::validate reuses the existing field/Data/claim constraints without
-changing body 7. There is no new game policy, Lua API, catalog key or runtime ID.
+changing body 7.
 
 The existing selected missions.file-copy evaluator receives the owned snapshot.
 Default checks prove that a partial reveal and an edited-away description remain
@@ -505,7 +506,7 @@ Structural record inspection remains rule-free. Restore keeps the original
 record for stale-publication checks; initialization neither writes a save nor
 regenerates world/file state. Explicit save persists accepted facts in body 7.
 
-MailReader uses the captured raw sender for Reply's To and independently formats
+The reader uses the captured raw sender for Reply's To and independently formats
 From, Subject and reply framing through existing catalogs. An unknown raw fact
 uses ui.action.failed.title/body and leaves the reader and retained draft intact;
 that feedback is a standalone unsupported-case policy, not a native empty-sender

@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission details into Lua.**
-Use the [native evidence](evidence/mission-details.md) to move the
-[mission pane](../src/ui/mission_pane.cpp) into the pack. Share document
-layout and polling with the [mail reader](content/runtime.md#mail-reader)
-and retire the fixed C++ document pane. Exercise stale missions, reply
-claims, abandonment confirmation, tutorial targets and a replacement view
-through Lua. Keep identity checks and session publication in C++.
+**Move the mail composer into Lua.**
+Start with [field layout and editing](evidence/mail-composer.md) and
+[reply prefill](evidence/mail-reply.md). Give the pack control of labels,
+focus order, reveal timing and Close, Clear and Send actions. Keep text
+input, IME, validated draft storage and checked send publication in C++.
+Exercise a replacement view, partial replies, retained claims and attachments,
+save/reload and failed handoffs through Lua. Move picker policy with its
+[composer](../src/ui/mail_composer.cpp) callers.
 
 ## Delivery order
 

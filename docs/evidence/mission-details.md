@@ -1,7 +1,7 @@
 # Mission details
 
-T4 adds the C++ MissionPane and connects the existing mission notification,
-composer and selected Tutorial rule. It uses the session's real contract.
+The [mission view](../content/runtime.md#mission-details) connects a captured
+assignment to the composer, abandonment and the selected Tutorial rule.
 
 ## Native reference
 
@@ -31,8 +31,6 @@ then requests the remaining payment and additional data. These bytes are in
 `desktop.mission.reply.*` catalogs. They describe a draft claim. Reply itself
 does not evaluate the mission.
 
-MissionPane and the mail reader share caption animation and scrolling primitives.
-
 ## Footer drawing
 
 `opengl_initialise` (`0x08051970`) installs `button_draw` (`0x08054490`)
@@ -43,17 +41,17 @@ as the default ECL renderer. Each footer button retains it because
 caption and disables the clip. The passive mission headers use
 `textbox_draw` (`0x080551e0`), which also draws its background in its own clip.
 
-MissionPane paints the header and footer backgrounds before drawing any
+The form renderer draws a themed background under each header and footer
 caption. The shared text painter restores its caller's clip after each draw.
 
 ## Ownership and content mapping
 
-[MissionPane](../../src/ui/mission_pane.h) owns presentation and current-view
-identity. Desktop prepares the pane before retiring the preceding local view,
-acknowledges the notification after publication and feeds
-`TutorialPane::Mission` into shared task dispatch. Close and the selected
-notification return to local-none. Pane replacement and Desktop destruction
-retire its controls, scroll capture, captions and owned feedback.
+[Lua](../../packs/hacker-elite/src/ui/panes/mission.lua) composes the view,
+chooses the refresh interval and handles actions. Desktop prepares the pane
+before retiring the preceding local view, selects its notification after
+publication and feeds `TutorialPane::Mission` into task dispatch. Close and
+the selected notification return to local-none. Replacing the pane retires
+its controls, scroll capture, captions and owned feedback.
 
 The indexed mission ID replaces the native borrowed-pointer equality check.
 Header/body/host text is captured at view creation. Reply rechecks identity
@@ -63,27 +61,22 @@ MailComposer before replacement. The existing composer owns draft editing,
 attachment retention and field reveal. Opening, closing and replying do not
 save by themselves.
 
-The selected initialization rule owns SessionMission and its producer-scoped
-employer, description and detail SessionText. Base-qualified
-`desktop.mission.*` catalogs own UI text and formatting. Attached links keep
-session order and resolve names through their producer. The current mission
-model has no code attachments. Other mission families and native saves remain
-outside that model.
+The [notification adapter](../../src/app/notification_pane.cpp) resolves
+employer, description, details and linked host names through their saved
+producers. Attached links keep session order. As in the previous standalone
+view, details omit [mission-owned codes](../content/sessions.md) even when
+present. Display of these codes remains a native parity gap.
 
-The initial pane slice retained two-release confirmation with unsupported
-feedback. [MS6a/MS6b](ordinary-missions.md#ms6b-abandonment-controller) now connect
-that confirmation to selected failure consequences and checked world/UI
-publication. The first release remains presentation-only; a stale second release
-closes without affecting a replacement assignment. No UI Lua behavior is introduced.
-
-Runtime v98, API 1, gameplay providers and saved fields stay fixed.
-Catalog-only translation uses the existing selection contract.
+The [abandonment controller](ordinary-missions.md#ms6b-abandonment-controller)
+connects the second release to selected failure consequences. The first
+release changes only the button label. A stale second release closes
+without affecting another assignment.
 
 ## Mission Close hint
 
 Tutorial::RunTutorial1 at 0x080e14f0 registers
 `EclSuperHighlight("mission_close")` at step 27 and clears it at step 28.
-MissionPane supplies that live control and the Lua rule selects the existing
+The default view supplies that live control and the Lua rule selects the existing
 `close-mission` semantic target.
 
 The recovered rendering order also explains its occlusion.
@@ -98,14 +91,14 @@ not a captured retail frame.
 
 ## Verification
 
-The mission contract checks reference geometry and footer pixels in normal,
-hover and pressed states. It also exercises headers/details/links,
-confirmation feedback, Close, notification toggling, pane replacement, reply
-prefill and unchanged profile files. It also covers removed/shifted missions,
-pause/resume polling, translated producer text, long scrolling text and failed
-view/reply preparation.
+[Lua scenarios](../../tests/lua/scenarios/mission.lua) check geometry, footer
+pixels, reveals, confirmation, pane replacement, stale selections, translated
+text, claim storage and failed publication. The
+[host fixture](../../tests/mission_pane.cpp) reopens saved outcomes in fresh
+processes. A [replacement view](../../tests/fixtures/view-packs/alternate-mission/src/ui/panes/mission.lua)
+changes the layout, poll behavior and claim framing.
 
-The replay reaches the actual mission view through the selected Lua lesson,
-closes it and finishes the default chapter-one path at the chapter menu.
-Missing-mail/mission UI branches and complete installed walkthrough acceptance
-remain T5.
+The [tutorial replay](../../tests/tutorial_replay.cpp) exercises the Close
+target. The [chapter playthrough](../../tests/tutorial_hack.cpp) uses the
+mission reply and attachment path. These synthetic checks leave physical
+input and retail audiovisual parity unverified.

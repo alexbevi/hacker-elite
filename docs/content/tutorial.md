@@ -7,9 +7,9 @@
 The first-mail lesson checks the sender. C++ passes the sender reference to
 the selected rule. See [native sender mapping](../evidence/tutorial-chapter-one.md#sender-mapping-correction).
 
-The mission pane preserves the text producer for the employer, description,
+The [mission pane](runtime.md#mission-details) preserves the text producer for the employer, description,
 details and attached host names. The `desktop.mission.*` catalogs own headers, controls, reply
-formatting and unsupported-action feedback. Reply captures a current mission
+formatting and confirmation. Reply captures a current mission
 identity and prefills the existing composer. The selected tutorial observes
 `mission` and targets the live `mission_close` control through its existing
 `close-mission` hint. The opaque panel covers the halo under the recovered

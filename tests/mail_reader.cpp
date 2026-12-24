@@ -230,7 +230,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto entry = NotificationIdentity{NotificationKind::Message, 0, session.state()->messages[0].id};
         {
-            MailReader reader(*renderer, *shared, buttons, messages, session, entry, 0);
+            NotificationPane reader(*renderer, *shared, buttons, messages, session, entry, 0);
             const auto before = encodeSessionRecord(*session.state(), *shared->content);
             buttons.remove("email_delete");
             const auto replacement = buttons.add("email_delete", {0, 0, 1, 1});
@@ -247,7 +247,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            MailReader reader(*renderer, *shared, buttons, messages, session, entry, 0, token);
+            NotificationPane reader(*renderer, *shared, buttons, messages, session, entry, 0, token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             reader.draw();

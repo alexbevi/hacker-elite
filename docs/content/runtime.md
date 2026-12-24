@@ -681,19 +681,15 @@ regions, captions and tips. Retained controls keep their identity.
 [selected task](software.md#security-bypass-tasks). The [replacement](../../tests/fixtures/view-packs/alternate-analysis/src/ui/panes/connection_analysis.lua)
 changes the deadline and maps two controls to the same device.
 
-### Mail reader
+### Notification documents
 
-`pane.mail` selects [hacker-elite:mail-reader](../../packs/hacker-elite/src/ui/panes/mail_reader.lua).
-Return a nonempty state from `open()` and `"form"` from
-`compose(state, _, initial, count, _, _, from, subject, body, attachment, links, codes)`.
-The three message strings use the saved producer's catalog. The attachment
-title is empty when absent. The last two arguments are counts, and `count`
-is their maximum. Use `host.number(0, "date")` with `host.date` for the timestamp.
+Mail and mission views return a nonempty state from `open()` and `"form"`
+from `compose`. Both can use the [document widget](../../packs/hacker-elite/src/ui/panes/document.lua).
+It creates independent controls for each view. Composition permits 7,168
+host calls and two million instructions for formatting and ordering rows.
 
-- `host.value(i, field, 0)` takes a one-based index. Use `link` for the
-  linked host's name. Each code supplies `address`, `host` and `code`.
-  Both lists support up to 256 entries. Composition allows 7,168 host
-  calls and two million instructions for formatting and ordering them.
+- `host.value(i, "link", 0)` resolves the one-based link's host name
+  through its text producer. The limit is 256 links.
 - After `host.document(id, x, y, width, height, up, track, down)`, call
   `host.wrap(ref)` once. It returns the measured line count for shaped text
   or the outer-width count for legacy text. `host.measured_lines()` distinguishes
@@ -701,19 +697,58 @@ is their maximum. Use `host.number(0, "date")` with `host.date` for the timestam
   Set `host.scroll_range(count, window)` once. The renderer clips and handles
   pointer input, including dragging outside the track.
 - `host.poll(seconds, whilePaused)` requests a check on the first eligible
-  update and then at whole-second intervals. A poll can only close the reader.
+  update and then at whole-second intervals. A poll can only close the pane.
   Header reveals continue during pause. A modal defers the close.
+- `host.close_sound(file, gain)` selects the close cue and percentage gain.
+  The default views use `close.wav` at 25 percent.
+
+The third argument of `handle` reports whether the captured index and ID
+still match. Default views close on a stale entry. Commands take an empty
+argument. The [adapter](../../src/app/notification_pane.cpp) checks identity
+again before a mutation or reply handoff.
+
+### Mail reader
+
+`pane.mail` selects [hacker-elite:mail-reader](../../packs/hacker-elite/src/ui/panes/mail_reader.lua).
+Call `compose(state, _, initial, count, _, _, from, subject, body, attachment, links, codes)`.
+The three message strings use the saved producer's catalog. The attachment
+title is empty when absent. The last two arguments are counts, and `count`
+is their maximum. Use `host.number(0, "date")` with `host.date` for the timestamp.
+
+- The [document interface](#notification-documents) also exposes up to 256
+  codes through `host.value(i, field, 0)` with fields `address`, `host` and `code`.
 - `host.reply_template(subjectKey, bodyKey, argument, value)` declares the
   subject and formatted body to resolve on Reply. The adapter supplies the
   [stored recipient](mail.md#raw-sender-facts) independently of the displayed From.
 
 `handle(state, action, current, knownSender)` can ignore the action or issue
-`close`, `delete`, `reply` or `missing-sender` with an empty argument.
-The default closes stale entries and keeps the reader open when the sender
-is unknown. Deletion and reply handoff recheck the captured identity.
+`close`, `delete`, `reply` or `missing-sender`. The default keeps the reader
+open when the sender is unknown.
 The [replacement](../../tests/fixtures/view-packs/alternate-mail/src/ui/panes/mail_reader.lua)
 shows only the subject and changes the poll interval, reply template
 and close cue. See [native behavior](../evidence/mail-reader.md).
+
+### Mission details
+
+`pane.mission` selects [hacker-elite:mission-details](../../packs/hacker-elite/src/ui/panes/mission.lua).
+It uses the [document interface](#notification-documents) with
+`compose(state, _, initial, links, _, _, employer, payment, description, details)`.
+The saved text producer supplies the display strings. Payment and link
+count are integers.
+
+- `host.claim_template(subjectKey, bodyKey, argument)` supplies the reply
+  framing. On Reply the adapter reads the current contact and resolves the
+  description once for the body argument and the draft's mission claim.
+- `host.alternate_caption(key)` prepares a second label for the preceding
+  button. Issue `alternate` once to publish it without replacing the controls.
+  The fourth argument of `handle(state, action, current, alternateShown)`
+  reports whether this happened. Reopening starts with the original caption.
+
+Other commands are `close`, `reply` and `abandon`. The default uses the
+alternate label for [two-release confirmation](mission-contact.md#abandon-confirmation-and-publication).
+The [replacement](../../tests/fixtures/view-packs/alternate-mission/src/ui/panes/mission.lua)
+offers only Close and Reply, changes the claim template and polls during
+pause. See [native behavior and limits](../evidence/mission-details.md).
 
 ### Memory pane
 
@@ -1473,7 +1508,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `text-button` (clipped text on a button), `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `text-button` (clipped text on a button), `local-text`, `local-row` (local text on a button), `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` or `active-outline` to paint only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
@@ -1496,12 +1531,12 @@ strings omit the binding or tooltip.
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
-| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body, `local-text`, `clipped-row` or `clipped-body` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
+| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body, `local-text`, `local-row`, `clipped-row` or `clipped-body` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
 larger batches for sparse banks. [Gateway layout](#gateway-layout),
-[Finance](#finance-pane) and the [mail reader](#mail-reader) allow larger batches. The [canvas](../../src/app/view_canvas.cpp) supports
+[Finance](#finance-pane) and [notification documents](#notification-documents) allow larger batches. The [canvas](../../src/app/view_canvas.cpp) supports
 256 controls on the current 1024 × 768 surface and 24 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.

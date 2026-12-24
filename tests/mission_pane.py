@@ -2,6 +2,7 @@
 """Check mission details and reply handoff with synthetic session data."""
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,9 @@ from mission_expiry import timed_pack
 
 def mission_fixtures(root, base):
     fixtures(root, base)
+    tests = Path(__file__).resolve().parent
+    shutil.copyfile(tests / "lua/scenarios/mission.lua", root / "mission.lua")
+    shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     mail_fixtures(root / "failure-rules", base)
     timed_pack(root / "mission-timed")
     messages = json.loads((base / "locales/en.json").read_text())["messages"]
@@ -29,6 +33,8 @@ def mission_fixtures(root, base):
         ("bad-title", {"desktop.mission.title": "\U0010ffff"}),
         ("bad-body", {"desktop.mission.body": "\U0010ffff {details}"}),
         ("bad-tip", {"desktop.mission.close.tooltip": "\U0010ffff"}),
+        ("bad-header", {"desktop.mission.employer": "Émetteur " * 24 + "{employer}"}),
+        ("bad-confirm", {"desktop.mission.abandon.confirm": "\U0010ffff"}),
         ("bad-reply", {"desktop.mission.reply.body": "\U0010ffff {description}"}),
     ]:
         selected = {key: copy.deepcopy(messages[key]) for key in replacements}

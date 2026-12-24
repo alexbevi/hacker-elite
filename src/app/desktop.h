@@ -28,8 +28,7 @@
 #include "app/memory_pane.h"
 #include "app/inspection_pane.h"
 #include "app/software_launcher.h"
-#include "app/mail_reader.h"
-#include "ui/mission_pane.h"
+#include "app/notification_pane.h"
 #include "ui/pane_presentation.h"
 #include "ui/mail_composer.h"
 #include "app/public_server_form.h"
@@ -317,8 +316,7 @@ private:
     void installLocal(HudAction pane);
     void toggleSoftware(std::uint32_t now);
     void retireLocal();
-    void installMail(NotificationIdentity entry);
-    void installMission(NotificationIdentity entry);
+    void installNotification(NotificationIdentity entry);
     void installComposer(const MailReplyRequest *reply = nullptr);
     void installLayout(bool open);
     void consume(std::uint32_t now);
@@ -510,15 +508,14 @@ private:
     private:
         std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, std::unique_ptr<FinancePane>,
                      std::unique_ptr<MemoryPane>, std::unique_ptr<InspectionPane>, std::unique_ptr<MailComposer>,
-                     std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;
+                     std::unique_ptr<NotificationPane>> _pane;
     };
     FinancePane *financePane() const { return _localPane.get<FinancePane>(); }
     InspectionPane *inspectionPane() const { return _localPane.get<InspectionPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }
-    MailReader *mailPane() const { return _localPane.get<MailReader>(); }
-    MissionPane *missionPane() const { return _localPane.get<MissionPane>(); }
+    NotificationPane *notificationPane() const { return _localPane.get<NotificationPane>(); }
     ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;

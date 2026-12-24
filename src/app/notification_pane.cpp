@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/notification_pane.h"
+#include "app/view_audio.h"
+#include "i18n/text_buffer.h"
+#include <algorithm>
+
+namespace HackerElite {
+NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                                   MessageBox &messages, GameSession &session, NotificationIdentity entry,
+                                   std::uint32_t now, ScriptCancellation cancellation)
+    : _shared(shared), _buttons(buttons), _messages(messages), _session(session), _entry(entry),
+      _cancellation(std::move(cancellation)), _revision(session.revision()), _now(now),
+      _form(std::make_shared<GameEntry::Form>(*shared.content, isMission() ? "pane.mission" : "pane.mail",
+                                               "", "Notification")),
+      _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
+            [this, form = std::weak_ptr(_form)](const auto &action, int) {
+                if (form.lock() && !_messages.visible()) activate(action);
+            })) {
+    const auto *state = session.state();
+    if (state) _agent = state->profile.registration.name;
+    if (!current()) throw std::runtime_error("Notification requires a current session entry");
+    state->validate(_form->content);
+    if (isMission()) compose(state->missions.at(entry.index));
+    else compose(state->messages.at(entry.index));
+}
+
+bool NotificationPane::live() const {
+    const auto *state = _session.state();
+    return _form && !(_cancellation && _cancellation->load()) && state && state->bootComplete &&
+           _session.revision() == _revision && state->profile.registration.name == _agent;
+}
+
+bool NotificationPane::current() const {
+    if (!live()) return false;
+    const auto matches = [this](const auto &entries) {
+        return _entry.index < entries.size() && entries[_entry.index].id == _entry.id;
+    };
+    return isMission() ? matches(_session.state()->missions) : matches(_session.state()->messages);
+}
+
+bool NotificationPane::registered() const {
+    return std::ranges::all_of(_view->registrations(), [this](const auto &b) { return _buttons.contains(b); });
+}
+
+std::string NotificationPane::text(const SessionText &value) const {
+    return formatSessionText(_form->content, _shared.locale, value);
+}
+
+std::string NotificationPane::hostName(const std::string &address) const {
+    const auto *host = _session.state()->findHost(address);
+    if (!host) throw std::runtime_error("Notification host is missing");
+    return text(host->name);
+}
+
+void NotificationPane::compose(const SessionMission &mission) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    ViewList::Model model{int(mission.links.size()), false, false, {}, {}};
+    model.extra = {text(mission.employer), std::int64_t(mission.payment), text(mission.description),
+                   text(mission.details)};
+    model.value = [&](int index, std::string_view field, int) {
+        if (field != "link") throw std::runtime_error("Unknown mission item");
+        return hostName(mission.links.at(index - 1));
+    };
+    model.bindings.push_back({"claim_template", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
+        if (_reply) throw std::runtime_error("Duplicate claim template");
+        _reply = Reply{string(a[0]), string(a[1]), string(a[2]), {}};
+        return {};
+    }});
+    model.bindings.push_back({"alternate_caption", {String}, Nil, [&](auto a) -> ScriptValue {
+        if (_alternate) throw std::runtime_error("Duplicate alternate caption");
+        _alternate = _view->alternateCaption(string(a[0]));
+        return {};
+    }});
+    compose(model);
+}
+
+void NotificationPane::compose(const SessionMessage &message) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    _sender = message.sender;
+    ViewList::Model model{int(std::max(message.links.size(), message.codes.size())), false, false, {}, {}};
+    model.extra = {text(message.from), text(message.subject), text(message.body),
+                   message.attachment ? message.attachment->title : std::string{},
+                   std::int64_t(message.links.size()), std::int64_t(message.codes.size())};
+    model.number = [&](int index, std::string_view field) -> std::int64_t {
+        if (!index && field == "date") return message.date;
+        throw std::runtime_error("Unknown message field");
+    };
+    model.value = [&](int index, std::string_view field, int) {
+        if (field == "address") return message.codes.at(index - 1).address;
+        if (field == "code") return message.codes.at(index - 1).value;
+        if (field != "link" && field != "host") throw std::runtime_error("Unknown message item");
+        const auto &address = field == "link" ? message.links.at(index - 1) : message.codes.at(index - 1).address;
+        return hostName(address);
+    };
+    model.bindings.push_back({"reply_template", {String, String, String, String}, Nil, [&](auto a) -> ScriptValue {
+        if (_reply) throw std::runtime_error("Duplicate reply template");
+        _reply = Reply{string(a[0]), string(a[1]), string(a[2]), string(a[3])};
+        return {};
+    }});
+    compose(model);
+}
+
+void NotificationPane::compose(ViewList::Model &model) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    model.layout = ViewList::Layout::Form;
+    model.scrollable = true;
+    model.bindings.push_back(ViewAudio::cue("close_sound", _closeSound));
+    model.bindings.push_back({"poll", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+        if (_interval) throw std::runtime_error("Duplicate polling interval");
+        _interval = number(a[0], 1, 86400);
+        _pollPaused = std::get<bool>(a[1]);
+        return {};
+    }});
+    model.accept = [this] {
+        if (!current()) throw std::runtime_error("Notification preparation was cancelled");
+    };
+    _view->compose(_form->page, "", model, _now);
+}
+
+void NotificationPane::reply() {
+    if (!current() || !_reply) throw std::runtime_error("Invalid notification reply");
+    const auto &content = _form->content;
+    MailPrefill fields;
+    auto value = _reply->value;
+    if (isMission()) {
+        const auto &mission = _session.state()->missions.at(_entry.index);
+        fields.to = mission.contact;
+        value = text(mission.description);
+        fields.claims.push_back({mission.id, value});
+    } else {
+        if (_sender.empty()) throw std::runtime_error("Invalid mail sender");
+        fields.to = _sender;
+    }
+    fields.subject = content.viewText(_form->target, _shared.locale, _reply->subject).message.text;
+    fields.body = content.viewText(_form->target, _shared.locale, _reply->body,
+                                   {{_reply->argument, value}}).message.text;
+    for (const auto *field : {&fields.to, &fields.subject, &fields.body}) {
+        if (field->size() > 65536) throw std::runtime_error("Mail reply exceeds its text limit");
+        TextBuffer checked(_shared.data, *field);
+    }
+    _pending = std::move(fields);
+}
+
+void NotificationPane::activate(const std::string &action) {
+    if (!live() || _failed || _close || _pending || _abandon) return;
+    try {
+        if (!registered()) throw std::runtime_error("Notification registrations changed");
+        const bool flag = isMission() ? _alternateShown : !_sender.empty();
+        const auto command = _form->dispatch({"action", action}, current(), false, flag).command;
+        if (!command) return;
+        if (!command->argument.empty()) throw std::runtime_error("Unexpected notification argument");
+        if (command->name == "close") {
+            _close = true;
+            return;
+        }
+        if (action == "poll") throw std::runtime_error("A reader poll can only close the pane");
+        if (command->name == "reply") reply();
+        else if (command->name == "alternate" && _alternate && current()) {
+            _view->publishCaption(std::move(*_alternate));
+            _alternate.reset();
+            _alternateShown = true;
+        } else if (command->name == "abandon" && isMission() && current()) {
+            _abandon = true;
+        } else if (command->name == "delete" && !isMission()) {
+            _session.deleteInboxMessage(_revision, _entry.index, _entry.id);
+            _close = true;
+        } else if (command->name == "missing-sender" && !isMission() && _sender.empty()) {
+            _error = "This message has no stored sender identity";
+            _view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", _now);
+        } else throw std::runtime_error("Invalid notification command");
+    } catch (const std::exception &why) {
+        fail(why);
+    }
+}
+
+void NotificationPane::fail(const std::exception &why) {
+    _failed = true;
+    _error = why.what();
+    _view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", _now);
+}
+
+void NotificationPane::update(std::uint32_t now) {
+    _now = now;
+    if (!live()) return cancel();
+    if (_failed || _close || _pending || _abandon) return;
+    try {
+        if (!registered()) throw std::runtime_error("Notification registrations changed");
+        _view->update(now);
+        const auto seconds = now / 1000;
+        const bool due = !_lastPoll || seconds - *_lastPoll >= _interval;
+        if (_interval && due && (_pollPaused || _session.state()->speed)) {
+            _lastPoll = seconds;
+            activate("poll");
+        }
+    } catch (const std::exception &why) {
+        fail(why);
+    }
+}
+
+void NotificationPane::event(const SDL_Event &event) {
+    if (live() && ((!_failed && !_messages.visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
+                   event.type == SDL_EVENT_WINDOW_FOCUS_LOST))
+        _view->event(event);
+}
+
+void NotificationPane::draw() {
+    if (live() && registered()) _view->draw();
+}
+
+std::optional<NotificationIdentity> NotificationPane::takeAbandonRequest() {
+    if (!_abandon || _messages.visible()) return {};
+    _abandon = false;
+    if (current()) return _entry;
+    _close = live();
+    return {};
+}
+
+std::optional<MailReplyRequest> NotificationPane::takeReplyRequest() {
+    if (!_pending || _messages.visible()) return {};
+    if (!current()) {
+        _pending.reset();
+        _close = live();
+        return {};
+    }
+    auto fields = std::exchange(_pending, {});
+    return MailReplyRequest{_entry, std::move(*fields)};
+}
+
+std::vector<std::shared_ptr<Button>> NotificationPane::registrations() const {
+    return _view ? _view->registrations() : std::vector<std::shared_ptr<Button>>{};
+}
+
+void NotificationPane::cancel() {
+    _abandon = false;
+    _form.reset();
+    _view.reset();
+    _pending.reset();
+}
+}

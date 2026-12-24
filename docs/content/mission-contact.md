@@ -106,14 +106,13 @@ fine acceptance remain unfinished.
 
 ### Abandon confirmation and publication
 
-MissionPane owns the two-release confirmation and pending captured notification
-identity. The first release changes only the caption to desktop.mission.abandon.confirm;
-it does not run Lua or save. Closing/replacing the pane cancels confirmation.
-The second release rechecks the captured index/ID. Desktop checks the request
-against its current pane and notification before preparing the failure outcome.
-A shifted/removed assignment closes the pane without failing its replacement.
-The normal HUD pause dialog blocks both releases; resuming retains the armed
-confirmation. No new simulation gate or Lua UX host is introduced.
+The [Lua mission view](runtime.md#mission-details) changes the caption to
+`desktop.mission.abandon.confirm` on the first release. Closing or replacing
+the pane cancels confirmation. The second release requests abandonment.
+Desktop checks the captured index and ID against its current pane and
+notification before preparing the failure outcome. A shifted or removed
+assignment closes the pane without failing its replacement. The HUD pause
+dialog blocks both releases. Resuming retains the armed confirmation.
 
 Desktop prepares notification registrations/pixels and the close cue before
 commitMailSend. The old pane's controls are temporarily detached under the same
@@ -131,10 +130,7 @@ selected consequences through their existing code. No save occurs until the
 normal explicit save/autosave path runs. Confirmation itself is transient;
 only its published world consequences persist.
 
-The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
-retired. The controller adds no VM, behavior, export, schema or saved field.
-Current execution identities are in the [runtime inventory](../runtime-inventory.md). See
-[controller evidence](../evidence/ordinary-missions.md#ms6b-abandonment-controller).
+See the [controller evidence](../evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 

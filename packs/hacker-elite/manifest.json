@@ -219,6 +219,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "startup"] },
   "view_modules": {
+    "document": { "script": "src/ui/panes/document.lua" },
     "gateway": { "script": "src/ui/panes/gateway.lua" },
     "inspection": { "script": "src/ui/panes/inspection.lua" },
     "agent_labels": { "script": "src/ui/agent_labels.lua" },
@@ -249,7 +250,8 @@
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
-    "mail-reader": {"script": "src/ui/panes/mail_reader.lua"},
+    "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
+    "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },

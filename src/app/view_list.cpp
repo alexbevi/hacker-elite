@@ -40,6 +40,17 @@ std::string ViewList::composeCanvas(Args args, std::uint32_t now, std::optional<
     return role;
 }
 
+ViewCanvas::Caption ViewList::alternateCaption(const std::string &key) const {
+    const auto &items = _canvas._items;
+    if (items.empty() || !items.back().button || !items.back().text ||
+        items.back().text->style != RemoteTextStyle::Button)
+        throw std::runtime_error("Alternate caption requires a button label");
+    const auto value = _canvas.lookup(key);
+    auto label = prepareRemoteText(_canvas._shared.data, _canvas._shared.assets.fonts, value,
+                                   RemoteTextStyle::Button, items.back().destination, !_canvas._localized);
+    return {items.size() - 1, std::move(label), value.message.text};
+}
+
 ScriptHostFunction ViewList::feedbackBinding() {
     using enum ScriptKind;
     return {"feedback", {String, String, String}, Nil, [this](Args args) -> ScriptValue {

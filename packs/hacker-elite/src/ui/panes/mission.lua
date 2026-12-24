@@ -1,0 +1,40 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local key = "hacker-elite:desktop.mission."
+local pane = (...).document.new("mission_", key, "local-row")
+
+local function open()
+  return "details"
+end
+
+local function compose(_, _, _, links, _, _, employer, payment, description, details)
+  pane.frame()
+  host.claim_template(key .. "reply.subject", key .. "reply.body", "description")
+  host.string_arg("employer", employer)
+  pane.header("employer", host.format(key .. "employer"), 210, 15)
+  host.integer_arg("payment", payment)
+  pane.header("payment", host.format(key .. "payment"), 230, 15)
+  host.string_arg("description", description)
+  pane.header("description", host.format(key .. "description"), 250, 30, 200)
+
+  local parts = pane.links(details, links, "host")
+  host.string_arg("details", table.concat(parts))
+  pane.body("details", host.format(key .. "body"), 285)
+  pane.footer("abandon")
+  host.alternate_caption(key .. "abandon.confirm")
+  return "form"
+end
+
+local function handle(state, action, current, confirmed)
+  if action == "close" or not current then
+    host.command("close", "")
+  elseif action == "reply" then
+    host.command("reply", "")
+  elseif action == "abandon" then
+    host.command(confirmed and "abandon" or "alternate", "")
+  else
+    return ""
+  end
+  return state
+end
+
+return { open = open, compose = compose, handle = handle }

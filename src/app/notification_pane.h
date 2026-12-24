@@ -10,12 +10,12 @@
 #include <utility>
 
 namespace HackerElite {
-class MailReader final : public PanePresentation {
+class NotificationPane final : public PanePresentation {
 public:
-    MailReader(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+    NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                GameSession &session, NotificationIdentity entry, std::uint32_t now, ScriptCancellation cancellation = {});
-    MailReader(const MailReader &) = delete;
-    MailReader &operator=(const MailReader &) = delete;
+    NotificationPane(const NotificationPane &) = delete;
+    NotificationPane &operator=(const NotificationPane &) = delete;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
@@ -24,6 +24,9 @@ public:
     std::optional<MailReplyRequest> takeReplyRequest();
     bool animating() const override { return live() && !_failed && _view->animating(); }
     std::optional<std::string> takeError() { return std::exchange(_error, {}); }
+    bool current() const;
+    bool isMission() const { return _entry.kind == NotificationKind::Mission; }
+    std::optional<NotificationIdentity> takeAbandonRequest();
     NotificationIdentity entry() const { return _entry; }
     const auto &closeSound() const { return _closeSound; }
     std::vector<std::shared_ptr<Button>> registrations() const override;
@@ -31,13 +34,15 @@ public:
 
 private:
     struct Reply {
-        std::string subject, body;
-        MessageArguments arguments;
+        std::string subject, body, argument, value;
     };
     bool live() const;
-    bool current() const;
     bool registered() const;
+    std::string text(const SessionText &value) const;
+    std::string hostName(const std::string &address) const;
+    void compose(ViewList::Model &model);
     void compose(const SessionMessage &message);
+    void compose(const SessionMission &mission);
     void activate(const std::string &action);
     void reply();
     void fail(const std::exception &why);
@@ -54,6 +59,8 @@ private:
     std::shared_ptr<GameEntry::Form> _form;
     std::unique_ptr<ViewList> _view;
     std::optional<PlaySound> _closeSound;
+    std::optional<ViewCanvas::Caption> _alternate;
+    bool _alternateShown = false, _abandon = false;
     std::optional<Reply> _reply;
     std::optional<MailPrefill> _pending;
     std::optional<std::string> _error;

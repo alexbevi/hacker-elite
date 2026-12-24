@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local key = "hacker-elite:desktop.mail."
+local pane = (...).document.new("email_", key, "clipped-row")
 
 local function format(label, value)
   host.string_arg("value", value)
@@ -21,13 +22,7 @@ local function address_before(left, right)
 end
 
 local function body(text, links, codes, attachment)
-  local parts = { text }
-  if links > 0 then
-    parts[#parts + 1] = host.message_text(key .. "links.heading")
-    for i = 1, links do
-      parts[#parts + 1] = line("link", host.value(i, "link", 0))
-    end
-  end
+  local parts = pane.links(text, links, "value")
   if codes > 0 then
     parts[#parts + 1] = host.message_text(key .. "codes.heading")
     local ordered = {}
@@ -44,41 +39,19 @@ local function body(text, links, codes, attachment)
   return format("body", table.concat(parts))
 end
 
-local function button(label, action, x, y, width)
-  host.text("email_" .. label, key .. label, "button", x, y, width, 15, action, key .. label .. ".tooltip")
-end
-
-local function header(id, text, y, height)
-  host.text("email_" .. id, text, "clipped-row", 728, y, 289, height, "", "")
-  host.reveal(100)
-end
-
-local function document(text)
-  local height = 398
-  host.document("email_body", 728, 300, 289, height, key .. "scroll.up", key .. "scroll.track", key .. "scroll.down")
-  local count = host.wrap(text) + 2
-  if not host.measured_lines() and (host.bytes(text) <= 4 or count <= 3) then count = 15 end
-  host.scroll_range(count, math.max(1, height // host.line_pitch()))
-end
-
 local function open()
   return "reading"
 end
 
 local function compose(_, _, _, _, _, _, sender, subject, text, attachment, links, codes)
-  host.close_sound("close.wav", 25)
-  host.poll(2, false)
+  pane.frame()
   host.reply_template(key .. "reply.subject", key .. "reply.body", "value", subject)
-  host.shape("localint_background", "panel", 725, 187, 296, 534, "", "")
-  button("title", "close", 728, 190, 289)
-  header("from", format("sender", sender), 210, 30)
+  pane.header("from", format("sender", sender), 210, 30)
   host.text_arg("value", host.date(host.number(0, "date"), "hacker-elite:calendar.short"))
-  header("date", host.format(key .. "date"), 245, 15)
-  header("subject", format("subject", subject), 265, 30)
-  document(body(text, links, codes, attachment))
-  button("close", "close", 728, 703, 95)
-  button("reply", "reply", 825, 703, 95)
-  button("delete", "delete", 922, 703, 95)
+  pane.header("date", host.format(key .. "date"), 245, 15)
+  pane.header("subject", format("subject", subject), 265, 30)
+  pane.body("body", body(text, links, codes, attachment), 300)
+  pane.footer("delete")
   return "form"
 end
 
