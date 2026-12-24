@@ -1,6 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "hacker-elite:public-service.lan-router.view."
 
+local palette = {
+  ["partial-link"] = 0x74808a,
+  ["discovered-link"] = 0x7b949f,
+  ["staged-link"] = 0x5cd394,
+  ["followed-link"] = 0xe14b3b,
+  administrator = 0xe14b3b,
+  related = 0xf5b142,
+  subnet = 0x65c8f1,
+}
+
 local function compose(state, address, initial, count, selected, changed, bridge)
   assert((count == 2 or count == 3) and not bridge)
   local width, height = 89, 31
@@ -62,6 +72,7 @@ local function compose(state, address, initial, count, selected, changed, bridge
   for _, layer in ipairs({"background", "caption", "markers"}) do
     host.node_layer(layer)
   end
+  for role, color in pairs(palette) do host.ink(role, color) end
   return "form"
 end
 

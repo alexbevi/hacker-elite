@@ -29,6 +29,28 @@ local function check_layer_order(hub)
   assert(host.control(id) == hub and host.rgb(x, y) == followed and host.rgb(hub_x, hub_y + 5) ~= followed)
 end
 
+local function check_palette(hub)
+  reload("map-palette")
+  assert(not host.modal(), host.diagnostic())
+  local id = "lansystem 7"
+  local hub_x, hub_y = host.bounds(id, "x"), host.bounds(id, "y")
+  local y = hub_y + host.bounds(id, "h") // 2
+  local entry_end = host.bounds("lansystem 3", "x") + host.bounds("lansystem 3", "w")
+  local followed_x = (entry_end + hub_x) // 2
+  local hub_end = hub_x + host.bounds(id, "w")
+  local staged_x = (hub_end + host.bounds("lansystem 15", "x")) // 2
+  local function colors()
+    assert(host.rgb(followed_x, y) == 0xaa44cc and host.rgb(staged_x, y) == 0x44bb88)
+    assert(host.rgb(hub_x, hub_y + 5) == 0xf1a049)
+  end
+  colors()
+  reload("bad-palette")
+  assert(host.modal() and host.contains(host.diagnostic(), "View value outside supported range"))
+  host.dismiss()
+  assert(host.control(id) == hub)
+  colors()
+end
+
 local function replace_map()
   click("lansystem 7")
   host.advance(400)
@@ -47,6 +69,7 @@ local function replace_map()
   assert(host.bounds("lansystem 7", "w") == 89 and host.control("lansystem 7") == hub)
   host.dismiss()
   check_layer_order(hub)
+  check_palette(hub)
   reload("original")
   assert(not host.modal() and host.control(status) == warning and host.caption(status) == following)
   assert(host.bounds(status, "x") == 54 and host.bounds("lansystem 7", "w") == 85)

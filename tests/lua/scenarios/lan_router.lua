@@ -92,6 +92,18 @@ local function replace_preview(full_size)
 end
 
 local function zoom()
+  local path, saved = host.lan_path(), host.record()
+  local router, hub = "lansystem 3", "lansystem 7"
+  local button = host.control(router)
+  reload("map-palette")
+  assert(not host.modal() and host.control(router) == button, host.diagnostic())
+  local x, y = host.bounds(router, "x"), host.bounds(router, "y")
+  local w, h = host.bounds(router, "w"), host.bounds(router, "h")
+  local gap = (x + w + host.bounds(hub, "x")) // 2
+  assert(host.rgb(gap, y) == 0x3cb4d2 and host.rgb(x + w // 4, y + h + 1) == 0xcc8844)
+  assert(host.bounds("lansystem 49", "w") == 0 and host.lan_path() == path)
+  reload("original")
+  assert(not host.modal() and host.record() == saved and host.control(router) == button)
   assert(host.caption("lan_scale") == "Full size" and host.bounds("lan_pan_right", "w") == 0)
   host.click("lan_scale")
   assert(host.caption("lan_scale") == "Fit map" and host.bounds("lan_pan_right", "w") > 0)

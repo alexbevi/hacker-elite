@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
 #include "app/view_list.h"
+#include "app/view_arguments.h"
 #include "game/high_security.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -134,7 +135,9 @@ struct PublicServicePage::State {
         enum class NodeLayer { Background, Caption, Markers };
         static constexpr std::array layerNames{"panel", "pursuit", "links", "nodes", "preview", "controls"};
         static constexpr std::array nodeLayerNames{"background", "caption", "markers"};
-        static constexpr SDL_Color administratorColor{225, 75, 59, 255};
+        enum class Ink { PartialLink, DiscoveredLink, StagedLink, FollowedLink, Administrator, Related, Subnet };
+        static constexpr std::array inkNames{"partial-link", "discovered-link", "staged-link", "followed-link",
+                                             "administrator", "related", "subnet"};
         struct Layout {
             struct Row {
                 RemoteText known, heading;
@@ -145,6 +148,12 @@ struct PublicServicePage::State {
             std::vector<Row> rows;
             std::vector<Layer> layers;
             std::vector<NodeLayer> nodeLayers;
+            std::array<std::optional<Rgb>, inkNames.size()> palette;
+
+            void setInk(SDL_Renderer &renderer, Ink ink) const {
+                const auto &rgb = *palette[static_cast<std::size_t>(ink)];
+                check(SDL_SetRenderDrawColor(&renderer, rgb.r, rgb.g, rgb.b, 255));
+            }
             SDL_Rect overview, full, fitted, viewport;
             RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
             RemoteText unknown;
@@ -1319,6 +1328,15 @@ struct PublicServicePage::State {
         };
         model.bindings.push_back(layerBinding("layer", layout.layers, LanView::layerNames));
         model.bindings.push_back(layerBinding("node_layer", layout.nodeLayers, LanView::nodeLayerNames));
+        model.bindings.push_back({"ink", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto &name = std::get<std::string>(args[0]);
+            const auto found = std::ranges::find(LanView::inkNames, name);
+            if (found == LanView::inkNames.end()) throw std::runtime_error("Unknown LAN ink " + name);
+            auto &slot = layout.palette[found - LanView::inkNames.begin()];
+            if (slot) throw std::runtime_error("Duplicate LAN ink " + name);
+            slot = ViewArguments::packedColor(args[1]);
+            return {};
+        }});
         canvas.compose(form.page, route.back(), model, now);
         std::size_t consumed = 0;
         const auto take = [&](const std::string &id) {
@@ -1375,6 +1393,8 @@ struct PublicServicePage::State {
         if (layout.layers.size() != LanView::layerNames.size() || layout.layers.front() != LanView::Layer::Panel ||
             layout.nodeLayers.size() != LanView::nodeLayerNames.size())
             throw std::runtime_error("LAN draw order requires each layer once with the panel first");
+        if (!std::ranges::all_of(layout.palette, [](const auto &ink) { return ink.has_value(); }))
+            throw std::runtime_error("Incomplete LAN palette");
         return layout;
     }
     template<class Control>
@@ -1492,7 +1512,7 @@ void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Re
             const bool first = link.visibility == 1;
             const auto origin = first ? from : to;
             if (origin == nodes.end()) continue;
-            check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
+            layout.setInk(renderer, Ink::PartialLink);
             marker(endpoint(*origin, first));
             continue;
         }
@@ -1503,12 +1523,11 @@ void PublicServicePage::State::LanView::drawLinks(SDL_Renderer &renderer, SDL_Re
         const bool staged = fromStep != path.end() && toStep != path.end() &&
             (fromStep + 1 == toStep || toStep + 1 == fromStep);
         if (staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep))
-            check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
-                                         administratorColor.b, administratorColor.a));
+            layout.setInk(renderer, Ink::FollowedLink);
         else if (staged)
-            check(SDL_SetRenderDrawColor(&renderer, 92, 211, 148, 255));
+            layout.setInk(renderer, Ink::StagedLink);
         else
-            check(SDL_SetRenderDrawColor(&renderer, 123, 148, 159, 255));
+            layout.setInk(renderer, Ink::DiscoveredLink);
         if (link.anchors) {
             marker(a);
             marker(b);
@@ -1559,15 +1578,12 @@ void PublicServicePage::State::LanView::drawNodes(SDL_Renderer &renderer, Button
             case NodeLayer::Markers: {
                 const bool administrator = level && administratorNode == node.node->id;
                 if (administrator || related) {
-                    if (administrator)
-                        check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
-                                                     administratorColor.b, administratorColor.a));
-                    else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
+                    layout.setInk(renderer, administrator ? Ink::Administrator : Ink::Related);
                     const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
                     check(SDL_RenderRect(&renderer, &marker));
                 }
                 if (subnet) {
-                    check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
+                    layout.setInk(renderer, Ink::Subnet);
                     const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
                     check(SDL_RenderFillRect(&renderer, &underline));
                 }

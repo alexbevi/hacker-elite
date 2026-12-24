@@ -1353,7 +1353,7 @@ own status notes.
 
 The [preview form](../../packs/hacker-elite/src/ui/screens/lan_preview.lua)
 at `lan.preview` chooses the node labels, inspection heading, description,
-reveal duration and draw order. Inspecting a level-1 node shows its kind immediately
+reveal duration, draw order and palette. Inspecting a level-1 node shows its kind immediately
 and reveals its description over two seconds. Its map label stays Unknown
 and the staged path stays intact. Back and panning keep the preview running.
 A new inspection restarts the reveal. Closing the map retires the caption.
@@ -1382,6 +1382,22 @@ The panel must come first. Within the node pass, call
 relationship outline and subnet underline. The host clips each draw pass
 and preserves node hit areas independently of draw order.
 
+Call `host.ink(role, rgb)` once for each role. The value is an opaque
+24-bit RGB integer from `0x000000` to `0xffffff`.
+
+| Role | Use |
+| --- | --- |
+| `partial-link` | A marker at the single discovered end of a link. |
+| `discovered-link` | Fully discovered link outside the staged path. |
+| `staged-link` | Discovered link on the staged path. |
+| `followed-link` | Staged link reached by the administrator. |
+| `administrator` | Outline on the administrator's visible node. |
+| `related` | Outline for a lock or controller relationship. |
+| `subnet` | Underline on a related subnet node. |
+
+The host derives the role from topology, discovery, path and pursuit state.
+Changing a color leaves visibility and hit areas intact.
+
 | Label IDs | Placement |
 | --- | --- |
 | `unknown` | Set the common node size at (0, 0). Allow at least 9 × 5 pixels for the subnet underline. |
@@ -1392,8 +1408,8 @@ and preserves node hit areas independently of draw order.
 
 F5 targets the open map even above an authenticated menu. A successful
 reload keeps the inspected node, preview elapsed time, scale, pan center,
-active page and pursuit deadline. The new geometry, captions, actions and
-draw order take effect together. A rejected layout leaves
+active page and pursuit deadline. The new geometry, captions, actions,
+draw order and palette take effect together. A rejected layout leaves
 the previous controls and reveal running. Releasing a button held during a
 successful reload clears its pressed state without invoking the new action.
 
@@ -1612,7 +1628,7 @@ without another cue. This announcement also runs on a public connection after
 marks the administrator's visible node and shows a caption for alert, active pursuit or arrival at the
 Player's node. A discovered wire highlights as part of the staged route
 when its endpoints first appear in adjacent positions. LAN View uses the
-administrator color when the later endpoint is at or before the
+`followed-link` color when the later endpoint is at or before the
 administrator's first position on the route. The caption follows the
 committed pursuit phase.
 The default [security rule](security.md#security-rule) runs the monitor before

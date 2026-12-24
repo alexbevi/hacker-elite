@@ -21,6 +21,16 @@ local function heading(label, subnet)
   return host.format(prefix .. "subnet-preview")
 end
 
+local palette = {
+  ["partial-link"] = 0x74808a,
+  ["discovered-link"] = 0x7b949f,
+  ["staged-link"] = 0x5cd394,
+  ["followed-link"] = 0xe14b3b,
+  administrator = 0xe14b3b,
+  related = 0xf5b142,
+  subnet = 0x65c8f1,
+}
+
 local function compose(state, address, initial, count, selected, changed, bridge)
   local function node(id, key)
     host.text(id, prefix .. key, "center", 0, 0, 85, 27, "", "")
@@ -49,6 +59,7 @@ local function compose(state, address, initial, count, selected, changed, bridge
   for _, layer in ipairs({"background", "caption", "markers"}) do
     host.node_layer(layer)
   end
+  for role, color in pairs(palette) do host.ink(role, color) end
   return "form"
 end
 

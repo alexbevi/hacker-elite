@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN map appearance rules into Lua.**
-Let the [preview form](content/authentication.md#lan-view-labels-and-previews)
-choose colors for discovered links, staged paths, pursuit and node markers.
-Keep geometry, visibility facts and rendering in the host. Verify replacement
-colors, partial discovery, relationship markers and pursuit.
+**Move LAN hop eligibility into the pack.**
+Move the lock and subnet decision for a newly staged hop into Lua.
+Keep path structure, visibility, adjacency and saved route validation in
+the session. Exercise default and replacement rules on staging, including
+a blocked hop and preservation of an already staged path.
 
 ## Delivery order
 
