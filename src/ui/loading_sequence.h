@@ -43,6 +43,8 @@ public:
     ButtonManager buttons;
     MessageBox messages;
 private:
+    struct Control;
+    void bind(const char *id, const Control &control);
     friend class LoadingSequenceView;
     struct State;
     std::shared_ptr<State> _state;
@@ -57,8 +59,7 @@ public:
 private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
-    Rgb _background, _foreground;
-    TextRenderer _text;
+    Rgb _background;
     ButtonBackgrounds _buttons;
     TooltipView _tooltips;
     MessageBoxView _messages;

@@ -268,6 +268,7 @@ one data source for the authorized operation.
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `public-server.registration` | [Agent registration](#agent-registration) | None |
 | `onboarding.connect`, `gateway.connect`, `gateway.startup` | [Connection sequences](#connection-sequences) | None |
+| `loading.controls` | [Loading controls](#loading-controls) | None |
 | `gateway.select` | [Nearest gateway](#nearest-gateway) | None |
 | `gateway.selected` | [Gateway explanation](#gateway-explanation) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
@@ -607,11 +608,35 @@ F5 does not replace a sequence in flight.
 
 The [host](../../src/ui/loading_sequence.cpp) stages scene, panel, caption, keypad,
 timer, sounds and completion together. A rejected call discards pending
-effects and stops movement. Return remains available. C++ still owns the
-status and recovery controls, keypad drawing, texture lifetime and storage.
+effects and stops movement. The [loading controls](#loading-controls) stay
+available. C++ owns status placement, keypad drawing, textures and storage.
 See [initial loading](../evidence/initial-loading.md),
 [gateway movement](../evidence/gateway-connection.md) and
 [boot](../evidence/gateway-boot.md) for native ordering.
+
+### Loading controls
+
+Route `loading.controls` to [hacker-elite:loading-controls](../../packs/hacker-elite/src/ui/screens/loading_controls.lua).
+The host prepares controls separately from the timed scene. A broken scene
+can still receive Return. If control preparation fails, the previous screen
+stays active.
+
+- `open(operation)` lays out Return for `onboarding.connect`, `gateway.connect`
+  or `gateway.startup`. For `gateway.connect` only, the host also calls
+  `compose("completion")` and `compose("startup")` to prepare each Retry.
+- Each call must issue one `host.button(label, tooltip, x, y, w, h)` and return
+  a script identifier for its action. Use scoped catalog keys and keep the
+  rectangle inside the canvas. The host shows only the applicable Retry.
+- `handle(stage, kind, key, x, y, repeated)` receives `action` with the button's
+  identifier or `key` with an SDL key name. Coordinates are zero. Return
+  `"return"` to leave, `"retry"` to retry a failure or `""` to ignore input.
+  The host rejects retry during `running`. Stage `completion` retries the
+  checkpoint write. Stage `startup` retries session opening without replaying
+  acknowledgement or writing the checkpoint again.
+
+The [replacement view](../../tests/fixtures/view-packs/relay/src/ui/screens/controls.lua)
+moves the controls and uses Space to retry. See the [Lua cases](../../tests/lua/ui/screens/loading_controls_test.lua)
+and [publication checks](../evidence/gateway-completion.md#selected-policy-ui-and-compatibility).
 
 ### Gateway dialogs
 

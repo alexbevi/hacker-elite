@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Return and Retry controls into Lua.**
-Let the pack lay out and label the [loading sequence controls](../src/ui/loading_sequence.cpp)
-and map pointer and keyboard input to actions. Keep cancellation, checkpoint
-publication and the distinction between completion and startup retries in
-the host. Test replacement layouts, Return during a failed sequence and
-Retry after startup failure without replaying gateway acknowledgement.
+**Move loading status layout into Lua.**
+Let the [connection views](content/runtime.md#connection-sequences) choose
+status placement for reference English and measured text. Keep shaping,
+clipping and whole-grapheme reveal in the host. Preserve the blank gateway
+entry, first caption deadline and translated footer. Check a replacement
+layout with the original and localized fonts and reject invalid bounds
+before publishing a partial frame.
 
 ## Delivery order
 

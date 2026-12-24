@@ -2,32 +2,33 @@
 
 #include "ui/loading_sequence.h"
 #include "ui/profile_feedback.h"
-#include "ui/legacy_text.h"
+#include "app/view_arguments.h"
 #include "ui/sequence_panel.h"
 #include "app/view_audio.h"
-#include "content/view_route.h"
+#include "app/game_entry.h"
 
 #include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect statusBounds{654, 738, 370, 20}, returnBounds{864, 10, 150, 20}, retryBounds{270,380,100,20};
+constexpr SDL_Rect statusBounds{654, 738, 370, 20};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
-struct Prepared {
-    std::string text;
-    bool legacy;
-    std::vector<std::string> lines;
-    std::optional<TextBox> shaped;
+} // namespace
+
+struct LoadingSequence::Control {
+    RemoteText label;
+    std::string tooltip, action;
 };
-}
+
 struct LoadingSequence::State {
+    struct RetryControls { Control completion, startup; };
     struct Timer { std::uint32_t start, delay; };
     const char *operation;
     std::uint32_t preparedAt, paused = 0;
     bool mac;
     std::string view, phase;
-    struct Caption { CatalogSelection message; std::uint32_t duration; Prepared full; };
+    struct Caption { CatalogSelection message; std::uint32_t duration; RemoteText full; };
     IcuData data;
     const ContentSet *content;
     const FontSet *fonts;
@@ -44,11 +45,11 @@ struct LoadingSequence::State {
     std::optional<Timer> timer;
     SoundCommandQueue sounds;
     std::optional<CatalogSelection> selected;
-    std::optional<Prepared> target;
-    Prepared shown{{}, true, {}, {}}, returnLabel;
+    std::optional<RemoteText> target, shown;
     std::optional<std::string> error;
-    std::optional<Prepared> retryLabel;
-    std::string retryTooltip;
+    std::string controlsView;
+    Control back;
+    std::optional<RetryControls> retries;
     bool completionFailed = false, completionRetry = false, completed = false;
     bool cancelled = false, failed = false, returning = false;
     bool completion = false;
@@ -57,26 +58,56 @@ struct LoadingSequence::State {
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
           const char *route, const char *status, std::uint32_t now)
         : operation(route), preparedAt(now), mac(variant == ResourceVariant::MacOS), data(runtime), content(&packs), fonts(&faces), statusId(status), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources), dialler(resources, faces.get(FontRole::Small)), returnLabel{{}, false, {}, {}} {}
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources), dialler(resources, faces.get(FontRole::Small)) {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
-    Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
-        if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
+    RemoteText prepareStatus(const CatalogSelection &message) const {
         const bool legacy = reference && message.provider == "hacker-elite" && message.message.locale == "en"
             && std::all_of(message.message.text.begin(), message.message.text.end(), [](unsigned char c) { return c < 128; });
-        Prepared value{message.message.text, legacy, {}, {}};
-        if (legacy) {
-            value.lines = wrapLegacyText(value.text, bounds.w, fonts->get(FontRole::Small));
-            for (const auto &line : value.lines) fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
-        } else {
-            // Localized status may use the whole footer; the native English
-            // control retains its exact geometry and byte wrapping.
-            if (!centered) bounds = {10, 738, 1004, 20};
-            value.shaped = prepareTextBox(data, value.text, message.message.locale, "onboarding.loading", *fonts, bounds,
-                FontRole::Small, centered ? TextAlignment::Center : TextAlignment::Start);
-            if (!textFits(*value.shaped)) throw std::runtime_error("Loading text does not fit its control");
-        }
-        return value;
+        if (!legacy)
+            return prepareRemoteText(data, *fonts, message, RemoteTextStyle::Text, {10, 738, 1004, 20}, false);
+        return prepareRemoteText(data, *fonts, message, RemoteTextStyle::PanelText, statusBounds, true);
     }
+
+    Control prepareControl(std::string_view method, const std::string &argument) const {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        std::optional<Control> result;
+        const std::array<ScriptValue, 1> args{argument};
+        auto action = content->invokeView(controlsView, method, args, {
+            {"button", {String, String, Integer, Integer, Integer, Integer}, Nil,
+             [&](std::span<const ScriptValue> values) -> ScriptValue {
+                if (result) throw std::runtime_error("Duplicate loading button");
+                const auto bounds = region(values.subspan(2));
+                const auto label = content->viewText(controlsView, locale, string(values[0]));
+                auto tip = content->viewText(controlsView, locale, string(values[1])).message.text;
+                buttons->validateTooltip(tip);
+                result = Control{prepareRemoteText(data, *fonts, label, RemoteTextStyle::Button, bounds, reference),
+                                 std::move(tip), {}};
+                return {};
+            }},
+        });
+        if (!result || !scriptIdentifier(action)) throw std::runtime_error("Expected a loading button and action");
+        result->action = std::move(action);
+        return std::move(*result);
+    }
+
+    const Control &retry() const { return completed ? retries->startup : retries->completion; }
+
+    void input(const Engine::Input &event, bool repeated = false) {
+        if (stopped()) return;
+        try {
+            std::string stage = "running";
+            if (completionFailed) stage = completed ? "startup" : "completion";
+            const std::array<ScriptValue, 6> args{stage, event.kind, event.key, event.x, event.y, repeated};
+            const auto action = content->invokeView(controlsView, "handle", args, {});
+            if (action == "return") returning = true;
+            else if (action == "retry" && completionFailed) completionRetry = true;
+            else if (!action.empty()) throw std::runtime_error("Unavailable loading action");
+        } catch (const std::exception &failure) {
+            error = failure.what();
+        }
+    }
+
     void reject(const std::exception &failure, std::uint32_t now) {
         sounds.clear();
         timer.reset(); caption.cancel(); scene.cancel(); panel.stop();
@@ -183,7 +214,7 @@ struct LoadingSequence::State {
                     if (!owner.statusId) throw std::runtime_error("Sequence has no status caption");
                     if (caption) throw std::runtime_error("Only one caption is allowed per step");
                     auto message = lookup(string(a[0]));
-                    auto full = owner.prepare(message, statusBounds, false);
+                    auto full = owner.prepareStatus(message);
                     caption = Caption{std::move(message), static_cast<std::uint32_t>(number(a[1], 1, INT32_MAX)),
                                       std::move(full)};
                     return {};
@@ -271,10 +302,7 @@ struct LoadingSequence::State {
         if (stopped() || failed || completionFailed || completed) return;
         try {
             if (starting) {
-                auto route = lookupView(*content, "hacker-elite:entry", operation);
-                if (route.target.empty() || !route.collection.empty() || !route.parent.empty() || !route.snapshot.empty())
-                    throw std::runtime_error("Expected a standalone loading view");
-                view = std::move(route.target);
+                view = GameEntry::formTarget(*content, operation, "", "Loading sequence");
                 phase = content->invokeView(view, "open", {}, {});
                 if (phase.empty() || phase.size() > 256) throw std::runtime_error("Invalid initial loading state");
             }
@@ -324,19 +352,14 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         auto status = buttons.add(statusId, statusBounds);
         for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
     }
-    const auto label = content.catalogs().lookup(locale, "hacker-elite:onboarding.return.label");
-    _state->returnLabel = _state->prepare(label, returnBounds, true);
-    auto back = buttons.add("onboarding_return", returnBounds); back->caption = label.message.text;
-    back->tooltip = content.catalogs().lookup(locale, "hacker-elite:onboarding.return.tooltip").message.text;
     buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
-    buttons.validateTooltip(back->tooltip);
+    _state->controlsView = GameEntry::formTarget(content, "loading.controls", "", "Loading controls");
+    _state->back = _state->prepareControl("open", operation);
     if (kind == LoadingSequenceKind::Gateway) {
-        _state->retryLabel = _state->prepare(content.catalogs().lookup(locale,"hacker-elite:gateway.completion.retry"),retryBounds,true);
-        _state->retryTooltip = content.catalogs().lookup(locale,"hacker-elite:gateway.completion.retry-tooltip").message.text;
-        buttons.validateTooltip(_state->retryTooltip);
+        _state->retries = State::RetryControls{_state->prepareControl("compose", "completion"),
+                                               _state->prepareControl("compose", "startup")};
     }
-    const std::weak_ptr<State> weak = _state;
-    back->on(PointerAction::Up, [weak](Button &) { if (const auto state = weak.lock(); state && !state->stopped()) state->returning = true; });
+    bind("onboarding_return", _state->back);
     _state->transition(true,now);
 }
 LoadingSequence::~LoadingSequence() { cancel(); }
@@ -349,25 +372,30 @@ void LoadingSequence::cancel() {
     _state->returning = false; _state->completionRetry = false;
     messages.close(); buttons.clear();
 }
+void LoadingSequence::bind(const char *id, const Control &control) {
+    auto button = buttons.add(id, control.label.bounds);
+    button->caption = control.label.text;
+    button->tooltip = control.tooltip;
+    const std::weak_ptr<State> weak = _state;
+    button->on(PointerAction::Up, [weak, action = control.action](Button &) {
+        if (auto owner = weak.lock()) owner->input({"action", action});
+    });
+}
+
 void LoadingSequence::event(SDL_Renderer &renderer, const SDL_Event &event) {
     if (_state->stopped()) return;
-    if (_state->completionFailed && event.type == SDL_EVENT_KEY_DOWN
-        && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer))
-        && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) buttons.activate("gateway_retry");
-    else buttons.event(renderer,event);
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer)))
+        _state->input({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+    else buttons.event(renderer, event);
 }
 bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped(); }
 void LoadingSequence::reportCompletionFailure(std::string_view reason, std::uint32_t now, std::string_view reference) {
     auto &state=*_state; if (state.stopped()) return;
-    if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
+    if (!state.retries) throw std::logic_error("Completion retry requires a gateway sequence");
     state.sounds.clear();
     state.completionFailed=true; state.completionRetry=false;
     state.timer.reset(); state.caption.cancel(); state.scene.cancel(); state.panel.stop();
-    if (!buttons.get("gateway_retry")) {
-        auto retry=buttons.add("gateway_retry",retryBounds); retry->caption=state.retryLabel->text; retry->tooltip=state.retryTooltip;
-        const std::weak_ptr<State> weak=_state;
-        retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
-    }
+    if (!buttons.get("gateway_retry")) bind("gateway_retry", state.retry());
     messages.close();
     try {
         const auto [title, body] = profileFeedback(*state.content, state.locale, "gateway", reason);
@@ -381,14 +409,11 @@ void LoadingSequence::reportCompletionFailure(std::string_view reason, std::uint
 }
 void LoadingSequence::reportStartupFailure(std::string_view reason, std::uint32_t now, std::string_view reference) {
     if (!_state->completed) throw std::logic_error("Session startup requires a connected checkpoint");
-    const auto tooltip=_state->content->catalogs().lookup(_state->locale,"hacker-elite:session.open.retry-tooltip").message.text;
-    buttons.validateTooltip(tooltip);
     reportCompletionFailure(reason, now, reference);
-    if (auto retry=buttons.get("gateway_retry")) retry->tooltip=tooltip;
 }
 void LoadingSequence::commitCompletion() {
     auto &state=*_state; if (state.stopped() || state.completed) return;
-    if (!state.retryLabel) throw std::logic_error("Completion requires a gateway sequence");
+    if (!state.retries) throw std::logic_error("Completion requires a gateway sequence");
     // Freeze the accepted connection until its real destination is prepared and
     // the session has published. A startup retry must not replay acknowledgement.
     state.sounds.clear();
@@ -411,11 +436,12 @@ void LoadingSequence::update(std::uint32_t now) {
         state.scene.update(buttons, ticks);
         state.panel.update(buttons, ticks);
         state.caption.update(ticks);
-        if (state.selected && state.shown.text != state.caption.text()) {
+        if (state.selected && (state.shown ? state.shown->text != state.caption.text() : !state.caption.text().empty())) {
             auto prefix = *state.selected; prefix.message.text = state.caption.text();
-            state.shown = prefix.message.text == state.selected->message.text ? *state.target : state.prepare(prefix, statusBounds, false);
+            state.shown = prefix.message.text == state.selected->message.text ? *state.target : state.prepareStatus(prefix);
             const auto status = buttons.get(state.statusId);
-            status->caption = state.caption.text(); status->bounds = state.shown.shaped ? state.shown.shaped->bounds : statusBounds;
+            status->caption = state.caption.text();
+            status->bounds = state.shown->bounds;
         }
     } catch (const std::exception &failure) { state.reject(failure, now); }
     messages.update(now); buttons.updateTooltip(now);
@@ -433,47 +459,26 @@ std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_
 const std::string &LoadingSequence::text() const { return _state->caption.text(); }
 
 LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)
-    : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
-      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme), _labels(renderer, fonts, theme) {
+    : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
+      _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme), _labels(renderer, fonts, theme) {
     if (candidate) { _scene.prepare(candidate->_state->scene); _dialler.prepare(candidate->_state->dialler); }
 }
 void LoadingSequenceView::draw(const LoadingSequence &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
     check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255)); check(SDL_RenderClear(_renderer));
-    const auto draw = [&](const Prepared &text, SDL_Rect bounds, bool centered) {
-        check(SDL_SetRenderClipRect(_renderer, &bounds));
-        if (text.legacy) {
-            int baseline = bounds.y + 10;
-            for (const auto &line : text.lines) {
-                const int x = centered ? bounds.x + (bounds.w - _fonts->get(FontRole::Small).layoutLegacy(line).width) / 2 : bounds.x + 10;
-                _text.drawLegacy(line, x, centered ? bounds.y + bounds.h / 2 + 2 : baseline, _foreground); baseline += 15;
-            }
-        } else if (text.shaped) {
-            const auto &box = *text.shaped; int baseline = box.bounds.y + (box.bounds.h - box.above - box.below - static_cast<int>(box.lines.size() - 1) * box.lineHeight) / 2 + box.above;
-            for (const auto &line : box.lines) {
-                int x = box.bounds.x - line.left;
-                if (centered) x += (box.bounds.w - (line.right - line.left)) / 2;
-                else if (line.rightToLeft) x = box.bounds.x + box.bounds.w - line.right;
-                _text.drawShaped(line.shaped.runs, x, baseline, _foreground); baseline += box.lineHeight;
-            }
-        }
-    };
     _scene.draw(screen._state->scene, screen.buttons);
     _dialler.draw(screen._state->dialler, screen.buttons);
     screen._state->panel.draw(screen.buttons, _buttons, _labels);
-    if (screen._state->statusId) {
-        if (const auto status = screen.buttons.get(screen._state->statusId))
-            draw(screen._state->shown, status->bounds, false);
-    }
-    if (const auto back = screen.buttons.get("onboarding_return")) {
-        check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));
-        draw(screen._state->returnLabel, returnBounds, true);
-    }
-    if (const auto retry=screen.buttons.get("gateway_retry")) {
-        check(SDL_SetRenderClipRect(_renderer,&retryBounds)); _buttons.button(retryBounds,screen.buttons.state(retry));
-        draw(*screen._state->retryLabel,retryBounds,true);
-    }
+    const auto &state = *screen._state;
+    if (state.shown && screen.buttons.get(state.statusId)) _labels.draw(*state.shown);
+    const auto drawButton = [&](const std::shared_ptr<Button> &button, const LoadingSequence::Control &control) {
+        check(SDL_SetRenderClipRect(_renderer, &button->bounds));
+        _buttons.button(button->bounds, screen.buttons.state(button));
+        _labels.draw(control.label);
+    };
+    if (auto back = screen.buttons.get("onboarding_return")) drawButton(back, state.back);
+    if (auto retry = screen.buttons.get("gateway_retry")) drawButton(retry, state.retry());
     check(SDL_SetRenderClipRect(_renderer, nullptr)); _tooltips.draw(screen.buttons); _messages.draw(screen.messages);
 }
 } // namespace HackerElite

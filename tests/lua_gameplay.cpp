@@ -107,6 +107,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     RuleCalls cues;
     ViewRoute route;
     ViewAction action;
+    const auto callView = [&](Args args) {
+        auto result = content.invokeView(test.target, std::get<std::string>(args[0]), args.subspan(1), cues.bindings());
+        cues.verify();
+        return result;
+    };
     const auto handle = [&](Args args) {
         action = handleView(content, test.target, args);
         return action.state;
@@ -155,11 +160,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             cues.expected.push_back({"bound", {args[0], args[1]}, args[2]});
             return {};
         }},
-        {"step", {String, String, Integer, Boolean}, String, [&](Args args) {
-            auto result = content.invokeView(test.target, std::get<std::string>(args[0]), args.subspan(1), cues.bindings());
-            cues.verify();
-            return result;
-        }},
+        {"layout", {String, String}, String, callView},
+        {"step", {String, String, Integer, Boolean}, String, callView},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"format", {args[0]}, args[1]});
             return {};

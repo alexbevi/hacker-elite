@@ -45,12 +45,11 @@ elapsed guards handle uint32 wrap for durations/observation gaps below 2^31 ms.
 The wait ceiling leaves room for strict dispatch within that range. Owner
 cancellation and destruction cannot call into a replacement screen.
 
-Return is a C++ engine navigation control, like shared dialog Close. It remains
-available after a custom loading failure; this initial-loading API cannot remove
-it or request arbitrary navigation. Its source-derived label/tooltip are normal
-translatable base catalog IDs. This is an explicit API design choice, not a new
-native rule. Return and scene entry write no profile. Frontend records the New User
-startup preference after installing the view.
+The [loading controls](../content/runtime.md#loading-controls) select the
+standalone Return button and map input independently of scene timers.
+A failed diagram or dialler leaves Return available. Neither Return nor
+scene entry writes a profile. Frontend records the New User startup
+preference after installing the view.
 
 ## Rendering and continuation boundary
 

@@ -618,7 +618,8 @@
         "Future gateway/keypad art prepares at this consumer rather than the earlier explanation.",
         "Initial missing-status disconnect caption stays invisible.",
         "Return and checked standalone completion/session/save formats remain source-engine extensions. No native Script36 world mutation is added.",
-        "The gateway.connect entry selects hacker-elite:gateway-connection. Only its checked completion can advance the selected profile."
+        "The gateway.connect entry selects hacker-elite:gateway-connection. Only its checked completion can advance the selected profile.",
+        "The loading.controls view selects standalone Return and Retry layout, catalog keys and input mappings for loading, connection and boot."
       ]
     },
     "gateway-explanation": {

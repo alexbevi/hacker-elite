@@ -59,6 +59,7 @@ local routes = {
     ["login"] = form("hacker-elite:login", "none"),
     ["profile.loading"] = form("hacker-elite:profile-loading", "none"),
     ["profile.feedback"] = form("hacker-elite:profile-feedback", "none"),
+    ["loading.controls"] = form("hacker-elite:loading-controls", "none"),
     ["onboarding.connect"] = form("hacker-elite:initial-loading", "none"),
     ["gateway.startup"] = form("hacker-elite:gateway-boot", "none"),
     ["gateway.connect"] = form("hacker-elite:gateway-connection", "none"),

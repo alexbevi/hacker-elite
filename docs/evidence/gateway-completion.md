@@ -62,31 +62,18 @@ not fault-injected; source backend tests do not establish those standalone resul
 
 ## Selected policy, UI and compatibility
 
-`org.hackerelite.base:onboarding.gateway-connection` still uses the same
-start/advance() -> nil and request_completion intent. Lua decides when to request
-completion; C++ checks identity/storage and commits live stage afterward. Both base
-and custom rules use that consumer, with no fallback. A custom request may finish
-without default movement; it cannot bypass record validation. The callback ends
-before storage, and completion success/failure stops remaining selected work.
+The [gateway sequence](../content/runtime.md#connection-sequences) requests
+completion with `host.finish()`. [Frontend](../../src/app/frontend.cpp)
+prepares the connected candidate and publishes it only after a checked write.
+The [loading controls](../content/runtime.md#loading-controls) use the source
+engine's Retry position, tooltip and Enter bindings by default. These controls
+are standalone extensions to Script93.
 
-Frontend prepares its connected in-memory candidate before writing and swaps it
-only after success. LoadingSequence then drops scoped scene/status/dialler/retry
-controls and shows saved/pending-startup feedback. Return remains an engine extension
-until M9 supplies the prepared session destination. On failure, Retry and Enter
-stage one request for post-event consumption, preserve accepted scene/control
-identities and do not recreate the VM. Foreign-window keys do not retry. Cancellation
-suppresses queued retry work; stale callbacks borrow only weak owners.
-
-Retry label/tooltip are source-engine strings, not native Script93 wording. Other
-completion feedback is authored in English and the LTR pseudo-locale under
-`gateway.completion.*`. Retry text/layout and tooltip are prepared with the candidate
-screen. The old `gateway.connection.completion-unavailable` entry is removed.
-[The pack guide](../script-boundary.md#accepted-ownership) defines
-ownership and compatibility. No Lua source, host signature, API, runtime tag, record schema or toolchain/
-dependency pin changes. Base 0.18.1 identifies the required UI catalog update.
-Runtime v18 gameplay identities remain compatible; a resolved-selection comparison
-checks the previous release without the new catalog entries. Catalog changes stay outside gameplay identity.
-Schema metadata still does not serialize Lua locals; playable restoration remains M7c3/M9.
+A failed write preserves the accepted scene. Closing the error leaves Retry
+available. Successful completion removes that button and freezes the scene
+during [session startup](session-startup.md). A failure there uses the
+startup button and retries opening the session. Foreign-window keys cannot
+trigger either operation. Cancellation discards pending actions.
 
 ## Verification boundary
 
@@ -97,11 +84,9 @@ corrupt files, unprivileged POSIX write denial, exact-name concurrent completion
 no primary replacement, idempotent bytes/mtime, catalog-only compatibility, permissions
 and owned staging cleanup.
 
-Frontend contracts check failure-before-live-commit, retained art/Retry after dialog
-close, no automatic replay/write, foreign-window/keypad retry, successful teardown,
-one committed outcome, unchanged primary and Return. A custom provider's schema
-identity survives completion; pseudo success and Retry rendering use Unicode/fallback
-layout. Optional retail checks capture failure/Retry and successful saved feedback
-using both resource layouts on the host. PROGRESS records actual commands/results.
-No native runtime/raster parity, other-host execution, full-language, audio or session
-startup/restoration result follows from these checks.
+The [gateway contract](../../tests/gateway_connection.cpp) checks the failed
+write, explicit retry, unchanged primary, stage transition and Return. A
+replacement changes both hit areas and keyboard bindings. The
+[sound contract](../../tests/gateway_sounds.cpp) checks cancellation and
+startup retry without replay. These synthetic cases do not establish native
+raster, timing or audible parity.

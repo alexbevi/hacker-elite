@@ -10,6 +10,7 @@
   "script_api": 1,
   "lua": "5.5",
   "views": {
+    "controls": {"script": "src/ui/screens/controls.lua", "replaces": "hacker-elite:loading-controls"},
     "broken": {"script": "src/ui/screens/broken.lua", "replaces": "hacker-elite:initial-loading"},
     "progress": {"script": "src/ui/screens/progress.lua", "replaces": "hacker-elite:gateway-boot"},
     "relay": {"script": "src/ui/screens/relay.lua", "replaces": "hacker-elite:gateway-connection"}

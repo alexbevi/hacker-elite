@@ -39,13 +39,39 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto other = page(content, "en", 100, {}, false);
         require(!fast->takeError() && fast->buttons.get("loading.beam") && !fast->buttons.get("loading.start_target"),
                 "Custom scene required default art");
+        SDL_Event key{};
+        key.type = SDL_EVENT_KEY_DOWN;
+        key.key.windowID = SDL_GetWindowID(window.get());
+        key.key.key = SDLK_SPACE;
+        fast->event(*renderer, key);
+        require(fast->takeError() && !fast->takeCompletionRetry(), "A replacement requested Retry before failure");
         fast->update(14);
         require(!fast->takeCompletionRequest(), "Custom timer fired at equality");
         fast->update(15);
         require(fast->takeCompletionRequest() && !fast->takeCompletionRequest() &&
                 !fast->buttons.get("loading.beam"),
                 "Custom completion crossed destinations or ran twice");
+        fast->reportCompletionFailure("gateway_failed", 16);
+        fast->messages.close();
+        const auto retry = fast->buttons.get("gateway_retry");
+        require(retry && retry->caption == "Proceed" && retry->bounds.x == 60, "Replacement Retry was not installed");
+        key.key.key = SDLK_RETURN;
+        fast->event(*renderer, key);
+        require(!fast->takeCompletionRetry(), "Default keyboard binding survived replacement");
+        key.key.key = SDLK_SPACE;
+        fast->event(*renderer, key);
+        require(fast->takeCompletionRetry() && !fast->takeCompletionRetry(), "Replacement retry shortcut was lost or repeated");
+        fast->commitCompletion();
+        fast->reportStartupFailure("no_storage", 17);
+        fast->messages.close();
+        require(!fast->buttons.contains(retry), "Startup retained the checkpoint retry button");
+        fast->buttons.pointer(PointerAction::Up, 70, 130);
+        require(!fast->takeCompletionRetry(), "Old retry hit area survived checkpoint publication");
+        fast->buttons.pointer(PointerAction::Up, 250, 130);
+        require(fast->takeCompletionRetry() && !fast->takeCompletionRequest(), "Startup Retry replayed completion");
+        fast->buttons.pointer(PointerAction::Up, 250, 130);
         fast->cancel();
+        require(!fast->takeCompletionRetry() && !fast->takeReturnRequest(), "Retry outlived the replacement");
         require(other->buttons.get("loading.beam") && other->animating(), "Scene owners shared controls or timer");
         other->update(201);
         require(other->takeCompletionRequest(), "Cancelling one sequence stopped the other");
@@ -54,8 +80,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         broken.update(8);
         require(broken.takeError() && broken.buttons.get("loading.beam") && !broken.takeCompletionRequest() &&
                 broken.takeSoundCommands().empty(), "Invalid timer published partial scene effects");
-        broken.buttons.activate("onboarding_return");
-        require(broken.takeReturnRequest(), "Broken replacement trapped the player");
+        broken.messages.close();
+        broken.buttons.pointer(PointerAction::Up, 70, 40);
+        require(broken.takeReturnRequest(), "Broken scene lost the selected Return control");
     }
     const auto x=[](LoadingSequence &screen,const char *id){auto button=screen.buttons.get(std::string("loading.")+id);require(bool(button),"Expected scene control is missing");return button->bounds.x;};
     {

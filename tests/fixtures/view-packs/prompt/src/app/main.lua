@@ -2,6 +2,7 @@
 local routes = {
     login = "hacker-elite:login",
     ["gateway.restore"] = "hacker-elite:gateway-login",
+    ["loading.controls"] = "hacker-elite:loading-controls",
     ["gateway.startup"] = "hacker-elite:gateway-boot",
     ["gateway.boot"] = "hacker-elite:gateway-started",
     ["gateway.setup"] = "hacker-elite:gateway-setup",

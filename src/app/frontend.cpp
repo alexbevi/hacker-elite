@@ -1291,7 +1291,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_loading) {
-        _loading->buttons.event(*_renderer, event);
+        _loading->event(*_renderer, event);
         if (_loading->takeReturnRequest()) enterLogin(now);
         return;
     }
