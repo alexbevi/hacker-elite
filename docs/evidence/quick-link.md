@@ -32,38 +32,21 @@ a complete world and does not have that restricted destination set.
 
 ## Standalone mapping
 
-The existing Links rule still captures release-time index/address and validates it
-when consuming the intent. Desktop retains that request for one selected navigation
-invocation. desktop-quick-link-v1 adds scoped link_address, link_destination,
-dial_link and connect_link hosts without changing start/request export shapes.
-Default Lua queries capability, chooses dial/root page and uses the existing
-localized destination-unavailable IDs. Default and custom providers share lookup.
-See the [pack API](../script-boundary.md#accepted-ownership).
+Desktop rechecks the released row before preparing the quick dial. The
+reset route, header, caption and keypad prepare together so an error leaves
+the previous connection and controls intact. Native disconnects before
+allocating the keypad.
 
-C++ rechecks row identity before preparing a quick dial. It prepares the reset
-candidate, header/caption and selected keypad before publishing any state. This
-preserves the previous model/page on preparation errors, an intentional failure
-handling improvement over native disconnect-before-allocation. The old keypad can
-remain alive through reversible registration preparation, then retires before the
-new owner publishes. Navigation failures cancel pending work without fallback.
+The dialler retains the address separately from the editable route and
+saved snapshot. Quick completion rebuilds the route from localhost and
+the retained address. It then uses the same [admission and landing
+transaction](desktop-connection.md#policy-and-publication) as the map.
+Replacing a dial replaces its mode and pending address. Closing the
+desktop retires the keypad. The pending address is never saved.
 
-The pending target is engine-owned transient widget identity, separate from the
-editable route and saved snapshot. Quick completion prepares a fresh route from
-localhost plus that target, validates the destination and uses the existing remote
-publication transaction. Map and quick completion hosts reject the other mode.
-Replacements set their own mode/target, including a custom completion redial;
-ordinary page changes retain pending work. Pause, dialogs, logoff, teardown and
-frontend sound delivery reuse the preceding [map connection](desktop-connection.md).
-No new persistent field/schema, wire version, immediate save or catalog key is added.
-Base 0.43.0/runtime org.hackerelite.lua-5.5.1.v43 record the new binding contract.
-
-Authored checks cover release-position routing, connected/disconnected starts,
-paused dialing, row deletion, live route edits, localhost, supported/unsupported
-replacement and map/quick mode replacement. Separate custom cases cover suppression,
-results/budgets/scope/features, constructor/control conflict, completion failure and
-redial. Frontend integration consumes the same intents and command queues.
-
-Account/bank routing, native world effects and remote metadata/restrictions remain
-unsupported. These checks do not establish native execution, physical input/listening,
-exact font/GL/fractional-clock/RNG/save parity or other-platform acceptance. Allocation/
-GPU failure after publication is not fault-injected or a rollback guarantee.
+The [quick-link checks](../../tests/desktop_quick_link.py) cover row deletion,
+paused dialling, live route edits, localhost, failed replacement and switching
+between map and quick-link modes. The [Lua scenarios](../../tests/lua/scenarios/arrival.lua)
+exercise the same replacement landing through both paths. These synthetic
+checks cover the standalone transition and leave physical input and
+post-publication GPU failures untested.

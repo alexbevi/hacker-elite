@@ -16,7 +16,7 @@ enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, R
                                   Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail };
 class PublicServicePage final : public PanePresentation {
 public:
-    enum class Entry { Initial, Menu, Administration };
+    enum class Entry { Welcome, BankMenu, Menu, Administration };
     struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
     struct TopicAccess {
         std::optional<RemotePrincipal> principal;
@@ -31,7 +31,7 @@ public:
     // Shared services, renderer and stable session outlive this embedded page.
     PublicServicePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                       MessageBox &messages, GameSession &session, const SessionState &snapshot,
-                      std::uint32_t now, Entry entry = Entry::Initial,
+                      std::uint32_t now, Entry entry = Entry::Welcome,
                       std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {},
                       const GameEntry::SelectView &select = {});
     ~PublicServicePage() override;

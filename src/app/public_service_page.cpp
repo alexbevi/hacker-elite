@@ -286,7 +286,11 @@ struct PublicServicePage::State {
         const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
-        kind=*target;welcome=kind!=PublicServiceKind::Bank && entry==Entry::Initial;
+        kind = *target;
+        welcome = entry == Entry::Welcome;
+        if ((welcome && kind == PublicServiceKind::Bank) ||
+            (entry == Entry::BankMenu && kind != PublicServiceKind::Bank))
+            throw std::logic_error("Public landing does not match the service");
         if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter ||
              staticNotice()) && !welcome)
             throw std::logic_error("Entry-only service requires its initial screen");
@@ -327,7 +331,7 @@ struct PublicServicePage::State {
                 throw std::logic_error("Bank administration requires its captured parent");
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
             bankOpening = snapshot.canAddPlayerBankAccount(route.back()) &&
-                (entry == Entry::Initial || game.canOpenBankAccount());
+                (entry == Entry::BankMenu || game.canOpenBankAccount());
             company = computer ? computer->company : formatSessionText(*s.content, s.locale, snapshot.findHost(route.back())->owner);
         }
     }

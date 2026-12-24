@@ -21,6 +21,9 @@ return {
         end
         return ""
     end,
-    handle = function(_, kind, key) return kind == "action" and key or "" end,
+    handle = function(operation, kind, key)
+        if operation == "connect" and kind == "site" and key == "phone" then return "call" end
+        return kind == "action" and key or ""
+    end,
     compose = function() return "none" end,
 }

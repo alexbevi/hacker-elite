@@ -139,7 +139,19 @@ local function connect()
     for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
         assert(event("connect", "site", site) == "welcome", site)
     end
-    for _, site in ipairs({"bank", "stock-market", "mainframe", "lan-main-server", "unknown"}) do
+    for _, site in ipairs({"stock-market", "internic", "company-public", "lan-router", "access-terminal",
+                           "fixed-notice", "introversion", "andromeda"}) do
+        assert(event("connect", "site", site) == "public-welcome", site)
+    end
+    for _, site in ipairs({"plot-personal", "protovision"}) do
+        assert(event("connect", "site", site) == "password", site)
+    end
+    assert(event("connect", "site", "gateway") == "links")
+    assert(event("connect", "site", "public-server") == "about")
+    assert(event("connect", "site", "phone") == "call")
+    assert(event("connect", "site", "bank") == "public-menu")
+    assert(event("connect", "site", "mainframe") == "challenges")
+    for _, site in ipairs({"lan-main-server", "unknown"}) do
         assert(event("connect", "site", site) == "", site)
     end
     return nil

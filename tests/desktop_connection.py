@@ -56,6 +56,8 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        subprocess.run([runner, root, data, base, font, tests / "fixtures/view-packs",
+                        tests / "lua/scenarios/arrival.lua"], cwd=root, check=True, timeout=120)
         upgrade_fixtures(root)
         registration_fixture(root)
         for name in ("about", "server-menu", "membership"):

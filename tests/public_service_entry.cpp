@@ -2183,7 +2183,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             capture(*renderer,welcome,root/(native?"internic-welcome-retail.bmp":"internic-welcome.bmp"),false);
         }
         PublicServicePage page(*renderer,*f.shared,buttons,messages,f.session,*f.session.state(),0,
-            std::string_view(target)=="bank"?PublicServicePage::Entry::Initial:PublicServicePage::Entry::Menu);page.start();
+            std::string_view(target)=="bank"?PublicServicePage::Entry::BankMenu:PublicServicePage::Entry::Menu);page.start();
         const auto suffix=std::string("0 ")+(std::string_view(target)=="bank"?"1 ":"2 ")+address;
         page.update(249);require(buttons.get("menuscreenimage "+suffix)->bounds.x<100,"Menu row arrived before native duration");
         page.update(std::string_view(target)=="bank"?250:500);require(buttons.get("menuscreenimage "+suffix)->bounds.x==100,"Menu row missed native duration");

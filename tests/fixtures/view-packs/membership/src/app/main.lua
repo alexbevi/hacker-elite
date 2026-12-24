@@ -29,6 +29,7 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key)
+    if operation == "connect" and kind == "site" and key == "public-server" then return "about" end
     if kind == "sequence" then
         if operation == "onboarding.connect" and key == "complete" then return "public-server.membership" end
         if key == "return" then return "public-server.about" end

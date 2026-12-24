@@ -217,7 +217,7 @@
   "lua": "5.5",
   "dependencies": {},
   "replacements": {},
-  "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "startup"] },
+  "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "remote_landings", "startup"] },
   "view_modules": {
     "mail_pickers": { "script": "src/ui/panes/mail_pickers.lua" },
     "document": { "script": "src/ui/panes/document.lua" },
@@ -232,6 +232,7 @@
     "dialler": { "script": "src/ui/widgets/dialler.lua" },
     "connection": { "script": "src/ui/widgets/connection.lua", "imports": ["dialler"] },
     "startup": { "script": "src/app/startup.lua" },
+    "remote_landings": { "script": "src/app/remote_landings.lua" },
     "remote_menus": { "script": "src/app/remote_menus.lua" },
     "log_description": { "script": "src/ui/log_description.lua" },
     "console_commands": { "script": "src/ui/console_commands.lua", "imports": ["log_description"] },

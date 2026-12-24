@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote landing selection into Lua.**
-Trace [connection admission and arrival](evidence/desktop-connection.md)
-through [Desktop](../src/app/desktop.cpp). Extend the pack's existing
-`connect` route so it selects the landing from the admitted host's role.
-Keep authentication, permission checks, control replacement and connection
-publication in C++. Exercise direct dial and quick links, rejected admission,
-a replacement landing and failure before publication. Preserve the current
-route and visible page when preparation fails.
+**Move static service notices into Lua.**
+Use the shared message layout for [fixed sites](content/authentication.md#fixed-site-notices)
+and [ordinary access terminals](content/authentication.md#ordinary-company-access-terminals).
+Move catalog selection, layout and reveal timing out of
+[PublicServicePage](../src/app/public_service_page.cpp). Preserve host and
+company data, the absence of navigation controls, pause behavior and
+connection rollback. Verify default and replacement views in Lua.
 
 ## Delivery order
 

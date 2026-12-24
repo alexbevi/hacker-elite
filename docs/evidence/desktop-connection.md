@@ -1,7 +1,7 @@
 # Live map connection and public-server pages
 
-Connecting from the map completes against the live route and opens gateway Links or the
-public server. A [saved-link dial](quick-link.md) instead retains the selected address.
+Map dialling completes against the live route. A [saved-link dial](quick-link.md)
+retains the selected address. Both use the same admission and landing checks.
 
 ## Native identity and source
 
@@ -36,46 +36,24 @@ contracts. Source buttons.update runs before Desktop.update; source Desktop gate
 Return behind pause. The standalone therefore continues public reveal/movement on
 UI time while pausing dial progression and Return; mouse actions remain available.
 
-Source Desktop::checkDestination admits localhost and the known public server,
-rejecting unsupported endpoints before collapsing/replacing the keypad. Intermediate
-hosts remain valid route hops. Completion checks again: route reset returns to
-localhost despite the dialled prefix; an unsupported new last hop retains the old
-remote page, route and map mode with explicit unavailable feedback. This is a
-standalone/source capability boundary, not native Error 404 or connection success.
-Source PublicServerRemoteInterface omits onboarding Return and reports registration
-unavailable rather than creating a second agent. These boundary strings are authored
-implementation text, not newly recovered retail strings.
-
 ## Policy and publication
 
-The existing selected desktop.navigation start/request exports stay unchanged.
-Opt-in desktop-connection-v1 adds destination, dial_map, connect_route and show_public.
-C++ reports supported capability as gateway, public-server or unavailable. Default
-Lua decides whether to dial, which root page to request (Links/About), subsequent
-public page navigation, and the two unavailable messages. A custom provider may
-suppress/redirect a request, choose another supported public root, suppress completion
-or start another dial. The same hosts validate its effects; errors never select a
-base fallback. The [desktop.dial view](../content/runtime.md#desktop-dialler) owns the keypad.
+[Desktop](../../src/app/desktop.cpp) checks the destination before replacing
+the [keypad](../content/runtime.md#desktop-dialler). A successful map dial
+collapses the expanded map silently, retaining the old remote page and
+planned and saved routes. The keypad advances only at positive speed.
+Completion checks registration ownership and resolves the current route
+again. A reset therefore returns to gateway Links. An unsupported last hop
+keeps the remote page, route and map mode and reports the unavailable site.
 
-A typed successful request precedes dial installation. The source route is rechecked;
-compact assets/registrations and the selected keypad prepare through a reversible
-scope. Success collapses expanded mode without a close cue and preserves the old
-remote and planned/saved routes. Successful replacement retires the previous keypad
-before publishing the new owner. Preparation can keep the old owner alive until the
-candidate is ready; a navigation failure cancels pending dialling and requires a
-new Desktop, rather than allowing an uncertain later callback.
-
-Desktop updates the keypad after other UI work, only progresses it at positive
-speed, and forwards its accepted commands through existing frontend playback.
-The combined navigation/map/dialler drain is bounded by three 64-command queues.
-Completion rechecks control ownership, then invokes navigation even beneath a
-Desktop-owned dialog. Only that completion scope permits connect_route. It clones/
-validates current state, prepares the immediate HUD/compact caption and destination
-page, and rechecks route/session publication before setting connected. All fallible
-page/provider/registration preparation precedes that model change. The original
-page survives failures; failed dial/completion never repairs a route or fabricates
-success. The completed keypad retires after routing. A custom redial's new owner
-survives the preceding completion and waits for a later update.
+The session prepares [admission](../content/authentication.md#connection-admission).
+Rejection prepares the gateway failure notice. On success the
+[game entry](../content/runtime.md#game-entry) selects a compatible landing.
+The default public server starts at About, matching native page zero.
+Selecting another permitted page is a standalone extension. A failed provider
+or control replacement leaves the old page in place and retires the completed
+keypad. Desktop publishes the prepared connection, HUD location, map caption
+and page only after preparation succeeds.
 
 [About](public-server-about.md), the [menu](public-server-menu.md),
 [Membership](public-server-membership.md) and [registration](registration.md)
@@ -86,33 +64,21 @@ dialogs survive. Desktop loads menu art on first use. If a destination fails
 to load after connection, the previous page can retry without redialling.
 The dial failure policy above applies to connection transitions.
 
-Header/caption publication does not advance the clock again. Agent, generation/
-revision, date, speed, RNG, live hop order and savedRoute retain their owners. No
-new session field, persisted dial state, wire format or immediate write is added.
-Base 0.42.0/runtime org.hackerelite.lua-5.5.1.v42 record new hosts and embedded binding
-semantics; API 1, Lua/numeric patches and dependencies remain. Prior gameplay
-identities reject read-only; catalog-only edits remain compatible.
+The dialler and its pending target are transient. Landing selection adds no
+save fields and performs no immediate write.
 
 ## Checks and limits
 
-Authored end-to-end checks begin disconnected and plan the route through ordinary
-map clicks. They cover public connection, gateway completion, pause/resume, native
-cadence/cues, immediate HUD, preserved dialog/map pixels, public navigation, early/
-paused Return and disconnection back to Links. Pending-route reset, unsupported
-start/completion and valid/invalid replacement use separate cases. Custom requests,
-completion roots/suppression/redial, provider/feature/scope/result/budget errors,
-foreign controls and failed public preparation check the extension contract. A
-pending Desktop is destroyed before another agent runs; page-owned/shared dialog
-lifetimes are checked separately. Existing standalone public-page tests remain.
+The [map tests](../../tests/desktop_connection.cpp) cover route edits,
+pause, cues, redial, HUD publication and teardown. The
+[arrival scenarios](../../tests/lua/scenarios/arrival.lua) exercise replacement
+menus, rejection, an incompatible landing, lost dialler ownership, control
+conflicts and failed glyph preparation. [Public forms](../../tests/lua/scenarios/public_server.lua)
+cover acknowledgement, movement, navigation and reload.
 
 The real Frontend test observes an authored digit WAV through SDL dummy postmix,
 with native quarter sample gain and saved effects master gain. Failed logoff retains
 its pending keypad; successful retry retires it. This proves local delivery through
-the shared consumer, not physical listening. Installed application smoke checks and
-built harnesses using installed ICU/base are reported separately in [historical slice log](../STATUS.md#historical-checks).
-
-Native access logs, connection timestamps, trace/security/LAN/plot effects and
-remote metadata/restrictions lack a standalone world model. Quick-link/account
-connection remains pending. Allocation/GPU failure after accepted publication is
-not fault-injected or a rollback guarantee. Synthetic checks do not establish native
-execution, exact font/GL/fractional-clock/RNG/save parity or other-platform acceptance.
+the shared consumer. Synthetic runs do not establish physical listening,
+native execution, pixel parity or recovery from allocation or GPU failure
+after publication.

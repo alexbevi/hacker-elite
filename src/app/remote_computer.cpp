@@ -10,7 +10,7 @@
 #include <utility>
 
 namespace HackerElite {
-std::string remoteSiteName(RemoteComputerKind kind) {
+std::string_view remoteSiteKey(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
     switch (kind) {
     case Uplink: return "internal";
@@ -85,14 +85,11 @@ RemoteComputerPage::Screen::Screen(Entry role, RemoteComputerKind site)
     : entry(role), kind(site), operation(remoteSiteName(site) + (role == Entry::Welcome ? ".welcome" : ".userid")) {}
 
 RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession &session, const SessionState &snapshot,
-                                                              const ContentSet &content) {
+                                                              Entry first) {
     const auto site = requireSite(session, snapshot);
-    const auto first = GameEntry::handle(content, "connect", {"site", remoteSiteName(site)}, false);
-    if (first == "welcome") return {Entry::Welcome, site};
-    if (first != "userid") throw std::runtime_error("Expected a welcome or UserID screen");
-    if (session.highSecurityRequirements(snapshot))
+    if (first == Entry::UserId && session.highSecurityRequirements(snapshot))
         throw std::runtime_error("Cannot skip a required security challenge");
-    return {Entry::UserId, site};
+    return {first, site};
 }
 
 RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const GameSession &session, const SessionState &snapshot) {

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
+local landings = (...).remote_landings
 local startup = (...).startup
 local draft_keys = {
     Tab = "tab", Backspace = "backspace", Escape = "escape",
@@ -192,24 +193,12 @@ for _, site in ipairs({"bank", "mainframe", "lan-main-server", "computer"}) do
     routes[site .. ".voice"] = voice
 end
 
-local landings = {}
-
-local function register_site(site, first)
-    landings[site] = first
+for _, site in ipairs({
+    "internal", "company", "files", "test", "academic", "social-security", "criminal", "bank", "stock-market", "mainframe",
+}) do
     routes[site .. ".userid"] = userid
-    if first == "welcome" then routes[site .. ".welcome"] = welcome end
+    if landings[site] == "welcome" then routes[site .. ".welcome"] = welcome end
 end
-
-register_site("internal", "userid")
-register_site("company", "userid")
-register_site("files", "userid")
-register_site("test", "welcome")
-register_site("academic", "welcome")
-register_site("social-security", "welcome")
-register_site("criminal", "welcome")
-register_site("bank")
-register_site("stock-market")
-register_site("mainframe")
 
 local function route_for(operation)
     if menus[operation] then return menu end

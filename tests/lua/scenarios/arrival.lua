@@ -1,0 +1,95 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local server, relay, private = "234.773.0.666", "128.185.0.8", "128.185.0.4"
+local directory = "458.615.48.651"
+local quick_links = {quick = server, rejected = private, directory = directory}
+local dialler, subtitle = "dialler.number", "publicserver_subtitle"
+local links = "linksscreen_link 0"
+
+local function cases()
+  for _, name in ipairs({"direct", "quick", "directory", "invalid", "rejected"}) do
+    host.scenario(name, "en", "alternate-arrival", "", "", 12345, false)
+  end
+  host.scenario("public-glyph", "en", "connect-public-glyph", "", "", 12345, false)
+  host.scenario("public-conflict", "en", "", "", "", 12345, false)
+  host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
+  return nil
+end
+
+local function click(id)
+  host.mouse(id, true)
+  host.mouse(id, false)
+end
+
+local function plan(name)
+  click("worldmap_smallmap")
+  host.advance(1000)
+  if name == "invalid" then return end
+  click("worldmap " .. relay)
+  click("worldmap_saveconnection")
+  click("worldmap " .. server)
+  assert(host.hop(1) == relay and host.hop(2) == server)
+end
+
+local function finish(name)
+  if quick_links[name] then
+    click("linksscreen_link " .. host.link(quick_links[name]))
+  else
+    click("worldmap_connect")
+  end
+  assert(host.exists(dialler), host.diagnostic())
+  if name == "dialler-ownership" then host.release(dialler) end
+  for _ = 1, 20 do
+    host.tick(110)
+    if not host.exists(dialler) then break end
+  end
+  assert(not host.exists(dialler))
+end
+
+local function rollback(name, previous, foreign, world)
+  local error = host.diagnostic()
+  assert(host.modal() and error ~= "", name)
+  if name == "invalid" then
+    assert(host.contains(error, "Unsupported connection landing for gateway"), error)
+  end
+  assert(host.fact("connected") == 0 and host.record() == world)
+  assert(host.control(links) == previous and not host.exists("publicserver_message"))
+  assert(host.exists("worldmap_smallmap") and not host.exists("publicserver_option0"))
+  if foreign then assert(host.control(subtitle) == foreign) end
+  host.dismiss()
+  host.advance(10000)
+  assert(host.diagnostic() == "" and not host.exists(dialler) and host.control(links) == previous)
+end
+
+local function run(name)
+  if name == "rejected" then host.private_site(relay, private, true) end
+  host.set("speed", 1)
+  host.save()
+  host.reopen()
+  click("okbutton 0 0 127.0.0.1")
+  host.advance(1000)
+  if not quick_links[name] then plan(name) end
+  local previous, world, disk = host.control(links), host.record(), host.disk()
+  local foreign
+  if name == "public-conflict" then
+    host.reserve(subtitle)
+    foreign = host.control(subtitle)
+  end
+  finish(name)
+  if name == "direct" or name == "quick" then
+    assert(host.destination() == server and host.exists("publicserver_option0"), host.diagnostic())
+    assert(not host.exists("publicserver_message") and not host.exists("worldmap_largemap"))
+    assert(host.hop(1) == (name == "quick" and server or relay))
+  elseif name == "directory" then
+    assert(host.destination() == directory and host.exists("menuscreentext 0 2 " .. directory), host.diagnostic())
+    assert(not host.exists("messagescreen_message") and host.principal() == "" and not host.has_identity())
+  elseif name == "rejected" then
+    assert(host.fact("connected") == 0 and host.exists("messagescreen_click 0 127.0.0.1"), host.diagnostic())
+    assert(not host.modal() and not host.exists("publicserver_option0"))
+  else
+    rollback(name, previous, foreign, world)
+  end
+  assert(host.disk() == disk and host.diagnostic() == "")
+  return nil
+end
+
+return {cases = cases, run = run}

@@ -24,7 +24,10 @@ enum class RemoteComputerKind {
     Bank,
     StockMarket
 };
-std::string remoteSiteName(RemoteComputerKind kind);
+std::string_view remoteSiteKey(RemoteComputerKind kind);
+inline std::string remoteSiteName(RemoteComputerKind kind) {
+    return std::string(remoteSiteKey(kind));
+}
 std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &world, std::string_view address);
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
@@ -32,7 +35,7 @@ class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome };
     struct Screen {
-        static Screen connect(const GameSession &session, const SessionState &snapshot, const ContentSet &content);
+        static Screen connect(const GameSession &session, const SessionState &snapshot, Entry first);
         static Screen login(const GameSession &session, const SessionState &snapshot);
         Entry entry;
         RemoteComputerKind kind;

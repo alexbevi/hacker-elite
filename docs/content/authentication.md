@@ -1742,8 +1742,9 @@ rejected connection's transient security binding. Explicit disconnect does not
 invoke admission and remains available after a rule failure. A rejected candidate
 never creates an active principal or a briefly visible connected target.
 
-Desktop prepares the final header, map and [entry](runtime.md#game-entry)
-operation `gateway.connection-failure` before publishing a rejected dial.
+An admitted map or quick-link dial asks the [game entry](runtime.md#game-entry)
+for its first screen. Rejection bypasses that choice. Desktop prepares the
+final header, map and `gateway.connection-failure` before publishing a rejected dial.
 Preparation failure preserves the previous page and session. The
 [view](../../packs/hacker-elite/src/ui/screens/connection_failure.lua) receives
 `compose(page, address, initial, count, selected, changed, outcome)` with

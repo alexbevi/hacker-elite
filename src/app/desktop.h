@@ -213,11 +213,15 @@ private:
     enum class Destination {
         Unavailable, Gateway, PublicServer, VoicePhone, BankPublic, InternalServices, CompanyInternal,
         TestMachine, FileServer, PlotPersonal, Academic, SocialSecurity, Criminal, Mainframe, StockMarket,
-        InterNic, CompanyPublic, LanRouter, AccessTerminal, FixedNotice, Introversion, Protovision, Andromeda,
-        LanMainServer
+        InterNic, PublicService, Protovision, LanMainServer
     };
+    struct DialSite {
+        Destination kind;
+        std::string_view key;
+    };
+    DialSite dialSite(std::string_view address) const;
     Destination destination() const;
-    Destination destination(std::string_view address) const;
+    Destination destination(std::string_view address) const { return dialSite(address).kind; }
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
@@ -262,7 +266,8 @@ private:
         void commit(GameSession &session) const;
     };
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
-    void installComputer(std::uint32_t now, Connection *connection = nullptr);
+    void installComputer(std::uint32_t now, Connection *connection = nullptr,
+                         RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();

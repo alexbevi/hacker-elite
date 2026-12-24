@@ -50,7 +50,7 @@ struct Desktop::Connection {
     std::string mapCaption;
     bool connectedBefore = false;
     SessionConnectionChange change;
-    Destination destination = Destination::Unavailable;
+    DialSite site{Destination::Unavailable, {}};
 };
 Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
     if (opening.gatewayExchanged()) return Entry::GatewayExchanged;
@@ -524,7 +524,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case StockInformation:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
             break;
-        installPublicService(_now, {.entry = PublicServicePage::Entry::Initial});
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Welcome});
         return;
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
@@ -1277,8 +1277,7 @@ Desktop::Connection Desktop::prepareDialDisconnect() {
     candidate.validate(*_shared->content);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(false), model.connected,
-            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content),
-            Destination::Unavailable};
+            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)};
 }
 void Desktop::startAccountDial() {
     const auto &model = *_session->state();
@@ -1303,8 +1302,7 @@ Desktop::Connection Desktop::prepareAccountConnection() {
     candidate.route = change.route();
     candidate.connected = change.connected();
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-            _map->connectionCaption(candidate.connected), model.connected, std::move(change),
-            Destination::Unavailable};
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change)};
 }
 void Desktop::installBank(Connection &connection, std::uint32_t now) {
     if (!live() || !_dialAccount || !matchesAccount(*_dialAccount) ||
@@ -1361,49 +1359,50 @@ Desktop::Destination Desktop::destination() const {
     const auto *model = _session->state();
     return model && !model->route.empty() ? destination(model->route.back()) : Destination::Unavailable;
 }
-Desktop::Destination Desktop::destination(std::string_view address) const {
+Desktop::DialSite Desktop::dialSite(std::string_view address) const {
     const auto *model = _session->state();
     if (!model || !model->findHost(address))
-        return Destination::Unavailable;
+        return {Destination::Unavailable, ""};
     if (address == "127.0.0.1")
-        return Destination::Gateway;
+        return {Destination::Gateway, "gateway"};
     if (const auto *computer = model->findComputer(address); computer && computer->security.type == 32)
-        return Destination::VoicePhone;
+        return {Destination::VoicePhone, "phone"};
     if (const auto kind = remoteComputerKind(*model, address)) {
+        const auto key = remoteSiteKey(*kind);
         switch (*kind) {
-        case RemoteComputerKind::Bank: return Destination::BankPublic;
-        case RemoteComputerKind::Uplink: return Destination::InternalServices;
-        case RemoteComputerKind::TestMachine: return Destination::TestMachine;
-        case RemoteComputerKind::FileServer: return Destination::FileServer;
-        case RemoteComputerKind::PlotPersonal: return Destination::PlotPersonal;
-        case RemoteComputerKind::Academic: return Destination::Academic;
-        case RemoteComputerKind::SocialSecurity: return Destination::SocialSecurity;
-        case RemoteComputerKind::Criminal: return Destination::Criminal;
-        case RemoteComputerKind::Mainframe: return Destination::Mainframe;
-        case RemoteComputerKind::StockMarket: return Destination::StockMarket;
+        case RemoteComputerKind::Bank: return {Destination::BankPublic, key};
+        case RemoteComputerKind::Uplink: return {Destination::InternalServices, key};
+        case RemoteComputerKind::TestMachine: return {Destination::TestMachine, key};
+        case RemoteComputerKind::FileServer: return {Destination::FileServer, key};
+        case RemoteComputerKind::PlotPersonal: return {Destination::PlotPersonal, key};
+        case RemoteComputerKind::Academic: return {Destination::Academic, key};
+        case RemoteComputerKind::SocialSecurity: return {Destination::SocialSecurity, key};
+        case RemoteComputerKind::Criminal: return {Destination::Criminal, key};
+        case RemoteComputerKind::Mainframe: return {Destination::Mainframe, key};
+        case RemoteComputerKind::StockMarket: return {Destination::StockMarket, key};
         case RemoteComputerKind::CompanyInternal:
-        case RemoteComputerKind::LanMainServer: return Destination::CompanyInternal;
+        case RemoteComputerKind::LanMainServer: return {Destination::CompanyInternal, key};
         }
     }
     if (const auto kind = publicServiceKind(*model, address)) {
         switch (*kind) {
-        case PublicServiceKind::InterNic: return Destination::InterNic;
-        case PublicServiceKind::Company: return Destination::CompanyPublic;
-        case PublicServiceKind::LanRouter: return Destination::LanRouter;
-        case PublicServiceKind::AccessTerminal: return Destination::AccessTerminal;
-        case PublicServiceKind::FixedNotice: return Destination::FixedNotice;
-        case PublicServiceKind::Introversion: return Destination::Introversion;
-        case PublicServiceKind::Protovision: return Destination::Protovision;
-        case PublicServiceKind::Andromeda: return Destination::Andromeda;
-        case PublicServiceKind::Bank:
-        case PublicServiceKind::StockMarket:
-        case PublicServiceKind::PlotPersonal: return Destination::BankPublic;
+        case PublicServiceKind::InterNic: return {Destination::InterNic, "internic"};
+        case PublicServiceKind::Company: return {Destination::PublicService, "company-public"};
+        case PublicServiceKind::LanRouter: return {Destination::PublicService, "lan-router"};
+        case PublicServiceKind::AccessTerminal: return {Destination::PublicService, "access-terminal"};
+        case PublicServiceKind::FixedNotice: return {Destination::PublicService, "fixed-notice"};
+        case PublicServiceKind::Introversion: return {Destination::PublicService, "introversion"};
+        case PublicServiceKind::Protovision: return {Destination::Protovision, "protovision"};
+        case PublicServiceKind::Andromeda: return {Destination::PublicService, "andromeda"};
+        case PublicServiceKind::Bank: return {Destination::BankPublic, "bank"};
+        case PublicServiceKind::StockMarket: return {Destination::StockMarket, "stock-market"};
+        case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, "plot-personal"};
         }
     }
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
-    return publicServer ? Destination::PublicServer : Destination::Unavailable;
+    return publicServer ? DialSite{Destination::PublicServer, "public-server"} : DialSite{Destination::Unavailable, {}};
 }
 void Desktop::requireReleasedLink(const LinkRequest &request) const {
     if (!_dispatching || _candidate || !live())
@@ -1420,7 +1419,8 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
         if (_dialTarget != candidate.route.front())
             candidate.route.push_back(_dialTarget);
     }
-    const auto kind = destination(candidate.route.back());
+    const auto site = dialSite(candidate.route.back());
+    const auto kind = site.kind;
     if (expected == Destination::LanMainServer)
         expected = Destination::PublicServer;
     if (kind == Destination::Unavailable || kind != expected)
@@ -1433,50 +1433,69 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
     candidate.route = change.route();
     candidate.connected = change.connected();
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind};
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change), site};
 }
 void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     if (connection.change.outcome() != ConnectionOutcome::Allowed) {
         installConnectionFailure(connection);
         return;
     }
-    switch (connection.destination) {
+    const auto site = connection.site;
+    const auto first = GameEntry::handle(*_shared->content, "connect", {"site", std::string(site.key)}, false);
+    const auto requireLanding = [site](bool supported) {
+        if (!supported)
+            throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
+    };
+    using Service = PublicServicePage::Entry;
+    switch (site.kind) {
     case Destination::VoicePhone:
+        requireLanding(first == "call");
         installVoicePhone(connection);
         return;
     case Destination::Protovision:
     case Destination::PlotPersonal:
+        requireLanding(first == "password");
         installPasswordScreen(now, PreparedConnection{connection});
         return;
-    case Destination::InterNic:
     case Destination::BankPublic:
-    case Destination::CompanyPublic:
-    case Destination::LanRouter:
-    case Destination::AccessTerminal:
-    case Destination::FixedNotice:
+        requireLanding(first == "public-menu");
+        installPublicService(now, {.entry = Service::BankMenu, .transition = &connection});
+        return;
+    case Destination::InterNic:
     case Destination::StockMarket:
-    case Destination::Introversion:
-    case Destination::Andromeda:
-        installPublicService(now, {.entry = PublicServicePage::Entry::Initial, .transition = &connection});
+        if (first == "public-menu") {
+            installPublicService(now, {.entry = Service::Menu, .transition = &connection});
+            return;
+        }
+        [[fallthrough]];
+    case Destination::PublicService:
+        requireLanding(first == "public-welcome");
+        installPublicService(now, {.entry = Service::Welcome, .transition = &connection});
         return;
     case Destination::Gateway:
+        requireLanding(first == "links");
         installPublic(std::nullopt, now, &connection);
         return;
-    case Destination::PublicServer:
-        installPublic(PublicServerForm::Route{PublicServerForm::about}, now, &connection);
+    case Destination::PublicServer: {
+        requireLanding(first == "about" || first == "menu");
+        const auto page = first == "about" ? PublicServerForm::about : PublicServerForm::menu;
+        installPublic(PublicServerForm::Route{page}, now, &connection);
         return;
+    }
     case Destination::Unavailable:
     case Destination::LanMainServer:
-        throw std::runtime_error("Unknown public-server page");
-    default:
-        break;
-    }
-
-    _sounds.stage(CacheSound{"sounds/login.wav"});
-    if (connection.destination == Destination::Mainframe)
+        throw std::runtime_error("Unknown connection destination");
+    case Destination::Mainframe:
+        requireLanding(first == "challenges");
+        _sounds.stage(CacheSound{"sounds/login.wav"});
         installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
-    else
-        installComputer(now, &connection);
+        return;
+    default:
+        requireLanding(first == "welcome" || first == "userid");
+        _sounds.stage(CacheSound{"sounds/login.wav"});
+        using Login = RemoteComputerPage::Entry;
+        installComputer(now, &connection, first == "welcome" ? Login::Welcome : Login::UserId);
+    }
 }
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
 Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
@@ -1690,7 +1709,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
 
     const auto *links = linksPage();
     auto *service = publicService();
-    const bool stockInformation = landing.entry == PublicServicePage::Entry::Initial && service &&
+    const bool stockInformation = landing.entry == PublicServicePage::Entry::Welcome && service &&
         service->kind() == PublicServiceKind::StockMarket && !service->isWelcome() && !service->isAdministration();
     const auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     const auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -1807,7 +1826,7 @@ void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     if (!kind) throw std::logic_error("Missing remote computer");
     installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
 }
-void Desktop::installComputer(std::uint32_t now, Connection *connection) {
+void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry first) {
     prepareNavigationPublication();
     auto *menu = computer();
     auto *service = publicService();
@@ -1827,7 +1846,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection) {
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     const auto *snapshot = connection ? &connection->candidate : _session->state();
-    auto screen = connection ? RemoteComputerPage::Screen::connect(*_session, *snapshot, *_shared->content)
+    auto screen = connection ? RemoteComputerPage::Screen::connect(*_session, *snapshot, first)
                              : RemoteComputerPage::Screen::login(*_session, *snapshot);
     const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,

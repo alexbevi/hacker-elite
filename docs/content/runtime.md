@@ -222,18 +222,34 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-For an approved remote computer connection, Desktop asks the session's entry
-once through `handle("connect", "site", site, 0, 0, false)`. Return `userid`
-or `welcome`. The default pack starts `internal`, `company` and `files` at
-UserID. It starts `test`, `academic`, `social-security` and `criminal` at
-the [welcome](authentication.md#remote-welcome-screens). A direct UserID
-request cannot skip a required challenge. Other results abort the connection.
-Public services, password-only sites and mainframes have separate arrival paths.
+After [admission](authentication.md#connection-admission), Desktop calls
+`handle("connect", "site", site, 0, 0, false)` once for a map or quick-link
+dial. A replacement entry must handle every site it supports. The
+[default choices](../../packs/hacker-elite/src/app/remote_landings.lua)
+are private to the game pack.
 
-Desktop combines the site and form name into an operation such as
-`criminal.challenges`. It prepares the first form before committing the connection
-and queuing the login sound for caching. Continuing from a welcome or
-reloading the current form does not repeat the initial choice.
+| Site | Default | Other accepted choice |
+| --- | --- | --- |
+| `gateway` | `links` | |
+| `public-server` | `about` | `menu` |
+| `phone` | `call` | |
+| `internal`, `company`, `files` | `userid` | `welcome` |
+| `test`, `academic`, `social-security`, `criminal` | `welcome` | `userid` when no challenge is required |
+| `mainframe` | `challenges` | |
+| `protovision`, `plot-personal` | `password` | |
+| `bank` | `public-menu` | |
+| `internic`, `stock-market` | `public-welcome` | `public-menu` |
+| `company-public`, `lan-router`, `access-terminal`, `fixed-notice`, `introversion`, `andromeda` | `public-welcome` | |
+
+The site describes the dialled host. For example, `company-public` opens
+`company.public-welcome`, while `company` identifies its internal server.
+The choice grants no access. UserID cannot bypass a required challenge.
+Desktop prepares the page before committing the connection. Empty,
+incompatible or failed choices leave the previous page and route intact.
+Continuing or reloading a page never asks for a new landing. Rejected
+dials open `gateway.connection-failure` directly. The account shortcut
+uses its own checked bank transition.
+
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
 During login, the main menu must compose with the operations collection

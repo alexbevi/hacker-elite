@@ -18,4 +18,9 @@ local function open(operation)
     return ""
 end
 
-return {open = open, handle = function(_, kind, key) return kind == "action" and key or "" end, compose = function() return "none" end}
+local function handle(operation, kind, key)
+    if operation == "connect" and kind == "site" and key == "phone" then return "call" end
+    return kind == "action" and key or ""
+end
+
+return {open = open, handle = handle, compose = function() return "none" end}

@@ -46,7 +46,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en") {
+    const auto sharedData = [&](std::string locale = "en") {
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
@@ -55,9 +55,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->locale = std::move(locale);
-        if (!variant.empty())
-            shared->content = std::make_unique<const ContentSet>(ContentSet::load(
-                {base, root / ((quickLinks ? "quick-" : "connect-") + std::string(variant))}, &shared->data));
         return shared;
     };
     unsigned serial = 0;
@@ -216,7 +213,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     if (quickLinks) {
         for (const auto name :
              {"default", "localhost", "deleted", "unsupported", "paused", "replace", "map-replace", "quick-replace"}) {
-            auto shared = sharedData({}, name == std::string_view("localhost") ? "fr" : "en");
+            auto shared = sharedData(name == std::string_view("localhost") ? "fr" : "en");
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
@@ -473,7 +470,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Connection UI changed identity/RNG/storage or reported failure");
     }
     {
-        auto shared = sharedData({}, "fr");
+        auto shared = sharedData("fr");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -553,40 +550,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     !desktop.buttons().get("dialler.number") && drain(desktop).empty() && !desktop.takeError(),
                 "Unsupported final destination changed view or fabricated dialling");
     }
-    for (const auto name : {"public-glyph", "dialler-ownership", "public-conflict"}) {
-        auto shared = sharedData(name == std::string_view("public-glyph") ? name : std::string_view{});
-        GameSession session;
-        const auto middle = prepare(*shared, session);
-        auto &model = *session.state();
-        const auto saved = model.savedRoute;
-        const auto files = snapshot(root / "active");
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
-        open(desktop);
-        route(desktop, middle, 203);
-        const auto planned = model.route;
-        const auto remote = desktop.buttons().get("linksscreen_link 0");
-        const auto foreign = name == std::string_view("public-conflict")
-            ? desktop.buttons().add("publicserver_subtitle", {1, 700, 5, 5}) : nullptr;
-        click(desktop, "worldmap_connect", 210);
-        (void)drain(desktop);
-        if (name == std::string_view("dialler-ownership")) {
-            desktop.buttons().remove("dialler.number");
-            desktop.update(1001);
-            (void)drain(desktop);
-        }
-        finish(desktop);
-        require(!model.connected && model.route == planned && desktop.buttons().contains(remote) &&
-                    !desktop.buttons().get("publicserver_message") && !desktop.buttons().get("dialler.number") &&
-                    desktop.takeError() && desktop.messages().visible(),
-                "Failed dial/public preparation published a connection or lost the old remote");
-        desktop.messages().close();
-        desktop.update(10000);
-        require(!desktop.takeError() && !desktop.buttons().get("dialler.number"), "Failed dial retried");
-        if (foreign) require(desktop.buttons().contains(foreign), "Public rollback removed a foreign control");
-        require(model.savedRoute == saved && snapshot(root / "active") == files,
-                "Failed connection changed snapshot/storage");
-        frame(desktop);
-    }
     {
         auto shared = sharedData();
         GameSession oldSession;
@@ -618,7 +581,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
 
     {
-        auto shared = sharedData({});
+        auto shared = sharedData();
         ButtonManager controls;
         MessageBox messages(shared->data, controls, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                             768);
