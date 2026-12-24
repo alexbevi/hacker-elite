@@ -6074,9 +6074,11 @@ are coarse up, fine up, coarse down and fine down. Fine steps carry or
 borrow across a whole GHz. Coarse steps preserve the fraction within the
 band. Both controls clamp to 140.0–180.9 GHz. The macOS counterparts at
 0x100068a60, 0x1000689f0, 0x1000689b0 and 0x100068940 use the same digits and
-bounds. Click and Return start `ScriptLibrary::Script85` `0x0805ce60`. Its
-scheduled caption delays sum to 3,100 ms. The final callback reads the current
-tuning.
+bounds. Click and Return start `ScriptLibrary::Script85` `0x0805ce60`.
+In Linux x86 revision `1792877132011:0c9fe5fc:47` the current caption
+selects the next delay in milliseconds. The sequence is 700, 200, five
+waits of 100, 500, 200 and four waits of 250, totalling 3,100 ms.
+The final callback reads the current tuning.
 
 In revision `1792877132011:57ded7a6:8`, `Create` `0x080aab60` marks the
 frequency control editable, but the only write references to the two tuning

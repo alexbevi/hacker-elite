@@ -1689,18 +1689,28 @@ Declare controls on the initial call and update field captions on every
 call. The adapter checks the ready and miss captions before accepting a
 panel or tuning change. Composition can run without publishing the result.
 
-`handle(state, action, running, frequency)` may return `state` and issue
-one command. Use `host.command("tune", value)` with a decimal integer
-string for the next frequency in tenths. The value must stay in band
-and within 10 units of the current frequency. Use `host.command("test", "")`
-to transmit. The default accepts the Test button at any speed and the
-Return or keypad Enter key while running.
+`handle(state, action, running, frequency, waits)` receives the number of
+waits scheduled for this signal, starting at zero. Return `state` with
+one command, or an empty string to ignore input. The default accepts
+Test at any speed and Return or keypad Enter while running.
+
+| Command | Effect |
+| --- | --- |
+| `host.command("tune", value)` | Set the frequency in tenths, within the band and within 10 units of the current value. Input only. |
+| `host.command("after", value)` | Queue a callback in 1–2,147,483,647 ms and increment `waits`. At most 256 callbacks may be pending. |
+| `host.command("reply", "")` | Ask the selected gameplay provider to match the current frequency. |
+
+Use decimal integer strings for values. Each due callback delivers the
+`timer` action, even while paused. It requires `after` or `reply`. An invalid
+timer result cancels the pending signal, restores the ready caption and
+reports an error.
 
 F5 replaces the visible tuner and its actions while keeping the frequency,
-signal progress and pending deadlines. A rejected replacement retains
-the live controls. When LAN View covers the tuner, F5 targets the map.
+`waits` and pending deadlines. The next callback uses the new handler.
+A rejected replacement retains the live controls and handler. When LAN
+View covers the tuner, F5 targets the map.
 
-A signal starts a sequence with delays totalling 3.1 seconds.
+The default sequence has 13 delays totalling 3.1 seconds.
 A step runs on the first update after its deadline and starts its next delay
 from that update. A repeat activation advances the sequence and queues another
 step. When several callbacks become due together on a miss, they finish the

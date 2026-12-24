@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN radio signal sequence into Lua.**
-Replace the hard-coded [signal delays](content/authentication.md#lan-radio)
-and step progression with pack decisions. Keep monotonic time and timer
-delivery in the engine. Check strict expiry, repeated Test, a miss with
-several callbacks due, reload during a signal, cancellation and a reply
-on a pursuit tick. Exercise a replacement sequence without rebuilding.
+**Move LAN terminal notes into Lua.**
+Let the pack compose the [authorized terminal body](content/authentication.md#captured-lan-terminals)
+from dial-up, receiver and authored notes. Keep password admission and
+reference checks in the session. Check that hints stay hidden before
+authorization, preserve authoring order and survive reload. Exercise
+a replacement layout without rebuilding.
 
 ## Delivery order
 

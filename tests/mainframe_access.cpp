@@ -1901,6 +1901,7 @@ void lanScenario(Tour &tour, const char *script, std::string_view entry) {
     auto host = input.bindings(f.shared->assets->theme, root, "reception");
     bindLan(host, f.session);
     const auto pursuit = f.session.lanPursuit();
+    host.push_back({"milliseconds", {}, Integer, [&](Args) { return std::int64_t(f.now); }});
     host.push_back({"same_pursuit", {}, Boolean, [&](Args) { return f.session.lanPursuit() == pursuit; }});
     const auto bytes = Detail::readFile(root / script, maxScriptSourceBytes);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host));
@@ -2990,12 +2991,6 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
 }
 
-constexpr std::array lanRadioDelays{700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250};
-
-void advanceLanRadio(Tour &tour, std::span<const int> delays = lanRadioDelays) {
-    for (const auto delay : delays) tour.frame(true, delay + 1);
-}
-
 void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -3039,7 +3034,7 @@ void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     if (f.name == "lan-radio-page-less-miss") {
         require(game.lanRadioFrequency() == 1611, "Page-less entry changed the pending signal's frequency");
         t.click("hud_lanview");
-        advanceLanRadio(t);
+        lanScenario(t, "lan_radio.lua", "finish");
         require(!t.desktop.takeError() && status->caption == "No receiver answered" &&
                     t.button("lan_title")->bounds.w && game.currentLanNode()->id == pageLess &&
                     game.lanConnectionEpoch() == connection && !game.remoteIdentity() &&
@@ -3054,7 +3049,7 @@ void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_radio_up_fine");
     require(game.lanRadioFrequency() == 1612, "The retained transmitter could not retune its pending signal");
     t.click("hud_lanview");
-    advanceLanRadio(t);
+    lanScenario(t, "lan_radio.lua", "finish");
     require(game.currentLanNode()->id == receiver && game.lanConnectionEpoch() == connection &&
                 std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess, receiver}) &&
                 network().find(receiver)->visibility == 2 && network().links == links &&
@@ -3105,17 +3100,17 @@ void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_radio_up_fine");
     t.click("lan_radio_up_fine");
     t.click("lan_radio_test");
-    advanceLanRadio(t, std::span(lanRadioDelays).first(lanRadioDelays.size() - 1));
+    lanScenario(t, "lan_radio.lua", "before_deadline");
     if (f.name == "lan-radio-pursuit-equality") {
         state.speed = 1;
-        tick(lanRadioDelays.back());
+        tick();
         require(state.connected && game.currentLanNode()->id == transmitter &&
                     std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter}) &&
                     pursuit.phase == LanPursuitPhase::Caught && pursuit.administrator == transmitter,
                 "A live pursuit tick did not mark the meeting at radio timer equality");
         return;
     }
-    t.frame(true, lanRadioDelays.back());
+    t.frame(true, 1);
     require(game.currentLanNode()->id == transmitter && pursuit.phase == LanPursuitPhase::Following,
             "Radio replied at equality or pursuit ran with the world paused");
 
@@ -3174,19 +3169,9 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_back");
     node(transmitter);
     t.click("lan_connect");
-    const auto readout = t.button("lan_radio_frequency");
-    const auto status = t.button("lan_radio_status");
     lanScenario(t, "lan_radio.lua", "limits");
     const auto seed = game.state()->randomSeed;
-    t.click("lan_radio_test");
-    require(status->caption == "Waiting for a reply...", "Transmitter did not start its delay");
-    t.frame(true, 3100);
-    require(status->caption == "Waiting for a reply..." && game.currentLanNode()->id == transmitter,
-            "A delayed frame finished the radio signal before its remaining callbacks");
-    advanceLanRadio(t, std::span(lanRadioDelays).subspan(1, lanRadioDelays.size() - 2));
-    t.frame(true, lanRadioDelays.back());
-    require(status->caption == "Waiting for a reply...", "The last radio callback fired at its exact deadline");
-    t.frame(false, 1);
+    lanScenario(t, "lan_radio.lua", "late_frame");
     if (f.name == "lan-radio-invalid") {
         const auto error = t.desktop.takeError();
         require(error && error->find("LAN radio selection failed") != std::string::npos &&
@@ -3195,19 +3180,16 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
                 "Invalid receiver selection published a radio result");
         return;
     }
-    require(!t.desktop.takeError() && status->caption == "No receiver answered" &&
+    require(!t.desktop.takeError() && t.button("lan_radio_status")->caption == "No receiver answered" &&
             network().find(receiver)->visibility == 0 && game.currentLanNode()->id == transmitter,
             "An unmatched frequency granted radio access");
     if (f.name == "lan-radio-default") {
-        for (std::size_t i = 0; i < lanRadioDelays.size(); ++i) t.click("lan_radio_test");
-        t.frame(true, lanRadioDelays.front() + 1);
-        require(status->caption == "No receiver answered" && game.currentLanNode()->id == transmitter,
-                "Callbacks due in the miss frame started another signal");
-        t.frame(true, lanRadioDelays.front() + 1);
-        require(status->caption == "No receiver answered" && network().find(receiver)->visibility == 0 &&
-                    network().links == wired && game.state()->randomSeed == seed,
-                "The completed miss left a restarted signal or changed the LAN");
+        lanScenario(t, "lan_radio.lua", "miss");
+        require(network().find(receiver)->visibility == 0 && network().links == wired && game.state()->randomSeed == seed,
+                "A missed signal changed the LAN or RNG");
     }
+    const auto readout = t.button("lan_radio_frequency");
+    const auto status = t.button("lan_radio_status");
     t.click("lan_radio_up_coarse");
     t.click("lan_radio_up_fine");
     t.click("lan_radio_up_fine");
@@ -3241,11 +3223,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.desktop.event(enter, ++f.now);
     game.state()->speed = 0;
     require(status->caption == "Waiting for a reply...", "Return did not start the radio test");
-    t.frame(true, lanRadioDelays[0] + 1);
-    const auto firstCallback = f.now;
     lanScenario(t, "lan_radio.lua", "retune");
-    t.frame(true, lanRadioDelays[1] + 1 - (f.now - firstCallback));
-    advanceLanRadio(t, std::span(lanRadioDelays).subspan(2));
     require(network().links == wired && game.state()->randomSeed == seed && network().find(decoy)->visibility == 0,
             "Radio changed RNG, a wired link or the unrelated receiver");
     if (f.name == "lan-radio-refused") {
@@ -3381,7 +3359,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     const std::array restaged{router, hub, terminal};
     require(std::ranges::equal(game.lanPath(), restaged) && game.currentLanNode()->id == transmitter,
             "Restaging the path moved the active transmitter");
-    advanceLanRadio(t);
+    lanScenario(t, "lan_radio.lua", "finish");
     const std::array redirected{router, hub, terminal, receiver};
     require(std::ranges::equal(game.lanPath(), redirected) && game.currentLanNode()->id == receiver &&
                 !t.button("lan_title")->bounds.w && network().links == discoveredWires,
@@ -3797,7 +3775,7 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.click(fine > 0 ? "lan_radio_up_fine" : "lan_radio_down_fine");
         require(game.lanRadioFrequency() == frequency, "Generated clue could not be tuned");
         t.click("lan_radio_test");
-        advanceLanRadio(t);
+        lanScenario(t, "lan_radio.lua", "finish");
         require(game.currentLanNode()->id == receiver && network().find(receiver)->visibility == 2 &&
                 game.lanPath().back() == receiver && !game.remoteIdentity(),
                 "Generated radio hop did not reveal and enter its receiver");

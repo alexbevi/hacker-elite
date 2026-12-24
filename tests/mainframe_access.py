@@ -253,6 +253,8 @@ if __name__ == '__main__':
             (root / (name + '-profiles-one-guard')).rename(profiles)
             replay('-restore')
             sys.exit(0)
+        if '--lan-radio' in sys.argv or '--lan-generated' in sys.argv:
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
         if '--lan-radio' in sys.argv:
             reload_fixture(root, "reception")
             pack = root / "reception"
@@ -260,7 +262,6 @@ if __name__ == '__main__':
             for name, script in (("radio", "lan_radio"), ("bad-radio", "invalid_radio")):
                 manifest["views"]["radio"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-radio"}
                 write_json(pack / f"{name}.json", manifest)
-            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
             factory = """
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"

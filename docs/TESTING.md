@@ -267,10 +267,11 @@ ignore an unknown node or inspect a reachable hub without staging a hop.
 `lan-probe-task-contract` checks inspection immediately after a link reveals
 its unknown far end. [Lua view cases](../tests/lua/ui/screens/lan_preview_test.lua)
 check that only clicks request tool targeting.
-Use `lan-radio-contract` for [tuning and reload during a pending
-signal](../tests/lua/scenarios/lan_radio.lua). It checks both frequency
-limits, retuning before a reply, a held click and rollback when a
-replacement cannot display a miss.
+Use `lua-gameplay` for [radio signal decisions](../tests/lua/ui/screens/lan_radio_test.lua)
+and `lan-radio-contract` for [tuning, timer delivery and
+reload](../tests/lua/scenarios/lan_radio.lua). The latter checks a
+replacement sequence during a pending wait, an invalid delay, repeated
+Test, cancellation, retuning and a reply on a pursuit tick.
 Use `lan-pursuit-contract` to [reload during a chase](../tests/lua/scenarios/lan_pursuit.lua)
 and check that an invalid viewport preserves the working layout and pursuit.
 Use `lan-menu-contract` for [reload over a granted

@@ -14,8 +14,16 @@ local function compose(state, address, initial, count, selected, changed, freque
   return "form"
 end
 
-local function handle(state, action, running, frequency)
-  if action == "raise" then
+local function handle(state, action, running, frequency, waits)
+  if action == "timer" then
+    if waits > 2 then
+      host.command("after", "0")
+    elseif waits == 1 then
+      host.command("after", "12")
+    else
+      host.command("reply", "")
+    end
+  elseif action == "raise" then
     host.command("tune", tostring(frequency + 5))
   elseif action == "return" then
     host.command("tune", tostring(frequency - 5))

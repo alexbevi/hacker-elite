@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdlib>
 #include <map>
 #include <ranges>
 #include <set>
@@ -226,7 +227,7 @@ struct PublicServicePage::State {
         struct RadioPage {
             std::unique_ptr<RadioPanel> panel;
             std::vector<std::uint32_t> signalDeadlines;
-            std::size_t signalStep = 0;
+            std::int64_t waits = 0;
             enum Status { Ready, Testing, Miss } current = Ready;
         };
         std::optional<RadioPage> transmitter;
@@ -1035,18 +1036,11 @@ struct PublicServicePage::State {
     void resetRadio() {
         if (!lan->transmitter) return;
         lan->transmitter->signalDeadlines.clear();
-        lan->transmitter->signalStep = 0;
+        lan->transmitter->waits = 0;
         setRadioStatus(Radio::Ready);
     }
-    void advanceRadio(std::uint32_t when) {
-        constexpr std::array delays{700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250};
+    void radioReply() {
         auto &radio = *lan->transmitter;
-        if (radio.signalStep < delays.size()) {
-            if (radio.signalStep == 0) setRadioStatus(Radio::Testing);
-            radio.signalDeadlines.push_back(when + delays[radio.signalStep]);
-            ++radio.signalStep;
-            return;
-        }
         setRadioStatus(Radio::Miss);
         try {
             if (!session.connectLanRadio(*shared.content)) return;
@@ -1061,26 +1055,40 @@ struct PublicServicePage::State {
         refreshLan();
         syncLanPage();
     }
+    static int radioArgument(const std::string &argument) {
+        int value = 0;
+        const auto end = argument.data() + argument.size();
+        const auto parsed = std::from_chars(argument.data(), end, value);
+        if (parsed.ec != std::errc{} || parsed.ptr != end) throw std::runtime_error("Invalid LAN radio argument");
+        return value;
+    }
+    bool scheduleRadioWait(const ViewCommand &command) {
+        if (command.name == "reply" && command.argument.empty()) return false;
+        if (command.name != "after") throw std::runtime_error("Unknown LAN radio signal command");
+        auto &radio = *lan->transmitter;
+        const auto delay = radioArgument(command.argument);
+        if (delay <= 0 || radio.signalDeadlines.size() >= 256) throw std::runtime_error("Invalid LAN radio timer");
+        setRadioStatus(Radio::Testing);
+        radio.signalDeadlines.push_back(now + delay);
+        ++radio.waits;
+        return true;
+    }
     bool radioAction(const Engine::Input &input, bool repeated = false) {
-        auto &panel = *lan->transmitter->panel;
+        auto &radio = *lan->transmitter;
+        auto &panel = *radio.panel;
         const auto frequency = session.lanRadioFrequency();
-        const auto result = panel.form.dispatch(input, session.state()->speed > 0, repeated, std::int64_t(frequency));
+        const auto result = panel.form.dispatch(input, session.state()->speed > 0, repeated,
+                                                std::int64_t(frequency), radio.waits);
         if (!result.command) return !result.state.empty();
-        const auto &[name, argument] = *result.command;
-        if (name == "test" && argument.empty()) {
-            advanceRadio(now);
-        } else if (name == "tune") {
-            int next = 0;
-            const auto end = argument.data() + argument.size();
-            const auto parsed = std::from_chars(argument.data(), end, next);
-            if (parsed.ec != std::errc{} || parsed.ptr != end || next < lanRadioMinFrequency ||
-                next > lanRadioMaxFrequency || std::abs(next - frequency) > 10)
+        if (result.command->name == "tune") {
+            const int next = radioArgument(result.command->argument);
+            if (next < lanRadioMinFrequency || next > lanRadioMaxFrequency || std::abs(next - frequency) > 10)
                 throw std::runtime_error("Invalid LAN radio tuning");
             checkRadioTransitions(panel, next, now);
-            composeRadio(panel, next, lan->transmitter->current, now);
+            composeRadio(panel, next, radio.current, now);
             session.adjustLanRadioFrequency(next - frequency);
-        } else {
-            throw std::runtime_error("Unknown LAN radio command");
+        } else if (!scheduleRadioWait(*result.command)) {
+            radioReply();
         }
         return true;
     }
@@ -1092,10 +1100,24 @@ struct PublicServicePage::State {
         for (auto next = std::ranges::find_if(deadlines, expired); next != deadlines.end();
              next = std::ranges::find_if(deadlines, expired)) {
             deadlines.erase(next);
-            advanceRadio(now);
+            try {
+                const auto &form = radio.panel->form;
+                const std::array<ScriptValue, 5> args{
+                    form.page, std::string("timer"), session.state()->speed > 0,
+                    std::int64_t(session.lanRadioFrequency()), radio.waits
+                };
+                const auto result = form.submit(args);
+                if (!result.command) throw std::runtime_error("Missing LAN radio timer command");
+                if (scheduleRadioWait(*result.command)) continue;
+            } catch (...) {
+                resetRadio();
+                error = "LAN radio timer failed";
+                return;
+            }
+            radioReply();
         }
         // The miss caption resets the sequence after the due callbacks finish.
-        if (radio.current == Radio::Miss) radio.signalStep = 0;
+        if (radio.current == Radio::Miss) radio.waits = 0;
     }
     CatalogSelection radioNote(int frequency) const {
         return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.radio.note",
