@@ -71,17 +71,11 @@ extension to native byte input, not recovered native composition behavior.
 
 ## Content boundary
 
-This is C++ timing, field validation and ownership mechanism. M7a2b will bind
-selected roster policy through ContentSet and a staged host request. The default
-Lua provider will choose Name, PASSWORD and pace 50, using the same public API as
-custom providers. It must publish field work only after a successful invocation;
-it must retain the returned guard and cancel its context on screen replacement.
-No second active selection rule is added here.
-
-There are no new Lua exports/host features, catalog entries, pack/runtime
-versions, dependencies or saved schema. Current default/custom help, Exit and
-navigation remain unchanged. Existing `ui.input.rejected.title`/`.body` own the
-failure text; technical diagnostics are not interpolated into it.
+The [login view](../content/runtime.md#login-screen) supplies the roster action,
+filler and pace. [LoginRoster](../../src/ui/login_roster.cpp) keeps the selected
+caption private and retains the guard for the accepted pair. A rejected
+selection leaves the previous guard intact. Late input failures use
+`ui.input.rejected.title` and `ui.input.rejected.body`.
 
 ## Checks and limits
 

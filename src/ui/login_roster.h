@@ -11,7 +11,7 @@ class CatalogLogin;
 
 class LoginRoster {
 public:
-    // Owner thread. Fonts, controls, messages and input outlive this owner.
+    // Owner thread. Scene, fonts, controls, messages and input outlive this owner.
     LoginRoster(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, std::string locale,
                 ButtonManager &buttons, MessageBox &messages, LoginInput &input, ProfileListing listing,
                 const CatalogLogin &scene);

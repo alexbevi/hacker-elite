@@ -84,7 +84,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     require(input.replace("userid_name", "old") && input.replace("userid_code", "old"), "Field setup failed");
     const auto focus = buttons.highlighted(); release(input, *renderer, first);
     require(roster->animating() && buttons.get("userid_name")->caption == "old" && buttons.highlighted() == focus, "Row click assigned Name immediately or forced focus");
-    finish(input); require(buttons.get("userid_name")->caption == "Z" && buttons.get("userid_code")->caption == "PASSWORD" && !roster->animating(), "Default row did not animate recovered fields");
+    finish(input);
     controls.messages.show(content.catalogs().lookup("en", "hacker-elite:ui.action.failed.title"), content.catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), static_cast<std::uint32_t>(SDL_GetTicks()));
     input.replace("userid_name", "blocked"); release(input, *renderer, buttons.get("username 4")->bounds); finish(input);
     require(buttons.get("userid_name")->caption == "blocked", "Message-box mouse blocking was bypassed"); controls.messages.close();
@@ -125,12 +125,14 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     auto replacement = make(content.catalogs(), listing({"Agent", "Second"}));
     const auto replacementRow = buttons.get("username 0"); roster.reset(); roster = std::move(replacement);
     require(buttons.get("username 0") == replacementRow, "Stale owner removed replacement rows");
-    input.replace("userid_name", "before");
+    const auto expectedCode = buttons.get("userid_code")->caption;
+    require(input.replace("userid_name", "before") && input.replace("userid_code", "old") &&
+            expectedCode != "old", "Rollback fixture needs distinct initial values");
     buttons.activate("username 0");
     require(roster->refresh(listing({"Fresh"})) && roster->animating(), "Refresh cancelled an accepted field animation");
     buttons.get("username 0")->caption = "bad\n";
     buttons.activate("username 0"); const auto laterError = roster->takeError(); finish(input);
-    require(laterError && buttons.get("userid_name")->caption == "Agent" && buttons.get("userid_code")->caption == "PASSWORD",
+    require(laterError && buttons.get("userid_name")->caption == "Agent" && buttons.get("userid_code")->caption == expectedCode,
             "Failed selection replaced an earlier accepted animation");
     require(controls.messages.visible() && buttons.get("msgbox_title")->caption == "Action failed", "Invalid selection lost fixed feedback");
     controls.messages.close(); buttons.get("username 0")->caption = "Fresh"; buttons.activate("username 0");
@@ -159,7 +161,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     release(localInput, *renderer, localized.buttons.get("username 1")->bounds); finish(localInput);
     require(localized.buttons.get("userid_name")->caption == "\u0628\u0628\u0628", "Localized row name was normalized/transliterated");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ roster, live-caption selection, guarded fields, refresh and failure contracts passed\n";
+    std::cout << "Roster rendering, live-caption selection, guarded fields, refresh and failure contracts passed\n";
 }
 }
 int main(int argc, char *argv[]) {

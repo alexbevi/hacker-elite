@@ -14,7 +14,7 @@ struct LoginRequest {
 
 class LoginActions {
 public:
-    // The selected content and live controls outlive the callbacks.
+    // The selected scene and live controls outlive this adapter.
     LoginActions(const IcuData &data, const ContentSet &content, std::string_view locale,
                  const CatalogLogin &scene, LoginControls &controls);
     ~LoginActions();

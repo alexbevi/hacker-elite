@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_actions.h"
-#include "app/game_entry.h"
 #include "i18n/text_buffer.h"
 
 #include <set>
@@ -11,8 +10,7 @@ namespace HackerElite {
 
 struct LoginActions::State {
     IcuData data;
-    const ContentSet &content;
-    std::string target;
+    const CatalogLogin &scene;
     LoginControls &controls;
     CatalogSelection failureTitle, failureBody;
     std::set<std::string> failed;
@@ -22,7 +20,7 @@ struct LoginActions::State {
 
     State(const IcuData &data, const ContentSet &content, std::string_view locale,
           const CatalogLogin &scene, LoginControls &controls)
-        : data(data), content(content), target(scene.target()), controls(controls),
+        : data(data), scene(scene), controls(controls),
           failureTitle(content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title")),
           failureBody(content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body")) {}
 
@@ -42,15 +40,10 @@ struct LoginActions::State {
         if (pending && pending->destination == LoginDestination::Exit)
             throw std::logic_error("Exit has already been requested");
         try {
-            const auto event = GameEntry::handle(content, "login", {"action", action}, false);
-            if (event.empty()) return;
-            const std::array<ScriptValue, 2> args{std::string("ready"), event};
-            const auto result = handleView(content, target, args);
-            if (!result.state.empty() && result.state != "ready")
-                throw std::invalid_argument("Unexpected login state");
-            if (!result.command) return;
-            auto next = request(result.command->name);
-            const auto &effect = result.command->argument;
+            const auto command = scene.dispatch(action);
+            if (!command) return;
+            auto next = request(command->name);
+            const auto &effect = command->argument;
             if (!effect.empty() && effect != "clear-tooltip")
                 throw std::invalid_argument("Unknown login effect");
             if (effect == "clear-tooltip")

@@ -41,6 +41,8 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         event.key.key = code;
         screen.input.event(event);
     };
+    std::uint32_t clickTime = 0;
+    std::string submitted;
     const auto bytes = Detail::readFile(root / "login.lua", 65536);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "login.lua", {
         {"tab", {}, String, [&](Args) {
@@ -58,14 +60,39 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         {"click", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto p = point(a);
             buttons.pointer(PointerAction::Up, p.x, p.y);
+            clickTime = static_cast<std::uint32_t>(SDL_GetTicks());
             return {};
         }},
+        {"rows", {String, String, String}, Boolean, [&](Args a) {
+            ProfileListing listing;
+            for (const auto &name : a) listing.entries.push_back({{}, std::get<std::string>(name)});
+            return screen.roster.refresh(std::move(listing));
+        }},
+        {"caption", {String}, String, [&](Args a) {
+            const auto button = buttons.get(std::get<std::string>(a[0]));
+            require(bool(button), "No such caption");
+            return button->caption;
+        }},
+        {"advance_fields", {Integer}, Boolean, [&](Args a) {
+            screen.input.updateCaptions(clickTime + static_cast<std::uint32_t>(std::get<std::int64_t>(a[0])));
+            return screen.roster.animating();
+        }},
+        {"type_text", {String}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_TEXT_INPUT;
+            event.text.windowID = SDL_GetWindowID(&window);
+            event.text.text = std::get<std::string>(a[0]).c_str();
+            screen.input.event(event);
+            return {};
+        }},
+        {"submitted", {}, String, [&](Args) { return submitted; }},
         {"enter", {}, Nil, [&](Args) -> ScriptValue {
             key(SDLK_RETURN);
             return {};
         }},
         {"take", {}, String, [&](Args) -> std::string {
             const auto action = screen.actions.takeRequest();
+            submitted = action ? action->username : "";
             if (!action) return "";
             if (action->destination == LoginDestination::NewUser) return "new-user";
             if (action->destination == LoginDestination::Load) return "restore";
@@ -78,8 +105,8 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
         }},
         {"tooltip", {}, String, [&](Args) { return buttons.tooltip(); }},
         {"failed", {}, Boolean, [&](Args) {
-            const bool failed = screen.actions.takeError().has_value();
-            require(failed == screen.controls.messages.visible(), "Navigation error and dialog disagree");
+            const bool failed = screen.actions.takeError() || screen.roster.takeError();
+            require(failed == screen.controls.messages.visible(), "Login error and dialog disagree");
             if (failed) screen.controls.messages.close();
             return failed;
         }},

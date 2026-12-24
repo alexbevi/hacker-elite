@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move login roster selection into Lua.**
-Let the [login view](content/runtime.md#login-screen) choose the masked filler
-and reveal pace for a [roster click](evidence/login-roster.md). Keep profile
-names and paths private. The host resolves the live row and publishes both
-fields together. Check replacement, suppression, refresh, stale callbacks,
-keyboard interruption and Proceed during the reveal.
+**Move retirement prompts into the login view.**
+Let Lua bind the Retire icon and label and choose the dialog from checked
+membership and storage availability. Keep names private and require a live
+confirmation before any file operation. Follow the [retirement evidence](evidence/login-retirement.md)
+for the prompt bound, Name reread on Yes and roster refresh. Test replacement,
+suppression, stale callbacks, edited fields and failed storage with disposable profiles.
 
 ## Delivery order
 

@@ -10,8 +10,6 @@
 
 namespace HackerElite {
 namespace {
-// Preserve the native eight-character filler for the masked Code field.
-constexpr auto codePlaceholder = "PASSWORD";
 using RosterMessage = std::pair<CatalogSelection, CatalogSelection>;
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
@@ -28,7 +26,7 @@ struct LoginRoster::State {
     State(const IcuData &runtime, const FontSet &faces, const CatalogSet &catalogs, std::string language,
           ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, const CatalogLogin &scene)
         : data(runtime), fonts(&faces), locale(std::move(language)), buttons(&controls),
-          messages(&dialogs), input(&editor), referenceEnglish(scene.referenceEnglish()), layout(scene.rows()) {
+          messages(&dialogs), input(&editor), scene(scene) {
         const auto text = [&](const char *id) { return catalogs.lookup(locale, std::string("hacker-elite:") + id); };
         failure = {text("ui.action.failed.title"), text("ui.action.failed.body")};
         rosterFailure = {text("ui.roster.failed.title"), text("ui.roster.failed.body")};
@@ -42,8 +40,7 @@ struct LoginRoster::State {
     ButtonManager *buttons;
     MessageBox *messages;
     LoginInput *input;
-    bool referenceEnglish;
-    LoginRows layout;
+    const CatalogLogin &scene;
     RosterMessage failure, rosterFailure;
     std::unique_ptr<FieldCaptions> animation;
     std::vector<Row> rows;
@@ -56,7 +53,7 @@ struct LoginRoster::State {
     }
     void prepare(Row &row, std::string text, SDL_Rect bounds) const {
         const TextBuffer valid(data, text);
-        const bool legacy = referenceEnglish && std::all_of(text.begin(), text.end(), [](unsigned char c) { return c < 128; });
+        const bool legacy = scene.referenceEnglish() && std::all_of(text.begin(), text.end(), [](unsigned char c) { return c < 128; });
         std::vector<std::string> lines;
         std::optional<TextBox> shaped;
         if (legacy) {
@@ -72,12 +69,16 @@ struct LoginRoster::State {
         }
         row.preparedFor = std::move(text); row.legacy = legacy; row.lines = std::move(lines); row.shaped = std::move(shaped);
     }
-    void select(Row &row) {
+    void select(std::size_t index) {
+        const auto &row = rows[index];
         if (cancelled || failed || !buttons->contains(row.button)) return;
         try {
-            const TextBuffer valid(data, row.button->caption);
-            animation = input->animateFields(row.button->caption, codePlaceholder, 50,
-                                              static_cast<std::uint32_t>(SDL_GetTicks()));
+            const auto &layout = scene.rows();
+            const auto command = scene.dispatch(layout.action, index);
+            if (!command) return;
+            if (command->name != "fill") throw std::invalid_argument("Invalid roster command");
+            animation = input->animateFields(row.button->caption, command->argument, layout.pace,
+                                             static_cast<std::uint32_t>(SDL_GetTicks()));
         } catch (const std::exception &diagnostic) {
             failed = true; error = diagnostic.what();
             messages->showError(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
@@ -100,7 +101,7 @@ bool LoginRoster::refresh(ProfileListing listing) {
         prepared.reserve(listing.entries.size());
         for (std::size_t i = 0; i < listing.entries.size(); ++i) {
             State::Row row{std::move(listing.entries[i]), {}, {}, false, {}, {}};
-            _state->prepare(row, row.entry.name, _state->layout.bounds(i));
+            _state->prepare(row, row.entry.name, _state->scene.rows().bounds(i));
             prepared.push_back(std::move(row));
         }
     } catch (const std::exception &diagnostic) {
@@ -113,12 +114,12 @@ bool LoginRoster::refresh(ProfileListing listing) {
     for (std::size_t i = 0; i < prepared.size(); ++i) {
         const auto id = "username " + std::to_string(i);
         if (const auto old = _state->buttons->get(id)) _state->buttons->remove(old);
-        auto button = _state->buttons->add(id, _state->layout.bounds(i));
-        button->caption = prepared[i].entry.name; button->tooltip = _state->layout.tooltip;
+        auto button = _state->buttons->add(id, _state->scene.rows().bounds(i));
+        button->caption = prepared[i].entry.name; button->tooltip = _state->scene.rows().tooltip;
         const std::weak_ptr<Button> target = button;
         button->on(PointerAction::Up, [weak, target, i](Button &) {
             if (const auto state = weak.lock(); state && i < state->rows.size() && state->rows[i].button == target.lock())
-                state->select(state->rows[i]);
+                state->select(i);
         });
         prepared[i].button = std::move(button);
     }

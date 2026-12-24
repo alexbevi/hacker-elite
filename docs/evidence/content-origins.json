@@ -2745,7 +2745,7 @@
         "selection": "LoginInterface::UserNameClick 0x080ea9a0",
         "drawing": "textbutton_draw 0x080554b0"
       },
-      "adaptations": "The login view selects row geometry and tooltip. C++ validates the ordered snapshot and animates the selected caption and masked PASSWORD filler at 50 ms per grapheme. No profile contents are read."
+      "adaptations": "The login view binds a one-based row selection and requests PASSWORD at 50 ms per grapheme. The host validates the ordered snapshot and animates the live caption and masked filler without exposing profile names or paths to Lua."
     },
     "mail-address-book": {
       "evidence": "docs/evidence/cpp-mail-composer.md",

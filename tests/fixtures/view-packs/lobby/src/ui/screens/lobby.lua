@@ -32,13 +32,17 @@ local function compose(reference)
     host.bind("leave", "quit")
     host.area("prompt", "passive", "", 220, 10, 200, 30)
     host.text("prompt", "prompt", "small", "start", "DefaultText", 0, 10, 15)
-    host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35)
+    host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35, "choose", 100)
     return ""
 end
 
-local function handle(state, action, unexpected)
-    assert(state == "ready" and unexpected == nil)
-    if action == "settings" then
+local function handle(state, action, row, extra)
+    assert(state == "ready" and extra == nil)
+    if row then
+        assert(action == "profile" and type(row) == "number")
+        if row == 1 then host.command("fill", "MASK") end
+        if row == 3 then host.command("restore", "") end
+    elseif action == "settings" then
         host.command("options", "")
     elseif action == "signup" then
         host.command("new-user", "")

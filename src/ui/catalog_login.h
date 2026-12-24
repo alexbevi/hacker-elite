@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "content/content_set.h"
+#include "content/view_action.h"
 #include "ui/login_assets.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
@@ -13,7 +13,8 @@ class TooltipView;
 struct LoginRows {
     SDL_Rect first;
     int stride;
-    std::string tooltip;
+    std::string tooltip, action;
+    int pace;
     SDL_Rect bounds(std::size_t index) const;
 };
 
@@ -33,6 +34,7 @@ public:
         std::optional<Fill> fill;
     };
 
+    // Content and fonts outlive the scene and its input handlers.
     CatalogLogin(const IcuData &data, const ContentSet &content, std::string_view locale,
                  const FontSet &fonts, bool forceLocalized = false);
     void setHelpPrefix(std::string_view prefix);
@@ -41,7 +43,7 @@ public:
     bool referenceEnglish() const { return _referenceEnglish; }
     const std::vector<TextBox> &boxes() const { return _boxes; }
     const std::vector<Area> &areas() const { return _areas; }
-    const std::string &target() const { return _target; }
+    std::optional<ViewCommand> dispatch(const std::string &action, std::optional<std::size_t> row = {}) const;
     const LoginRows &rows() const { return _rows; }
 
 private:
@@ -57,6 +59,7 @@ private:
     void addText(Caption caption, const CatalogSelection &message, std::string key, TextAlignment alignment);
 
     IcuData _data;
+    const ContentSet &_content;
     const FontSet *_fonts;
     bool _referenceEnglish;
     std::string _target;

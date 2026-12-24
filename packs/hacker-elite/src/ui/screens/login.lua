@@ -88,7 +88,7 @@ local function instructions(reference)
     end
     host.text("usernames_title", "usernames_title", "large", "start", "TitleText", 0, 21, 0)
     host.text("texthelp", "texthelp", "small", "start", "DefaultText", 10, 10, 15)
-    host.roster(prefix .. "roster.agent-tooltip", 56, 480, 272, 15, 18)
+    host.roster(prefix .. "roster.agent-tooltip", 56, 480, 272, 15, 18, "select_agent", 50)
 end
 
 local function panel_label(id, slot, role, align, x, y, w, h)
@@ -112,8 +112,10 @@ function login.compose(reference)
     return ""
 end
 
-function login.handle(state, action)
-    if action == "submit" then
+function login.handle(state, action, row)
+    if row then
+        if action == "select_agent" then host.command("fill", "PASSWORD") end
+    elseif action == "submit" then
         host.command("restore", "")
     elseif action == "settings" then
         host.command("options", "")

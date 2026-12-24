@@ -1,8 +1,8 @@
 # Ordered roster and selected agent rule
 
 The [login view](../content/runtime.md#login-screen) supplies the row rectangle,
-stride and tooltip. Clicking a row requests Name and Code animation. Profile
-contents stay private to the host.
+stride, tooltip, action and reveal pace. A click passes the row position to
+the view. Profile names, contents and paths stay private to the host.
 
 ## Native and source evidence
 
@@ -45,9 +45,8 @@ Field-entry restrictions still apply when a rule requests animation.
 Scan or text preparation failure clears rows and shows authored
 `ui.roster.failed.title`/`.body`, with no partial snapshot. Existing fields and
 accepted animation are untouched. A later valid refresh can restore rows.
-Refresh removes previous
-owned controls, with identity checks that preserve newer owners. Destruction
-removes rows and cancels its accepted field guard. Retained callbacks hold weak
+Refresh checks control identity before removing rows. Destruction removes
+owned rows and cancels the accepted field guard. Retained callbacks hold weak
 state and button identity, so refresh cannot redirect an old callback by index.
 Fonts, content, controls, messages and input outlive the roster; the renderer/font
 set outlive its view cache. Rows draw before message boxes and restore clipping.
@@ -60,10 +59,11 @@ or complete language coverage.
 
 ## Content contract
 
-[LoginRoster](../../src/ui/login_roster.cpp) uses the live row caption, the
-masked filler `PASSWORD` and 50 ms per grapheme. The host validates both fields
-before publishing the pair. An invalid request disables selection and shows
-the catalog action error. The retired `login-roster-v1` feature and
+The [base view](../../packs/hacker-elite/src/ui/screens/login.lua) selects
+`PASSWORD` and 50 ms per grapheme. [LoginRoster](../../src/ui/login_roster.cpp)
+resolves the live caption and retains the guard only after the command and
+both fields validate. Invalid requests preserve earlier work and show the
+catalog action error. The retired `login-roster-v1` feature and
 `login.select-agent` target remain unavailable.
 
 ## Presentation/input and smoke checks
@@ -83,7 +83,8 @@ pinned SDL 3.4.18 header confirms these APIs; no dependency change is needed.
 
 [Owner checks](../../tests/login_roster.cpp) cover row preparation, selection,
 refresh, clipping and stale callbacks. The [screen journey](../../tests/lua/scenarios/login.lua)
-checks hit testing after a pack moves the rows. [Process tests](../../tests/login_roster.py)
+checks the visible prefix at Proceed, custom timing and filler, suppression
+and rejection after refresh. [Process tests](../../tests/login_roster.py)
 cover opaque profiles, rejection of retired features and diagnostic privacy.
 
 No check establishes native interactive parity, OS input injection, native save

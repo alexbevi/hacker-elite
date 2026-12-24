@@ -38,6 +38,17 @@ SDL_Rect LoginRows::bounds(std::size_t index) const {
     return {first.x, first.y + static_cast<int>(index) * stride, first.w, first.h};
 }
 
+std::optional<ViewCommand> CatalogLogin::dispatch(const std::string &action, std::optional<std::size_t> row) const {
+    const auto event = GameEntry::handle(_content, "login", {"action", action}, false);
+    if (event.empty()) return {};
+    std::vector<ScriptValue> args{std::string("ready"), event};
+    if (row) args.emplace_back(static_cast<std::int64_t>(*row) + 1);
+    auto result = handleView(_content, _target, args);
+    if (!result.state.empty() && result.state != "ready")
+        throw std::invalid_argument("Unexpected login state");
+    return std::move(result.command);
+}
+
 CatalogLogin::Area &CatalogLogin::area(std::string_view id) {
     auto found = std::ranges::find(_areas, id, &Area::id);
     if (found == _areas.end()) throw std::invalid_argument("Missing login area " + std::string(id));
@@ -46,7 +57,7 @@ CatalogLogin::Area &CatalogLogin::area(std::string_view id) {
 
 CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::string_view locale,
                            const FontSet &fonts, bool forceLocalized)
-    : _data(data), _fonts(&fonts), _referenceEnglish(!forceLocalized && locale == "en") {
+    : _data(data), _content(content), _fonts(&fonts), _referenceEnglish(!forceLocalized && locale == "en") {
     using Args = std::span<const ScriptValue>;
     using enum ScriptKind;
     using namespace ViewArguments;
@@ -136,9 +147,11 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
                     message.selected, message.key, alignment(string(a[3])));
             return {};
         }},
-        {"roster", {String, Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+        {"roster", {String, Integer, Integer, Integer, Integer, Integer, String, Integer}, Nil, [&](Args a) -> ScriptValue {
             if (_rows.stride) throw std::invalid_argument("Duplicate login roster");
-            _rows = {region(a.subspan(1)), number(a[5], 1, 768), lookup(string(a[0])).message.text};
+            if (!scriptIdentifier(string(a[6]))) throw std::invalid_argument("Invalid roster action");
+            _rows = {region(a.subspan(1)), number(a[5], 1, 768), lookup(string(a[0])).message.text,
+                     string(a[6]), number(a[7], 0, INT32_MAX)};
             if (_rows.first.w <= 10) throw std::invalid_argument("Login roster too narrow");
             return {};
         }},

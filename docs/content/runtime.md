@@ -352,21 +352,30 @@ credentials, profile names or paths.
   clips lines to the area. Localized layout fits the region using the chosen
   font role or a smaller one and `start`, `center` or `right` alignment.
   Declare up to 48 each of areas, messages and captions.
-- `host.roster(tooltipKey, x, y, w, h, stride)` supplies the first row and
-  vertical step for both rendering and input. C++ owns the directory snapshot
-  and field editing.
+- `host.roster(tooltipKey, x, y, w, h, stride, action, msPerGrapheme)`
+  declares the first row, vertical step, selection action and reveal pace.
+  Supply an action identifier and a pace from 0 to 2147483647. A zero
+  duration completes after one millisecond.
+  Row releases go through the entry's action mapping. The view receives
+  `handle("ready", action, row)` with a one-based position in the current
+  listing. Return the same state. Issue one `host.command("fill", filler)` or leave both fields
+  alone. Only this call accepts `fill`. A row cannot submit navigation.
+  The host pairs the live row caption with the masked filler and checks both
+  targets before replacing any [field animation](../evidence/field-captions.md).
+  Refresh invalidates old rows and preserves an accepted reveal. A rejected
+  selection disables further row selections until the screen closes.
 - During composition, `host.bind(id, action)` assigns one action identifier
   to an existing button. Several buttons can share an action. Bind
   `userid_proceed` for both pointer release and Return. Leave the fields
   `userid_name` and `userid_code` and the buttons `retireagent` and
   `retireagent_text` to their host controllers.
-- The entry maps the bound action before the view receives
+- For buttons the entry maps the bound action before the view receives
   `handle("ready", action)`. Return the same state and issue at most one
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
   `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
   current tooltip with the accepted request. Only restore snapshots Name.
 
-The latest accepted request wins until the frontend consumes it, except that
+The latest navigation request wins until the frontend consumes it, except that
 a pending [Exit](../evidence/login-exit.md) rejects further activation. F12
 and window close remain available even if a pack omits the Exit controls.
 An empty entry action or a handler without a command leaves the request alone.
