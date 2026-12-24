@@ -269,7 +269,7 @@ struct PublicServicePage::State {
     std::vector<TextBoxLine> mailBodyLines;
     std::size_t mailBodyOffset = 0, mailPageSize = 0;
     CatalogSelection body;
-    std::optional<SessionComputer::SiteNotice> siteNotice;
+    bool closedSite = false;
     std::unique_ptr<CaptionReveal> reveal;
     std::optional<PublicServiceRequest> request;
     std::string_view requestedTopic;
@@ -298,9 +298,9 @@ struct PublicServicePage::State {
         if ((entry == Entry::Administration) != administrationAccess.has_value())
             throw std::logic_error("Public administration requires matching access");
         const auto *computer=snapshot.computerAt(route.back());
-        if (computer && computer->siteNotice) siteNotice = computer->siteNotice;
+        closedSite = computer && computer->siteNotice.has_value();
         const auto siteTopics = topics(kind);
-        if (kind == PublicServiceKind::FixedNotice || !siteTopics.empty()) reference = false;
+        if (!siteTopics.empty()) reference = false;
         topicAccess = std::move(details);
         if (topicAccess && topicAccess->personalMessage && !personalMailPage())
             throw std::logic_error("Personal message requires its Mail settings page");
@@ -385,21 +385,13 @@ struct PublicServicePage::State {
         return initializedComputerRoleName(*roles->role(route.back()));
     }
     CatalogSelection lookup(std::string_view key) const {
-        if (siteNotice) {
-            const auto *text = key == "title" ? &siteNotice->title : key == "welcome.subtitle" ? &siteNotice->subtitle :
-                key == "welcome.body" ? &siteNotice->body : nullptr;
-            if (!text) throw std::logic_error("Closed site has no additional pages");
-            return formatSessionTextSelection(*shared.content, shared.locale, *text);
-        }
         if (kind == PublicServiceKind::PlotPersonal && key == "title")
             return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.title", {{"owner", company}});
-        if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {
+        if (!topics(kind).empty()) {
             return shared.content->catalogs().lookup(shared.locale, "hacker-elite:public-service." +
                 std::string(siteKey()) + "." + std::string(key));
         }
-        const auto prefix = kind == PublicServiceKind::LanRouter ? "hacker-elite:public-service.lan-router." :
-            "hacker-elite:public-service.access-terminal.";
-        const auto id = prefix + std::string(key);
+        const auto id = "hacker-elite:public-service.lan-router." + std::string(key);
         if (key == "title") return shared.content->catalogs().format(shared.locale, id, {{"company", company}});
         return shared.content->catalogs().lookup(shared.locale, id);
     }
@@ -612,6 +604,8 @@ struct PublicServicePage::State {
         paintButton(text.back(), simulation->close);
     }
     std::string viewSite() const {
+        if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
+        if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
         if (kind == PublicServiceKind::InterNic) return "internic";
@@ -619,6 +613,7 @@ struct PublicServicePage::State {
         return {};
     }
     std::optional<PublicServiceRequest> destination(std::string_view name) const {
+        if (staticNotice()) return {};
         using enum PublicServiceRequest;
         if (welcome) {
             if (kind == PublicServiceKind::Company && name == "contacts") return About;
@@ -662,10 +657,25 @@ struct PublicServicePage::State {
         }
         return true;
     }
+    static const SessionText &noticeText(const SessionComputer::SiteNotice &notice, std::string_view field) {
+        if (field == "title") return notice.title;
+        if (field == "subtitle") return notice.subtitle;
+        if (field == "body") return notice.body;
+        throw std::invalid_argument("Unknown notice field");
+    }
     void presentView(const SessionState &snapshot, const GameEntry::SelectView &select, const std::string &site) {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        if (welcome) {
+        if (staticNotice()) {
+            form.emplace(*shared.content, select, "service.notice", "", "Service notice");
+            model.extra = {site, company};
+            if (closedSite) {
+                const auto &notice = snapshot.computerAt(route.back())->siteNotice.value();
+                model.cell = [this, &notice](int, std::string_view field) {
+                    return formatSessionTextSelection(*shared.content, shared.locale, noticeText(notice, field));
+                };
+            }
+        } else if (welcome) {
             form.emplace(*shared.content, select, site + ".public-welcome", "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
@@ -736,7 +746,6 @@ struct PublicServicePage::State {
             const bool briefing = topicPage() && kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing";
             const auto duration = briefing ? briefingDuration : 2000;
             reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,duration);
-            if (staticNotice()) return;
             const auto key = topicPage() ? "topic.back" : "welcome.ok";
             const SDL_Rect bounds{288, 365, 134, 27};
             auto button=label("messagescreen_click 1 "+route.back(),prepare(key,RemoteTextStyle::Button,bounds));
@@ -1669,7 +1678,6 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
         return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
     if (s.live() && s.messagePage() && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
-        if (s.staticNotice()) return true;
         s.request=s.messageAction();return true;
     }
     return s.buttons.event(s.renderer,event);
@@ -1857,7 +1865,6 @@ void PublicServicePage::draw() {
     }
     if(s.messagePage()) {
         s.painter.draw(s.text[2]);
-        if (s.staticNotice()) return;
         const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
         s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
         if (s.launcher && !s.launcher->button->caption.empty()) {

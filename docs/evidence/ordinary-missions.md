@@ -6556,8 +6556,9 @@ at `0x080a5890` is consumed even when there is no next page.
 
 `world.companies` emits the terminals in that order and uses the selected map
 and placement helpers. The `access_terminal` host captures the layout and a log
-bank. Body 78 keeps the layout and separate addresses. Desktop opens the existing
-message-page controller with original English status text. The company-world
+bank. Body 78 keeps the layout and separate addresses. Desktop opens the
+[service notice](../content/authentication.md#service-notice-view) with
+original English status text. The company-world
 check covers sizes 19, 20, 39 and 40, the record check covers layout compatibility,
 and the public-service check dials both same-name terminals before and after
 fresh-process restore. The mounted retail-data check generated 16 terminals

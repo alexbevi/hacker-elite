@@ -712,6 +712,7 @@ end }
             fixed_notice_entry(command, root, base)
             for site, operation, secret in topical_services:
                 topical_service_entry(command, root, base, site, operation, secret)
+        reload_fixture(root, "bulletin")
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
             cwd=root, capture_output=True, text=True, timeout=180)

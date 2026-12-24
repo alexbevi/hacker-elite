@@ -41,17 +41,11 @@ struct NoticeSite {
     const char *address;
     const char *name;
     const char *company;
-    const char *title;
-    const char *subtitle;
-    const char *bodyFragment;
 };
 constexpr std::array noticeSites{
-    NoticeSite{InitializedComputerRole::OcpNotice, "265.125.767.1", "OCP remote monitoring system",
-               "OCP", "OCP", "Remote monitoring", "fourth directive is classified"},
-    NoticeSite{InitializedComputerRole::SjGamesNotice, "849.23.459.24", "Steve Jackson Games Server",
-               "Steve Jackson Games", "Steve Jackson Games", "Seizure notice", "Secret Service seized this server"},
-    NoticeSite{InitializedComputerRole::UplinkCredits, "128.185.0.2", "Uplink Credits Machine",
-               "Uplink", "Uplink", "Development credits", "93,102 lines"}
+    NoticeSite{InitializedComputerRole::OcpNotice, "265.125.767.1", "OCP remote monitoring system", "OCP"},
+    NoticeSite{InitializedComputerRole::SjGamesNotice, "849.23.459.24", "Steve Jackson Games Server", "Steve Jackson Games"},
+    NoticeSite{InitializedComputerRole::UplinkCredits, "128.185.0.2", "Uplink Credits Machine", "Uplink"}
 };
 auto fixtureNoticeSites(bool custom) {
     auto sites = noticeSites;
@@ -81,6 +75,8 @@ struct Fixture {
             ((name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
+        if (!restore && name == "access-terminal")
+            args.insert(args.end(), {"--pack", path(root / "bulletin"), "--dev-pack", path(base)});
         if (!restore && (name == "bank-opening" || name == "stock-registration"))
             args.insert(args.end(), {"--pack", path(root / "enroll"), "--dev-pack", path(base)});
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
@@ -506,7 +502,7 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     auto &f = tour.f;
     auto &game = f.session;
     DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
-    auto host = input.bindings(f.shared->assets->theme, root, "");
+    auto host = input.bindings(f.shared->assets->theme, root, name == "bulletin" ? name : "");
     Snapshots<std::vector<std::uint8_t>> records;
     std::optional<SessionState> snapshot;
     std::weak_ptr<Button> watched;
@@ -548,6 +544,22 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
         {"link", {String}, Integer, [&](Args a) -> std::int64_t {
             const auto &links = game.state()->links;
             return std::ranges::find(links, text(a[0])) - links.begin();
+        }},
+        {"pause", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            game.state()->speed = std::get<bool>(a[0]) ? 0 : 1;
+            return {};
+        }},
+        {"role", {String}, String, [&](Args a) {
+            const auto role = game.state()->initializedWorld.value().role(text(a[0]));
+            return role ? std::string(initializedComputerRoleName(*role)) : std::string{};
+        }},
+        {"log_count", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto *site = game.state()->findComputer(text(a[0]));
+            require(site && site->logs, "Missing service logs");
+            return site->logs->entries().size();
+        }},
+        {"destination", {}, String, [&](Args) {
+            return game.state()->connected ? game.state()->route.back() : std::string{};
         }},
         {"connected", {}, Boolean, [&](Args) { return game.state()->connected; }},
         {"authorized", {}, Boolean, [&](Args) { return bool(game.remotePrincipal()); }},
@@ -2022,52 +2034,14 @@ void fixedNoticeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
 
     Tour t(renderer, f);
     f.session.state()->speed = 1;
-    for (const auto &site : fixtureNoticeSites(custom)) {
-        const auto role = f.session.state()->initializedWorld->role(site.address);
-        if (custom && site.role != InitializedComputerRole::OcpNotice) {
-            require(!role, "An omitted custom notice fell back to the default provider");
-            continue;
-        }
-        require(role == site.role, "Loaded fixture did not recover its selected notice role");
-        t.connect(site.address);
-        t.wait(20);
-        auto message = t.button("messagescreen_message");
-        require(t.button("messagescreen_maintitle")->caption == site.title &&
-                    t.button("messagescreen_subtitle")->caption == site.subtitle &&
-                    message->caption.find(site.bodyFragment) != std::string::npos,
-                std::string("Missing notice text at ") + site.address);
-        t.key(SDLK_RETURN);
-        t.wait(5);
-        require(t.desktop.buttons().get("messagescreen_message") == message &&
-                    f.session.state()->route.back() == site.address && !f.session.remotePrincipal() &&
-                    !t.desktop.buttons().get(std::string("messagescreen_click 1 ") + site.address) &&
-                    !t.desktop.buttons().get("menuscreen_maintitle"),
-                "Fixed notice allowed an onward action or opened a remote grant");
-        require(!f.session.state()->findComputer(site.address)->logs->entries().empty(),
-                "Fixed notice connection did not log on its own computer");
-        t.home();
-    }
+    publicScenario(t, root, "notices", custom ? "custom" : "default", {});
 }
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
     Tour t(renderer, f);
     f.session.state()->speed = 1;
-    for (const auto address : terminalAddresses) {
-        t.connect(address);
-        t.key(SDLK_RETURN);
-        t.wait(20);
-        require(t.button("messagescreen_maintitle")->caption == "Fixture Company" &&
-                    t.button("messagescreen_subtitle")->caption == "Access terminal" &&
-                    t.button("messagescreen_message")->caption == "Public sign-in is unavailable at this terminal." &&
-                    f.session.state()->route.back() == address && !f.session.remotePrincipal() &&
-                    !t.desktop.buttons().get(std::string("messagescreen_click 1 ") + address) &&
-                    !t.desktop.buttons().get("menuscreen_maintitle"),
-                "Access terminal did not remain on its status page after Return");
-        require(!f.session.state()->findComputer(address)->logs->entries().empty(),
-                "Access-terminal connection did not leave its own log evidence");
-        t.home();
-    }
+    publicScenario(t, root, "terminals", restore ? "restored" : "bulletin", {});
     if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
 }
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,

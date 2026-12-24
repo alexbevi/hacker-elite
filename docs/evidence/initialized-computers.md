@@ -241,10 +241,10 @@ The Steve Jackson Games constructor supplies the warning through the caption.
 It installs no special log callback. Connection logging remains a separate
 runtime contract.
 
-The [standalone public-service controller](../../src/app/public_service_page.cpp)
-routes the three [fixed-site notices](../content/authentication.md#fixed-site-notices)
-from saved roles. The catalog uses original captions and the recovered
-subjects. Each page has no onward action and uses the normal connection log.
+The [service notice view](../content/authentication.md#service-notice-view)
+selects the three notices from saved roles. The catalog uses original captions
+for the recovered subjects. Each page has no onward action and uses the normal
+connection log.
 
 `WorldGenerator::GenerateProtoVision` `0x0815bc50` appends the fixed
 password challenge at page 0. Acceptance opens page 1 at security 1.

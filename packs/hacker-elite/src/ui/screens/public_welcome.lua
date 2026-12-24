@@ -1,18 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local service = (...).service_message
 local welcome = (...).welcome
 local destinations = { company = "contacts", internic = "menu", ["stock-market"] = "menu" }
-
-local function message(site, prefix, company, server)
-  local title = prefix .. "title"
-  local body = prefix .. "welcome.body"
-  if site == "company" then
-    host.string_arg("company", company)
-    title = host.format(title)
-    host.string_arg("server", server)
-    body = host.format(body)
-  end
-  return { title = title, subtitle = prefix .. "welcome.subtitle", body = body }
-end
 
 local function open()
   return "welcome"
@@ -27,9 +16,9 @@ local function handle(state, action, running, site)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, company, server)
-  local prefix = "hacker-elite:public-service." .. site .. "."
+  local text, prefix = service.catalog(site, company, server)
   local button = { label = prefix .. "welcome.ok", width = 40, action = "ok" }
-  welcome.draw(address, message(site, prefix, company, server), button)
+  welcome.draw(address, text, button)
   return "form"
 end
 

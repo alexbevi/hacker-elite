@@ -189,7 +189,10 @@ active local pane for drawing, control snapshots and animation. Each slot
 retains typed access for its navigation requests and other specific operations.
 [Early remote input](src/app/remote_page_input.h) runs before form dispatch.
 Desktop routes password, computer and public-service input in their own phases
-so modal priority and task refresh stay with the event loop.
+so modal priority and task refresh stay with the event loop. Lua composes
+[service notices](docs/content/authentication.md#service-notice-view)
+from site facts or saved text. The public-service adapter enforces read-only
+access even when a pack replaces the view.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

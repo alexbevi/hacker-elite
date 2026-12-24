@@ -130,6 +130,7 @@ local routes = {
     ["files.list"] = list("hacker-elite:remote-files", nil, "file-server", escape_only),
     ["logs.read"] = logs,
     ["bank.statement.read"] = logs,
+    ["service.notice"] = form("hacker-elite:service-notice", "none", nil, acknowledge),
     ["company.public-welcome"] = public_welcome,
     ["internic.public-welcome"] = public_welcome,
     ["stock-market.public-welcome"] = public_welcome,

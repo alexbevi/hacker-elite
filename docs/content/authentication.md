@@ -794,15 +794,31 @@ three-child flow above rather than the password-only InterNIC route.
 
 ### Fixed-site notices
 
-The Desktop opens the OCP monitoring notice, Steve Jackson Games seizure notice
-and Uplink development credits on connection to their saved roles. The shared
-C++ public-service page reveals the English catalog caption without a Continue
-control or an Enter transition. The connection records its normal access log on
-the destination computer and grants no remote principal.
+The [service notice](#service-notice-view) shows the OCP monitoring notice,
+Steve Jackson Games seizure notice and Uplink development credits for the
+corresponding saved roles. The opening assigns these roles at birth.
+[Restore can identify existing sites](world.md#fixed-services-during-session-opening)
+in older sessions. See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
-The opening assigns these roles at birth. [Restore can identify existing
-sites](world.md#fixed-services-during-session-opening) in older sessions.
-See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
+### Service notice view
+
+The [game entry](runtime.md#game-entry) resolves `service.notice` to a
+[read-only form](../../packs/hacker-elite/src/ui/screens/service_notice.lua).
+After the six standard [form arguments](runtime.md#sheets-and-forms),
+`compose` receives `site` and `company`. It returns `"form"`.
+
+| Site | Message source |
+| --- | --- |
+| `ocp-notice`, `sjgames-notice`, `uplink-credits` | [Catalog keys](../../packs/hacker-elite/src/ui/service_message.lua) under `hacker-elite:public-service.<site>.` |
+| `access-terminal` | The same keys with the owning company formatted into the title. Only terminals supply a company name. |
+| `closed-site` | `host.cell(0, field)` returns a text handle for the saved `title`, `subtitle` or `body`. |
+
+The [welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
+reveals the body over 2000 ms of UI time, including while paused. The default
+view has no action button. Both Return keys map to `return` and leave the
+page in place. Desktop rejects navigation commands from replacement notices.
+F5 preserves elapsed reveal time. Failed reload keeps the existing controls.
+A successful dial logs on the destination computer and grants no principal.
 
 ### Introversion notebook
 
@@ -853,10 +869,10 @@ mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 ### Closed campaign site
 
 A [campaign scene](sessions.md#closing-the-inquiry-home) can replace an
-Agent's home with one public notice at the same address. The notice uses
-the saved title, subtitle and body and the existing two-second caption
-reveal. An open connection keeps its route while the old password authority
-and remote controls retire. A later dial opens the notice directly. The
+Agent's home with one public notice at the same address. The
+[service notice](#service-notice-view) uses the saved title, subtitle and body.
+An open connection keeps its route while the old password authority and
+remote controls retire. A later dial opens the notice directly. The
 notice has no menu action. The map's normal disconnect stays available.
 
 ### Plot personal computer
@@ -1143,14 +1159,10 @@ refusal leaves the active profile and saved game intact.
 
 ### Ordinary-company access terminals
 
-The saved `access-terminal` layout reaches an information page through normal
-Desktop dialling. `PublicServicePage` formats the company title and reveals the
-status body over 2000 ms using `hacker-elite:public-service.access-terminal`.
-Return leaves the page in place. The page has no login, acknowledgement, menu,
-or mail control. The connection uses the usual dial admission and log publication
-for the terminal's address. Same-named terminals retain separate connections and
-log banks. Stored game state owns the layout and company identity. C++ owns the
-page, reveal and input handling. [Native mapping](../evidence/ordinary-missions.md#ordinary-company-access-terminals).
+Dialling a computer with the saved `access-terminal` layout opens a
+[service notice](#service-notice-view) with the company title and terminal
+status. Same-named terminals retain separate addresses and log banks.
+[Native mapping](../evidence/ordinary-missions.md#ordinary-company-access-terminals).
 
 ### External LAN router
 

@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move static service notices into Lua.**
-Use the shared message layout for [fixed sites](content/authentication.md#fixed-site-notices)
-and [ordinary access terminals](content/authentication.md#ordinary-company-access-terminals).
-Move catalog selection, layout and reveal timing out of
-[PublicServicePage](../src/app/public_service_page.cpp). Preserve host and
-company data, the absence of navigation controls, pause behavior and
-connection rollback. Verify default and replacement views in Lua.
+**Move the Introversion and Andromeda welcomes into Lua.**
+Use the [public welcome](content/authentication.md#public-company-bank-and-internic-entry)
+to compose the [staff welcome](content/authentication.md#introversion-notebook)
+and [bulletin](content/authentication.md#andromeda-bulletin). Preserve button
+geometry, caption timing and Return behavior. Only the staff welcome may
+request its password form. Keep the bulletin public and verify the two
+destinations, rejected actions and reload in Lua.
 
 ## Delivery order
 

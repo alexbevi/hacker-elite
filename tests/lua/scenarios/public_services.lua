@@ -112,4 +112,117 @@ local function market(name, address)
     return nil
 end
 
-return { visit = visit, failed_entry = failed_entry, market = market }
+local subtitle = "messagescreen_subtitle"
+local terminal_text = "Public sign-in is unavailable at this terminal."
+
+local function read_only(address)
+  local control = host.control(body)
+  local record = host.record()
+  for _, key in ipairs({"Return", "Keypad Enter"}) do
+    host.key(key, false)
+    host.tick(110)
+    assert(host.control(body) == control and host.destination() == address)
+    assert(not host.authorized() and not host.exists(ok(address)) and not host.exists(menu))
+    assert(not host.modal() and host.diagnostic() == "")
+  end
+  assert(host.record() == record)
+end
+
+local function notices(name)
+  local custom = name == "custom"
+  local sites = {
+    {address = custom and "10.20.30.52" or "265.125.767.1", role = "ocp-notice", title = "OCP",
+     subtitle = "Remote monitoring", fragment = "fourth directive is classified"},
+    {address = "849.23.459.24", role = "sjgames-notice", title = "Steve Jackson Games",
+     subtitle = "Seizure notice", fragment = "Secret Service seized this server"},
+    {address = "128.185.0.2", role = "uplink-credits", title = "Uplink",
+     subtitle = "Development credits", fragment = "93,102 lines"},
+  }
+  for i, site in ipairs(sites) do
+    local address = site.address
+    if custom and i > 1 then
+      assert(host.role(address) == "")
+    else
+      assert(host.role(address) == site.role)
+      local logs = host.log_count(address)
+      host.connect(address, false)
+      host.advance(2000)
+      assert(host.caption(title) == site.title and host.caption(subtitle) == site.subtitle)
+      assert(host.contains(host.caption(body), site.fragment))
+      assert(host.log_count(address) > logs)
+      read_only(address)
+      host.home()
+    end
+  end
+  return nil
+end
+
+local function failed_notice(address)
+  local links = "linksscreen_link " .. host.link(address)
+  local previous, record = host.control(links), host.record()
+  host.reserve(subtitle)
+  host.click(links)
+  for _ = 1, 30 do
+    if not host.exists("dialler.number") then break end
+    host.tick(110)
+  end
+  assert(host.modal() and host.diagnostic() ~= "" and host.control(links) == previous)
+  assert(not host.connected() and not host.exists(body) and host.record() == record)
+  host.dismiss()
+  host.release(subtitle)
+end
+
+local function reload(manifest)
+  host.manifest(manifest)
+  host.key("F5", false)
+end
+
+local function preview_notice()
+  local original, partial, record = host.control(body), host.caption(body), host.record()
+  reload("invalid")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout") and not host.exists("partial"))
+  assert(host.control(body) == original and host.caption(body) == partial)
+  host.dismiss()
+  reload("replacement")
+  assert(host.caption("bulletin") == partial and not host.exists(body), host.diagnostic())
+  host.click("invalid")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid public welcome destination"))
+  assert(not host.authorized() and not host.exists(menu))
+  host.dismiss()
+  reload("original")
+  assert(host.control(body) ~= original and host.caption(body) == partial)
+  assert(host.record() == record)
+end
+
+local function terminals(name)
+  local addresses = {"10.20.30.49", "10.20.30.50"}
+  for i, address in ipairs(addresses) do
+    local other = addresses[3 - i]
+    local logs, other_logs = host.log_count(address), host.log_count(other)
+    host.connect(address, false)
+    assert(host.caption(title) == "Fixture Company" and host.caption(subtitle) == "Access terminal")
+    assert(host.caption(body) == "" and not host.exists(ok(address)))
+    host.pause(true)
+    host.key("Return", false)
+    host.advance(999)
+    assert(host.caption(body) == string.sub(terminal_text, 1, #terminal_text // 2))
+    if i == 1 and name == "bulletin" then
+      preview_notice()
+      host.advance(1000)
+    else
+      host.advance(999)
+      assert(host.caption(body) ~= terminal_text)
+      host.advance(1)
+    end
+    assert(host.caption(body) == terminal_text)
+    read_only(address)
+    host.pause(false)
+    read_only(address)
+    assert(host.log_count(address) > logs and host.log_count(other) == other_logs)
+    host.home()
+  end
+  if name == "bulletin" then failed_notice(addresses[1]) end
+  return nil
+end
+
+return {visit = visit, failed_entry = failed_entry, market = market, notices = notices, terminals = terminals}

@@ -243,6 +243,7 @@ local function challenges()
 end
 
 local function public_services()
+    check_dialog("service.notice", "service-notice", "return")
     check_dialog("public-server.about", "public-server-about", "return")
     check_dialog("public-server.membership", "public-server-membership", "return")
     check_form("public-server.menu", "hacker-elite:public-server-menu", "", {"about", "register", "back"})
