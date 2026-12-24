@@ -15,12 +15,15 @@ local pages = {
   modem = {prefix = "modem.", subtitle = "main-server.subtitle", dial = true},
   hub = {prefix = "hub."},
   lock = {prefix = "lock.", subtitle = "main-server.subtitle"},
-  bridge = {prefix = "bridge.", immediate = true},
+  bridge = {prefix = "bridge.", immediate = true, locks = {prefix = "bridge.", suffix = "bridge", width = 188}},
   authentication = {
     prefix = "authentication.", subtitle = "main-server.subtitle", tall = true,
     gate = ok("lan_authentication_ok", "authenticate"),
   },
-  ["lock-dialog"] = {prefix = "authentication.accepted.", tall = true, immediate = true},
+  ["lock-dialog"] = {
+    prefix = "authentication.accepted.", tall = true, immediate = true,
+    locks = {prefix = "authentication.", suffix = "locks", width = 160},
+  },
   ["terminal-welcome"] = {
     prefix = "terminal.", subtitle = "main-server.subtitle", tall = true,
     gate = ok("lan_terminal_ok", "password"),
@@ -76,6 +79,24 @@ local function message(prefix, page, address, note, dial_up, count)
   return body
 end
 
+local lock_actions = {"enable", "disable"}
+
+local function buttons(page, prefix, kind)
+  local gate = page.gate
+  if gate then
+    local label = prefix .. (gate.label or page.prefix .. "ok")
+    host.text(gate.id, label, "center", gate.x, 370, gate.width, 24, kind, "")
+  end
+  local locks = page.locks
+  if locks then
+    for row, action in ipairs(lock_actions) do
+      local id = "lan_" .. action .. "_" .. locks.suffix
+      local label = prefix .. locks.prefix .. action
+      host.text(id, label, "center", 65, 265 + (row - 1) * 35, locks.width, 25, action, "")
+    end
+  end
+end
+
 local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)
   local page = assert(pages[kind], "Unknown LAN status")
   local title, prefix = service.title("lan-router", company)
@@ -87,15 +108,16 @@ local function compose(state, address, initial, count, selected, changed, compan
   host.text("messagescreen_message", body, note ~= "" and "clipped-body" or "body",
             54, 163, 395, height, "", "")
   if not page.immediate then host.reveal(2000) end
-  local gate = page.gate
-  if gate then
-    local label = prefix .. (gate.label or page.prefix .. "ok")
-    host.text(gate.id, label, "center", gate.x, 370, gate.width, 24, kind, "")
-  end
+  buttons(page, prefix, kind)
   return "form"
 end
 
 local function handle(state, action, running, kind)
+  if kind == "" then
+    if action ~= "enable" and action ~= "disable" then return "" end
+    host.command(action .. "-locks", "")
+    return state
+  end
   local gate = pages[kind].gate
   if not gate or (action ~= kind and not (action == "return" and gate.enter)) then return "" end
   host.command(gate.command, "")

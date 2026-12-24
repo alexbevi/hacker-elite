@@ -270,12 +270,15 @@ if __name__ == '__main__':
                 manifest["views"]["replacement"] = {"script": f"src/ui/screens/{script}.lua",
                                                     "replaces": f"hacker-elite:{target}"}
                 write_json(pack / f"{name}.json", manifest)
-        if '--lan-radio' in sys.argv:
-            invalid = (pack / "src/ui/screens/lan_access.lua").read_text().replace('"center", 310', '"text", 310')
+        if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge')):
+            prefix = '310' if '--lan-radio' in sys.argv else '72, 300'
+            source = (pack / "src/ui/screens/lan_access.lua").read_text()
+            invalid = source.replace(f'"center", {prefix}', f'"text", {prefix}')
             (pack / "src/ui/screens/invalid_entry.lua").write_text(invalid)
             manifest = json.loads((pack / "access.json").read_text())
             manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_entry.lua"
             write_json(pack / "bad-entry-button.json", manifest)
+        if '--lan-radio' in sys.argv:
             factory = """
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"

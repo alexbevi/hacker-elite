@@ -2,13 +2,18 @@
 local subtitle, body = "messagescreen_subtitle", "messagescreen_message"
 local ok, enable, disable = "lan_authentication_ok", "lan_enable_locks", "lan_disable_locks"
 local bridge_enable, bridge_disable = "lan_enable_bridge", "lan_disable_bridge"
+local custom_enable, custom_disable = "fixture_close_locks", "fixture_open_locks"
 local welcome_text = "This server controls access to linked parts of the LAN. Verify your credentials to operate its locks."
 local grant_text = "You have access to the locks assigned to this server."
 
+local function visible(id)
+  return host.exists(id) and host.bounds(id, "w") > 0
+end
+
 local function controls(dialog, authorized)
-  assert((host.bounds(ok, "w") > 0) == not dialog)
-  assert((host.bounds(enable, "w") > 0) == dialog)
-  assert((host.bounds(disable, "w") > 0) == dialog)
+  assert(visible(ok) == not dialog)
+  assert((visible(enable) or visible(custom_enable)) == dialog)
+  assert((visible(disable) or visible(custom_disable)) == dialog)
   assert(host.can_operate_locks() == authorized and not host.permits("files.list"))
 end
 
@@ -17,8 +22,12 @@ local function reload(name)
   host.manifest(name)
   host.key("F5", false)
   assert(host.lan_path() == path)
-  if name == "bad-access" then
-    assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
+  local errors = {
+    ["bad-access"] = "Expected a static label",
+    ["bad-entry-button"] = "Expected a stationary LAN entry button",
+  }
+  if errors[name] then
+    assert(host.modal() and host.contains(host.diagnostic(), errors[name]))
     host.dismiss()
   else
     assert(not host.modal(), host.diagnostic())
@@ -59,12 +68,21 @@ local function dialog(authorized)
   controls(true, authorized)
 end
 
+local function check_replacement(first, second)
+  assert(not host.exists(first) and not host.exists(second))
+  local control = host.control(custom_disable)
+  assert(host.bounds(custom_enable, "x") == 72 and host.bounds(custom_disable, "x") == 72)
+  reload("bad-entry-button")
+  assert(host.control(custom_disable) == control and host.bounds(custom_disable, "x") == 72)
+end
+
 local function granted(development)
   dialog(true)
   if development then
     reload("access")
     assert(host.caption(subtitle) == "Internal hub" and host.caption(body) == "")
-    controls(true, true)
+    check_replacement(enable, disable)
+    assert(host.can_operate_locks())
     host.tick(500)
     assert(host.caption(body) == "Hub connection established. Incoming and outgoing links are active.")
     reload("original")
@@ -88,9 +106,9 @@ local function retained()
   reload("access")
   assert(host.caption(subtitle) == "Internal hub")
   controls(true, false)
-  reload("bad-access")
-  controls(true, false)
-  try_inactive(enable, disable)
+  check_replacement(enable, disable)
+  assert(not host.can_operate_locks())
+  try_inactive(custom_enable, custom_disable)
   reload("original")
   dialog(false)
   return nil
@@ -129,13 +147,28 @@ local function retained_bridge()
   local node = host.lan_node()
   reload("access")
   assert(host.caption(subtitle) == "Internal hub" and host.lan_node() == node)
-  try_inactive(bridge_enable, bridge_disable)
+  check_replacement(bridge_enable, bridge_disable)
+  try_inactive(custom_enable, custom_disable)
   reload("original")
   bridge_message()
   return nil
 end
 
+local function apply_bridge(id)
+  reload("access")
+  assert(host.bounds(id, "w") > 0)
+  host.key("Return", false)
+  assert(not host.modal())
+  host.mouse(id, true)
+  host.mouse(id, false)
+  assert(host.modal())
+  host.manifest("original")
+  return nil
+end
+
 return {
+  enable_bridge = function() return apply_bridge(custom_enable) end,
+  disable_bridge = function() return apply_bridge(custom_disable) end,
   welcome = welcome, granted = granted, retained = retained, returned = returned,
   bridge = bridge, retained_bridge = retained_bridge,
 }

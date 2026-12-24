@@ -10,6 +10,11 @@ local gates = {
 }
 
 local function handle(state, action, running, button)
+  if button == "" then
+    if action ~= "close" and action ~= "open" then return "" end
+    host.command(action == "close" and "enable-locks" or "disable-locks", "")
+    return state
+  end
   local gate = gates[button]
   if not gate or (action ~= button and (action ~= "return" or button == "modem-welcome")) then return "" end
   host.command(gate[3], "")
@@ -48,6 +53,11 @@ local function compose(state, address, initial, count, selected, changed, compan
   if duration then host.reveal(duration) end
   local gate = gates[kind]
   if gate then host.text(gate[1], prefix .. gate[2], "center", 310, 374, 90, 24, kind, "") end
+  if kind == "lock-dialog" or kind == "bridge" then
+    local labels = kind == "bridge" and "bridge." or "authentication."
+    host.text("fixture_close_locks", prefix .. labels .. "enable", "center", 72, 265, 195, 25, "close", "")
+    host.text("fixture_open_locks", prefix .. labels .. "disable", "center", 72, 300, 195, 25, "open", "")
+  end
   return "form"
 end
 

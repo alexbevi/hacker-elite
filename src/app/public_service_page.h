@@ -12,7 +12,7 @@ enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTermina
                                Protovision, Andromeda, PlotPersonal };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
-                                  LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister, StockInformation, BankOpen,
+                                  LanEnableLocks, LanDisableLocks, StockLogin, StockRegister, StockInformation, BankOpen,
                                   Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail };
 class PublicServicePage final : public PanePresentation {
 public:

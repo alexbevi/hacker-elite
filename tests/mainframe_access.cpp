@@ -4145,7 +4145,7 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_title");
     const auto before = *game.state();
     lanScenario(t, "lan_locks.lua", "retained");
-    require(t.pixelCount(disable->bounds, dialogText) == ink, "Retained lock command changed its rendering");
+    require(t.pixelCount(t.button("lan_disable_locks")->bounds, dialogText) == ink, "Retained lock command changed its rendering");
     require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
                 game.currentLanNode()->id == 29 && std::ranges::equal(game.lanPath(), std::array{3u, 7u, 25u, 29u}),
             "The retained lock dialog applied an unauthorized command");
@@ -4203,11 +4203,11 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("highsecurity_proceed");
     require(game.remoteIdentity() && !game.canOperateLanLocks() && !game.remotePrincipal() &&
                 node()->authentication->requirements[0].security == 10 && node()->authentication->requirements[1].security == 10 &&
-                disable->bounds.w > 0 && game.currentLanNode()->id == 30 &&
+                t.button("lan_disable_locks")->bounds.w > 0 && game.currentLanNode()->id == 30 &&
                 std::ranges::equal(game.lanPath(), std::array{3u, 7u, 25u, 29u, 30u}),
             "The retained authentication did not open only its lock dialog");
     const auto completed = *game.state();
-    t.click(disable->id());
+    t.click("lan_disable_locks");
     require(game.state()->sameWorld(completed) && !t.desktop.messages().visible() && !t.desktop.takeError(),
             "The newly opened lock dialog used slots outside the active node");
 }
@@ -4644,7 +4644,7 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(game.currentLanNode()->id == pageLess, "The bridge hop did not reach the file server");
     const auto before = *game.state();
     lanScenario(t, "lan_locks.lua", "retained_bridge");
-    require(t.pixelCount(enable->bounds, bridgeText) == ink, "Retained bridge command changed its rendering");
+    require(t.pixelCount(t.button("lan_enable_bridge")->bounds, bridgeText) == ink, "Retained bridge command changed its rendering");
     require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
                 game.currentLanNode()->id == pageLess &&
                 std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId, pageLess}),
@@ -4654,7 +4654,7 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lan_connect");
 
     // Enable leaves the shared lock open. Disable leaves it closed after reopen.
-    t.click(restore ? "lan_disable_bridge" : "lan_enable_bridge");
+    lanScenario(t, "lan_locks.lua", restore ? "disable_bridge" : "enable_bridge");
     require(t.desktop.messages().visible() && network().find(lock)->lock == LanLock{restore, true} &&
                 game.currentLanNode()->id == router && std::ranges::equal(game.lanPath(), std::array{router}) &&
                 t.button("lan_title")->bounds.w > 0, "Bridge did not apply the second write and reset the staged path");

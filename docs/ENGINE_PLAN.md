@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move lock and isolation bridge controls into Lua.**
-Use the [LAN status form](content/authentication.md#external-lan-router)
-for both sets of Enable and Disable buttons. Check F5 replacement,
-rejected controls and retained dialogs following a hop. Require the
-same active-node and authority checks before publishing lock changes.
+**Move LAN entry presentation choices into Lua.**
+Let the [LAN status form](content/authentication.md#external-lan-router)
+choose what to present after a validated hop or reset. Preserve direct
+dial-up status, wired modem admission and retained dialogs. Keep path
+validation, challenge scope and transaction publication in the session.
 
 ## Delivery order
 

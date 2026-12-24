@@ -446,16 +446,12 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
         installPasswordScreen(_now);
         return;
     case LanEnableLocks:
-    case LanDisableLocks:
-    case LanEnableBridge:
-    case LanDisableBridge: {
+    case LanDisableLocks: {
         if (!service->currentLan())
             break;
-        const bool bridge = action == LanEnableBridge || action == LanDisableBridge;
         const auto *node = _session->currentLanNode();
-        if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
-            throw std::logic_error("LAN lock command requires its current node");
-        const bool enable = action == LanEnableLocks || action == LanEnableBridge;
+        const bool bridge = node && node->kind == LanNodeKind::IsolationBridge;
+        const bool enable = action == LanEnableLocks;
         auto change = _session->prepareLanLocks(service->presentation(), enable);
         std::string_view key;
         if (bridge)

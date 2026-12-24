@@ -25,7 +25,10 @@ local function entry_actions()
   expect("modem-welcome", "modem-welcome", "password")
   expect("return", "modem-welcome", "")
   expect("return", "terminal", "")
-  expect("return", "lock-dialog", "")
+  expect("return", "", "")
+  expect("enable", "", "enable-locks")
+  expect("disable", "", "disable-locks")
+  expect("enable", "authentication", "")
   expect("return", "modem", "")
   return nil
 end

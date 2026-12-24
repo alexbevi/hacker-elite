@@ -1272,9 +1272,12 @@ with a blank line between parts.
 Status messages also work without LAN View. Include one stationary
 `host.text` control with style `center` and a nonempty action on
 `modem-welcome`, `terminal-welcome`, `main-server`, `log-server` and
-`authentication`. The other pages have only the three message labels.
-`handle(state, action, running, button_action)` receives the visible
-button's declared action as `button_action`. Clicks supply that action.
+`authentication`. Include two such controls on `lock-dialog` and
+`bridge`. The other pages have only the three message labels.
+`handle(state, action, running, button_action)` receives the control's
+declared action as `action` on click. For a page with one button,
+`button_action` identifies that button on both clicks and keypresses.
+For pages with two buttons it is empty.
 The game entry maps Return and Keypad Enter to `return`. The default
 modem button handles clicks and wired entry still opens its password
 form directly. Return can acknowledge the other four prompts during
@@ -1284,7 +1287,11 @@ The handler can request `host.command("password", "")` or
 `host.command("authenticate", "")`. The session checks the current
 challenge or parent. F5 on a visible status page preserves elapsed time
 and the staged path. A rejected layout preserves the previous labels
-and controls. `PublicServicePage` still lays out the lock buttons.
+and controls. Lock and bridge handlers can request
+`host.command("enable-locks", "")` or `host.command("disable-locks", "")`.
+The active bridge or an active, authorized authentication server can
+apply those requests. A retained dialog stays visible after a hop and
+its controls have no effect.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
