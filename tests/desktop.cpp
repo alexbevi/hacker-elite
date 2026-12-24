@@ -520,7 +520,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
             enter(frontend);
             desktopClick(frontend, "hud_speed 2", 1120);
-            require(frontend.session()->speed==2,"Desktop did not route speed selection to its C++ header");
+            require(frontend.session()->speed==2,"Desktop did not route speed selection to its header view");
             desktopClick(frontend,"hud_speed 0",1121);
             require(frontend.session()->speed==0 && frontend.desktop()->messages().visible(),"Desktop did not route pause to its shared dialog");
             desktopClick(frontend,"msgbox_close",1122);

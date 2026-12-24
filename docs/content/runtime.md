@@ -261,6 +261,8 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
+| `hud.header` | [HUD header](#hud-header) | None |
+| `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
 | `login.options` | [Login Options](#login-options) | None |
 | `ending`, `gateway.loss` | [Timed endings](#timed-endings) | None |
 | `report` | [Saved report](#saved-report) | None |
@@ -519,6 +521,29 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
+
+### HUD header
+
+The `hud.header` route selects [hacker-elite:hud-header](../../packs/hacker-elite/src/ui/widgets/hud_header.lua)
+when Desktop opens. Use the `form` observation. `open()` returns the state
+for `compose(state)`, which builds the controls once and returns `"form"`.
+Keep [the default control IDs](../evidence/hud-header.md#native-and-source-evidence)
+for tutorial highlights.
+
+| Composition operation | Effect |
+| --- | --- |
+| `host.bind_caption(field)` | Bind the preceding `button` shape to `date` or `location` once per field. The host centers and clips the live label. |
+| `host.pressed_when(speed)` | Use the preceding image's pressed texture at speed 0 through 4, independently of pointer state. |
+| `host.dialog(titleKey, bodyKey, action)` | Declare one pause dialog. Its title and Close button dispatch the same action. |
+
+`handle(state, action, responding)` receives the action routed by the entry.
+Return the same state with one `host.command(name, argument)` or return an
+empty string to ignore the input. `speed` takes a string from `"1"` through
+`"4"`. `pause` and `logoff` take an empty argument. Pause prepares its modal
+before stopping the clock. Only a speed command can dismiss it when
+`responding` is true. Restoring a paused desktop opens the same modal.
+The [replacement fixture](../../tests/fixtures/view-packs/compact-header/src/ui/widgets/hud_header.lua)
+moves the location field and resumes at speed four.
 
 ### Quicksave widget
 

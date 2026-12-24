@@ -22,7 +22,7 @@
 #include "ui/hardware_pane.h"
 #include "ui/hud_cpu.h"
 #include "ui/file_tool_window.h"
-#include "ui/hud_header.h"
+#include "app/hud_header.h"
 #include "ui/hud_notifications.h"
 #include "ui/hud_toolbar.h"
 #include "app/link_source.h"
@@ -559,7 +559,6 @@ private:
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;
     std::unique_ptr<HudToolbarView> _toolbarView;
-    std::unique_ptr<HudHeaderView> _headerView;
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     RemoteTextPainter _lanTogglePainter;

@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the HUD header into Lua.**
-Replace the [header controller](../src/ui/hud_header.cpp) with a pack view
-for the date, location, speed buttons and logoff controls. Let Lua choose
-the images, hit regions, labels, pause prompt and resume action. Keep time
-advancement, resource decoding and session publication with their existing
-owners. Preserve the [header interactions](../tests/hud_header.cpp) and
-tutorial control IDs. Exercise cancellation and a replacement layout.
+**Move the HUD toolbar into Lua.**
+Let the pack define the [toolbar](../src/ui/hud_toolbar.cpp) icons, tooltips,
+entrance timing, pane toggles and selection images. Preserve the independent
+software launcher and opt-in Connection Analysis control. Check the
+[native interaction rules](evidence/hud-toolbar.md), cancellation, replacement
+and the [desktop handoff](../tests/hud_toolbar.cpp).
 
 ## Delivery order
 

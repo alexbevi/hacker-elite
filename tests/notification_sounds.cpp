@@ -10,7 +10,6 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
-#include "ui/hud_header.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>

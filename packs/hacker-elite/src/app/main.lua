@@ -65,6 +65,7 @@ local links = form("hacker-elite:links", "none", "links")
 local ending = form("hacker-elite:ending", "none")
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
+    ["hud.header"] = form("hacker-elite:hud-header", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),
     ["ending"] = ending,
     ["gateway.loss"] = ending,

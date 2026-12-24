@@ -1,8 +1,7 @@
 # Prepared HUD header
 
-This record covers date, location, logoff and speed/pause in the M11a1 header.
-L1d1 later moved header routing into C++ and retired the UI Lua API.
-See [Desktop evidence](desktop.md) for the assembled view.
+See [Desktop evidence](desktop.md) for the assembled view and the
+[header contract](../content/runtime.md#hud-header) for pack controls.
 
 ## Native and source evidence
 
@@ -41,67 +40,21 @@ y + h/2 + 2. Logoff is a Desktop request, not a save performed by the header.
 
 ## Standalone ownership and policy
 
-[HudHeader](../../src/ui/hud_header.h) borrows desktop-wide controls, dialogs,
-fonts and selected content. Desktop supplies the date, speed and visible location
-for initial preparation and subsequent updates. The header loads all fifteen
-images and validates text before registering controls. Existing
-header IDs reject construction; partial failure removes only owned identities.
-The view prepares copied textures and draws only this component. The desktop must
-preflight its first frame before checked startup publication and draw shared
-message/tooltip layers last. It must service each animation and clock once.
-
-The former default Lua module implements
-selected `org.hackerelite.base:desktop.header` select/resume/logoff. One validated
-speed, pause modal, scoped message or logoff intent stages until successful explicit
-nil. Zero effects suppress. Bad result/type/range/scope, duplicate effects, budget,
-script failure or cancellation changes no speed and invokes no default fallback.
-The current C++ header opens the pause dialog and binds responses before
-requesting speed zero from Desktop. Both title and Close request speed one.
-Return leaves the dialog open.
-Saved speed zero selects the pause icon without creating a new modal. Speed four
-is supported state but has no visible button. Logoff is consumed once with no
-save, disconnect or screen replacement in this component.
-
-Callbacks retain weak state. Cancellation closes only the header's own modal and
-removes only its control identities; unrelated controls/dialogs and replacement
-registrations survive. A failed provider is disabled with the existing action-error
-catalog. Script detail stays explicit-only. Modal ownership also blocks direct
-activation from bypassing another dialog.
-
-Date formatting reuses calendar catalogs. English retains source centering and
-baseline; UTF-8 uses shaped unwrapped lines in the fixed clipped fields. Full text
-remains in captions, but long localized dates may clip. Location is the connected
-route endpoint or disconnected origin. The selected bitmap uses the last
-published speed without changing physical highlight or press. The header never saves, consumes RNG,
-advances time or creates a session. Its update does not duplicate the owner clock.
-
-Base 0.24.0/runtime v24 add desktop-header-v1 and reject preceding v23 gameplay
-identity unchanged. API 1, wire versions, Lua/numeric patches and dependency/toolchain
-pins stay fixed. Native header tooltips/pause text belong to hud.* catalogs, including
-en-xa; protocol addresses remain independent of translation. The
-[pack guide](../script-boundary.md#accepted-ownership) defines exact hosts,
-scopes and custom-provider behavior.
+The [view adapter](../../src/app/hud_header.cpp) prepares the modal before
+requesting speed zero so a failed translation cannot strand a running game
+in pause. Restoring a paused desktop opens the dialog during preparation.
+Speed four has no icon in the default pack. English keeps the integer
+centering and baseline above. Localized labels use shaped text clipped to
+the field while the full caption stays available.
 
 ## Checks and limits
 
-Synthetic SDL journeys cover date/home/connected location, fast clock integration
-without a duplicate tick, forced pressed/opaque pixels, clip restoration, both pause
-responses, paused Return, modal blockers, saved paused state, corner/close logoff,
-one-shot requests, cancellation and unchanged storage. Custom providers exercise
-hidden speed four, suppression, French pause text/resume speed, deferred logoff,
-invalid speed/result/scope, staged failure, duplicates, budget and module-time calls.
-Late image failure, duplicate IDs and stale cancellation check preparation/ownership.
+The synthetic calendar fallback includes ú, ç and í for localized month
+names. The fontTools 4.68.0 fixture uses rectangles to test geometry and
+glyph coverage, without reproducing retail letterforms.
 
-The first checks rejected numeric catalog segments; keys now use named speed IDs.
-Shaping pseudo-locale month names exposed missing ú/ç/í in the old synthetic fallback.
-The new original calendar-fallback profile covers those characters. It and both
-existing pseudo profiles regenerate byte-for-byte with fontTools 4.68.0; existing
-fixtures remain unchanged. These rectangles verify geometry/coverage, not readable
-retail letterforms or full-language support.
-
-The three-platform CI adds the built header
-contract against installed base/ICU; remote execution remains unverified. No retail
-assets or personal saves are used. Native raster/timing/audio/gameplay parity,
-other platforms/minimum compilers, CPU/task UI, remaining HUD/map/Links/Desktop,
-checked logoff, startup handoff and audio remain outside this result. The original
-checkout and captured source bytes remain unchanged.
+The [SDL check](../../tests/hud_header.cpp) uses synthetic bitmaps and fonts.
+It checks selected pixels, clip restoration, location publication, ownership
+and clock integration. The [Lua scenario](../../tests/lua/scenarios/hud_header.lua)
+covers pause input and replacement controls. These checks do not establish
+retail raster, timing or audio parity.

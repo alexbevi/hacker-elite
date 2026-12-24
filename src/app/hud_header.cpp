@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/hud_header.h"
+#include "app/game_entry.h"
+#include "app/view_arguments.h"
+#include "game/game_date_text.h"
+#include <utility>
+
+namespace HackerElite {
+struct HudHeader::State : std::enable_shared_from_this<State> {
+    GameEntry::Form form;
+    ButtonManager &buttons;
+    MessageBox &messages;
+    SetSpeed setSpeed;
+    std::string locale;
+    ScriptCancellation cancellation;
+    std::unique_ptr<ViewCanvas> view;
+    std::optional<std::size_t> date, location;
+    std::string title, body, resume;
+    std::weak_ptr<Button> ownedDialog;
+    std::optional<std::string> error;
+    std::uint32_t now = 0, lastDate = 0;
+    std::string lastLocation;
+    bool dispatching = false, failed = false, logoff = false;
+
+    State(const CatalogLoginData &shared, ButtonManager &manager, MessageBox &dialogs, SetSpeed speed,
+          ScriptCancellation token)
+        : form(*shared.content, "hud.header", "", "HUD header"), buttons(manager), messages(dialogs),
+          setSpeed(std::move(speed)), locale(shared.locale), cancellation(std::move(token)) {}
+
+    void compose(SDL_Renderer &renderer, const CatalogLoginData &shared) {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        view = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, form.content), buttons, messages,
+            form.target, now, [weak = weak_from_this()](const auto &button, std::string action) {
+                button->on(PointerAction::Up, [weak, action = std::move(action)](Button &) {
+                    if (auto state = weak.lock()) state->act(action, false);
+                });
+            });
+        auto host = view->bindings();
+        host.push_back({"bind_caption", {String}, Nil, [this](auto a) -> ScriptValue {
+            const auto &field = string(a[0]);
+            if (field == "date" && !date) date = view->bindCaption();
+            else if (field == "location" && !location) location = view->bindCaption();
+            else throw std::runtime_error("Invalid header field");
+            return {};
+        }});
+        host.push_back({"pressed_when", {Integer}, Nil, [this](auto a) -> ScriptValue {
+            view->pressWhen(number(a[0], 0, 4));
+            return {};
+        }});
+        host.push_back({"dialog", {String, String, String}, Nil, [this](auto a) -> ScriptValue {
+            if (!resume.empty() || string(a[2]).empty() || string(a[2]).size() > 128)
+                throw std::runtime_error("Invalid pause dialog");
+            title = string(a[0]);
+            body = string(a[1]);
+            resume = string(a[2]);
+            return {};
+        }});
+        const std::array<ScriptValue, 1> args{form.page};
+        if (form.content.invokeView(form.target, "compose", args, std::move(host)) != "form" ||
+            view->registrations().empty() || resume.empty())
+            throw std::runtime_error("Incomplete HUD header");
+    }
+
+    bool stopped() const { return !view || (cancellation && cancellation->load()); }
+
+    void closeOwned() {
+        if (auto control = ownedDialog.lock(); control && buttons.contains(control)) messages.close();
+        ownedDialog.reset();
+    }
+
+    bool showPause(std::uint32_t at) {
+        const auto respond = [weak = weak_from_this()] {
+            if (auto state = weak.lock()) state->act(state->resume, true);
+        };
+        if (stopped() || !messages.show(form.content.viewText(form.target, locale, title),
+                                         form.content.viewText(form.target, locale, body), at, respond))
+            return false;
+        auto control = buttons.get("msgbox_title");
+        ownedDialog = control;
+        try {
+            control->on(PointerAction::Up, [respond](Button &) { respond(); });
+        } catch (...) {
+            closeOwned();
+            throw;
+        }
+        return true;
+    }
+
+    void act(const std::string &action, bool responding) {
+        if (stopped() || failed || (messages.visible() && !responding)) return;
+        if (dispatching) throw std::logic_error("HUD callback is already running");
+        dispatching = true;
+        struct Reset {
+            bool &flag;
+            ~Reset() { flag = false; }
+        } reset{dispatching};
+        try {
+            const auto command = form.dispatch({"action", action}, responding).command;
+            if (!command || stopped()) return;
+            const auto &arg = command->argument;
+            if (command->name == "logoff" && arg.empty() && !responding) {
+                logoff = true;
+                return;
+            }
+            unsigned speed = 0;
+            if (command->name == "pause" && arg.empty() && !responding) {
+                if (!showPause(now)) return;
+            } else if (command->name == "speed" && arg.size() == 1 && arg[0] >= '1' && arg[0] <= '4') {
+                speed = unsigned(arg[0] - '0');
+            } else throw std::runtime_error("Invalid header action");
+            if (responding) closeOwned();
+            setSpeed(speed);
+            if (!stopped()) view->select(speed);
+        } catch (const std::exception &failure) {
+            if (stopped()) return;
+            failed = true;
+            error = failure.what();
+            closeOwned();
+            view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", now);
+        }
+    }
+};
+
+HudHeader::HudHeader(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                     MessageBox &messages, SetSpeed setSpeed, const HudHeaderState &initial,
+                     ScriptCancellation cancellation)
+    : _state(std::make_shared<State>(shared, buttons, messages, std::move(setSpeed), std::move(cancellation))) {
+    _state->compose(renderer, shared);
+    update(0, initial);
+}
+
+HudHeader::~HudHeader() { cancel(); }
+void HudHeader::cancel() {
+    _state->logoff = false;
+    _state->closeOwned();
+    _state->view.reset();
+}
+void HudHeader::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+void HudHeader::showPause(std::uint32_t now) { _state->showPause(now); }
+void HudHeader::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
+    if (!_state->stopped()) {
+        _state->now = now;
+        _state->buttons.event(renderer, event);
+    }
+}
+void HudHeader::update(std::uint32_t now, const HudHeaderState &published) {
+    auto &state = *_state;
+    if (state.stopped()) return;
+    state.now = now;
+    if (!state.lastDate || published.speed) {
+        if (!published.date || published.speed > 4 || published.location.empty())
+            throw std::runtime_error("HUD requires a supported session");
+        std::optional<ViewCanvas::Caption> date;
+        if (state.date && published.date != state.lastDate)
+            date = state.view->prepareCaption(*state.date,
+                formatGameDate(state.form.content.catalogs(), state.locale, GameDate(published.date)).longText);
+        if (published.location != state.lastLocation) publishLocation(prepareLocation(published.location));
+        if (date) state.view->publishCaption(std::move(*date));
+        state.lastDate = published.date;
+    }
+    state.view->select(published.speed);
+}
+bool HudHeader::takeLogoffRequest() { return std::exchange(_state->logoff, false) && !_state->stopped(); }
+std::optional<std::string> HudHeader::takeError() { return std::exchange(_state->error, {}); }
+HudHeader::LocationPresentation HudHeader::prepareLocation(std::string_view location) const {
+    if (_state->stopped() || _state->failed || location.empty())
+        throw std::runtime_error("HUD location is unavailable");
+    LocationPresentation value{std::string(location), {}};
+    if (_state->location)
+        value.caption = _state->view->prepareCaption(*_state->location,
+            {{value.address, _state->locale, false}, "hacker-elite", "hacker-elite"});
+    return value;
+}
+void HudHeader::publishLocation(LocationPresentation value) noexcept {
+    if (value.caption) _state->view->publishCaption(std::move(*value.caption));
+    _state->lastLocation = std::move(value.address);
+}
+void HudHeader::draw() {
+    if (!_state->stopped()) _state->view->draw();
+}
+} // namespace HackerElite

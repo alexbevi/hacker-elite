@@ -84,15 +84,13 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
             throw std::runtime_error("Cannot change speed for an inactive desktop");
         prepareSessionCommand(*_session, SetSessionSpeed{speed}).commit(*_session);
     };
-    _header = std::make_unique<HudHeader>(shared.data, content, shared.locale, fonts, _buttons, _messages, setSpeed,
-                                         sessionHudHeader(initial), *shared.resources, shared.localized);
+    _header = std::make_unique<HudHeader>(renderer, shared, _buttons, _messages, setSpeed, sessionHudHeader(initial));
     _cpu = std::make_unique<HudCpu>(shared.data, content.catalogs(), shared.locale, fonts, _buttons, shared.localized);
     _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
     _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar);
-    _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
@@ -3616,7 +3614,7 @@ void Desktop::draw() {
     if (!_layout)
         _mapView->draw(*_map);
     _toolbarView->draw(*_toolbar);
-    _headerView->draw(*_header);
+    _header->draw();
     _cpuView->draw(*_cpu);
     _quicksaves.draw();
     _notificationView->draw(*_notifications);

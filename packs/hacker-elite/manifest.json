@@ -239,6 +239,7 @@
     "login": { "script": "src/ui/screens/login.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal"] },
+    "hud-header": { "script": "src/ui/widgets/hud_header.lua" },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },

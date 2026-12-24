@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
     open = function(operation)
+        if operation == "hud.header" then return "hacker-elite:hud-header" end
+        if operation == "desktop.dial" then return "hacker-elite:desktop-dialler" end
         if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
         if operation == "gateway.disconnected" then return "hacker-elite:disconnected" end
         if operation == "gateway.links" then

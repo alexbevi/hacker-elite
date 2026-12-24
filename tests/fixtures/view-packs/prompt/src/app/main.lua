@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local routes = {
     login = "hacker-elite:login",
+    ["hud.header"] = "hacker-elite:hud-header",
     ["gateway.restore"] = "hacker-elite:gateway-login",
     ["loading.controls"] = "hacker-elite:loading-controls",
     ["gateway.startup"] = "hacker-elite:gateway-boot",

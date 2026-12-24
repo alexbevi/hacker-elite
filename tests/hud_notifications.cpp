@@ -5,7 +5,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
-#include "ui/hud_header.h"
+#include "app/hud_header.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>
@@ -136,8 +136,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {}, sessionHudHeader(model),
-                         *shared->resources);
+        HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(model));
         HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              100);
         buttons.activate("hud_message 0");

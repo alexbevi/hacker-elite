@@ -7,7 +7,7 @@
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
-#include "ui/hud_header.h"
+#include "app/hud_header.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>
@@ -561,8 +561,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto linksList = browser(*shared, buttons, messages, session, candidate);
         auto &links = *linksList;
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
-                         sessionHudHeader(candidate), *shared->resources);
+        HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(candidate));
         require(buttons.get("linksscreen_link 0")->caption == candidate.links[0] &&
                     buttons.get("linksscreen_link 32") && !buttons.get("linksscreen_link 33") &&
                     !buttons.get("linksscreen_filter") && !buttons.get("linksscreen_iptitle"),

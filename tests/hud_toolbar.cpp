@@ -2,7 +2,7 @@
 #include "ui/hud_toolbar.h"
 #include "app/catalog_login_options.h"
 #include "resources/detail.h"
-#include "ui/hud_header.h"
+#include "app/hud_header.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>
@@ -111,8 +111,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         HudToolbar toolbar(*shared->content, "en", buttons, messages, *shared->resources, 768, 100);
         HudToolbarView view(*renderer, toolbar);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
-                         initial, *shared->resources);
+        HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, initial);
         for (const auto id : {"hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail"})
             require(buttons.get(id)->bounds.x == 60 && buttons.get(id)->bounds.y == 726,
                     "Toolbar did not start overlapped at native origin");

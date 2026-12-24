@@ -492,6 +492,31 @@ void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
     border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
 }
 
+std::size_t ViewCanvas::bindCaption() {
+    if (_items.empty() || _items.back().shape != Shape::Button || _items.back().text)
+        throw std::runtime_error("Live caption requires a button");
+    _items.back().text.emplace();
+    return _items.size() - 1;
+}
+
+ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value) const {
+    const auto &item = _items.at(index);
+    return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, Style::ClippedButton,
+                                     item.destination, !_localized), value.message.text};
+}
+
+void ViewCanvas::publishCaption(Caption value) noexcept {
+    auto &item = _items[value.index];
+    item.text = std::move(value.label);
+    item.control->caption = std::move(value.text);
+}
+
+void ViewCanvas::pressWhen(int value) {
+    if (_items.empty() || !_items.back().images.front() || _items.back().pressedWhen)
+        throw std::runtime_error("Selection requires an image");
+    _items.back().pressedWhen = value;
+}
+
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     if (item.shape == Shape::Button) return _backgrounds.button(bounds, state);
@@ -562,7 +587,8 @@ void ViewCanvas::render(bool complete) {
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
-            const auto *texture = item.images[static_cast<unsigned>(state)];
+            const auto appearance = _selected && item.pressedWhen == _selected ? ButtonState::Pressed : state;
+            const auto *texture = item.images[static_cast<unsigned>(appearance)];
             if (item.scaled) texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode);
             else texture->draw(bounds.x, bounds.y, item.imageMode);
         }

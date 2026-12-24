@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_header.h"
+#include "app/hud_header.h"
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -98,6 +98,55 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                             b->bounds.y + b->bounds.h / 2.f, &e.button.x, &e.button.y));
         header.event(*renderer, e, now);
     };
+    const auto script = Detail::readFile(root / "hud_header.lua", 65536);
+    const auto scenario = [&](const std::string &name, HudHeader &header, ButtonManager &buttons,
+                              MessageBox &messages, GameSession &session) {
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto integer = [](const ScriptValue &v) { return std::get<std::int64_t>(v); };
+        const auto id = [](Args a) { return std::get<std::string>(a[0]); };
+        ScriptProgram suite(std::string(script.begin(), script.end()), "hud_header.lua", {
+            {"exists", {String}, Boolean, [&](Args a) { return bool(buttons.get(id(a))); }},
+            {"at", {String, Integer, Integer, Integer, Integer}, Boolean, [&](Args a) {
+                const auto control = buttons.get(id(a));
+                return control && control->bounds.x == integer(a[1]) && control->bounds.y == integer(a[2]) &&
+                       control->bounds.w == integer(a[3]) && control->bounds.h == integer(a[4]);
+            }},
+            {"caption", {String}, String, [&](Args a) {
+                const auto control = buttons.get(id(a));
+                require(bool(control), "Missing header caption");
+                return control->caption;
+            }},
+            {"date", {}, Integer, [&](Args) { return std::int64_t(session.state()->date); }},
+            {"speed", {}, Integer, [&](Args) { return std::int64_t(session.state()->speed); }},
+            {"modal", {}, Boolean, [&](Args) { return messages.visible(); }},
+            {"logoff", {}, Boolean, [&](Args) { return header.takeLogoffRequest(); }},
+            {"failed", {}, Boolean, [&](Args) { return header.takeError().has_value(); }},
+            {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                click(header, buttons, id(a), integer(a[1]));
+                return {};
+            }},
+            {"activate", {String}, Nil, [&](Args a) -> ScriptValue {
+                buttons.activate(id(a));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto now = integer(a[0]);
+                session.updateClock(now);
+                header.update(now, sessionHudHeader(*session.state()));
+                return {};
+            }},
+            {"enter", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_RETURN;
+                header.event(*renderer, event, integer(a[0]));
+                return {};
+            }}
+        });
+        std::get<std::monostate>(suite.invoke(name, {}));
+    };
     {
         auto shared = sharedData();
         GameSession session;
@@ -106,9 +155,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto unrelated = buttons.add("unrelated", {900, 700, 10, 10});
-        HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, setSpeed(session),
-                         sessionHudHeader(*session.state()), *shared->resources);
-        HudHeaderView view(*renderer, shared->assets->fonts, shared->assets->theme, header);
+        HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         const auto files = snapshot(root / "active");
         const auto initial = session.state()->date;
         // This HUD case checks one full Fast step. The clock contract covers the event-head clamp.
@@ -130,7 +177,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const SDL_Rect clip{0, 0, 500, 25};
         check(SDL_SetRenderClipRect(renderer.get(), &clip));
         session.state()->speed = 1;
-        view.draw(header);
+        header.draw();
         session.state()->speed = 2;
         SDL_Rect after{};
         check(SDL_GetRenderClipRect(renderer.get(), &after));
@@ -143,29 +190,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Uint8 r, g, b, a;
         check(SDL_ReadSurfacePixel(surface.get(), 0, 0, &r, &g, &b, &a));
         require(r == 0 && g == 220 && b == 0, "Last published speed did not draw its pressed bitmap opaquely");
-        click(header, buttons, "hud_speed 0", 200);
-        require(session.state()->speed == 0 && messages.visible(),
-                "Pause did not atomically show its modal and stop time");
-        session.updateClock(999999);
-        header.update(999999, sessionHudHeader(*session.state()));
-        require(session.state()->date == initial + 303, "Pause advanced time");
-        SDL_Event key{};
-        key.type = SDL_EVENT_KEY_DOWN;
-        key.key.windowID = SDL_GetWindowID(window.get());
-        key.key.key = SDLK_RETURN;
-        header.event(*renderer, key, 1000000);
-        require(messages.visible() && session.state()->speed == 0, "Return dismissed pause");
-        buttons.activate("hud_speed 3");
-        require(session.state()->speed == 0, "Direct activation bypassed modal");
-        click(header, buttons, "msgbox_title", 1000001);
-        require(!messages.visible() && session.state()->speed == 1, "Pause title did not resume normal speed");
-        click(header, buttons, "hud_speed 0", 1000002);
-        click(header, buttons, "msgbox_close", 1000003);
-        require(session.state()->speed == 1 && !messages.visible(), "Pause Close did not resume");
-        click(header, buttons, "hud_topleftclick", 1000004);
-        require(header.takeLogoffRequest() && !header.takeLogoffRequest(), "Corner logoff was not a one-shot intent");
-        click(header, buttons, "hud_mainmenu", 1000005);
-        require(header.takeLogoffRequest(), "Close icon did not request logoff");
+        scenario("pause", header, buttons, messages, session);
         require(snapshot(root / "active") == files, "HUD controls saved or changed storage");
         messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1000006);
@@ -173,6 +198,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         header.cancel();
         require(buttons.get("msgbox_title") == title && buttons.contains(unrelated) && !buttons.get("hud_speed 0"),
                 "HUD cancellation removed unrelated controls/modal");
+    }
+    {
+        auto shared = sharedData("compact");
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
+        scenario("replacement", header, buttons, messages, session);
     }
     for (const auto variant : {"french","bad-title","bad-body"}) {
         const bool french=std::string_view(variant)=="french";
@@ -183,8 +217,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (french) fs::remove_all(root/"hud-french");
         GameSession session;prepare(*shared,session);
         ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),locale,1024,768);
-        HudHeader header(shared->data,*shared->content,locale,shared->assets->fonts,buttons,messages, setSpeed(session),sessionHudHeader(*session.state()),*shared->resources);
-        HudHeaderView view(*renderer,shared->assets->fonts,shared->assets->theme,header);
+        HudHeader header(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         const auto files=snapshot(root/"active");
         click(header,buttons,"hud_speed 3",100);require(session.state()->speed==3,"Fixed header selection changed with catalogs");
         click(header,buttons,"hud_speed 0",101);
@@ -200,7 +233,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             messages.close();click(header,buttons,"hud_speed 1",102);
             require(session.state()->speed==3 && !messages.visible(),"Failed controller retried or replaced accepted state");
         }
-        view.draw(header);check(SDL_RenderPresent(renderer.get()));
+        header.draw();check(SDL_RenderPresent(renderer.get()));
         require(snapshot(root/"active")==files,"Header action wrote storage");
     }
     for (const auto variant : {"retired-feature","retired-target"}) {
@@ -214,8 +247,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto existing = buttons.add("hud_date", {0, 0, 1, 1});
         rejects([&] {
-            HudHeader h(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, setSpeed(session),
-                        sessionHudHeader(*session.state()), *shared->resources);
+            HudHeader h(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         });
         require(buttons.contains(existing) && buttons.drawing().size() == 1,
                 "Duplicate preparation removed old controls");
@@ -223,22 +255,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto image = root / "graphics/hud/speed3_c.tif", parked = root / "parked-hud-image.tif";
         fs::rename(image, parked);
         rejects([&] {
-            HudHeader candidate(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, setSpeed(session),
-                                sessionHudHeader(*session.state()), *shared->resources);
+            HudHeader candidate(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
         });
         require(buttons.drawing().empty(), "Late image failure registered partial HUD controls");
         fs::rename(parked, image);
         session.state()->speed=4;
         {
-            HudHeader hidden(shared->data,*shared->content,"en",shared->assets->fonts,buttons,messages, setSpeed(session),sessionHudHeader(*session.state()),*shared->resources);
-            HudHeaderView view(*renderer,shared->assets->fonts,shared->assets->theme,hidden);view.draw(hidden);
+            HudHeader hidden(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()));
+            hidden.draw();
             const SDL_Rect area{264,4,1,1};std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixel(SDL_RenderReadPixels(renderer.get(),&area),SDL_DestroySurface);check(bool(pixel));
             Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixel.get(),0,0,&r,&g,&b,&a));require(r==220 && g==0 && b==0 && session.state()->speed==4 && !messages.visible(),"Stored speed four selected a visible icon or changed state");
         }
         session.state()->speed = 0;
         auto token = std::make_shared<std::atomic_bool>(false);
-        HudHeader h(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, setSpeed(session),
-                    sessionHudHeader(*session.state()), *shared->resources, false, token);
+        HudHeader h(*renderer, *shared, buttons, messages, setSpeed(session), sessionHudHeader(*session.state()), token);
         require(!messages.visible() && session.state()->speed == 0, "Saved pause opened a new dialog or reset speed");
         click(h, buttons, "hud_speed 1", 100);
         require(session.state()->speed == 1, "Saved pause could not resume through visible speed button");
@@ -252,7 +282,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "C++ HUD header controls, pause, catalogs, rendering and ownership passed\n";
+    std::cout << "Lua HUD header controls, pause, catalogs, rendering and ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

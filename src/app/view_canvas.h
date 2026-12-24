@@ -21,6 +21,16 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
+    struct Caption {
+        std::size_t index;
+        RemoteText label;
+        std::string text;
+    };
+    std::size_t bindCaption();
+    Caption prepareCaption(std::size_t index, const CatalogSelection &value) const;
+    void publishCaption(Caption value) noexcept;
+    void pressWhen(int value);
+    void select(int value) noexcept { _selected = value; }
     void drawFrame();
     void draw(bool complete = false, const std::function<void()> &overlay = {});
     void update(std::uint32_t now, bool animateButtons = true);
@@ -38,6 +48,7 @@ private:
         std::optional<Rgb> fill;
         std::optional<Rgb> boxColor;
         bool outline = false, activeOnly = false;
+        std::optional<int> pressedWhen;
         bool scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
@@ -81,6 +92,7 @@ private:
     std::uint32_t _started;
     Bind _bind;
     bool _localized;
+    std::optional<int> _selected;
     Images _images;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
     struct Path {
