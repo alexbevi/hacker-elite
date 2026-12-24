@@ -46,9 +46,48 @@ local function connect(id)
   host.click("lan_connect")
 end
 
+local hub_detail = "Use discovered links to reach neighboring systems."
+
+local function replace_preview()
+  local path, active, saved = host.lan_path(), host.lan_node(), host.record()
+  local label, node = host.control(detail), host.control("lansystem 7")
+  local x, y = host.bounds("lansystem 7", "x"), host.bounds("lansystem 7", "y")
+  local before = partial(detail, hub_detail)
+  reload("preview")
+  assert(host.caption(preview) == "Receiver" and host.bounds(detail, "x") == 64, host.diagnostic())
+  assert(host.caption("lansystem 7") == "Terminal" and host.caption("lansystem 31") == "Unknown")
+  local current = partial(detail, hub_detail)
+  assert(#current >= #before * 2 and #current <= #before * 2 + 2)
+
+  reload("bad-preview")
+  assert(host.modal() and host.contains(host.diagnostic(), "Expected a static label"))
+  assert(not host.exists("gap") and host.caption(detail) == current and host.bounds(preview, "x") == 64)
+  host.dismiss()
+  reload("original")
+  assert(host.caption(preview) == "Hub" and host.bounds(detail, "x") == 54)
+  assert(host.caption("lansystem 7") == "Hub" and host.caption("lansystem 31") == "Unknown")
+  local restored = partial(detail, hub_detail)
+  assert(#restored >= #before and #restored <= #before + 1)
+  assert(open() and host.control(detail) == label and host.control("lansystem 7") == node)
+  assert(host.bounds("lansystem 7", "x") == x and host.bounds("lansystem 7", "y") == y)
+  assert(host.lan_path() == path and host.lan_node() == active and host.record() == saved)
+end
+
+local function panned()
+  host.click("lansystem 20")
+  assert(host.caption(preview) == "Hub" and host.lan_path() == "3")
+  host.frames(4)
+  local prefix = partial(detail, hub_detail)
+  host.click("lan_pan_down")
+  assert(host.caption(detail) == prefix)
+  host.frames(1)
+  assert(#partial(detail, hub_detail) > #prefix)
+  replace_preview()
+  return nil
+end
+
 local function hubs(capture, full)
   local saved = host.record()
-  local hub = "Use discovered links to reach neighboring systems."
   host.click("hud_lanview")
   assert(open() and host.caption(preview) == "Router" and host.caption("lansystem 3") == "Router")
   assert(host.caption("lansystem 31") == "Unknown" and not host.exists("lansystem 49"))
@@ -58,7 +97,7 @@ local function hubs(capture, full)
   host.click("lansystem 31")
   assert(host.caption(detail) == "")
   host.frames(8)
-  partial(detail, hub)
+  replace_preview()
   assert(host.caption(preview) == "Hub" and host.lan_path() == "3")
   for _, id in ipairs({20, 17, 31}) do
     connect(id)
@@ -72,9 +111,9 @@ local function hubs(capture, full)
   assert(host.caption(preview) == "Hub" and host.caption("lansystem 31") == "Unknown")
   assert(host.lan_path() == "3,7" and host.lan_node() == 3)
   host.frames(18)
-  partial(detail, hub)
+  partial(detail, hub_detail)
   host.frames(1)
-  assert(host.caption(detail) == hub)
+  assert(host.caption(detail) == hub_detail)
   if capture then host.capture("lan-entry-topology") end
   host.click("lan_connect")
   assert(host.caption(subtitle) == "Internal hub" and not open())
@@ -138,5 +177,6 @@ end
 return {
   visit = function(name, address) return visit(name, address, true) end,
   restore = function(name, address) return visit(name, address, false) end,
+  panned = panned,
   disconnect = disconnect,
 }

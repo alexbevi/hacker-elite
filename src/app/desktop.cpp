@@ -2203,7 +2203,9 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (const auto *view = _remotePage.get<RemoteView>()) {
+        if (_lanNavigation && !_lanNavigation->routeName().empty()) {
+            reload(*_lanNavigation, _lanNavigation->routeName());
+        } else if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *gateway = _remotePage.get<GatewayForm>()) {
             reload(gateway->form, gateway->form.operation());

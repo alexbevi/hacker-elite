@@ -622,14 +622,15 @@ if __name__ == '__main__':
         reception = root / "reception"
         index = json.loads((reception / "original.json").read_text())
         for name, view in (("index", "topic-index"), ("reader", "service-topic"),
-                           ("grid", "signal-exercise"), ("mail", "personal-mail"), ("router", "lan-status")):
-            if name in ("mail", "router"):
+                           ("grid", "signal-exercise"), ("mail", "personal-mail"),
+                           ("router", "lan-status"), ("preview", "lan-preview")):
+            if name in ("mail", "router", "preview"):
                 index = json.loads((reception / "original.json").read_text())
             source = view.replace("-", "_")
             index["views"][name] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:" + view}
             write_json(reception / f"{name}.json", index)
             broken = copy.deepcopy(index)
-            invalid = "incomplete" if name in ("grid", "router") else "failed"
+            invalid = "incomplete" if name in ("grid", "router", "preview") else "failed"
             broken["views"][name]["script"] = f"src/ui/screens/{invalid}.lua"
             write_json(reception / f"bad-{name}.json", broken)
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):

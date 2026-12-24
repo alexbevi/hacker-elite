@@ -1,0 +1,32 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local prefix = "hacker-elite:public-service.lan-router.view."
+
+local function heading(label, subnet)
+  if not subnet then return label end
+  host.text_arg("kind", label)
+  return host.format(prefix .. "subnet-preview")
+end
+
+local function compose(state, address, initial, count, selected, changed, width, height, bridge)
+  local function node(id, key)
+    host.text(id, prefix .. key, "center", 0, 0, width, height, "", "")
+  end
+
+  node("unknown", "unknown")
+  if bridge then
+    node("lock-a", "bridge-lock-a")
+    node("lock-b", "bridge-lock-b")
+    node("lock-both", "bridge-lock-both")
+  end
+  for i = 1, count do
+    local kind = host.value(i, "kind", 0)
+    local title = heading(prefix .. kind, host.number(i, "subnet") == 1)
+    node("node " .. i, kind)
+    host.text("heading " .. i, title, "center", 54, 370, 403, 19, "", "")
+    host.text("detail " .. i, prefix .. "detail." .. kind, "clipped-body", 54, 389, 403, 30, "", "")
+    host.reveal(2000)
+  end
+  return "form"
+end
+
+return {open = function() return "preview" end, handle = function() return "" end, compose = compose}

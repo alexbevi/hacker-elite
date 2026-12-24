@@ -1263,8 +1263,8 @@ Only the last can use `host.reveal`. The default reveals the body, catalog
 clue and saved note together over two seconds, with a blank line between
 parts. This also works without LAN View. F5 on a visible status page
 preserves elapsed time and the staged path. A rejected layout leaves the
-previous labels in place. `PublicServicePage` retains password prompts,
-access controls and map previews.
+previous labels in place. `PublicServicePage` retains password prompts and
+access controls.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
@@ -1280,15 +1280,38 @@ page stay in place. The first router in slot order is the ordinary dialling
 entry. A successful dial sets the entry node's saved visibility to level 2.
 Additional routers can be reached through discovered links and have their
 own status notes.
-A level-1 node appears as Unknown on the map. Clicking it shows its kind
-in the view's preview and reveals a description over two seconds. The map
-keeps its Unknown label and the staged selection stays in place. Inspecting
-another node starts its own reveal. Closing LAN View discards the caption,
-leaving the current page and staged path in place. Reopening starts the active
-node's preview. Panning leaves the current reveal in progress.
-`PublicServicePage` reads the descriptions from the
-English `.view.detail.*` catalog keys.
+
+#### LAN View labels and previews
+
+The [preview form](../../packs/hacker-elite/src/ui/screens/lan_preview.lua)
+at `lan.preview` chooses the node labels, inspection heading, description
+and reveal duration. Inspecting a level-1 node shows its kind immediately
+and reveals its description over two seconds. Its map label stays Unknown
+and the staged path stays intact. Back and panning keep the preview running.
+A new inspection restarts the reveal. Closing the map retires the caption.
+Reopening starts the active node's preview.
 [Native node preview](../evidence/ordinary-missions.md#lan-node-preview-reveal)
+
+After the six [form arguments](runtime.md#sheets-and-forms), `compose`
+receives the node width, height and a bridge flag. Each one-based row
+represents a distinct combination of `host.value(i, "kind", 0)` and
+`host.number(i, "subnet")`. Kinds use the [status names](#external-lan-router)
+plus `authentication`, `bridge`, `file-server`, `terminal` and `transmitter`.
+A subnet value of 1 requests a heading that explains the underlined nodes.
+
+Return `"form"` with passive `host.text` labels. Replace `i` with the row number.
+
+| Label IDs | Placement |
+| --- | --- |
+| `unknown`, `node i` | Use the supplied dimensions at (0, 0). The map projects them onto the node. |
+| `lock-a`, `lock-b`, `lock-both` | Supply these node labels only when the bridge flag is set. |
+| `heading i`, `detail i` | Use canvas coordinates. Only the detail accepts `host.reveal`. |
+
+F5 targets the open map even above an authenticated menu. A successful
+reload keeps the inspected node, elapsed time, viewport and active page.
+An invalid replacement leaves the old labels and reveal running.
+
+#### LAN View navigation
 
 Navigation selection requires level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Parallel links each keep their

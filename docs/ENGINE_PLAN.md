@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN View node previews into Lua.**
-Let the pack choose [node labels and preview text](content/authentication.md#external-lan-router),
-including unknown nodes and subnets. Preserve inspection without discovery,
-the staged path and the active page. Check the two-second reveal across
-panning, F5, changed selection and closing and reopening the map.
+**Move LAN View controls into Lua.**
+Let the pack compose the [map commands](content/authentication.md#lan-view-navigation)
+and choose their captions, bounds and actions. Keep projection and checked
+route changes in the adapter. Verify Back, Reset, Connect, full size, panning
+and close with F5 during inspection and an authenticated menu underneath.
 
 ## Delivery order
 

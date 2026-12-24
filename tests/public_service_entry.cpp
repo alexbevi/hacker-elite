@@ -78,7 +78,7 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && name == "access-terminal") development = "bulletin";
-        if (name == "plot-personal" || name == "lan-hubs" || name == "lan-no-upgrade" ||
+        if (name == "plot-personal" || name == "lan-hubs" || name == "lan-anchors" || name == "lan-no-upgrade" ||
             (!restore && name == "andromeda") ||
             (restore && (name == "introversion" || name == "introversion-restricted" || name == "protovision")))
             development = "reception";
@@ -770,7 +770,7 @@ void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
-void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
+void verifyAnchoredLinks(Tour &tour, const fs::path &root, const fs::path &capture) {
     tour.click("hud_lanview");
     const auto router = tour.button("lansystem 3")->bounds;
     const auto hub = tour.button("lansystem 7")->bounds;
@@ -841,17 +841,7 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
     buttons.pointer(PointerAction::Up, edgePoint.x, edgePoint.y);
     require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
             "Clicking the last map column did not inspect the clipped node");
-    tour.click("lansystem 20");
-    require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
-            "Visible portion of the clipped node did not inspect it");
-    tour.wait(4);
-    const auto detail = tour.button("lan_node_detail");
-    const auto prefix = detail->caption;
-    tour.click("lan_pan_down");
-    require(!prefix.empty() && detail->caption == prefix, "Panning replaced the active description");
-    tour.frame();
-    require(detail->caption.size() > prefix.size() && detail->caption.starts_with(prefix),
-            "The description stopped revealing after a pan");
+    publicScenario(tour, root, "panned", "lan-anchors", lanAddress, "lan_router.lua");
     const auto downHub = tour.button("lansystem 7")->bounds;
     const int wireX = (movedRouter.x + movedRouter.w + movedHub.x) / 2;
     require(movedHub.y - downHub.y == 100 && downHub.x == movedHub.x,
@@ -899,7 +889,7 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
             require(router->layout == ComputerLayout::LanRouter, "Opening lost the captured router layout");
             publicScenario(t, root, restore ? "restore" : "visit", name, lanAddress, "lan_router.lua");
             if (scenario == "lan-anchors")
-                verifyAnchoredLinks(t, restore ? fs::path{} : root / "lan-entry-panning.bmp");
+                verifyAnchoredLinks(t, root, restore ? fs::path{} : root / "lan-entry-panning.bmp");
             publicScenario(t, root, "disconnect", name, lanAddress, "lan_router.lua");
         }
         if (!restore && !rejected) f.session.save(*f.shared->sessions, *f.shared->content);

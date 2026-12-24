@@ -155,6 +155,17 @@ local function replace(files)
     assert(host.control(files) == accepted and not host.exists("partial"))
     host.dismiss()
     host.manifest("original")
+
+    click("hud_lanview")
+    host.tick(500)
+    local before = host.record()
+    local detail = host.caption("lan_node_detail")
+    assert(#detail > 0 and host.caption("lan_node_preview") == "Main Server")
+    host.key("F5", false)
+    assert(not host.modal() and host.control(files) == accepted, host.diagnostic())
+    assert(host.caption("lan_node_detail") == detail and host.bounds("lan_title", "w") > 0)
+    assert(host.fact("lanNode") == 15 and host.permitted("files.list") and host.record() == before)
+    click("lan_title")
 end
 
 local function run(name)
