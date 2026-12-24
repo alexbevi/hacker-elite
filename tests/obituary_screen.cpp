@@ -149,6 +149,77 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto *bytes = static_cast<const std::uint8_t *>(image->pixels);
         return std::vector<std::uint8_t>(bytes, bytes + image->pitch * image->h);
     };
+    const auto reload = [&](Frontend &frontend, std::uint32_t now) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(window.get());
+        event.key.key = SDLK_F5;
+        frontend.event(event, now);
+    };
+    const auto scenario = [&](Frontend &frontend, const char *file, bool custom) {
+        const auto script = Detail::readFile(root / file, 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto number = [](const ScriptValue &value) { return static_cast<int>(std::get<std::int64_t>(value)); };
+        const auto button = [&](Args a) {
+            const auto &id = std::get<std::string>(a[0]);
+            if (frontend.menu()) return frontend.menu()->buttons.get(id);
+            if (frontend.obituary()) return frontend.obituary()->buttons.get(id);
+            throw std::runtime_error("No terminal controls");
+        };
+        ScriptProgram suite(std::string(script.begin(), script.end()), file, {
+            {"screen", {}, String, [&](Args) -> ScriptValue {
+                if (frontend.login() && !frontend.menu() && !frontend.obituary()) return std::string("login");
+                if (frontend.menu() && !frontend.login() && !frontend.obituary())
+                    return std::string(frontend.menu()->form.operation());
+                if (frontend.obituary() && !frontend.login() && !frontend.menu())
+                    return std::string(frontend.obituary()->form.operation());
+                return std::string{};
+            }},
+            {"live", {}, Boolean, [&](Args) { return bool(frontend.session()); }},
+            {"animating", {}, Boolean, [&](Args) { return frontend.animating(); }},
+            {"exists", {String}, Boolean, [&](Args a) { return bool(button(a)); }},
+            {"caption", {String}, String, [&](Args a) {
+                const auto control = button(a);
+                require(bool(control), "Missing terminal caption");
+                return control->caption;
+            }},
+            {"tip", {String}, String, [&](Args a) {
+                const auto control = button(a);
+                require(bool(control), "Missing terminal tooltip");
+                return control->tooltip;
+            }},
+            {"at", {String, Integer, Integer}, Boolean, [&](Args a) {
+                const auto control = button(a);
+                return control && control->bounds.x == number(a[1]) && control->bounds.y == number(a[2]);
+            }},
+            {"pixels", {Integer, Integer, Integer, Integer}, String, [&](Args a) {
+                const auto bytes = pixels(frontend, {number(a[0]), number(a[1]), number(a[2]), number(a[3])});
+                return ContentDetail::sha256({reinterpret_cast<const char *>(bytes.data()), bytes.size()});
+            }},
+            {"move", {Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                send(frontend, {number(a[0]) - 1, number(a[1]) - 1, 1, 1}, SDL_EVENT_MOUSE_MOTION, number(a[2]));
+                return {};
+            }},
+            {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto control = button(a);
+                require(bool(control), "Missing terminal control");
+                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_DOWN, number(a[1]) - 1);
+                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_UP, number(a[1]));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                frontend.update(number(a[0]));
+                return {};
+            }},
+            {"reload", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                reload(frontend, number(a[0]));
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{custom};
+        std::get<std::monostate>(suite.invoke("run", args));
+    };
     // Missing world resources and erroring gameplay modules must be irrelevant.
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "mask.parked";
     fs::rename(mask, parked);
@@ -159,22 +230,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     !frontend.boot() && !frontend.failed(),
                 "Terminal route initialized a live session or failed rules");
         auto &report = *frontend.obituary();
-        require(report.buttons.get("obituary_finances")->caption == "-2147483647 credits" &&
-                    report.buttons.get("obituary_score")->caption == "Final Score    -123456" &&
-                    report.buttons.get("obituary_numberoutof")->caption == "(16 out of 12)" &&
-                    report.buttons.get("obituary_name")->caption == "Agent Zoë O'Connor" &&
-                    report.buttons.get("obituary_urating")->caption == "TERMINAL" &&
-                    report.buttons.get("obituary_nrating")->caption == "Revolutionary",
-                "Report recomputed or mistranscribed frozen fields");
-        for (unsigned i = 0; i < 16; ++i) {
-            const auto award = report.buttons.get("obituary_award " + std::to_string(i));
-            require(award && award->bounds.x == 30 + int(i) * 18 && award->bounds.y == 420,
-                    "Awards not packed in native order");
-        }
-        require(!report.buttons.get("obituary_award 16") &&
-                    report.buttons.get("obituary_award 0")->tooltip == "Completed Special Mission 'Backfire'" &&
-                    report.buttons.get("obituary_award 15")->tooltip == "Completed Special Mission '15'",
-                "Award mask or tooltip changed");
+        scenario(frontend, "report.lua", false);
         frontend.draw(0);
         if (const auto capture = std::getenv("HE_OBITUARY_CAPTURE")) {
             std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(
@@ -199,7 +255,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         require(!frontend.session() && snapshot(root / "active") == saved, "Terminal update ran clock or autosave");
         send(frontend, button->bounds, SDL_EVENT_MOUSE_BUTTON_UP, 1000001);
-        require(frontend.login() && !frontend.obituary() && !frontend.onboardingProfile(),
+        require(frontend.login() && !frontend.obituary() && !frontend.onboardingProfile() &&
+                    !frontend.login()->controls.buttons.get(button->id()),
                 "Return did not reach clean login");
         proceed(frontend);
         require(frontend.obituary(), "Report could not reopen");
@@ -236,7 +293,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "report-text"}, &shared->data));
     auto *translated = shared.get();
     const auto beforeMakers = snapshot(root / "active");
-    const auto script = Detail::readFile(root / "makers.lua", 65536);
     for (bool custom : {false, true}) {
         if (custom) translated->developmentPacks = {base, root / "report-text", root / "afterword"};
         Frontend frontend(*window, *renderer, *translated, 0);
@@ -244,64 +300,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.obituary() &&
                     frontend.obituary()->buttons.get("obituary_mainmenu")->tooltip == "Return from frozen report",
                 "Report bypassed selected catalog");
-        using enum ScriptKind;
-        using Args = std::span<const ScriptValue>;
-        const auto number = [](const ScriptValue &value) { return static_cast<int>(std::get<std::int64_t>(value)); };
-        const auto button = [&](Args a) {
-            const auto &id = std::get<std::string>(a[0]);
-            if (frontend.menu()) return frontend.menu()->buttons.get(id);
-            if (frontend.obituary()) return frontend.obituary()->buttons.get(id);
-            throw std::runtime_error("No terminal controls");
-        };
-        ScriptProgram suite(std::string(script.begin(), script.end()), "makers.lua", {
-            {"screen", {}, String, [&](Args) -> ScriptValue {
-                if (frontend.login() && !frontend.menu() && !frontend.obituary()) return std::string("login");
-                if (frontend.menu() && !frontend.login() && !frontend.obituary())
-                    return std::string(frontend.menu()->form.operation());
-                return std::string{};
-            }},
-            {"live", {}, Boolean, [&](Args) { return bool(frontend.session()); }},
-            {"animating", {}, Boolean, [&](Args) { return frontend.animating(); }},
-            {"exists", {String}, Boolean, [&](Args a) { return bool(button(a)); }},
-            {"caption", {String}, String, [&](Args a) {
-                const auto control = button(a);
-                require(bool(control), "Missing terminal caption");
-                return control->caption;
-            }},
-            {"pixels", {Integer, Integer, Integer, Integer}, String, [&](Args a) {
-                const auto bytes = pixels(frontend, {number(a[0]), number(a[1]), number(a[2]), number(a[3])});
-                return ContentDetail::sha256({reinterpret_cast<const char *>(bytes.data()), bytes.size()});
-            }},
-            {"move", {Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
-                send(frontend, {number(a[0]) - 1, number(a[1]) - 1, 1, 1}, SDL_EVENT_MOUSE_MOTION, number(a[2]));
-                return {};
-            }},
-            {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
-                const auto control = button(a);
-                require(bool(control), "Missing terminal control");
-                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_DOWN, number(a[1]) - 1);
-                send(frontend, control->bounds, SDL_EVENT_MOUSE_BUTTON_UP, number(a[1]));
-                return {};
-            }},
-            {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
-                frontend.update(number(a[0]));
-                return {};
-            }},
-            {"reload", {Integer}, Nil, [&](Args a) -> ScriptValue {
-                SDL_Event event{};
-                event.type = SDL_EVENT_KEY_DOWN;
-                event.key.windowID = SDL_GetWindowID(window.get());
-                event.key.key = SDLK_F5;
-                frontend.event(event, number(a[0]));
-                return {};
-            }},
-        });
-        const std::array<ScriptValue, 1> args{custom};
-        std::get<std::monostate>(suite.invoke("run", args));
+        scenario(frontend, "makers.lua", custom);
         proceed(frontend);
         require(frontend.obituary() && frontend.obituary()->buttons.get("obituary_name")->caption == "Agent Zoë O'Connor",
                 "The same retired profile did not reopen after viewing Makers");
         require(snapshot(root / "active") == beforeMakers, "Viewing Makers or reopening the report wrote save files");
+    }
+    {
+        translated->developmentPacks = {base, root / "bad-text"};
+        Frontend frontend(*window, *renderer, *translated, 0);
+        proceed(frontend);
+        reload(frontend, 200);
+        require(frontend.obituary() && frontend.obituary()->messages.visible(), "Invalid report reload was accepted");
+        const auto close = frontend.obituary()->buttons.get("msgbox_close");
+        require(bool(close), "Reload error cannot be dismissed");
+        send(frontend, close->bounds, SDL_EVENT_MOUSE_BUTTON_UP, 201);
+        translated->developmentPacks = {base, root / "report-text", root / "short-report"};
+        scenario(frontend, "report.lua", true);
+        require(frontend.login() && !frontend.onboardingProfile() && snapshot(root / "active") == beforeMakers,
+                "Replacement report retained the profile or wrote a save");
     }
     auto stale = prepareTerminalSession(*shared->sessions, *shared->content, profile);
     state.age++;
@@ -349,12 +366,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     report.buttons.get("obituary_numberoutof")->caption == "(1 out of 12)",
                 "High award bits contributed to visible icons or count");
     }
-    // Cancellation removes controls even when another owner retains a button.
-    ObituaryScreen report(*renderer, *shared, frozen, 0);
-    const auto retained = report.buttons.get("obituary_mainmenu");
-    report.cancel();
-    report.buttons.activate(retained->id());
-    require(!report.takeReturnRequest() && !report.buttons.get(retained->id()), "Cancelled report retained navigation");
     std::cout << "Frozen report ownership, no-rule opening, native fields/awards, failure retention, return and "
                  "no-write checks passed\n";
 }

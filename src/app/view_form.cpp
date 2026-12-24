@@ -82,6 +82,18 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     form.layout = ViewList::Layout::Form;
     if (!_display) form.images = _model.retainedImages;
     form.extra = _model.extra;
+    if (!_model.numbers.empty()) {
+        form.number = [this](int row, std::string_view field) {
+            if (row != 0) throw std::runtime_error("Expected a form value");
+            return _model.numbers.at(std::string(field));
+        };
+    }
+    if (_model.text) {
+        form.cell = [this, &content](int row, std::string_view field) {
+            if (row != 0) throw std::runtime_error("Expected a form label");
+            return _model.text(content, field);
+        };
+    }
     InputConfiguration config;
     bool configured = false;
     if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
@@ -143,6 +155,12 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
         next->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&_renderer), _renderer, _shared.data,
             _shared.assets->fonts, _buttons, _messages, content.catalogs(), _shared.assets->theme,
             _shared.locale, !next->view->localized(), std::move(config));
+    }
+    // A replaced page stays behind persistent overlays, including recovery slots.
+    if (_model.localNavigation && _display) {
+        const auto &controls = next->view->registrations();
+        for (auto it = controls.rbegin(); it != controls.rend(); ++it)
+            _buttons.sendToBack((*it)->id());
     }
     next->view->update(now, _animateButtons);
     next->draw();

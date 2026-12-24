@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the obituary report into Lua.**
-Compose the [frozen report](../src/app/obituary_screen.cpp) from captured
-values. Let the pack select labels, awards, artwork and the actions for
-Login and [Makers](content/runtime.md#makers). Keep record verification
-and quicksave recovery in the host. Preserve [native formatting and award order](evidence/obituary-ui.md).
-Exercise a replacement layout, invalid report, recovery and no-write reopen
-in the [report journey](../tests/obituary_screen.cpp) with Lua assertions.
+**Move the timed ending screens into Lua.**
+Let the pack compose [Disavowed and Connection Lost](../src/app/disavowed_screen.cpp),
+choose their artwork and text, and schedule the narrative and Return control.
+Preserve the [whole-second thresholds](evidence/obituary-ui.md#live-ordinary-handoff)
+and allow Return during a reveal. Keep checked saves and recovery in C++.
+Check replacement timing, cancellation and return to Login in the
+[seizure](../tests/seizure_ending.cpp) and [gateway](../tests/hardware_market_page.cpp)
+journeys.
 
 ## Delivery order
 

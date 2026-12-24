@@ -553,6 +553,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
                 require(report.buttons.get("recovery_quicksave 0")->tooltip.starts_with("Load quicksave 1 - "),
                         "Report slot lacks the load tooltip");
+                shared->developmentPacks = {base, root / "short-report"};
+                SDL_Event reload{};
+                reload.type = SDL_EVENT_KEY_DOWN;
+                reload.key.windowID = SDL_GetWindowID(window.get());
+                reload.key.key = SDLK_F5;
+                front.event(reload, 100);
+                shared->developmentPacks.clear();
+                require(report.buttons.get("footer") && !report.buttons.get("obituary_mainmenu"),
+                        "Replacement report did not cover the footer");
                 click(front, report.buttons, "recovery_quicksave 1");
                 require(front.obituary() && !front.session() && !report.messages.visible(), "An empty slot acted on the report");
                 const auto slots = storage.quicksaves(profile);

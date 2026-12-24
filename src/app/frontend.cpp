@@ -1065,8 +1065,8 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
              slot.slot + 1, _session.state()->date, _session.state()->generation, terminal != nullptr);
 }
 
-void Frontend::consumeTerminal(std::uint32_t now) {
-    if (_obituary && _obituary->takeMakersRequest()) {
+void Frontend::consumeTerminal(std::uint32_t now, std::string_view destination) {
+    if (destination == "credits") {
         try {
             ViewForm::Model model{"credits", "", {}, {}, now};
             model.localNavigation = true;
@@ -1085,7 +1085,7 @@ void Frontend::consumeTerminal(std::uint32_t now) {
         }
         return;
     }
-    if (_disavowed ? _disavowed->takeReturnRequest() : _obituary->takeReturnRequest()) {
+    if (destination == "login" || (_disavowed && _disavowed->takeReturnRequest())) {
         enterLogin(now);
         return;
     }
@@ -1370,7 +1370,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_menu) {
         if (developmentInput(*_menu, event, now)) return;
         if (options()) consumeOptions(event, now);
-        else if (_menu->navigate(event, "login", now)) enterLogin(now);
+        else if (_menu->navigate(event, {"login"}, now) == "login") enterLogin(now);
         return;
     }
     if (_disavowed) {
@@ -1379,8 +1379,8 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_obituary) {
-        _obituary->event(event,now);
-        consumeTerminal(now);
+        if (developmentInput(*_obituary, event, now)) return;
+        consumeTerminal(now, _obituary->navigate(event, {"login", "credits"}, now));
         return;
     }
     if (_desktop) {

@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `login.options` | [Login Options](#login-options) | None |
+| `report` | [Saved report](#saved-report) | None |
 | `credits` | [Makers](#makers) | None |
 | `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
 | `profile.feedback` | [Profile feedback](#profile-feedback) | None |
@@ -465,6 +466,25 @@ Send `cancel` or `apply` with an empty argument to discard or
 Reopening Options uses the last accepted view and the active settings.
 See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
 and [screen journey](../../tests/lua/scenarios/options.lua).
+
+### Saved report
+
+The `report` operation selects [hacker-elite:obituary](../../packs/hacker-elite/src/ui/screens/obituary.lua)
+with the `form` observation. It uses the [local navigation contract](#makers)
+and can issue `host.command("open", destination)` for `login` or `credits`.
+
+- `compose(state, "", true, 0, false, false, handle)` receives the saved agent
+  name. Read the captured reason with `host.cell(0, "reason")`. This text
+  reference resolves against the selected catalogs on each composition.
+- `host.number(0, field)` reads a signed statistic. Fields are `money`,
+  `uplink`, `neuromancer`, `special_missions`, `high_security`, `systems`,
+  `lives` and `score`. The pack maps raw ratings and mission bits to labels.
+- Reserve the footer at (892, 736), 83 × 15, for the host's five recovery
+  slots. These controls stay above the page through development reload.
+  Their IDs run from `recovery_quicksave 0` to `recovery_quicksave 4`.
+
+See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
+and [save checks](sessions.md#saved-obituary-presentation).
 
 ### Makers
 
@@ -854,7 +874,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Login Options](#login-options), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
+to enable F5 in [Login Options](#login-options), [Saved report](#saved-report), [Makers](#makers), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
@@ -931,7 +951,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` for a fill only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
@@ -944,6 +964,8 @@ strings omit the binding or tooltip.
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `scaled_image(id, name, filter, x, y, w, h, action, tip)` | Scale a TIFF to its control bounds with `nearest` or `linear` sampling. Each filter uses a separate image cache entry. |
+| `fit_image()` | Scale the preceding image and all its states to the control bounds. |
+| `tooltip(key)` | Set the preceding control's tooltip from a catalog key or a formatted text reference. |
 | `blend_image()` | Draw the preceding image using its alpha channel. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
@@ -955,7 +977,7 @@ strings omit the binding or tooltip.
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
 larger batches for sparse banks. The [canvas](../../src/app/view_canvas.cpp) supports
-256 controls on the current 1024 × 768 surface and 16 image variants
+256 controls on the current 1024 × 768 surface and 24 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.
 A new page retires previous controls and animations. State and UI operations

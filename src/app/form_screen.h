@@ -6,6 +6,7 @@
 #include "ui/public_server_controls.h"
 #include "ui/pane_presentation.h"
 #include "ui/tooltip.h"
+#include <initializer_list>
 #include <utility>
 
 namespace HackerElite {
@@ -21,6 +22,7 @@ protected:
     PublicServerControls _controls;
     std::optional<ViewForm::Event> _event;
 
+    virtual void drawOverlay() {}
     void fail(const std::exception &error, std::uint32_t now);
 
 public:
@@ -28,7 +30,8 @@ public:
                ViewForm::Model model, Rgb background, PublicServerPageHost host = {});
     virtual void reload(const ContentSet &content, std::uint32_t now);
     std::optional<ViewCommand> takeCommand();
-    bool navigate(const SDL_Event &input, std::string_view destination, std::uint32_t now);
+    std::string navigate(const SDL_Event &input, std::initializer_list<std::string_view> destinations,
+                         std::uint32_t now);
     ViewReload reloadInput;
     void event(const SDL_Event &event) {
         if (messages.visible()) buttons.event(_renderer, event);

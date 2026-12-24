@@ -47,6 +47,8 @@ Rgb packedColor(const ScriptValue &value) {
 Style textStyle(const std::string &name) {
     if (name == "location") return Style::Location;
     if (name == "text") return Style::Text;
+    if (name == "inset-large") return Style::InsetLarge;
+    if (name == "inset-medium") return Style::InsetMedium;
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
@@ -128,7 +130,7 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
     const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
-    auto decoded = loadViewImage(_shared.resources, name, opacity, _images.textures.size(), _images.bytes);
+    auto decoded = loadViewImage(_shared.resources, name, opacity, _images.textures.size(), _images.bytes, 24);
     auto texture = std::make_shared<ImageTexture>(_renderer, decoded, sampling);
     return _images.textures.emplace(key, std::move(texture)).first->second.get();
 }
@@ -166,7 +168,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
-         [this, resolve = std::move(resolve)](Args a) -> ScriptValue {
+         [this, resolve](Args a) -> ScriptValue {
             auto &item = add(a, 3, 7);
             item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
             const auto &name = string(a[2]);
@@ -174,10 +176,14 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "column-header" || name == "button" || name == "clipped-button" || name == "clipped-row";
             const auto style = textStyle(name);
+            if ((style == Style::InsetLarge || style == Style::InsetMedium) && item.destination.w <= 10)
+                throw std::runtime_error("Inset caption requires space inside its margin");
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
             item.text = prepareRemoteText(_shared.data, _shared.assets.fonts, *item.source, style,
                                           item.destination, !_localized);
+            if (style == Style::InsetLarge || style == Style::InsetMedium)
+                item.text->ink = Rgb{255, 255, 255};
             if (name == "column-header") {
                 item.text->ink = Rgb{255, 255, 255};
                 item.text->legacyOverflow = true;
@@ -254,6 +260,18 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             _items.back().outline = style == "outline";
             _items.back().activeOnly = style == "active-fill";
             _items.back().boxColor = packedColor(a[1]);
+            return {};
+        }},
+        {"fit_image", {}, Nil, [this](Args) -> ScriptValue {
+            if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
+            _items.back().scaled = true;
+            return {};
+        }},
+        {"tooltip", {String}, Nil, [this, resolve = std::move(resolve)](Args a) -> ScriptValue {
+            if (_items.empty()) throw std::runtime_error("Tooltip requires a control");
+            const auto tip = resolve ? resolve(a[0]) : lookup(string(a[0]));
+            _controls.buttons().validateTooltip(tip.message.text);
+            _items.back().control->tooltip = tip.message.text;
             return {};
         }},
         {"blend_image", {}, Nil, [this](Args) -> ScriptValue {
@@ -445,9 +463,10 @@ void ViewCanvas::fill(SDL_Rect bounds, Rgb color) {
     check(SDL_RenderFillRect(&_renderer, &rect));
 }
 
-void ViewCanvas::border(SDL_Rect bounds, Rgb color) {
+void ViewCanvas::border(SDL_Rect bounds, Rgb color, std::uint8_t opacity) {
     const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+    if (opacity < 255) check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
+    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, opacity));
     check(SDL_RenderRect(&_renderer, &frame));
 }
 
@@ -545,8 +564,14 @@ void ViewCanvas::render(bool complete) {
         }
         if (item.link) clear(bounds);
         const auto &text = !complete && item.shown ? *item.shown : *item.text;
-        if (item.duration && !complete) _painter.draw(positioned(text, bounds));
-        else _painter.draw(text);
+        const bool inset = text.style == Style::InsetLarge || text.style == Style::InsetMedium;
+        const auto opacity = inset ? 217 : 255;
+        if (item.duration && !complete) _painter.draw(positioned(text, bounds), opacity);
+        else _painter.draw(text, opacity);
+        if (inset && state != ButtonState::Normal) {
+            check(SDL_SetRenderClipRect(&_renderer, nullptr));
+            border(bounds, {255, 255, 255}, opacity);
+        }
         if (item.link && state != ButtonState::Normal) border(bounds, _shared.assets.theme.color("TextBorder").rgb());
     }
 }

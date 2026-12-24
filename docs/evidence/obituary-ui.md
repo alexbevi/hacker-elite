@@ -82,14 +82,12 @@ view has prepared resources, text and a private frame, `verifyCurrent` re-reads 
 checkpoint/slots and requires the same bytes and preparation fingerprint before
 Frontend replaces Login. Failed preparation retains Login and saved files.
 
-[ObituaryScreen](../../src/app/obituary_screen.h) owns presentation, pointer controls,
-tooltips, dialogs and weak callbacks. It copies the captured report and resolves
-its reason through the existing SessionText authority. It never calls
-prepareObituary, copies current world statistics, starts tasks/clocks or autosaves.
-Return prepares Login through the existing Frontend owner. Closing the application
-has no live session to save. Unsupported rating indices reject presentation while
-remaining valid raw stored statistics. Both rating consumers share the existing
-catalog key tables in rating_labels.h.
+[ObituaryScreen](../../src/app/obituary_screen.cpp) exposes captured fields
+to the [report form](../content/runtime.md#saved-report) and overlays quicksave
+recovery. Lua selects labels, images, award order and destinations. It rejects
+unsupported rating indices without changing the raw record. The host resolves
+the saved reason through SessionText and never runs capture again. Closing the
+report has no live session to save.
 
 All added text is in the English `obituary.*` catalog namespace. Numeric MF1
 patterns use ungrouped decimal formatting to retain native signed `%d` output.

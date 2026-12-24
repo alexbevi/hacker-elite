@@ -2040,10 +2040,11 @@ formatting semantics are unchanged.
 
 Frontend checks for a captured obituary before preparing a live session. C++
 TerminalSessionOpening copies the frozen report and selected record bytes without
-activating game rules or preparing a world, clock, tasks or autosave. ObituaryScreen
-prepares the native report layout, catalog text and images privately; the opening
-then rechecks checkpoint/slots and exact bytes before replacing Login. Preparation
-or freshness failure retains Login and saves. A different active gameplay selection
+activating game rules or preparing a world, clock, tasks or autosave. The
+[pack view](runtime.md#saved-report) prepares the layout, catalog text and
+images privately. The host rechecks the checkpoint, slots and exact bytes
+before replacing Login. Preparation or freshness failure retains Login and
+saves. A different active gameplay selection
 is allowed, but it must remain the same selection throughout this preparation.
 Existing required-provider-state and storage integrity gates remain in effect.
 
@@ -2056,10 +2057,9 @@ reveals their details. Exit returns to Login, where the same retired profile
 can be reopened.
 
 Text uses the English obituary.* catalog entries and the existing status rating
-labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or
-runtime version. Current save and execution identities are in the
-[runtime inventory](../runtime-inventory.md). Live ordinary game-over first saves its complete candidate and uses the separate timed
-Disavowed interstitial; its Return opens Login. A later load opens this report.
+labels. Live ordinary game-over first saves its complete candidate and uses
+the separate timed Disavowed interstitial. Return opens Login. A later load
+opens this report.
 [Native mapping and limits](../evidence/obituary-ui.md).
 
 ## Current progress storage

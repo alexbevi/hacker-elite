@@ -30,7 +30,9 @@ enum class RemoteTextStyle {
     ClippedButton,
     Column,
     DimmedColumn,
-    PanelText
+    PanelText,
+    InsetLarge,
+    InsetMedium
 };
 struct RemoteText {
     std::string text;

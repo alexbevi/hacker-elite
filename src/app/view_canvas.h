@@ -68,7 +68,7 @@ private:
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);
-    void border(SDL_Rect bounds, Rgb color);
+    void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
     void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete);

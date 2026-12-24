@@ -107,7 +107,7 @@ private:
     QuicksaveSlots readQuicksaves(const OnboardingProfile &profile) const;
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,
                        const char *&stage, const TerminalSessionOpening *terminal = nullptr);
-    void consumeTerminal(std::uint32_t now);
+    void consumeTerminal(std::uint32_t now, std::string_view destination = {});
     enum class QuicksaveOperation { Load, Save, Delete };
     struct QuicksaveRequest {
         QuicksaveOperation operation;

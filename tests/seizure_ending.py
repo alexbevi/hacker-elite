@@ -17,6 +17,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he seizure ending ') as directory:
         root=Path(directory)
         fixtures(root,base)
+        shutil.copytree(Path(__file__).parent / "fixtures/view-packs/short-report", root / "short-report")
         pressed=root/'graphics/mainmenu/exitgame_c.tif'
         pressed.parent.mkdir(parents=True,exist_ok=True)
         pressed.write_bytes(tiff(40,40,3,bytes((20,220,50))*1600))

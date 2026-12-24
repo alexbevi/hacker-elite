@@ -24,6 +24,8 @@ public:
         std::vector<SDL_Point> points{};
         bool requireControls = false;
         bool localNavigation = false;
+        std::map<std::string, std::int64_t> numbers{};
+        std::function<CatalogSelection(const ContentSet &, std::string_view)> text{};
     };
     struct Event {
         Engine::Input input;
