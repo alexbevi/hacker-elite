@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,7 @@ if __name__ == "__main__":
     contract, data, base = [str(Path(x).resolve()) for x in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite CPU ") as temp:
         fixtures(Path(temp), Path(base))
+        shutil.copytree(Path(__file__).parent / "fixtures/view-packs/compact-cpu", Path(temp) / "compact-cpu")
         result = subprocess.run(
             [
                 contract,

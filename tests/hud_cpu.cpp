@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_cpu.h"
+#include "app/hud_cpu.h"
 #include "app/catalog_login_options.h"
 #include "content/content_set.h"
 #include "resources/detail.h"
+#include "ui/text_renderer.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>
@@ -77,9 +78,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     };
     ButtonManager buttons;
     auto unrelated = buttons.add("retained", {0, 100, 20, 20});
-    HudCpuView view(*renderer, shared->assets->fonts);
     {
-        HudCpu cpu(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, buttons);
+        HudCpu cpu(*renderer, ViewSource(*shared, *shared->content), buttons);
         require(buttons.get("svb_mask")->bounds.x == 332 && buttons.get("svb_mask")->bounds.h == 11 &&
                     buttons.get("svb_titlebar")->caption == "CPU usage" &&
                     buttons.get("svb_scalebar")->caption == "0...........50...........100",
@@ -97,7 +97,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         clear();
         const SDL_Rect clip{1, 2, 3, 4};
         check(SDL_SetRenderClipRect(renderer.get(), &clip));
-        view.draw(cpu);
+        cpu.draw();
         SDL_Rect restored{};
         check(SDL_GetRenderClipRect(renderer.get(), &restored));
         require(SDL_RenderClipEnabled(renderer.get()) && restored.x == 1 && restored.y == 2 && restored.w == 3 &&
@@ -126,7 +126,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
         require(white && outsideScale, "Scale glyphs were clipped to five-pixel control");
         auto duplicate = buttons.get("svb_titlebar");
-        rejects([&] { HudCpu other(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, buttons); });
+        rejects([&] { HudCpu other(*renderer, ViewSource(*shared, *shared->content), buttons); });
         require(buttons.get("svb_titlebar") == duplicate, "Duplicate CPU construction changed controls");
         cpu.cancel();
         auto replacement = buttons.add("svb_titlebar", {0, 0, 1, 1});
@@ -134,7 +134,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.contains(replacement) && buttons.contains(unrelated) && !buttons.get("svb_mask"),
                 "CPU teardown removed replacement/unrelated controls");
         clear();
-        view.draw(cpu);
+        cpu.draw();
         require(same(pixel(capture(), 10, 2), background), "Cancelled CPU view still paints");
         buttons.remove(replacement);
     }
@@ -143,13 +143,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(content.canonical() == shared->content->canonical() && content.sha256() == shared->content->sha256(),
                 "CPU catalog contribution changed gameplay identity");
         if (std::string_view(variant) == "multiline") {
-            rejects([&] { HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons); });
+            rejects([&] { HudCpu cpu(*renderer, ViewSource(*shared, content), buttons); });
             require(buttons.drawing().size() == 1, "Invalid CPU caption leaked controls");
             continue;
         }
-        HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons);
+        HudCpu cpu(*renderer, ViewSource(*shared, content), buttons);
         clear();
-        view.draw(cpu);
+        cpu.draw();
         auto image = capture();
         if (std::string_view(variant) == "empty") {
             require(same(pixel(image, 5, 15), {0, 0, 104}) && same(pixel(image, 104, 15), {0, 0, 176}) &&
@@ -172,9 +172,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
     }
     {
-        HudCpu fallback(shared->data, shared->content->catalogs(), "fr", shared->assets->fonts, buttons);
+        ViewSource french(*shared, *shared->content);
+        french.locale = "fr";
+        HudCpu fallback(*renderer, french, buttons);
         clear();
-        view.draw(fallback);
+        fallback.draw();
         check(SDL_RenderPresent(renderer.get()));
     }
     const TaskRecord tutorial{{1, 1}, "Tutorial", 1.f, {}};
@@ -182,7 +184,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto content = ContentSet::load({base, root / ("cpu-task-" + std::string(variant))}, &shared->data);
         require(content.canonical() == shared->content->canonical() && content.sha256() == shared->content->sha256(),
                 "Task caption contribution changed gameplay identity");
-        HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons);
+        HudCpu cpu(*renderer, ViewSource(*shared, content), buttons);
         if (std::string_view(variant) == "multiline") {
             const std::array previous{TaskRecord{{1, 2}, "Other", 1.f, {}}};
             cpu.synchronize(previous, 0);
@@ -208,7 +210,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(request && request->task == tutorial.handle && request->action == HudCpu::TaskRequest::Action::Show,
                 "Translated task caption changed task routing");
         clear();
-        view.draw(cpu);
+        cpu.draw();
         auto image = capture();
         unsigned ink = 0;
         for (int y = 23; y < area.h; ++y)
@@ -216,6 +218,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (same(pixel(image, x, y), {255, 255, 255}))
                     ++ink;
         require(ink, "Translated Tutorial caption was not rendered at zero allocation width");
+    }
+    {
+        const auto content = ContentSet::load({base, root / "compact-cpu"}, &shared->data);
+        require(content.sha256() == shared->content->sha256(), "Meter layout changed gameplay identity");
+        HudCpu cpu(*renderer, ViewSource(*shared, content), buttons);
+        const std::array tasks{tutorial, TaskRecord{{1, 2}, "Other", 1.f, {.5, 0}}};
+        cpu.synchronize(tasks, 0);
+        const auto second = buttons.get("task 1");
+        require(second && second->bounds.x == 450 && second->bounds.y == 32 &&
+                    !buttons.get("svb_titlebar") && !buttons.get("svb_priority 0"), "Replacement layout ignored");
+        cpu.synchronize(tasks, 100);
+        require(cpu.animating() && second->bounds.w == 40, "Replacement resize ignored");
+        cpu.synchronize(tasks, 200);
+        require(!cpu.animating() && second->bounds.w == 80, "Replacement width did not settle");
+        buttons.activate("task 1");
+        const auto change = cpu.takeTaskRequest();
+        require(change && change->task == tasks[1].handle && change->action == HudCpu::TaskRequest::Action::IncreasePriority,
+                "Replacement did not route the meter to its task");
+        const std::array broken{TaskRecord{{1, 3}, "Broken", 1.f, {}}};
+        rejects([&] { cpu.synchronize(broken, 210); });
+        require(buttons.get("task 1") == second, "Composition failure lost the previous rows");
+        buttons.activate("open 1");
+        cpu.synchronize(std::span(tasks).last(1), 220);
+        require(!cpu.takeTaskRequest() && !buttons.contains(second), "Retired control dispatched a queued action");
+        buttons.activate("open 0");
+        ButtonManager retired;
+        ButtonManager::Replacement attach(retired, {});
+        const std::array detached{second};
+        attach.attach(detached);
+        attach.commit();
+        retired.activate(second->id());
+        const auto open = cpu.takeTaskRequest();
+        require(open && open->task == tasks[1].handle && open->action == HudCpu::TaskRequest::Action::Show,
+                "Retired control displaced the current task request");
+        buttons.activate("task 0");
+        cpu.cancel();
+        require(!cpu.takeTaskRequest() && !cpu.animating(), "Cancelled CPU retained work");
     }
     require(buttons.drawing().size() == 1 && buttons.contains(unrelated), "CPU destruction left controls behind");
     require(snapshot(root / "active") == files, "CPU presentation changed profiles/session storage");

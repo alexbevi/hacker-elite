@@ -139,7 +139,11 @@ updates bound captions and the pressed image from published values without
 rerunning composition on each tick. Desktop applies speed changes through
 checked session commands. The [pack toolbar](docs/content/runtime.md#hud-toolbar)
 chooses pane actions and the independent launcher toggle. Desktop publishes
-the selection after the destination opens. Notifications own the IDs
+the selection after the destination opens. The [CPU widget](docs/content/runtime.md#hud-cpu)
+composes controls when task identities change. C++ binds each row to a
+live task handle and interpolates widths between updates.
+
+Notifications own the IDs
 and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.

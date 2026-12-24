@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "desktop_input.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -34,6 +35,26 @@ Files files(const fs::path &root) {
 struct Sdl {
     ~Sdl() { SDL_Quit(); }
 };
+void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Theme &theme, TaskRegistry &tasks) {
+    using enum ScriptKind;
+    using Test::Scenario::Args;
+    using Test::Scenario::number;
+    auto host = input.bindings(theme, root, {});
+    host.push_back({"run_tutorial", {}, Nil, [&](Args) -> ScriptValue {
+        input.desktop->runTutorial(input.now);
+        return {};
+    }});
+    host.push_back({"task_count", {}, Integer, [&](Args) { return std::int64_t(tasks.snapshot().size()); }});
+    host.push_back({"priority", {Integer}, Number, [&](Args a) { return tasks.snapshot().at(number(a[0])).cpu.priority; }});
+    host.push_back({"retire", {Integer}, Nil, [&](Args a) -> ScriptValue {
+        require(tasks.remove(tasks.snapshot().at(number(a[0])).handle), "Could not retire task");
+        return {};
+    }});
+    const auto script = Detail::readFile(root / "hud_cpu.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(script.begin(), script.end()), "hud_cpu.lua", std::move(host));
+    std::get<std::monostate>(suite.invoke("run", {}));
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &examples, std::string_view variant, const fs::path &retail) {
     const Sdl sdl;
@@ -621,37 +642,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Close retained task or controls");
         require(!desktop.buttons().get("svb_priority_mask 0"), "Close retained a CPU row");
         if (!custom) {
-            desktop.runTutorial(afterTour + 1000);
-            desktop.runTutorial(afterTour + 1000);
-            const auto rows = session.tasks()->snapshot();
-            require(rows.size() == 2 && rows[0].cpu.priority == .5 && rows[1].cpu.priority == .5,
-                    "Two running instances did not share the initial budget");
-            const auto first = desktop.buttons().get("svb_priority 0");
-            const auto second = desktop.buttons().get("svb_priority 1");
-            require(first && second && first->bounds.w == 0 && second->bounds.w == 0,
-                    "New priority bars did not start at zero");
-            desktop.update(afterTour + 1250);
-            require(first->bounds.w == 25 && second->bounds.w == 25, "Priority bars did not resize over 500 ms");
-            desktop.update(afterTour + 1500);
-            pointer(desktop, "svb_increase 0", afterTour + 1501);
-            const auto changed = session.tasks()->snapshot();
-            require(changed[0].cpu.priority > .69 && changed[1].cpu.priority < .31 &&
-                        first->bounds.w == 50 && second->bounds.w == 50,
-                    "Increase did not apply selected allocation and preserve the starting geometry");
-            desktop.update(afterTour + 2001);
-            require(first->bounds.w == 69 && second->bounds.w == 29, "Priority bars did not settle at the native widths");
-            pointer(desktop, "svb_decrease 0", afterTour + 2002);
-            const auto decreased = session.tasks()->snapshot();
-            require(decreased[0].cpu.priority > .53 && decreased[0].cpu.priority < .55 &&
-                        decreased[1].cpu.priority > .45 && decreased[1].cpu.priority < .46,
-                    "Decrease did not redistribute and compensate through the selected allocator");
-            require(session.tasks()->remove(rows[0].handle), "Could not retire the first task");
-            desktop.update(afterTour + 2102);
-            require(!desktop.buttons().contains(first) && !desktop.buttons().contains(second) &&
-                        desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("svb_priority 1"),
-                    "Compacting task rows retained a retired identity");
-            require(session.tasks()->remove(rows[1].handle), "Could not retire the second task");
-            desktop.update(afterTour + 2202);
+            auto now = afterTour + 1000;
+            taskRows({renderer.get(), window.get(), &desktop, now, {}}, root, shared->assets->theme, *session.tasks());
         }
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
                 "Tutorial UI modified saved world or storage");

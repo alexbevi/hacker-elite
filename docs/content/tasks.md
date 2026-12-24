@@ -5,7 +5,8 @@
 ## Session-owned transient tasks
 
 [TaskRegistry](../../src/game/task_registry.h) owns live tasks and dispatches
-work through the selected CPU policy.
+work through the selected CPU policy. The [HUD CPU widget](runtime.md#hud-cpu)
+chooses display captions and routes requests for the bound task.
 
 GameSession prepares the empty registry before publication. Failed preparation,
 save, logoff or publication keeps live tasks. Successful restore/replacement,

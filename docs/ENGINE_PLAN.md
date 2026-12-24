@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the HUD CPU display and task rows into Lua.**
-Let the pack lay out the [CPU scale and task rows](../src/ui/hud_cpu.cpp),
-choose resize timing and route priority clicks. Keep the allocator and
-validated task handles with their existing owners. Check replacement,
-[shifted rows and tutorial highlighting](evidence/hud-cpu.md#running-task-rows)
-against the [CPU fixture](../tests/hud_cpu.cpp). The reported missing
-tutorial row remains a [separate investigation](STATUS.md#open-acceptance-and-reported-defects).
+**Move mail and mission notifications into Lua.**
+Let the pack choose [notification](../src/ui/hud_notifications.cpp) images,
+tooltips, layout, movement timing, activation and sound cues. Preserve
+[publication order](evidence/hud-notifications.md) when admission or deletion
+changes the rows. Check replacements, stale clicks, pause, delayed first
+updates and [one cue per arrival](../tests/notification_sounds.cpp).
 
 ## Delivery order
 

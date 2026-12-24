@@ -20,7 +20,7 @@
 #include "ui/finance_pane.h"
 #include "ui/gateway_layout.h"
 #include "ui/hardware_pane.h"
-#include "ui/hud_cpu.h"
+#include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
 #include "ui/hud_notifications.h"
@@ -558,7 +558,6 @@ private:
     ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;
-    std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     RemoteTextPainter _lanTogglePainter;
     std::optional<RemoteText> _lanViewToggle;

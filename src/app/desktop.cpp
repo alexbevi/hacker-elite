@@ -85,12 +85,11 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         prepareSessionCommand(*_session, SetSessionSpeed{speed}).commit(*_session);
     };
     _header = std::make_unique<HudHeader>(renderer, shared, _buttons, _messages, setSpeed, sessionHudHeader(initial));
-    _cpu = std::make_unique<HudCpu>(shared.data, content.catalogs(), shared.locale, fonts, _buttons, shared.localized);
+    _cpu = std::make_unique<HudCpu>(renderer, ViewSource(shared, content), _buttons);
     _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
-    _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
     _candidate = &initial;
@@ -3615,7 +3614,7 @@ void Desktop::draw() {
         _mapView->draw(*_map);
     _toolbar->draw();
     _header->draw();
-    _cpuView->draw(*_cpu);
+    _cpu->draw();
     _quicksaves.draw();
     _notificationView->draw(*_notifications);
     const auto *service = publicService();

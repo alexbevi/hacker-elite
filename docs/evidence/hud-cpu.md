@@ -1,15 +1,8 @@
-# Passive CPU display
-
-Historical acceptance record. Its command-line startup/tutorial overrides are
-retired; current launches use saved startup preferences and in-game controls.
-
-M11a2c adds the recovered title/scale as a prepared desktop component. Task
-execution, utilization values and real desktop entry remain separate work.
+# HUD CPU display
 
 ## Running task rows
 
-T3a3b1 extends HudCpu using fresh reads of the analyzed Linux reference
-identified below. HUDInterface::Create calls SvbCreateInterface at (335,15).
+HUDInterface::Create calls SvbCreateInterface at (335,15).
 SvbCreateColumn at `0x0817c3e0` registers a 100×10 mask and a zero-width bar at
 `(335,23+15*i)` with the task title. Its arrow buttons are 10×10 at x=324 and
 x=436. The mask is passive. SvbUpdateInterface at `0x0817b6d0` updates the row
@@ -19,16 +12,13 @@ extended precision and truncate toward zero. Svb_column_draw at `0x0817c7f0`
 paints the allocated share and draws the title even at zero width.
 
 Svb_increase_click and Svb_decrease_click at `0x0817c5e0` and `0x0817c670`
-change and compensate priorities, then update the controls. The standalone
-arrows publish a task handle and direction. Desktop validates the handle and
-calls the existing selected Lua allocator through TaskRegistry. C++ owns the
-row identities, rendering and resize. Each row keeps one resize from its
-current width to the latest target. Shifted rows receive new control identities
-so a retained intent or highlight cannot address another task.
+change and compensate priorities, then update the controls. Desktop validates
+the task handle and calls the selected [allocator](../content/tasks.md#task-cpu-policy)
+through TaskRegistry.
 
 Tutorial step 18 highlights `svb_priority_mask 0`. The existing semantic hint
 resolves to that control. The task list and animation remain transient.
-Row release and task view hide/show are the remaining T3a3b slice.
+See [task view recreation](tutorial-task-lifecycle.md#standalone-task-view-recreation) for row release.
 
 ## Native and source evidence
 
@@ -60,12 +50,12 @@ mechanism retains its copyright/license notice.
 
 ## Standalone mapping
 
-[HudCpu](../../src/ui/hud_cpu.h) validates both catalog labels and all control IDs
-before registering passive controls in the shared manager. Failed preparation
-removes only owned registrations. Cancellation/destruction preserves replacement
-and unrelated controls. HudCpuView borrows the same fonts, prepares a copied blue
-gradient texture and uses existing legacy/shaped text renderers. The owner must
-preflight its first unpresented frame, as for other HUD components.
+The [pack widget](../content/runtime.md#hud-cpu) selects the native control
+IDs, captions, dimensions and resize duration. The [adapter](../../src/app/hud_cpu.cpp)
+binds requests to both control and task identity. A stale control cannot
+replace a pending click. [MeterStrip](../../src/ui/meter_strip.cpp) computes
+the target width with extended precision and interpolates from the last
+displayed width. The scale and arrows use opposed-corner gradient textures.
 
 Reference English retains native unclipped glyphs at baselines 7 and 18. Other
 providers/locales shape complete UTF-8 lines at the same baselines, clip only
@@ -75,29 +65,15 @@ Labels are single lines, including empty strings. The caller's clip is restored.
 The title/mask leave background pixels unchanged; only the scale paints its fixed
 100x5 gradient, independent of theme and input state.
 
-Base keys hud.cpu.title and hud.cpu.scale own visible text. Internal svb_* IDs are
-not translated or shown as tooltips. There is no game rule, Lua target/host, session
-reference or save schema. Base 0.26.0/runtime v26, gameplay fingerprint, API 1,
-wire formats and pins remain unchanged. Catalog-only replacements use normal
-contributions. See the [catalog guide](../script-boundary.md#accepted-ownership)
-and [provenance](content-origins.json).
-
 ## Checks and limits
 
-Synthetic SDL checks compare the white English masks at native baselines, unchanged
-background outside the scale, unclipped scale glyphs, four fixed gradient samples,
-no border, passive pointer behavior and caller clip restoration. Localized/empty/
-multiline catalog contributions check full UTF-8 captions, horizontal clipping,
-preparation rejection and stable gameplay identity. Duplicate IDs, cancellation,
-replacement controls, pseudo-locale drawing and unchanged storage cover ownership.
-The shared gradient extraction also runs existing UI regressions.
-
-Exact builds, suites, installed-content/renderer and preceding-v26 restore checks
-are recorded in [historical slice log](../STATUS.md#historical-checks). Public checks use authored fonts
-and data, without retail assets/personal saves. CI adds the CPU harness against
-installed content; remote jobs were not run. Task execution/utilization, map/Links,
-real desktop entry and native runtime/raster/audio/gameplay parity remain pending
-or unverified. The original checkout and captured source bytes remain unchanged.
+The [SDL fixture](../../tests/hud_cpu.cpp) checks English baselines,
+gradient samples, localized clipping, passive input, failed composition
+and control identity. The [Lua suite](../../tests/lua/ui/widgets/hud_cpu_test.lua)
+checks the layout, title lookup and actions. The
+[tutorial replay](../../tests/lua/scenarios/hud_cpu.lua) exercises two tasks,
+priority redistribution, interpolation and removal. Synthetic checks cannot
+establish retail raster parity or resolve the reported missing row.
 
 ## CPU lesson with Finance open
 
@@ -173,20 +149,12 @@ controls. SvbCreateColumn 0x0817c3e0 copies the wrapper name into the row captio
 These reads establish the default spelling and identity/display coupling, not
 a native localization API. No native execution or Ghidra mutation is performed.
 
-HudCpu now maps the canonical Tutorial name to the plain single-line catalog ID
-org.hackerelite.base:tutorial.ui.task.title, using the same path as the other
-implemented tasks. English retains Tutorial; en-xa uses authored bracketed text.
-Catalog contributors can replace the display caption without changing the task
-record, handle, Lua observations, priority actions or saved state. C++ owns this
-mapping; no Lua behavior, host or schema is added. Native unclipped row drawing
-is retained, so long translations can overlap adjacent controls.
-
-The [provenance](content-origins.json)
-separates native wording from the localization extension. Base 0.124.0/runtime
-v123, gameplay digest, eighteen providers, numeric patches and body 9 stay fixed.
-Focused default/custom, invalid-caption rollback and real pseudo-locale replay
-checks are recorded in [historical slice log](../STATUS.md#historical-checks). The earlier missing-row
-report and full platform/input/listening acceptance remain open.
+The [widget](../../packs/hacker-elite/src/ui/widgets/hud_cpu.lua) maps
+`Tutorial` to `hacker-elite:tutorial.ui.task.title`. The caption can change
+without affecting the task record, handle, allocation or saved state.
+Unclipped row drawing lets long translations overlap adjacent controls.
+The [provenance](content-origins.json) distinguishes the native name from
+the localization extension.
 
 The installed Linux/X11 application also reopens a previous body-9 agent with
 the new en-xa caption and a private catalog-only Guide replacement. Both historical

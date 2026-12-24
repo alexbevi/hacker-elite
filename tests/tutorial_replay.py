@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Replay a selected tutorial through the real daemon and restored frontend."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,7 @@ if __name__ == "__main__":
         variant, directory = sys.argv[index + 1:index + 3]
         resources = [variant, str(Path(directory).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/hud_cpu.lua", Path(directory) / "hud_cpu.lua")
         if not resources:
             fixtures(Path(directory), base)
         result = subprocess.run([str(contract), directory, str(data), str(base),

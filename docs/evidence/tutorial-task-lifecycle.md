@@ -196,7 +196,8 @@ is already visible. It calls `RunTutorial(1,1)` when creating the window.
 the task stays alive. The separate `Tutorial::ShowInterface` (0x080deda0)
 raises existing controls.
 
-[HudCpu](../../src/ui/hud_cpu.cpp) passes the live handle to
+When the [CPU widget](../content/runtime.md#hud-cpu) requests `show`,
+[HudCpu](../../src/app/hud_cpu.cpp) passes the live handle to
 [Desktop](../../src/app/desktop.cpp) on row release. Desktop attaches a view
 only for a current Tutorial task with no view. It also attaches missing views
 on the first update after rebuilding around a live session. The daemon

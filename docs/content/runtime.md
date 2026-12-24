@@ -261,6 +261,7 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
+| `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.toolbar` | [HUD toolbar](#hud-toolbar) | None |
 | `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
@@ -522,6 +523,35 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
+
+### HUD CPU
+
+The `hud.cpu` route selects [hacker-elite:hud-cpu](../../packs/hacker-elite/src/ui/widgets/hud_cpu.lua)
+with the `form` observation. Desktop calls `open()` once. Return `"form"` from
+`compose(state, index, title)` for the heading (−1 and an empty title) and
+each zero-based row (canonical task name). On a list change only the rows
+from the first changed task onward are rebuilt. Retained controls keep
+their identities and current widths.
+
+| Composition operation | Effect |
+| --- | --- |
+| `host.mask(id, x, y, w, h)` | Register an invisible passive region. |
+| `host.label(id, key, x, y, w, h)`, `host.scale(id, key, x, y, w, h)` | Show a passive single-line caption on a transparent or blue background. |
+| `host.meter(id, key, x, y, w, h, ms, action)` | Bind the row's priority to a bar with full width `w`. Resize from the current width over 1–60,000 ms. An empty key displays the task name. |
+| `host.arrow(id, glyph, x, y, w, h, action)` | Register a clickable `<` or `>` control. |
+
+Declare one to sixteen controls per group. Each task requires exactly one
+meter. Only task rows can bind actions. Keep `svb_priority_mask 0` and
+`svb_increase 2` for tutorial highlights. A failed composition preserves
+the previous controls. Width changes do not invoke Lua.
+
+On release, `handle(state, action, false)` may issue one
+`host.command("show", "")` or `host.command("priority", direction)` with
+`increase` or `decrease`. Return the original state with a command, or omit
+the command to ignore the action. The host supplies the original task handle
+to the [registry](tasks.md#session-owned-transient-tasks). The
+[replacement](../../tests/fixtures/view-packs/compact-cpu/src/ui/widgets/hud_cpu.lua)
+uses a wider meter that increases priority and an arrow that shows the task.
 
 ### HUD header
 

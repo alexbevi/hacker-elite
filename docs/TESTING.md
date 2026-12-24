@@ -334,6 +334,11 @@ For the [Hardware Market](../tests/lua/ui/screens/hardware_market_test.lua),
 use `host.browse(state, action, running, slot, count, selected, category)`.
 For the [Gateway Catalogue](../tests/lua/ui/screens/gateway_catalogue_test.lua),
 use `host.review(state, action, running, value, count, selected, offset, quote, balance, mode)`.
+For the [CPU widget](../tests/lua/ui/widgets/hud_cpu_test.lua), use
+`host.step_row("compose", state, index, title)` with the expected calls to
+`mask`, `label`, `scale`, `meter` and `arrow`. The
+[two-task scenario](../tests/lua/scenarios/hud_cpu.lua) runs as part of
+`tutorial-replay-contract` against the live desktop.
 For the [Mission Board](../tests/lua/ui/screens/mission_board_test.lua),
 use `host.list_input(state, action, running, value, count, selected)` with a boolean selection.
 For [Contact](../tests/lua/ui/screens/mission_contact_test.lua), use

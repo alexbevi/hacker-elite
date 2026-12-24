@@ -154,6 +154,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_rect", {String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_image_button", {String, String, String, String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_label", {String, String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"expect_arrow", {String, String, String, Integer, Integer, Integer, Integer, String}, Nil, cues.expect()},
+        {"expect_meter", {String, String, String, Integer, Integer, Integer, Integer, Integer, String}, Nil, cues.expect()},
         {"expect_caption", {String, String, String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_measured", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"measured", {args[0]}, args[1]});
@@ -171,6 +173,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         }},
         {"layout", {String, String}, String, callView},
         {"step", {String, String, Integer, Boolean}, String, callView},
+        {"step_row", {String, String, Integer, String}, String, callView},
         {"step_flags", {String, String, String, Boolean, Boolean, Boolean}, String, callView},
         {"step_text", {String, String, String}, String, callView},
         {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
