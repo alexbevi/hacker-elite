@@ -72,15 +72,39 @@ end}
     write_json(root/'entry-error/manifest.json',manifest)
 
 
+def setup(root, base):
+    fixtures(root, base)
+    packs(root, base)
+    for name,width,height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
+        (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
+    for name,color in [('menuscreenoption',(40,60,80)),('menuscreenoption_h',(80,120,160)),
+                       ('menuscreenoption_c',(160,60,40))]:
+        (root/f'graphics/{name}.tif').write_bytes(tiff(16,16,4,bytes([*color,0])*16*16))
+
+
+def report_backtrace(command, base):
+    with tempfile.TemporaryDirectory(prefix="hacker élite Contact backtrace ") as directory:
+        root = Path(directory)
+        setup(root, base)
+        try:
+            trace = subprocess.run(
+                ["xcrun", "lldb", "--batch", "-o", "settings set target.disable-aslr false",
+                 "-o", "run", "-k", "bt", "--", command[0], root, *command[2:]],
+                cwd=root, capture_output=True, encoding="utf-8", errors="replace", timeout=45,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            print(f"Could not collect Contact backtrace: {type(error).__name__}")
+            return
+        output = trace.stdout + trace.stderr
+        assert "scenario-private-key" not in output
+        print(output, end="")
+
+
 if __name__=='__main__':
     binary,data,base=(Path(value).resolve() for value in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite Contact UI ') as directory:
-        root=Path(directory);fixtures(root,base);packs(root,base)
-        for name,width,height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
-            (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
-        for name,color in [('menuscreenoption',(40,60,80)),('menuscreenoption_h',(80,120,160)),
-                           ('menuscreenoption_c',(160,60,40))]:
-            (root/f'graphics/{name}.tif').write_bytes(tiff(16,16,4,bytes([*color,0])*16*16))
+        root = Path(directory)
+        setup(root, base)
         tests = Path(__file__).resolve().parent
         command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf",
                    tests / "fixtures/rule-packs", tests / "lua/scenarios/mission_contact.lua"]
@@ -93,7 +117,9 @@ if __name__=='__main__':
             assert "scenario-private-key" not in result.stdout + result.stderr
             print(result.stdout, end="")
             if result.returncode:
-                raise RuntimeError(result.stderr)
+                if result.returncode < 0 and not extra and sys.platform == "darwin" and os.environ.get("GITHUB_ACTIONS") == "true":
+                    report_backtrace(command, base)
+                raise RuntimeError(f"Contact scenario exited with {result.returncode}\n{result.stderr}")
 
         run()
         for checkpoint in sorted(root.glob("*.expected")):
