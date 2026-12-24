@@ -44,6 +44,18 @@
         "CMAKE_BUILD_TYPE": null,
         "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/windows"
       }
+    },
+    {
+      "name": "windows-ci",
+      "displayName": "Windows Release with MSVC and Ninja",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/windows-ci",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/windows-ci"
+      }
     }
   ],
   "buildPresets": [
@@ -51,6 +63,7 @@
     { "name": "release", "configurePreset": "release" },
     { "name": "asan", "configurePreset": "asan" },
     { "name": "windows", "configurePreset": "windows", "configuration": "Debug" },
+    { "name": "windows-ci", "configurePreset": "windows-ci" },
     {"name": "check-catalog", "configurePreset": "dev", "targets": ["base-catalog-contract", "hacker-elite-catalog-probe", "catalog-selection-lifecycle"]},
     {"name": "check-record", "configurePreset": "dev", "targets": ["session-record-contract", "hacker-elite-session-probe", "hacker-elite-pack-probe"]},
     {"name": "check-startup", "configurePreset": "dev", "targets": ["hacker-elite", "default-launch-contract"]}
@@ -60,6 +73,7 @@
     { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
     { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
     { "name": "windows", "configurePreset": "windows", "configuration": "Debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "windows-ci", "inherits": "release", "configurePreset": "windows-ci" },
     {"name": "check-catalog", "inherits": "dev", "filter": {"include": {"name": "^(base-catalog-contract|catalog-selection)$"}}},
     {"name": "check-record", "inherits": "dev", "filter": {"include": {"name": "^session-record-contract$"}}},
     {"name": "check-startup", "inherits": "dev", "filter": {"include": {"name": "^(window-lifecycle|default-launch-contract)$"}}}

@@ -617,8 +617,8 @@ Builds require neither an external engine checkout nor Ghidra.
 
 GitHub Actions restores pinned downloads into `HACKER_ELITE_DEPENDENCY_CACHE`.
 CMake verifies the archives and extracts them into each job's build tree.
-Linux and macOS also restore compiler outputs through ccache. The Windows
-Visual Studio job uses the archive cache.
+All three jobs also restore compiler outputs through ccache. Windows CI uses
+the MSVC compiler with Ninja so CMake can invoke the compiler launcher.
 
 The focused check helper derives test commands from generated CTest files and
 executable artifacts from CMake's File API. CTest remains the execution owner;
