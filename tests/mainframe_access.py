@@ -284,6 +284,14 @@ if __name__ == '__main__':
                 manifest = json.loads((pack / "access.json").read_text())
                 manifest["views"]["replacement"]["script"] = f"src/ui/screens/{script}"
                 write_json(pack / f"{name}.json", manifest)
+        if '--lan-radio' in sys.argv:
+            source = (pack / "src/ui/screens/lan_access.lua").read_text()
+            invalid = source.replace('local variant = variants[flag][button]',
+                                     'local variant = flag ~= "pending" and variants[flag][button]')
+            (pack / "src/ui/screens/invalid_admission.lua").write_text(invalid)
+            manifest = json.loads((pack / "access.json").read_text())
+            manifest["views"]["replacement"]["script"] = "src/ui/screens/invalid_admission.lua"
+            write_json(pack / "bad-admission.json", manifest)
         if any(flag in sys.argv for flag in ('--lan-radio', '--lan-locks', '--lan-bridge')):
             prefix = '310' if '--lan-radio' in sys.argv else '72, 300'
             source = (pack / "src/ui/screens/lan_access.lua").read_text()

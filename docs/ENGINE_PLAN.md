@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move LAN status selection after admission into Lua.**
+**Move LAN lock confirmation presentation into Lua.**
 Let the [LAN status form](content/authentication.md#external-lan-router)
-choose the message for pending, accepted and retained terminal, modem and
-authentication pages. Preserve the pending field's lifetime and the
-session's independent checks for operating locks or entering services.
+select the confirmation shown after a lock or bridge command. Preserve
+transaction rollback when confirmation or reset preparation fails. Verify
+both command directions, retained dialogs and a replacement confirmation.
 
 ## Delivery order
 

@@ -118,7 +118,19 @@ local function arrival(kind)
   return "status"
 end
 
+local pending = {modem = "modem-welcome", terminal = "terminal-welcome"}
+
 local function handle(state, action, flag, kind)
+  if action == "admission" then
+    if flag == "pending" then
+      host.command("shared", assert(pending[kind]))
+    elseif flag == "granted" then
+      host.command("shared", "lock-dialog")
+    else
+      host.command("node", "")
+    end
+    return state
+  end
   if action == "arrive" then
     host.command(arrival(kind), "")
     return state

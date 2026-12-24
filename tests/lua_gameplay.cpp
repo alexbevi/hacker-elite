@@ -143,6 +143,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"settings", {String, String, Integer, Integer, Boolean, Boolean, Boolean, Integer}, String, handle},
         {"item_action", {String, String, Boolean, String, Integer, Boolean}, String, handle},
         {"resolve", {String, String, Boolean, String}, String, handle},
+        {"select_page", {String, String, String, String}, String, handle},
         {"route", {String, String, Boolean, String, Boolean}, String, handle},
         {"context", {String, String, Boolean, String, String}, String, handle},
         {"actions", {String, String, Boolean, Boolean, Boolean}, String, handle},

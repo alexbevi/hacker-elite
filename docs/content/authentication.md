@@ -1310,6 +1310,21 @@ Guest status form without using the arrival decision. A reset reopens LAN
 View. If a bridge reset selects the password form, Desktop prepares it
 before publishing lock changes.
 
+For terminals, modems and authentication servers, preparation also calls
+`handle(state, "admission", phase, kind)`. The phases are `open` for
+ordinary status, `pending` for an outstanding terminal or modem password,
+and `granted` for the authentication server's accepted dialog. An accepted
+terminal or modem returns to `open`. A retained page keeps its phase until
+the challenge completes or another page takes its place.
+
+Return the form state and `host.command("node", "")` to use the per-node
+status in the `open` phase, or `host.command("shared", variant)` to compose
+a named variant. Shared variants receive empty address, note and dial-up
+strings and zero rows. The required button count follows the phase and
+node scope. Pending variants require one password button and granted
+variants require two lock buttons. The session checks authority again
+when handling their commands.
+
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives
 the Player no principal, file access or Console access. Disconnect retires
@@ -1682,9 +1697,10 @@ modem status opens without moving the active node. Access to the main-server
 services requires entering and finishing that server's parent. A later hop
 or disconnect revokes the modem's grant.
 
-With LAN View, the [status form](#external-lan-router) prepares one
-`modem-welcome` for all modems. Its labels stay hidden while the [password form](#remote-password-form)
-is active. F5 on the open map preserves the password field and tool target.
+With LAN View, the [status form](#external-lan-router) defaults to one
+shared `modem-welcome` for pending modems. Its labels stay hidden while
+the [password form](#remote-password-form) is active. F5 on the open map
+preserves the password field and tool target.
 Closing the map returns F5 to the password form's own reload rules.
 
 Files, the security systems and log banks belong to the canonical computer.

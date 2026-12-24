@@ -99,6 +99,7 @@ struct PublicServicePage::State {
         explicit Source(std::weak_ptr<State> state):owner(std::move(state)){}
         bool active() const noexcept override {const auto s=owner.lock();return s && s->live();}
     };
+    enum class Admission { Open, Pending, Granted };
     struct LanView {
         static constexpr SDL_Rect hiddenBounds{-100, -100, 0, 0};
         struct Mode {
@@ -194,7 +195,7 @@ struct PublicServicePage::State {
         std::shared_ptr<Button> overlay, previewLabel;
         struct RetainedPage {
             std::uint32_t node;
-            bool passwordPending, accepted;
+            Admission admission;
         };
         std::optional<RetainedPage> retainedPage;
         struct RadioPanel {
@@ -337,7 +338,7 @@ struct PublicServicePage::State {
         std::unique_ptr<GameEntry::Form> form;
         std::vector<EntryButton> controls;
         std::map<std::uint32_t, EntryStatus> nodes;
-        std::optional<EntryStatus> terminalWelcome, modemWelcome, lockDialog;
+        std::map<std::pair<LanNodeKind, Admission>, EntryStatus> variants;
     };
     EntryPages entries;
     std::optional<PublicServiceRequest> request;
@@ -670,7 +671,8 @@ struct PublicServicePage::State {
         })) throw std::runtime_error("Exercise requires a full-window input region");
     }
     EntryStatus composeEntry(EntryPages &pages, const std::string &address, const std::string &kind,
-                             const LanNode *node = nullptr, std::string dialUp = {}) {
+                             const LanNode *node = nullptr, std::string dialUp = {},
+                             std::optional<std::size_t> expectedButtons = {}) {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         const auto &status = *pages.form;
@@ -701,9 +703,8 @@ struct PublicServicePage::State {
         auto title = layout.takeLabel("messagescreen_maintitle");
         auto subtitle = layout.takeLabel("messagescreen_subtitle");
         auto body = layout.takeLabel("messagescreen_message");
-        const bool needsEntry = kind == "main-server" || kind == "authentication" || kind == "log-server" ||
-                                kind == "terminal-welcome" || kind == "modem-welcome";
-        const std::size_t expected = kind == "lock-dialog" || kind == "bridge" ? 2 : needsEntry ? 1 : 0;
+        const bool needsEntry = kind == "main-server" || kind == "authentication" || kind == "log-server";
+        const auto expected = expectedButtons.value_or(kind == "bridge" ? 2 : std::size_t(needsEntry));
         if (title.duration || subtitle.duration || actions.size() != expected ||
             layout.registrations().size() != 3 + actions.size())
             throw std::runtime_error("Invalid LAN status controls");
@@ -733,6 +734,27 @@ struct PublicServicePage::State {
         }
         throw std::runtime_error("Invalid LAN arrival command for " + lanViewKind(node.kind));
     }
+    void prepareAdmission(EntryPages &pages, LanNodeKind kind, Admission admission) {
+        const auto name = lanViewKind(kind);
+        constexpr std::array phases{"open", "pending", "granted"};
+        const auto &form = *pages.form;
+        const std::array<ScriptValue, 4> args{
+            form.page, std::string("admission"), std::string(phases.at(std::size_t(admission))), name
+        };
+        const auto result = form.submit(args);
+        if (result.command) {
+            const auto &[command, variant] = *result.command;
+            if (command == "node" && variant.empty() && admission == Admission::Open) return;
+            if (command == "shared" && !variant.empty()) {
+                const auto count = admission == Admission::Granted ? 2u :
+                    (admission == Admission::Pending || kind == LanNodeKind::Authentication ? 1u : 0u);
+                auto page = composeEntry(pages, "", variant, nullptr, "", count);
+                pages.variants.emplace(std::pair{kind, admission}, std::move(page));
+                return;
+            }
+        }
+        throw std::runtime_error("Invalid LAN admission page for " + name);
+    }
     EntryPages entryPages(const SessionState &snapshot, const GameEntry::SelectView &select) {
         EntryPages pages;
         pages.form = std::make_unique<GameEntry::Form>(*shared.content, select, statusRoute, "", "LAN status");
@@ -747,23 +769,25 @@ struct PublicServicePage::State {
             std::map<std::uint32_t, std::string> numbers;
             for (const auto &location : snapshot.hosts) {
                 if (!location.lanDialUp || location.lanDialUp->computer != owner) continue;
-                if (!pages.modemWelcome) pages.modemWelcome = composeEntry(pages, "", "modem-welcome");
                 const auto id = location.lanDialUp->node;
                 numbers.emplace(id, location.address);
                 pages.nodes.emplace(id, composeEntry(pages, location.address, "modem", lan->topology.find(id)));
             }
             for (const auto &node : lan->topology.nodes) {
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer) continue;
-                if (node.kind == LanNodeKind::Authentication && !pages.lockDialog)
-                    pages.lockDialog = composeEntry(pages, route.back(), "lock-dialog");
-                if (node.kind == LanNodeKind::Terminal && !pages.terminalWelcome)
-                    pages.terminalWelcome = composeEntry(pages, route.back(), "terminal-welcome");
                 pages.nodes.emplace(node.id, composeEntry(pages, route.back(), lanViewKind(node.kind), &node,
                     node.terminalDialUp ? numbers.at(*node.terminalDialUp) : ""));
             }
             for (const auto &node : lan->topology.nodes) {
-                if (!pages.hops.contains(node.kind))
-                    pages.hops.emplace(node.kind, chooseArrival(*pages.form, node, false));
+                if (pages.hops.contains(node.kind)) continue;
+                pages.hops.emplace(node.kind, chooseArrival(*pages.form, node, false));
+                if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::Terminal) {
+                    prepareAdmission(pages, node.kind, Admission::Open);
+                    prepareAdmission(pages, node.kind, Admission::Pending);
+                } else if (node.kind == LanNodeKind::Authentication) {
+                    prepareAdmission(pages, node.kind, Admission::Open);
+                    prepareAdmission(pages, node.kind, Admission::Granted);
+                }
             }
             pages.reset = chooseArrival(*pages.form, *lan->topology.find(lan->root), true);
         }
@@ -772,11 +796,8 @@ struct PublicServicePage::State {
     auto &entryStatus(auto &pages) const {
         if (!lan) return pages.nodes.at(0);
         const auto &node = displayedLanNode();
-        if (showsLockCommands()) return pages.lockDialog.value();
-        if (displayedLanPasswordPending()) {
-            if (node.kind == LanNodeKind::Terminal) return pages.terminalWelcome.value();
-            if (node.kind == LanNodeKind::Modem) return pages.modemWelcome.value();
-        }
+        const auto selected = pages.variants.find({node.kind, displayedAdmission()});
+        if (selected != pages.variants.end()) return selected->second;
         return pages.nodes.at(node.id);
     }
     EntryStatus &entryStatus() { return entryStatus(entries); }
@@ -821,10 +842,6 @@ struct PublicServicePage::State {
     }
     bool lockControlsAvailable() const {
         return started && atAuthentication() && session.canOperateLanLocks();
-    }
-    bool showsLockCommands() const {
-        return lan && displayedLanNode().kind == LanNodeKind::Authentication &&
-               (lan->retainedPage ? lan->retainedPage->accepted : lockControlsAvailable());
     }
     const RemoteText *lanPursuitStatus() const {
         if (!lan->open) return nullptr;
@@ -925,21 +942,17 @@ struct PublicServicePage::State {
         }
         if (changed) setLanControls();
     }
-    bool modemPasswordPending() const {
-        const auto *node = started ? session.lanPasswordNode() : nullptr;
-        return node && node->kind == LanNodeKind::Modem;
-    }
-    bool terminalPasswordPending() const {
-        const auto *node = started ? session.lanPasswordNode() : nullptr;
-        return node && node->kind == LanNodeKind::Terminal;
-    }
     const LanNode &displayedLanNode() const {
         const auto id = lan->retainedPage ? lan->retainedPage->node : lan->current;
         return *lan->topology.find(id);
     }
-    bool displayedLanPasswordPending() const {
-        return lan->retainedPage ? lan->retainedPage->passwordPending :
-            modemPasswordPending() || terminalPasswordPending();
+    Admission displayedAdmission() const {
+        if (lan->retainedPage) return lan->retainedPage->admission;
+        if (lockControlsAvailable()) return Admission::Granted;
+        const auto *pending = started ? session.lanPasswordNode() : nullptr;
+        if (pending && (pending->kind == LanNodeKind::Modem || pending->kind == LanNodeKind::Terminal))
+            return Admission::Pending;
+        return Admission::Open;
     }
     bool entryAction(const Engine::Input &input, bool repeated = false) {
         const auto &commands = entryStatus().controls;
@@ -1183,7 +1196,7 @@ struct PublicServicePage::State {
             if (retain) {
                 previousPage = lan->retainedPage;
                 if (!previousPage)
-                    previousPage.emplace(lan->current, displayedLanPasswordPending(), showsLockCommands());
+                    previousPage.emplace(lan->current, displayedAdmission());
             }
             if (!session.enterLanNode({path.begin(), afterSelection})) return;
             lan->current = lan->selected;
@@ -1582,9 +1595,8 @@ void PublicServicePage::resumeLan() {
 void PublicServicePage::resumeLanAfterAuthentication() {
     auto &s = *_state;
     if (s.lan->retainedPage) {
-        s.lan->retainedPage->passwordPending = false;
-        const auto kind = s.displayedLanNode().kind;
-        s.lan->retainedPage->accepted = kind == LanNodeKind::Authentication;
+        s.lan->retainedPage->admission = s.displayedLanNode().kind == LanNodeKind::Authentication ?
+            State::Admission::Granted : State::Admission::Open;
     }
     resumeLan();
 }

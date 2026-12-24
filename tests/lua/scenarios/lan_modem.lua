@@ -100,6 +100,7 @@ local function accepted(development)
   assert(not host.exists(field) and not host.permits("files.list"))
   if development then
     assert(host.bounds(body, "x") == 72)
+    assert(host.caption(body) == "Hub connection established. Incoming and outgoing links are active.")
     reload("original")
   end
   assert(host.bounds(body, "x") == 54 and host.caption(body) ~= status)

@@ -81,6 +81,10 @@ local function welcome(development)
     assert(host.modal() and host.contains(host.diagnostic(), "Expected a stationary LAN entry button"))
     host.dismiss()
     assert(host.control(button) == control and host.bounds(button, "x") == 310)
+    reload("bad-admission")
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid LAN admission page for terminal"))
+    host.dismiss()
+    assert(host.control(button) == control and host.caption(body) == text)
     assert(not host.exists("passwordscreen_password"))
   end
   return nil

@@ -208,9 +208,10 @@ Lua composes [LAN status messages](docs/content/authentication.md#external-lan-r
 for each node before the adapter publishes a connection. Terminals and
 modems each have a shared prompt without hints and a separate status
 message for each password destination. Lua chooses the presentation for
-a hop or reset during form preparation. The session validates and commits
-the path before the adapter presents that choice. Each body can appear immediately or reveal over
-time. The status form declares buttons that request the next challenge
+a hop or reset during form preparation and selects status variants for
+each admission phase. The session validates and commits the path before
+the adapter presents those choices. Each body can appear immediately or
+reveal over time. The status form declares buttons that request the next challenge
 or operate locks. F5 replaces the labels and buttons while preserving the
 connection, staged path and elapsed time.
 [LAN View](docs/content/authentication.md#lan-view-labels-and-previews)

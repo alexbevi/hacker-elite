@@ -9,7 +9,24 @@ local gates = {
   ["terminal-welcome"] = {"fixture_terminal_continue", "terminal.ok", "password"},
 }
 
+local variants = {
+  pending = {modem = "fixture-modem-welcome", terminal = "fixture-terminal-welcome"},
+  granted = {authentication = "fixture-lock-dialog"},
+  open = {modem = "fixture-modem-open"},
+}
+local base_kind = {
+  ["fixture-modem-welcome"] = "modem-welcome",
+  ["fixture-terminal-welcome"] = "terminal-welcome",
+  ["fixture-lock-dialog"] = "lock-dialog",
+  ["fixture-modem-open"] = "modem",
+}
+
 local function handle(state, action, flag, button)
+  if action == "admission" then
+    local variant = variants[flag][button]
+    if variant then host.command("shared", variant) else host.command("node", "") end
+    return state
+  end
   if action == "arrive" then
     local destination = ({["file-server"] = "retain", modem = "password"})[button] or "status"
     host.command(destination, "")
@@ -27,9 +44,16 @@ local function handle(state, action, flag, button)
 end
 
 local function compose(state, address, initial, count, selected, changed, company, kind, note, dial_up)
+  local modem_open = kind == "fixture-modem-open"
+  if base_kind[kind] then
+    assert(address == "" and count == 0 and note == "" and dial_up == "" and host.cell(0, "note") == "")
+    kind = base_kind[kind]
+  end
   local body = prefix .. "hub.body"
   local duration = 2000
-  if kind == "authentication" then
+  if modem_open then
+    duration = nil
+  elseif kind == "authentication" then
     body = prefix .. "authentication.body"
     duration = 1000
   elseif kind == "lock-dialog" then

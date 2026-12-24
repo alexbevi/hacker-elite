@@ -33,6 +33,16 @@ local function entry_actions()
   expect("arrive", "modem", "password")
   expect("arrive", "file-server", "retain")
   expect("arrive", "terminal", "status")
+  local function expect_page(phase, kind, command, variant)
+    assert(host.select_page(state, "admission", phase, kind) == state)
+    assert(host.command() == command and host.argument() == variant)
+  end
+  expect_page("pending", "modem", "shared", "modem-welcome")
+  expect_page("pending", "terminal", "shared", "terminal-welcome")
+  expect_page("granted", "authentication", "shared", "lock-dialog")
+  for _, kind in ipairs({"modem", "terminal", "authentication"}) do
+    expect_page("open", kind, "node", "")
+  end
   return nil
 end
 
