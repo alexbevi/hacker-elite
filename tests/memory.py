@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check C++ memory inspection, scrolling and local-pane replacement with authored data."""
+"""Check pack-owned memory inspection, scrolling and local-pane replacement with authored data."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,9 @@ from links import scroll_images
 
 
 def fixtures(root, base):
+    tests = Path(__file__).parent.resolve()
+    shutil.copyfile(tests / "lua/scenarios/memory.lua", root / "memory.lua")
+    shutil.copytree(tests / "fixtures/view-packs/alternate-memory", root / "memory-alternate")
     connection_fixtures(root, base)
     write_gateway_catalog(root)
     layout_images(root)

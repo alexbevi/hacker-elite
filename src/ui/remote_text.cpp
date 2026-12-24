@@ -73,8 +73,6 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         if (style == Style::ClippedTitle)
             value.shaped->baseline = bounds.y + 5 + bounds.h / 2;
     }
-    if (value.shaped && (style == Style::MemoryIndex || style == Style::MemoryLabel))
-        value.shaped->baseline = bounds.y + std::max(style == Style::MemoryIndex ? 9 : 8, value.shaped->above);
     if (value.shaped && style == Style::SoftwareLabel) {
         if (value.shaped->lines.size() != 1)
             throw std::runtime_error("Software labels require a single line");
@@ -115,7 +113,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     const bool dimmed = part.style == Style::DimmedMenuOption || part.style == Style::DimmedColumn;
     const auto color = part.ink ? *part.ink : dimmed ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
-                          part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
+                          part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
@@ -128,12 +126,10 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     if (part.legacy) {
         const bool unclipped = part.legacyOverflow || part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
                                part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
-                               part.style == Style::MemoryIndex || part.style == Style::MemoryLabel ||
                                part.style == Style::SoftwareLabel;
         if (!applyClip(unclipped ? nullptr : &part.bounds)) return;
-        int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
+        int baseline = part.baseline ? *part.baseline
                        : insetCaption || part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
-                       : part.style == Style::MemoryLabel ? part.bounds.y + 8
                        : part.style == Style::Location    ? part.bounds.y + 12
                        : inset || column || part.style == Style::GridCell ? part.bounds.y + 10
                        : button                            ? part.bounds.y + part.bounds.h / 2 + 2

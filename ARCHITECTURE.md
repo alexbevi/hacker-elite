@@ -183,7 +183,13 @@ registered until a pending LAN log-server grant commits. Password and
 high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
-Desktop owns one active local pane. [Finance](docs/content/runtime.md#finance-pane)
+Desktop owns one active local pane. [Memory](docs/content/runtime.md#memory-pane)
+uses the same list renderer as other scrollable views. Lua chooses the visible
+slots, gradients, labels, group edges and row actions. The
+[adapter](src/app/memory_pane.cpp) resolves releases against the displayed
+file bank and previews pending changes before committing a file target.
+
+[Finance](docs/content/runtime.md#finance-pane)
 uses a retained table. Lua schedules balance refreshes and chooses row actions.
 The [adapter](src/app/finance_pane.cpp) previews changes before the session
 commits them. A preview leaves the displayed balances and refresh time intact.

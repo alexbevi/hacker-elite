@@ -20,6 +20,26 @@ public:
         using Scenario::Args;
         Scenario::DesktopInput input{&_renderer, &_window, &desktop, now, {}};
         auto host = input.bindings(shared.assets->theme, _root, {});
+        host.push_back({"current", {}, String, [&](Args) {
+            const auto control = desktop.buttons().getCurrentButton();
+            return control ? control->id() : std::string{};
+        }});
+        host.push_back({"move", {String}, Nil, [&](Args a) -> ScriptValue {
+            const auto area = input.button(Scenario::text(a[0]))->bounds;
+            input.point(area.x + 1.f, area.y + 1.f, false);
+            return {};
+        }});
+        host.push_back({"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+            input.point(Scenario::number(a[0]), Scenario::number(a[1]), true);
+            return {};
+        }});
+        host.push_back({"show_modal", {}, Nil, [&](Args) -> ScriptValue {
+            const auto &catalogs = shared.content->catalogs();
+            Scenario::require(desktop.messages().show(catalogs.lookup("en", "hacker-elite:ui.action.failed.title"),
+                                                      catalogs.lookup("en", "hacker-elite:ui.action.failed.body"), now),
+                              "Cannot prepare modal interruption");
+            return {};
+        }});
         host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
         host.push_back({"pressed", {String}, Boolean, [&](Args args) {
             return desktop.buttons().state(input.button(Scenario::text(args[0]))) == ButtonState::Pressed;

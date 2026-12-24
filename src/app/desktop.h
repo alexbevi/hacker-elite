@@ -25,7 +25,7 @@
 #include "app/hud_toolbar.h"
 #include "app/link_source.h"
 #include "app/view_form.h"
-#include "ui/memory_pane.h"
+#include "app/memory_pane.h"
 #include "app/inspection_pane.h"
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"

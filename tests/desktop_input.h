@@ -53,19 +53,26 @@ struct DesktopInput {
         return b;
     }
 
+    void point(float x, float y, bool release) {
+        SDL_Event motion{};
+        motion.type = SDL_EVENT_MOUSE_MOTION;
+        motion.motion.windowID = SDL_GetWindowID(window);
+        check(SDL_RenderCoordinatesToWindow(renderer, x, y, &motion.motion.x, &motion.motion.y));
+        desktop->event(motion, ++now);
+        if (release) mouseButton(motion.motion.x, motion.motion.y, false);
+    }
+
     void mouse(const std::string &id, bool down) {
-        auto b = button(id);
-        float x, y;
-        check(SDL_RenderCoordinatesToWindow(renderer, b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
+        const auto b = button(id);
+        const float x = b->bounds.x + 1.f, y = b->bounds.y + 1.f;
+        if (down) point(x, y, false);
+        float windowX, windowY;
+        check(SDL_RenderCoordinatesToWindow(renderer, x, y, &windowX, &windowY));
+        mouseButton(windowX, windowY, down);
+    }
+
+    void mouseButton(float x, float y, bool down) {
         SDL_Event event{};
-        if (down) {
-            event.type = SDL_EVENT_MOUSE_MOTION;
-            event.motion.windowID = SDL_GetWindowID(window);
-            event.motion.x = x;
-            event.motion.y = y;
-            desktop->event(event, ++now);
-        }
-        event = {};
         event.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
         event.button.windowID = SDL_GetWindowID(window);
         event.button.button = SDL_BUTTON_LEFT;

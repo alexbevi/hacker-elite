@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
+| `pane.memory` | [Memory pane](#memory-pane) | None |
 | `pane.finance` | [Finance pane](#finance-pane) | None |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | None |
 | `pane.status` | [Status pane](#status-pane) | None |
@@ -643,6 +644,34 @@ The adapter recomposes only when location inputs or account levels change.
 It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+
+### Memory pane
+
+`pane.memory` selects [hacker-elite:memory-pane](../../packs/hacker-elite/src/ui/panes/memory.lua).
+Return a nonempty state from `open()` and `"list"` from
+`compose(state, address, initial, capacity, _, _, requested_offset)`.
+On entry create a fixed [list](#list-views) of up to 64 controls. Optionally add
+`host.row_hover(action)`, a scrollbar, fields and a [close sound](#status-pane).
+Set `host.range(capacity, offset)` on each composition. Clamp the previous
+or requested offset to the available window, including after a capacity change.
+
+| Operation | Contract |
+| --- | --- |
+| `host.group(slot)` | Read a zero-based slot from the [gateway bank](files.md#gateway-file-bank-contract). Empty slots and the two adjacent positions −1 and capacity return zero. A positive group identifies a file within this snapshot. |
+| `host.file_type(group)`, `host.file_title(group)` | Read the type and saved title of a live group. For the version use `host.decimal_arg("version", slot + 1, "version")` with the one-based visible item index. |
+| `host.strip_style(id, inset, lr, lg, lb, rr, rg, rb, hr, hg, hb, alpha)` | After list creation define up to eight horizontal gradients. Supply left, right and hovered right RGB as floats in 0–1, alpha as a byte and inset in pixels. Leave at least two pixels for the bar. |
+| `host.strip(style, group, first, last)` | Supply one row per control in order, including blanks with an empty style. Positive groups share an outline. The booleans enable top and bottom edges independently. |
+| `host.strip_text(ref, x, width, height, baseline, opacity)` | Add up to eight white captions to the current row. Position and baseline are relative to the row origin. Opacity is a byte. |
+
+`handle(state, action, _, value)` receives a one-based row for pointer actions,
+a zero-based requested offset for scrollbar input or zero for static controls.
+Return the same state with `host.command(name, "")` to request `highlight`,
+`target`, `scroll` or `close`. Omit the command to ignore input.
+The [adapter](../../src/app/memory_pane.cpp) resolves the displayed row to a
+slot and file identity. A changed bank refreshes the view and discards the
+stale release. The [file target](../../src/game/session_file_target.cpp) and
+the rendered rows publish together. See the
+[replacement](../../tests/fixtures/view-packs/alternate-memory/src/ui/panes/memory.lua).
 
 ### Finance pane
 

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "views-v1"],
+  "id": "alternate-memory",
+  "version": "1.0.0",
+  "title": "Alternate Memory fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "alternate-memory": {"script": "src/ui/panes/memory.lua", "replaces": "hacker-elite:memory-pane"}
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

@@ -2,12 +2,13 @@
 #pragma once
 #include "app/view_canvas.h"
 #include "ui/scroll_text.h"
+#include "ui/row_gradient.h"
 #include <list>
 
 namespace HackerElite {
 class ViewList {
 public:
-    enum class Layout { List, Sheet, Form, Sparse };
+    enum class Layout { List, Sheet, Form, Sparse, Strips };
     enum class Queue { None, Append, Advance };
     struct Model {
         int count;
@@ -57,6 +58,7 @@ public:
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
     bool inputRegion(std::string_view id) const;
+    int highlightRow(int slot);
     SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
     SDL_Rect surfaceBounds() const;
     void setSurfaceCaption(std::string value);
@@ -82,6 +84,9 @@ private:
         std::vector<Line> lines;
         bool framed = false;
         std::string id{};
+        const RowGradient *strip = nullptr;
+        int group = 0;
+        bool first = false, last = false;
     };
     struct Column {
         std::string field;
@@ -132,6 +137,7 @@ private:
         std::unique_ptr<ImageTexture> highlight;
     };
     std::optional<Grid> _grid;
+    std::map<std::string, RowGradient> _strips;
     std::vector<SDL_Rect> _bounds;
     std::vector<Row> _rows;
     using Gradients = std::map<std::pair<std::string, std::string>, std::shared_ptr<ImageTexture>>;

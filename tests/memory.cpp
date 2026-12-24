@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
+#include "inspection_scenario.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -123,36 +124,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_ReadSurfacePixel(p, x, y, &r, &g, &b, &a));
         return std::array{r, g, b};
     };
-    const auto move = [&](Desktop &desktop, const std::shared_ptr<Button> &b, PointerAction action, std::uint32_t now) {
-        SDL_Event e{};
-        e.type = action == PointerAction::Move   ? SDL_EVENT_MOUSE_MOTION
-                 : action == PointerAction::Down ? SDL_EVENT_MOUSE_BUTTON_DOWN
-                                                 : SDL_EVENT_MOUSE_BUTTON_UP;
-        if (action == PointerAction::Move) {
-            e.motion.windowID = SDL_GetWindowID(window.get());
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.motion.x,
-                                                &e.motion.y));
-        } else {
-            e.button.windowID = SDL_GetWindowID(window.get());
-            e.button.button = SDL_BUTTON_LEFT;
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.button.x,
-                                                &e.button.y));
-        }
-        desktop.event(e, now);
-    };
+    const Test::InspectionScenario scenario(*renderer, *window, root, "memory.lua");
     const auto pageDown = [&](Desktop &desktop, std::uint32_t now) {
-        SDL_Event event{};
-        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        event.button.windowID = SDL_GetWindowID(window.get());
-        event.button.button = SDL_BUTTON_LEFT;
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), 1003.f, 690.f, &event.button.x, &event.button.y));
-        SDL_Event motion{};
-        motion.type = SDL_EVENT_MOUSE_MOTION;
-        motion.motion.windowID = event.button.windowID;
-        motion.motion.x = event.button.x;
-        motion.motion.y = event.button.y;
-        desktop.event(motion, now);
-        desktop.event(event, now);
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+        input.point(1003, 690, true);
     };
     const auto pixel = [&](SDL_Surface *p, int x, int y) { return color(p, x * p->w / 1024, y * p->h / 768); };
     {
@@ -181,11 +156,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{{"Data",1,2,4,1,1,0},0}, {{"Other",0,1,0,0,1,0},3}});
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        auto image = frame(desktop);
-        const auto data = pixel(image.get(),765,241), other = pixel(image.get(),765,271);
-        require(data[1] > data[0] + 80 && data[1] > data[2] + 80 &&
-                    std::abs(int(other[0])-other[1]) < 3 && std::abs(int(other[1])-other[2]) < 3,
-                "Memory did not use the native data and unknown-type palettes");
+        scenario("palettes", desktop, *shared, 1001);
     }
     {
         auto shared = sharedData();
@@ -198,94 +169,43 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto remote = desktop.buttons().get("linksscreen_link 0"),
-                   map = desktop.buttons().get("worldmap_smallmap");
-        require(desktop.buttons().get("memory_title") && desktop.buttons().get("memory_block 47") &&
-                    desktop.buttons().get("scrollup memory_scroll") && desktop.buttons().contains(remote) &&
-                    desktop.buttons().contains(map),
-                "Memory entry lost rows, scrollbar or siblings");
-        require(desktop.buttons().get("memory_capacity")->caption == "Memory Capacity : 128 GigaQuads",
-                "Capacity formatting changed");
-        auto first = frame(desktop);
-        const auto row0 = desktop.buttons().get("memory_block 0"), row1 = desktop.buttons().get("memory_block 1");
-        require(row0->bounds.x == 733 && row0->bounds.y == 237 && row0->bounds.w == 264 && row1->bounds.y == 247,
-                "Memory row geometry changed");
-        const auto current = desktop.buttons().getCurrentButton();
-        move(desktop, row1, PointerAction::Move, 1002);
-        require(desktop.buttons().getCurrentButton() == current, "Memory group highlight changed hover identity");
-        auto hovered = frame(desktop);
-        require(pixel(hovered.get(), 763, 240) != pixel(first.get(), 763, 240) &&
-                    pixel(hovered.get(), 763, 260) != pixel(first.get(), 763, 260),
-                "Hover did not outline the entire software group");
-        require(pixel(hovered.get(), 800, 247) != pixel(hovered.get(), 800, 257), "Direct-row hover lost its gradient");
-        move(desktop, row1, PointerAction::Down, 1003);
-        move(desktop, row1, PointerAction::Up, 1004);
-        require(desktop.takeSoundCommands().empty() && encodeSessionRecord(model, *shared->content) == record &&
-                    snapshot(root / "active") == files,
-                "Memory release changed state or emitted a task action");
-        model.speed = 0;
-        move(desktop, desktop.buttons().get("scrollbar memory_scroll"), PointerAction::Down, 1005);
-        require(desktop.messages().show(
-                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1006),
-                "Cannot prepare modal drag interruption");
-        click(desktop, "msgbox_close", 1007);
-        pageDown(desktop, 1100);
-        auto scrolled = frame(desktop);
-        require(pixel(scrolled.get(), 765, 250)[0] > pixel(scrolled.get(), 765, 250)[2],
-                "Modal release left a stale grab instead of paging to the continuation");
-        click(desktop, "hud_finance", 1200);
-        require(!desktop.buttons().get("memory_title") && desktop.buttons().get("finance_title"),
-                "Finance did not replace memory");
-        click(desktop, "hud_memory", 1201);
-        auto restored = frame(desktop);
-        for (int y = 237; y < 717; ++y)
-            for (int x = 733; x < 997; ++x)
-                require(pixel(scrolled.get(), x, y) == pixel(restored.get(), x, y),
-                        "Memory offset/group changed across pane replacement");
-        model.gateway.memory = 50;
-        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Tail",2,10,0,0,2.f,1},40}});
-        desktop.update(1300);
-        require(desktop.buttons().get("memory_capacity")->caption == "Memory Capacity : 128 GigaQuads",
-                "Paused memory polled inventory");
-        model.speed = 1;
-        desktop.update(1301);
-        require(desktop.buttons().get("memory_capacity")->caption == "Memory Capacity : 50 GigaQuads",
-                "Running memory did not refresh/clamp inventory");
-        frame(desktop);
-        click(desktop, "memory_title", 1302);
-        require(!desktop.buttons().get("memory_title") && desktop.takeSoundCommands().size() == 1 &&
-                    desktop.buttons().contains(remote),
-                "Memory close lost its cue or retired the remote");
-        click(desktop, "hud_memory", 1303);
-        click(desktop, "worldmap_smallmap", 1304);
-        require(!desktop.buttons().get("memory_title") && desktop.buttons().get("worldmap_largemap"),
-                "Map expansion retained memory controls");
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> remembered(nullptr, SDL_DestroySurface);
+        scenario("inspect", desktop, *shared, 1001, {
+            {"unchanged", {}, Boolean, [&](Args) {
+                return encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files;
+            }},
+            {"set_speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                model.speed = Test::Scenario::number(a[0]);
+                return {};
+            }},
+            {"remember_rows", {}, Nil, [&](Args) -> ScriptValue {
+                remembered = frame(desktop);
+                return {};
+            }},
+            {"same_rows", {}, Boolean, [&](Args) {
+                require(bool(remembered), "No saved rows");
+                auto current = frame(desktop);
+                for (int y = 237; y < 717; ++y)
+                    for (int x = 733; x < 997; ++x)
+                        if (pixel(current.get(), x, y) != pixel(remembered.get(), x, y)) return false;
+                return true;
+            }},
+            {"shrink", {}, Nil, [&](Args) -> ScriptValue {
+                model.gateway.memory = 50;
+                model.gateway.files = Test::placedFiles(50, {{{"Tail",2,10,0,0,2.f,1},40}});
+                return {};
+            }},
+        });
     }
-    {
-        auto shared = sharedData();
+    for (const auto variant : {"", "alternate"}) {
+        auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        click(desktop, "linksscreen_link 1", 1002);
-        const auto number = desktop.buttons().get("dialler.number");
-        require(number && desktop.buttons().get("memory_title"), "Connection retired memory or its dialler");
-        click(desktop, "hud_hardware", 1003);
-        click(desktop, "hw_showgateway", 1004);
-        click(desktop, "hud_memory", 1005);
-        const auto memory = desktop.buttons().get("memory_title");
-        require(memory && desktop.buttons().get("gateway_background") && !desktop.buttons().get("worldmap_smallmap") &&
-                    desktop.buttons().contains(number),
-                "Memory entry changed overlay, hidden-map or dialler ownership");
-        frame(desktop);
-        click(desktop, "gateway_close", 1006);
-        require(desktop.buttons().get("memory_title") == memory && desktop.buttons().get("worldmap_smallmap") &&
-                    desktop.buttons().contains(number),
-                "Layout close retired its memory or dialler sibling");
-        click(desktop, "memory_title", 1007);
-        require(!desktop.buttons().get("memory_title") && desktop.buttons().contains(number),
-                "Memory close retired the pending dialler");
+        scenario(*variant ? "replacement" : "siblings", desktop, *shared, 1001);
     }
     // Compare captions with direct shared-font drawing, retaining only copied pixels between ICU owners.
     {
@@ -408,9 +328,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MemoryPane pane(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                            shared->assets->theme, buttons, messages, session, *shared->resources, {999999, 256}, 0,
-                            false, token);
+            MemoryPane pane(*renderer, *shared, buttons, messages, session, {999999, 256}, 0, token);
             pane.draw();
             buttons.remove("memory_title");
             const auto replacement = buttons.add("memory_title", {0, 0, 1, 1});
@@ -431,13 +349,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         session.state()->validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        auto pixels = frame(desktop);
-        unsigned white = 0;
-        for (int y = 283; y < 297; ++y)
-            for (int x = 733; x < 997; ++x)
-                if (pixel(pixels.get(), x, y) == std::array<Uint8, 3>{255, 255, 255})
-                    ++white;
-        require(white > 10, "Native capacity*5 caption disappeared");
+        scenario("ruined", desktop, *shared, 1001);
     }
     {
         auto shared = sharedData();
@@ -484,8 +396,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        MemoryPane pane(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                        shared->assets->theme, buttons, messages, session, *shared->resources, {}, 0);
+        MemoryPane pane(*renderer, *shared, buttons, messages, session, {}, 0);
         buttons.activate("memory_title");
         buttons.activate("memory_title");
         require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");

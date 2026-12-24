@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local pane = {}
 
-function pane.frame(title, key)
+function pane.frame(title, key, background, height)
   host.close_sound("close.wav", 25)
-  host.shape("localint_background", "panel", 725, 187, 296, 480, "", "")
+  host.shape(background or "localint_background", "panel", 725, 187, 296, height or 480, "", "")
   host.text(title, key .. "title", "button", 728, 190, 289, 15, "close", key .. "close.tooltip")
 end
 

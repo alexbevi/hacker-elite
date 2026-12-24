@@ -83,6 +83,12 @@ bool ViewList::inputRegion(std::string_view id) const {
     });
 }
 
+int ViewList::highlightRow(int slot) {
+    const auto &row = _rows.at(slot - 1);
+    _canvas._controls.buttons().highlight(_slots.at(slot - 1));
+    return row.group;
+}
+
 void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
     using enum ScriptKind;
     const auto tips = [this](Args a) {
@@ -541,10 +547,73 @@ struct ViewList::Batch {
             return {};
         }});
     }
+    void stripBindings(std::vector<ScriptHostFunction> &host) {
+        using enum ScriptKind;
+        if (list._registrations.empty()) {
+            host.push_back({"row_hover", {String}, Nil, [this](Args a) -> ScriptValue {
+                if (list._slots.empty() || string(a[0]).empty() || string(a[0]).size() > 128)
+                    throw std::runtime_error("Expected a hover action after list creation");
+                int slot = 0;
+                for (auto &control : list._slots) {
+                    control->on(PointerAction::Move, [send = list._dispatch, action = string(a[0]), i = ++slot](Button &) {
+                        send(action, i);
+                    });
+                }
+                return {};
+            }});
+            host.push_back({"strip_style", {String, Integer, Number, Number, Number, Number, Number, Number,
+                                            Number, Number, Number, Integer}, Nil, [this](Args a) -> ScriptValue {
+                const auto &id = string(a[0]);
+                if (list._slots.empty() || list._strips.size() >= 8 || id.empty() || id.size() > 128 ||
+                    list._strips.contains(id))
+                    throw std::runtime_error("Invalid strip style");
+                const auto channel = [&](int i) {
+                    const auto value = std::get<double>(a[i]);
+                    if (!(value >= 0 && value <= 1)) throw std::runtime_error("Invalid gradient color");
+                    return static_cast<float>(value);
+                };
+                const auto color = [&](int i) { return RowGradient::Color{channel(i), channel(i+1), channel(i+2)}; };
+                const int width = list._bounds.front().w;
+                list._strips.try_emplace(id, canvas._renderer, width, number(a[1], 0, width - 2),
+                                         color(2), color(5), color(8), number(a[11], 0, 255));
+                return {};
+            }});
+        }
+        host.push_back({"strip", {String, Integer, Boolean, Boolean}, Nil, [this](Args a) -> ScriptValue {
+            if (offset < 0 || rows.size() >= list._slots.size()) throw std::runtime_error("Invalid strip row");
+            auto &row = rows.emplace_back();
+            if (!string(a[0]).empty()) row.strip = &list._strips.at(string(a[0]));
+            row.group = number(a[1], 0, 65536);
+            row.first = std::get<bool>(a[2]);
+            row.last = std::get<bool>(a[3]);
+            return {};
+        }});
+        host.push_back({"strip_text", {String, Integer, Integer, Integer, Integer, Integer}, Nil,
+            [this](Args a) -> ScriptValue {
+                if (rows.empty() || rows.back().lines.size() >= 8) throw std::runtime_error("Invalid strip caption");
+                auto b = list._bounds[rows.size() - 1];
+                b.x += number(a[1], 0, b.w - 1);
+                b.w = number(a[2], 1, 1024 - b.x);
+                b.h = number(a[3], 1, 768 - b.y);
+                const int baseline = number(a[4], 0, b.h);
+                const auto value = lookup(a[0]);
+                countText(value);
+                const auto &shared = canvas._shared;
+                auto text = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Text, b,
+                                              !canvas._localized);
+                text.ink = Rgb{255, 255, 255};
+                text.legacyOverflow = true;
+                text.baseline = b.y + baseline;
+                if (text.shaped) text.shaped->baseline = b.y + std::max(baseline, text.shaped->above);
+                rows.back().lines.push_back({std::move(text), std::uint8_t(number(a[5], 0, 255))});
+                return {};
+            }});
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
         if (model.grid) gridBindings(host);
         using enum ScriptKind;
-        if (model.layout == Layout::Sheet || model.layout == Layout::Form) fieldBindings(host);
+        if (model.layout == Layout::Sheet || model.layout == Layout::Form || model.layout == Layout::Strips)
+            fieldBindings(host);
         if (model.layout == Layout::Sparse) {
             host.push_back({"show_scrollbar", {}, Nil, [this](Args) -> ScriptValue {
                 showScroll = true;
@@ -607,6 +676,10 @@ struct ViewList::Batch {
                             std::max(0, count - list._window));
             return {};
         }});
+        if (model.layout == Layout::Strips) {
+            stripBindings(host);
+            return;
+        }
         if (model.value) {
             host.push_back({"value", {Integer, String, Integer}, String, [this](Args a) {
                 return model.value(visibleIndex(a[0]), string(a[1]), number(a[2], 0, 64));
@@ -762,6 +835,9 @@ struct ViewList::Batch {
             } else if (!list._bounds.empty() || (!model.allowEmpty && canvas.registrations().empty()))
                 throw std::runtime_error("Invalid form");
             offset = 0;
+        } else if (model.layout == Layout::Strips) {
+            if (offset < 0 || rows.size() != list._slots.size() || list._backdrop || list._slots.empty())
+                throw std::runtime_error("Incomplete strip list");
         } else if (offset < 0 || int(rows.size()) != std::clamp(count - offset, 0, int(list._bounds.size()))) {
             throw std::runtime_error("Incomplete list composition");
         }
@@ -909,7 +985,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     args.insert(args.end(), model.extra.begin(), model.extra.end());
     const auto role = model.layout == Layout::Form ? "form" : "list";
     ScriptLimits limits;
-    if (!model.diagram.empty() || model.grid) {
+    if (!model.diagram.empty() || model.grid || model.layout == Layout::Strips) {
         limits.hostCalls = 7168;
         limits.instructions = 250000;
     }
@@ -1058,6 +1134,15 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel, int 
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto &row = rows[i];
         const auto bounds = _bounds[i];
+        if (_layout == Layout::Strips) {
+            if (row.strip) {
+                check(SDL_SetRenderClipRect(&renderer, nullptr));
+                const bool hovered = _canvas._controls.buttons().state(_slots[i]) == ButtonState::Highlighted;
+                row.strip->draw(bounds, hovered, row.group && row.group == selectedRow, row.first, row.last);
+            }
+            for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
+            continue;
+        }
         if (_grid) {
             check(SDL_SetRenderClipRect(&renderer, nullptr));
             if (int(i + 1) == selectedRow) _grid->highlight->draw(bounds.x, bounds.y, ImageDrawMode::Blend);

@@ -2448,6 +2448,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = _layout->closeSound()) _sounds.stage(*cue);
     } else if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && memoryPane()) {
+        if (const auto &cue = memoryPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && financePane()) {
         if (const auto &cue = financePane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane || changeLayout) {
@@ -2529,10 +2531,8 @@ void Desktop::installLocal(HudAction pane) {
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Memory) {
             auto next = std::make_unique<MemoryPane>(
-                *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-                memoryPane() ? memoryPane()->viewState() : _memoryState, _now, _shared->localized);
-            next->draw();
+                *_renderer, *_shared, _buttons, _messages, *_session,
+                memoryPane() ? memoryPane()->viewState() : _memoryState, _now);
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Finance) {

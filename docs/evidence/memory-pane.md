@@ -1,8 +1,5 @@
 # Memory inspection
 
-This record covers native Memory rows and interaction. C++ owns the current pane. The
-Lua presentation API below is historical.
-
 ## Native reference
 
 Read-only recovery on 2026-11-06 used `/Users/alex/Uplink.gpr`, exact program
@@ -39,28 +36,26 @@ first/last slot. A continuation scrolled into view has neither a new top edge no
 a repeated caption. Native special task highlighting is outside this adapter.
 
 First-block titles use white alpha .85 at x+30/y+8, with program versions at
-right-23/y+8 formatted v%1.1f. The source model contains only SessionSoftware,
-so all installed items use the program branch. Titles remain saved UTF-8 labels;
-there is no reconstructed native file-type/item catalog. Source version values up
+right-23/y+8 formatted v%1.1f. The [file bank](file-banks.md) supplies
+the saved UTF-8 title, type and version. Source version values up
 to 1000 remain supported, beyond the native five-byte version buffer's assertion
 boundary. The recovered capacity*5 caption is preserved in a catalog.
 
 ## Standalone and pack mapping
 
-[MemoryPane](../../src/ui/memory_pane.h) activates selected
-org.hackerelite.base:desktop.memory through ContentSet. Lua reads a bounded
-inventory snapshot, maps slots to file groups, chooses styles and first/last
-boundaries, supplies catalog IDs/typed arguments and requests highlight/close.
-C++ owns geometry, validation, atomic presentation, scroll controls and SDL
-textures. [The pack API](../script-boundary.md#accepted-ownership)
-defines the extension independently of the native function layout.
+The [Memory view](../content/runtime.md#memory-pane) lays out the pane and
+chooses gradients, captions, group boundaries, scrolling and input actions.
+The [adapter](../../src/app/memory_pane.cpp) retains the displayed bank and
+passes a checked slot, file identity and control position to the
+[session](../../src/game/session_file_target.cpp). A row release without a
+waiting task leaves the inventory unchanged.
 
 The pane uses the existing local replacement transaction. Failed preparation
 preserves the old pane. Desktop retains offset/hover state between panes and
 clears it with Desktop; native globals live more broadly. Remote, expanded map,
 layout overlay and pending dialler remain independent. Map expansion/layout
 entry retires memory. Close routes through selected navigation and publishes one
-quarter-gain close cue after success. Row releases have no task action here.
+quarter-gain close cue after success.
 
 Running updates compare capacity and all source-model inventory fields before
 refreshing. Scroll input also refreshes from the current model. This follows the
@@ -82,17 +77,14 @@ translations are not promised to fit the fixed panel.
 Two exact MessageFormat number styles are added: ungrouped integers with a
 minimum three digits and fixed one-decimal, half-even numbers. The
 [official ICU skeleton reference](https://unicode-org.github.io/icu/userguide/format_parse/numbers/skeletons.html)
-defines their syntax. Base 0.50.0/runtime v50 version the new hosts/formatter
-contract without saved fields or wire changes. Translation-only changes preserve
-gameplay identity. Provenance
-lists the ten catalog IDs and source/native adapters.
+defines their syntax. Translation-only changes preserve gameplay identity.
 
 ## Checks and limits
 
-[Synthetic contracts](../../tests/memory.cpp) check live entry/close, geometry,
-grouped outlines, caption alpha/baselines, scroll continuation/state restoration,
-pause/clamping, rollback, custom palettes/suppression, translation, bounded maximum
-inventory, cancellation and stale controls. The frontend driver traverses the
-pane. Formatter checks cover padding, non-truncation, half-even rounding and a
-decimal-comma locale. These do not establish native pixel/audio parity,
-task targeting, arbitrary file types, original save import or untested platforms.
+The [Lua scenarios](../../tests/lua/scenarios/memory.lua) exercise default and
+replacement layouts, colors, grouped hover, pause, reopen, capacity changes
+and overlay ownership. The [file server journey](../../tests/lua/scenarios/file_server.lua)
+targets Memory with a pending copy. [Synthetic contracts](../../tests/memory.cpp)
+compare caption rendering, continuation rows and rollback, and cover translation,
+maximum inventory, cancellation and stale controls. These checks do not
+establish retail pixel or audio parity.

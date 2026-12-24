@@ -21,8 +21,6 @@ enum class RemoteTextStyle {
     LocalText,
     MiniTitle,
     OverlayTitle,
-    MemoryIndex,
-    MemoryLabel,
     SoftwareLabel,
     ClippedBody,
     ClippedTitle,
@@ -45,6 +43,7 @@ struct RemoteText {
     std::optional<TextBox> shaped;
     std::optional<Rgb> ink{};
     bool legacyOverflow = false;
+    std::optional<int> baseline{};
 };
 bool referenceText(const CatalogSelection &message);
 RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,

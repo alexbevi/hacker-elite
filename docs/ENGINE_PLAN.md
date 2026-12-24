@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Memory pane into Lua.**
-Have the pack compose the [Memory pane](../src/ui/memory_pane.cpp), choose
-visible slots and group outlines, remember scroll position and route target
-selection. Preserve checked file operations and cancellation. Exercise
-[Memory behavior](evidence/memory-pane.md) in Lua with a replacement view,
-multi-block files, changes in capacity, reopen and pending task targeting.
+**Move the software launcher into Lua.**
+Use the [launcher evidence](evidence/software-launcher.md) to move menu
+composition, category and version selection, fan timing and launch requests
+from the [controller](../src/ui/software_launcher.cpp). Keep live inventory
+validation and task admission at the session boundary. Exercise replacement,
+duplicate versions, the strict hover deadline and stale launches in Lua.
+Preserve the [input contract](evidence/launcher-input.md) across pane changes.
 
 ## Delivery order
 
