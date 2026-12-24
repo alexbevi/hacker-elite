@@ -206,7 +206,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         slot->tooltip == "Quicksave slot " + std::to_string(i + 1),
                     "Empty slot has the wrong tooltip or bounds");
         }
-        const auto slotControl = frontend.desktop()->buttons().get("hud_quicksave 0");
+        auto slotControl = frontend.desktop()->buttons().get("hud_quicksave 0");
         const auto hoverSlot = [&](std::uint32_t now) {
             SDL_Event event{};
             event.type = SDL_EVENT_MOUSE_MOTION;
@@ -230,6 +230,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         };
         const auto empty = pixel();
         desktopClick(frontend, "hud_quicksave 0", 101);
+        slotControl = frontend.desktop()->buttons().get("hud_quicksave 0");
         const auto saved = storage.quicksaves(profile);
         require(saved[0] && saved[0]->date == date && saved[0]->savedAt > 0 &&
                     frontend.desktop()->buttons().get("msgbox_title")->caption == "Agent State Save - " + timestamp &&

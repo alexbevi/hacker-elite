@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the recovery slot widget into Lua.**
-Share one pack widget across the [report](content/runtime.md#saved-report)
-and [live endings](content/runtime.md#timed-endings). Let the pack choose
-bounds, visuals, tooltips and slot actions. Keep slot metadata, verification
-and restore in the host. Preserve the [quicksave contract](content/sessions.md#quicksaves)
-and check empty, damaged, stale and readable slots, reload and cancellation
-in the [recovery journey](../tests/seizure_ending.cpp).
+**Move the desktop quicksave choices into Lua.**
+Let the [slot view](content/runtime.md#quicksave-widget) choose the immediate
+action, dialog text, buttons and cancellation path. Keep snapshot capture,
+checked storage and session publication in the host. Preserve the
+[quicksave contract](content/sessions.md#quicksaves) and exercise empty,
+filled, stale and damaged slots in the [desktop journey](../tests/login_restore.cpp).
 
 ## Delivery order
 

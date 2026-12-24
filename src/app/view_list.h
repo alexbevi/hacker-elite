@@ -29,6 +29,7 @@ public:
         bool resetPanel = false;
         const ViewCanvas::Images *images = nullptr;
         bool timed = false;
+        bool allowEmpty = false;
         std::string_view reservedPrefix{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;

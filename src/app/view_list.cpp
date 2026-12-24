@@ -691,7 +691,8 @@ struct ViewList::Batch {
         const int count = std::max(0, model.count);
         if (!arguments.empty()) throw std::runtime_error("Unconsumed message arguments");
         if (model.layout == Layout::Form) {
-            if (!list._bounds.empty() || canvas.registrations().empty()) throw std::runtime_error("Invalid form");
+            if (!list._bounds.empty() || (!model.allowEmpty && canvas.registrations().empty()))
+                throw std::runtime_error("Invalid form");
             offset = 0;
         } else if (offset < 0 || int(rows.size()) != std::clamp(count - offset, 0, int(list._bounds.size()))) {
             throw std::runtime_error("Incomplete list composition");

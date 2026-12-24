@@ -479,7 +479,8 @@ Return issues `host.command("open", "login")`.
   qualified key and the Revelation release flag after the six standard form
   arguments. Use `host.cell(0, "reason")` for the producer-authorized text.
   The pack chooses the [campaign presentation](sessions.md#selected-campaign-endings)
-  independently of the saved report. The host overlays recovery slots.
+  independently of the saved report. The [quicksave widget](#quicksave-widget)
+  sits above the page, including delayed controls.
 - For `gateway.loss`, `compose` receives just the six standard arguments.
   The [saved replacement](services.md#gateway-device-drivers) remains playable.
 
@@ -514,12 +515,30 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 - `host.number(0, field)` reads a signed statistic. Fields are `money`,
   `uplink`, `neuromancer`, `special_missions`, `high_security`, `systems`,
   `lives` and `score`. The pack maps raw ratings and mission bits to labels.
-- Reserve the footer at (892, 736), 83 × 15, for the host's five recovery
-  slots. These controls stay above the page through development reload.
-  Their IDs run from `recovery_quicksave 0` to `recovery_quicksave 4`.
+- Leave room for the [quicksave widget](#quicksave-widget) in the footer.
 
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
+
+### Quicksave widget
+
+The `quicksaves` operation selects [hacker-elite:quicksaves](../../packs/hacker-elite/src/ui/widgets/quicksaves.lua)
+with the `slots` collection and `form` observation. Desktop, live endings
+and the saved report share this view. Connection Lost has no recovery slots.
+
+- `compose(state, "", true, count, false, false, recovery)` receives a fixed
+  snapshot. Rows are one-based. `host.number(i, "present")` is 0 or 1.
+  A present slot with `date` equal to zero has an unreadable header.
+  Otherwise `date` is the game time, `host.cell(i, "game_date")` is its long
+  label and `year`, `month`, `day` give the UTC file date.
+- `handle(state, action, recovery)` can issue `host.command("select", index)`
+  with a one-based decimal string. The host checks the index and requires
+  a readable header for [recovery](sessions.md#quicksaves). The default
+  recovery view leaves the footer empty until a header is readable.
+- The default footer occupies (892, 736), 83 × 15. Terminal pages reserve
+  the `recovery_quicksave ` control prefix. F5 replaces the page and widget
+  together using the captured headers. Failure leaves both views active
+  with their original controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
 
 ### Makers
 
@@ -1007,7 +1026,7 @@ strings omit the binding or tooltip.
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
-| `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
+| `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
 | `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body by grapheme. The keyed variant supplies the initial caption. Durations are 1 to 60,000 ms. |
 

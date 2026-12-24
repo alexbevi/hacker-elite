@@ -49,4 +49,8 @@ ViewForm::Model TerminalScreen::gatewayLoss(std::uint32_t now) {
 TerminalScreen::TerminalScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, ViewForm::Model model)
     : FormScreen(renderer, shared, *shared.content, std::move(model), shared.assets->theme.color("Background").rgb()),
       _quicksaves(renderer, shared, buttons, messages, QuicksaveBar::Placement::Recovery) {}
+
+void TerminalScreen::reload(const ContentSet &content, std::uint32_t now) {
+    _quicksaves.reload(content, now, [&] { FormScreen::reload(content, now); });
+}
 } // namespace HackerElite

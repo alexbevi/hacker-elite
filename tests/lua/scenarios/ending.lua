@@ -45,8 +45,29 @@ local function replacement()
   assert(host.exists("leave") and not host.animating())
 end
 
+local function recovery()
+  local prefix = "recovery_quicksave "
+  host.slots(false)
+  assert(not host.exists(prefix .. "0"))
+  host.slots(true)
+  for i = 0, 4 do
+    assert(host.at(prefix .. i, 892 + i * 17, 736, 15, 15))
+  end
+  local tooltip = host.tooltip(prefix .. "0")
+  assert(string.sub(tooltip, 1, 19) == "Load quicksave 1 - ")
+  assert(string.sub(tooltip, -22) == "(saved 2000-01-01 UTC)")
+  assert(host.tooltip(prefix .. "1") == "Quicksave slot 2 - unreadable")
+  assert(host.tooltip(prefix .. "2") == "Quicksave slot 3")
+  assert(host.select(prefix .. "1") == 0 and host.select(prefix .. "2") == 0)
+  assert(host.select(prefix .. "0") == 1)
+  host.slots(false)
+  assert(not host.exists(prefix .. "0"))
+end
+
 local function run(variant)
-  if variant == "reload" then
+  if variant == "slots" then
+    recovery()
+  elseif variant == "reload" then
     replacement()
   elseif variant == "late" then
     host.update(25678)

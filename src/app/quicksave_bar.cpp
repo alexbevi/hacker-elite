@@ -1,82 +1,101 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/quicksave_bar.h"
+#include "app/game_entry.h"
+#include "app/view_list.h"
 #include "game/game_date_text.h"
-#include "ui/message_box.h"
-#include <algorithm>
 #include <chrono>
-#include <cstdio>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-bool readable(const std::optional<QuicksaveInfo> &slot) { return slot && slot->date; }
+std::int64_t metadata(const std::optional<QuicksaveInfo> &slot, std::string_view field) {
+    if (field == "present") return slot.has_value();
+    if (field == "date") return slot ? slot->date : 0;
+    using namespace std::chrono;
+    const auto day = year_month_day(floor<days>(sys_seconds(seconds(slot.value().savedAt))));
+    if (field == "year") return int(day.year());
+    if (field == "month") return unsigned(day.month());
+    if (field == "day") return unsigned(day.day());
+    throw std::runtime_error("Unknown quicksave field");
 }
+}
+
+struct QuicksaveBar::Display {
+    GameEntry::Form form;
+    QuicksaveSlots slots;
+    std::unique_ptr<ViewList> view;
+    std::string action;
+
+    Display(const ContentSet &content, const QuicksaveSlots &snapshot)
+        : form(content, "quicksaves", "slots", "Quicksave widget"), slots(snapshot) {}
+};
+
 QuicksaveBar::QuicksaveBar(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                            MessageBox &messages, Placement placement)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _placement(placement),
-      _backgrounds(renderer, shared.assets->theme) {}
-QuicksaveBar::~QuicksaveBar() {
-    for (const auto &control : _controls)
-        if (control) _buttons.remove(control);
-}
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _placement(placement) {}
+QuicksaveBar::~QuicksaveBar() = default;
+
 void QuicksaveBar::setSlots(const QuicksaveSlots &slots) {
-    const bool recovery = _placement == Placement::Recovery;
-    if (recovery && !std::ranges::any_of(slots, readable)) return;
-    const auto &catalogs = _shared.content->catalogs();
-    std::array<std::string, QuicksaveSlots{}.size()> tips;
-    for (unsigned i = 0; i < slots.size(); ++i) {
-        const auto &slot = slots[i];
-        MessageArguments arguments{{"slot", std::int64_t(i + 1)}};
-        const char *id = "hacker-elite:quicksave.empty";
-        if (readable(slot)) {
-            id = recovery ? "hacker-elite:quicksave.recover" : "hacker-elite:quicksave.filled";
-            using namespace std::chrono;
-            const auto day = year_month_day(floor<days>(sys_seconds(seconds(slot->savedAt))));
-            std::array<char, 16> date{};
-            std::snprintf(date.data(), date.size(), "%04d-%02u-%02u", int(day.year()),
-                          unsigned(day.month()), unsigned(day.day()));
-            arguments.emplace("game_date", formatGameDate(catalogs, _shared.locale, GameDate(slot->date)).longText.message.text);
-            arguments.emplace("saved_date", date.data());
-        } else if (slot) id = "hacker-elite:quicksave.damaged";
-        tips[i] = catalogs.format(_shared.locale, id, arguments).message.text;
-        _buttons.validateTooltip(tips[i]);
-    }
-    if (!_controls.front()) {
-        ButtonManager::Replacement replacement(_buttons, {});
-        auto controls = _controls;
-        for (unsigned i = 0; i < controls.size(); ++i) {
-            const auto prefix = recovery ? "recovery_quicksave " : "hud_quicksave ";
-            const auto bounds = SDL_Rect{(recovery ? 892 : 632) + int(i) * 17, recovery ? 736 : 3, 15, 15};
-            controls[i] = _buttons.add(prefix + std::to_string(i), bounds);
-            controls[i]->on(PointerAction::Up, [this, i, recovery](Button &) {
-                if (!_messages.visible() && (!recovery || readable(_slots[i]))) _request = i;
-            });
-        }
-        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
-        _controls = std::move(controls);
-    }
-    for (unsigned i = 0; i < slots.size(); ++i) _controls[i]->tooltip.swap(tips[i]);
-    _slots = slots;
+    replace(*_shared.content, slots, SDL_GetTicks());
 }
-std::optional<unsigned> QuicksaveBar::takeRequest() { return std::exchange(_request, {}); }
+
+void QuicksaveBar::reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage) {
+    if (!_display) return reloadPage();
+    replace(content, _display->slots, now, reloadPage);
+}
+
+void QuicksaveBar::replace(const ContentSet &content, const QuicksaveSlots &slots, std::uint32_t now,
+                           const std::function<void()> &reloadPage) {
+    using Controls = std::span<const std::shared_ptr<Button>>;
+    ButtonManager::Replacement replacement(_buttons, _display ? Controls(_display->view->registrations()) : Controls{});
+    auto next = std::make_shared<Display>(content, slots);
+    next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
+        next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
+            if (auto display = weak.lock(); display && !_messages.visible()) display->action = action;
+        });
+
+    ViewList::Model model{int(slots.size()), false, false, {}, {}};
+    model.layout = ViewList::Layout::Form;
+    model.allowEmpty = true;
+    model.extra = {_placement == Placement::Recovery};
+    model.number = [&](int row, std::string_view field) { return metadata(slots.at(row - 1), field); };
+    model.cell = [&](int row, std::string_view field) {
+        const auto &slot = slots.at(row - 1);
+        if (field != "game_date" || !slot || !slot->date) throw std::runtime_error("Invalid quicksave date");
+        return formatGameDate(content.catalogs(), _shared.locale, GameDate(slot->date)).longText;
+    };
+    next->view->compose(next->form.page, "", model, now);
+    if (reloadPage) reloadPage();
+    _display = std::move(next);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+
+std::optional<unsigned> QuicksaveBar::takeRequest() {
+    if (!_display || _display->action.empty()) return {};
+    auto action = std::exchange(_display->action, {});
+    try {
+        auto command = _display->form.dispatch({"action", action}, _placement == Placement::Recovery).command;
+        if (!command) return {};
+        const auto &index = command->argument;
+        if (command->name != "select" || index.size() != 1 || index.front() < '1' ||
+            index.front() > '0' + int(_display->slots.size()))
+            throw std::runtime_error("Invalid quicksave selection");
+        return unsigned(index.front() - '1');
+    } catch (const std::exception &) {
+        _display->view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", SDL_GetTicks());
+        return {};
+    }
+}
+
 std::optional<QuicksaveBar::RecoverySlot> QuicksaveBar::takeRecoveryRequest() {
     const auto slot = takeRequest();
-    if (!slot || !readable(_slots[*slot])) return {};
-    return RecoverySlot{*slot, *_slots[*slot]};
+    if (!slot) return {};
+    const auto &info = _display->slots.at(*slot);
+    if (!info || !info->date) return {};
+    return RecoverySlot{*slot, *info};
 }
+
 void QuicksaveBar::draw() {
-    if (!_controls.front()) return;
-    const auto background = _shared.assets->theme.color("Background").rgb();
-    for (unsigned i = 0; i < _controls.size(); ++i) {
-        const auto &control = _controls[i];
-        if (!control || !_buttons.contains(control)) continue;
-        _backgrounds.button(control->bounds, _buttons.state(control));
-        if (_slots[i] && (_placement == Placement::Desktop || readable(_slots[i]))) continue;
-        const auto &bounds = control->bounds;
-        const SDL_FRect inside{float(bounds.x + 2), float(bounds.y + 2), float(bounds.w - 4), float(bounds.h - 4)};
-        if (!SDL_SetRenderDrawColor(&_renderer, background.r, background.g, background.b, 255) ||
-            !SDL_RenderFillRect(&_renderer, &inside))
-            throw std::runtime_error(SDL_GetError());
-    }
+    if (_display) _display->view->draw();
 }
 }

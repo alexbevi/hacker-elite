@@ -314,7 +314,11 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 2, 6);
             if (string(a[1]) == "panel") item.shape = Shape::Panel;
-            else if (string(a[1]) == "highlight") item.shape = Shape::Highlight;
+            else if (string(a[1]) == "button") item.shape = Shape::Button;
+            else if (string(a[1]) == "button-frame") {
+                if (item.destination.w <= 4 || item.destination.h <= 4) throw std::runtime_error("Button is too small");
+                item.shape = Shape::ButtonFrame;
+            } else if (string(a[1]) == "highlight") item.shape = Shape::Highlight;
             else if (string(a[1]) == "text-frame") item.shape = Shape::TextFrame;
             else if (string(a[1]) == "frame") item.shape = Shape::Frame;
             else if (item.destination.w < 10 || item.destination.h < 8) throw std::runtime_error("Arrow is too small");
@@ -490,6 +494,11 @@ void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
 
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    if (item.shape == Shape::Button) return _backgrounds.button(bounds, state);
+    if (item.shape == Shape::ButtonFrame) {
+        _backgrounds.button(bounds, state);
+        return clear({bounds.x + 2, bounds.y + 2, bounds.w - 4, bounds.h - 4});
+    }
     if (item.shape == Shape::Highlight) return _backgrounds.button(bounds, ButtonState::Highlighted);
     if (item.shape == Shape::PanelLabel) return _backgrounds.panel(bounds);
     if (item.shape == Shape::TextFrame) return border(bounds, _shared.assets.theme.color("TextBorder").rgb());

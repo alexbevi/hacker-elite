@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
-#include "ui/button_background.h"
+#include "ui/button_manager.h"
+#include <functional>
 
 namespace HackerElite {
 class MessageBox;
@@ -18,19 +19,20 @@ public:
     QuicksaveBar(const QuicksaveBar &) = delete;
     QuicksaveBar &operator=(const QuicksaveBar &) = delete;
     void setSlots(const QuicksaveSlots &slots);
+    void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage);
     std::optional<unsigned> takeRequest();
     std::optional<RecoverySlot> takeRecoveryRequest();
     void draw();
 
 private:
+    struct Display;
+    void replace(const ContentSet &content, const QuicksaveSlots &slots, std::uint32_t now,
+                 const std::function<void()> &reloadPage = {});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
     Placement _placement;
-    ButtonBackgrounds _backgrounds;
-    std::array<std::shared_ptr<Button>, QuicksaveSlots{}.size()> _controls;
-    QuicksaveSlots _slots{};
-    std::optional<unsigned> _request;
+    std::shared_ptr<Display> _display;
 };
 }

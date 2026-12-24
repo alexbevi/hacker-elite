@@ -17,8 +17,11 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he seizure ending ') as directory:
         root=Path(directory)
         fixtures(root,base)
-        shutil.copytree(Path(__file__).parent / "fixtures/view-packs/short-report", root / "short-report")
-        shutil.copytree(Path(__file__).parent / "fixtures/view-packs/brief-ending", root / "brief-ending")
+        for pack in ("short-report", "brief-ending", "moved-slots"):
+            shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / pack, root / pack)
+        broken = shutil.copytree(root / "moved-slots", root / "broken-slots")
+        widget = broken / "src/ui/widgets/quicksaves.lua"
+        widget.write_text(widget.read_text().replace('return "form"', 'error("broken widget")'))
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/ending.lua", root / "ending.lua")
         pressed=root/'graphics/mainmenu/exitgame_c.tif'
         pressed.parent.mkdir(parents=True,exist_ok=True)

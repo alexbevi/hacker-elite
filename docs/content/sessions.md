@@ -2602,7 +2602,8 @@ format or content API change. See [native cadence](../evidence/session-autosave.
 
 ## Quicksaves
 
-The desktop displays five agent-specific slots to the left of the compact map.
+The [quicksave widget](runtime.md#quicksave-widget) displays five agent-specific
+slots to the left of the compact map.
 An empty slot saves the current state and shows its in-game timestamp. A filled
 slot offers Load, Save, Delete, and Cancel. Hover shows the in-game time and the
 calendar date the file was saved, in UTC.
@@ -2626,7 +2627,8 @@ Normal autosave, logoff, and quit can later save the loaded state.
 
 When a retired agent has an available quicksave, the Disavowed screen and
 saved score report show the five slots at the bottom right. Click a filled
-slot to load it. Empty slots are inactive. Recovery checks both the selected
+slot to load it. Empty slots and unreadable headers are inactive.
+Recovery checks both the selected
 quicksave and the current terminal record before publishing a new desktop.
 It uses the terminal record's generation so ordinary saving can continue.
 A stale or damaged slot leaves the report and primary save intact.

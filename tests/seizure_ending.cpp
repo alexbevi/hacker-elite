@@ -214,6 +214,23 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         ScriptProgram suite(std::string(script.begin(), script.end()), "ending.lua", {
             {"animating", {}, Boolean, [&](Args) { return screen.animating(); }},
             {"exists", {String}, Boolean, [&](Args a) { return bool(control(a)); }},
+            {"slots", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+                QuicksaveSlots slots;
+                slots[1] = QuicksaveInfo{};
+                if (std::get<bool>(a[0])) slots[0] = QuicksaveInfo{86400, 946684800};
+                screen.setQuicksaves(slots);
+                return {};
+            }},
+            {"tooltip", {String}, String, [&](Args a) {
+                const auto button = control(a);
+                require(bool(button), "Missing recovery control");
+                return button->tooltip;
+            }},
+            {"select", {String}, Integer, [&](Args a) {
+                screen.buttons.activate(std::get<std::string>(a[0]));
+                const auto request = screen.takeQuicksaveRequest();
+                return std::int64_t(request ? request->slot + 1 : 0);
+            }},
             {"caption", {String}, String, [&](Args a) {
                 const auto button = control(a);
                 require(bool(button), "Missing ending caption");
@@ -244,7 +261,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 "Interstitial capture failed");
     };
     const SessionText ordinary{"hacker-elite:world.gateway-seizure", "hacker-elite:seizure.disavowed.reason", {}};
-    for (const auto variant : {"ordinary", "late", "reload"})
+    for (const auto variant : {"ordinary", "late", "reload", "slots"})
         timing(variant, TerminalScreen::ending(*shared, ordinary, false, 100));
     timing("loss", TerminalScreen::gatewayLoss(100));
     for (const auto key : {"hacker-elite:plot.revelation-victory.ending", "hacker-elite:plot.revelation-deadline.arc-defeat"})
@@ -561,14 +578,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 const auto terminal = storage.load(profile, content)->state.generation;
                 const auto primary = files(root / "active");
                 auto &report = *front.obituary();
-                const auto exit = report.buttons.get("obituary_mainmenu")->bounds;
-                for (unsigned slot = 0; slot < 5; ++slot) {
-                    const auto button = report.buttons.get("recovery_quicksave " + std::to_string(slot));
-                    require(button && button->bounds.x + button->bounds.w < exit.x && button->bounds.y >= exit.y,
-                            "Recovery slot is outside the report footer");
-                }
-                require(report.buttons.get("recovery_quicksave 0")->tooltip.starts_with("Load quicksave 1 - "),
-                        "Report slot lacks the load tooltip");
                 reload(front, "short-report");
                 require(report.buttons.get("footer") && !report.buttons.get("obituary_mainmenu"),
                         "Replacement report did not cover the footer");
@@ -581,7 +590,22 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             files(root / "active") == primary,
                         "A stale slot retired the report or changed the primary save");
                 click(front, report.buttons, "msgbox_close");
-                click(front, report.buttons, "recovery_quicksave 0");
+                reload(front, "broken-slots");
+                require(report.messages.visible() && report.buttons.get("footer") &&
+                            report.buttons.get("recovery_quicksave 0") && !report.buttons.get("restore"),
+                        "Failed slot reload replaced the report or its recovery controls");
+                click(front, report.buttons, "msgbox_close");
+                reload(front, "moved-slots");
+                require(report.buttons.get("restore") && !report.buttons.get("recovery_quicksave 0"),
+                        "Reload kept the old slot layout");
+                click(front, report.buttons, "unavailable");
+                require(front.obituary() && !front.session() && !report.messages.visible(),
+                        "Replacement recovered an empty slot");
+                click(front, report.buttons, "invalid");
+                require(front.obituary() && report.messages.visible() && files(root / "active") == primary,
+                        "Out-of-range slot bypassed recovery validation");
+                click(front, report.buttons, "msgbox_close");
+                click(front, report.buttons, "restore");
                 checkRecovered(front, terminal);
                 require(files(root / "active") == primary, "Recovery rewrote the retired report before a normal save");
                 click(front, front.desktop()->buttons(), "hud_mainmenu");
