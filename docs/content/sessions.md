@@ -2097,7 +2097,7 @@ remains unfinished.
 
 ### Completed missions in Status
 
-[StatusPane](../../src/ui/status_pane.cpp) reads the completion set once when the
+The [Status view](runtime.md#status-pane) receives the completion set when the
 pane opens. It lists completed objectives 0 through 15 in order with the same
 catalog names as the ending report. The section appears when at least one of
 those IDs is complete. Reopen Status to see a completion earned while it was

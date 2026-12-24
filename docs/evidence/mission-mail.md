@@ -395,8 +395,8 @@ successful commit publishes the prepared rows without allocation or rebinding
 failure. The ordinary post-update HUD pass keeps its existing animation behavior.
 
 FinancePaneView validates/render-prepares a prospective account page, then restores
-the visible page without changing previous balance or poll time. StatusPaneView
-validates the prospective rating text without changing its entry snapshot/reveal.
+the visible page without changing previous balance or poll time. StatusPane
+previews the selected form with proposed ratings without changing its entry snapshot/reveal.
 Success commands pass existing queue bounds before publication. Any required
 caught-disconnect destination is prepared before the same game commit. The normal
 Desktop frame clears these preparation draws before presentation. Cached render

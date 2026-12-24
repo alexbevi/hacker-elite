@@ -1,26 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local terminal = (...).terminal
 local prefix = "hacker-elite:obituary."
-local ratings = {
-  uplink = {
-    "unregistered", "registered", "beginner", "novice", "confident", "intermediate",
-    "skilled", "experienced", "knowledgeable", "uber_skilled", "professional", "elite",
-    "mage", "expert", "veteran", "techno_mage", "terminal",
-  },
-  neuromancer = {
-    "morally_bankrupt", "sociopathic", "indiscriminate", "notorious", "untrustworthy",
-    "neutral", "aggressive", "single_minded", "activist", "anarchic", "revolutionary",
-  },
-}
-local awards = {
-  "backfire", "tracer", "take_me_to_your_leader", "arc_infiltration", "counter_attack",
-  "maiden_flight", "darwin", "save_it_for_the_jury", "shiny_hammer", "grand_tour",
-  "mole", "wargames", "reserved12", "reserved13", "reserved14", "reserved15",
-}
+local labels = (...).agent_labels
 
 local function rating(kind)
-  local name = assert(ratings[kind][host.number(0, kind) + 1], "Unknown saved rating")
-  return "hacker-elite:desktop.status.rating." .. kind .. "." .. name
+  return labels.rating(kind, host.number(0, kind))
 end
 
 local function formatted_number(key, field, argument)
@@ -55,11 +39,10 @@ end
 
 local function special_missions()
   local mask, completed = host.number(0, "special_missions"), 0
-  for index, title in ipairs(awards) do
-    local bit = index - 1
+  for bit = 0, labels.awardCount - 1 do
     if mask & (1 << bit) ~= 0 then
       terminal.picture("obituary_award " .. bit, "awards/award" .. bit, 30 + completed * 18, 420, 16, 16, "inspect")
-      host.text_arg("mission", prefix .. "award." .. title)
+      host.text_arg("mission", labels.award(bit))
       host.tooltip(host.format(prefix .. "award.tooltip"))
       completed = completed + 1
     end

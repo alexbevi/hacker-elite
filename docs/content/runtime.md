@@ -263,6 +263,7 @@ one data source for the authorized operation.
 | `login` | [Login screen](#login-screen) | None |
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
+| `pane.status` | [Status pane](#status-pane) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -639,6 +640,21 @@ The adapter recomposes only when location inputs or account levels change.
 It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+
+### Status pane
+
+`pane.status` selects the [Status form](../../packs/hacker-elite/src/ui/panes/status.lua)
+through `hacker-elite:status-pane`. During composition, `host.number(0, "uplink")`
+and `host.number(0, "neuromancer")` read the saved indices. `host.completed(id)`
+tests an unsigned 32-bit objective ID against the entry snapshot.
+The default view uses [shared labels](../../packs/hacker-elite/src/ui/agent_labels.lua)
+and shows [completed missions](sessions.md#completed-missions-in-status) in ID order.
+
+Declare at most one `host.close_sound(sample, percent)` for title and toolbar
+close. Omit it for silence. In `handle(state, action)`, use
+`host.command("close", "")` and return the current state to close. Switching
+panes or previewing a new rating emits no close cue. Reopening reads fresh
+values. [Timing and native layout](../evidence/status-pane.md)
 
 ### HUD CPU
 
@@ -1243,7 +1259,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` for a fill only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
@@ -1264,6 +1280,7 @@ strings omit the binding or tooltip.
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
+| `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
 | `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body by grapheme. The keyed variant supplies the initial caption. Durations are 1 to 60,000 ms. |
 

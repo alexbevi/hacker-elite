@@ -184,8 +184,10 @@ high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
 Desktop owns one active local pane. Paired views retire with their controllers.
-Status receives an entry snapshot of ratings and completed objectives. Desktop
-provides the current-session check and passes only proposed ratings to preview.
+The [Status form](docs/content/runtime.md#status-pane) receives an entry snapshot
+of ratings and completed objectives. Desktop checks session identity. Proposed
+rating changes compose a temporary form, then restore the original controls
+and reveal position even when the preview succeeds.
 Hardware and Status prepare caption changes as a batch and publish only while
 the pane is current.
 Replacing a pane stores the current Compose draft or Memory view state as

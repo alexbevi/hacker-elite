@@ -716,7 +716,10 @@ struct ViewList::Batch {
                 list.setIndicator(!canvas._indicator->enabled);
                 preview(true);
                 list.setIndicator(!canvas._indicator->enabled);
-            } else if (!captions.empty() || !list._cues.empty()) preview(true);
+            } else if (!captions.empty() || !list._cues.empty() ||
+                       std::ranges::any_of(canvas._items, [](const auto &item) { return item.shown.has_value(); })) {
+                preview(true);
+            }
             preview(false);
             if (model.accept) model.accept();
             for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);

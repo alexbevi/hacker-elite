@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop_arrival_sounds.h"
-#include "app/desktop.h"
+#include "desktop_input.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -34,9 +34,9 @@ Files snapshot(const fs::path &root) {
                                                          e.last_write_time()};
     return result;
 }
-StatusPane statusPane(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+StatusPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                       const GameSession &session, ScriptCancellation cancellation = {}) {
-    return StatusPane(shared.data, *shared.content, "en", shared.assets->fonts, buttons, messages,
+    return StatusPane(renderer, shared, buttons, messages,
                       sessionHudStatus(*session.state()),
                       [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0);
 }
@@ -111,6 +111,29 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1000);
         click(desktop, "hud_status", 1001);
     };
+    const auto script = Detail::readFile(root / "status.lua", maxScriptSourceBytes);
+    const auto scenario = [&](const std::string &name, Desktop &desktop, const CatalogLoginData &shared,
+                              SessionState &model, std::uint32_t now) {
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+        auto host = input.bindings(shared.assets->theme, root, {});
+        host.push_back({"silent", {}, Boolean, [&](Args) { return desktop.takeSoundCommands().empty(); }});
+        host.push_back({"stale_click", {String}, Nil, [&](Args args) -> ScriptValue {
+            auto &agent = model.profile.registration.name;
+            const auto original = std::exchange(agent, "Different Agent");
+            desktop.buttons().activate(Test::Scenario::text(args[0]));
+            agent = original;
+            return {};
+        }});
+        host.push_back({"ratings", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            model.uplinkRating = Test::Scenario::number(args[0]);
+            model.neuromancerRating = Test::Scenario::number(args[1]);
+            return {};
+        }});
+        ScriptProgram suite(std::string(script.begin(), script.end()), "status.lua", std::move(host));
+        std::get<std::monostate>(suite.invoke(name));
+    };
     const auto capture = [&] {
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(SDL_RenderReadPixels(renderer.get(), nullptr),
                                                                       SDL_DestroySurface);
@@ -138,31 +161,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto remote = desktop.buttons().get("linksscreen_link 0"),
-                   map = desktop.buttons().get("worldmap_smallmap");
-        require(desktop.buttons().get("status_title") && desktop.buttons().contains(remote) &&
-                    desktop.buttons().contains(map) && !desktop.messages().visible(),
-                "Status entry lost its pane or siblings");
-        const auto bounds = desktop.buttons().get("status_uplinkrating")->bounds;
-        require(bounds.x == 728 && bounds.y == 257 && bounds.w == 291 && bounds.h == 30 &&
-                    desktop.buttons().get("status_legal")->bounds.y == 407,
-                "Status geometry changed");
-        require(caption(desktop, "status_uplinkrating").empty() && caption(desktop, "status_neuromancerrating").empty(),
-                "Status revealed before its first update");
-        desktop.update(1050);
-        require(caption(desktop, "status_uplinkrating").empty(), "Status revealed before 50 ms");
-        desktop.update(1051);
-        require(caption(desktop, "status_uplinkrating").empty(), "Status lost native float-rate truncation");
-        desktop.update(1052);
-        require(caption(desktop, "status_uplinkrating") == "G", "Status lost the first native float-rate boundary");
-        desktop.update(1201);
-        require(caption(desktop, "status_legal") == "None", "Legal fallback timing changed");
-        desktop.update(6001);
-        require(caption(desktop, "status_uplinkrating") == "GRADE 16 UPLINK AGENT\nRating: Registered" &&
-                    caption(desktop, "status_neuromancerrating") == "NEUROMANCER (Unofficial)\nRating: Neutral",
-                "Default status presentation changed");
-        require(!desktop.buttons().get("status_completed"), "Empty progress opened an awards section");
-        frame(desktop);
+        scenario("entry", desktop, *shared, model, 1001);
         require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files &&
                     desktop.takeSoundCommands().empty(),
                 "Read-only status changed state, files or cues");
@@ -170,55 +169,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.neuromancerRating = 10;
         model.speed = 0;
         model.progress.emplace().completedObjectives = {15, 10, 5, 1, 16};
-        desktop.update(7000);
-        require(caption(desktop, "status_uplinkrating").ends_with("Registered") &&
-                    !desktop.buttons().get("status_completed"),
-                "Status repolled its entry snapshot");
-        const auto agent = model.profile.registration.name;
-        model.profile.registration.name = "Different Agent";
-        desktop.buttons().activate("status_title");
-        model.profile.registration.name = agent;
-        desktop.update(7000);
-        require(desktop.buttons().get("status_title") && desktop.takeSoundCommands().empty(),
-                "A stale Status callback closed the pane");
-        click(desktop, "status_title", 7001);
-        require(!desktop.buttons().get("status_title") && desktop.takeSoundCommands().size() == 1 &&
-                    desktop.buttons().contains(remote),
-                "Status close lost its cue or retired its remote");
-        click(desktop, "hud_status", 7002);
-        desktop.update(12002);
-        require(caption(desktop, "status_uplinkrating") == "GRADE 1 UPLINK AGENT\nRating: TERMINAL" &&
-                    caption(desktop, "status_neuromancerrating").ends_with("Revolutionary"),
-                "Paused/reopened status lost its new snapshot or reveal");
-        require(caption(desktop, "status_completed") == "Completed missions" &&
-                    caption(desktop, "status_completed 1") == "Tracer" &&
-                    caption(desktop, "status_completed 5") == "MaidenFlight" &&
-                    caption(desktop, "status_completed 10") == "Mole????" &&
-                    caption(desktop, "status_completed 15") == "15" &&
-                    !desktop.buttons().get("status_completed 0") && !desktop.buttons().get("status_completed 16"),
-                "Statuses did not display the saved native award range and labels");
-        const auto tracer = desktop.buttons().get("status_completed 1")->bounds;
-        const auto maiden = desktop.buttons().get("status_completed 5")->bounds;
-        const auto directory = desktop.buttons().get("status_completed 10")->bounds;
-        require(tracer.y == maiden.y && tracer.x < maiden.x && maiden.y < directory.y && directory.x == tracer.x,
-                "Status awards are not packed in objective order");
-        frame(desktop);
-        click(desktop, "hud_finance", 12003);
-        require(!desktop.buttons().get("status_title") && desktop.buttons().get("finance_title"),
-                "Finance did not replace status");
-        click(desktop, "hud_status", 12004);
-        require(!desktop.buttons().get("finance_title") && desktop.buttons().get("status_title"),
-                "Status did not replace finance");
-        click(desktop, "worldmap_smallmap", 12005);
-        require(!desktop.buttons().get("status_title") && desktop.buttons().get("worldmap_largemap"),
-                "Map expansion retained status");
-        click(desktop, "hud_status", 12006);
-        require(desktop.buttons().get("status_title") && desktop.buttons().get("worldmap_largemap"),
-                "Status collapsed the expanded map");
-        click(desktop, "hud_status", 12007);
-        require(!desktop.buttons().get("status_title") && !desktop.buttons().get("status_completed 1") &&
-                    desktop.buttons().get("worldmap_largemap"),
-                "Repeated status did not close independently");
+        scenario("reopen", desktop, *shared, model, 6001);
 
         session.save(*shared->sessions, *shared->content);
         GameSession restored;
@@ -226,39 +177,44 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         restored.publish(opening, *shared->content);
         ButtonManager reopened;
         MessageBox messages(shared->data, reopened, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        auto pane = statusPane(*shared, reopened, messages, restored);
+        auto pane = statusPane(*renderer, *shared, reopened, messages, restored);
         require(restored.state()->progress == model.progress && reopened.get("status_completed 5") &&
                     reopened.get("status_completed 5")->caption == "MaidenFlight" && !reopened.get("status_completed 16"),
                 "Completed mission labels did not survive session restore");
     }
-    {
-        auto shared = sharedData();
+    for (const auto variant : {"", "alternate"}) {
+        auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
-        constexpr std::array uplink{"Unregistered", "Registered", "Beginner",    "Novice",        "Confident",
-                                    "Intermediate", "Skilled",    "Experienced", "Knowledgeable", "Uber-Skilled",
-                                    "Professional", "Elite",      "Mage",        "Expert",        "Veteren",
-                                    "Techno-mage",  "TERMINAL"};
-        constexpr std::array neuromancer{"Morally bankrupt", "Sociopathic", "Indiscriminate", "Notorious",
-                                         "Untrustworthy",    "Neutral",     "Aggressive",     "Single minded",
-                                         "Activist",         "Anarchic",    "Revolutionary"};
+        auto &model = *session.state();
+        model.speed = 0;
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        scenario(std::string_view(variant).empty() ? "ratings" : "replacement", desktop, *shared, model, 1001);
+        require(!desktop.takeError(), "Status scenario failed");
+    }
+    {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->uplinkRating = 17;
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        StatusPaneView view(*renderer, shared->assets->fonts, shared->assets->theme);
-        for (unsigned i = 0; i < uplink.size(); ++i) {
-            session.state()->uplinkRating = i;
-            const auto n = std::min(i, 10u);
-            session.state()->neuromancerRating = n;
-            auto pane = statusPane(*shared, buttons, messages, session);
-            pane.update(10000);
-            require(buttons.get("status_uplinkrating")->caption ==
-                            "GRADE " + std::to_string(17 - i) + " UPLINK AGENT\nRating: " + uplink[i] &&
-                        buttons.get("status_neuromancerrating")->caption ==
-                            std::string("NEUROMANCER (Unofficial)\nRating: ") + neuromancer[n],
-                    "Native rating table order, label or grade changed");
-            view.draw(pane);
+        auto pane = statusPane(*renderer, *shared, buttons, messages, session);
+        const auto accepted = pane.registrations();
+        try {
+            pane.preflight({2, 5});
+            throw std::logic_error("Replacement did not validate proposed ratings");
+        } catch (const std::runtime_error &why) {
+            require(std::string_view(why.what()).find("Rejected proposed rating") != std::string_view::npos,
+                    "Unexpected preview failure");
         }
-        require(buttons.drawing().empty(), "Status retirement retained controls");
+        pane.preflight({1, 5});
+        require(buttons.drawing().size() == accepted.size() &&
+                    std::ranges::all_of(accepted, [&](const auto &button) { return buttons.contains(button); }),
+                "Preview replaced accepted controls");
+        buttons.activate("dismiss");
+        require(pane.takeCloseRequest() && !pane.takeError(), "Preview retired the accepted callback");
     }
     for (const auto field : {"uplink", "neuromancer"}) {
         auto shared = sharedData();
@@ -363,7 +319,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            auto pane = statusPane(*shared, buttons, messages, session);
+            auto pane = statusPane(*renderer, *shared, buttons, messages, session);
             buttons.activate("status_title");
             buttons.activate("status_title");
             require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Status Close was not one-shot");
@@ -391,7 +347,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            auto pane = statusPane(*shared, buttons, messages, session, token);
+            auto pane = statusPane(*renderer, *shared, buttons, messages, session, token);
             buttons.remove("status_title");
             const auto replacement = buttons.add("status_title", {0, 0, 1, 1});
             token->store(true);

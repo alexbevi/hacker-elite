@@ -28,7 +28,7 @@
 #include "app/link_source.h"
 #include "app/view_form.h"
 #include "ui/memory_pane.h"
-#include "ui/status_pane.h"
+#include "app/status_pane.h"
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"
 #include "ui/mission_pane.h"
@@ -512,7 +512,6 @@ private:
     ButtonFlash _buttonFlash;
     using FinanceLocalPane = PairedPage<FinancePane, FinancePaneView>;
     using HardwareLocalPane = PairedPage<HardwarePane, HardwarePaneView>;
-    using StatusLocalPane = PairedPage<StatusPane, StatusPaneView>;
     class ActiveLocalPane {
     public:
         template <typename Pane>
@@ -535,7 +534,7 @@ private:
 
     private:
         std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane, HardwareLocalPane,
-                     std::unique_ptr<MemoryPane>, StatusLocalPane, std::unique_ptr<MailComposer>,
+                     std::unique_ptr<MemoryPane>, std::unique_ptr<StatusPane>, std::unique_ptr<MailComposer>,
                      std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;
     };
     FinancePane *financePane() const {
@@ -546,10 +545,7 @@ private:
         const auto *pair = _localPane.pair<HardwareLocalPane>();
         return pair ? pair->controller.get() : nullptr;
     }
-    StatusPane *statusPane() const {
-        const auto *pair = _localPane.pair<StatusLocalPane>();
-        return pair ? pair->controller.get() : nullptr;
-    }
+    StatusPane *statusPane() const { return _localPane.get<StatusPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }

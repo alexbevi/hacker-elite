@@ -1,7 +1,6 @@
 # Agent status inspection
 
-This record covers native Status layout and polling. C++ owns the current pane. The Lua
-presentation contract below is historical.
+This record covers native Status layout, caption timing and polling.
 
 ## Native reference
 
@@ -36,29 +35,17 @@ drawing at 788,387; legal body is 733,407,281,60. Passive text uses the existing
 DefaultText word-wrap/baseline rules, leaving the panel gradient visible.
 
 Native creation also reads the player's convictions and loops sixteen special
-mission flags for award icons/tooltips. The migrated SessionState has neither
-criminal records nor award flags. This slice preserves the source adapter's
-initial legal None and no awards. It does not add fake record/award hosts or
-simulate rating progression. These native branches remain explicit future work.
+mission flags for award icons/tooltips. The standalone view retains the initial
+legal caption “None”. It shows [completed missions](../content/sessions.md#completed-missions-in-status)
+as two columns of text. Convictions and the native icon layout remain open.
 
 ## Standalone and pack mapping
 
-[StatusPane](../../src/ui/status_pane.h) activates selected
-org.hackerelite.base:desktop.status through ContentSet. C++ captures the two
-existing saved indices and owns bounded reads, formatting, scoped controls and
-the shared CaptionReveal/RemoteText mechanisms. Lua owns the label tables,
-supported default ranges, grade rule, initial legal caption and reveal rates.
-Thirty-five catalog IDs contain all new static text, templates and rating labels.
-The [pack guide](../script-boundary.md#accepted-ownership) defines
-the authoring API; provenance
-maps individual native string addresses to catalog IDs.
-
-The default provider rejects unsupported rating indices before publication,
-replacing the native assertion/source Desktop guard with existing selected
-navigation failure handling. C++ keeps the source model's wider validated integer
-range, permitting replacement providers to define additional presentation.
-Replacements use the same lookup/activation path and may change text/grade/rates
-or suppress close. There is no fallback after a custom-provider error.
+The [Status form](../content/runtime.md#status-pane) shares rating and award
+keys with the ending report. The default view rejects unsupported indices
+before publication. Replacement views can interpret the full saved range,
+change the presentation or suppress the close action. A failed replacement
+leaves the accepted pane in place.
 
 All caption targets and font/layout checks prepare before controls publish.
 Reveals follow UI time, including during pause and beneath dialogs. Native ASCII
@@ -73,16 +60,12 @@ expansion/layout entry retires status; closing preserves newer siblings and
 publishes the selected quarter-gain cue after success. Teardown emits no cue and
 removes only owned controls. No view/reveal state is saved.
 
-Base 0.51.0/runtime v51 version the new hosts and selected rule. Saved fields,
-wire versions, Lua numeric patches and dependencies stay fixed. v50 records need
-their previous content/runtime; translation-only changes retain gameplay identity.
-
 ## Checks and limits
 
-[Synthetic contracts](../../tests/status.cpp) check all native labels/grades,
-float-rate boundaries, no-op snapshot updates, paused reveals, read-only records,
-local/map/overlay/dialler lifetime, invalid indices, provider/type/budget failures,
-custom replacement/suppression, combining text and cancellation/stale controls.
-The frontend driver enters and closes status through the real Desktop.
-These are not native visual/audio comparisons, a retail playthrough,
-conviction/award simulation or runtime proof on untested platforms.
+The [Desktop scenario](../../tests/lua/scenarios/status.lua) covers rating
+labels and grades, timing, pause, reopening, awards, map transitions and
+replacement actions. The [adapter checks](../../tests/status.cpp) cover
+saved state, invalid indices, translation failures, combining text, modal
+ownership and teardown. The [world check](../../tests/desktop_world.cpp)
+exercises successful and rejected rating previews. These synthetic checks
+leave native visual and audible comparison open.

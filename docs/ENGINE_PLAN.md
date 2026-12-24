@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Status pane into Lua.**
-Have the pack compose the [pane](../src/ui/status_pane.cpp), choose
-rating and legal captions, show completed mission awards and handle close.
-Keep text shaping, reveal and control replacement native. Exercise the
-[Status contract](evidence/status-pane.md) with a replacement view, a
-paused game, a rating change and a map transition. Move the interaction
-and presentation expectations into Lua.
+**Move the Hardware pane into Lua.**
+Compose the [Hardware pane](../src/ui/hardware_pane.cpp) from its entry
+snapshot. Move headings, captions, reveal timing, close and View Gateway
+actions into the pack. Keep catalog loading and control replacement native.
+Check the [Hardware contract](evidence/hardware-pane.md) with paused reveals,
+a replacement view and a gateway layout transition. Move presentation and
+interaction assertions into Lua.
 
 ## Delivery order
 

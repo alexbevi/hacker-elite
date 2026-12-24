@@ -2440,8 +2440,11 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         throw std::runtime_error(notification->entry.kind == NotificationKind::Message
             ? "Mail selection requires its current notification" : "Mission selection requires its current notification");
     }
-    if (closePane || changeLayout)
+    if (closePane && statusPane()) {
+        if (const auto &cue = statusPane()->closeSound()) _sounds.stage(*cue);
+    } else if (closePane || changeLayout) {
         _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    }
     _sounds.preparePublication();
 
     if (closePane) {
@@ -2499,13 +2502,10 @@ void Desktop::installLocal(HudAction pane) {
                 return current && current->bootComplete && session->revision() == revision &&
                        current->profile.registration.name == agent;
             };
-            auto next = std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale,
-                _shared->assets->fonts, _buttons, _messages, sessionHudStatus(state), std::move(isCurrent),
-                _now, _shared->localized);
-            auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*next);
+            auto next = std::make_unique<StatusPane>(*_renderer, *_shared, _buttons, _messages, sessionHudStatus(state),
+                                                     std::move(isCurrent), _now);
             retireLocal();
-            _localPane.install(StatusLocalPane{std::move(next), std::move(view)});
+            _localPane.install(std::move(next));
         } else if (pane == HudAction::Memory) {
             auto next = std::make_unique<MemoryPane>(
                 *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
@@ -3283,9 +3283,9 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
     if (const auto *finance = _localPane.pair<FinanceLocalPane>();
         finance && (before.account != after.account || before.financial != after.financial))
         finance->view->preflight(*finance->controller, after);
-    if (const auto *status = _localPane.pair<StatusLocalPane>();
+    if (auto *status = statusPane();
         status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-        status->view->preflight(*status->controller, {after.uplinkRating, after.neuromancerRating});
+        status->preflight({after.uplinkRating, after.neuromancerRating});
     return notifications;
 }
 void Desktop::publishMail(PreparedSessionCommand &change) {

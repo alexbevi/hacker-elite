@@ -44,6 +44,7 @@ Style textStyle(const std::string &name) {
     if (name == "text") return Style::Text;
     if (name == "inset-large") return Style::InsetLarge;
     if (name == "inset-medium") return Style::InsetMedium;
+    if (name == "mini-title") return Style::MiniTitle;
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
@@ -337,6 +338,19 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             reveal(number(a[0], 1, 60000), {});
             return {};
         }},
+        {"reveal_rate", {Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().source || _items.back().text->style != Style::LocalText ||
+                _items.back().caption)
+                throw std::runtime_error("Rate reveal requires a new local text label");
+            auto &item = _items.back();
+            const auto interval = static_cast<std::uint32_t>(number(a[0], 1, 60000));
+            const auto count = TextBuffer(_shared.data, item.text->text).graphemes();
+            if (count > INT32_MAX / interval) throw std::runtime_error("Caption duration exceeds 2^31 ms");
+            item.caption.emplace(_shared.data);
+            item.caption->start(item.text->text, _started, static_cast<std::uint32_t>(count) * interval);
+            showPrefix(item);
+            return {};
+        }},
         {"reveal_steps", {Integer}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().text || _items.back().text->style != Style::ClippedTitle ||
                 _items.back().caption)
@@ -403,7 +417,7 @@ void ViewCanvas::reveal(int duration, std::string initialKey) {
     item.control->caption = item.shown->text;
 }
 
-void ViewCanvas::showPrefix(Item &item) {
+RemoteText ViewCanvas::preparePrefix(const Item &item) const {
     auto value = *item.source;
     value.message.text = item.caption->text();
     auto shown = prepareRemoteText(_shared.data, _shared.assets.fonts, value, item.text->style, item.destination,
@@ -417,8 +431,12 @@ void ViewCanvas::showPrefix(Item &item) {
         shown.shaped->baseline = full.baseline;
         shown.shaped->lineHeight = full.lineHeight;
     }
-    item.control->caption = value.message.text;
-    item.shown = std::move(shown);
+    return shown;
+}
+
+void ViewCanvas::showPrefix(Item &item) {
+    item.shown = preparePrefix(item);
+    item.control->caption = item.caption->text();
 }
 
 void ViewCanvas::restartSlides(std::uint32_t now) noexcept {
@@ -434,7 +452,9 @@ void ViewCanvas::restartSlides(std::uint32_t now) noexcept {
 void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     const auto elapsed = now - _started;
     const bool started = elapsed < 0x80000000U;
-    for (auto &item : _items) {
+    std::vector<Caption> changes;
+    for (std::size_t i = 0; i < _items.size(); ++i) {
+        auto &item = _items[i];
         if (item.duration && !item.settled) {
             if (!animateButtons || (started && elapsed >= item.duration)) {
                 item.control->bounds = item.destination;
@@ -451,12 +471,17 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
             item.caption->update(now);
             if (item.shown && item.shown->text == item.caption->text()) continue;
             try {
-                showPrefix(item);
+                changes.push_back({i, preparePrefix(item), item.caption->text()});
             } catch (...) {
                 item.caption->cancel();
                 throw;
             }
         }
+    }
+    for (auto &change : changes) {
+        auto &item = _items[change.index];
+        item.shown = std::move(change.label);
+        item.control->caption.swap(change.text);
     }
 }
 

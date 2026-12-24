@@ -256,7 +256,7 @@ exercises shared dependencies and F5 recovery.
 
 | Controller | Owner | Focused checks | Contract |
 | --- | --- | --- | --- |
-| Completed missions in Status | [StatusPane](../src/ui/status_pane.cpp), [award labels](../src/ui/campaign_award_labels.h) | [Status](../tests/status.py), [ending report](../tests/obituary_screen.py) | [Completed missions](content/sessions.md#completed-missions-in-status) |
+| Status | [Pane](../packs/hacker-elite/src/ui/panes/status.lua), [shared labels](../packs/hacker-elite/src/ui/agent_labels.lua), [adapter](../src/app/status_pane.cpp) | [Desktop](../tests/lua/scenarios/status.lua), [replacement](../tests/lua/ui/panes/status_test.lua), [ending report](../tests/obituary_screen.py) | [Status view](content/runtime.md#status-pane) |
 | Plot personal computer | [PasswordScreenPage](../src/app/password_screen_page.cpp), [PublicServicePage](../src/app/public_service_page.cpp), [FileServerPage](../src/app/file_server_page.cpp) | [Public service entry](../tests/public_service_entry.py) | [Contract](content/authentication.md#plot-personal-computer) |
 | Andromeda bulletin | [PublicServicePage](../src/app/public_service_page.cpp), [Desktop](../src/app/desktop.cpp) | [Public service entry](../tests/public_service_entry.py) | [Contract](content/authentication.md#andromeda-bulletin) |
 | Public company discovery | [phone-link publication](../src/game/session_company_contacts.cpp) | [company_contact](../tests/company_contact.py), [public_service_entry](../tests/public_service_entry.py) | [Entry](content/authentication.md#public-company-bank-and-internic-entry), [contacts](content/authentication.md#company-contact-discovery) |

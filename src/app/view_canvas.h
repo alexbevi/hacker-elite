@@ -78,6 +78,7 @@ private:
     Item &add(Args args, std::size_t geometry, std::size_t action);
     const ImageTexture *image(const std::string &name, int opacity, ImageSampling sampling = ImageSampling::Nearest);
     void reveal(int duration, std::string initial);
+    RemoteText preparePrefix(const Item &item) const;
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);
