@@ -17,11 +17,14 @@ SDL_Rect textBounds(SDL_Rect bounds) {
         throw std::invalid_argument("Invalid scroll-text bounds");
     return {bounds.x, bounds.y, bounds.w - 16, bounds.h};
 }
+int outerLines(const WrappedText &value) {
+    return static_cast<int>(wrapLegacyText(value.text, value.bounds.w + 16, *value.font).size());
+}
 int itemCount(const WrappedText &value, bool editable) {
     if (editable || value.shaped)
         return static_cast<int>(value.lineCount()) + 2;
     if (value.text.size() > 4) {
-        const int count = static_cast<int>(wrapLegacyText(value.text, value.bounds.w + 16, *value.font).size()) + 2;
+        const int count = outerLines(value) + 2;
         if (count > 3)
             return count;
     }
@@ -132,10 +135,16 @@ void ScrollText::setText(WrappedTextInput value, TextPublication publication) {
     else if (publication != TextPublication::Preview)
         _committed.reset();
     _layout = std::move(prepared);
-    _count = count;
-    _window = window;
     if (publication != TextPublication::Preview)
         _control->caption.swap(caption);
+    setRange(count, window);
+}
+int ScrollText::rangeLines() const {
+    return measured() ? static_cast<int>(_layout.lineCount()) : outerLines(_layout);
+}
+void ScrollText::setRange(int count, int window) {
+    _count = count;
+    _window = window;
     _scroll->setWindowSize(window);
     _scroll->setNumItems(count);
 }

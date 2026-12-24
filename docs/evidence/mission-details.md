@@ -31,8 +31,7 @@ then requests the remaining payment and additional data. These bytes are in
 `desktop.mission.reply.*` catalogs. They describe a draft claim. Reply itself
 does not evaluate the mission.
 
-MissionPane reuses the standalone MailReader's caption, scrolling, ownership
-and failure mechanisms.
+MissionPane and the mail reader share caption animation and scrolling primitives.
 
 ## Footer drawing
 

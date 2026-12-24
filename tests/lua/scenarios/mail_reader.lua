@@ -1,0 +1,218 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local notification, title, body = "hud_message 0", "email_title", "email_body box"
+local reply, close, delete = "email_reply", "email_close", "email_delete"
+local composer = "sendmail_title"
+
+local function click(id)
+  host.mouse(id, false)
+end
+
+local function start()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(999)
+end
+
+local function open()
+  start()
+  click(notification)
+end
+
+local function colors(selected, color)
+  for _, id in ipairs({ close, reply, delete }) do
+    local pixel = host.rgb(host.bounds(id, "x") + 2, host.bounds(id, "y") + 2)
+    assert(pixel == (selected == id and color or 0x0000ff))
+  end
+end
+
+local function reader()
+  open()
+  assert(host.exists(title) and not host.modal())
+  assert(host.bounds(title, "x") == 728 and host.bounds(body, "w") == 273)
+  assert(host.caption("email_from") == "")
+  host.advance(100)
+  assert(host.caption("email_from") == "From : " .. host.display_from())
+  assert(host.caption("email_date") == "Date : 01:02, 1-1-1970")
+  local text = host.caption(body)
+  local bank, gateway = host.link_name(1), host.link_name(2)
+  assert(host.contains(text, "\n\nLinks included : \n- " .. bank .. "\n- " .. gateway .. "\n"))
+  assert(host.contains(text, "\n\nCodes included : \n[" .. gateway .. "]\n- secret-a\n[" .. bank .. "]\n- secret-b\n"))
+  local suffix = "\n\nAttached file: Survey {Analyzer}"
+  assert(text:sub(-#suffix) == suffix)
+
+  colors()
+  for _, id in ipairs({ close, reply, delete }) do
+    host.move(id)
+    colors(id, 0xff0000)
+    host.down(id)
+    colors(id, 0x00ff00)
+    host.interact("reset", "")
+  end
+  colors()
+  click(reply)
+  assert(host.exists(composer) and not host.exists(title) and not host.modal())
+  click("sendmail_close")
+  assert(not host.exists(title) and host.count() == 1 and host.unchanged())
+  click(notification)
+  local old = host.control(delete)
+  click(notification)
+  assert(not host.exists(title))
+  click(notification)
+  host.activate_retired(old)
+  assert(host.exists(title) and host.count() == 1)
+  click("hud_hardware")
+  assert(not host.exists(title) and host.exists("hw_title"))
+  click(notification)
+  assert(not host.exists("hw_title") and host.exists(title))
+  click("worldmap_smallmap")
+  assert(not host.exists(title) and host.exists("worldmap_largemap"))
+  click(notification)
+  assert(host.exists(title) and host.exists("worldmap_largemap"))
+  click(delete)
+  assert(host.count() == 0 and not host.exists(title) and host.restored_count() == 0)
+  return nil
+end
+
+local function stale()
+  open()
+  host.tick(100)
+  local first, second = host.identity(1), host.identity(2)
+  assert(host.erase(first) and not host.erase(first))
+  assert(host.count() == 1 and host.identity(1) == second)
+  host.tick(1898)
+  assert(host.exists(title))
+  host.set_speed(0)
+  host.tick(1001)
+  assert(host.exists(title))
+  host.set_speed(1)
+  host.tick(1)
+  assert(not host.exists(title) and host.count() == 1)
+  click(notification)
+  host.replace()
+  local replacement = host.identity(1)
+  click(delete)
+  assert(host.identity(1) == replacement and not host.exists(title))
+  return nil
+end
+
+local function scroll()
+  open()
+  host.tick(100)
+  local first = host.frame_region(738, 300, 250, 398)
+  click("scrolldown email_body")
+  assert(host.frame_region(738, 300, 250, 398) ~= first)
+  click("scrollup email_body")
+  assert(host.frame_region(738, 300, 250, 398) == first)
+  return nil
+end
+
+local function many_codes()
+  open()
+  local text = host.caption(body)
+  assert(host.contains(text, "- sample-0\n") and host.contains(text, "- sample-255\n"))
+  assert(host.unchanged())
+  return nil
+end
+
+local function modal()
+  open()
+  host.tick(100)
+  host.show_modal()
+  host.replace()
+  host.tick(1899)
+  assert(host.exists(title))
+  host.dismiss()
+  host.tick(1)
+  assert(not host.exists(title))
+  return nil
+end
+
+local function unavailable()
+  open()
+  local old = host.control(title)
+  click(reply)
+  assert(host.modal() and host.control(title) == old and not host.exists(composer) and host.unchanged())
+  assert(host.contains(host.diagnostic(), "no stored sender identity"))
+  host.dismiss()
+  click(close)
+  assert(not host.exists(title))
+  return nil
+end
+
+local function failure()
+  start()
+  click("hud_status")
+  local old = host.control("status_title")
+  click(notification)
+  assert(host.control("status_title") == old and not host.exists(title) and not host.exists(body))
+  assert(host.modal() and host.diagnostic() ~= "")
+  return nil
+end
+
+local function translation()
+  open()
+  assert(host.caption(title) == "Courrier é")
+  host.set_speed(0)
+  for _ = 1, 99 do
+    host.tick(1)
+    local caption = host.valid_caption("email_from")
+    assert(caption:sub(-2) ~= " e")
+  end
+  host.advance(1)
+  assert(host.caption("email_from") == "From : Émetteur é")
+  host.set_speed(1)
+  click(delete)
+  assert(host.count() == 0 and not host.exists(title))
+  return nil
+end
+
+local function failed_reply()
+  open()
+  click(reply)
+  assert(host.exists(title) and not host.exists(composer) and host.unchanged())
+  assert(host.modal() and host.diagnostic() ~= "")
+  host.dismiss()
+  host.tick(9000)
+  assert(not host.modal() and host.diagnostic() == "")
+  return nil
+end
+
+local function stale_reply()
+  open()
+  host.replace()
+  click(reply)
+  assert(not host.exists(title) and not host.exists(composer) and host.draft_unchanged())
+  return nil
+end
+
+local function replacement()
+  open()
+  assert(not host.exists(title) and not host.exists(delete) and host.exists("compact_back"))
+  assert(host.bounds("compact_body box", "w") == 209)
+  assert(host.caption("compact_body box") == "Subject : " .. host.subject())
+  host.silent()
+  click("compact_back")
+  host.expect_close(40)
+  click(notification)
+  click("compact_quote")
+  host.advance(1000)
+  assert(host.caption("sendmail_to") == host.sender())
+  assert(host.caption("sendmail_subject") == "EMAIL")
+  assert(host.caption("sendmail_body box") == "RE your email\n'" .. host.display_from() .. "'\n\n")
+  click("sendmail_close")
+  click(notification)
+  host.set_speed(0)
+  host.tick(1)
+  host.replace()
+  host.tick(999 - host.millis() % 1000)
+  assert(host.exists("compact_back"))
+  host.tick(1)
+  assert(not host.exists("compact_back") and host.count() == 1)
+  return nil
+end
+
+return {
+  reader = reader, stale = stale, scroll = scroll, many_codes = many_codes,
+  modal = modal, unavailable = unavailable,
+  failure = failure, translation = translation, failed_reply = failed_reply,
+  stale_reply = stale_reply, replacement = replacement
+}

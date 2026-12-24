@@ -265,6 +265,7 @@ one data source for the authorized operation.
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
+| `pane.mail` | [Mail reader](#mail-reader) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | None |
 | `pane.finance` | [Finance pane](#finance-pane) | None |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | None |
@@ -679,6 +680,40 @@ regions, captions and tips. Retained controls keep their identity.
 `target` with an empty argument. Only a current device row can target a
 [selected task](software.md#security-bypass-tasks). The [replacement](../../tests/fixtures/view-packs/alternate-analysis/src/ui/panes/connection_analysis.lua)
 changes the deadline and maps two controls to the same device.
+
+### Mail reader
+
+`pane.mail` selects [hacker-elite:mail-reader](../../packs/hacker-elite/src/ui/panes/mail_reader.lua).
+Return a nonempty state from `open()` and `"form"` from
+`compose(state, _, initial, count, _, _, from, subject, body, attachment, links, codes)`.
+The three message strings use the saved producer's catalog. The attachment
+title is empty when absent. The last two arguments are counts, and `count`
+is their maximum. Use `host.number(0, "date")` with `host.date` for the timestamp.
+
+- `host.value(i, field, 0)` takes a one-based index. Use `link` for the
+  linked host's name. Each code supplies `address`, `host` and `code`.
+  Both lists support up to 256 entries. Composition allows 7,168 host
+  calls and two million instructions for formatting and ordering them.
+- After `host.document(id, x, y, width, height, up, track, down)`, call
+  `host.wrap(ref)` once. It returns the measured line count for shaped text
+  or the outer-width count for legacy text. `host.measured_lines()` distinguishes
+  the two. Use `host.line_pitch()` in pixels to compute the visible window.
+  Set `host.scroll_range(count, window)` once. The renderer clips and handles
+  pointer input, including dragging outside the track.
+- `host.poll(seconds, whilePaused)` requests a check on the first eligible
+  update and then at whole-second intervals. A poll can only close the reader.
+  Header reveals continue during pause. A modal defers the close.
+- `host.reply_template(subjectKey, bodyKey, argument, value)` declares the
+  subject and formatted body to resolve on Reply. The adapter supplies the
+  [stored recipient](mail.md#raw-sender-facts) independently of the displayed From.
+
+`handle(state, action, current, knownSender)` can ignore the action or issue
+`close`, `delete`, `reply` or `missing-sender` with an empty argument.
+The default closes stale entries and keeps the reader open when the sender
+is unknown. Deletion and reply handoff recheck the captured identity.
+The [replacement](../../tests/fixtures/view-packs/alternate-mail/src/ui/panes/mail_reader.lua)
+shows only the subject and changes the poll interval, reply template
+and close cue. See [native behavior](../evidence/mail-reader.md).
 
 ### Memory pane
 
@@ -1461,12 +1496,12 @@ strings omit the binding or tooltip.
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
-| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body or `local-text` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
+| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body, `local-text`, `clipped-row` or `clipped-body` label by grapheme. The keyed variant supplies an initial caption for a body only. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits
-larger batches for sparse banks. [Gateway layout](#gateway-layout) and
-[Finance](#finance-pane) allow larger batches for diagrams and account rows. The [canvas](../../src/app/view_canvas.cpp) supports
+larger batches for sparse banks. [Gateway layout](#gateway-layout),
+[Finance](#finance-pane) and the [mail reader](#mail-reader) allow larger batches. The [canvas](../../src/app/view_canvas.cpp) supports
 256 controls on the current 1024 × 768 surface and 24 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.
@@ -1593,8 +1628,8 @@ To compose a localized message, set up to 16 distinct named arguments with
 `host.text_arg(name, ref)`. The last resolves a text reference or a catalog
 key. `host.format(key)` consumes the arguments and returns a text reference
 for the current composition. Unused arguments reject the batch.
-`host.message_text(key)` reads a qualified catalog message as a string when
-a view needs to combine it with saved text or line breaks.
+`host.message_text(ref)` reads a qualified catalog key or a text reference
+as a string for combining with saved text or line breaks.
 
 When a model provides decimal fields, `host.decimal_arg(name, index, field)`
 adds the numeric value as a named catalog argument and returns true. A

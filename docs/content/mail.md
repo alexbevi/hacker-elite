@@ -767,10 +767,10 @@ Structural record inspection does not run the query. Live GameSession preparatio
 runs it before publication; restore's stale-record check retains the original
 decoded record rather than comparing storage to upgraded fields.
 
-C++ MailReader copies the captured raw sender into Reply's To field. It continues
-to localize displayed From and reply framing separately. If the raw fact remains
-unknown, existing failure feedback and an explicit diagnostic leave the reader
-and retained draft intact; Close/Delete remain available after dismissing it.
+The [reader](runtime.md#mail-reader) chooses the displayed From and reply
+framing in Lua. Only the captured raw sender can populate Reply's To field.
+If it remains unknown, dismissing the notice leaves the reader and retained
+draft intact. Close and Delete remain available.
 
 The [base manifest](../../packs/hacker-elite/manifest.json) declares all
 required initializer exports. Supported older worlds reopen under the active selection. See

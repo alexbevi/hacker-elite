@@ -13,7 +13,6 @@ std::string_view suffix(DocumentPane::Action action) {
     switch (action) {
     case Close: return "close";
     case Reply: return "reply";
-    case Delete: return "delete";
     case Abandon: return "abandon";
     }
     throw std::logic_error("Unknown document action");
@@ -25,9 +24,9 @@ void check(bool ok) {
 }
 
 DocumentPane::DocumentPane(SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts, const Theme &theme,
-                           ButtonManager &buttons, Layout layout, bool reference, HeaderText headerText)
+                           ButtonManager &buttons, Layout layout, bool reference)
     : _renderer(&renderer), _data(&data), _fonts(&fonts), _theme(&theme), _buttons(&buttons), _layout(layout),
-      _reference(reference), _headerText(headerText), _backgrounds(renderer, theme), _painter(renderer, fonts, theme),
+      _reference(reference), _backgrounds(renderer, theme), _painter(renderer, fonts, theme),
       _border(theme.color("PanelBorder").rgb()) {}
 DocumentPane::~DocumentPane() { cancel(); }
 
@@ -46,8 +45,6 @@ void DocumentPane::setScrollTooltips(ScrollBarText tips) {
     _scrollTips = std::move(tips);
 }
 RemoteText DocumentPane::header(const CatalogSelection &value, SDL_Rect bounds) const {
-    if (_headerText)
-        return _headerText(*_data, *_fonts, value, bounds, _reference);
     return prepareRemoteText(*_data, *_fonts, value, RemoteTextStyle::LocalText, bounds, _reference);
 }
 void DocumentPane::prepareCaption(unsigned index, CatalogSelection text, std::uint32_t now, std::uint32_t duration) {

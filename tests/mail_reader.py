@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check C++ mail presentation, captured identity and reply handoff."""
+"""Check pack mail presentation, captured identity and reply handoff."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -85,7 +86,11 @@ def app_checks(app, root, data, base):
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite mail ") as directory:
-        fixtures(Path(directory), Path(base))
+        root = Path(directory)
+        fixtures(root, Path(base))
+        tests = Path(__file__).resolve().parent
+        shutil.copyfile(tests / "lua/scenarios/mail_reader.lua", root / "mail_reader.lua")
+        shutil.copytree(tests / "fixtures/view-packs/alternate-mail", root / "mail-alternate")
         result = subprocess.run(
             [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,

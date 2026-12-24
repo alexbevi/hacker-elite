@@ -33,7 +33,7 @@ public:
         bool allowEmpty = false;
         std::string_view reservedPrefix{};
         std::string_view diagram{};
-        bool grid = false, preview = false;
+        bool grid = false, preview = false, scrollable = false;
         int selectedRow = 0;
     };
     using Dispatch = std::function<void(const std::string &, int)>;

@@ -249,6 +249,7 @@
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
+    "mail-reader": {"script": "src/ui/panes/mail_reader.lua"},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },

@@ -437,7 +437,8 @@ void ViewCanvas::reveal(int duration, std::string initialKey) {
     if (_items.empty() || !_items.back().source || _items.back().caption)
         throw std::runtime_error("Reveal requires a new caption");
     auto &item = _items.back();
-    if (item.text->style != Style::Body && (item.text->style != Style::LocalText || !initialKey.empty()))
+    const auto style = item.text->style;
+    if (style != Style::Body && (!initialKey.empty() || (style != Style::LocalText && style != Style::ClippedBody)))
         throw std::runtime_error("Expected a body or local text caption");
     item.caption.emplace(_shared.data);
     item.caption->start(item.text->text, _started, duration);

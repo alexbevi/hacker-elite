@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "app/game_entry.h"
+#include "app/view_list.h"
+#include "audio/sound_command.h"
+#include "game/game_session.h"
+#include "ui/mail_prefill.h"
+#include "ui/pane_presentation.h"
+#include <utility>
+
+namespace HackerElite {
+class MailReader final : public PanePresentation {
+public:
+    MailReader(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+               GameSession &session, NotificationIdentity entry, std::uint32_t now, ScriptCancellation cancellation = {});
+    MailReader(const MailReader &) = delete;
+    MailReader &operator=(const MailReader &) = delete;
+    void setEventTime(std::uint32_t now) noexcept { _now = now; }
+    void event(const SDL_Event &event);
+    void update(std::uint32_t now);
+    void draw() override;
+    bool takeCloseRequest() { return live() && std::exchange(_close, false); }
+    std::optional<MailReplyRequest> takeReplyRequest();
+    bool animating() const override { return live() && !_failed && _view->animating(); }
+    std::optional<std::string> takeError() { return std::exchange(_error, {}); }
+    NotificationIdentity entry() const { return _entry; }
+    const auto &closeSound() const { return _closeSound; }
+    std::vector<std::shared_ptr<Button>> registrations() const override;
+    void cancel();
+
+private:
+    struct Reply {
+        std::string subject, body;
+        MessageArguments arguments;
+    };
+    bool live() const;
+    bool current() const;
+    bool registered() const;
+    void compose(const SessionMessage &message);
+    void activate(const std::string &action);
+    void reply();
+    void fail(const std::exception &why);
+
+    const CatalogLoginData &_shared;
+    ButtonManager &_buttons;
+    MessageBox &_messages;
+    GameSession &_session;
+    NotificationIdentity _entry;
+    ScriptCancellation _cancellation;
+    std::uint64_t _revision;
+    std::uint32_t _now;
+    std::string _agent, _sender;
+    std::shared_ptr<GameEntry::Form> _form;
+    std::unique_ptr<ViewList> _view;
+    std::optional<PlaySound> _closeSound;
+    std::optional<Reply> _reply;
+    std::optional<MailPrefill> _pending;
+    std::optional<std::string> _error;
+    std::optional<std::uint32_t> _lastPoll;
+    std::uint32_t _interval = 0;
+    bool _pollPaused = false, _close = false, _failed = false;
+};
+}

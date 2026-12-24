@@ -18,11 +18,10 @@ public:
         std::array<SDL_Rect, 3> headers;
         SDL_Rect body;
     };
-    using HeaderText = RemoteText (*)(const IcuData &, const FontSet &, const CatalogSelection &, SDL_Rect, bool);
-    enum class Action { Close, Reply, Delete, Abandon };
+    enum class Action { Close, Reply, Abandon };
 
     DocumentPane(SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts, const Theme &theme,
-                 ButtonManager &buttons, Layout layout, bool reference, HeaderText headerText = nullptr);
+                 ButtonManager &buttons, Layout layout, bool reference);
     ~DocumentPane();
     DocumentPane(const DocumentPane &) = delete;
     DocumentPane &operator=(const DocumentPane &) = delete;
@@ -60,7 +59,6 @@ private:
     Layout _layout;
     bool _reference;
     bool _cancelled = false;
-    HeaderText _headerText;
     std::vector<std::shared_ptr<Button>> _controls;
     std::array<std::optional<RemoteText>, 4> _labels;
     std::array<std::string, 4> _tips;

@@ -1,7 +1,7 @@
 # Mail reader
 
-Read mail is presented by C++. This record distinguishes the native BTree order from
-the retained byte sort and documents the historical provider below.
+The [pack reader](../content/runtime.md#mail-reader) follows the native
+message layout and checks the captured slot before acting.
 
 ## Native reference
 
@@ -38,9 +38,11 @@ Incoming Data attachments have no standalone saved representation and are omitte
 ## Standalone mapping
 
 Desktop prepares the reader before replacing the current pane.
-[MailReader](../../src/ui/mail_reader.cpp) owns captions, scrolling and requests
-to Close, Delete or Reply. Read-only views do not add a saved read flag.
-Deletion checks the captured message identity.
+[Lua](../../packs/hacker-elite/src/ui/panes/mail_reader.lua) builds headers,
+appends links in message order and sorts codes by unsigned address bytes.
+Equal addresses retain message order. The [adapter](../../src/app/mail_reader.cpp)
+checks the captured index and ID before deletion or [reply](mail-reply.md).
+Reading alone leaves the saved message unchanged.
 
 English reference text keeps native wrapping, fixed range, baselines and clips.
 Unicode text uses the retained shaping/fallback system, its measured line height
@@ -54,7 +56,8 @@ producer.
 
 ## Verification boundary
 
-[Authored checks](../../tests/mail_reader.cpp) cover reader opening/replacement,
+[Lua scenarios](../../tests/lua/scenarios/mail_reader.lua) and the
+[host checks](../../tests/mail_reader.cpp) cover reader opening/replacement,
 headers, body sections, scrolling, identity polling, deletion/record round-trip,
 translation, failed publication and scoped cancellation.
 

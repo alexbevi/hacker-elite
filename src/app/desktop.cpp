@@ -2450,6 +2450,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
     } else if (closePane && analysisPane()) {
         if (const auto &cue = analysisPane()->closeSound()) _sounds.stage(*cue);
+    } else if (closePane && mailPane()) {
+        if (const auto &cue = mailPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && memoryPane()) {
         if (const auto &cue = memoryPane()->closeSound()) _sounds.stage(*cue);
     } else if (closePane && financePane()) {
@@ -2555,9 +2557,7 @@ void Desktop::installMail(NotificationIdentity entry) {
         throw std::runtime_error("Mail notification no longer matches its message");
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-        entry, _now, _shared->localized);
+    auto next = std::make_unique<MailReader>(*_renderer, *_shared, _buttons, _messages, *_session, entry, _now);
     next->draw();
     retireLocal();
     _localPane.install(std::move(next));

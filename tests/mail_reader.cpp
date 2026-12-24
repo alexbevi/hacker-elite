@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
 #include <iostream>
-#include <cstring>
 #include <map>
 using namespace HackerElite;
 namespace fs = std::filesystem;
@@ -81,28 +80,63 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto sweep = session.prepareSecurity(SecurityEvent::Update);
         session.commitSecurity(sweep);
     };
-    const auto click = [&](Desktop &desktop, std::string_view name, std::uint32_t now,
-                           Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {
-        auto control = desktop.buttons().get(name);
-        if (!control)
-            throw std::runtime_error("Missing mail control: " + std::string(name));
-        SDL_Event event{};
-        event.type = type;
-        event.button.windowID = SDL_GetWindowID(window.get());
-        event.button.button = SDL_BUTTON_LEFT;
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), control->bounds.x + 1.f, control->bounds.y + 1.f,
-                                            &event.button.x, &event.button.y));
-        desktop.event(event, now);
-    };
-    const auto open = [&](Desktop &desktop) {
+    const Test::InspectionScenario scenario(*renderer, *window, root, "mail_reader.lua");
+    const auto inspect = [&](const std::string &name, const CatalogLoginData &shared, GameSession &session) {
+        using enum ScriptKind;
+        using Test::Scenario::number;
+        auto &model = *session.state();
+        auto &inbox = model.messages;
+        const auto record = encodeSessionRecord(model, *shared.content);
+        const auto draft = model.draft;
+        const auto files = snapshot(root / "active");
+        const auto text = [&](const SessionText &value) { return formatSessionText(*shared.content, "en", value); };
+        Desktop desktop(*renderer, shared, session, model, 0, Desktop::Entry::Restored);
         desktop.start(0);
-        click(desktop, "okbutton 0 0 127.0.0.1", 1);
-        desktop.update(1000);
-        click(desktop, "hud_message 0", 1001);
-    };
-    const auto draw = [&](Desktop &desktop) {
-        desktop.draw();
-        check(SDL_RenderPresent(renderer.get()));
+        Test::Scenario::Snapshots<std::vector<std::uint8_t>> regions;
+        scenario(name, desktop, shared, 0, {
+            {"set_speed", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                model.speed = number(a[0]);
+                return {};
+            }},
+            {"identity", {Integer}, Integer, [&](auto a) { return std::int64_t(inbox.at(number(a[0]) - 1).id); }},
+            {"replace", {}, Nil, [&](auto) -> ScriptValue {
+                inbox.at(0).id = model.mail->nextMessageId++;
+                return {};
+            }},
+            {"erase", {Integer}, Boolean, [&](auto a) {
+                return session.deleteInboxMessage(session.revision(), 0, number(a[0]));
+            }},
+            {"count", {}, Integer, [&](auto) { return std::int64_t(inbox.size()); }},
+            {"restored_count", {}, Integer, [&](auto) {
+                auto encoded = encodeSessionRecord(model, *shared.content);
+                return std::int64_t(decodeSessionRecord(encoded, model.profile, *shared.content).messages.size());
+            }},
+            {"sender", {}, String, [&](auto) { return inbox.at(0).sender; }},
+            {"display_from", {}, String, [&](auto) { return text(inbox.at(0).from); }},
+            {"subject", {}, String, [&](auto) { return text(inbox.at(0).subject); }},
+            {"link_name", {Integer}, String, [&](auto a) {
+                return text(model.findHost(inbox.at(0).links.at(number(a[0]) - 1))->name);
+            }},
+            {"unchanged", {}, Boolean, [&](auto) { return encodeSessionRecord(model, *shared.content) == record; }},
+            {"draft_unchanged", {}, Boolean, [&](auto) { return model.draft == draft; }},
+            {"valid_caption", {String}, String, [&](auto a) {
+                const auto button = desktop.buttons().get(Test::Scenario::text(a[0]));
+                require(bool(button), "Missing caption");
+                TextBuffer valid(shared.data, button->caption);
+                return button->caption;
+            }},
+            {"frame_region", {Integer, Integer, Integer, Integer}, Integer, [&](auto a) {
+                desktop.draw();
+                const SDL_Rect area{int(number(a[0])), int(number(a[1])), int(number(a[2])), int(number(a[3]))};
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
+                    SDL_RenderReadPixels(renderer.get(), &area), SDL_DestroySurface);
+                check(bool(surface));
+                const auto *first = static_cast<const std::uint8_t *>(surface->pixels);
+                return regions.capture({first, first + surface->pitch * surface->h});
+            }},
+        });
+        require(snapshot(root / "active") == files, "Reader wrote to profile storage");
+        if (auto error = desktop.takeError()) throw std::runtime_error(*error);
     };
     {
         auto shared = load();
@@ -119,95 +153,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.messages[0].codes = {{model.account.bank, "secret-b"}, {"127.0.0.1", "secret-a"}};
         model.messages[0].attachment = FileData{"Survey {Analyzer}", 2, 2, 0, 0, 1.25f, 24};
         model.validate(*shared->content);
-        const auto record = encodeSessionRecord(model, *shared->content);
-        const auto files = snapshot(root / "active");
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
-        open(desktop);
-        require(desktop.buttons().get("email_title") && !desktop.messages().visible(),
-                "Mail notification did not open a reader");
-        require(desktop.buttons().get("email_title")->bounds.x == 728 &&
-                    desktop.buttons().get("email_body box")->bounds.w == 273,
-                "Reader/body geometry changed");
-        require(desktop.buttons().get("email_from")->caption.empty(), "Mail headers appeared before their reveal");
-        desktop.update(1101);
-        draw(desktop);
-        require(desktop.buttons().get("email_from")->caption ==
-                    "From : " + formatSessionText(*shared->content, "en", model.messages[0].from),
-                "Sender header did not resolve its producer catalog");
-        require(desktop.buttons().get("email_date")->caption == "Date : 01:02, 1-1-1970", "Mail date caption failed");
-        const auto body = desktop.buttons().get("email_body box")->caption;
-        const auto localName = formatSessionText(*shared->content, "en", model.findHost("127.0.0.1")->name);
-        require(body.find("\n\nLinks included : \n") != body.npos && body.find("- " + localName + "\n") != body.npos &&
-                    body.find("[" + localName + "]\n- secret-a\n") != body.npos &&
-                    body.find("secret-a") < body.find("secret-b") &&
-                    body.ends_with("\n\nAttached file: Survey {Analyzer}"),
-                "Mail links, codes or attachment caption changed");
-        const auto buttonPixels = [&](std::string_view selected, Rgb expected, std::string_view capture) {
-            desktop.draw();
-            const SDL_Rect area{728, 703, 289, 15};
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-                SDL_RenderReadPixels(renderer.get(), &area), SDL_DestroySurface);
-            check(bool(pixels));
-            for (const auto id : {"email_close", "email_reply", "email_delete"}) {
-                const auto bounds = desktop.buttons().get(id)->bounds;
-                Uint8 r, g, b, a;
-                check(SDL_ReadSurfacePixel(pixels.get(), bounds.x - area.x + 2, 2, &r, &g, &b, &a));
-                const auto color = selected == id ? expected : Rgb{0, 0, 255};
-                require(r == color.r && g == color.g && b == color.b && a == 255,
-                        "Mail footer background lost its normal, hover or pressed color");
-            }
-            if (!capture.empty())
-                check(SDL_SaveBMP(pixels.get(), utf8(root / capture).c_str()));
-            check(SDL_RenderPresent(renderer.get()));
-        };
-        buttonPixels({}, {}, "mail-buttons-normal.bmp");
-        for (const auto id : {"email_close", "email_reply", "email_delete"}) {
-            const auto bounds = desktop.buttons().get(id)->bounds;
-            SDL_Event motion{};
-            motion.type = SDL_EVENT_MOUSE_MOTION;
-            motion.motion.windowID = SDL_GetWindowID(window.get());
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + 2.f, bounds.y + 2.f,
-                                                &motion.motion.x, &motion.motion.y));
-            desktop.event(motion, 1101);
-            buttonPixels(id, {255, 0, 0}, id == std::string_view("email_reply") ? "mail-buttons-hover.bmp" : "");
-            click(desktop, id, 1101, SDL_EVENT_MOUSE_BUTTON_DOWN);
-            buttonPixels(id, {0, 255, 0}, id == std::string_view("email_reply") ? "mail-buttons-pressed.bmp" : "");
-            desktop.buttons().pointer(PointerAction::Up, -1, -1);
-        }
-        desktop.buttons().pointer(PointerAction::Move, -1, -1);
-        buttonPixels({}, {}, {});
-        click(desktop, "email_reply", 1102);
-        require(desktop.buttons().get("sendmail_title") && !desktop.buttons().get("email_title") &&
-                    !desktop.messages().visible(),
-                "Reply did not hand off to the selected composer");
-        click(desktop, "sendmail_close", 1103);
-        require(!desktop.buttons().get("email_title") && model.messages.size() == 1, "Close did not preserve mail");
-        require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
-                "Reading/closing wrote state or files");
-        click(desktop, "hud_message 0", 1104);
-        require(bool(desktop.buttons().get("email_title")), "Mail did not reopen");
-        click(desktop, "hud_message 0", 1105);
-        require(!desktop.buttons().get("email_title"), "Selected notification did not toggle close");
-        click(desktop, "hud_message 0", 1106);
-        click(desktop, "hud_hardware", 1107);
-        require(!desktop.buttons().get("email_title") && desktop.buttons().get("hw_title"),
-                "Local replacement retained mail");
-        click(desktop, "hud_message 0", 1108);
-        require(!desktop.buttons().get("hw_title") && desktop.buttons().get("email_title"),
-                "Mail did not replace a local pane");
-        click(desktop, "worldmap_smallmap", 1109);
-        require(!desktop.buttons().get("email_title") && desktop.buttons().get("worldmap_largemap"),
-                "Map expansion did not retire its local reader");
-        click(desktop, "hud_message 0", 1110);
-        require(desktop.buttons().get("email_title") && desktop.buttons().get("worldmap_largemap"),
-                "Mail did not preserve an already expanded map");
-        click(desktop, "email_delete", 1111);
-        require(model.messages.empty() && !desktop.buttons().get("email_title"),
-                "Delete did not remove only its current entry and close");
-        auto restored =
-            decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);
-        require(restored.messages.empty(), "Deleted mail did not round-trip in the existing record schema");
-        require(snapshot(root / "active") == files, "Mail delete performed an unsolicited save");
+        inspect("reader", *shared, session);
     }
     {
         auto shared = load();
@@ -223,69 +169,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto next = model.messages[0];
         next.id = model.mail->nextMessageId++;
         model.messages.push_back(next);
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(1101);
-        require(session.deleteInboxMessage(session.revision(), 0, originalId), "Current inbox deletion failed");
-        require(!session.deleteInboxMessage(session.revision(), 0, originalId) &&
-                    model.messages.size() == 1 && model.messages[0].id == next.id,
-                "Stale inbox identity deleted the shifted message");
-        desktop.update(2000);
-        require(bool(desktop.buttons().get("email_title")), "Reader poll lost its strict integral-second interval");
-        model.speed = 0;
-        desktop.update(4000);
-        require(bool(desktop.buttons().get("email_title")), "Paused policy retired its reader");
-        model.speed = 1;
-        desktop.update(4001);
-        require(!desktop.buttons().get("email_title") && model.messages.size() == 1,
-                "Resume did not close a shifted reader");
-        click(desktop, "hud_message 0", 4002);
-        model.messages.clear();
-        click(desktop, "email_delete", 4003);
-        require(model.messages.empty() && !desktop.buttons().get("email_title"),
-                "Stale deletion changed another message or remained open");
-    }
-    {
-        auto shared = load("long-body");
-        GameSession session;
-        prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(1101);
-        const auto pixels = [&] {
-            desktop.draw();
-            const SDL_Rect area{738, 300, 250, 398};
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
-                SDL_RenderReadPixels(renderer.get(), &area), SDL_DestroySurface);
-            check(bool(surface));
-            std::vector<std::uint8_t> bytes(static_cast<std::size_t>(surface->pitch * surface->h));
-            std::memcpy(bytes.data(), surface->pixels, bytes.size());
-            check(SDL_RenderPresent(renderer.get()));
-            return bytes;
-        };
-        const auto first = pixels();
-        click(desktop, "scrolldown email_body", 1102);
-        require(pixels() != first, "Scrollbar did not change the visible mail body");
-        click(desktop, "scrollup email_body", 1103);
-        require(pixels() == first, "Scrollbar did not restore the first body line");
+        inspect("stale", *shared, session);
     }
     {
         auto shared = load();
         GameSession session;
         prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(1101);
-        require(desktop.messages().show(
-                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1102),
-                "Cannot open modal fixture");
-        session.state()->messages[0].id = session.state()->mail->nextMessageId++;
-        desktop.update(3000);
-        require(bool(desktop.buttons().get("email_title")), "Pending reader close bypassed modal navigation");
-        desktop.messages().close();
-        desktop.update(3001);
-        require(!desktop.buttons().get("email_title"), "Modal consumed and lost a pending stale-reader close");
+        auto &codes = session.state()->messages.front().codes;
+        codes.clear();
+        for (int i = 0; i < 256; ++i)
+            codes.push_back({"127.0.0.1", "sample-" + std::to_string(i)});
+        inspect("many_codes", *shared, session);
+    }
+    for (const auto &[variant, name] : std::array{
+            std::pair{"long-body", "scroll"}, std::pair{"", "modal"}, std::pair{"", "stale_reply"},
+            std::pair{"alternate", "replacement"}}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        inspect(name, *shared, session);
     }
     {
         auto shared = load();
@@ -293,40 +195,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         session.state()->messages[0].sender.clear();
         session.state()->draft = {"Kept", "subject", "body", {}, {{1, "Retained claim"}}};
-        const auto record = encodeSessionRecord(*session.state(), *shared->content);
-        const auto files = snapshot(root / "active");
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        const auto reader = desktop.buttons().get("email_title");
-        click(desktop, "email_reply", 1100);
-        require(desktop.messages().visible() && desktop.buttons().get("email_title") == reader &&
-                    !desktop.buttons().get("sendmail_title") &&
-                    encodeSessionRecord(*session.state(), *shared->content) == record &&
-                    snapshot(root / "active") == files,
-                "Unknown sender used translated routing, replaced the reader or changed its draft");
-        const auto error = desktop.takeError();
-        require(error && error->find("no stored sender identity") != std::string::npos,
-                "Unknown sender had no explicit diagnostic");
-        desktop.messages().close();
-        click(desktop, "email_close", 1101);
-        require(!desktop.buttons().get("email_title"), "Unknown-sender notice disabled ordinary reader Close");
+        inspect("unavailable", *shared, session);
     }
     for (const auto variant : {"bad-title", "bad-tooltip", "bad-scroll-tip", "bad-header", "bad-date",
                                 "bad-subject", "bad-body", "bad-body-limit"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        desktop.start(0);
-        click(desktop, "okbutton 0 0 127.0.0.1", 1);
-        desktop.update(1000);
-        click(desktop, "hud_status", 1001);
-        const auto accepted = desktop.buttons().get("status_title");
-        click(desktop, "hud_message 0", 1002);
-        require(accepted && desktop.buttons().get("status_title") == accepted &&
-                    !desktop.buttons().get("email_title") && !desktop.buttons().get("email_body box") &&
-                    desktop.messages().visible() && desktop.takeError(),
-                "Failed mail preparation replaced the accepted pane or published controls");
+        inspect("failure", *shared, session);
     }
     {
         auto shared = load("translation");
@@ -340,25 +216,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             std::ofstream changed(catalog);
             changed << "changed after content load";
         }
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        require(desktop.buttons().get("email_title")->caption == "Courrier e\u0301",
-                "Reader did not use its frozen translated title");
-        session.state()->speed = 0;
-        for (std::uint32_t now = 1002; now < 1101; ++now) {
-            desktop.update(now);
-            const auto &caption = desktop.buttons().get("email_from")->caption;
-            TextBuffer valid(shared->data, caption);
-            require(!caption.ends_with(" e"), "Caption reveal split a combining grapheme");
-        }
-        desktop.update(1101);
-        require(desktop.buttons().get("email_from")->caption == "From : Émetteur e\u0301",
-                "Paused reader did not reveal its frozen producer text");
-        draw(desktop);
-        session.state()->speed = 1;
-        click(desktop, "email_delete", 1102);
-        require(session.state()->messages.empty() && !desktop.buttons().get("email_title"),
-                "Translated reader could not delete raw message identity");
+        inspect("translation", *shared, session);
         std::ofstream restored(catalog, std::ios::binary);
         restored.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
@@ -372,8 +230,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto entry = NotificationIdentity{NotificationKind::Message, 0, session.state()->messages[0].id};
         {
-            MailReader reader(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                              shared->assets->theme, buttons, messages, session, *shared->resources, entry, 0);
+            MailReader reader(*renderer, *shared, buttons, messages, session, entry, 0);
             const auto before = encodeSessionRecord(*session.state(), *shared->content);
             buttons.remove("email_delete");
             const auto replacement = buttons.add("email_delete", {0, 0, 1, 1});
@@ -390,9 +247,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            MailReader reader(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
-                              shared->assets->theme, buttons, messages, session, *shared->resources, entry, 0, false,
-                              token);
+            MailReader reader(*renderer, *shared, buttons, messages, session, entry, 0, token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             reader.draw();
@@ -417,30 +272,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         session.state()->draft = {"Kept", "subject", "body", {}};
-        const auto before = encodeSessionRecord(*session.state(), *shared->content);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        click(desktop, "email_reply", 1100);
-        require(desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
-                    encodeSessionRecord(*session.state(), *shared->content) == before,
-                "Failed reply preparation changed the draft/reader");
-        require(desktop.messages().visible() && desktop.takeError(), "Failed reply hid its error");
-        desktop.messages().close();
-        desktop.update(10000);
-        require(!desktop.takeError() && !desktop.messages().visible(), "Failed reply retried automatically");
-    }
-    {
-        auto shared = load();
-        GameSession session;
-        prepare(*shared, session);
-        const auto draft = session.state()->draft;
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        session.state()->messages.clear();
-        click(desktop, "email_reply", 1100);
-        require(!desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
-                    session.state()->draft.to == draft.to && session.state()->draft.body == draft.body,
-                "Stale reply opened a composer or changed the draft");
+        inspect("failed_reply", *shared, session);
     }
     for (const auto name : {"feature", "target"}) {
         try {

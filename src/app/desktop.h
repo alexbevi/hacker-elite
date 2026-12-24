@@ -28,7 +28,7 @@
 #include "app/memory_pane.h"
 #include "app/inspection_pane.h"
 #include "app/software_launcher.h"
-#include "ui/mail_reader.h"
+#include "app/mail_reader.h"
 #include "ui/mission_pane.h"
 #include "ui/pane_presentation.h"
 #include "ui/mail_composer.h"

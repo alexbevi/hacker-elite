@@ -24,6 +24,10 @@ public:
     void draw();
     // Prepare before publication. Preview leaves the caption intact. Reveal keeps the scroll range.
     void setText(WrappedTextInput text, TextPublication publication = TextPublication::Committed);
+    int rangeLines() const;
+    int lineHeight() const { return _layout.lineHeight; }
+    bool measured() const { return _layout.shaped.has_value(); }
+    void setRange(int count, int window);
     void scrollToTop();
     void restorePreview();
     SDL_Point caret(std::size_t byteOffset) const;

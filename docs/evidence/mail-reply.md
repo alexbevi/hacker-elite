@@ -1,12 +1,8 @@
 # Reply prefill
 
-Historical provider contract. [L1d12](mail-reader.md) moves reader actions
-to C++ and [L1d13](mail-composer.md) moves composer prefill. Catalogs remain
-translatable; Desktop navigation remains pending retirement.
-
-M13b2 hands a current reader's Reply action to the selected composer and reveals
-editable prefill. The original message and retained attachment survive. Pickers,
-recipient routing, sending and data transfer remain separate work.
+The [pack reader](../content/runtime.md#mail-reader) prepares a reply for
+the [composer](mail-composer.md). The original message and retained attachment
+survive the handoff.
 
 ## Native reference
 
@@ -38,31 +34,23 @@ are not newly implemented by this slice.
 
 ## Source comparison and mapping
 
-Selected desktop.mail Lua resolves the captured sender/subject through saved
-SessionText producer authority. Catalog IDs desktop.mail.reply.subject and
-.reply.body hold new localized framing; the body formatter receives named value
-containing the original subject. Literal quote escaping is a MessageFormat
-concern. Existing unavailable-reply IDs remain available to custom providers but
-the default rule no longer uses them.
+The reader resolves the original subject through the saved text producer.
+Lua selects `desktop.mail.reply.subject` and `desktop.mail.reply.body`.
+The body template receives the localized subject as the named argument
+`value`. The captured [raw sender](../content/mail.md#raw-sender-facts)
+supplies the recipient.
 
-The reader stages a MailPrefill only during a live activate call and checks
-current identity again after typed return. Desktop carries that request through
-selected desktop.navigation mail/reply and its open_reply host. It validates
-identity again before constructing the selected composer. Its start and prefill
-exports, controls and first draw prepare before the reader retires. A failed
-reader, navigation or composer phase cannot publish a partial handoff or call a
-default fallback. Normal selected-provider failure handling owns the notice.
+MailReader checks the captured slot and message ID before formatting a
+reply and again when handing it to Desktop. Desktop rechecks the message
+before constructing the composer. It prepares the controls and first draw
+before retiring the reader, so a failed handoff leaves the reader in place.
 
-Composer prefill receives copied raw To/Subject/body strings. Default Lua chooses
-1 ms, bounded subject byte count times 50 ms, and 1000 ms. Host animate truncates targets
-at whole graphemes within existing 127/127/32768-byte limits, validates full target
-layouts and stages per-field CaptionReveal work. It publishes that work only
-after typed return. A custom composer can suppress fields, replace values or
-change duration through the same API. No callback or attachment mutation is
-exposed by prefill.
+MailComposer fits each target at whole graphemes within the existing
+127/127/32768-byte limits and validates the layout. It stages CaptionReveal
+for 1 ms on To, 50 ms per fitted subject byte and 1000 ms on Body.
 
-Updates preserve native overwrite semantics: typing does not cancel a pending
-reveal, while completion stops future overwrites. Empty targets never overwrite
+Typing during a reveal leaves the pending animation active, as in the native
+composer. Completion stops future overwrites. Empty targets never overwrite
 edits. Reveals continue while the session is paused. Clear/explicit replacement,
 provider failure, cancellation and teardown stop pending work. Prepared prefix
 updates publish body before headers so a body-layout failure retains accepted
@@ -81,19 +69,11 @@ the language used when composed. Changing locale does not retranslate them, and
 prefill text does not establish recipient routing identity. Existing attachment
 metadata survives Reply; the original mail is not deleted.
 
-Base 0.55.0/runtime v55 version hosts, composer exports and default policy.
-Dependencies, toolchains, Lua numeric patches and saved fields/schema/wire
-versions stay fixed. v54 records need their prior runtime/content. Translation-only
-contributions preserve gameplay identity. See the
-[pack API](../script-boundary.md#accepted-ownership).
-
 ## Verification boundary
 
-[Reader checks](../../tests/mail_reader.cpp) cover current/stale identities,
-selected suppression and failed reply publication. [Composer checks](../../tests/mail_composer.cpp)
-cover independent native deadlines, typed overwrite/completion, partial storage,
-attachment retention, Clear/retirement, custom consumer/navigation errors and
-localized framing/truncation. Fixtures are authored without retail assets.
-Native visual/audio parity,
-OS-level IME usability, retail playthrough and other-platform execution remain
-separate acceptance work.
+[Reader scenarios](../../tests/lua/scenarios/mail_reader.lua) cover current
+and stale identities, replacement templates and failed reply publication.
+[Composer checks](../../tests/mail_composer.cpp) cover reveal deadlines,
+editing, partial storage, retained attachments and localized truncation.
+Synthetic fixtures leave native audiovisual parity, OS-level IME usability
+and retail playthrough unverified.

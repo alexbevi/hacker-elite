@@ -190,7 +190,7 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
             _document = std::make_unique<ScrollText>(_canvas._renderer, shared.data, shared.assets.fonts,
                 shared.assets.theme, _canvas._controls.buttons(), shared.resources, string(a[0]), region(a.subspan(1)),
                 WrappedTextInput{"", shared.locale, !_canvas._localized}, tips(a.subspan(5)),
-                ScrollTextOptions{.panelBackground = true});
+                ScrollTextOptions{.panelBackground = _layout != Layout::Form});
             return {};
         }});
 }
@@ -206,7 +206,7 @@ struct ViewList::Batch {
     std::optional<CatalogSelection> document;
     std::list<CatalogSelection> pending;
     std::vector<RemoteText> previews;
-    bool consumed = false, showScroll = false;
+    bool consumed = false, showScroll = false, wrapped = false, ranged = false;
     int offset = -1, duration = 0;
     Fields fields;
     std::map<std::string, std::string> captions;
@@ -609,7 +609,32 @@ struct ViewList::Batch {
                 return {};
             }});
     }
+    void documentBindings(std::vector<ScriptHostFunction> &host) {
+        using enum ScriptKind;
+        host.push_back({"wrap", {String}, Integer, [this](Args a) {
+            if (!list._document || wrapped) throw std::runtime_error("Expected one document before wrapping");
+            const auto value = lookup(a[0]);
+            list._document->setText(wrappedTextInput(value, !canvas._localized), TextPublication::Reveal);
+            wrapped = true;
+            return std::int64_t(list._document->rangeLines());
+        }});
+        host.push_back({"line_pitch", {}, Integer, [this](Args) {
+            if (!wrapped) throw std::runtime_error("Expected wrapped text");
+            return std::int64_t(list._document->lineHeight());
+        }});
+        host.push_back({"measured_lines", {}, Boolean, [this](Args) {
+            if (!wrapped) throw std::runtime_error("Expected wrapped text");
+            return list._document->measured();
+        }});
+        host.push_back({"scroll_range", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (!wrapped || ranged) throw std::runtime_error("Expected one range after wrapping");
+            list._document->setRange(number(a[0], 0, 131072), number(a[1], 1, 768));
+            ranged = true;
+            return {};
+        }});
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
+        if (model.scrollable) documentBindings(host);
         if (model.grid) gridBindings(host);
         using enum ScriptKind;
         if (model.layout == Layout::Sheet || model.layout == Layout::Form || model.layout == Layout::Strips)
@@ -644,7 +669,7 @@ struct ViewList::Batch {
             return {};
         }});
         host.push_back({"message_text", {String}, String, [this](Args a) {
-            auto value = canvas.lookup(string(a[0]));
+            auto value = lookup(a[0]);
             countText(value);
             return std::move(value.message.text);
         }});
@@ -844,7 +869,7 @@ struct ViewList::Batch {
         if (model.layout == Layout::Sparse) {
             publishSparse(now);
         } else if (model.layout != Layout::List) {
-            if ((list._keyed && !list._grid) || list._document || list._panel || document)
+            if ((list._keyed && !list._grid) || (list._document && !ranged) || list._panel || document)
                 throw std::runtime_error("Unexpected field layout");
             const auto preview = [&](bool full) {
                 canvas.draw(full, [&] {
@@ -985,9 +1010,9 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     args.insert(args.end(), model.extra.begin(), model.extra.end());
     const auto role = model.layout == Layout::Form ? "form" : "list";
     ScriptLimits limits;
-    if (!model.diagram.empty() || model.grid || model.layout == Layout::Strips) {
+    if (!model.diagram.empty() || model.grid || model.scrollable || model.layout == Layout::Strips) {
         limits.hostCalls = 7168;
-        limits.instructions = 250000;
+        limits.instructions = model.scrollable ? 2000000 : 250000;
     }
     if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host), limits) != role)
         throw std::runtime_error("Expected a list view");

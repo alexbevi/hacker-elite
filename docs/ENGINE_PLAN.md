@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the mail reader into Lua.**
-Use the [native evidence](evidence/mail-reader.md) to move [message presentation](../src/ui/mail_reader.cpp),
-scrolling, timing and Close, Reply and Delete decisions into the pack.
-Keep message identity validation and checked session mutations in C++.
-Test replacement, scrolling, stale selections, reply prefill and deletion
-through Lua.
+**Move mission details into Lua.**
+Use the [native evidence](evidence/mission-details.md) to move the
+[mission pane](../src/ui/mission_pane.cpp) into the pack. Share document
+layout and polling with the [mail reader](content/runtime.md#mail-reader)
+and retire the fixed C++ document pane. Exercise stale missions, reply
+claims, abandonment confirmation, tutorial targets and a replacement view
+through Lua. Keep identity checks and session publication in C++.
 
 ## Delivery order
 
