@@ -263,6 +263,7 @@ one data source for the authorized operation.
 | `login` | [Login screen](#login-screen) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
+| `hud.notifications` | [HUD notifications](#hud-notifications) | None |
 | `hud.toolbar` | [HUD toolbar](#hud-toolbar) | None |
 | `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
 | `login.options` | [Login Options](#login-options) | None |
@@ -575,6 +576,32 @@ before stopping the clock. Only a speed command can dismiss it when
 `responding` is true. Restoring a paused desktop opens the same modal.
 The [replacement fixture](../../tests/fixtures/view-packs/compact-header/src/ui/widgets/hud_header.lua)
 moves the location field and resumes at speed four.
+
+### HUD notifications
+
+The `hud.notifications` route selects [hacker-elite:hud-notifications](../../packs/hacker-elite/src/ui/widgets/hud_notifications.lua)
+with the `form` observation. When Desktop opens, `open()` supplies the state
+for `compose(state, width, height)`. Declare one strip each for `message` and
+`mission` in display order and return `"form"`.
+
+| Operation per strip | Contract |
+| --- | --- |
+| `host.image(prefix, normal, hover, pressed, x, y, w, h, opacity, kind, tipKey)` | Set the arrival rectangle, textures, list kind and generic tooltip. The host appends a zero-based list index to the prefix. Use distinct prefixes with neither containing the other at the start. Keep `hud_message ` and `hud_mission ` with trailing spaces for tutorial highlights. |
+| `host.flow(firstX, stepX, arrivalMs, reflowMs, hover)` | Each slot advances by the signed step from the first X, counting preceding strips. Arrival takes 1–60000 ms. Zero reflow keeps the slot fixed, otherwise idle slots move to changed targets in 1–60000 ms. |
+| `host.sound(sample, percent)` | Optionally request one WAV under `sounds/` at 0–100 percent gain per newly registered slot. Rebinding a retained slot stays silent. |
+
+For hover use an empty string to keep the generic tooltip, `"description"`
+for the localized mission description or a qualified catalog key. Mail
+patterns receive `subject` and `sender` as strings. The host formats them
+without exposing message contents to the view. It preflights changed text,
+identities, controls and cue capacity before publishing rows together.
+
+On release, `handle(state, action, selected)` receives the list kind through
+the entry route. Return the same state with one `host.command("open", "")`
+or `host.command("close", "")`, or omit the command to suppress the click.
+The host retains the original row identity and rejects stale requests.
+The [replacement](../../tests/fixtures/view-packs/compact-notices/src/ui/widgets/hud_notifications.lua)
+puts missions first, silences mail and changes selected clicks.
 
 ### HUD toolbar
 

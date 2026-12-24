@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "ui/hud_notifications.h"
+#include "ui/notification_identity.h"
 #include "game/mission_claim.h"
 #include <string>
 #include <vector>

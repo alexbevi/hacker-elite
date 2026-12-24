@@ -23,7 +23,7 @@
 #include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
-#include "ui/hud_notifications.h"
+#include "app/hud_notifications.h"
 #include "app/hud_toolbar.h"
 #include "app/link_source.h"
 #include "app/view_form.h"

@@ -242,6 +242,7 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal"] },
     "hud-cpu": { "script": "src/ui/widgets/hud_cpu.lua" },
     "hud-header": { "script": "src/ui/widgets/hud_header.lua", "imports": ["hud_icon"] },
+    "hud-notifications": { "script": "src/ui/widgets/hud_notifications.lua", "imports": ["hud_icon"] },
     "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon"] },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },

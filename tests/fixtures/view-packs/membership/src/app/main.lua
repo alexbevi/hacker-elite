@@ -5,6 +5,7 @@ local routes = {
     ["onboarding.connect"] = "hacker-elite:initial-loading",
     ["hud.header"] = "hacker-elite:hud-header",
     ["hud.toolbar"] = "hacker-elite:hud-toolbar",
+    ["hud.notifications"] = "hacker-elite:hud-notifications",
     ["hud.cpu"] = "hacker-elite:hud-cpu",
     ["gateway.restore"] = "hacker-elite:gateway-login",
     ["loading.controls"] = "hacker-elite:loading-controls",

@@ -2,7 +2,8 @@
 #pragma once
 
 #include "game/game_session.h"
-#include "ui/hud_notifications.h"
+#include "ui/message_box.h"
+#include "ui/notification_identity.h"
 #include "ui/scroll_text.h"
 #include "ui/mail_prefill.h"
 #include "ui/pane_presentation.h"

@@ -60,13 +60,13 @@ The board-page regression delays the first post-admission update by 1500 ms,
 then checks origin, midpoint and the full 1000 ms arrival. It reproduced the
 instant-snap failure before the fix. Existing HUD movement/pixel and sound checks
 retain ordering, in-flight motion and one-cue-per-arrival coverage. UI v2 records
-published arrival counts/cue and motion start identity, geometry, duration and
+published cue counts and motion start identity, geometry, duration and
 queued time. V3 records completion elapsed time. These logs omit per-frame motion
 and mail content. The checks do not establish physical-input or audible parity.
 
 ## Standalone mechanism and policy
 
-[HudNotifications](../../src/ui/hud_notifications.h) borrows selected content
+[HudNotifications](../../src/app/hud_notifications.h) borrows selected content
 and desktop-wide controls and dialogs. It owns the published IDs and tooltip
 recipes. It decodes six images and checks tooltip formatting and registration
 conflicts before publishing controls. HudNotificationsView prepares copied
@@ -86,17 +86,11 @@ reflow. Compaction retains slot identity and mail geometry. The destination
 updates selection after successful preparation, coordinating it with toolbar
 selection. Notifications have no read/unread state.
 
-The retired default Lua
-owns arrival/reflow durations and the selected-click toggle through
-`org.hackerelite.base:desktop.notifications`. Scoped activate hosts stage one open,
-close or provider-scoped message. Successful explicit nil publishes it; silence
-suppresses. Bad type/result/scope, duplicate effects, instruction budget, script
-failure or cancellation publishes no action and invokes no default fallback.
-Runtime failure disables the instance with existing action feedback; prepared
-movement can finish. A later failure also discards an earlier queued intent. Reflow
-duration failure publishes no partial refresh. Valid
-VM locals persist across clicks, but are transient with no save schema. A shared
-modal blocks activation. Pending requests cannot be overwritten.
+The [pack view](../content/runtime.md#hud-notifications) sets layout and
+timing once for both lists. A click can open or close only the captured
+entry. A shared modal blocks activation and pending requests cannot be
+overwritten. On runtime error the owner clears pending work and reports
+failure. Accepted movement can finish. No fallback action runs.
 
 Hover formats current SessionText through its saved producer's catalog authority.
 The base ICU subject/sender pattern preserves native quotes with string arguments;
@@ -106,40 +100,23 @@ use the native swap and the caller's clip is restored. The owner services/draws
 shared overlays once. This code never saves, changes time/RNG, mutates mail/mission
 content or creates a fake reader.
 
-Base 0.26.0/runtime v26 add desktop-notifications-v1; preceding v25 gameplay records
-reject unchanged. API 1, wire versions, Lua/numeric patches and pins remain fixed.
-See the [pack contract](../script-boundary.md#accepted-ownership) and
-provenance.
-
 ## Checks and limits
 
-Synthetic SDL checks cover overlapping initial controls/newest hit, ordering and
-duration boundaries, positive/negative stored-float motion, deferred mission
-retargeting, opaque selected/pressed pixels, clip restoration, native quoted mail
-and localized mission hover, one-shot open/close, compaction/rebinding, missing lower
-slots, stale callbacks/pending requests, paused refresh, wrap/alternate viewport,
-shared modal/header ownership, cancellation and unchanged storage.
-Custom providers separately exercise suppression, close with explicit argument
-assertions, deferred localized messages with retained VM locals, staged error/bad
-result/duplicates, forbidden catalogs, instruction budget, zero duration, invalid
-range/type, module/duration host scope, missing feature, wrong signature and failed
-reflow preflight. Duplicate IDs and late missing assets exercise preparation.
-
-CI adds the built notification harness
-against installed base/ICU on the existing three platforms; remote jobs were not
-run. Authored fixtures use no retail assets or personal saves. Native runtime,
-raster/timing/audio/gameplay parity, CPU/tasks, readers, mission execution, map,
-Links, frontend desktop entry and completion save/retry remain unverified or pending.
-The source checkout and captured bytes remain unchanged.
+[Lua tests](../../tests/lua/ui/widgets/hud_notifications_test.lua) cover
+routing, layout, timing, cues and selection. The [SDL harness](../../tests/hud_notifications.cpp)
+checks overlapping hits, opaque pixels, clip restoration, localized hover,
+compaction, stale callbacks, paused motion, clock wrap and cancellation.
+A replacement reverses the lists and changes reflow, cues and clicks.
+Invalid gain, duplicate controls, missing assets and unrenderable text must
+leave existing registrations intact. These synthetic checks do not establish
+retail raster, timing or audio parity.
 
 <a id="historical-m11a3a-lifetime-correction"></a>
 
 ## Lifetime correction
 
-randomSeed stores mutable RNG state and cannot identify session ownership.
-The M11a3a implementation kept notifications inactive until start() bound GameSession's transient
-publication revision. RNG draws preserve pending requests; successful same-agent
-publication/reset invalidates them even if item IDs match. A retired view is hidden
-instead of falling back to prepared rows. Canceled publication does not increment
-the revision. These regressions run with the compact-map slice; see
-[compact-map evidence](compact-map.md). Existing Lua exports are unchanged.
+A random draw changes `randomSeed` without invalidating accepted requests.
+Desktop cancels the old notification owner when retiring a session, even
+if a reopened session has matching IDs. The compact map checks the
+transient publication revision directly. See
+[compact-map evidence](compact-map.md).

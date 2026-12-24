@@ -3,6 +3,7 @@ local routes = {
     login = "hacker-elite:login",
     ["hud.header"] = "hacker-elite:hud-header",
     ["hud.toolbar"] = "hacker-elite:hud-toolbar",
+    ["hud.notifications"] = "hacker-elite:hud-notifications",
     ["hud.cpu"] = "hacker-elite:hud-cpu",
     ["gateway.restore"] = "hacker-elite:gateway-login",
     ["loading.controls"] = "hacker-elite:loading-controls",

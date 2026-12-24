@@ -4,6 +4,7 @@ local function open(operation)
     if operation == "desktop.dial" then return "hacker-elite:desktop-dialler" end
     if operation == "hud.header" then return "hacker-elite:hud-header" end
     if operation == "hud.toolbar" then return "hacker-elite:hud-toolbar" end
+    if operation == "hud.notifications" then return "hacker-elite:hud-notifications" end
     if operation == "hud.cpu" then return "hacker-elite:hud-cpu" end
     if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
     if operation == "gateway.links" then
@@ -24,7 +25,7 @@ local function handle(operation, kind, key)
 end
 
 local function compose(operation, role)
-    if operation == "hud.header" or operation == "hud.toolbar" or operation == "hud.cpu" then return "none" end
+    if operation == "hud.header" or operation == "hud.toolbar" or operation == "hud.cpu" or operation == "hud.notifications" then return "none" end
     if operation == "gateway.restore" or operation == "gateway.links" then return "none" end
     assert(operation == "software.purchase" and role == "list")
     return "software-sales"

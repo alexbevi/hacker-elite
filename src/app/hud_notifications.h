@@ -5,14 +5,9 @@
 #include "resources/resources.h"
 #include "scripts/program.h"
 #include "ui/message_box.h"
+#include "ui/notification_identity.h"
 
 namespace HackerElite {
-enum class NotificationKind { Message, Mission };
-struct NotificationIdentity {
-    NotificationKind kind;
-    std::uint32_t index, id;
-    bool operator==(const NotificationIdentity &) const = default;
-};
 struct NotificationRequest {
     NotificationIdentity entry;
     bool close;

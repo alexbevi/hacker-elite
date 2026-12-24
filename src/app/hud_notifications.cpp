@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_notifications.h"
+#include "app/hud_notifications.h"
+#include "app/game_entry.h"
+#include "app/view_audio.h"
 #include "ui/restore_clip.h"
+#include "ui/view_image.h"
 #include "content/content_set.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -20,10 +23,71 @@ std::string_view name(NotificationKind kind) {
     }
     throw std::invalid_argument("Unknown notification kind");
 }
-std::string controlId(NotificationIdentity entry) {
-    return std::string(entry.kind == NotificationKind::Message ? "hud_message " : "hud_mission ") +
-           std::to_string(entry.index);
+struct Strip {
+    NotificationKind kind;
+    std::string prefix, tip, hover;
+    SDL_Rect origin;
+    int first, step;
+    std::uint32_t arrival = 0, reflow = 0;
+    std::optional<PlaySound> sound;
+    std::array<Image, 3> images;
+
+    std::string controlId(std::uint32_t index) const { return prefix + std::to_string(index); }
+};
+
+std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resources, int width, int height) {
+    using enum ScriptKind;
+    using ViewArguments::number;
+    using ViewArguments::string;
+    std::array<Strip, 2> strips{};
+    std::size_t count = 0, bytes = 0;
+    const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), std::int64_t(height)};
+    auto image = [&](auto a) -> ScriptValue {
+        if (count == strips.size() || (count && !strips[count - 1].arrival))
+            throw std::runtime_error("Unexpected notification image");
+        auto &strip = strips[count++];
+        if (string(a[9]) == "message") strip.kind = NotificationKind::Message;
+        else if (string(a[9]) == "mission") strip.kind = NotificationKind::Mission;
+        else throw std::runtime_error("Unknown notification list");
+        strip.prefix = string(a[0]);
+        if (strip.prefix.empty() || strip.prefix.size() > 128 ||
+            (count == 2 && (strip.kind == strips.front().kind || strip.prefix.starts_with(strips.front().prefix) ||
+                            strips.front().prefix.starts_with(strip.prefix))))
+            throw std::runtime_error("Invalid or overlapping notification strips");
+        strip.origin = ViewArguments::region(a.subspan(4));
+        if (strip.origin.x + strip.origin.w > width || strip.origin.y + strip.origin.h > height)
+            throw std::runtime_error("Notification origin outside viewport");
+        const int opacity = number(a[8], 0, 100);
+        for (std::size_t i = 0; i < strip.images.size(); ++i)
+            strip.images[i] = loadViewImage(resources, string(a[i + 1]), opacity, i, bytes);
+        strip.tip = string(a[10]);
+        return {};
+    };
+    auto flow = [&](auto a) -> ScriptValue {
+        if (!count || strips[count - 1].arrival) throw std::runtime_error("Unexpected notification layout");
+        auto &strip = strips[count - 1];
+        strip.first = number(a[0], 0, width - strip.origin.w);
+        strip.step = number(a[1], -1024, 1024);
+        strip.arrival = number(a[2], 1, 60000);
+        strip.reflow = number(a[3], 0, 60000);
+        strip.hover = string(a[4]);
+        if (strip.hover == "description" && strip.kind != NotificationKind::Mission)
+            throw std::runtime_error("Only missions have descriptions");
+        return {};
+    };
+    auto sound = [&](auto a) -> ScriptValue {
+        if (!count || strips[count - 1].sound) throw std::runtime_error("Unexpected notification cue");
+        strips[count - 1].sound = PlaySound{ViewAudio::sample(a[0]), number(a[1], 0, 100) / 100.f};
+        return {};
+    };
+    if (form.content.invokeView(form.target, "compose", args, {
+            {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil, image},
+            {"flow", {Integer, Integer, Integer, Integer, String}, Nil, flow},
+            {"sound", {String, Integer}, Nil, sound}}) != "form" || count != strips.size() || !strips.back().arrival)
+        throw std::runtime_error("Incomplete notification layout");
+    return strips;
 }
+
 bool matches(const HudNotificationState &model, NotificationIdentity entry) {
     name(entry.kind);
     if (entry.kind == NotificationKind::Message)
@@ -35,7 +99,7 @@ void check(bool ok) {
         throw std::runtime_error(SDL_GetError());
 }
 struct Motion {
-    int origin = 222, target = 222;
+    int origin = 0, target = 0;
     std::uint32_t start = 0, duration = 1;
     float rate = 0;
     bool active = false;
@@ -48,14 +112,13 @@ struct Row {
 };
 } // namespace
 struct HudNotifications::State {
-    const ContentSet *content;
+    GameEntry::Form form;
     std::string locale;
     HudNotificationState published;
     ButtonManager *buttons;
     MessageBox *messages;
-    int width, height;
     ScriptCancellation cancellation;
-    std::array<std::array<Image, 3>, 2> images;
+    std::array<Strip, 2> strips;
     std::vector<Row> rows;
     std::weak_ptr<Button> ownedDialog;
     std::optional<NotificationIdentity> selected;
@@ -65,9 +128,13 @@ struct HudNotifications::State {
     std::uint32_t now;
     bool started = false, updated = false, failed = false, cancelled = false;
     State(const ContentSet &packs, std::string language, ButtonManager &manager, MessageBox &dialogs,
-          HudNotificationState initial, int w, int h, std::uint32_t time, ScriptCancellation token)
-        : content(&packs), locale(std::move(language)), published(std::move(initial)), buttons(&manager),
-          messages(&dialogs), width(w), height(h), cancellation(std::move(token)), now(time) {}
+          HudNotificationState initial, const Resources &resources, int w, int h, std::uint32_t time, ScriptCancellation token)
+        : form(packs, "hud.notifications", "", "HUD notifications"), locale(std::move(language)),
+          published(std::move(initial)), buttons(&manager), messages(&dialogs), cancellation(std::move(token)),
+          strips(compose(form, resources, w, h)), now(time) {}
+    const Strip &stripFor(NotificationKind kind) const {
+        return strips.front().kind == kind ? strips.front() : strips.back();
+    }
     ~State() {
         closeOwned();
         for (const auto &row : rows)
@@ -90,21 +157,26 @@ struct HudNotifications::State {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
+        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
+        const auto &strip = stripFor(entry.kind);
         std::string result;
-        if (entry.kind == NotificationKind::Message) {
-            const auto &message = model.messages.at(entry.index);
-            result = content->catalogs()
-                         .format(locale, "hacker-elite:hud.notification.message.hover",
-                                 {{"subject", formatSessionText(*content, locale, message.subject)},
-                                  {"sender", formatSessionText(*content, locale, message.from)}})
-                         .message.text;
-        } else
-            result = formatSessionText(*content, locale, model.missions.at(entry.index).description);
+        if (strip.hover.empty())
+            result = form.content.viewText(form.target, locale, strip.tip).message.text;
+        else if (strip.hover == "description")
+            result = formatSessionText(form.content, locale, model.missions.at(entry.index).description);
+        else {
+            MessageArguments arguments;
+            if (entry.kind == NotificationKind::Message) {
+                const auto &message = model.messages.at(entry.index);
+                arguments = {{"subject", formatSessionText(form.content, locale, message.subject)},
+                             {"sender", formatSessionText(form.content, locale, message.from)}};
+            }
+            result = form.content.viewText(form.target, locale, strip.hover, arguments).message.text;
+        }
         buttons->validateTooltip(result);
         return result;
     }
@@ -126,7 +198,15 @@ struct HudNotifications::State {
             return;
         if (!current(entry))
             return;
-        request = NotificationRequest{entry, selected == entry};
+        try {
+            const auto command = form.dispatch({"action", std::string(name(entry.kind))}, selected == entry).command;
+            if (!command || stopped()) return;
+            if (!command->argument.empty() || (command->name != "open" && command->name != "close"))
+                throw std::runtime_error("Invalid notification command");
+            request = NotificationRequest{entry, command->name == "close"};
+        } catch (const std::exception &why) {
+            failure(why);
+        }
     }
     Motion movement(int origin, int target, std::uint32_t duration, std::uint32_t time) const {
         return {origin, target, time, duration, static_cast<float>(static_cast<double>(target - origin) / duration),
@@ -145,15 +225,17 @@ struct HudNotifications::State {
         std::uint32_t time;
         std::size_t arrivals = 0;
     };
-    int targetX(NotificationIdentity entry, std::size_t messageCount) const {
-        const auto offset = entry.kind == NotificationKind::Mission ? messageCount : 0;
-        return width - 30 - static_cast<int>(entry.index + offset) * 30;
+    int targetX(NotificationIdentity entry, const HudNotificationState &model) const {
+        const auto &strip = stripFor(entry.kind);
+        const auto preceding = strips.front().kind == NotificationKind::Message ? model.messages.size() : model.missions.size();
+        const auto slot = entry.index + (strips.front().kind == entry.kind ? 0 : preceding);
+        return strip.first + static_cast<int>(slot) * strip.step;
     }
     bool needsLayout() const {
         return std::any_of(rows.begin(), rows.end(), [&](const Row &row) {
             return !buttons->contains(row.button) ||
-                   (row.entry.kind == NotificationKind::Mission && !row.motion.active &&
-                    row.button->bounds.x != targetX(row.entry, published.messages.size()));
+                   (stripFor(row.entry.kind).reflow && !row.motion.active &&
+                    row.button->bounds.x != targetX(row.entry, published));
         });
     }
     std::unique_ptr<PreparedRows> prepareRows(const HudNotificationState &model, const std::weak_ptr<State> &weak,
@@ -169,7 +251,8 @@ struct HudNotifications::State {
         next.reserve(model.messages.size() + model.missions.size());
         std::vector<SoundCommand> nextSounds;
         nextSounds.reserve(next.capacity());
-        for (const auto kind : {NotificationKind::Message, NotificationKind::Mission}) {
+        for (const auto &strip : strips) {
+            const auto kind = strip.kind;
             std::set<std::uint32_t> ids;
             const auto count = kind == NotificationKind::Message ? model.messages.size() : model.missions.size();
             for (std::uint32_t index = 0; index < count; ++index) {
@@ -179,24 +262,20 @@ struct HudNotifications::State {
                 const NotificationIdentity entry{kind, index, id};
                 auto old = std::find_if(rows.begin(), rows.end(),
                                         [&](const Row &r) { return r.entry.kind == kind && r.entry.index == index; });
-                const auto existing = buttons->get(controlId(entry));
+                const auto existing = buttons->get(strip.controlId(index));
                 if (existing && (old == rows.end() || existing != old->button))
                     throw std::runtime_error("Notification control is already registered");
                 Row row{entry, existing, {}};
                 std::string tip;
-                const int target = targetX(entry, model.messages.size());
+                const int target = targetX(entry, model);
                 if (!existing) {
                     // Preflight every new row before publishing any registration.
                     (void)tooltip(model, entry);
-                    tip = content->catalogs()
-                              .lookup(locale, kind == NotificationKind::Message
-                                                  ? "hacker-elite:hud.notification.message.tooltip"
-                                                  : "hacker-elite:hud.notification.mission.tooltip")
-                              .message.text;
+                    tip = form.content.viewText(form.target, locale, strip.tip).message.text;
                     buttons->validateTooltip(tip);
-                    row.motion = movement(222, target, 1000, time);
+                    row.motion = movement(strip.origin.x, target, strip.arrival, time);
                     row.motion.awaitingUpdate = deferMotionStart;
-                    nextSounds.emplace_back(PlaySound{"sounds/newmail.wav", 0.25f});
+                    if (strip.sound) nextSounds.emplace_back(*strip.sound);
                 } else {
                     if (old->entry != entry ||
                         (kind == NotificationKind::Message &&
@@ -206,8 +285,8 @@ struct HudNotifications::State {
                          published.missions[index].description != model.missions[index].description))
                         (void)tooltip(model, entry);
                     row.motion = old->motion;
-                    if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target) {
-                        row.motion = movement(existing->bounds.x, target, 300, time);
+                    if (strip.reflow && !row.motion.active && existing->bounds.x != target) {
+                        row.motion = movement(existing->bounds.x, target, strip.reflow, time);
                         row.motion.awaitingUpdate = deferMotionStart;
                     }
                 }
@@ -234,7 +313,8 @@ struct HudNotifications::State {
         for (auto &prepared : next) {
             auto &row = prepared.row;
             if (!row.button) {
-                row.button = buttons->add(controlId(row.entry), {222, height - 41, 24, 24});
+                const auto &strip = stripFor(row.entry.kind);
+                row.button = buttons->add(strip.controlId(row.entry.index), strip.origin);
                 row.button->tooltip = std::move(prepared.tip);
             }
             if (!prepared.bind)
@@ -270,7 +350,7 @@ struct HudNotifications::State {
         now = next.time;
         next.transaction->commit(ButtonManager::Replacement::Interaction::Retain);
         if (next.arrivals && started)
-            HE_DEBUG(2, Debug::Component::Ui, "Notification arrivals published count=%zu rows=%zu cue=sounds/newmail.wav",
+            HE_DEBUG(2, Debug::Component::Ui, "Notification arrival cues published count=%zu rows=%zu",
                      next.arrivals, rows.size());
     }
     void refresh(const HudNotificationState &model, const std::weak_ptr<State> &weak) {
@@ -306,18 +386,9 @@ HudNotifications::HudNotifications(const ContentSet &content, std::string locale
                                    MessageBox &messages, HudNotificationState initial,
                                    const Resources &resources, int width, int height, std::uint32_t now,
                                    ScriptCancellation cancellation) {
-    if (width < 24 || height < 41)
-        throw std::invalid_argument("Notification screen is too small");
-    _state = std::make_shared<State>(content, std::move(locale), buttons, messages, std::move(initial), width, height,
-                                     now, std::move(cancellation));
+    _state = std::make_shared<State>(content, std::move(locale), buttons, messages, std::move(initial), resources,
+                                     width, height, now, std::move(cancellation));
     const std::weak_ptr<State> weak = _state;
-    for (unsigned i = 0; i < 2; ++i)
-        for (unsigned j = 0; j < 3; ++j) {
-            const auto path = std::string("graphics/hud/") + std::array{"email", "mission"}[i] +
-                              std::array{".tif", "_h.tif", "_c.tif"}[j];
-            _state->images[i][j] = decodeTiff(resources.read(path), path);
-            _state->images[i][j].setAlpha(0.85f);
-        }
     _state->refresh(_state->published, weak);
 }
 void HudNotifications::start() noexcept {
@@ -419,9 +490,9 @@ std::vector<SoundCommand> HudNotifications::takeSoundCommands() {
 }
 HudNotificationsView::HudNotificationsView(SDL_Renderer &renderer, const HudNotifications &notifications)
     : _renderer(&renderer) {
-    for (unsigned i = 0; i < 2; ++i)
-        for (unsigned j = 0; j < 3; ++j)
-            _images[i][j] = std::make_unique<ImageTexture>(renderer, notifications._state->images[i][j]);
+    for (const auto &strip : notifications._state->strips)
+        for (unsigned j = 0; j < strip.images.size(); ++j)
+            _images[static_cast<unsigned>(strip.kind)][j] = std::make_unique<ImageTexture>(renderer, strip.images[j]);
 }
 void HudNotificationsView::preflight(const HudNotifications::Change &change) {
     const RestoreClip restore(_renderer);

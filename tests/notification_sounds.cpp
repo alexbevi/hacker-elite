@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_notifications.h"
+#include "app/hud_notifications.h"
 #include "app/frontend.h"
 #include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"

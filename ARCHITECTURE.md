@@ -143,10 +143,11 @@ the selection after the destination opens. The [CPU widget](docs/content/runtime
 composes controls when task identities change. C++ binds each row to a
 live task handle and interpolates widths between updates.
 
-Notifications own the IDs
-and text recipes for their accepted rows. Desktop prepares changed rows
-alongside world commands and publishes them after commit. The HUD owns local
-animation, controls and cues.
+The [notification view](docs/content/runtime.md#hud-notifications) defines two
+ordered icon strips, hover text, movement, cues and click actions. Desktop
+prepares controls and cues alongside world commands and publishes them after
+commit. The [adapter](src/app/hud_notifications.cpp) binds each slot to an
+accepted ID, formats private text and advances animation between updates.
 
 Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
 It shares the [presentation interface](src/ui/pane_presentation.h) with the

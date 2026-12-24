@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_notifications.h"
+#include "app/hud_notifications.h"
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -122,6 +122,52 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_ReadSurfacePixel(image.get(), 0, 0, &r, &g, &b, &a));
         require(r == expected.r && g == expected.g && b == expected.b, "Notification image selection/opacity differs");
     };
+    const auto script = Detail::readFile(root / "hud_notifications.lua", 65536);
+    const auto scenario = [&](const std::string &name, HudNotifications &hud, ButtonManager &buttons,
+                              const HudNotificationState &rows) {
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto number = [](const ScriptValue &v) { return std::get<std::int64_t>(v); };
+        const auto id = [](Args a) { return std::get<std::string>(a[0]); };
+        ScriptProgram suite(std::string(script.begin(), script.end()), "hud_notifications.lua", {
+            {"exists", {String}, Boolean, [&](Args a) { return bool(buttons.get(id(a))); }},
+            {"at", {String, Integer, Integer}, Boolean, [&](Args a) {
+                const auto control = buttons.get(id(a));
+                return control && control->bounds.x == number(a[1]) && control->bounds.y == number(a[2]);
+            }},
+            {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                pointer(hud, buttons, id(a), SDL_EVENT_MOUSE_BUTTON_UP, number(a[1]));
+                return {};
+            }},
+            {"pending", {}, Boolean, [&](Args) { return hud.takeRequest().has_value(); }},
+            {"opened", {String, Integer, Integer}, Boolean, [&](Args a) {
+                const auto request = hud.takeRequest();
+                return request && !request->close && request->entry.index == number(a[1]) &&
+                       request->entry.id == number(a[2]) &&
+                       id(a) == (request->entry.kind == NotificationKind::Message ? "message" : "mission");
+            }},
+            {"rebase", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                hud.rebaseClock(number(a[0]));
+                return {};
+            }},
+            {"update", {Integer, Boolean}, Nil, [&](Args a) -> ScriptValue {
+                hud.update(number(a[0]), std::get<bool>(a[1]));
+                return {};
+            }},
+            {"publish", {Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto mail = static_cast<std::size_t>(number(a[1]));
+                const auto missions = static_cast<std::size_t>(number(a[2]));
+                require(mail <= rows.messages.size() && missions <= rows.missions.size(), "Missing fixture rows");
+                auto next = rows;
+                next.messages.resize(mail);
+                next.missions.resize(missions);
+                hud.update(number(a[0]), true, std::move(next));
+                return {};
+            }}
+        });
+        std::get<std::monostate>(suite.invoke(name, {}));
+        if (auto error = hud.takeError()) throw std::runtime_error(*error);
+    };
     {
         auto shared = sharedData();
         GameSession session;
@@ -144,22 +190,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Prepared notifications acted before publication/start");
         hud.start();
         HudNotificationsView view(*renderer, hud);
-        require(buttons.get("hud_message 0")->bounds.x == 222 && buttons.get("hud_mission 1")->bounds.y == 727,
-                "Arrival origin differs");
-        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 100);
-        auto request = hud.takeRequest();
-        require(request && request->entry == NotificationIdentity{NotificationKind::Mission, 1, 2} && !request->close,
-                "Overlapping newest notification did not win");
-        hud.rebaseClock(200);
-        hud.update(700, true);
-        require(buttons.get("hud_message 0")->bounds.x == 608 && buttons.get("hud_mission 0")->bounds.x == 578,
-                "Stored float notification movement differs");
-        hud.update(1199, true);
-        require(buttons.get("hud_message 0")->bounds.x == 993, "Arrival snapped early");
-        hud.update(1200, true);
-        require(buttons.get("hud_message 0")->bounds.x == 994 && buttons.get("hud_message 1")->bounds.x == 964 &&
-                    buttons.get("hud_mission 0")->bounds.x == 934,
-                "Arrival order/deadline differs");
+        scenario("arrival", hud, buttons, sessionHudNotifications(model));
         const NotificationIdentity entry{NotificationKind::Message, 0, 1};
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
         require(buttons.getCurrentButton() == buttons.get("hud_message 0"), "Mail hover lost current identity");
@@ -185,7 +216,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const NotificationIdentity missionEntry{NotificationKind::Mission, 0, 1};
         hud.setSelection(missionEntry);
         pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_BUTTON_UP, 1202);
-        request = hud.takeRequest();
+        auto request = hud.takeRequest();
         require(request && request->entry == missionEntry && request->close,
                 "Selected mission icon did not request close");
         hud.setSelection({});
@@ -205,23 +236,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         request = hud.takeRequest();
         require(request && request->close, "Selected icon did not request local close");
         hud.setSelection({});
-        model.messages.pop_back();
-        hud.update(1300, true, sessionHudNotifications(model));
-        require(!buttons.get("hud_message 1") && buttons.get("hud_message 0")->bounds.x == 994,
-                "Mail tail removal moved surviving slot");
-        hud.update(1450, true);
-        require(buttons.get("hud_mission 0")->bounds.x == 949, "Mission reflow duration differs");
-        model.messages.push_back(model.messages.front());
-        model.messages.back().id = 2;
-        hud.update(1500, true, sessionHudNotifications(model));
-        require(buttons.get("hud_mission 0")->bounds.x == 954, "In-flight mission was retargeted");
-        hud.update(1600, true);
-        require(buttons.get("hud_mission 0")->bounds.x == 964, "Mission did not finish original reflow");
-        hud.update(1750, true);
-        require(buttons.get("hud_mission 0")->bounds.x == 949, "Negative displacement did not truncate before origin");
-        hud.update(1900, true);
-        require(buttons.get("hud_mission 0")->bounds.x == 934, "Mission did not reflow after arrival completed");
-        hud.update(2500, true);
+        scenario("reflow", hud, buttons, sessionHudNotifications(model));
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 2501);
         model.messages.erase(model.messages.begin());
         require(hud.current(entry), "Unpublished model change invalidated accepted identity");
@@ -312,6 +327,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_RenderPresent(renderer.get()));
         require(snapshot(root / "active") == files, "Localized notification wrote storage");
     }
+    {
+        auto shared = sharedData("compact");
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto rows = sessionHudNotifications(*session.state());
+        const auto invalid = ContentSet::load({base, root / "notifications-invalid"}, &shared->data);
+        rejects([&] {
+            HudNotifications h(invalid, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
+        });
+        require(buttons.drawing().empty(), "Invalid replacement leaked controls or used default notifications");
+        HudNotifications hud(*shared->content, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
+        HudNotificationsView view(*renderer, hud);
+        hud.start();
+        const auto cues = hud.takeSoundCommands();
+        require(cues.size() == 1 && std::get<PlaySound>(cues.front()).resource == "sounds/click.wav" &&
+                    std::get<PlaySound>(cues.front()).gain == 0.5f, "Silent row or replacement cue ignored");
+        hud.setSelection(NotificationIdentity{NotificationKind::Mission, 0, rows.missions.front().id});
+        scenario("replacement", hud, buttons, rows);
+        pixel(view, hud, *buttons.get("message-0"), {0, 220, 0});
+        require(hud.takeSoundCommands().empty(), "Replacement reflow replayed arrival");
+    }
     for (const auto variant : {"retired-feature", "retired-sounds", "retired-target"})
         rejects([&] { auto ignored = sharedData(variant); });
     {
@@ -373,7 +411,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Notification ordering, motion, identity, localized hover and C++ requests passed\n";
+    std::cout << "Notification ordering, motion, identity, localized hover and pack actions passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

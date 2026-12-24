@@ -692,11 +692,11 @@ effect creates full snapshots and returns a candidate for presentation preflight
 Explicit prepareWorldUpdate callers still receive an owned preview.
 
 T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
-must pass C++ notification/control/tooltip/render preparation, prospective text
+must pass [notification preflight](runtime.md#hud-notifications), prospective text
 checks for open Finance/Status views, cue capacity and any caught-disconnect
 destination before world publication. Dropped preparation leaves the complete
 world, queue, RNG and cursor intact. Success cues publish before new-mail cues;
-both use quarter gain. Audio sample decoding/playback remains best effort.
+both use quarter gain in the default pack. Audio sample decoding/playback remains best effort.
 
 These checks preserve native view timing: Finance changes on its existing poll,
 and an open Status pane retains its entry ratings until reopened. Notifications

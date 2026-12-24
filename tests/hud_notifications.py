@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -97,6 +98,14 @@ if __name__ == "__main__":
     contract, data, base = [str(Path(x).resolve()) for x in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite notifications ") as temp:
         fixtures(Path(temp), Path(base))
+        tests = Path(__file__).parent
+        shutil.copyfile(tests / "lua/scenarios/hud_notifications.lua", Path(temp) / "hud_notifications.lua")
+        replacement = tests / "fixtures/view-packs/compact-notices"
+        shutil.copytree(replacement, Path(temp) / "notifications-compact")
+        invalid = Path(temp) / "notifications-invalid"
+        shutil.copytree(replacement, invalid)
+        script = invalid / "src/ui/widgets/hud_notifications.lua"
+        script.write_text(script.read_text().replace('host.sound("click.wav", 50)', 'host.sound("click.wav", 101)'))
         result = subprocess.run(
             [
                 contract,

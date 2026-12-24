@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mail and mission notifications into Lua.**
-Let the pack choose [notification](../src/ui/hud_notifications.cpp) images,
-tooltips, layout, movement timing, activation and sound cues. Preserve
-[publication order](evidence/hud-notifications.md) when admission or deletion
-changes the rows. Check replacements, stale clicks, pause, delayed first
-updates and [one cue per arrival](../tests/notification_sounds.cpp).
+**Move the compact map into Lua.**
+Let the pack choose the [map](../src/ui/compact_map.cpp) and DEFCON image,
+bounds, labels, hit regions and expand or disconnect action. Preserve the
+[route and trace presentation](evidence/compact-map.md), modal blocking
+and stale-route rejection. Check a replacement and the disconnected state.
 
 ## Delivery order
 
