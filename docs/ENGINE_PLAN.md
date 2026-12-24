@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Login Options into Lua.**
-Let a pack view compose the [Options screen](../src/app/options_screen.cpp),
-choose labels, cycle values, toggle settings and map Apply, Cancel and Escape.
-Keep device changes, font preparation and preference writes in the host.
-Preserve [rollback and activation order](evidence/audio-settings.md#options-screen).
-Check a replacement layout, keyboard and pointer input, discarded edits,
-failed Apply and restart. Move choice and input assertions to Lua.
+**Move the Makers credits into Lua.**
+Let the pack select and compose [Makers](../src/app/makers_screen.cpp),
+choose the contributor details on hover and control name reveal and exit.
+Preserve [the existing timing and return to Login](evidence/obituary-ui.md)
+and the no-write guarantee. Check repeated hover, switching during a reveal,
+replacement layout, cleanup and exit in the [obituary journey](../tests/obituary_screen.cpp).
 
 ## Delivery order
 

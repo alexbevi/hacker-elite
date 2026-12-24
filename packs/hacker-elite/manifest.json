@@ -236,6 +236,7 @@
   },
   "views": {
     "login": { "script": "src/ui/screens/login.lua" },
+    "options": { "script": "src/ui/screens/options.lua" },
     "profile-loading": { "script": "src/ui/screens/profile_loading.lua" },
     "profile-feedback": { "script": "src/ui/screens/profile_feedback.lua" },
     "desktop-dialler": { "script": "src/ui/screens/desktop_dialler.lua", "imports": ["dialler"] },

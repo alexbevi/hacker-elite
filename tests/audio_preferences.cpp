@@ -117,17 +117,69 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             check(SDL_GetWindowSize(window.get(), &actualWidth, &actualHeight));
             require(actualWidth == width && actualHeight == height, "Options did not apply the window size");
         };
-        const auto click = [&](Frontend &front, ButtonManager &buttons, const char *id) {
-            const auto button = buttons.get(id);
-            require(bool(button), "Missing Options control");
-            SDL_Event event{};
-            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            event.button.windowID = SDL_GetWindowID(window.get());
-            event.button.button = SDL_BUTTON_LEFT;
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + button->bounds.w / 2.f,
-                button->bounds.y + button->bounds.h / 2.f, &event.button.x, &event.button.y));
-            front.event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+        const auto script = Detail::readFile(root / "options.lua", 65536);
+        const auto scenario = [&](Frontend &front, std::string_view entry) {
+            using enum ScriptKind;
+            using Args = std::span<const ScriptValue>;
+            const auto control = [&](Args a) {
+                auto &buttons = front.options() ? front.options()->buttons : front.login()->controls.buttons;
+                return buttons.get(std::get<std::string>(a[0]));
+            };
+            const auto button = [&](Args a) {
+                auto found = control(a);
+                require(bool(found), "Missing test control");
+                return found;
+            };
+            std::weak_ptr<Button> watched;
+            ScriptProgram suite(std::string(script.begin(), script.end()), "options.lua", {
+                {"editing", {}, Boolean, [&](Args) { return bool(front.options()); }},
+                {"modal", {}, Boolean, [&](Args) { return front.options() && front.options()->messages.visible(); }},
+                {"exists", {String}, Boolean, [&](Args a) { return bool(control(a)); }},
+                {"watch", {String}, Nil, [&](Args a) -> ScriptValue {
+                    watched = button(a);
+                    return {};
+                }},
+                {"retained", {String}, Boolean, [&](Args a) { return button(a) == watched.lock(); }},
+                {"caption", {String}, String, [&](Args a) { return button(a)->caption; }},
+                {"bounds", {String, Integer, Integer, Integer, Integer}, Boolean, [&](Args a) {
+                    const auto r = button(a)->bounds;
+                    return r.x == std::get<std::int64_t>(a[1]) && r.y == std::get<std::int64_t>(a[2]) &&
+                           r.w == std::get<std::int64_t>(a[3]) && r.h == std::get<std::int64_t>(a[4]);
+                }},
+                {"click", {String}, Nil, [&](Args a) -> ScriptValue {
+                    const auto r = button(a)->bounds;
+                    SDL_Event event{};
+                    event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                    event.button.windowID = SDL_GetWindowID(window.get());
+                    event.button.button = SDL_BUTTON_LEFT;
+                    check(SDL_RenderCoordinatesToWindow(renderer.get(), r.x + r.w / 2.f, r.y + r.h / 2.f,
+                                                        &event.button.x, &event.button.y));
+                    front.event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+                    return {};
+                }},
+                {"key", {String}, Nil, [&](Args a) -> ScriptValue {
+                    SDL_Event event{};
+                    event.type = SDL_EVENT_KEY_DOWN;
+                    event.key.windowID = SDL_GetWindowID(window.get());
+                    event.key.key = SDL_GetKeyFromName(std::get<std::string>(a[0]).c_str());
+                    require(event.key.key != SDLK_UNKNOWN, "Unknown test key");
+                    front.event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+                    return {};
+                }},
+                {"remove_script", {}, Nil, [&](Args) -> ScriptValue {
+                    require(fs::remove(root / "settings/src/ui/screens/settings.lua"), "Missing fixture script");
+                    return {};
+                }},
+            });
+            std::get<std::monostate>(suite.invoke(entry));
         };
+        {
+            auto shared = sharedData(directory);
+            shared->developmentPacks = {base, root / "quiet-help", root / "settings"};
+            Frontend front(*window, *renderer, *shared, 0);
+            scenario(front, "replacement");
+            require(Detail::readFile(path, 4096) == before, "Escape saved the draft");
+        }
         {
             Tap tap;
             auto shared = sharedData(directory);
@@ -135,13 +187,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             auto *login = front.login();
             require(login->input.replace("userid_name", "Agent") && login->input.replace("userid_code", "test"),
                     "Could not prepare the Login fields");
-            click(front, login->controls.buttons, "options");
-            require(front.options(), "Login Options did not open");
+            scenario(front, "footer");
             const auto cancel = front.options()->buttons.get("options.cancel")->bounds;
             const auto apply = front.options()->buttons.get("options.apply")->bounds;
-            require(cancel.y == apply.y && cancel.h == 15 && apply.h == cancel.h &&
-                        apply.w == cancel.w && apply.x == cancel.x + cancel.w + 2,
-                    "Options footer lost the compact adjacent button layout");
             const auto footerGradient = shared->assets->theme.color("ButtonNormalB").rgb();
             front.draw(0);
             for (const auto bounds : {cancel, apply}) {
@@ -155,48 +203,38 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                         "Options footer did not draw the normal button gradient");
             }
             check(SDL_RenderPresent(renderer.get()));
-            click(front, front.options()->buttons, "options.font-size.next");
-            click(front, front.options()->buttons, "options.music-enabled");
-            click(front, front.options()->buttons, "options.cancel");
+            scenario(front, "cancel");
             require(!front.options() && front.login() == login && front.menuMusic().selection() &&
                         Detail::readFile(path, 4096) == before, "Cancel published a setting or replaced Login");
 
-            click(front, login->controls.buttons, "options_text");
-            for (const auto id : {"options.resolution.next", "options.font-size.next", "options.button-animation",
-                                  "options.music-enabled", "options.sound-enabled"})
-                click(front, front.options()->buttons, id);
+            scenario(front, "edit");
             front.draw(0);
             check(SDL_RenderPresent(renderer.get()));
             fs::rename(path, directory / "parked");
             fs::create_directory(path);
-            click(front, front.options()->buttons, "options.apply");
+            scenario(front, "failed_write");
             require(front.options() && front.options()->messages.visible() && front.menuMusic().selection() &&
                         front.login() == login && shared->assets->fonts.get(FontRole::Small).metrics().points == 7,
                     "Failed Options write published playback or fonts, or closed the editor");
             checkSize(1024, 768);
             fs::remove(path);
             fs::rename(directory / "parked", path);
-            click(front, front.options()->buttons, "msgbox_close");
-            click(front, front.options()->buttons, "options.apply");
+            scenario(front, "retry");
             const auto saved = prefs.values();
             require(!front.options() && !front.menuMusic().selection() && saved.firstTime == false &&
                         saved.options == OptionsPreferences{2, 2, false, false} && !saved.audio.musicEnabled &&
                         saved.audio.effectsVolume == 192 && !saved.audio.muted, "Apply did not publish all five settings");
             require(shared->assets->fonts.get(FontRole::Small).metrics().points == 8 &&
                         shared->assets->fonts.get(FontRole::Medium).metrics().points == 9 &&
-                        shared->assets->fonts.get(FontRole::Large).metrics().points == 13 &&
-                        front.login()->controls.buttons.get("userid_name")->caption == "Agent" &&
-                        front.login()->controls.buttons.get("userid_code")->caption == "test",
-                    "Apply did not rebuild Login at the new size with its existing fields");
+                        shared->assets->fonts.get(FontRole::Large).metrics().points == 13,
+                    "Apply did not rebuild the Login fonts");
             checkSize(1280, 720);
             front.draw(0);
             check(SDL_RenderPresent(renderer.get()));
 
             check(SDL_SetWindowSize(window.get(), 900, 700));
             checkSize(900, 700);
-            click(front, front.login()->controls.buttons, "options");
-            click(front, front.options()->buttons, "options.apply");
-            require(!front.options(), "Reapplying the selected preset failed");
+            scenario(front, "reapply");
             checkSize(1280, 720);
             check(SDL_SetAudioPostmixCallback(front.audioOutput().deviceId(), Tap::observe, &tap));
             front.audioOutput().loadEffect("tone", shared->resources->read("sounds/tone.wav"));
@@ -210,9 +248,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             require(shared->assets->fonts.get(FontRole::Small).metrics().points == 8 &&
                         !restarted.menuMusic().selection(), "Restart discarded the font or audio settings");
             checkSize(1280, 720);
-            click(restarted, restarted.login()->controls.buttons, "options");
-            require(restarted.options() && !restarted.options()->values().options.buttonAnimation,
-                    "Restart discarded the button animation setting");
+            scenario(restarted, "restart");
             restarted.draw(0);
             check(SDL_RenderPresent(renderer.get()));
         }

@@ -97,6 +97,8 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     }
     form.bindings.insert(form.bindings.end(), extra.begin(), extra.end());
     next->view->compose(next->form.page, _model.address, form, _model.start);
+    if (_model.requireControls && next->view->registrations().empty())
+        throw std::runtime_error("Empty form");
     if (!_model.editors.empty()) {
         if (!configured || next->fields.size() != _model.editors.size())
             throw std::runtime_error("Incomplete form inputs");
@@ -133,6 +135,16 @@ void ViewForm::reload(const ContentSet &content, std::uint32_t now) {
     _display = std::move(next);
     replacement.commit();
     if (restore) _buttons.highlight(restore);
+}
+
+void ViewForm::recompose(std::vector<ScriptValue> values, std::uint32_t now) {
+    _model.extra.swap(values);
+    try {
+        reload(content(), now);
+    } catch (...) {
+        _model.extra.swap(values);
+        throw;
+    }
 }
 
 void ViewForm::event(const SDL_Event &event) {

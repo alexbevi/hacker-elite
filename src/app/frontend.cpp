@@ -18,6 +18,34 @@
 
 namespace HackerElite {
 namespace {
+std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values) {
+    const auto &options = values.options;
+    return {std::int64_t(options.resolution), std::int64_t(options.fontSize), options.buttonAnimation,
+            values.audio.musicEnabled, options.soundEnabled, std::int64_t(windowResolutions.size())};
+}
+
+unsigned preset(const std::string &value, unsigned count) {
+    for (unsigned i = 0; i < count; ++i)
+        if (value == std::to_string(i)) return i;
+    throw std::runtime_error("Unsupported preference preset");
+}
+
+bool flag(const std::string &value) {
+    if (value == "true") return true;
+    if (value == "false") return false;
+    throw std::runtime_error("Invalid preference flag");
+}
+
+void stagePreference(PreferenceValues &draft, const ViewCommand &command) {
+    const auto &[name, value] = command;
+    if (name == "resolution") draft.options.resolution = preset(value, windowResolutions.size());
+    else if (name == "font-size") draft.options.fontSize = preset(value, fontPointAdjustments.size());
+    else if (name == "button-animation") draft.options.buttonAnimation = flag(value);
+    else if (name == "music-enabled") draft.audio.musicEnabled = flag(value);
+    else if (name == "sound-enabled") draft.options.soundEnabled = flag(value);
+    else throw std::runtime_error("Unknown preference command");
+}
+
 const Resources &frontendResources(const CatalogLoginData &shared) {
     if (!shared.resources)
         throw std::invalid_argument("Live frontend requires resources");
@@ -169,10 +197,41 @@ PreferenceWrite Frontend::setAudioPreferences(const AudioPreferences &settings) 
     serviceMusic();
     return result;
 }
+const ContentSet &Frontend::menuViews(std::string_view operation) const {
+    const auto accepted = _menuViews.find(operation);
+    return accepted == _menuViews.end() || !accepted->second ? *_shared->content : *accepted->second;
+}
+
+bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now) {
+    if (_shared->developmentPacks.empty()) return false;
+    const auto action = screen.reloadInput.input(event, SDL_GetWindowID(_window));
+    if (action == ViewReload::Action::Discard) return true;
+    if (action != ViewReload::Action::Reload || screen.messages.visible()) return false;
+    try {
+        auto &accepted = _menuViews[std::string(screen.form.operation())];
+        auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
+        if (candidate->sha256() != _shared->content->sha256())
+            throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
+        screen.reload(*candidate, now);
+        accepted = std::move(candidate);
+        screen.reloadInput.published();
+    } catch (const std::exception &) {
+        const auto &catalogs = _shared->content->catalogs();
+        screen.messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                  catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), now);
+    }
+    return true;
+}
+
 void Frontend::enterOptions(std::uint32_t now) {
     try {
-        _options = std::make_unique<OptionsScreen>(*_renderer, *_shared,
-            PreferenceValues{{}, _audioPreferences, _optionsPreferences});
+        _preferenceDraft = {{}, _audioPreferences, _optionsPreferences};
+        ViewForm::Model model{"login.options", "", preferenceSnapshot(_preferenceDraft), {}, now};
+        model.requireControls = true;
+        for (auto [width, height] : windowResolutions)
+            model.points.push_back({width, height});
+        const auto &views = menuViews(model.operation);
+        _options = std::make_unique<FormScreen>(*_renderer, *_shared, views, std::move(model), Rgb{0, 0, 0});
     } catch (const std::exception &error) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
         _login->controls.messages.showError(
@@ -198,17 +257,24 @@ void Frontend::publishLoginFonts(LoginFontChange change) {
         _shared->assets = std::move(change.assets);
     }
 }
-void Frontend::consumeOptions(std::uint32_t now) {
-    const auto request = _options->takeRequest();
-    if (!request) return;
-    if (*request == OptionsScreen::Request::Cancel) {
-        _options.reset();
-        return;
-    }
-    const auto settings = _options->values();
+void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
     int previousWidth = 0, previousHeight = 0;
     bool resized = false, saved = false;
     try {
+        _options->event(event);
+        const auto command = _options->takeCommand();
+        if (!command) return;
+        if (command->name == "cancel" && command->argument.empty()) {
+            _options.reset();
+            return;
+        }
+        auto settings = _preferenceDraft;
+        if (command->name != "apply" || !command->argument.empty()) {
+            stagePreference(settings, *command);
+            _options->form.recompose(preferenceSnapshot(settings), now);
+            _preferenceDraft = settings;
+            return;
+        }
         if (!_shared->preferences)
             throw std::runtime_error("Application preferences directory is unavailable");
         auto fonts = prepareLoginFonts(settings.options.fontSize, now);
@@ -392,7 +458,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _pendingDisavowed.reset();
         retireOnboarding();
         _publicScreen.reset();
-        _publicViews.clear();
+        _menuViews.clear();
         _menuImages = {};
         _login = std::move(next);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=login");
@@ -425,9 +491,7 @@ PublicServerForm *Frontend::publicMenu() const { return publicForm(PublicServerF
 PublicServerForm *Frontend::membership() const { return publicForm(PublicServerForm::membership); }
 
 std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string &operation, std::uint32_t now) {
-    const auto accepted = _publicViews.find(operation);
-    const auto &views = accepted == _publicViews.end() || !accepted->second ? _shared->content : accepted->second;
-    return std::make_unique<PublicServerForm>(*_renderer, *_shared, *views, now, PublicServerPageHost{},
+    return std::make_unique<PublicServerForm>(*_renderer, *_shared, menuViews(operation), now, PublicServerPageHost{},
                                              operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
 }
 
@@ -1300,8 +1364,8 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         if (!_close && _audioPreferencesReady) _click.play();
     });
     if (_options) {
-        _options->event(event);
-        consumeOptions(now);
+        if (developmentInput(*_options, event, now)) return;
+        consumeOptions(event, now);
         return;
     }
     if (_disavowed) {
@@ -1327,10 +1391,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_publicScreen) {
-        if (!_shared->developmentPacks.empty() &&
-            _publicScreen->developmentInput(event, SDL_GetWindowID(_window), now,
-                                            _publicViews[std::string(_publicScreen->form.operation())]))
-            return;
+        if (developmentInput(*_publicScreen, event, now)) return;
         _publicScreen->event(event);
         consumePublicScreen(now);
         return;
@@ -1451,7 +1512,7 @@ bool Frontend::animating() const {
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();
-    if (_options) return _options->messages.animating();
+    if (_options) return _options->animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();
     return _publicScreen && _publicScreen->animating();

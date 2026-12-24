@@ -4,11 +4,18 @@ local function open(operation)
     if operation == "gateway.connect" then return "hacker-elite:gateway-connection" end
     if operation == "profile.feedback" then return "hacker-elite:profile-feedback" end
     if operation == "profile.loading" then return "hacker-elite:profile-loading" end
+    if operation == "login.options" then return "hacker-elite:options" end
     assert(operation == "login")
     return "hacker-elite:login"
 end
 
 local function handle(operation, kind, action, x, y, repeated, extra)
+    if operation == "login.options" then
+        if kind == "action" then return action end
+        if kind == "key" and not repeated and action == "Escape" then return "escape" end
+        if kind == "key" and not repeated and action == "Space" then return "return" end
+        return ""
+    end
     if operation == "startup" then
         if kind == "published" then return "returning" end
         return "login"

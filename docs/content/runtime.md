@@ -261,6 +261,7 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
+| `login.options` | [Login Options](#login-options) | None |
 | `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
 | `profile.feedback` | [Profile feedback](#profile-feedback) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
@@ -428,6 +429,41 @@ that action across its bindings for the screen's lifetime. See the
 
 See the [replacement view](../../tests/fixtures/view-packs/lobby/src/ui/screens/lobby.lua)
 and [reference layout](../evidence/catalog-login-preview.md).
+
+### Login Options
+
+The Login `options` request opens `login.options`. Entry replacements must
+route this operation and provide the `form` observation. The default entry
+selects [hacker-elite:options](../../packs/hacker-elite/src/ui/screens/options.lua)
+and maps Escape to `escape` and Return or keypad Enter to `return`. It ignores
+key repeats. A modal dialog blocks these shortcuts.
+
+Use the [form](#sheets-and-forms) calls. `open()` returns a nonempty state.
+Both `compose(state, "", true, 0, false, false, ...)` and
+`handle(state, action, ...)` receive the same six trailing values in order.
+
+| Value | Type | Command |
+| --- | --- | --- |
+| Window preset | Zero-based index | `resolution` |
+| Font preset | 0 small, 1 standard, 2 large | `font-size` |
+| Button animation | Boolean | `button-animation` |
+| Music | Boolean | `music-enabled` |
+| Sound effects | Boolean | `sound-enabled` |
+| Window preset count | Integer | Read only |
+
+During composition, `host.coordinate(index, "x")` and `"y"` give the width
+and height of a window preset. Register at least one control and return
+`"form"`. On input, return the current state and optionally issue one
+`host.command(name, value)`. Use decimal indices or `"true"` and `"false"`.
+Each edit prepares a new form with the candidate values. A rejected command
+or composition keeps the previous controls and draft.
+
+Send `cancel` or `apply` with an empty argument to discard or
+[save the draft](../evidence/audio-settings.md#options-screen). With
+[development reload](#development-reload), F5 preserves unsaved values.
+Reopening Options uses the last accepted view and the active settings.
+See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
+and [screen journey](../../tests/lua/scenarios/options.lua).
 
 ### Profile loading frame
 
@@ -795,7 +831,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
+to enable F5 in [Login Options](#login-options), [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),

@@ -458,9 +458,12 @@ The [pack entry](docs/content/runtime.md#first-time-startup) chooses the
 startup screen and first-time flag. Frontend owns roster access, preference
 storage and retry. Tutorial launches belong to the in-game Gateway Setup and
 Software controls.
-The [Login Options screen](docs/evidence/audio-settings.md#options-screen)
-stages window, font, button motion and audio choices in application preferences.
-Frontend prepares a replacement Login with an immutable font set before saving
+
+The [Login Options view](docs/content/runtime.md#login-options) selects the
+controls, labels and edits. It shares [form rendering and input](src/app/form_screen.h)
+with onboarding. Frontend validates the draft and owns the
+[preference transaction](docs/evidence/audio-settings.md#options-screen).
+It prepares a replacement Login with an immutable font set before saving
 a font change. It releases the old screens before replacing their borrowed assets.
 
 The application opens the real Frontend or an asset-free smoke window. Asset,

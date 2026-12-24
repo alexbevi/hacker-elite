@@ -3,7 +3,6 @@
 #pragma once
 
 #include "app/login_screen.h"
-#include "app/options_screen.h"
 #include "audio/menu_music.h"
 #include "audio/click_sound.h"
 #include "audio/effect_playback.h"
@@ -46,7 +45,7 @@ public:
     const MenuMusic &menuMusic() const { return _music; }
     const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
-    OptionsScreen *options() const { return _options.get(); }
+    FormScreen *options() const { return _options.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerForm *about() const;
     PublicServerForm *publicMenu() const;
@@ -73,8 +72,10 @@ private:
     void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
     void applyAudioPreferences(const AudioPreferences &settings);
+    const ContentSet &menuViews(std::string_view operation) const;
+    bool developmentInput(FormScreen &screen, const SDL_Event &event, std::uint32_t now);
     void enterOptions(std::uint32_t now);
-    void consumeOptions(std::uint32_t now);
+    void consumeOptions(const SDL_Event &event, std::uint32_t now);
     struct LoginFontChange {
         std::unique_ptr<LoginAssets> assets;
         std::unique_ptr<LoginScreen> login;
@@ -177,7 +178,9 @@ private:
     std::unique_ptr<LoadingSequence> _boot;
     std::unique_ptr<LoadingSequenceView> _bootView;
     std::unique_ptr<LoginScreen> _login;
-    std::unique_ptr<OptionsScreen> _options;
+    std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _menuViews;
+    std::unique_ptr<FormScreen> _options;
+    PreferenceValues _preferenceDraft;
     enum class ExplanationResponse { Retry, Login };
     std::optional<ExplanationResponse> _explanationResponse;
     bool _gatewayPending = false;
@@ -187,7 +190,6 @@ private:
     std::unique_ptr<LoadingSequenceView> _connectionView;
     std::unique_ptr<LoadingSequence> _loading;
     std::unique_ptr<LoadingSequenceView> _loadingView;
-    std::map<std::string, std::unique_ptr<const ContentSet>> _publicViews;
     ViewCanvas::Images _menuImages;
     std::unique_ptr<PublicServerForm> _publicScreen;
     bool _close = false, _failed = false;

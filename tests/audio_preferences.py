@@ -4,6 +4,7 @@
 
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -151,6 +152,9 @@ def fixtures(root):
     (root / "music").mkdir()
     (root / "music/bluevalley.uni").write_bytes(un05(True))
     quiet_help(root / "quiet-help")
+    tests = Path(__file__).parent
+    shutil.copyfile(tests / "lua/scenarios/options.lua", root / "options.lua")
+    shutil.copytree(tests / "fixtures/view-packs/settings", root / "settings")
 
 
 if __name__ == "__main__":

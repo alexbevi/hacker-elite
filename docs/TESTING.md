@@ -403,6 +403,12 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
+On Login, open Options and toggle music without applying. Move the Apply
+button in [options.lua](../packs/hacker-elite/src/ui/screens/options.lua)
+and press F5. Check the new position and unchanged draft. Press Escape and
+reopen Options. The new layout should remain and music should match the
+saved setting.
+
 Connect to the Test Machine. In [main.lua](../packs/hacker-elite/src/app/main.lua),
 set the welcome's `keys` to `{ Space = "return" }` and press F5. Return should
 leave the welcome open and Space should open the [UserID form](content/authentication.md#remote-userid-form).

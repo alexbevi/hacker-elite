@@ -22,6 +22,7 @@ public:
         std::vector<std::string> items{};
         ViewCanvas::Images *retainedImages = nullptr;
         std::vector<SDL_Point> points{};
+        bool requireControls = false;
     };
     struct Event {
         Engine::Input input;
@@ -40,7 +41,9 @@ public:
     ViewForm &operator=(const ViewForm &) = delete;
 
     void reload(const ContentSet &content, std::uint32_t now);
+    void recompose(std::vector<ScriptValue> values, std::uint32_t now);
     void event(const SDL_Event &event);
+    Result handle(const Event &event) const { return handle(event, _model.extra); }
     Result handle(const Event &event, std::vector<ScriptValue> extra) const;
     void show(const std::string &reason, std::uint32_t now);
     void draw();

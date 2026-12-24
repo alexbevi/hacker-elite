@@ -85,15 +85,9 @@ owns track order, key, gain and repeat through the existing menu-music-v1 API.
 AudioOutput retains track gain separately, so future track starts cannot replace
 the user master. Native/custom gain semantics remain distinct from user settings.
 
-Base 0.35.0/runtime v35, script API 1, session/checkpoint wire versions and
-resolved gameplay SHA-256 remain unchanged:
-`24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
-Only engine-owned preference storage and a catalog caption evolve. No Lua host,
-provider state, gameplay rule or new string ID is added.
-
 ## Options screen
 
-The Login Options action opens one page with choices for window size and font
+The [Login Options view](../content/runtime.md#login-options) offers window size and font
 size and separate toggles for button animation, music and sound. Apply saves
 the whole selection through the existing preference transaction. The footer
 uses the same compact gradient buttons as the mission and mail panes. Cancel
@@ -118,7 +112,9 @@ preserve saved options.
 
 ## Checks and limits
 
-[The driver](../../tests/audio_preferences.py) uses fresh probe processes for
+The [Lua scenario](../../tests/lua/scenarios/options.lua) drives the default
+and replacement screens through reload, cancellation, failed Apply, retry
+and restart. [The driver](../../tests/audio_preferences.py) uses fresh probe processes for
 v1/v2 reads, unset first-time, independent writes, no-op bytes/timestamps, strict
 field/type/range rejection and partial-write failure/retry. Its
 [frontend contract](../../tests/audio_preferences.cpp) observes real SDL dummy
