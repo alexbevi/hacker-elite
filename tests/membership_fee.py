@@ -11,7 +11,7 @@ import tempfile
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures
-from gameplay_pack_fixture import behavior_script, gameplay_pack
+from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
 
 
@@ -27,6 +27,27 @@ def replacement(root, model, source):
     (root / behavior["script"]).write_text(source, encoding="utf-8")
 
 
+def fee_rule(finish):
+    return f"""
+local month = 30 * 86400
+local text = "hacker-elite:membership-fee."
+return {{
+  next_deadline = function(date, initial)
+    if initial then return date - date % month + month + 3661 end
+    return date + month + 19
+  end,
+  collect = function(count)
+    for actor = 1, count do
+      if host.rank(actor) > 0 then
+        host.charge(actor, 125, text .. "receipt", text .. "sender", text .. "subject", text .. "body")
+      end
+    end
+    {finish}
+  end,
+}}
+"""
+
+
 if __name__ == "__main__":
     binary, icu, base = (Path(arg).resolve() for arg in sys.argv[1:])
     font = Path(__file__).resolve().parent / "fixtures/calendar-fallback.ttf"
@@ -35,12 +56,8 @@ if __name__ == "__main__":
         fixtures(root, base)
         scroll_images(root)
         model = json.loads((base / "manifest.json").read_text())
-        source = behavior_script(base, "world.membership-fee").read_text()
-        custom = source.replace("charge(actor, 300", "charge(actor, 125").replace(
-            "return date + month", "return date + month + 19")
-        replacement(root / "membership-custom", model, custom)
-        replacement(root / "membership-error", model, custom.replace(
-            "    return nil", '    error("private membership fixture failure")'))
+        replacement(root / "membership-custom", model, fee_rule("return nil"))
+        replacement(root / "membership-error", model, fee_rule('error("private membership fixture failure")'))
         catalog = json.loads((base / "locales/en.json").read_text())["messages"]
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",

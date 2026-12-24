@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register recurring membership fees through the pack.**
-Use the selected handler for the saved membership-fee event. Verify
-registered-account eligibility, notices and recurring deadlines through
-restore, then remove the dedicated native dispatch branch.
+**Reload the Lua Memory pane during desktop play.**
+Replace its layout and row actions while keeping the selected file,
+viewport and pending file work. Verify that invalid edits leave the
+current pane usable.
 
 ## Desktop and core simulation priorities
 

@@ -577,9 +577,10 @@ account-name check and Agent bank codes.
 
 ### Monthly membership fee
 
-`hacker-elite:world.membership-fee` requires `membership-fee-v1`
-and declares no provider state. `next_deadline(date, initial) -> integer`
-receives the current date when seeding a missing event and the saved deadline
+The [event registry](mission-scheduling.md#handler-registration) binds the
+saved `membership-fee` event to `hacker-elite:world.membership-fee`. This
+behavior requires `membership-fee-v1` and declares no provider state.
+`next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
 the following month at 01:01:01 and advances each recurrence by one 30-day
 calendar month. The current date-only opening seeds from its resulting date.

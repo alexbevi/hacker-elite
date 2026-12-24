@@ -1749,7 +1749,7 @@
       "state_schema": null
     },
     "world.membership-fee": {
-      "script": "src/membership_fee.lua",
+      "script": "src/game/world/membership_fee.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "collect": {"function": "collect", "arguments": ["integer"], "result": "nil"}

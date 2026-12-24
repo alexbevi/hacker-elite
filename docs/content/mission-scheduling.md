@@ -89,12 +89,13 @@ When preparing a session, the engine activates
 This stateless behavior requires `world-event-handlers-v1` and exports only
 `prepare() -> nil`. During that call, `host.register_handler(kind, target)`
 binds a saved event kind to a compatible checked adapter. The selected
-registry must declare both bindings.
+registry must declare these bindings.
 
 | Saved event kind | Selected behavior |
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
+| `membership-fee` | [`hacker-elite:world.membership-fee`](financial-world.md#monthly-membership-fee) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

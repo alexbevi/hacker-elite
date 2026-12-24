@@ -9,7 +9,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "hacker-elite:world.membership-fee";
 constexpr std::string_view sender = "Uplink Corporation";
 
 void require(bool value) {
@@ -18,7 +17,7 @@ void require(bool value) {
 
 std::unique_ptr<BehaviorInstance> activate(const ContentSet &content, std::vector<ScriptHostFunction> hosts,
                                            ScriptCancellation cancellation) {
-    const auto selected = content.behavior(target);
+    const auto selected = content.behavior(membershipFeeTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(selected.requirements.contains("membership-fee-v1") && !selected.declaration.stateSchema &&
@@ -26,7 +25,7 @@ std::unique_ptr<BehaviorInstance> activate(const ContentSet &content, std::vecto
             exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
             exports.at("next_deadline").result == Integer &&
             exports.at("collect").arguments == std::vector{Integer} && exports.at("collect").result == Nil);
-    return content.activate(target, std::move(hosts), std::move(cancellation));
+    return content.activate(membershipFeeTarget, std::move(hosts), std::move(cancellation));
 }
 
 const SessionPersonFinancial *financialPerson(const SessionState &state, PersonId person) {
@@ -104,10 +103,10 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
             const auto &actor = actors[i];
             const auto debit = -static_cast<std::int32_t>(fee);
             const auto text = [&](std::size_t key) -> SessionText {
-                return {std::string(target), std::get<std::string>(args[key]), {}};
+                return {std::string(membershipFeeTarget), std::get<std::string>(args[key]), {}};
             };
             const auto receipt = text(2);
-            auto originalReceipt = content.lookupOwnerDefaultText(target, receipt.key);
+            auto originalReceipt = content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key);
             if (std::holds_alternative<PlayerActor>(actor)) {
                 if (!after.pendingPlayerBank)
                     after = preparePlayerBalanceChange(content, after, debit, receipt, cancellation);

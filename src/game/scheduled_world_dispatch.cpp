@@ -191,6 +191,7 @@ private:
     void evaluate(const WorldEvent &event);
     void dispatchInterest(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
+    void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -228,6 +229,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
+        Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -339,9 +341,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
         _schedule.insert(event.kind, companyGrowthDeadline(*_security._content, event.date, false, _security._cancellation));
         _effects.companyGrowth = true;
-    } else if (event.kind == WorldEventKind::MembershipFee) {
-        _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
-        _schedule.insert(event.kind, membershipFeeDeadline(*_security._content, event.date, false, _security._cancellation));
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
@@ -358,6 +357,11 @@ void SessionSecurity::ScheduledDispatch::dispatchOfferExpiry(const WorldEvent &e
     _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
     _after = std::move(expiry.state);
     _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchMembershipFee(const WorldEvent &event) {
+    _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
+    _schedule.insert(event.kind, membershipFeeDeadline(*_security._content, event.date, false, _security._cancellation));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

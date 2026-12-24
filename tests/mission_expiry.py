@@ -112,6 +112,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             (folder / registry['script']).write_text("""return {prepare = function()
   host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")
   host.register_handler("offer-expiry", "hacker-elite:missions.expire")
+  host.register_handler("membership-fee", "hacker-elite:world.membership-fee")
   return nil
 end}""")
             behaviors['handlers'] = registry

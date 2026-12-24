@@ -1,0 +1,46 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local target = "hacker-elite:world.membership-fee"
+local receipt = "hacker-elite:membership-fee.receipt"
+local sender = "hacker-elite:membership-fee.sender"
+local subject = "hacker-elite:membership-fee.subject"
+local body = "hacker-elite:membership-fee.body"
+
+local function cases()
+  for _, name in ipairs({"positive_ranks", "empty_cohort", "cadence"}) do
+    host.test(name, target, "")
+  end
+  return nil
+end
+
+local function positive_ranks()
+  for index, rank in ipairs({0, 1, -1, 16}) do
+    host.stub_index_integer("rank", index, rank)
+  end
+  host.expect_charge("charge", 2, 300, receipt, sender, subject, body)
+  host.expect_charge("charge", 4, 300, receipt, sender, subject, body)
+  host.collect(4)
+  return nil
+end
+
+local function empty_cohort()
+  host.collect(0)
+  return nil
+end
+
+local function cadence()
+  local day = 86400
+  local month = 30 * day
+  local december = 11 * month + 17 * day + 18
+  local due = 12 * month + 3661
+  assert(host.next_deadline(december, true) == due)
+  assert(host.next_deadline(due + 7, false) == due + month + 7)
+  return nil
+end
+
+return {
+  cases = cases,
+  positive_ranks = positive_ranks,
+  empty_cohort = empty_cohort,
+  cadence = cadence,
+}

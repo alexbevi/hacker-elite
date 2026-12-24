@@ -256,6 +256,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_boolean", {String, Boolean}, Nil, stub},
         {"expect_call", {String}, Nil, expect},
         {"expect_log", {String, Integer, String, String, Integer, Integer}, Nil, expect},
+        {"expect_charge", {String, Integer, Integer, String, String, String, String}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},
         {"expect_integers", {String, Integer, Integer}, Nil, expect},
