@@ -873,7 +873,9 @@ Return the same state with `host.command(name, "")` to request `highlight`,
 The [adapter](../../src/app/memory_pane.cpp) resolves the displayed row to a
 slot and file identity. A changed bank refreshes the view and discards the
 stale release. The [file target](../../src/game/session_file_target.cpp) and
-the rendered rows publish together. See the
+the rendered rows publish together. A successful F5 reload passes the current
+offset and highlighted group to the new layout. The active file task keeps its
+target and continues through the same checked publication. See the
 [replacement](../../tests/fixtures/view-packs/alternate-memory/src/ui/panes/memory.lua).
 
 ### Finance pane
@@ -1593,8 +1595,8 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-If [Status](#status-pane) or [Finance](#finance-pane) is open, **F5**
-reloads that pane and preserves the underlying page or expanded map.
+With [Status](#status-pane), [Finance](#finance-pane) or [Memory](#memory-pane)
+open, **F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals.
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.

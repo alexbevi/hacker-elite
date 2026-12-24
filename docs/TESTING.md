@@ -604,6 +604,9 @@ layout preparation and closing over the expanded map.
 Run `python3 tools/check.py finance-contract` for
 [Finance pane reload](../tests/lua/scenarios/finance.lua), including failed
 balance preparation, pause and the replacement close action.
+Run `python3 tools/check.py memory-contract` for
+[Memory pane reload](../tests/lua/scenarios/memory.lua), including rejected
+layout, viewport retention and pending file deletion.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

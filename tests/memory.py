@@ -18,13 +18,46 @@ from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from gateway_layout_fixture import layout_images
 from links import scroll_images
+from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
     tests = Path(__file__).parent.resolve()
     shutil.copyfile(tests / "lua/scenarios/memory.lua", root / "memory.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-memory", root / "memory-alternate")
+    reload_fixture(root, "alternate-memory")
+    manifest_path = root / "alternate-memory/replacement.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["alternate-memory"]["script"] = "src/ui/panes/reload.lua"
+    write_json(manifest_path, manifest)
+    (root / "alternate-memory/src/ui/panes/reload.lua").write_text("""
+return {
+  open = function() return "reload" end,
+  compose = function(_, _, initial, count, _, _, requested)
+    if initial then
+      host.text("reload_memory", "hacker-elite:desktop.memory.title", "button", 740, 190, 160, 18, "back", "")
+      host.list("replacement_", 740, 220, 180, 20, 16, 2, "inspect")
+      host.strip_style("blue", 0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 255)
+    end
+    local offset = math.max(0, math.min(requested, count - 2))
+    host.range(count, offset)
+    for slot = offset, offset + 1 do
+      local group = host.group(slot)
+      host.strip(group > 0 and "blue" or "", group, host.group(slot - 1) ~= group,
+                 host.group(slot + 1) ~= group)
+    end
+    return "list"
+  end,
+  handle = function(state, action)
+    if action ~= "back" then return "" end
+    host.command("close", "")
+    return state
+  end,
+}
+""")
     connection_fixtures(root, base)
+    (root / "graphics/software/del.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     write_gateway_catalog(root)
     layout_images(root)
     scroll_images(root)

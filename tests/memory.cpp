@@ -53,12 +53,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "alternate-memory"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         shared->locale = std::move(locale);
-        if (!variant.empty())
+        if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("memory-" + std::string(variant))}, &shared->data));
         return shared;
@@ -207,6 +209,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         scenario(*variant ? "replacement" : "siblings", desktop, *shared, 1001);
     }
+    {
+        auto shared = sharedData("reload");
+        GameSession session;
+        prepare(*shared, session);
+        inventory(session);
+        auto &model = *session.state();
+        require(model.gateway.files.insert({"File_Deleter", 2, 1, 0, 0, 1.0f, 1}, 15).has_value(),
+                "Cannot install File Deleter for Memory reload");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        std::optional<FileDeleterState> pending;
+        const auto file = model.gateway.files.atMemory(40)->id;
+        const auto target = [&]() {
+            return session.fileDeleter(session.tasks()->first("File_Deleter"));
+        };
+        scenario("reload", desktop, *shared, 1001, {
+            {"remember_target", {}, Nil, [&](Args) -> ScriptValue {
+                const auto *state = target();
+                require(state && state->phase == FileDeleterPhase::Target && state->required > 0,
+                        "Memory did not target the file at the scrolled slot");
+                pending = *state;
+                return {};
+            }},
+            {"same_target", {}, Boolean, [&](Args) {
+                const auto *state = target();
+                return state && pending && *state == *pending;
+            }},
+            {"target_deleted", {}, Boolean, [&](Args) {
+                return !model.gateway.files.find(file) && model.gateway.files.atMemory(0);
+            }},
+        });
+    }
     // Compare captions with direct shared-font drawing, retaining only copied pixels between ICU owners.
     {
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> expected(nullptr, SDL_DestroySurface),
@@ -328,7 +364,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MemoryPane pane(*renderer, *shared, buttons, messages, session, {999999, 256}, 0, token);
+            MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {999999, 256}, 0, token);
             pane.draw();
             buttons.remove("memory_title");
             const auto replacement = buttons.add("memory_title", {0, 0, 1, 1});
@@ -396,7 +432,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        MemoryPane pane(*renderer, *shared, buttons, messages, session, {}, 0);
+        MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {}, 0);
         buttons.activate("memory_title");
         buttons.activate("memory_title");
         require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");

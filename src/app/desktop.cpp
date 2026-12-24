@@ -2164,12 +2164,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *status = header ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
     auto *finance = header ? nullptr : financePane();
-    if (_expandedActive && !status && !finance) return false;
+    auto *memory = header ? nullptr : memoryPane();
+    const bool local = status || finance || memory;
+    if (_expandedActive && !local) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
                                      : std::ranges::any_of(
-                                           status || finance ? _localPane.registrations() : _remotePage.registrations(),
+                                           local ? _localPane.registrations() : _remotePage.registrations(),
                                            pressed);
         if (!ownsPress) return false;
     }
@@ -2178,6 +2180,17 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         auto &accepted = _viewSources[std::string(target)];
         auto candidate = reloadViews();
         page.reload(*candidate, _now);
+        accepted = std::move(candidate);
+    };
+    const auto reloadPane = [&](auto &pane) {
+        using Pane = std::remove_reference_t<decltype(pane)>;
+        auto &accepted = _viewSources[std::string(Pane::operation)];
+        auto candidate = reloadViews();
+        using Replacement = ButtonManager::Replacement;
+        Replacement replacement(_buttons, pane.registrations());
+        auto next = pane.prepareReload(*_renderer, *_shared, *candidate, _now);
+        _localPane.install(std::move(next));
+        replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
         accepted = std::move(candidate);
     };
     try {
@@ -2189,14 +2202,9 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
         } else if (finance) {
-            auto &accepted = _viewSources[std::string(FinancePane::operation)];
-            auto candidate = reloadViews();
-            using Replacement = ButtonManager::Replacement;
-            Replacement replacement(_buttons, finance->registrations());
-            auto next = finance->prepareReload(*_renderer, *_shared, *candidate, _now);
-            _localPane.install(std::move(next));
-            replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
-            accepted = std::move(candidate);
+            reloadPane(*finance);
+        } else if (memory) {
+            reloadPane(*memory);
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
@@ -2563,10 +2571,13 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         case HudAction::Hardware:
             next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane)));
             break;
-        case HudAction::Memory:
-            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, _buttons, _messages, *_session,
+        case HudAction::Memory: {
+            const auto *selected = selectedView(MemoryPane::operation);
+            const auto &content = selected ? *selected : *_shared->content;
+            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                          memoryPane() ? memoryPane()->viewState() : _memoryState, _now));
             break;
+        }
         case HudAction::Finance: {
             const auto *selected = selectedView(FinancePane::operation);
             const auto &content = selected ? *selected : *_shared->content;

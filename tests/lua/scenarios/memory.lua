@@ -107,4 +107,68 @@ local function replacement()
   return nil
 end
 
-return { palettes = palettes, inspect = inspect, siblings = siblings, ruined = ruined, replacement = replacement }
+local function reload_manifest(name)
+  host.select_manifest("alternate-memory", name)
+  host.key("F5", false)
+end
+
+local function reload()
+  click("hud_software")
+  host.tick(600)
+  host.move("hud_swmenu 1")
+  click("hud_swmenu 1")
+  host.tick(500)
+  local tool = host.find_control("hud_software ", "File_Deleter")
+  assert(tool ~= "", "File Deleter is absent from the launcher")
+  host.move(tool)
+  click(tool)
+  local remote = host.control("linksscreen_link 0")
+  click("scrolldown memory_scroll")
+  click("scrolldown memory_scroll")
+  host.move("memory_block 38")
+  click("memory_block 38")
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "", diagnostic)
+  host.remember_target()
+  host.move(row)
+
+  local old = host.control(title)
+  local old_row = host.control(row)
+  reload_manifest("invalid")
+  local error = host.diagnostic()
+  assert(host.modal() and host.contains(error, "Rejected layout"), error)
+  assert(host.control(title) == old and host.control(row) == old_row)
+  assert(not host.exists("partial") and host.same_target())
+  click("msgbox_close")
+
+  host.down(title)
+  reload_manifest("replacement")
+  assert(host.diagnostic() == "" and not host.exists(title) and host.exists("reload_memory"))
+  assert(host.control("linksscreen_link 0") == remote and host.same_target())
+  local r, g, b = channels(741, 225)
+  assert(r < 5 and g < 5 and b > 250)
+  r, g, b = channels(740, 225)
+  assert(r > 250 and g > 250 and b > 250)
+  r, g, b = channels(741, 245)
+  assert(b < 250)
+  host.release_at(741, 191)
+  host.activate_retired(old)
+  assert(host.exists("reload_memory") and host.same_target())
+
+  for _ = 1, 100 do
+    if host.target_deleted() then break end
+    host.tick(100)
+  end
+  assert(host.target_deleted() and host.exists("reload_memory"))
+  click("reload_memory")
+  click("hud_memory")
+  assert(host.exists("reload_memory") and not host.exists(title))
+  reload_manifest("original")
+  assert(host.exists(title) and host.control("linksscreen_link 0") == remote)
+  return nil
+end
+
+return {
+  palettes = palettes, inspect = inspect, siblings = siblings, ruined = ruined,
+  replacement = replacement, reload = reload,
+}

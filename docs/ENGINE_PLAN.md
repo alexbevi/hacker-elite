@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Memory pane during desktop play.**
-Replace its layout and row actions while keeping the selected file,
-viewport and pending file work. Verify that invalid edits leave the
-current pane usable.
+**Reload Lua notification views during desktop play.**
+Keep queued notifications, the open message and acknowledgement state while
+replacing the layout. Verify that invalid edits leave the active notification
+and its controls usable.
 
 ## Desktop and core simulation priorities
 
