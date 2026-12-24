@@ -827,7 +827,7 @@ link. The [staff welcome](#public-welcome-view) leads to the shared password
 field. The captured challenge has difficulty 30 in the default
 opening. Manual input and raw Password Breaker work use the same field proof.
 Acceptance prepares the Password access log and a full remote principal, then
-publishes both with the preflighted notebook menu.
+publishes both with the preflighted [notebook menu](#service-topic-indexes).
 
 The selected authentication rule permits `project.read` through security
 level 10 by default. The six rows follow the recovered order. A denied result
@@ -840,7 +840,7 @@ See the [native entry mapping](../evidence/initialized-computers.md#remaining-fi
 Dialling the saved `protovision` role opens a standalone password field. The
 default opening assigns the fixed challenge at difficulty −1. Password Breaker
 can bind to the field but the default rule makes no cracking progress. Manual
-acceptance publishes the password log with the game-server menu. The selected
+acceptance publishes the password log with the [game-server menu](#service-topic-indexes). The selected
 authentication rule permits `games.browse` through security level 1 by default.
 
 The first row opens the briefing with a five-second caption reveal. The second
@@ -880,7 +880,8 @@ notice has no menu action. The map's normal disconnect stays available.
 A type-16 computer with the saved `plot-personal` layout opens a standalone
 password field. The password and difficulty come from its captured challenge.
 Manual entry and Password Breaker require the current field and connection.
-An accepted password records the normal access log and opens the personal menu.
+An accepted password records the normal access log and opens the
+[personal menu](#service-topic-indexes).
 
 The selected authentication rule admits `personal.browse` and `files.list`
 through security level 10 by default. The menu lists Files, then Mail settings.
@@ -911,8 +912,8 @@ Dialling the saved Andromeda Access Terminal opens a
 [public welcome](#public-welcome-view). The
 [shared C++ service controller](../../src/app/public_service_page.cpp) identifies
 the ARC-affiliated, untargetable type-0 computer by its raw name and address.
-The welcome leads to an index with Charter, Directory and Support network in
-that order. Each announcement page returns to the index by click or Return.
+The welcome leads to the [index](#service-topic-indexes) with Charter,
+Directory and Support network in that order. Each announcement page returns to the index by click or Return.
 The welcome and announcements use the shared two-second caption reveal.
 
 The connection uses normal access logging. The index and announcements need
@@ -1124,6 +1125,32 @@ setup keeps the connected welcome and its controls.
 Invalid welcome text leaves Links and the disconnected world intact. The
 [native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
 records the contact page's absent return destination.
+
+### Service topic indexes
+
+The [entry](runtime.md#game-entry) selects the [topic index](../../packs/hacker-elite/src/ui/screens/topic_index.lua)
+for each site's `topic-index` operation. The [form](runtime.md#sheets-and-forms)
+receives `site` and `owner`. Only the personal computer passes an owner
+for the catalog title. The default view uses measured text and the
+[menu heading](../../packs/hacker-elite/src/ui/widgets/menu.lua). Rows slide
+from x = −310 to 70. The first row starts at y = 121 with 36 pixels between
+rows. Each successive row takes another `1000 // row_count` ms of UI time.
+
+| Site | Default topic order | Access |
+| --- | --- | --- |
+| [`introversion`](#introversion-notebook) | `overview`, `review`, `field-teams`, `network`, `multiplayer`, `other` | `project.read` |
+| [`andromeda`](#andromeda-bulletin) | `charter`, `directory`, `support` | Public |
+| [`protovision`](#protovision-game-server) | `briefing`, `hints` | `games.browse` |
+| [`plot-personal`](#plot-personal-computer) | `files`, `mail` | `personal.browse` |
+
+`host.permitted(topic)` checks the prepared index access and site. Denied
+rows are dimmed and inert. `handle(state, action, running, site)` requests
+`host.command("topic", id)`. [PublicServicePage](../../src/app/public_service_page.cpp)
+checks the ID and access even for a replacement. [Desktop](../../src/app/desktop.cpp)
+checks the live grant before opening protected content and also requires
+`files.list` to open Files. F5 keeps the grant and elapsed slide time.
+A failed reload keeps the old controls. Returning from a topic uses the
+last accepted index provider.
 
 ### Public service menus
 

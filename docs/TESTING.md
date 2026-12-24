@@ -243,8 +243,10 @@ See the [payment checks](testing/recipes.md#financial-claims) for capture option
 
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
-The [staff and bulletin scenarios](../tests/lua/scenarios/service_topics.lua)
-check reload during reveal, rejected navigation, sign-in and topic access.
+The [service topic scenarios](../tests/lua/scenarios/service_topics.lua) check
+the notebook, bulletin, game server and personal computer. The first two
+exercise F5 during caption reveal and row movement, rejected navigation and
+return from a topic to the replacement index.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or
@@ -439,6 +441,10 @@ and press F5 during the reveal. Text should continue from the original start
 time. Try Return before the last character appears. Change the `public_welcome`
 key map in [the entry](../packs/hacker-elite/src/app/main.lua), reload and
 verify the new shortcut on the current site.
+On a [topic index](content/authentication.md#service-topic-indexes), reorder
+rows in [`topic_index.lua`](../packs/hacker-elite/src/ui/screens/topic_index.lua).
+Press F5 during the slide. Open the new first row and return. The new order
+should persist without another sign-in.
 On the public menu for a bank, InterNIC or the Stock Market, edit
 [`public_menu.lua`](../packs/hacker-elite/src/ui/screens/public_menu.lua).
 Press F5 while the rows move. Check that the slide continues and that

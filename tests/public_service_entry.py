@@ -594,6 +594,11 @@ if __name__ == '__main__':
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)
         reload_fixture(root, "reception")
+        reception = root / "reception"
+        index = json.loads((reception / "original.json").read_text())
+        for name, source in (("index", "topic_index"), ("bad-index", "failed")):
+            index["views"]["index"] = {"script": f"src/ui/screens/{source}.lua", "replaces": "hacker-elite:topic-index"}
+            write_json(reception / f"{name}.json", index)
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/service_topics.lua", root / "service_topics.lua")
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')

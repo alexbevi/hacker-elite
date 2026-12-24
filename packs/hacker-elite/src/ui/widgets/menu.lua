@@ -18,11 +18,16 @@ local function draw_row(icon, text, row, offset, duration)
   host.slide(-300, 115 + offset, duration)
 end
 
+local function heading(title, subtitle, controls)
+  controls = controls or remote
+  host.text(controls.title, title, "title", 80, 60, 350, 25, "", "")
+  host.text(controls.subtitle, subtitle, "subtitle", 80, 80, 350, 20, "", "")
+end
+
 local function draw(address, title, subtitle, rows, controls)
   controls = controls or remote
   assert(#rows > 0, "A menu requires at least one option")
-  host.text(controls.title, title, "title", 80, 60, 350, 25, "", "")
-  host.text(controls.subtitle, subtitle, "subtitle", 80, 80, 350, 20, "", "")
+  heading(title, subtitle, controls)
 
   local pitch = math.min(30, (768 - 125 - 32) // math.max(1, #rows - 1))
   local interval = 1000 // #rows
@@ -32,4 +37,4 @@ local function draw(address, title, subtitle, rows, controls)
   end
 end
 
-return { draw = draw }
+return { draw = draw, heading = heading }

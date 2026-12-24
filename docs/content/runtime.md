@@ -272,6 +272,7 @@ one data source for the authorized operation.
 | `criminal.challenges`, `bank.challenges`, `mainframe.challenges`, `lan-main-server.challenges`, `lan-authentication.challenges` | [Challenge list](software.md#high-security-challenge-view) | `host.collection("challenges")` |
 | `service.notice` | [Read-only service notice](authentication.md#service-notice-view) | None |
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
+| `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
@@ -1529,6 +1530,7 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-welcome-view),
+[service topic indexes](authentication.md#service-topic-indexes),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
 [account overviews](banking.md#account-overview),
@@ -1601,7 +1603,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `text-button` (clipped text on a button), `local-text`, `local-row` (local text on a button), `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, `overlay-title` (white overlay heading), `mini-title` (small section heading), subtitle, `text` (small text without an inset), `location` (small white label), `option`, `dimmed-option`, `option-button` or `dimmed-option-button` (menu text on a button), body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `text-button` (clipped text on a button), `local-text`, `local-row` (local text on a button), `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Use `inset-large` and `inset-medium` for single-line white captions with a ten-pixel inset and a border on hover or press. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
 | `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use `active-fill` or `active-outline` to paint only while highlighted or pressed. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |

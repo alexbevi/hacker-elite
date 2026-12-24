@@ -263,7 +263,6 @@ struct PublicServicePage::State {
     std::optional<GameEntry::Form> form;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
-    std::vector<std::shared_ptr<Button>> rows;
     std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> mailActions;
     std::optional<std::size_t> mailBodyIndex;
     std::vector<TextBoxLine> mailBodyLines;
@@ -408,12 +407,11 @@ struct PublicServicePage::State {
             if(const auto s=weak.lock();s && s->live())s->buttons.hover(s->buttons.get(b.id()),s->now);
         });
     }
-    void action(const std::shared_ptr<Button> &button, PublicServiceRequest intent, std::string_view topic = {},
+    void action(const std::shared_ptr<Button> &button, PublicServiceRequest intent,
                 std::optional<std::uint32_t> personalMessage = {}) {
-        button->on(PointerAction::Up,[weak=self,intent,topic,personalMessage](Button &){
+        button->on(PointerAction::Up,[weak=self,intent,personalMessage](Button &){
             if (const auto s=weak.lock();s && s->live() && !s->controls.messages().visible()) {
                 s->request=intent;
-                s->requestedTopic=topic;
                 s->requestedPersonalMessage = personalMessage;
             }
         });
@@ -441,7 +439,7 @@ struct PublicServicePage::State {
         };
         const auto command = [&](std::string id, std::string_view key, SDL_Rect bounds, PublicServiceRequest intent,
                                  std::optional<std::uint32_t> message = {}) {
-            action(button(std::move(id), key, bounds), intent, {}, message);
+            action(button(std::move(id), key, bounds), intent, message);
         };
         const auto field = [&](std::string id, CatalogSelection caption, SDL_Rect bounds) {
             label(std::move(id), prepareRemoteText(shared.data, shared.assets->fonts,
@@ -604,13 +602,20 @@ struct PublicServicePage::State {
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
-        if (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion))
+        if ((topicAccess && topicAccess->topic.empty()) ||
+            (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion)))
             return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
         if (kind == PublicServiceKind::InterNic) return "internic";
         if (kind == PublicServiceKind::StockMarket) return "stock-market";
         return {};
+    }
+    std::string_view allowedTopic(std::string_view id) const {
+        if (!topicAccess->topicsPermitted) return {};
+        const auto entries = topics(kind);
+        const auto found = std::ranges::find(entries, id);
+        return found == entries.end() ? std::string_view{} : *found;
     }
     std::optional<PublicServiceRequest> destination(std::string_view name) const {
         if (staticNotice()) return {};
@@ -647,10 +652,18 @@ struct PublicServicePage::State {
         if (!live() || controls.messages().visible() || request) return false;
         try {
             const bool running = session.state()->speed > 0;
-            const auto [next, command] = welcome
+            const auto [next, command] = (welcome || topicAccess)
                 ? form->dispatch(input, running, repeated, viewSite())
                 : form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
             if (!command) return !next.empty();
+            if (topicAccess) {
+                const auto topic = allowedTopic(command->argument);
+                if (command->name != "topic" || topic.empty())
+                    throw std::runtime_error("Invalid service topic");
+                requestedTopic = topic;
+                request = PublicServiceRequest::Topic;
+                return true;
+            }
             if (welcome && command->argument.empty()) request = destination(command->name);
             if (!welcome && command->name == "select") request = destination(command->argument);
             if (!request) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
@@ -682,6 +695,12 @@ struct PublicServicePage::State {
             form.emplace(*shared.content, select, site + ".public-welcome", "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+        } else if (topicAccess) {
+            form.emplace(*shared.content, select, site + ".topic-index", "", "Topic index");
+            model.extra = {site, company};
+            model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
+                return !allowedTopic(std::get<std::string>(args[0])).empty();
+            }});
         } else {
             const auto operation = site + (administrationAccess ? ".public-admin" : ".public-menu");
             form.emplace(*shared.content, select, operation, "", "Public menu");
@@ -732,44 +751,28 @@ struct PublicServicePage::State {
             if (lan) presentLan(snapshot);
             return;
         }
-        const auto topicKey = topicPage() ? "topic." + std::string(topicAccess->topic) : std::string{};
-        label(topicPage() ? "messagescreen_maintitle" : "menuscreen_maintitle",
-              prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label(topicPage() ? "messagescreen_subtitle" : "menuscreen_subtitle",
-              prepare(topicPage() ? topicKey + ".title" : "menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        if (!topicPage()) throw std::logic_error("Missing service topic");
+        const auto topicKey = "topic." + topicAccess->topic;
+        label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        label("messagescreen_subtitle", prepare(topicKey + ".title", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
         if (personalMailPage()) {
             presentPersonalMail(snapshot);
             return;
         }
-        if (topicPage()) {
-            body = lookup(topicKey + ".body");
-            (void)prepareRemoteText(shared.data,shared.assets->fonts,body,RemoteTextStyle::Body,{50,120,400,245},reference);
-            auto empty=body;empty.message.text.clear();
-            label("messagescreen_message",prepareRemoteText(shared.data,shared.assets->fonts,empty,RemoteTextStyle::Body,{50,120,400,245},reference));
-            const bool briefing = kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing";
-            const auto duration = briefing ? briefingDuration : 2000;
-            reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,duration);
-            constexpr auto key = "topic.back";
-            const SDL_Rect bounds{288, 365, 134, 27};
-            auto button=label("messagescreen_click 1 "+route.back(),prepare(key,RemoteTextStyle::Button,bounds));
-            button->tooltip=lookup(key).message.text;buttons.validateTooltip(button->tooltip);
-            action(button,messageAction());
-            if (briefing) presentLauncher();
-            return;
-        }
-        if (topicAccess) {
-            const auto site = siteKey();
-            const auto siteTopics = topics(kind);
-            for (std::size_t i = 0; i < siteTopics.size(); ++i) {
-                const auto topic = siteTopics[i];
-                const auto style = topicAccess->topicsPermitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption;
-                auto row = label(std::string(site) + "_topic " + std::string(topic), prepare(
-                    "topic." + std::string(topic) + ".title", style, {-310, 121 + 36 * int(i), 345, 27}));
-                if (topicAccess->topicsPermitted) action(row, PublicServiceRequest::Topic, topic);
-                rows.push_back(std::move(row));
-            }
-            return;
-        }
+        body = lookup(topicKey + ".body");
+        const SDL_Rect area{50, 120, 400, 245};
+        (void)prepareRemoteText(shared.data, shared.assets->fonts, body, RemoteTextStyle::Body, area, reference);
+        auto empty = body;
+        empty.message.text.clear();
+        label("messagescreen_message", prepareRemoteText(shared.data, shared.assets->fonts, empty, RemoteTextStyle::Body, area, reference));
+        const bool briefing = kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing";
+        reveal = std::make_unique<CaptionReveal>(shared.data);
+        reveal->start(body.message.text, now, briefing ? briefingDuration : 2000);
+        auto button = label("messagescreen_click 1 " + route.back(), prepare("topic.back", RemoteTextStyle::Button, {288, 365, 134, 27}));
+        button->tooltip = lookup("topic.back").message.text;
+        buttons.validateTooltip(button->tooltip);
+        action(button, messageAction());
+        if (briefing) presentLauncher();
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
         button->on(PointerAction::Down, [weak = self](Button &control) {
@@ -1637,7 +1640,7 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
         throw std::logic_error("Public view is unavailable");
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
-                           *s.session.state(), s.startedAt, s.landing, s.administrationAccess, {},
+                           *s.session.state(), s.startedAt, s.landing, s.administrationAccess, s.topicAccess,
                            [&content](std::string_view) { return &content; });
     next._state->view->update(now);
     next._state->now = now;
@@ -1727,14 +1730,6 @@ void PublicServicePage::update(std::uint32_t now) {
             s.buttons.get("messagescreen_message")->caption=text.text;s.text[2]=std::move(text);
         }
         s.updateLauncher();
-        for (unsigned i=0;i<s.rows.size();++i) {
-            const auto duration=(i+1)*(1000/static_cast<unsigned>(s.rows.size())),elapsed=now-s.startedAt;
-            if (elapsed>=0x80000000U)continue;
-            const auto position=[&](int origin,int distance) {
-                return elapsed>=duration?origin+distance:origin+static_cast<int>(static_cast<double>(elapsed)*static_cast<float>(double(distance)/duration));
-            };
-            s.rows[i]->bounds.x=position(-310,380);
-        }
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
 bool PublicServicePage::animating() const {
@@ -1746,7 +1741,7 @@ bool PublicServicePage::animating() const {
         (s.simulation && !s.simulation->pulses.empty()) ||
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
-        (page && !s.lan->parked && page->reveal && page->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
+        (page && !s.lan->parked && page->reveal && page->reveal->active()));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
@@ -1875,14 +1870,6 @@ void PublicServicePage::draw() {
             check(SDL_SetRenderClipRect(&s.renderer, &entry.text.bounds));
             s.backgrounds.button(entry.text.bounds, s.buttons.state(entry.button));
             s.painter.draw(entry.text);
-        }
-    } else if (s.topicAccess) {
-        for (std::size_t i = 0; i < s.rows.size(); ++i) {
-            const auto &row = s.rows[i];
-            if (row->bounds.x < 0) continue;
-            check(SDL_SetRenderClipRect(&s.renderer, &row->bounds));
-            s.backgrounds.button(row->bounds, s.buttons.state(row));
-            s.painter.draw(positioned(s.text[2 + i], row->bounds));
         }
     }
 }

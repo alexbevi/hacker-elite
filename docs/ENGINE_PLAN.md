@@ -185,14 +185,15 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the notebook and bulletin indexes into Lua.**
-Share row layout, animation and activation between the
-[staff notebook](content/authentication.md#introversion-notebook) and
-[public bulletin](content/authentication.md#andromeda-bulletin). Let the
-pack select labels and order. Validate topic requests against the connected
-site and staff permissions. Exercise disabled rows, reload, rejected actions
-and return from each topic in the [Lua journeys](../tests/lua/scenarios/service_topics.lua).
-Keep topic bodies separate.
+**Move read-only service topics into Lua.**
+Let the pack own the notebook notes, bulletin announcements and Protovision
+hints from [index](content/authentication.md#service-topic-indexes) through
+dismissal. Share the caption reveal and return controls. Remove the C++
+lists of individual notes and announcements while retaining site and grant
+checks. Prove a new note can be added with pack edits alone. Exercise
+invalid selections, reload during reveal and return to a replacement index
+in the [Lua journeys](../tests/lua/scenarios/service_topics.lua).
+Keep the simulation launcher and personal mail actions separate.
 
 ## Delivery order
 

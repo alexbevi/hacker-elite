@@ -77,7 +77,8 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && name == "access-terminal") development = "bulletin";
-        if ((!restore && name == "andromeda") || (restore && name == "introversion")) development = "reception";
+        if ((!restore && name == "andromeda") || (restore && (name == "introversion" || name == "introversion-restricted")))
+            development = "reception";
         if (!restore && (name == "bank-opening" || name == "stock-registration")) development = "enroll";
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
             (restore && name == "stock-trading-custom"))
@@ -1492,24 +1493,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     try { (void)f.session.preparePersonalMailCancel(20); }
     catch (const std::logic_error &) { denied = true; }
     require(denied, "Personal computer allowed mail cancellation before authentication");
-    t.click("passwordscreen_password");
-    t.text("incorrect"); t.wait(2);
-    require(!f.session.remotePrincipal(), "Incorrect password authenticated the personal computer");
-    t.key(SDLK_ESCAPE);
-    t.click("passwordscreen_codes"); t.wait(20);
-    require(f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::BrowsePersonalComputer) &&
-                t.button("menuscreen_subtitle")->caption == "Personal workspace", "Personal computer did not publish its authenticated menu");
-    const auto files = t.button("plot-personal_topic files"), mail = t.button("plot-personal_topic mail");
-    require(files->bounds.y < mail->bounds.y, "Personal computer did not put Files before Mail settings");
-    t.click(files->id());
-    require(t.button("fileserverscreen_subtitle")->caption == "Files" && f.session.permitsRemote(RemoteOperation::ListFiles) &&
-                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note") &&
-                t.button("fileserverscreen_file 1")->caption.starts_with("Wind archive"),
-            "Personal Files did not open the owner's bank");
-    t.click(std::string("fileserverscreen_click 2 ") + personalAddress);
-    t.wait(12);
-    t.click("plot-personal_topic mail");
-    require(t.button("messagescreen_subtitle")->caption == "Mail settings", "Personal Mail settings did not open");
+    publicScenario(t, root, "personal", {}, personalAddress, "service_topics.lua");
     const auto closeMail = std::string("messagescreen_click 1 ") + personalAddress;
     const auto queue = state.personalMail;
     require(queue.size() == 2 && queue[0].id == 10 &&
@@ -1815,8 +1799,6 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     require(t.button("passwordscreen_maintitle")->caption == "Protovision" &&
                 !t.desktop.buttons().get("messagescreen_message") && !t.desktop.buttons().get("useridscreen_name"),
             "Game server did not dial directly to its password field");
-    const auto logs = [&]() -> const auto & { return state->findComputer(address)->logs->entries(); };
-    const auto before = logs().size();
     if (!restricted) {
         const auto breaker = t.launch("Password_Breaker", 4);
         const auto suffix = std::to_string(breaker.instance);
@@ -1829,40 +1811,8 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
                 "The game server's negative difficulty allowed a password tool grant");
         t.click("passwordbreaker_close " + suffix);
     }
-    t.click("passwordscreen_password");
-    t.key(SDLK_ESCAPE);
-    t.text("wrong");
-    t.wait(2);
-    require(!f.session.remotePrincipal() && logs().size() == before, "Wrong game server password changed access or logs");
-    t.key(SDLK_ESCAPE);
-    t.text(code); t.wait(12);
-    require(f.session.remotePrincipal() && f.session.remotePrincipal()->security == 1 &&
-                t.button("menuscreen_maintitle")->caption == "Protovision" &&
-                logs().size() == before + 1 && logs().back().visible->data[0] == "Password authentication accepted",
-            "Game server did not publish its password log with the menu");
-    require(f.session.permitsRemote(RemoteOperation::BrowseGames) == !restricted,
-            "Game server did not use selected permissions");
-    const auto hints = t.button("protovision_topic hints");
-    const auto briefing = t.button("protovision_topic briefing");
-    require(briefing->bounds.y < hints->bounds.y, "Game server topic order is wrong");
-    t.click(hints->id());
-    if (restricted) {
-        require(t.desktop.buttons().contains(hints) && !t.desktop.buttons().get("messagescreen_message"),
-                "Restricted game server opened its hints");
-    } else {
-        t.wait(20);
-        const auto clue = t.button("messagescreen_message")->caption;
-        require(clue.find("Introversion Software") != std::string::npos &&
-                    clue.find(introversionAddress) == std::string::npos,
-                "Game server did not retain the unlisted-site clue");
-        t.key(SDLK_RETURN); t.wait(12);
-        t.click(briefing->id()); t.wait(20);
-        require(t.button("messagescreen_subtitle")->caption == "Simulation briefing" &&
-                    t.button("protovision_simulation_open")->bounds.x < 0,
-                "The simulation launcher appeared during the five-second briefing");
-        t.wait(40);
-        require(t.button("protovision_simulation_open")->caption == "Open exercise" &&
-                    logs().size() == before + 1, "The briefing altered the connection or omitted the launcher");
+    publicScenario(t, root, "protovision", restricted ? "restricted" : "default", address, "service_topics.lua");
+    if (!restricted) {
         const auto beforeExercise = f.record();
         const auto flags = state->progress->legacySpecialMask();
         constexpr int completionBit = 1 << 11;
@@ -1938,10 +1888,7 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         }
         if (checkpoint == SimulationTest::Save)
             f.session.save(*f.shared->sessions, *f.shared->content);
-        return;
     }
-    t.home();
-    require(!f.session.remotePrincipal(), "Game server retained access after disconnect");
 }
 void fixedNoticeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool custom, bool restore) {

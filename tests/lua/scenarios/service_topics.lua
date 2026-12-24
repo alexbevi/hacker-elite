@@ -76,19 +76,66 @@ local function welcome(address, name, heading, subheading, start, action)
   assert(host.diagnostic() == "" and not host.modal())
 end
 
-local function topics(address, site, heading, rows, restricted)
+local function preview_index(address, site, rows, restricted)
+  local first = site .. "_topic " .. rows[1][1]
+  local last = site .. "_topic " .. rows[#rows][1]
+  local level = host.level()
+  host.pause(true)
+  host.advance(375)
+  local x = host.bounds(last, "x")
+  assert(host.bounds(first, "x") == 70 and x > -310 and x < 0)
+  local original, saved = host.control(first), host.record()
+  reload("bad-index")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.control(first) == original and not host.exists("partial"))
+  host.dismiss()
+
+  reload("index")
+  assert(not host.exists(first) and host.exists("first"), host.diagnostic())
+  local moved = host.bounds("first", "x")
+  assert(moved >= x - 2 and moved <= x + 2)
+  host.advance(1000)
+  local custom = host.control("first")
+  local function rejected(action)
+    host.click(action)
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid service topic"))
+    assert(host.control("first") == custom and not host.exists(body))
+    assert(host.level() == level and host.record() == saved)
+    host.dismiss()
+  end
+  rejected("foreign")
+  if restricted then
+    rejected("first")
+  else
+    host.click("first")
+    assert(host.caption(subtitle) == rows[1][2] and host.level() == level)
+    host.click(advance(address))
+    assert(host.control("first") ~= custom and not host.exists(first))
+  end
+  reload("original")
+  assert(host.control(first) ~= original and not host.exists("first"))
+  assert(host.level() == level and host.record() == saved)
+  host.pause(false)
+end
+
+local function check_index(site, heading, rows)
+  assert(host.caption(menu) == heading)
+  for i, row in ipairs(rows) do
+    local id = site .. "_topic " .. row[1]
+    assert(host.caption(id) == row[2])
+    assert(host.bounds(id, "x") == 70 and host.bounds(id, "y") == 121 + (i - 1) * 36)
+    assert(host.bounds(id, "w") == 345 and host.bounds(id, "h") == 27)
+  end
+end
+
+local function topics(address, site, heading, rows, name)
+  local restricted = name == "restricted"
+  if name ~= "restored" then preview_index(address, site, rows, restricted) end
   local authorized = host.authorized()
   host.snapshot()
   for i, row in ipairs(rows) do
     host.frames(12)
-    assert(host.caption(menu) == heading)
-    local previous = 0
-    for _, item in ipairs(rows) do
-      local id = site .. "_topic " .. item[1]
-      local y = host.bounds(id, "y")
-      assert(host.caption(id) == item[2] and y > previous)
-      previous = y
-    end
+    check_index(site, heading, rows)
     local id = site .. "_topic " .. row[1]
     local control = host.control(id)
     host.click(id)
@@ -121,7 +168,7 @@ local function andromeda(name, address)
     {"charter", "Charter", "privacy and access"},
     {"directory", "Directory", "12 February 2010"},
     {"support", "Support network", "Their names remain private"},
-  }, false)
+  }, name)
   host.connect(address, false)
   assert(host.caption(subtitle) == "Public bulletin")
   host.key("Keypad Enter", false)
@@ -145,6 +192,21 @@ local function discover(address)
   host.click("iplookup_close " .. id)
 end
 
+local function reject_password(address, logs)
+  host.click(password)
+  host.key("Escape", false)
+  host.text_input("wrong")
+  host.frames(2)
+  assert(not host.authorized() and host.log_count(address) == logs)
+  host.key("Escape", false)
+end
+
+local function check_login(address, logs, operation, restricted)
+  assert(host.level() == 1)
+  assert(host.log_count(address) == logs + 1 and host.last_log(address) == "Password authentication accepted")
+  assert(host.permits(operation) == (not restricted))
+end
+
 local function sign_in(address, restricted)
   local logs = host.log_count(address)
   if not restricted then failed_destination(advance(address), password) end
@@ -158,11 +220,7 @@ local function sign_in(address, restricted)
   end
   host.frames(2)
   assert(host.caption("passwordscreen_maintitle") == "Introversion Software" and not host.exists("useridscreen_name"))
-  host.click(password)
-  host.text_input("wrong")
-  host.frames(2)
-  assert(not host.authorized() and host.log_count(address) == logs)
-  host.key("Escape", false)
+  reject_password(address, logs)
   if restricted then
     host.text_input(studio_code)
     host.frames(2)
@@ -177,9 +235,8 @@ local function sign_in(address, restricted)
     end
     assert(host.breaker() == "")
   end
-  assert(host.level() == 1 and host.caption(menu) == "Sequel notebook")
-  assert(host.log_count(address) == logs + 1 and host.last_log(address) == "Password authentication accepted")
-  assert(host.permits("project.read") == (not restricted))
+  assert(host.caption(menu) == "Sequel notebook")
+  check_login(address, logs, "project.read", restricted)
 end
 
 local function introversion(name, address)
@@ -192,8 +249,57 @@ local function introversion(name, address)
     {"overview", "Project overview"}, {"review", "Review of Uplink"},
     {"field-teams", "Field teams"}, {"network", "A visual network"},
     {"multiplayer", "A shared world"}, {"other", "Other proposals"},
-  }, restricted)
+  }, name)
   return nil
 end
 
-return {andromeda = andromeda, introversion = introversion}
+local function personal(name, address)
+  reject_password(address, host.log_count(address))
+  host.click("passwordscreen_codes")
+  host.frames(20)
+  assert(host.authorized() and host.permits("personal.browse"))
+  assert(host.caption("menuscreen_maintitle") == "Fixture Company's personal computer")
+  check_index("plot-personal", "Personal workspace", {{"files", "Files"}, {"mail", "Mail settings"}})
+  host.click("plot-personal_topic files")
+  assert(host.caption("fileserverscreen_subtitle") == "Files" and host.permits("files.list"))
+  assert(string.sub(host.caption("fileserverscreen_file 0"), 1, 13) == "Personal note")
+  assert(string.sub(host.caption("fileserverscreen_file 1"), 1, 12) == "Wind archive")
+  host.click("fileserverscreen_click 2 " .. address)
+  host.frames(12)
+  host.click("plot-personal_topic mail")
+  assert(host.caption(subtitle) == "Mail settings")
+  return nil
+end
+
+local function protovision(name, address)
+  local restricted = name == "restricted"
+  local logs = host.log_count(address)
+  reject_password(address, logs)
+  host.text_input(restricted and "game-fixture-key" or "joshua")
+  host.frames(12)
+  check_login(address, logs, "games.browse", restricted)
+  assert(host.caption("menuscreen_maintitle") == "Protovision")
+  check_index("protovision", "Game server", {{"briefing", "Simulation briefing"}, {"hints", "Hints"}})
+  local hints = host.control("protovision_topic hints")
+  host.click("protovision_topic hints")
+  if restricted then
+    assert(host.control("protovision_topic hints") == hints and not host.exists(body))
+    host.home()
+    assert(not host.authorized())
+    return nil
+  end
+  host.frames(20)
+  local clue = host.caption(body)
+  assert(host.contains(clue, "Introversion Software") and not host.contains(clue, "128.128.128.128"))
+  host.key("Return", false)
+  host.frames(12)
+  host.click("protovision_topic briefing")
+  host.frames(20)
+  local launcher = "protovision_simulation_open"
+  assert(host.caption(subtitle) == "Simulation briefing" and host.bounds(launcher, "x") < 0)
+  host.frames(40)
+  assert(host.caption(launcher) == "Open exercise" and host.log_count(address) == logs + 1)
+  return nil
+end
+
+return {andromeda = andromeda, introversion = introversion, personal = personal, protovision = protovision}

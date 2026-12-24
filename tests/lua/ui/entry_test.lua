@@ -258,6 +258,9 @@ local function public_services()
         assert(event(route, "key", "Keypad Enter", true) == "return")
         assert(event(route, "key", "Escape") == "")
     end
+    for _, site in ipairs({"introversion", "andromeda", "protovision", "plot-personal"}) do
+        check_form(site .. ".topic-index", "hacker-elite:topic-index", "", {"topic"})
+    end
     local menu = "hacker-elite:public-menu"
     check_form("internic.public-menu", menu, "", {"browse", "admin"})
     check_form("bank.public-menu", menu, "", {"about", "manage"})

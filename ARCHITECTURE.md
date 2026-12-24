@@ -193,8 +193,10 @@ so modal priority and task refresh stay with the event loop. Lua composes
 [service notices](docs/content/authentication.md#service-notice-view)
 from site facts or saved text and selects the next screen for
 [public welcomes](docs/content/authentication.md#public-welcome-view).
-The adapter keeps notices read-only and checks welcome destinations against
-the connected site even when a pack replaces the view.
+Lua also orders, animates and activates [topic rows](docs/content/authentication.md#service-topic-indexes).
+The adapter keeps notices read-only and validates destinations against the
+connected site and its access rights. It retains the supported topic IDs
+while C++ still opens the corresponding pages.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

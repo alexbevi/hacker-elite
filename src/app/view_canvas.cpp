@@ -52,8 +52,8 @@ Style textStyle(const std::string &name) {
     if (name == "subtitle") return Style::Subtitle;
     if (name == "link" || name == "clipped-text" || name == "text-button") return Style::ClippedText;
     if (name == "local-text" || name == "local-row") return Style::LocalText;
-    if (name == "option") return Style::MenuOption;
-    if (name == "dimmed-option") return Style::DimmedMenuOption;
+    if (name == "option" || name == "option-button") return Style::MenuOption;
+    if (name == "dimmed-option" || name == "dimmed-option-button") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-body" || name == "clipped-row" || name == "wrapped-link") return Style::ClippedBody;
     if (name == "clipped-button" || name == "column-header") return Style::ClippedButton;
@@ -199,6 +199,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.link = name == "link" || name == "wrapped-link";
             if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "column-header" || name == "button" || name == "text-button" ||
+                          name == "option-button" || name == "dimmed-option-button" ||
                           name == "clipped-button" || name == "clipped-row" || name == "local-row";
             const auto style = textStyle(name);
             if ((style == Style::InsetLarge || style == Style::InsetMedium) && item.destination.w <= 10)
