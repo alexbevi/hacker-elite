@@ -13,6 +13,7 @@ namespace HackerElite {
 enum class ExpandedMapAction { Close, Connect, Disconnect };
 class ExpandedMap {
 public:
+    static constexpr std::string_view operation = "map.expanded";
     // Shared services/renderer outlive this prepared owner. UI seed is independent
     // of gameplay RNG. Construction prepares text, images, labels and controls.
     ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
@@ -43,6 +44,7 @@ private:
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
     void prepareResume(const SessionState &model);
+    void reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now);
     void clearStatus() noexcept;
     struct State;
     std::shared_ptr<State> _state;

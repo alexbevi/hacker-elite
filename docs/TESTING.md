@@ -615,6 +615,9 @@ Use `mission-pane-contract` for
 Use `mail-composer-contract` for
 [Send Mail reload](../tests/lua/scenarios/mail_composer.lua), including live
 field focus, an open file picker, a pending reply reveal and mission claim retention.
+Use `map-handoff-contract` for
+[expanded map reload](../tests/lua/scenarios/expanded_map.lua), including rejected
+markers, zoom and selection retention, pending feedback and route editing.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

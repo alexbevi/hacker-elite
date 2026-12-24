@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the expanded Lua world map during desktop play.**
-Keep the active route and map selection while replacing the presentation.
-Verify that invalid edits leave the map and its input usable.
+**Register recurring company growth in the pack.**
+Preserve company order, RNG consumption and the prior event date used for
+recurrence. Compare uninterrupted and restored results.
 
 ## Desktop and core simulation priorities
 

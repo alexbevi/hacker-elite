@@ -1049,7 +1049,9 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
         if (!_expanded) {
-            auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+            const auto *selected = selectedView(ExpandedMap::operation);
+            const auto &content = selected ? *selected : *_shared->content;
+            auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, content, _shared->locale,
                                                       _shared->assets->fonts, _shared->assets->theme, _buttons,
                                                       _messages, *_session, *_session->state(), *_shared->resources,
                                                       1024, _now, _shared->localized);
@@ -2170,13 +2172,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool local = status || finance || memory || notification || mail;
-    if (_expandedActive && !local && !notices) return false;
+    auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
+    if (_expandedActive && !local && !notices && !map) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
                                      : std::ranges::any_of(notices ? _notifications->registrations()
                                                                   : local ? _localPane.registrations()
-                                                                          : _remotePage.registrations(), pressed);
+                                                                  : map ? map->registrations()
+                                                                        : _remotePage.registrations(), pressed);
         if (!ownsPress) return false;
     }
 
@@ -2228,6 +2232,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             mail->reload(*_shared, *candidate, _now);
             accepted = std::move(candidate);
             mail->synchronizeInput();
+        } else if (map) {
+            auto &accepted = _viewSources[std::string(ExpandedMap::operation)];
+            auto candidate = reloadViews();
+            map->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
+            accepted = std::move(candidate);
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {

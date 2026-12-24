@@ -646,6 +646,11 @@ and issue at most one `host.command(name, argument)`. Omit it to ignore input.
   [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
   camera and clears transient feedback on reopen.
 
+With the expanded map active, **F5** stages the new Lua layout, route style and
+markers. It preserves the route, zoom, pan, route animation phase and pending
+feedback. The highlighted location follows its address if the replacement
+draws it. Failed preparation leaves the previous controls active.
+
 #### Map locations
 
 The [location module](../../packs/hacker-elite/src/ui/widgets/map_locations.lua)
@@ -1611,7 +1616,8 @@ button and leaves unrelated gestures and modal dialogs alone.
 With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane),
 a [notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
-Status restarts its caption reveals.
+Status restarts its caption reveals. When no reloadable pane is open, **F5**
+reloads the active [expanded map](#expanded-map).
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload

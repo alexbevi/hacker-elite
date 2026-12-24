@@ -10,6 +10,7 @@ class WorldMapViewport {
 public:
     explicit WorldMapViewport(SDL_Rect bounds);
     SDL_Rect bounds() const { return _bounds; }
+    WorldMapViewport withBounds(SDL_Rect bounds) const;
     float zoom() const { return _zoom; }
     SDL_FPoint scroll() const { return _scroll; }
     void setZoom(float zoom);

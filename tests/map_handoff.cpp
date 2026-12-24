@@ -54,11 +54,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "map-reload"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (!variant.empty())
+        if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("map-handoff-" + std::string(variant))}, &shared->data));
         return shared;
@@ -410,6 +412,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto index = static_cast<std::size_t>(number(a[1]));
             return index < route.size() ? route[index] : "";
         }});
+        host.push_back({"selection", {}, String, [&](Args) {
+            const auto button = desktop.buttons().highlighted();
+            return button ? button->id() : std::string{};
+        }});
         host.push_back({"animating", {}, Boolean, [&](Args) { return desktop.animating(); }});
         host.push_back({"offline", {}, Nil, [&](Args) -> ScriptValue {
             auto offline = session.prepareConnection(session.state()->route, false, *shared.content);
@@ -498,6 +504,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     snapshot(root / "active") == files,
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
+    }
+    {
+        auto shared = sharedData("reload");
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->speed = 0;
+        const auto files = snapshot(root / "active");
+        const auto rng = session.state()->randomSeed;
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
+        scenario("reload", desktop, *shared, session, 0);
+        require(snapshot(root / "active") == files && session.state()->randomSeed == rng,
+                "Map reload changed storage or gameplay RNG");
     }
     for (const auto name : {"alternate", "rollback", "invalidStyle"}) {
         auto shared = sharedData("alternate");

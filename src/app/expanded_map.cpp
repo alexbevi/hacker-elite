@@ -206,7 +206,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
           const SessionState &initial, std::uint32_t uiSeed, bool localized,
           ScriptCancellation token)
-        : renderer(&output), data(runtime), form(packs, "map.expanded", "", "Expanded map"),
+        : renderer(&output), data(runtime), form(packs, ExpandedMap::operation, "", "Expanded map"),
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
@@ -427,6 +427,21 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (!count || count * std::uint64_t(revealRate) >= 0x80000000ULL)
             throw std::runtime_error("Map status reveal timing is invalid");
         return {std::move(selected), static_cast<std::uint32_t>(count * revealRate)};
+    }
+    void showStatus(const std::string &caption) {
+        auto selected = *statusSelection;
+        selected.message.text = caption;
+        auto part = text(std::move(selected));
+        if (!part.legacy) {
+            const auto b = statusField->bounds;
+            statusBox = prepareTextBox(data, part.text, statusSelection->message.locale, "worldmap.status",
+                                       *fonts, {b.x + 10, b.y + 2, b.w - 20, b.h - 4}, FontRole::Small,
+                                       TextAlignment::Start);
+        } else {
+            statusBox.reset();
+        }
+        statusField->caption = part.text;
+        statusText = std::move(part);
     }
     SDL_Rect markerBounds(WorldPoint location) const {
         const auto point = camera->project(location);
@@ -953,6 +968,51 @@ void ExpandedMap::prepareResume(const SessionState &model) {
     _state->refresh(model, nullptr, true);
     _state->localhost->bounds = _state->markerBounds(model.findHost("127.0.0.1")->location);
 }
+void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now) {
+    auto &old = *_state;
+    const auto *model = old.live();
+    if (!model || old.pending)
+        throw std::runtime_error("Expanded map cannot reload during a transition");
+    const auto selected = std::ranges::find(old.nodes, old.buttons->highlighted(), &Node::button);
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(*old.buttons, registrations());
+
+    auto next = std::make_shared<State>(*old.renderer, old.data, content, old.locale, *old.fonts, theme,
+                                        *old.buttons, *old.messages, *old.session, *model, old.seed, old.force,
+                                        old.cancellation);
+    next->now = now;
+    next->compose(resources, old.screenWidth, *model);
+    const auto camera = old.camera->withBounds(next->camera->bounds());
+    next->viewport->prepare(camera);
+    *next->camera = camera;
+    next->localhost->bounds = next->markerBounds(model->findHost("127.0.0.1")->location);
+    next->routeView.prepare(next->form, model->gateway.upgrades, model->connected, model->route.size(),
+                            old.session->displayedTraceCursor().value_or(-1));
+    next->refresh(*model);
+    next->lastAccess = old.lastAccess;
+    next->phase = old.phase;
+    next->lastPhase = old.lastPhase;
+    if (old.statusSelection) {
+        next->statusSelection = old.statusSelection;
+        if (!old.statusText.text.empty())
+            next->showStatus(old.statusText.text);
+    }
+    next->draw();
+
+    std::shared_ptr<Button> focus;
+    if (selected != old.nodes.end()) {
+        const auto found = std::ranges::find_if(next->nodes, [&](const Node &node) {
+            return node.input.address == selected->input.address;
+        });
+        if (found != next->nodes.end()) focus = found->button;
+    }
+    next->reveal = std::move(old.reveal);
+    next->sounds = std::move(old.sounds);
+    _state = std::move(next);
+    start();
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (focus) _state->buttons->highlight(focus);
+}
 void ExpandedMap::clearStatus() noexcept {
     _state->sounds.clear();
     _state->reveal.cancel();
@@ -987,19 +1047,8 @@ void ExpandedMap::update(std::uint32_t now) {
         s.refresh(*model);
         if (s.statusSelection) {
             s.reveal.update(now);
-            if (s.statusText.text != s.reveal.text()) {
-                auto selected = *s.statusSelection;
-                selected.message.text = s.reveal.text();
-                s.statusText = s.text(std::move(selected));
-                if (!s.statusText.legacy) {
-                    const auto b = s.statusField->bounds;
-                    s.statusBox = prepareTextBox(s.data, s.statusText.text, s.statusSelection->message.locale,
-                                                 "worldmap.status", *s.fonts, {b.x + 10, b.y + 2, b.w - 20, b.h - 4},
-                                                 FontRole::Small, TextAlignment::Start);
-                } else
-                    s.statusBox.reset();
-                s.statusField->caption = s.statusText.text;
-            }
+            if (s.statusText.text != s.reveal.text())
+                s.showStatus(s.reveal.text());
         }
         if (!model->speed)
             return;

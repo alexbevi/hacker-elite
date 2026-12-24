@@ -41,6 +41,13 @@ WorldMapViewport::WorldMapViewport(SDL_Rect bounds) : _bounds(bounds) {
         throw std::invalid_argument("Invalid expanded map bounds");
     Detail::imageByteCount(bounds.w * 4, bounds.h * 4, "Expanded map at maximum zoom");
 }
+WorldMapViewport WorldMapViewport::withBounds(SDL_Rect bounds) const {
+    WorldMapViewport next(bounds);
+    next._zoom = _zoom;
+    next._scroll = _scroll;
+    next._lastPan = _lastPan;
+    return next;
+}
 void WorldMapViewport::setZoom(float value) {
     finite(value);
     const auto next = std::clamp(value, 1.f, 4.f);

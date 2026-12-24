@@ -117,8 +117,61 @@ local function rollback(command, errorText)
   return nil
 end
 
+local function reload()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  local remote = host.control("linksscreen_link 0")
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  local surface, marker = host.control("worldmap_largemap"), host.control("worldmaptempcon 0")
+  local old_x = host.bounds("worldmaptempcon 0", "x")
+  click("worldmap_zoomin")
+  assert(host.bounds("worldmaptempcon 0", "x") ~= old_x)
+  click("worldmap_saveconnection")
+  host.tick(130)
+  local partial = host.caption("worldmap_texthelp")
+  assert(#partial > 0 and #partial < #"Connection saved")
+
+  host.select_manifest("map-reload", "invalid")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected marker batch"))
+  assert(host.control("worldmap_largemap") == surface and host.control("worldmaptempcon 0") == marker)
+  assert(not host.exists("atlas") and host.caption("worldmap_texthelp") == partial and host.silent())
+  host.dismiss()
+  host.offline()
+  host.mouse("worldmaptempcon 0", true)
+  assert(host.selection() == "worldmaptempcon 0")
+
+  host.select_manifest("map-reload", "replacement")
+  host.key("F5", false)
+  local location = "worldmap " .. c
+  assert(host.diagnostic() == "" and host.exists("atlas") and not host.exists("worldmap_largemap"))
+  assert(host.selection() == location and host.control(location) ~= marker)
+  assert(host.bounds(location, "x") == 353 and host.bounds(location, "y") == 356)
+  assert(host.caption("note") == partial and host.control("linksscreen_link 0") == remote and host.silent())
+  click(location)
+  host.activate_retired(marker)
+  route(false, a, b, c)
+  route(true, a, b, c)
+  host.tick(800)
+  assert(host.caption("note") == "Connection saved")
+
+  click(location)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, b)
+  route(true, a, b, c)
+  click("exit")
+  host.expect_cue("sounds/click.wav", 50)
+  click("worldmap_smallmap")
+  assert(host.exists("atlas") and host.control("linksscreen_link 0") == remote)
+  return nil
+end
+
 return {
   run = run,
+  reload = reload,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

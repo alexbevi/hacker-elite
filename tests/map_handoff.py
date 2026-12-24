@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise map mode publication with authored resources and selected providers."""
 
+import copy
+import json
 import shutil
 import subprocess
 import sys
@@ -34,6 +36,30 @@ if __name__ == "__main__":
         tests = Path(__file__).parent.resolve()
         shutil.copyfile(tests / "lua/scenarios/expanded_map.lua", root / "expanded_map.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-map", root / "map-handoff-alternate")
+        pack = shutil.copytree(tests / "fixtures/view-packs/alternate-map", root / "map-reload")
+        replacement = json.loads((pack / "manifest.json").read_text())
+        del replacement["views"]["alternate-map"]["replaces"]
+        original = copy.deepcopy(replacement)
+        del original["views"]["expanded"]["replaces"]
+        invalid = copy.deepcopy(replacement)
+        script = Path(invalid["views"]["expanded"]["script"])
+        invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()
+        expanded = pack / script
+        source = expanded.read_text()
+        duplicate = """      if not host.routed(i) then
+        host.marker(i, true, 0, "", "", key .. "load.tooltip", "")
+      end
+"""
+        assert source.count(duplicate) == 1
+        source = source.replace(duplicate, "")
+        expanded.write_text(source)
+        marker_batch = "  if first then return locations(first, last) end"
+        assert source.count(marker_batch) == 1
+        (pack / invalid["views"]["expanded"]["script"]).write_text(
+            source.replace(marker_batch, '  if first then error("Rejected marker batch") end'))
+        for name, manifest in (("manifest", original), ("original", original),
+                               ("replacement", replacement), ("invalid", invalid)):
+            write_json(pack / (name + ".json"), manifest)
         font = tests / "fixtures/calendar-fallback.ttf"
         result = subprocess.run(
             [contract, str(root), data, base, str(font)],
