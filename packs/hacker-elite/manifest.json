@@ -2858,7 +2858,7 @@
       }
     },
     "missions.fine-expiry": {
-      "script": "src/fine_expiry.lua",
+      "script": "src/game/missions/fine_expiry.lua",
       "exports": {
         "check": {
           "function": "check",

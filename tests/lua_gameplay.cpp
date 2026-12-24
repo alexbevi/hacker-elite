@@ -255,6 +255,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_count", {String, Integer}, Nil, stub},
         {"stub_boolean", {String, Boolean}, Nil, stub},
         {"expect_call", {String}, Nil, expect},
+        {"expect_count", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
+            return {};
+        }},
         {"expect_log", {String, Integer, String, String, Integer, Integer}, Nil, expect},
         {"expect_charge", {String, Integer, Integer, String, String, String, String}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},

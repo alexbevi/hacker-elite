@@ -39,11 +39,11 @@ if __name__=='__main__':
                 assert ('org.example.phase-cadence' if mode=='custom' else 'hacker-elite') in result.stderr
             else:assert 'Fine expiry published' not in result.stderr,result.stderr
         run('phase');run('query')
-        run('disabled',pack('phase-disabled',expiry.replace('return new_world and now or now+1440*60','return 0')))
-        run('init-error',pack('phase-init-error',expiry.replace('return new_world and now or now+1440*60','error("fine-schedule-private")')))
+        run('disabled',pack('phase-disabled',expiry.replace('return new_world and now or now + day','return 0')))
+        run('init-error',pack('phase-init-error',expiry.replace('return new_world and now or now + day','error("fine-schedule-private")')))
         for index,expression in enumerate(['-1','4294967296','now/1','nil','false','"date"','host.mission_count()']):
-            run('init-error',pack('phase-invalid-'+str(index),expiry.replace('return new_world and now or now+1440*60','return '+expression)))
-        expression='return new_world and now or now+1440*60'
+            run('init-error',pack('phase-invalid-'+str(index),expiry.replace('return new_world and now or now + day','return '+expression)))
+        expression='return new_world and now or now + day'
         run('fixed-low',pack('phase-low',expiry.replace(expression,'return 1')))
         run('fixed-high',pack('phase-high',expiry.replace(expression,'return 4294967295')))
         run('init-instructions',pack('phase-instructions',expiry.replace(expression,'while true do end')))
@@ -56,12 +56,12 @@ if __name__=='__main__':
         manifest['behaviors']['fine-expiry']['exports'].pop('initialize')
         write_json(missing/'manifest.json',manifest);run('init-error',missing,reject='incompatible public contract')
         home=root/'saved';run('dispatch',home=home)
-        changed=pack('phase-changed',expiry.replace('return new_world and now or now+1440*60','error("fine-schedule-private")'),failure.replace('local terminal','error("fine-schedule-private");local terminal'))
+        changed=pack('phase-changed',expiry.replace('return new_world and now or now + day','error("fine-schedule-private")'),failure.replace('local terminal','error("fine-schedule-private");local terminal'))
         run('restart',changed,home)
-        run('custom',pack('phase-cadence',expiry.replace('previous+1440*60','previous+123')))
+        run('custom',pack('phase-cadence',expiry.replace('previous + day','previous+123')))
         for index,source in enumerate([
-            expiry.replace('return previous+1440*60','error("fine-schedule-private")'),
-            expiry.replace('return previous+1440*60','return previous'),
+            expiry.replace('return previous + day','error("fine-schedule-private")'),
+            expiry.replace('return previous + day','return previous'),
             expiry.replace('host.fail(i)','host.fail(i);error("fine-schedule-private")'),
         ]):run('failure',pack('phase-late-'+str(index),source),root/('failure-'+str(index)))
         run('failure',pack('phase-child-late',failed=failure.replace('local terminal','if amount==501 then error("fine-schedule-private") end;local terminal')),root/'child-failure')

@@ -296,10 +296,12 @@ rollback, resource failures, logging equality and saved continuation.
 
 ### Known daily phase dispatch
 
-SessionSecurity executes a saved enabled MissionDueCheck through the selected
-fine-expiry rule after recipient/mail preparation. It preserves strict event-date
-comparison, the detached due-prefix order and at most two scheduler passes. Each
-callback composes all selected fine removals and legal requests, then asks
+The [pack registry](mission-scheduling.md#handler-registration) binds
+`mission-due-check` to the selected `hacker-elite:missions.fine-expiry` rule.
+SessionSecurity executes saved enabled checks after recipient/mail preparation.
+It preserves strict event-date comparison, the detached due-prefix order and at
+most two scheduler passes. Each callback composes all selected fine removals and
+legal requests, then asks
 next_deadline with the prior event date. The dispatcher requires a strictly later
 successor and inserts it after the legal requests, preserving equal-date sequence
 allocation. When several checks are due together, each uses the assignments
@@ -326,9 +328,10 @@ executes the saved mechanism without adding a Lua host, feature or schema.
 [Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
 cadence, processing-time legal dates, adjacent removals, confirmation before due
 checks, strict equality, two-pass catch-up, equal-date insertion, late child and
-deadline failures, queue bounds, stale publication and saved continuation. These
-checks use authored runtime facts and do not establish earned fine admission or
-recurring UI/gameplay acceptance.
+deadline failures, queue bounds, stale publication and matching uninterrupted
+and restored continuation. These checks use authored runtime facts. The
+[earned fine journey](../../tests/fine_failure_journey.py) covers the desktop
+presentation and retained consequences.
 
 ### Daily phase initialization and diagnostics
 

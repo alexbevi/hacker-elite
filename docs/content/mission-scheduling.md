@@ -96,6 +96,7 @@ registry must declare these bindings.
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
 | `membership-fee` | [`hacker-elite:world.membership-fee`](financial-world.md#monthly-membership-fee) |
+| `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

@@ -956,7 +956,9 @@ complete world. Queue-aware candidates own a world without an attached schedule
 and a separate partial queue. They preserve the complete-state requirement for
 exactly one enabled periodic event without inventing a temporary successor before
 legal requests. After checking, the selected cadence receives the previous event
-date and its strictly later result is inserted. Default overdue recurrence remains
+date and its strictly later result is inserted. A recheck of the type-4 callback
+and Player scan at revision `1792877132011:0c9fe5fc:47` retained the same order
+and date source for the pack registry mapping. Default overdue recurrence remains
 bounded by the shared scheduler's two passes. Disabled phases remain inert;
 selected opening now prepares unknown history as described below.
 

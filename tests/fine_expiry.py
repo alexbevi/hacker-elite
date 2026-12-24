@@ -84,22 +84,22 @@ if __name__=='__main__':
                 (path/'scripts/failure.lua').write_text(failure)
             (path/'scripts/flow.lua').write_text(script);write_json(path/'manifest.json',m);return path
         row=dict(missions=[dict(due=100001),dict(due=1),None,dict(due=100000)])
-        all_fines=pack('expiry-all',native.replace('now>host.due(i)','true'))
+        all_fines=pack('expiry-all',native.replace('now > host.due(i)','true'))
         verify(row,invoke(binary,data,base,root,[row],all_fines)[0],expected(row,'all'))
         no_events=pack('expiry-no-events',native,'return {schedule=function(now,amount,player) return nil end}')
         chosen=[dict(missions=[dict(due=1)]*256,unknown_gateway=True)]
         verify(chosen[0],invoke(binary,data,base,root,chosen,no_events)[0],expected(chosen[0],'no-events'))
-        cadence=pack('expiry-cadence',native.replace('previous+1440*60','previous+123'))
+        cadence=pack('expiry-cadence',native.replace('previous + day','previous+123'))
         row=dict(deadline=True,previous=100000)
         verify(row,invoke(binary,data,base,root,[row],cadence)[0],expected(row,'cadence'))
         failures={
             'load':'host.mission_count();'+native,
             'check-late':native.replace('host.fail(i)','host.fail(i);error("fine-expiry-private")'),
-            'ordinary-scope':native.replace('host.mission_type(i)==20 and now>host.due(i)','true'),
+            'ordinary-scope':native.replace('host.mission_type(i) == fine and now > host.due(i)','true'),
             'invalid-index':native.replace('host.fail(i)','host.fail(-1)'),
             'float-index':native.replace('host.fail(i)','host.fail(i/1)'),
             'return':native.replace('return nil','return false'),
-            'check-limit':native.replace('local i=0','while true do end;local i=0'),
+            'check-limit':native.replace('local i = 0','while true do end;local i = 0'),
         }
         for label,script in failures.items():
             broken=pack('expiry-'+label,script)
@@ -108,7 +108,7 @@ if __name__=='__main__':
             assert actual.get('error'),(label,actual)
             if label.endswith('limit'):assert actual.get('failure')==1,(label,actual)
         for label,limits in [('heap',dict(heap_bytes=262144)),('host',dict(host_calls=1))]:
-            script=native.replace('local i=0','local x=string.rep("x",2000000);local i=0') if label=='heap' else native
+            script=native.replace('local i = 0','local x=string.rep("x",2000000);local i = 0') if label=='heap' else native
             limited=pack('expiry-'+label,script,**limits)
             row=dict(missions=[dict(due=1)])
             actual=invoke(binary,data,base,root,[row],limited)[0]
@@ -134,7 +134,7 @@ if __name__=='__main__':
             if failure is not None:assert actual.get('failure')==failure,(label,actual)
         # Cadence has no mutation hosts and requires a positive bounded integer.
         for index,expression in enumerate(['0','-1','4294967296','previous/1','host.mission_count()']):
-            broken=pack('expiry-bad-deadline-'+str(index),native.replace('previous+1440*60',expression))
+            broken=pack('expiry-bad-deadline-'+str(index),native.replace('previous + day',expression))
             actual=invoke(binary,data,base,root,[dict(deadline=True)],broken)[0]
             assert actual.get('error'),(expression,actual)
         print('Fine expiry order, selected legal composition, cadence, default/custom, typed failures, rollback and saved continuation passed')

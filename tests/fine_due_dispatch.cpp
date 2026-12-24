@@ -62,7 +62,9 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
         schedule.missionDueEnabled = true;
         const bool paired = test.contains("second_event");
         if (paired) schedule.insert(WorldEventKind::MissionDueCheck, test.at("second_event").get<std::uint32_t>());
-        if (paired || test.value("reload", false)) {
+        const auto continueAt = test.value("continue_at", 0u);
+        const bool reload = test.value("reload", false);
+        if (paired || reload || continueAt) {
             // Retain every other startup phase so opening cannot synthesize one.
             if (initial.companyWorld) schedule.insert(WorldEventKind::MissionGeneration, 4000000001u);
             schedule.insert(WorldEventKind::SecurityReset, 4000000002u);
@@ -109,11 +111,15 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
             item["completed"] = completed;
             const auto encoded = encodeSessionRecord(state,content);
             require(decodeSessionRecord(encoded,profile,content).sameWorld(state), "Daily candidate lost saved cursor or requests");
-            if (test.value("reload",false)) {
+            if (reload) {
                 storage.save(state,content);
                 auto restored = prepareSession(storage,content,profile,{}); session.publish(restored,content);
                 require(session.state()->worldSchedule == after.worldSchedule, "Opening changed the known cursor");
-                auto &live = *session.state(); live.date += 200000; live.worldNextUpdate = 0;
+            }
+            if (reload || continueAt) {
+                auto &live = *session.state();
+                live.date = continueAt ? continueAt : live.date + 200000;
+                live.worldNextUpdate = 0;
                 const auto snapshot = encodeSessionRecord(live,content);
                 auto next = session.prepareWorldUpdate();
                 require(encodeSessionRecord(live,content) == snapshot, "Saved continuation mutated before publication");

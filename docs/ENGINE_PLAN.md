@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the recurring mission due check in the pack.**
-Preserve the saved enabled flag and event date, the order of expired fines and
-their notices, and rollback when a rule fails. Compare uninterrupted play
-with a restored checkpoint.
+**Reload the expanded Lua world map during desktop play.**
+Keep the active route and map selection while replacing the presentation.
+Verify that invalid edits leave the map and its input usable.
 
 ## Desktop and core simulation priorities
 

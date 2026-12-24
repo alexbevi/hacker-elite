@@ -197,7 +197,7 @@ private:
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
     void generateMissions(const WorldEvent &event);
-    void expireFines(const WorldEvent &event);
+    void dispatchMissionDueCheck(const WorldEvent &event);
 
     SessionSecurity &_security;
     SessionState &_after;
@@ -230,6 +230,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
         Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
+        Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -328,8 +329,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             _effects.expiredContributions.push_back(mission->id);
             _after.missions.erase(mission);
         }
-    } else if (event.kind == WorldEventKind::MissionDueCheck) {
-        expireFines(event);
     } else if (event.kind == WorldEventKind::SecurityReset) {
         (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
         _schedule.insert(event.kind, _security._reset.nextDeadline(event.date));
@@ -434,7 +433,7 @@ void SessionSecurity::ScheduledDispatch::generateMissions(const WorldEvent &even
     _schedule.insert(event.kind, _security._generation.nextDeadline(event.date));
 }
 
-void SessionSecurity::ScheduledDispatch::expireFines(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::dispatchMissionDueCheck(const WorldEvent &event) {
     std::vector<std::uint32_t> missionIds;
     missionIds.reserve(_after.missions.size());
     for (const auto &mission : _after.missions)

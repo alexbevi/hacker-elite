@@ -105,18 +105,18 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
         {'missions.fine-payment':'return {evaluate=function(payer,amount) return "paid" end}'})[0]
     assert mixed['missions']==[] and mixed['completed']==1,mixed
     custom_cases = [dict(missions=[dict(due=100001),dict(due=1)]),dict(event=1,now=100000)]
-    changes = {'missions.fine-expiry': expiry.replace('now>host.due(i)','true').replace('previous+1440*60','previous+123'),
+    changes = {'missions.fine-expiry': expiry.replace('now > host.due(i)','true').replace('previous + day','previous+123'),
                'missions.fine-failure': failure.replace('now + 180 * 60','now + 122').replace('now + 178 * 60','now + 122')}
     for case, actual in zip(custom_cases,invoke(root,'custom',custom_cases,changes),strict=True):
         expected = oracle(case,cadence=123,all_fines=True,equal_requests=True); expected['messages'] = actual['messages']
         assert actual == expected,(case,actual,expected)
     row = dict(missions=[dict(due=1),dict(due=1,amount=501)],expect_error=True)
     for name, script in [('late',expiry.replace('host.fail(i)','host.fail(i);error("private")')),
-                         ('cadence-error',expiry.replace('previous+1440*60','error("private")')),
-                         ('cadence-same',expiry.replace('previous+1440*60','previous'))]:
+                         ('cadence-error',expiry.replace('previous + day','error("private")')),
+                         ('cadence-same',expiry.replace('previous + day','previous'))]:
         assert invoke(root,name,[row],{'missions.fine-expiry':script}) == [dict(error=True)]
-    broken_check = expiry.replace('check=function(now)',
-                                  'check=function(now)\n        if host.mission_count() == 0 then error("private") end')
+    broken_check = expiry.replace('local function check(now)',
+                                  'local function check(now)\n        if host.mission_count() == 0 then error("private") end')
     assert invoke(root,'empty-check',[dict(expect_error=True)],{'missions.fine-expiry':broken_check}) == [dict(error=True)]
     broken_child = failure.replace('local terminal','if amount==501 then error("private") end;local terminal')
     assert invoke(root,'child-late',[row],{'missions.fine-failure':broken_child}) == [dict(error=True)]
@@ -124,4 +124,17 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     assert not continued.get('error'), continued
     cursor = lambda result: next(event for event in result['events'] if event['kind']=='mission-due-check')
     assert cursor(continued)['date'] == 186399 and cursor(continued['continued'])['date'] == 359199, continued
+    for name, cadence, replacements in [
+            ('default-resume', 86400, None),
+            ('custom-resume', 123, {'missions.fine-expiry': expiry.replace('previous + day', 'previous + 123')})]:
+        first_due = 99999 + cadence
+        replay = dict(missions=[dict(due=100000), dict(due=100001, amount=501), None],
+                      continue_at=first_due + 1)
+        live, restored = invoke(root, name, [replay, dict(replay, reload=True)], replacements)
+        assert live == restored, (live, restored)
+        assert live['missions'] == [1, 2, 3] and live['continued']['missions'] == [3], live
+        assert cursor(live)['date'] == first_due and cursor(live['continued'])['date'] == first_due + cadence, live
+        ordered = [e for e in live['continued']['events'] if 'amount' in e]
+        assert [e['amount'] for e in ordered] == [500, 501, 500, 501], ordered
+        assert [e['sequence'] for e in ordered] == [cursor(live)['sequence'] + delta for delta in (1, 3, 2, 4)], ordered
     print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

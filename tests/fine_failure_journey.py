@@ -47,10 +47,10 @@ def prepare(root, base):
 
     native = behavior_script(base, 'missions.fine-expiry').read_text()
     for name, source in (
-        ('fine-expiry-custom', native.replace('1440*60', '720*60')),
-        ('fine-expiry-reselected', native.replace('1440*60', '360*60').replace(
-            'now>host.due(i)', 'now+86400>host.due(i)').replace(
-            'return new_world and now or now+360*60', 'error("unpaid-fine-private-provider")')),
+        ('fine-expiry-custom', native.replace('24 * 60 * 60', '720 * 60')),
+        ('fine-expiry-reselected', native.replace('24 * 60 * 60', '360 * 60').replace(
+            'now > host.due(i)', 'now+86400>host.due(i)').replace(
+            'return new_world and now or now + day', 'error("unpaid-fine-private-provider")')),
         ('fine-retired-expiry', 'error("unpaid-fine-private-provider")'),
     ):
         folder = root / name
