@@ -259,8 +259,10 @@ compares rendered pages through F5 and delivery. It also checks visit
 membership, cancellation rollback and repeated copies after reopening.
 Run `python3 tools/check.py lan-router-entry-contract` for the
 [router journey](../tests/lua/scenarios/lan_router.lua) with and without LAN
-View. It checks status reload, the staged route, disconnect and saved notes
-after restore. Use `lan-modem-contract` for direct dial and internal admission.
+View. It checks F5 during router and hub reveals, the staged route and
+disconnect. Use `lan-status-nodes-contract` for [fax clues, saved notes
+and retained pages](../tests/lua/scenarios/lan_status.lua) and
+`lan-modem-contract` for direct dial and internal admission.
 Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
 for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
 Use `--case stock-trading` for settlement and rollback or

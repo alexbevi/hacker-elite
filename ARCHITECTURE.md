@@ -204,10 +204,10 @@ schedules local effects separately from the command that ends the exercise.
 snapshot of pending message IDs. Lua lays out the queue and chooses the
 reader offset from measured line counts. Desktop prepares any replacement
 controls before committing a cancellation or delivery to the session.
-The [router status form](docs/content/authentication.md#external-lan-router)
-shares labels with internal LAN pages. The adapter prepares their text and
-geometry before publishing a route. Reloading those labels keeps the
-connection, staged path and LAN View controls alive.
+Lua composes [LAN status messages](docs/content/authentication.md#external-lan-router)
+for each node before the adapter publishes a connection. A hop selects
+the prepared labels and starts their reveal. F5 replaces the labels while
+preserving the connection, staged path, elapsed time and access gates.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

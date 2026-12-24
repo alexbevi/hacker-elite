@@ -270,7 +270,7 @@ one data source for the authorized operation.
 | `internal.userid`, `test.userid`, `company.userid`, `files.userid`, `academic.userid`, `social-security.userid`, `criminal.userid`, `mainframe.userid`, `bank.userid`, `stock-market.userid` | [UserID](authentication.md#remote-userid-form) | `host.collection("codes")` |
 | `internic.password`, `introversion.password`, `protovision.password`, `plot-personal.password`, `bank.password`, `lan-main-server.password`, `lan-authentication.password`, `lan-modem.password`, `lan-terminal.password`, `lan-log-server.password` | [Password](authentication.md#remote-password-form) | `host.collection("codes")` |
 | `criminal.challenges`, `bank.challenges`, `mainframe.challenges`, `lan-main-server.challenges`, `lan-authentication.challenges` | [Challenge list](software.md#high-security-challenge-view) | `host.collection("challenges")` |
-| `lan.status` | [Router and modem status](authentication.md#external-lan-router) | None |
+| `lan.status` | [LAN status messages](authentication.md#external-lan-router) | None |
 | `service.notice` | [Read-only service notice](authentication.md#service-notice-view) | None |
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome`, `introversion.public-welcome`, `andromeda.public-welcome` | [Public welcomes](authentication.md#public-welcome-view) | None |
 | `introversion.topic-index`, `andromeda.topic-index`, `protovision.topic-index`, `plot-personal.topic-index` | [Service topic indexes](authentication.md#service-topic-indexes) | None |
@@ -1534,7 +1534,7 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-welcome-view),
-[LAN entry status](authentication.md#external-lan-router),
+[LAN status messages](authentication.md#external-lan-router),
 [service topic indexes](authentication.md#service-topic-indexes),
 [readers](authentication.md#read-only-service-topics),
 [Mail Settings](authentication.md#plot-personal-computer),

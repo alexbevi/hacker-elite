@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "lan_scenario.h"
 #include "financial_scenario.h"
 #include "debug/log.h"
 #include "app/public_service_page.h"
@@ -509,6 +510,7 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     auto &game = f.session;
     DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
     auto host = input.bindings(f.shared->assets->theme, root, f.development);
+    bindLan(host, game);
     Snapshots<SessionPersonalMail> outgoing;
     std::optional<SessionPersonalMailCancel> cancellation;
     std::optional<SessionSecurityChange> update;
@@ -612,21 +614,6 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
         }},
         {"level", {}, Integer, [&](Args) -> std::int64_t {
             return game.remotePrincipal() ? game.remotePrincipal()->security : -1;
-        }},
-        {"permits", {String}, Boolean, [&](Args a) {
-            return game.permitsRemote(remoteOperation(text(a[0])).value());
-        }},
-        {"lan_path", {}, String, [&](Args) {
-            std::string result;
-            for (auto id : game.lanPath()) {
-                if (!result.empty()) result += ",";
-                result += std::to_string(id);
-            }
-            return result;
-        }},
-        {"lan_node", {}, Integer, [&](Args) -> std::int64_t {
-            const auto *node = game.currentLanNode();
-            return node ? node->id : -1;
         }},
         {"paired_log", {String, Integer, String}, Boolean, [&](Args a) {
             const auto &logs = game.state()->findComputer(text(a[0]))->logs.value().entries();

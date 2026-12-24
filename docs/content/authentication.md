@@ -1246,16 +1246,25 @@ A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
 reached through normal dialling. The [game entry](runtime.md#game-entry)
 selects the [LAN status form](../../packs/hacker-elite/src/ui/screens/lan_status.lua)
 for `lan.status`. After the six [form arguments](runtime.md#sheets-and-forms),
-`compose` receives the company, a modem flag and the saved note or an empty
-string. The address argument holds the local number for a modem.
+`compose` receives the company, node kind and saved note or an empty string.
+The address argument holds the local number for a modem. The node kind
+replaces the former modem flag. A replacement can test `kind == "modem"`.
+
+| Kind | Message |
+| --- | --- |
+| `router`, `modem` | External entry or a return to the node. A wired modem shows the message after password verification. |
+| `hub`, `lock`, `receiver` | Status of the entered node. |
+| `main-server`, `log-server` | Welcome before the separate authentication gate. |
+| `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
 
 The form returns `"form"` with three passive `host.text` labels named
 `messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. The default appends the note to the
-catalog message and reveals both over two seconds, including without LAN
-View. F5 on a visible entry page preserves elapsed time and the staged path.
-A rejected layout leaves the previous labels in place. Password prompts and
-map previews have separate owners in `PublicServicePage`.
+Only the last can use `host.reveal`. The default reveals the body, catalog
+clue and saved note together over two seconds, with a blank line between
+parts. This also works without LAN View. F5 on a visible status page
+preserves elapsed time and the staged path. A rejected layout leaves the
+previous labels in place. `PublicServicePage` retains password prompts,
+access controls and map previews.
 
 Desktop preflights the page through the usual connection transaction and selected
 admission. Successful entry publishes the paired connection log and gives

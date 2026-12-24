@@ -105,6 +105,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             sys.exit(0)
         if '--lan-status-nodes' in sys.argv:
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_status.lua", root / "lan_status.lua")
             name = 'lan-status-nodes'
             replacement(root, base, name, [('world.lan', 'lan-factory-v1', """
                 return {lan_computer=function(company)
@@ -145,6 +146,7 @@ if __name__ == '__main__':
             assert wire['version'] == 135
             assert [node['kind'] for node in lan['nodes']][-5:] == [
                 'session-key-server', 'fax-printer', 'fax-printer', 'file-server', 'hub']
+            assert lan['nodes'][3]['authored_note'] == "Check the dispatch register."
             catalog['messages'][key] = message('Revised shift note: Réseau review at 10:30.')
             write_json(catalog_path, catalog)
             run(name + '-restore')

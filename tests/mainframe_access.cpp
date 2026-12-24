@@ -3,6 +3,7 @@
 #include "financial_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
+#include "lan_scenario.h"
 #include "lan_menu_fixture.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
@@ -1388,6 +1389,7 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     constexpr unsigned fileServer = 5;
     constexpr unsigned partialNode = 6;
     if (!restore) {
+        topology.find(3)->authoredNote = "Check the dispatch register.";
         topology.nodes.push_back({fileServer, LanNodeKind::FileServer, 600, 100, 2});
         topology.links.push_back({4, fileServer, 3});
         topology.nodes.push_back({partialNode, LanNodeKind::Hub, 750, 100, 2});
@@ -1406,81 +1408,48 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.state()->speed = 1;
     const auto connection = game.lanConnectionEpoch();
     const auto before = game.state()->findComputer(f.address)->logs;
-    const auto read = [&] { return t.button("messagescreen_message")->caption; };
-    const auto enter = [&](unsigned node, std::string_view subtitle, std::string_view body) {
-        t.click("lansystem " + std::to_string(node), 13, 42);
-        t.click("lan_connect");
-        require(game.currentLanNode()->id == node && t.button("messagescreen_subtitle")->caption == subtitle &&
-                    body.starts_with(read()) && read() != body,
-                "Status node did not start its message reveal");
-        t.frame(true, 1000);
-        require(body.starts_with(read()) && read() != body, "Status message completed before its reveal deadline");
-        t.frame(true, 1050);
-        require(read() == body && game.lanConnectionEpoch() == connection &&
-                    game.lanPursuit().phase == LanPursuitPhase::Dormant && !game.lanPasswordNode() &&
-                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles) &&
-                    !game.permitsRemote(RemoteOperation::ReadLogs) && game.state()->findComputer(f.address)->logs == before,
-                "Status node changed the connection, grant, pursuit or physical log bank");
-    };
-    t.click("hud_lanview");
-    t.click("lansystem 1", 13, 42);
-    enter(2, "Session Key Server", "Session key service.");
-    t.click("hud_lanview");
-    enter(3, "Fax Printer", restore ? "Network fax and print service.\n\nRevised shift note: Réseau review at 10:30."
-                                   : "Network fax and print service.\n\nShift note: Réseau review at 09:20.");
-    t.click("hud_lanview");
-    enter(4, "Fax Printer", "Network fax and print service.");
-
-    t.click("hud_lanview");
-    const auto file = "lansystem " + std::to_string(fileServer);
-    require(t.button(file)->caption == "File Server", "The saved File Server lost its LAN View label");
-    t.click(file, 13, 42);
-    const std::array staged{0u, 1u, 2u, 3u, 4u, fileServer};
-    const auto subtitle = t.button("messagescreen_subtitle");
-    const auto overlay = t.button("lan_title");
-    require(game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), staged),
-            "Staging a File Server changed the active node or lost the route");
-    const auto checkPartialHop = [&] {
-        t.click("lansystem " + std::to_string(partialNode), 13, 42);
-        require(t.button("lan_node_preview")->caption == "Hub" &&
-                    game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), staged) &&
-                    subtitle->caption == "Fax Printer" && read() == "Network fax and print service.",
-                "Parallel partial links promoted a staged hop or changed the active page");
-    };
-    checkPartialHop();
-    t.click("lan_title");
-    require(overlay->bounds.w == 0 && subtitle->bounds.w > 0 && subtitle->caption == "Fax Printer" &&
-                read() == "Network fax and print service." && game.currentLanNode()->id == 4 &&
-                game.state()->connected && game.lanConnectionEpoch() == connection && std::ranges::equal(game.lanPath(), staged),
-            "Closing LAN View changed the Fax page, connection or staged route");
-    t.click("hud_lanview");
-    require(overlay->bounds.w > 0 && game.currentLanNode()->id == 4 &&
-                t.button("lan_node_preview")->caption == "Fax Printer" && std::ranges::equal(game.lanPath(), staged),
-            "Reopening LAN View lost the active node preview or staged route");
-    checkPartialHop();
-    t.click(file, 13, 42);
-    t.click("lan_connect");
-    require(game.currentLanNode()->id == fileServer && game.lanPath().back() == fileServer &&
-                game.lanConnectionEpoch() == connection && overlay->bounds.w > 0 &&
-                subtitle->caption == "Fax Printer" && read() == "Network fax and print service." &&
-                !game.lanPasswordNode() && !game.remoteIdentity() &&
-                !game.permitsRemote(RemoteOperation::ListFiles) && game.lanPursuit().phase == LanPursuitPhase::Dormant,
-            "Connecting to a page-less File Server replaced the page or skipped the pursuit gate");
-    std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
-        return event.kind == WorldEventKind::NpcMissionDispatch;
+    using namespace Test::Scenario;
+    const auto root = f.home.parent_path();
+    DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &t.desktop, f.now, {}};
+    auto host = input.bindings(f.shared->assets->theme, root, "");
+    bindLan(host, game);
+    host.insert(host.end(), {
+        {"click", {String}, Nil, [&](Args a) -> ScriptValue {
+            t.click(text(a[0]));
+            return {};
+        }},
+        {"select_node", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            t.click("lansystem " + std::to_string(number(a[0])), 13, 42);
+            return {};
+        }},
+        {"same_connection", {}, Boolean, [&](Args) {
+            return game.state()->connected && game.lanConnectionEpoch() == connection;
+        }},
+        {"same_logs", {}, Boolean, [&](Args) { return game.state()->findComputer(f.address)->logs == before; }},
+        {"password", {}, Boolean, [&](Args) { return bool(game.lanPasswordNode()); }},
+        {"identity", {}, Boolean, [&](Args) { return bool(game.remoteIdentity()); }},
+        {"pursuit", {}, String, [&](Args) {
+            switch (game.lanPursuit().phase) {
+            case LanPursuitPhase::Dormant: return "dormant";
+            case LanPursuitPhase::Alert: return "alert";
+            case LanPursuitPhase::Following: return "following";
+            case LanPursuitPhase::Caught: return "caught";
+            }
+            throw std::logic_error("Invalid pursuit phase");
+        }},
+        {"world_tick", {}, Nil, [&](Args) -> ScriptValue {
+            std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
+                return event.kind == WorldEventKind::NpcMissionDispatch;
+            });
+            game.state()->date = game.state()->worldNextUpdate + 1;
+            t.frame();
+            return {};
+        }},
     });
-    game.state()->date = game.state()->worldNextUpdate + 1;
-    t.frame();
-    require(game.lanPursuit().phase == LanPursuitPhase::Alert && overlay->bounds.w > 0 &&
-                t.button("lan_pursuit_status")->caption == "Administrator on alert" &&
-                game.state()->findComputer(f.address)->logs == before,
-            "A saved File Server did not wake pursuit while leaving the page open");
-    t.click("lan_title");
-    require(overlay->bounds.w == 0 && subtitle->caption == "Fax Printer" &&
-                read() == "Network fax and print service." && game.currentLanNode()->id == fileServer &&
-                std::ranges::equal(game.lanPath(), staged),
-            "Closing LAN View discarded the preserved status page, active node or route");
-
+    const auto bytes = Detail::readFile(root / "lan_status.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "lan_status.lua", std::move(host));
+    const std::array<ScriptValue, 1> args{restore};
+    std::get<std::monostate>(suite.invoke("run", args));
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "LAN status nodes, saved File Server traversal and pursuit passed\n";
 }
