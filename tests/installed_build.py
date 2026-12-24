@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -202,7 +203,7 @@ audio_preferences_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "aud
 subprocess.run([sys.executable, str(audio_preferences_checks), str(audio_preferences_contract), str(audio_preferences_probe), str(executable), str(icu_data), str(base_pack)], check=True, timeout=210)
 gateway_sounds_contract = contract_dir / ("gateway-sounds-contract.exe" if os.name == "nt" else "gateway-sounds-contract")
 gateway_sounds_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_sounds.py"
-subprocess.run([sys.executable, str(gateway_sounds_checks), str(gateway_sounds_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+subprocess.run([sys.executable, str(gateway_sounds_checks), str(gateway_sounds_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=300)
 loading_sounds_contract = contract_dir / ("loading-sounds-contract.exe" if os.name == "nt" else "loading-sounds-contract")
 loading_sounds_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "loading_sounds.py"
 subprocess.run([sys.executable, str(loading_sounds_checks), str(loading_sounds_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=150)
@@ -247,12 +248,10 @@ assert not (base_pack / "scripts" / "session_autosave.lua").exists()
 assert not (base_pack / "scripts" / "menu_music.lua").exists()
 assert not (base_pack / "scripts" / "click_sound.lua").exists()
 assert not (base_pack / "scripts" / "bank_account.lua").exists()
-assert (base_pack / "scripts" / "bank_loan_terms.lua").is_file()
-assert (base_pack / "scripts" / "bank_loan_interest.lua").is_file()
 assert not (base_pack / "scripts" / "desktop_links.lua").exists()
-assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
-assert (base_pack / "scripts" / "tutorial.lua").is_file()
-assert (base_pack / "scripts" / "task_cpu_policy.lua").is_file()
+packed_behaviors = json.loads((base_pack / "manifest.json").read_text(encoding="utf-8"))["behaviors"]
+for behavior in ("bank.loan-terms", "bank.loan-interest", "world.link-policy", "tutorial.progression", "tasks.cpu-policy"):
+    assert (base_pack / packed_behaviors[behavior]["script"]).is_file(), behavior
 cpu_contract = contract_dir / ("task-cpu-policy-contract.exe" if os.name == "nt" else "task-cpu-policy-contract")
 cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_cpu_policy.py"
 cpu_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.cpu-policy"

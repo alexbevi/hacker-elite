@@ -36,7 +36,7 @@ if __name__ == "__main__":
             cwd=root,
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=240,
             check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr

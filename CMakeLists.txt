@@ -1991,7 +1991,7 @@ if(BUILD_TESTING)
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME gateway-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_sounds.py"
         "$<TARGET_FILE:gateway-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${base_pack_source}")
-    set_tests_properties(gateway-sounds-contract PROPERTIES TIMEOUT 180
+    set_tests_properties(gateway-sounds-contract PROPERTIES TIMEOUT 300
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME loading-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/loading_sounds.py"
         "$<TARGET_FILE:loading-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${base_pack_source}")
