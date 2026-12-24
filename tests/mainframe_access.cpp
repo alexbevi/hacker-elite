@@ -67,6 +67,7 @@ struct Fixture {
     bool custom;
     const ResearchMission *research = nullptr;
     bool lan() const { return name.starts_with("lan-"); }
+    bool developmentViews() const { return name == "lan-pursuit-default" || name == "lan-radio-default"; }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -79,7 +80,7 @@ struct Fixture {
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
-        if (mode == "lan-pursuit-default")
+        if (developmentViews())
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
         if (mode == "lan-log-server-rollback")
             for (const auto pack : {"lan-log-server", "password-logs-failure"})
@@ -1892,7 +1893,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }
 
-void retractDuringPursuit(Tour &tour) {
+void lanScenario(Tour &tour, const char *script, std::string_view entry) {
     using namespace Test::Scenario;
     auto &f = tour.f;
     const auto root = f.home.parent_path();
@@ -1901,10 +1902,10 @@ void retractDuringPursuit(Tour &tour) {
     bindLan(host, f.session);
     const auto pursuit = f.session.lanPursuit();
     host.push_back({"same_pursuit", {}, Boolean, [&](Args) { return f.session.lanPursuit() == pursuit; }});
-    const auto bytes = Detail::readFile(root / "lan_pursuit.lua", maxScriptSourceBytes);
-    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "lan_pursuit.lua", std::move(host));
-    const std::array<ScriptValue, 1> args{f.name == "lan-pursuit-default"};
-    std::get<std::monostate>(suite.invoke("retract", args));
+    const auto bytes = Detail::readFile(root / script, maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host));
+    const std::array<ScriptValue, 1> args{f.developmentViews()};
+    std::get<std::monostate>(suite.invoke(entry, args));
 }
 
 void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -2086,7 +2087,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 pixel((entry.x + entry.w + hub.x) / 2, y) == followed &&
                 pixel((hub.x + hub.w + server.x) / 2, y) == staged,
             "LAN View did not distinguish the administrator's followed wire from the remaining route");
-    retractDuringPursuit(t);
+    lanScenario(t, "lan_pursuit.lua", "retract");
     admittedTick(progress.armedAt + progress.delay - f.now);
     require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15 &&
             status->caption == "Administrator on alert", "Retracting the staged path did not restart pursuit");
@@ -3175,28 +3176,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     const auto readout = t.button("lan_radio_frequency");
     const auto status = t.button("lan_radio_status");
-    require(readout->bounds.w && readout->caption == "Frequency 160.0 GHz" && frequency != readout->caption &&
-            game.currentLanNode()->id == transmitter, "Transmitter entry or tuning differs");
-    const auto tune = [&](const std::string &control, unsigned count) {
-        while (count--) t.click(control);
-    };
-    tune("lan_radio_down_coarse", 20);
-    t.click("lan_radio_down_fine");
-    require(readout->caption == "Frequency 140.0 GHz", "Fine tuning passed the lower endpoint");
-    t.click("lan_radio_up_fine");
-    t.click("lan_radio_down_coarse");
-    require(readout->caption == "Frequency 140.0 GHz", "Coarse tuning did not clamp the lower fraction");
-    tune("lan_radio_up_coarse", 40);
-    t.click("lan_radio_down_fine");
-    require(readout->caption == "Frequency 179.9 GHz", "Fine tuning did not borrow across a whole GHz");
-    t.click("lan_radio_up_fine");
-    require(readout->caption == "Frequency 180.0 GHz", "Fine tuning did not carry across a whole GHz");
-    t.click("lan_radio_up_coarse");
-    t.click("lan_radio_up_fine");
-    require(readout->caption == "Frequency 180.9 GHz", "Tuning did not clamp the upper endpoint");
-    tune("lan_radio_down_coarse", 20);
-    tune("lan_radio_down_fine", 9);
-    require(readout->caption == "Frequency 160.0 GHz", "Coarse tuning lost its fractional part away from the endpoints");
+    lanScenario(t, "lan_radio.lua", "limits");
     const auto seed = game.state()->randomSeed;
     t.click("lan_radio_test");
     require(status->caption == "Waiting for a reply...", "Transmitter did not start its delay");
@@ -3219,7 +3199,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
             network().find(receiver)->visibility == 0 && game.currentLanNode()->id == transmitter,
             "An unmatched frequency granted radio access");
     if (f.name == "lan-radio-default") {
-        tune("lan_radio_test", lanRadioDelays.size());
+        for (std::size_t i = 0; i < lanRadioDelays.size(); ++i) t.click("lan_radio_test");
         t.frame(true, lanRadioDelays.front() + 1);
         require(status->caption == "No receiver answered" && game.currentLanNode()->id == transmitter,
                 "Callbacks due in the miss frame started another signal");
@@ -3263,8 +3243,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(status->caption == "Waiting for a reply...", "Return did not start the radio test");
     t.frame(true, lanRadioDelays[0] + 1);
     const auto firstCallback = f.now;
-    t.click("lan_radio_up_fine");
-    require(readout->caption == frequency, "The pending test did not allow retuning");
+    lanScenario(t, "lan_radio.lua", "retune");
     t.frame(true, lanRadioDelays[1] + 1 - (f.now - firstCallback));
     advanceLanRadio(t, std::span(lanRadioDelays).subspan(2));
     require(network().links == wired && game.state()->randomSeed == seed && network().find(decoy)->visibility == 0,

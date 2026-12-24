@@ -6125,9 +6125,12 @@ The synthetic `lan-radio-contract` checks both bounds, carry and borrow,
 fraction preservation and this ordering through the standalone UI.
 
 The [standalone contract](../content/authentication.md#lan-radio) maps selection
-to `world.lan-radio`. C++ uses an original transmitter panel and a single
-waiting caption for the same delay. A hit closes LAN View and presents the
-receiver status page. The synthetic `lan-radio-contract` covers the selected
+to `world.lan-radio`. The Lua transmitter panel uses a single waiting
+caption for the same delay. In Linux x86 revision `1792877132011:0c9fe5fc:47`,
+`RadioTransmitterScreenInterface::ReturnKeyPressed` at `0x080ab090` calls
+`ConnectClick` at `0x080ab080`, which starts script 85. The four tuning
+callbacks above change the digits independently of the running script.
+A hit closes LAN View and presents the receiver status page. The synthetic `lan-radio-contract` covers the selected
 factory, terminal gate, delay, cancellation, miss, replacement refusal,
 invalid result and saved discovery. It checks that the HUD reopens the view
 at the receiver and that a hit closes a view opened while the signal is

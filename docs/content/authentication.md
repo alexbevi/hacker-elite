@@ -1254,14 +1254,15 @@ replaces the former modem flag. A replacement can test `kind == "modem"`.
 | --- | --- |
 | `router`, `modem` | External entry or a return to the node. A wired modem shows the message after password verification. |
 | `hub`, `lock`, `receiver` | Status of the entered node. |
+| `transmitter` | Immediate instructions above the [radio panel](#lan-radio). |
 | `main-server`, `log-server` | Welcome before the separate authentication gate. |
 | `fax-printer`, `session-key-server` | [Service status](#captured-fax-printers-and-session-key-servers). `host.cell(0, "note")` returns a catalog reference for a saved fax clue or an empty string. |
 
 The form returns `"form"` with three passive `host.text` labels named
 `messagescreen_maintitle`, `messagescreen_subtitle` and `messagescreen_message`.
-Only the last can use `host.reveal`. The default reveals the body, catalog
-clue and saved note together over two seconds, with a blank line between
-parts. This also works without LAN View. F5 on a visible status page
+Only the last can use `host.reveal`. Except on the transmitter, the
+default reveals the body, catalog clue and saved note together over two
+seconds, with a blank line between parts. This also works without LAN View. F5 on a visible status page
 preserves elapsed time and the staged path. A rejected layout leaves the
 previous labels in place. `PublicServicePage` retains password prompts and
 access controls.
@@ -1679,7 +1680,27 @@ A terminal can append up to three receiver frequencies after password
 acceptance. Multiple frequencies appear in authoring order. The transmitter
 starts at 160.0 GHz. Its four controls adjust it by 1 or 0.1 GHz and clamp
 it to 140.0–180.9 GHz. Whole-GHz steps retain the fraction within the band.
-Test signal and Return start a sequence with delays totalling 3.1 seconds.
+
+The [radio form](../../packs/hacker-elite/src/ui/screens/lan_radio.lua)
+at `lan.radio` owns the tuner panel. After the six
+[form arguments](runtime.md#sheets-and-forms), `compose` receives the
+frequency in tenths of a GHz and the status (`ready`, `testing` or `miss`).
+Declare controls on the initial call and update field captions on every
+call. The adapter checks the ready and miss captions before accepting a
+panel or tuning change. Composition can run without publishing the result.
+
+`handle(state, action, running, frequency)` may return `state` and issue
+one command. Use `host.command("tune", value)` with a decimal integer
+string for the next frequency in tenths. The value must stay in band
+and within 10 units of the current frequency. Use `host.command("test", "")`
+to transmit. The default accepts the Test button at any speed and the
+Return or keypad Enter key while running.
+
+F5 replaces the visible tuner and its actions while keeping the frequency,
+signal progress and pending deadlines. A rejected replacement retains
+the live controls. When LAN View covers the tuner, F5 targets the map.
+
+A signal starts a sequence with delays totalling 3.1 seconds.
 A step runs on the first update after its deadline and starts its next delay
 from that update. A repeat activation advances the sequence and queues another
 step. When several callbacks become due together on a miss, they finish the

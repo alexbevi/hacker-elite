@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
-from view_fixture import lan_preview_fixture
+from view_fixture import lan_preview_fixture, reload_fixture
 
 
 def voice_analyser_controls(root):
@@ -254,6 +254,13 @@ if __name__ == '__main__':
             replay('-restore')
             sys.exit(0)
         if '--lan-radio' in sys.argv:
+            reload_fixture(root, "reception")
+            pack = root / "reception"
+            manifest = json.loads((pack / "original.json").read_text())
+            for name, script in (("radio", "lan_radio"), ("bad-radio", "invalid_radio")):
+                manifest["views"]["radio"] = {"script": f"src/ui/screens/{script}.lua", "replaces": "hacker-elite:lan-radio"}
+                write_json(pack / f"{name}.json", manifest)
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/lan_radio.lua", root / "lan_radio.lua")
             factory = """
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"

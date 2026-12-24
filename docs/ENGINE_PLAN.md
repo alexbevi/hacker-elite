@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the LAN radio transmitter controls into Lua.**
-Let the pack lay out the [tuner](content/authentication.md#lan-radio),
-format the frequency and status, and choose tuning steps and Test actions.
-Verify changed controls on F5, Return activation, band limits and reload
-during a pending signal. Preserve the tuned frequency, queued deadlines and
-session authority over receiver admission.
+**Move the LAN radio signal sequence into Lua.**
+Replace the hard-coded [signal delays](content/authentication.md#lan-radio)
+and step progression with pack decisions. Keep monotonic time and timer
+delivery in the engine. Check strict expiry, repeated Test, a miss with
+several callbacks due, reload during a signal, cancellation and a reply
+on a pursuit tick. Exercise a replacement sequence without rebuilding.
 
 ## Delivery order
 

@@ -207,11 +207,24 @@ struct PublicServicePage::State {
         std::optional<NodeStatusPage> terminal, authentication;
         std::map<std::uint32_t, CatalogSelection> terminalBodies;
         std::shared_ptr<Button> authenticationGate;
+        struct RadioPanel {
+            GameEntry::Form form;
+            ViewList view;
+            std::vector<SDL_Rect> bounds;
+
+            RadioPanel(const CatalogLoginData &shared, const GameEntry::SelectView &select, SDL_Renderer &renderer,
+                       ButtonManager &buttons, MessageBox &messages, std::uint32_t now, ViewCanvas::Bind bind)
+                : form(*shared.content, select, "lan.radio", "", "LAN radio"),
+                  view(renderer, ViewSource(shared, form.content), buttons, messages, form.target, now, std::move(bind)) {}
+
+            void show(bool visible) {
+                const auto &controls = view.registrations();
+                for (std::size_t i = 0; i < controls.size(); ++i)
+                    controls[i]->bounds = visible ? bounds[i] : hiddenBounds;
+            }
+        };
         struct RadioPage {
-            RemoteText subtitle, body, frequency;
-            std::array<RemoteText, 3> status;
-            std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
-            std::shared_ptr<Button> readout, statusLabel;
+            std::unique_ptr<RadioPanel> panel;
             std::vector<std::uint32_t> signalDeadlines;
             std::size_t signalStep = 0;
             enum Status { Ready, Testing, Miss } current = Ready;
@@ -372,7 +385,9 @@ struct PublicServicePage::State {
         return view ? view->registrations() : controls.registrations();
     }
     bool registered() const {
-        return std::ranges::all_of(registrations(), [&](const auto &b){return buttons.contains(b);});
+        const auto present = [&](const auto &button) { return buttons.contains(button); };
+        return std::ranges::all_of(registrations(), present) &&
+            (!lan || !lan->transmitter || std::ranges::all_of(lan->transmitter->panel->view.registrations(), present));
     }
     bool current() const {
         const auto *state=session.state();
@@ -675,7 +690,7 @@ struct PublicServicePage::State {
             for (const auto &node : lan->topology.nodes) {
                 if (node.kind == LanNodeKind::Modem || node.kind == LanNodeKind::FileServer ||
                     node.kind == LanNodeKind::Terminal || node.kind == LanNodeKind::Authentication ||
-                    node.kind == LanNodeKind::IsolationBridge || node.kind == LanNodeKind::RadioTransmitter)
+                    node.kind == LanNodeKind::IsolationBridge)
                     continue;
                 pages.emplace(node.id, composeEntry(status, &node, route.back()));
             }
@@ -721,7 +736,7 @@ struct PublicServicePage::State {
         });
         button->on(PointerAction::Up, [weak = self, operation](Button &control) {
             if (const auto s = weak.lock(); s && !SDL_RectsEqual(&control.bounds, &LanView::hiddenBounds) &&
-                s->live() && !s->controls.messages().visible()) {
+                s->buttons.get(control.id()).get() == &control && s->live() && !s->controls.messages().visible()) {
                 try { operation(*s); }
                 catch (...) { s->error = "LAN view action failed"; }
             }
@@ -784,13 +799,7 @@ struct PublicServicePage::State {
             const bool visible = !lan->open && !lan->parked && showsBridge();
             for (const auto &[text, button] : lan->bridge->commands) button->bounds = visible ? text.bounds : hidden;
         }
-        if (lan->transmitter) {
-            const auto &radio = *lan->transmitter;
-            const bool visible = !lan->open && !lan->parked && showsRadioTransmitter();
-            for (const auto &[caption, button] : radio.commands) button->bounds = visible ? caption.bounds : hidden;
-            radio.readout->bounds = visible ? radio.frequency.bounds : hidden;
-            radio.statusLabel->bounds = visible ? radio.status[radio.current].bounds : hidden;
-        }
+        if (lan->transmitter) lan->transmitter->panel->show(showRemotePage && showsRadioTransmitter());
         if (lan->mainServerGate)
             lan->mainServerGate->bounds = showRemotePage && displayedKind == LanNodeKind::MainServer
                 ? lan->mainServerOk->bounds : hidden;
@@ -904,7 +913,6 @@ struct PublicServicePage::State {
         if (kind == LanNodeKind::Authentication)
             return nodeStatusAccepted() ? lan->authentication->subtitle : lan->guardedSubtitle;
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
-        if (kind == LanNodeKind::RadioTransmitter) return lan->transmitter->subtitle;
         if (kind == LanNodeKind::Modem) return lan->guardedSubtitle;
         throw std::logic_error("Unknown LAN subtitle");
     }
@@ -912,7 +920,6 @@ struct PublicServicePage::State {
         if (const auto *page = nodeStatusPage()) return page->visibleBody;
         const auto kind = displayedLanNode().kind;
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->body;
-        if (kind == LanNodeKind::RadioTransmitter) return lan->transmitter->body;
         if (kind == LanNodeKind::Modem && displayedLanPasswordPending()) return *lan->guarded;
         throw std::logic_error("Unknown LAN node");
     }
@@ -986,26 +993,61 @@ struct PublicServicePage::State {
         publishStatus();
         setStatusBounds(false);
     }
-    void setRadioStatus(LanView::RadioPage::Status status) {
+    using Radio = LanView::RadioPage;
+    void composeRadio(LanView::RadioPanel &panel, int frequency, Radio::Status status, std::uint32_t time,
+                      bool preview = false) {
+        static constexpr std::array phases{"ready", "testing", "miss"};
+        ViewList::Model model{0, false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
+        model.preview = preview;
+        model.extra = {std::int64_t(frequency), std::string(phases[status])};
+        panel.view.compose(panel.form.page, route.back(), model, time);
+    }
+    void checkRadioTransitions(LanView::RadioPanel &panel, int frequency, std::uint32_t time) {
+        // Leaving the page or receiving a reply can change the caption after a session commit.
+        for (const auto status : {Radio::Ready, Radio::Miss})
+            composeRadio(panel, frequency, status, time, true);
+    }
+    void presentRadio(const GameEntry::SelectView &select, std::uint32_t time) {
         auto &radio = *lan->transmitter;
+        auto panel = std::make_unique<LanView::RadioPanel>(shared, select, renderer, buttons, controls.messages(), time,
+            [this](const auto &button, std::string action) {
+                lanAction(button, [action = std::move(action)](State &s) { s.radioAction({"action", action}); });
+            });
+        composeRadio(*panel, session.lanRadioFrequency(), radio.current, time);
+        checkRadioTransitions(*panel, session.lanRadioFrequency(), time);
+        for (const auto &control : panel->view.registrations()) panel->bounds.push_back(control->bounds);
+        radio.panel = std::move(panel);
+    }
+    void setRadioStatus(Radio::Status status) {
+        auto &radio = *lan->transmitter;
+        if (radio.current == status) return;
+        auto &panel = *radio.panel;
+        struct Restore {
+            LanView::RadioPanel &panel;
+            bool visible;
+            ~Restore() { panel.show(visible); }
+        } restore{panel, !lan->open && !lan->parked && showsRadioTransmitter()};
+        panel.show(true);
+        composeRadio(panel, session.lanRadioFrequency(), status, now);
         radio.current = status;
-        radio.statusLabel->caption = radio.status[status].text;
     }
     void resetRadio() {
         if (!lan->transmitter) return;
         lan->transmitter->signalDeadlines.clear();
         lan->transmitter->signalStep = 0;
-        setRadioStatus(LanView::RadioPage::Ready);
+        setRadioStatus(Radio::Ready);
     }
     void advanceRadio(std::uint32_t when) {
         constexpr std::array delays{700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250};
         auto &radio = *lan->transmitter;
         if (radio.signalStep < delays.size()) {
+            if (radio.signalStep == 0) setRadioStatus(Radio::Testing);
             radio.signalDeadlines.push_back(when + delays[radio.signalStep]);
-            if (radio.signalStep++ == 0) setRadioStatus(LanView::RadioPage::Testing);
+            ++radio.signalStep;
             return;
         }
-        setRadioStatus(LanView::RadioPage::Miss);
+        setRadioStatus(Radio::Miss);
         try {
             if (!session.connectLanRadio(*shared.content)) return;
         } catch (...) {
@@ -1019,7 +1061,29 @@ struct PublicServicePage::State {
         refreshLan();
         syncLanPage();
     }
-    void startRadio() { advanceRadio(now); }
+    bool radioAction(const Engine::Input &input, bool repeated = false) {
+        auto &panel = *lan->transmitter->panel;
+        const auto frequency = session.lanRadioFrequency();
+        const auto result = panel.form.dispatch(input, session.state()->speed > 0, repeated, std::int64_t(frequency));
+        if (!result.command) return !result.state.empty();
+        const auto &[name, argument] = *result.command;
+        if (name == "test" && argument.empty()) {
+            advanceRadio(now);
+        } else if (name == "tune") {
+            int next = 0;
+            const auto end = argument.data() + argument.size();
+            const auto parsed = std::from_chars(argument.data(), end, next);
+            if (parsed.ec != std::errc{} || parsed.ptr != end || next < lanRadioMinFrequency ||
+                next > lanRadioMaxFrequency || std::abs(next - frequency) > 10)
+                throw std::runtime_error("Invalid LAN radio tuning");
+            checkRadioTransitions(panel, next, now);
+            composeRadio(panel, next, lan->transmitter->current, now);
+            session.adjustLanRadioFrequency(next - frequency);
+        } else {
+            throw std::runtime_error("Unknown LAN radio command");
+        }
+        return true;
+    }
     void updateRadio() {
         if (!showsRadioTransmitter() || lan->parked) return;
         auto &radio = *lan->transmitter;
@@ -1031,45 +1095,11 @@ struct PublicServicePage::State {
             advanceRadio(now);
         }
         // The miss caption resets the sequence after the due callbacks finish.
-        if (radio.current == LanView::RadioPage::Miss) radio.signalStep = 0;
+        if (radio.current == Radio::Miss) radio.signalStep = 0;
     }
-    CatalogSelection radioFrequencyText(std::string_view key, int frequency) const {
-        return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.radio." +
-            std::string(key), {{"ghz", std::int64_t(frequency / 10)}, {"tenth", std::int64_t(frequency % 10)}});
-    }
-    void showRadioFrequency() {
-        auto &radio = *lan->transmitter;
-        radio.frequency = prepareRemoteText(shared.data, shared.assets->fonts,
-            radioFrequencyText("frequency", session.lanRadioFrequency()), RemoteTextStyle::Body,
-            {68, 225, 300, 26}, reference);
-        radio.readout->caption = radio.frequency.text;
-    }
-    void presentRadio() {
-        auto &radio = lan->transmitter.emplace();
-        radio.subtitle = prepare("radio.transmitter.subtitle", RemoteTextStyle::Subtitle, subtitleBounds);
-        radio.body = prepare("radio.transmitter.body", RemoteTextStyle::Body, bodyBounds);
-        constexpr SDL_Rect statusBounds{68, 329, 362, 30};
-        radio.status = {prepare("radio.ready", RemoteTextStyle::Body, statusBounds),
-            prepare("radio.testing", RemoteTextStyle::Body, statusBounds), prepare("radio.miss", RemoteTextStyle::Body, statusBounds)};
-        radio.readout = controls.add("lan_radio_frequency", {68, 225, 300, 26});
-        radio.statusLabel = controls.add("lan_radio_status", statusBounds);
-        showRadioFrequency();
-        setRadioStatus(LanView::RadioPage::Ready);
-        const auto command = [&](std::string key, SDL_Rect bounds, auto operation) {
-            auto caption = prepare("radio." + key, RemoteTextStyle::Button, bounds);
-            auto button = controls.add("lan_radio_" + key, bounds);
-            button->caption = caption.text;
-            lanAction(button, operation);
-            radio.commands.emplace_back(std::move(caption), std::move(button));
-        };
-        const auto tune = [](int step) {
-            return [step](State &s) { s.session.adjustLanRadioFrequency(step); s.showRadioFrequency(); };
-        };
-        command("down_coarse", {68, 257, 80, 25}, tune(-10));
-        command("down_fine", {160, 257, 80, 25}, tune(-1));
-        command("up_fine", {252, 257, 80, 25}, tune(1));
-        command("up_coarse", {344, 257, 80, 25}, tune(10));
-        command("test", {68, 295, 180, 27}, [](State &s) { s.startRadio(); });
+    CatalogSelection radioNote(int frequency) const {
+        return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.radio.note",
+            {{"ghz", std::int64_t(frequency / 10)}, {"tenth", std::int64_t(frequency % 10)}});
     }
     void selectLanNode(const LanNode &node, const SDL_Rect *hit = nullptr) {
         const auto level = lan->visibility(node);
@@ -1358,7 +1388,7 @@ struct PublicServicePage::State {
                 }
                 auto separator = "\n\n";
                 for (const auto id : node.terminalRadios) {
-                    appendNote(radioFrequencyText("note", lan->topology.find(id)->receiverFrequency.value()), separator);
+                    appendNote(radioNote(lan->topology.find(id)->receiverFrequency.value()), separator);
                     separator = "\n";
                 }
                 if (node.authoredNote) body.message.text += "\n\n" + *node.authoredNote;
@@ -1370,7 +1400,10 @@ struct PublicServicePage::State {
             lan->terminalGate->caption = ack.text;
             lanAction(lan->terminalGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
-        if (hasNode(LanNodeKind::RadioTransmitter)) presentRadio();
+        if (hasNode(LanNodeKind::RadioTransmitter)) {
+            lan->transmitter.emplace();
+            presentRadio(select, now);
+        }
         const auto lockCommands = [&](LanView::LockCommands &commands, std::string_view kind, std::string_view suffix,
                                       PublicServiceRequest enable, PublicServiceRequest disable) {
             const bool bridge = kind == "bridge";
@@ -1628,7 +1661,9 @@ void PublicServicePage::resetLanView() {
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
 std::string_view PublicServicePage::routeName() const {
     if (_state->lan && _state->lan->open) return State::previewRoute;
-    if (_state->entryStatus() && (!_state->lan || (!_state->lan->open && !_state->lan->parked)))
+    if (_state->showsRadioTransmitter() && !_state->lan->parked)
+        return _state->lan->transmitter->panel->form.operation;
+    if (_state->entryStatus() && (!_state->lan || !_state->lan->parked))
         return State::statusRoute;
     return _state->form ? _state->form->operation : std::string_view{};
 }
@@ -1640,6 +1675,13 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     if (!s.live() || s.controls.messages().visible() || s.request || (!s.view && routeName().empty()))
         throw std::logic_error("Public view is unavailable");
     if (s.lan && s.lan->open) return s.reloadPreview(content, now);
+    if (s.showsRadioTransmitter()) {
+        ButtonManager::Replacement replacement(s.buttons, s.lan->transmitter->panel->view.registrations());
+        s.presentRadio([&content](std::string_view) { return &content; }, now);
+        s.now = now;
+        replacement.commit();
+        return;
+    }
     if (!s.view) return s.reloadStatus(content, now);
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
@@ -1668,10 +1710,9 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
         s.controls.messages().raise();
     }
     if (s.live() && s.showsRadioTransmitter() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
-        event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
-        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
-        s.startRadio();
-        return true;
+        event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer))) {
+        try { return s.radioAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat); }
+        catch (...) { s.error = "LAN radio action failed"; return true; }
     }
     if (s.live() && s.lan && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
@@ -1791,7 +1832,14 @@ std::optional<std::string> PublicServicePage::takeError() {
         s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }
-std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const { return _state->registrations(); }
+std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const {
+    auto result = _state->registrations();
+    if (_state->lan && _state->lan->transmitter) {
+        const auto &panel = _state->lan->transmitter->panel->view.registrations();
+        result.insert(result.end(), panel.begin(), panel.end());
+    }
+    return result;
+}
 void PublicServicePage::draw() {
     auto &s=*_state;if(!s.registered() || (s.started && !s.current()))return;
     if (s.view) {
@@ -1812,14 +1860,7 @@ void PublicServicePage::draw() {
             s.painter.draw(caption);
         };
         if (s.showsRadioTransmitter()) {
-            const auto &radio = *s.lan->transmitter;
-            constexpr SDL_Rect panel{54, 211, 395, 157};
-            check(SDL_SetRenderClipRect(&s.renderer, &panel));
-            s.backgrounds.panel(panel);
-            s.painter.draw(radio.frequency);
-            for (const auto &[caption, button] : radio.commands) drawAction(caption, button);
-            check(SDL_SetRenderClipRect(&s.renderer, &panel));
-            s.painter.draw(radio.status[radio.current]);
+            s.lan->transmitter->panel->view.draw();
         } else if (s.lan && s.lan->mainServerGate && s.lan->mainServerGate->bounds.w)
             drawAction(*s.lan->mainServerOk, s.lan->mainServerGate);
         else if (s.lan && s.lan->logServerGate && s.lan->logServerGate->bounds.w)

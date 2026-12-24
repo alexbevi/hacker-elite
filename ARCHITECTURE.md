@@ -218,6 +218,10 @@ without calling Lua again and reuses matching button IDs on reload.
 The form's `handle` chooses inspection, selection, hop requests and tool
 targeting. The session alone stores and validates the staged route. The
 map borrows it for each input or draw and retains no span across a change.
+The [radio form](docs/content/authentication.md#lan-radio) owns tuning
+actions and captions. Its controls have a shorter lifetime than the
+signal queue, so reloading the form leaves scheduled callbacks intact.
+The session validates the receiver selected by the gameplay provider.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. For prepared pages with a non-throwing start, Desktop shares

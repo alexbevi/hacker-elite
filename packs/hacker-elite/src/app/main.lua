@@ -132,6 +132,7 @@ local routes = {
     ["logs.read"] = logs,
     ["bank.statement.read"] = logs,
     ["lan.preview"] = form("hacker-elite:lan-preview", "none"),
+    ["lan.radio"] = form("hacker-elite:lan-radio", "none", nil, acknowledge),
     ["lan.status"] = form("hacker-elite:lan-status", "none"),
     ["service.notice"] = form("hacker-elite:service-notice", "none", nil, acknowledge),
     ["andromeda.public-welcome"] = public_welcome,

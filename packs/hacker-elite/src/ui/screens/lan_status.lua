@@ -6,6 +6,7 @@ local pages = {
   modem = {prefix = "modem.", subtitle = "main-server.subtitle", dial = true},
   hub = {prefix = "hub."},
   lock = {prefix = "lock.", subtitle = "main-server.subtitle"},
+  transmitter = {prefix = "radio.transmitter.", immediate = true},
   receiver = {prefix = "radio.receiver."},
   ["main-server"] = {prefix = "main-server."},
   ["log-server"] = {prefix = "log-server."},
@@ -44,7 +45,7 @@ local function compose(state, address, initial, count, selected, changed, compan
   local body = message(prefix, page, address, note)
   host.text("messagescreen_message", body, note ~= "" and "clipped-body" or "body",
             54, 163, 395, height, "", "")
-  host.reveal(2000)
+  if not page.immediate then host.reveal(2000) end
   return "form"
 end
 
