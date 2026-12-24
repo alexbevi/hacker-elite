@@ -1,0 +1,165 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function cases()
+    for _, name in ipairs({ "panes", "notifications", "overlays", "failed_map", "failed_pane" }) do
+        host.scenario(name, "en", "", "", "", 12345, false)
+    end
+    for _, name in ipairs({ "redirect", "keep", "invalid_reply", "missing_upgrade" }) do
+        host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
+    end
+    return nil
+end
+
+local function click(id)
+    host.mouse(id, false)
+end
+
+local function closed(id)
+    assert(not host.exists(id) and not host.modal())
+    assert(host.sounds("sounds/close.wav", 25) == 1)
+end
+
+local small, large = "worldmap_smallmap", "worldmap_largemap"
+local body = "sendmail_body box"
+local message, mission = "hud_message 0", "hud_mission 0"
+local check = {}
+
+function check.panes()
+    click("hud_memory")
+    local memory = host.control("memory_title")
+    click("hud_software")
+    assert(host.exists("hud_swmenu 1") and host.control("memory_title") == memory)
+    click("hud_software")
+    assert(not host.exists("hud_swmenu 1") and host.control("memory_title") == memory)
+    click("memory_title")
+    closed("memory_title")
+    click("hud_status")
+    assert(host.exists("status_title"))
+    host.activate_retired(memory)
+    host.tick(1)
+    click("status_title")
+    closed("status_title")
+    click("hud_hardware")
+    assert(host.exists("hw_title"))
+    click("hud_hardware")
+    closed("hw_title")
+end
+
+function check.notifications()
+    click(message)
+    local old = host.control("email_reply")
+    click(mission)
+    assert(host.exists("mission_title") and not host.exists("email_title"))
+    host.activate_retired(old)
+    host.tick(1)
+    assert(host.exists("mission_title") and not host.exists(body))
+    click(mission)
+    closed("mission_title")
+    click(message)
+    click("email_close")
+    closed("email_title")
+    click(message)
+    click("email_reply")
+    assert(host.exists(body) and not host.exists("email_title"))
+    click("hud_sendmail")
+    closed(body)
+end
+
+local function edit(button)
+    click(button)
+    host.interact("hover", body)
+    host.text_input("draft")
+    assert(host.caption(body) == "draft")
+    return host.control(body)
+end
+
+function check.overlays()
+    edit("hud_sendmail")
+    click(small)
+    assert(host.exists(large))
+    closed(body)
+    click("worldmap_close")
+    assert(host.exists(small))
+    closed(large)
+    click("hud_sendmail")
+    assert(host.caption(body) == "draft")
+    click("hud_hardware")
+    click("hw_showgateway")
+    assert(host.exists("gateway_background") and not host.exists(small))
+    closed("hw_title")
+    click("hud_status")
+    local status = host.control("status_title")
+    click("gateway_close")
+    assert(host.control("status_title") == status and host.exists(small))
+    closed("gateway_background")
+    assert(host.record() == host.roundtrip())
+end
+
+function check.redirect()
+    click("hud_hardware")
+    local status = host.control("status_title")
+    assert(not host.exists("hw_title"))
+    click("hud_hardware")
+    assert(host.control("status_title") == status)
+    click("hud_status")
+    closed("status_title")
+    click(message)
+    assert(host.exists("memory_title") and not host.exists("email_title"))
+end
+
+function check.keep()
+    local editor = edit("hud_memory")
+    click(small)
+    assert(host.exists(large) and host.control(body) == editor)
+    click("sendmail_tto")
+    assert(host.exists("sendmail_addressbook 0"))
+    click("sendmail_tto")
+    click("worldmap_close")
+    assert(host.exists(small) and host.control(body) == editor)
+    click(mission)
+    assert(host.exists("gateway_background") and host.control(body) == editor)
+    click("gateway_close")
+    assert(host.control(body) == editor)
+    host.interact("hover", "sendmail_subject")
+    host.key("Tab", false)
+    host.text_input(" continued")
+    assert(host.caption(body) == "draft continued")
+end
+
+local function reject(button, target, conflict)
+    local editor = edit(button)
+    local original, world = host.control(small), host.record()
+    if conflict then host.reserve(conflict) end
+    local foreign = conflict and host.control(conflict)
+    click(target)
+    assert(host.modal() and host.diagnostic() ~= "" and host.sounds("sounds/close.wav", 25) == 0)
+    assert(host.control(body) == editor and host.caption(body) == "draft" and host.control(small) == original)
+    assert(host.record() == world)
+    if conflict then assert(host.control(conflict) == foreign) end
+    host.dismiss()
+    host.tick(1)
+    assert(not host.modal() and host.control(body) == editor)
+    host.interact("hover", "sendmail_subject")
+    host.key("Tab", false)
+    host.text_input(" intact")
+    assert(host.caption(body) == "draft intact")
+end
+
+function check.failed_map() reject("hud_sendmail", small, large) end
+function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end
+function check.invalid_reply() reject("hud_memory", "hud_finance") end
+function check.missing_upgrade() reject("hud_memory", "hud_software") end
+
+local function run(name)
+    local disk = host.disk()
+    assert(host.same_gameplay())
+    click("okbutton 0 0 127.0.0.1")
+    host.tick(1000)
+    host.set("speed", 0)
+    host.sounds("sounds/close.wav", -1)
+    check[name]()
+    host.advance(1)
+    assert(host.disk() == disk and host.diagnostic() == "")
+    return nil
+end
+
+return { cases = cases, run = run }

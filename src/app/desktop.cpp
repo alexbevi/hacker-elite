@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/view_audio.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
@@ -64,6 +65,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
       _quicksaves(renderer, shared, _buttons, _messages, QuicksaveBar::Placement::Desktop),
+      _paneRoute(*shared.content, "desktop.panes", "", "Desktop panes"),
       _lanTogglePainter(renderer, shared.assets->fonts, shared.assets->theme),
       _lanToggleBackgrounds(renderer, shared.assets->theme),
       _tooltips(renderer, shared.assets->fonts, shared.assets->theme),
@@ -75,6 +77,9 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
+    const std::array<ScriptValue, 1> args{_paneRoute.page};
+    if (content.invokeView(_paneRoute.target, "compose", args, {ViewAudio::cue("close_sound", _emptyClose)}) != "form")
+        throw std::runtime_error("Invalid desktop pane route");
     _toolbar = std::make_unique<HudToolbar>(renderer, shared, _buttons, _messages, 768, now);
     if (ownsConnectionAnalysis(initial))
         _toolbar->installConnectionAnalysis(now);
@@ -981,22 +986,16 @@ void Desktop::handleAction(BankAction action, FailureRoute &failure) {
     }
     showNavigationMessage("desktop.bank.unavailable", MessageOwner::Bank);
 }
-void Desktop::changeMapVisibility(bool expanded) {
-    const auto &cue = expanded ? _map->transitionSound() : _expanded->transitionSound();
-    if (cue) _sounds.stage(*cue);
-    prepareNavigationPublication();
-    installMap(expanded);
-}
-void Desktop::handleAction(CompactMapAction action, FailureRoute &) {
+void Desktop::handleAction(CompactMapAction action, FailureRoute &failure) {
     if (action == CompactMapAction::Expand)
-        changeMapVisibility(true);
+        handleAction(LocalNavigation{LocalAction::Expand}, failure);
     else
         disconnect();
 }
-void Desktop::handleAction(ExpandedMapAction action, FailureRoute &) {
+void Desktop::handleAction(ExpandedMapAction action, FailureRoute &failure) {
     switch (action) {
     case ExpandedMapAction::Close:
-        changeMapVisibility(false);
+        handleAction(LocalNavigation{LocalAction::Collapse}, failure);
         break;
     case ExpandedMapAction::Connect:
         if (_session->state()->connected)
@@ -1057,7 +1056,7 @@ void Desktop::handleAction(DialCompletion, FailureRoute &) {
     prepareNavigationPublication();
     installConnection(connection, _now);
 }
-void Desktop::installMap(bool expanded) {
+void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     if (_layout) {
         if (expanded)
             throw std::runtime_error("Cannot expand a hidden map");
@@ -1066,10 +1065,10 @@ void Desktop::installMap(bool expanded) {
     if (expanded == _expandedActive)
         return;
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    if (expanded) {
-        const auto local = _localPane.registrations();
+    std::vector<std::shared_ptr<Button>> local;
+    if (expanded) local = _localPane.registrations();
+    if (handoff == PaneHandoff::Retire)
         removed.insert(removed.end(), local.begin(), local.end());
-    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
@@ -1087,12 +1086,13 @@ void Desktop::installMap(bool expanded) {
             _expanded->setAnimation(animation);
             _expanded->draw();
         }
+        if (handoff == PaneHandoff::Retire)
+            installLocal(HudAction::None);
+        else if (!local.empty())
+            _buttons.raiseGroup(local);
         replacement.commit();
-        retireLocal();
         _expanded->clearStatus();
         _expanded->start();
-        _toolbar->setSelection(HudAction::None);
-        _notifications->setSelection({});
     } else {
         replacement.attach(_map->registrations());
         _map->setAnimation(animation);
@@ -2432,62 +2432,96 @@ void Desktop::retireLocal() {
         _memoryState = memory->viewState();
     _localPane.reset();
 }
-void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
-    const auto now = _now;
-    const auto *toolbar = std::get_if<HudAction>(&navigation);
-    const auto *layout = std::get_if<LayoutAction>(&navigation);
-    const auto *notification = std::get_if<NotificationRequest>(&navigation);
-    const bool closePane = (toolbar && *toolbar == HudAction::None) || (notification && notification->close);
-    const bool openLayout = layout && *layout == LayoutAction::Open && !_layout;
-    const bool changeLayout = openLayout || (layout && *layout == LayoutAction::Close);
-    if (notification && !notification->close && !_notifications->current(notification->entry)) {
-        throw std::runtime_error(notification->entry.kind == NotificationKind::Message
-            ? "Mail selection requires its current notification" : "Mission selection requires its current notification");
-    }
-    if (layout && *layout == LayoutAction::Close && _layout) {
-        if (const auto &cue = _layout->closeSound()) _sounds.stage(*cue);
-    } else if (auto *pane = inspectionPane(); pane && (closePane || openLayout)) {
-        if (const auto &cue = pane->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && analysisPane()) {
-        if (const auto &cue = analysisPane()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && composer()) {
-        if (const auto &cue = composer()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && notificationPane()) {
-        if (const auto &cue = notificationPane()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && memoryPane()) {
-        if (const auto &cue = memoryPane()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane && financePane()) {
-        if (const auto &cue = financePane()->closeSound()) _sounds.stage(*cue);
-    } else if (closePane || changeLayout) {
-        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
-    }
-    _sounds.preparePublication();
-
-    if (closePane) {
-        installLocal(HudAction::None);
-    } else if (toolbar) {
-        if (*toolbar == HudAction::Software)
-            toggleSoftware(now);
-        else if (*toolbar == HudAction::SendMail)
-            installComposer();
+const std::optional<PlaySound> &Desktop::ActiveLocalPane::closeSound(const std::optional<PlaySound> &fallback) const {
+    return std::visit([&](const auto &pane) -> const std::optional<PlaySound> & {
+        if constexpr (std::is_same_v<std::decay_t<decltype(pane)>, std::monostate>)
+            return fallback;
         else
-            installLocal(*toolbar);
-    } else if (layout) {
-        if (changeLayout)
-            installLayout(openLayout);
+            return pane->closeSound();
+    }, _pane);
+}
+
+void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
+    const auto *notification = std::get_if<NotificationRequest>(&navigation);
+    const auto *reply = std::get_if<MailReplyRequest>(&navigation);
+    std::string action;
+    if (const auto *toolbar = std::get_if<HudAction>(&navigation)) {
+        action = HudToolbar::name(*toolbar);
     } else if (notification) {
-        installNotification(notification->entry);
+        if (!_notifications->current(notification->entry))
+            throw std::runtime_error("Notification no longer matches its entry");
+        if (notification->close) action = "close";
+        else action = notification->entry.kind == NotificationKind::Message ? "message" : "mission";
+    } else if (reply) {
+        if (!notificationPane() || notificationPane()->entry() != reply->entry || !notificationPane()->current())
+            throw std::runtime_error("Reply no longer matches its captured notification");
+        action = "reply";
     } else {
-        installComposer(&std::get<MailReplyRequest>(navigation));
+        switch (std::get<LocalAction>(navigation)) {
+        case LocalAction::Close: action = "close"; break;
+        case LocalAction::Layout: action = "layout"; break;
+        case LocalAction::CloseLayout: action = "close-layout"; break;
+        case LocalAction::Expand: action = "expand"; break;
+        case LocalAction::Collapse: action = "collapse"; break;
+        }
+    }
+    std::string current(_toolbar->selection());
+    if (auto *pane = notificationPane()) current = pane->isMission() ? "mission" : "message";
+    std::string overlay = _expandedActive ? "expanded" : "compact";
+    if (_layout) overlay = "layout";
+    const bool launcher = _software && _software->visible();
+    const auto command = _paneRoute.dispatch({"action", action}, launcher, false, current, overlay).command;
+    if (!command) return;
+
+    const auto &[name, argument] = *command;
+    const auto prepare = [&](const std::optional<PlaySound> &cue = {}) {
+        if (cue) _sounds.stage(*cue);
+        prepareNavigationPublication();
+    };
+    if (name == "show") {
+        const auto pane = HudToolbar::destination(argument);
+        if (pane == HudAction::None || pane == HudAction::Software)
+            throw std::runtime_error("Expected a local pane");
+        prepare();
+        installLocal(pane);
+    } else if (name == "close" && argument.empty()) {
+        prepare(_localPane.closeSound(_emptyClose));
+        installLocal(HudAction::None);
+    } else if (name == "notification" && argument.empty() && notification && !notification->close) {
+        prepare();
+        installNotification(notification->entry);
+    } else if (name == "reply" && argument.empty() && reply) {
+        prepare();
+        installLocal(HudAction::SendMail, &reply->fields);
+    } else if (name == "launcher" && (argument == "show" || argument == "hide")) {
+        prepare();
+        if (argument == "hide") _software.reset();
+        else if (!launcher) showSoftware();
+    } else if (name == "compact" && argument.empty() && _layout) {
+        prepare(_layout->closeSound());
+        installLayout(false);
+    } else if (name == "compact" && argument.empty() && _expandedActive) {
+        prepare(_expanded->transitionSound());
+        installMap(false);
+    } else if (!_layout && (name == "layout" || (name == "expand" && !_expandedActive))) {
+        if (argument != "keep" && argument != "retire")
+            throw std::runtime_error("Expected a pane handoff");
+        const auto handoff = argument == "keep" ? PaneHandoff::Keep : PaneHandoff::Retire;
+        if (name == "expand") {
+            prepare(_map->transitionSound());
+            installMap(true, handoff);
+        } else {
+            if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_emptyClose));
+            else prepare();
+            installLayout(true, handoff);
+        }
+    } else {
+        throw std::runtime_error("Invalid desktop pane transition");
     }
 }
-void Desktop::toggleSoftware(std::uint32_t now) {
-    if (_software && _software->visible()) {
-        _software.reset();
-        return;
-    }
-    ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
-    auto next = std::make_unique<SoftwareLauncher>(*_renderer, *_shared, _buttons, _messages, *_session, now,
+void Desktop::showSoftware() {
+    ButtonManager::Replacement replacement(_buttons, {});
+    auto next = std::make_unique<SoftwareLauncher>(*_renderer, *_shared, _buttons, _messages, *_session, _now,
         ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
     next->draw();
     _software = std::move(next);
@@ -2513,47 +2547,49 @@ std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Sourc
                                              std::move(isCurrent), _now);
 }
 
-void Desktop::installLocal(HudAction pane) {
+void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
     if (pane == HudAction::None) {
         retireLocal();
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
-        if (pane == HudAction::ConnectionAnalysis) {
+        ActiveLocalPane next;
+        switch (pane) {
+        case HudAction::ConnectionAnalysis:
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            auto next = std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
-            next->draw();
-            retireLocal();
-            _localPane.install(std::move(next));
-        } else if (pane == HudAction::Status || pane == HudAction::Hardware) {
-            auto next = pane == HudAction::Status ? prepareInspection(sessionHudStatus(*_session->state()))
-                                                  : prepareInspection(gatewaySource(InspectionPane::Display::Pane));
-            retireLocal();
-            _localPane.install(std::move(next));
-        } else if (pane == HudAction::Memory) {
-            auto next = std::make_unique<MemoryPane>(
-                *_renderer, *_shared, _buttons, _messages, *_session,
-                memoryPane() ? memoryPane()->viewState() : _memoryState, _now);
-            retireLocal();
-            _localPane.install(std::move(next));
-        } else if (pane == HudAction::Finance) {
-            auto next = std::make_unique<FinancePane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
-            retireLocal();
-            _localPane.install(std::move(next));
-        } else {
+            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now));
+            next.draw();
+            break;
+        case HudAction::Status:
+            next.install(prepareInspection(sessionHudStatus(*_session->state())));
+            break;
+        case HudAction::Hardware:
+            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane)));
+            break;
+        case HudAction::Memory:
+            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, _buttons, _messages, *_session,
+                         memoryPane() ? memoryPane()->viewState() : _memoryState, _now));
+            break;
+        case HudAction::Finance:
+            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, _buttons, _messages, *_session, _now));
+            break;
+        case HudAction::SendMail:
+            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, _buttons, _messages, *_session,
+                         composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply));
+            next.draw();
+            break;
+        default:
             throw std::logic_error("Unsupported local pane");
         }
+        retireLocal();
+        _localPane = std::move(next);
         replacement.commit();
     }
     _toolbar->setSelection(pane);
     _notifications->setSelection({});
-    if (_dialler)
-        _dialler->raise();
 }
 void Desktop::installNotification(NotificationIdentity entry) {
-    if (!_notifications->current(entry))
-        throw std::runtime_error("Notification no longer matches its entry");
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, _buttons, _messages, *_session, entry, _now);
@@ -2572,24 +2608,7 @@ SessionState Desktop::quicksaveSnapshot() const {
     if (composer()) snapshot.draft = composer()->draft();
     return snapshot;
 }
-void Desktop::installComposer(const MailReplyRequest *reply) {
-    if (reply) {
-        const auto &entry = reply->entry;
-        if (!notificationPane() || notificationPane()->entry() != entry || !notificationPane()->current())
-            throw std::runtime_error("Reply no longer matches its captured notification");
-    }
-    const auto old = _localPane.registrations();
-    ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<MailComposer>(*_renderer, *_shared, _buttons, _messages, *_session,
-        composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{},
-        reply ? &reply->fields : nullptr);
-    next->draw();
-    retireLocal();
-    _localPane.install(std::move(next));
-    _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
-    replacement.commit();
-}
-void Desktop::installLayout(bool open) {
+void Desktop::installLayout(bool open, PaneHandoff handoff) {
     if (open == bool(_layout))
         return;
     if (!open) {
@@ -2602,19 +2621,19 @@ void Desktop::installLayout(bool open) {
         return;
     }
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    const auto local = _localPane.registrations();
-    removed.insert(removed.end(), local.begin(), local.end());
+    if (handoff == PaneHandoff::Retire) {
+        const auto local = _localPane.registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     auto next = prepareInspection(gatewaySource(InspectionPane::Display::Layout));
-    retireLocal();
+    if (handoff == PaneHandoff::Retire) installLocal(HudAction::None);
     _map->setAnimation(animation);
     if (_expandedActive)
         _expanded->clearStatus();
     _expandedActive = false;
     _layout = std::move(next);
-    _toolbar->setSelection(HudAction::None);
-    _notifications->setSelection({});
     replacement.commit();
 }
 void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change,
@@ -2876,7 +2895,7 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.connection-analysis", *error);
             _viewFailure = true;
         } else if (analysis->takeCloseRequest()) {
-            request(LocalNavigation{HudAction::None}, now);
+            request(LocalNavigation{LocalAction::Close}, now);
         }
     }
     if (auto notification = _notifications->takeRequest(); notification && live()) {
@@ -2913,14 +2932,14 @@ void Desktop::consume(std::uint32_t now) {
             if (auto *account = std::get_if<FinanceAccountAction>(&*action))
                 request(std::move(*account), now);
             else
-                request(LocalNavigation{HudAction::None}, now);
+                request(LocalNavigation{LocalAction::Close}, now);
         }
     }
     if (_layout) {
         if (auto error = _layout->takeError())
             record("desktop.gateway-layout", *error);
         if (_layout->takeRequest() == InspectionPane::Action::Close)
-            request(LocalNavigation{LayoutAction::Close}, now);
+            request(LocalNavigation{LocalAction::CloseLayout}, now);
     }
     if (auto *compose = composer()) {
         if (auto error = compose->takeError()) record("desktop.compose", *error);
@@ -2928,7 +2947,7 @@ void Desktop::consume(std::uint32_t now) {
             if (auto draft = compose->takeSendRequest())
                 sendMail(std::move(*draft));
             else if (compose->takeCloseRequest())
-                request(LocalNavigation{HudAction::None}, now);
+                request(LocalNavigation{LocalAction::Close}, now);
         }
     }
     if (auto *pane = notificationPane()) {
@@ -2939,23 +2958,23 @@ void Desktop::consume(std::uint32_t now) {
             else if (auto reply = pane->takeReplyRequest())
                 request(LocalNavigation{std::move(*reply)}, now);
             else if (pane->takeCloseRequest())
-                request(LocalNavigation{HudAction::None}, now);
+                request(LocalNavigation{LocalAction::Close}, now);
         }
     }
     if (auto *memory = memoryPane()) {
         if (auto error = memory->takeError())
             record("desktop.memory", *error);
         if (memory->takeCloseRequest())
-            request(LocalNavigation{HudAction::None}, now);
+            request(LocalNavigation{LocalAction::Close}, now);
     }
     if (auto *pane = inspectionPane()) {
         if (auto error = pane->takeError())
             record(pane->isStatus() ? "desktop.status" : "desktop.hardware", *error);
         if (auto action = pane->takeRequest()) {
             if (*action == InspectionPane::Action::Close)
-                request(LocalNavigation{HudAction::None}, now);
+                request(LocalNavigation{LocalAction::Close}, now);
             else
-                request(LocalNavigation{LayoutAction::Open}, now);
+                request(LocalNavigation{LocalAction::Layout}, now);
         }
     }
     if (auto *links = linksPage()) {
@@ -3259,7 +3278,7 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
 void Desktop::abandonMission(NotificationIdentity entry) {
     const auto *pane = notificationPane();
     if (!pane || !pane->isMission() || pane->entry() != entry || !live() || _messages.visible()) return;
-    if (!_notifications->current(entry)) { request(LocalNavigation{HudAction::None}, _now); return; }
+    if (!_notifications->current(entry)) { request(LocalNavigation{LocalAction::Close}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
         const auto removed = pane->registrations();

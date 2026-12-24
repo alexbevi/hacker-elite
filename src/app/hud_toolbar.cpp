@@ -16,12 +16,18 @@ constexpr Destination destinations[]{
     {HudAction::Status, "status"}, {HudAction::Finance, "finance"}, {HudAction::SendMail, "send-mail"},
     {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
 
-HudAction destination(std::string_view name) {
+} // namespace
+
+HudAction HudToolbar::destination(std::string_view name) {
     const auto it = std::ranges::find(destinations, name, &Destination::name);
     if (it == std::end(destinations)) throw std::runtime_error("Unknown toolbar destination");
     return it->action;
 }
-} // namespace
+std::string_view HudToolbar::name(HudAction action) {
+    const auto it = std::ranges::find(destinations, action, &Destination::action);
+    if (it == std::end(destinations)) throw std::invalid_argument("Invalid toolbar destination");
+    return it->name;
+}
 
 struct HudToolbar::State : std::enable_shared_from_this<State> {
     GameEntry::Form form;
@@ -125,12 +131,12 @@ void HudToolbar::rebaseClock(std::uint32_t now) noexcept {
     _state->bar->restartSlides(now);
     if (_state->installed()) _state->analysis->restartSlides(now);
 }
+std::string_view HudToolbar::selection() const { return _state->selected.name; }
+
 void HudToolbar::setSelection(HudAction action) {
-    const auto it = std::ranges::find(destinations, action, &Destination::action);
-    if (it == std::end(destinations) || action == HudAction::Software)
-        throw std::invalid_argument("Invalid toolbar selection");
+    if (action == HudAction::Software) throw std::invalid_argument("Invalid toolbar selection");
     if (_state->stopped()) return;
-    _state->selected = *it;
+    _state->selected = {action, name(action)};
     _state->bar->select(static_cast<int>(action));
     _state->analysis->select(static_cast<int>(action));
 }

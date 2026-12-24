@@ -148,8 +148,13 @@ if __name__ == "__main__":
         if "--runner" in sys.argv:
             runner = Path(sys.argv[sys.argv.index("--runner") + 1]).resolve()
             tests = Path(__file__).parent.resolve()
-            reload_fixture(Path(temp), "prompt")
-            subprocess.run([runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf", temp,
-                            tests / "lua/scenarios/gateway_dialogs.lua"], cwd=temp, check=True, timeout=120)
+            args = [runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf"]
+            if "--gateway" not in sys.argv:
+                subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
+                               cwd=temp, check=True, timeout=120)
+            if "--core" not in sys.argv:
+                reload_fixture(Path(temp), "prompt")
+                subprocess.run([*args, temp, tests / "lua/scenarios/gateway_dialogs.lua"],
+                               cwd=temp, check=True, timeout=120)
         if "--app" in sys.argv:
             app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

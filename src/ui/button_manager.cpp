@@ -111,6 +111,11 @@ void ButtonManager::bringToFront(std::string_view id) {
     const auto found = std::find_if(_buttons.begin(), _buttons.end(), [&](const auto &button) { return button->id() == id; });
     if (found != _buttons.end()) std::rotate(found, found + 1, _buttons.end());
 }
+void ButtonManager::raiseGroup(std::span<const std::shared_ptr<Button>> controls) {
+    std::stable_partition(_buttons.begin(), _buttons.end(), [controls](const auto &button) {
+        return std::ranges::find(controls, button) == controls.end();
+    });
+}
 void ButtonManager::sendToBack(std::string_view id) {
     const auto found = std::find_if(_buttons.begin(), _buttons.end(), [&](const auto &button) { return button->id() == id; });
     if (found != _buttons.end()) std::rotate(_buttons.begin(), found, found + 1);

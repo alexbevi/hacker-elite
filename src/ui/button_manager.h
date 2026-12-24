@@ -94,6 +94,7 @@ public:
     void resetInteraction() noexcept;
     // Preserve control identity/state while raising its draw and hit-test order.
     void bringToFront(std::string_view id);
+    void raiseGroup(std::span<const std::shared_ptr<Button>> controls);
     void sendToBack(std::string_view id);
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);

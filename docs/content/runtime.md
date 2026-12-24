@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
+| `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
 | `pane.composer` | [Mail composer](#mail-composer) | None |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
@@ -649,6 +650,40 @@ It checks levels on structural changes, resume and each poll. It stages all
 batches before publishing controls or a route edit. Invalid output leaves
 the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
+### Desktop pane routing
+
+Every desktop entry script must route `desktop.panes` to a view with no
+collection or parent and the `form` observation. The base entry selects
+[hacker-elite:desktop-panes](../../packs/hacker-elite/src/app/desktop_panes.lua).
+At desktop preparation, `open()` supplies the state. Return `"form"` from
+`compose(state)`. An optional `host.close_sound(sample, percent)` applies
+when a close request has no current pane. Each live view supplies its own cue.
+
+`handle(state, action, launcher, current, overlay)` receives a routed
+action, a launcher visibility flag, the current pane and the overlay
+(`compact`, `expanded` or `layout`). The current pane is a
+[toolbar pane](#hud-toolbar), `mission`, `message` or `none`. Return
+`""` to keep the current presentation or issue one
+`host.command(name, argument)` and return the same state.
+
+| Incoming action | Default command | Effect |
+| --- | --- | --- |
+| Toolbar pane name | `show`, pane name | Prepare a fresh pane. Connection Analysis requires its upgrade. |
+| Toolbar `none` or view `close` | `close`, `""` | Retire the local pane and clear its selection. |
+| `software` | `launcher`, `show` or `hide` | Toggle the menu independently of the local pane. |
+| `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
+| `reply` | `reply`, `""` | Open the composer with the current reader's prepared fields and claims. |
+| `expand` or `layout` | `expand` or `layout`, `retire` | Open the overlay and capture the outgoing draft or memory position. |
+| `collapse` or `close-layout` | `compact`, `""` | Restore the compact map and preserve any local pane. |
+
+The route can redirect an action to another pane. It cannot manufacture a
+notification identity or reply. An invalid command or failed preparation
+leaves the previous controls and draft in place and reports a navigation
+error. The [replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua)
+uses `keep` for both overlay openings. The editor stays above the expanded
+map and underneath the gateway layout. Its controls retain their identity
+and Tab order across both handoffs.
+
 ### Connection Analysis pane
 
 `pane.connection-analysis` selects [hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua).
@@ -989,14 +1024,14 @@ identities, controls and cue capacity before publishing rows together.
 On release, `handle(state, action, selected)` receives the list kind through
 the entry route. Return the same state with one `host.command("open", "")`
 or `host.command("close", "")`, or omit the command to suppress the click.
-The host retains the original row identity and rejects stale requests.
+The host checks the original row identity before [routing](#desktop-pane-routing) the request.
 The [replacement](../../tests/fixtures/view-packs/compact-notices/src/ui/widgets/hud_notifications.lua)
 puts missions first, silences mail and changes selected clicks.
 
 ### Software launcher
 
 `hud.software` selects [hacker-elite:software-launcher](../../packs/hacker-elite/src/ui/widgets/software_launcher.lua).
-The [toolbar](#hud-toolbar) toggles this overlay independently of local panes.
+The [desktop route](#desktop-pane-routing) toggles this overlay independently of local panes.
 Return a nonempty state from `open()`. Use `compose(state, count)` to prepare
 the first menu and return `"menu"`. Each invocation sees the current
 [file array](files.md#gateway-file-bank-contract), including holes. For indices
@@ -1043,7 +1078,9 @@ Issue one `host.command("navigate", destination)` and return the same state,
 or omit the command to ignore input. Pane names are `hardware`, `memory`,
 `status`, `finance`, `send-mail` and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
-Neither is a selectable icon state. The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
+The [desktop route](#desktop-pane-routing) resolves each request before
+selection changes. Neither `none` nor `software` highlights an icon.
+The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 
 ### Quicksave widget

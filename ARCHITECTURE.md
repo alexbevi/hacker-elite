@@ -137,9 +137,12 @@ notifications. The [pack header](docs/content/runtime.md#hud-header) declares
 the controls, speed selection, pause response and logoff request. The canvas
 updates bound captions and the pressed image from published values without
 rerunning composition on each tick. Desktop applies speed changes through
-checked session commands. The [pack toolbar](docs/content/runtime.md#hud-toolbar)
-chooses pane actions and the independent launcher toggle. Desktop publishes
-the selection after the destination opens.
+checked session commands. The [toolbar](docs/content/runtime.md#hud-toolbar)
+and notification strips propose actions. The [desktop route](docs/content/runtime.md#desktop-pane-routing)
+chooses the destination, controls the independent launcher and decides whether
+opening the map or gateway layout retires the local pane. Desktop checks
+the captured identity and prepares controls before changing selection.
+When the pane stays above the map, its controls keep their relative hit order.
 
 The [software launcher](docs/content/runtime.md#software-launcher) reads the
 installed files and chooses categories, programs, versions and launch cues

@@ -2,6 +2,7 @@
 local function open(operation)
     if operation == "desktop.dial" then return "hacker-elite:desktop-dialler" end
     if operation == "hud.header" then return "hacker-elite:hud-header" end
+    if operation == "desktop.panes" then return "hacker-elite:desktop-panes" end
     if operation == "hud.toolbar" then return "hacker-elite:hud-toolbar" end
     if operation == "map.compact" then return "hacker-elite:compact-map" end
     if operation == "map.expanded" then return "hacker-elite:expanded-map" end

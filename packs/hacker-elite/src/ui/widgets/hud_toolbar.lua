@@ -1,21 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local icon = (...).hud_icon.draw
 local key = "hacker-elite:hud.toolbar."
-local panes = {
-  { name = "hardware" },
-  { name = "memory" },
-  { name = "status" },
-  { name = "finance" },
-  { name = "send-mail", id = "sendmail", image = "newmail" },
-  { name = "connection-analysis", id = "analyser", upgrade = true },
-}
+local toolbar = (...).toolbar_panes
 
 local function compose(state, height, upgrade)
   if not upgrade then
     icon("hud_software", "hud/software", 3, height - 70, 53, "software", "toolbar.software")
   end
   local y = height - 42
-  for i, pane in ipairs(panes) do
+  for i, pane in ipairs(toolbar.panes) do
     if (pane.upgrade or false) == upgrade then
       local id = pane.id or pane.name
       local offset = i - 1
@@ -34,13 +27,10 @@ local function handle(state, action, upgraded, selected)
     host.command("navigate", action)
     return state
   end
-  for _, pane in ipairs(panes) do
-    if pane.name == action and (not pane.upgrade or upgraded) then
-      host.command("navigate", selected == action and "none" or action)
-      return state
-    end
-  end
-  return ""
+  local pane = toolbar.find(action)
+  if not pane or (pane.upgrade and not upgraded) then return "" end
+  host.command("navigate", selected == action and "none" or action)
+  return state
 end
 
 return { open = function() return "toolbar" end, compose = compose, handle = handle }

@@ -1,0 +1,56 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function cases()
+    host.test("entry", "hacker-elite:entry", "")
+    host.test("navigation", "hacker-elite:desktop-panes", "")
+    host.test("overlays", "hacker-elite:desktop-panes", "")
+    host.test("replacement", "hacker-elite:desktop-panes", "alternate-panes")
+    return nil
+end
+
+local function entry()
+    assert(host.lookup("desktop.panes") == "hacker-elite:desktop-panes")
+    assert(host.event("desktop.panes", "action", "reply", 0, 0, false) == "reply")
+    assert(host.observe("desktop.panes", "form") == "none")
+    return nil
+end
+
+local function expect(action, current, overlay, launcher, command, argument)
+    local state = host.open()
+    local result = host.context(state, action, launcher, current, overlay)
+    assert(host.command() == command and host.argument() == (argument or ""), action)
+    assert(result == (command == "" and "" or state))
+end
+
+local function navigation()
+    expect("finance", "message", "compact", false, "show", "finance")
+    expect("connection-analysis", "status", "expanded", false, "show", "connection-analysis")
+    expect("none", "finance", "expanded", false, "close")
+    expect("close", "mission", "compact", true, "close")
+    expect("mission", "message", "compact", true, "notification")
+    expect("reply", "mission", "compact", false, "reply")
+    expect("software", "memory", "compact", false, "launcher", "show")
+    expect("software", "memory", "compact", true, "launcher", "hide")
+    expect("unknown", "none", "compact", false, "")
+    return nil
+end
+
+local function overlays()
+    expect("expand", "send-mail", "compact", false, "expand", "retire")
+    expect("expand", "none", "layout", false, "")
+    expect("collapse", "hardware", "expanded", false, "compact")
+    expect("collapse", "none", "compact", false, "")
+    expect("layout", "hardware", "expanded", false, "layout", "retire")
+    expect("layout", "hardware", "layout", false, "")
+    expect("close-layout", "status", "layout", false, "compact")
+    expect("close-layout", "none", "expanded", false, "")
+    return nil
+end
+
+local function replacement()
+    expect("hardware", "none", "compact", false, "show", "status")
+    expect("hardware", "status", "compact", false, "")
+    expect("expand", "send-mail", "compact", false, "expand", "keep")
+    return nil
+end
+
+return { cases = cases, entry = entry, navigation = navigation, overlays = overlays, replacement = replacement }

@@ -234,33 +234,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!frontend.desktop()->buttons().get("gateway_background") &&
                     frontend.desktop()->buttons().get("worldmap_smallmap"),
                 "Frontend did not close the gateway layout");
-        frontend.desktop()->buttons().activate("hud_memory");
-        frontend.update(1130);
-        require(frontend.desktop()->buttons().get("memory_title") && !frontend.desktop()->messages().visible(),
-                "Frontend did not enter memory inspection");
-        desktopClick(frontend, "memory_title", 1130);
-        require(!frontend.desktop()->buttons().get("memory_title") && frontend.desktop()->takeSoundCommands().empty(),
-                "Frontend did not retire memory or consume its close cue");
-        frontend.desktop()->buttons().activate("hud_status");
-        frontend.update(1130);
-        require(frontend.desktop()->buttons().get("status_title") && !frontend.desktop()->messages().visible(),
-                "Frontend did not enter agent status");
-        desktopClick(frontend, "status_title", 1130);
-        require(!frontend.desktop()->buttons().get("status_title") && frontend.desktop()->takeSoundCommands().empty(),
-                "Frontend did not retire status or consume its close cue");
-        frontend.desktop()->buttons().activate("hud_message 0");
-        frontend.update(1130);
-        require(frontend.desktop()->buttons().get("email_title") && !frontend.desktop()->messages().visible(),
-                "Frontend did not open the selected mail reader");
-        desktopClick(frontend, "email_close", 1130);
-        require(!frontend.desktop()->buttons().get("email_title") && frontend.desktop()->takeSoundCommands().empty(),
-                "Frontend did not retire mail or consume its close cue");
-        desktopClick(frontend, "hud_software", 1130);
-        require(frontend.desktop()->buttons().get("hud_swmenu 1") && !frontend.desktop()->messages().visible() &&
-                    frontend.desktop()->takeSoundCommands().empty(),
-                "Frontend did not open software or consume its menu cue");
-        desktopClick(frontend, "hud_software", 1130);
-        require(!frontend.desktop()->buttons().get("hud_swmenu 1"), "Frontend did not toggle software independently");
         desktopClick(frontend, "worldmap_smallmap", 1131);
         require(frontend.desktop()->buttons().get("worldmap_largemap") && !frontend.desktop()->messages().visible(),
                 "Map expansion did not publish the prepared overlay");

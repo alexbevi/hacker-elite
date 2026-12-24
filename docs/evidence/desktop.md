@@ -74,6 +74,14 @@ autosave is introduced.
 
 ## Pack mapping
 
+The [desktop route](../content/runtime.md#desktop-pane-routing) resolves
+[toolbar](hud-toolbar.md), notification, reply and overlay requests. The
+base view retires the local pane on [map expansion](map-handoff.md)
+and [gateway layout entry](gateway-layout.md). Redirecting clicks and
+preserving a pane across expansion are pack extensions.
+[Lua scenarios](../../tests/lua/scenarios/desktop_panes.lua) cover both
+routes, retained focus order, stale controls, failed handoffs and draft capture.
+
 The [gateway dialogs](../content/runtime.md#gateway-dialogs) use the
 `desktop.gateway.*` catalog keys. Lua binds the native controls to commands.
 Desktop prepares the next form or Links and checks task publication.

@@ -20,6 +20,9 @@ public:
     void update(std::uint32_t now, bool animations = true);
     // Before first update, after destination preparation/publication. No allocation.
     void rebaseClock(std::uint32_t now) noexcept;
+    static HudAction destination(std::string_view name);
+    static std::string_view name(HudAction action);
+    std::string_view selection() const;
     void setSelection(HudAction action);
     void installConnectionAnalysis(std::uint32_t now);
     void removeConnectionAnalysis();

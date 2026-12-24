@@ -2035,7 +2035,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:session-autosave-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(session-autosave-contract PROPERTIES TIMEOUT 210 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME desktop-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"
-        "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --core)
+        "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --core --runner "$<TARGET_FILE:desktop-scenario>")
     add_test(NAME desktop-recovery-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"
         "$<TARGET_FILE:desktop-contract>" "${icu_data_file}" "${base_pack_source}" --recovery)
     add_test(NAME desktop-gateway-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop.py"

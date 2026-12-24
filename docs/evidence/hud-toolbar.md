@@ -44,8 +44,8 @@ action IDs and resource paths remain independent of display text.
 ## Standalone ownership and policy
 
 The [pack view](../content/runtime.md#hud-toolbar) uses the same registration
-order, image variants and durations. Its software action leaves the local pane
-selected. The [desktop adapter](../../src/app/hud_toolbar.cpp) blocks input
+order, image variants and durations. The [desktop route](../content/runtime.md#desktop-pane-routing)
+toggles software independently of the selected pane. The [desktop adapter](../../src/app/hud_toolbar.cpp) blocks input
 under a modal and holds one request until consumed. Desktop acknowledges
 selection only after preparing the destination. Failure leaves the old pane
 selected. Cancellation drops any outstanding request.

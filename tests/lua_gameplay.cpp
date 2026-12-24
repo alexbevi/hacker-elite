@@ -144,6 +144,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"item_action", {String, String, Boolean, String, Integer, Boolean}, String, handle},
         {"resolve", {String, String, Boolean, String}, String, handle},
         {"route", {String, String, Boolean, String, Boolean}, String, handle},
+        {"context", {String, String, Boolean, String, String}, String, handle},
         {"actions", {String, String, Boolean, Boolean, Boolean}, String, handle},
         {"form", {String, String, Boolean, String, String, String, String, String}, String, handle},
         {"permissions", {String, String, Boolean, Boolean, Boolean, Boolean}, String, handle},

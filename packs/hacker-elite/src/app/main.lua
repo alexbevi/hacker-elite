@@ -77,6 +77,7 @@ local routes = {
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
     ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none"),
+    ["desktop.panes"] = form("hacker-elite:desktop-panes", "none"),
     ["pane.composer"] = form("hacker-elite:mail-composer", "none", nil, draft_keys),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),

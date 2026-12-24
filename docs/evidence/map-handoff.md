@@ -53,8 +53,8 @@ that order, including localhost priority, on reentry. Dynamic temporary controls
 remain owned by that map. Shared services outlive both owners; maps are destroyed
 before their manager/dialogs.
 
-Successful expansion retires the local pane and clears toolbar and
-notification selection. The remote page stays registered beneath the
+On successful expansion the [base desktop route](../content/runtime.md#desktop-pane-routing)
+retires the local pane and clears toolbar and notification selection. The remote page stays registered beneath the
 expanded overlay. Shared input is dispatched once and Links guards remain
 active. A successful remote page replacement collapses the overlay.
 Failed preparation keeps the active screen, discards staged cues and

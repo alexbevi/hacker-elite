@@ -22,6 +22,7 @@
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
 #include "app/hud_notifications.h"
+#include "app/game_entry.h"
 #include "app/hud_toolbar.h"
 #include "app/link_source.h"
 #include "app/view_form.h"
@@ -153,8 +154,8 @@ private:
         PublicServiceRequest action;
         std::string_view topic;
     };
-    enum class LayoutAction { Open, Close };
-    using LocalNavigation = std::variant<HudAction, LayoutAction, NotificationRequest, MailReplyRequest>;
+    enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
+    using LocalNavigation = std::variant<HudAction, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
     struct OpenUserId {};
@@ -177,7 +178,6 @@ private:
     void handleAction(LanNodePassword action, FailureRoute &failure);
     void handleAction(const LinkRequest &action, FailureRoute &failure);
     void handleAction(DialCompletion action, FailureRoute &failure);
-    void changeMapVisibility(bool expanded);
     void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
     void handleAction(PublicServiceNavigation action, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
@@ -310,15 +310,15 @@ private:
     void publishMail(PreparedSessionCommand &change);
     void updateGatewayForm(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
-    void installMap(bool expanded);
+    enum class PaneHandoff { Keep, Retire };
+    void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
     InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
     std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source);
-    void installLocal(HudAction pane);
-    void toggleSoftware(std::uint32_t now);
+    void installLocal(HudAction pane, const MailPrefill *reply = nullptr);
+    void showSoftware();
     void retireLocal();
     void installNotification(NotificationIdentity entry);
-    void installComposer(const MailReplyRequest *reply = nullptr);
-    void installLayout(bool open);
+    void installLayout(bool open, PaneHandoff handoff = PaneHandoff::Keep);
     void consume(std::uint32_t now);
     void consumeRemoteRequests(std::uint32_t now);
     template <typename Page>
@@ -478,6 +478,8 @@ private:
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;
     std::unique_ptr<ExpandedMap> _expanded;
+    GameEntry::Form _paneRoute;
+    std::optional<PlaySound> _emptyClose;
     std::unique_ptr<HudToolbar> _toolbar;
     std::unique_ptr<HudHeader> _header;
     std::unique_ptr<HudCpu> _cpu;
@@ -500,6 +502,7 @@ private:
         void install(Pane pane) {
             _pane.emplace<Pane>(std::move(pane));
         }
+        const std::optional<PlaySound> &closeSound(const std::optional<PlaySound> &fallback) const;
         void reset();
         std::vector<std::shared_ptr<Button>> registrations() const;
         void draw();
