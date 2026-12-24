@@ -21,20 +21,22 @@ The retail `loading.dat` lists five images. After the Linux exclusion, the four
 eligible TIFFs are `bluedive.tif`, `eye2.tif`, `eye.tif` and `loading.tif`.
 All four decode through the existing mounted-resource reader and TIFF decoder.
 
-[LoginScreen](../../src/app/login_screen.cpp) uses the mounted default graphics
-list. It samples once per Proceed using UI randomness independently of the
-session RNG, applies the Linux exclusion to the list, and draws the image with
-a caption strip using `org.hackerelite.base:ui.load.progress`. A missing list or
-unreadable image leaves the caption on a solid background. No artwork is bundled.
-[Frontend](../../src/app/frontend.cpp) presents the frame before reading the
-profile, so it remains visible during synchronous restore. The next normal frame
-shows the prepared destination or Login with its existing feedback. There is no
-minimum wait. This changes presentation only and uses the existing save checks.
+The [loading view](../../packs/hacker-elite/src/ui/screens/profile_loading.lua)
+selects the default graphics list, excludes `loading/kris.tif` and samples
+once per Proceed with [presentation randomness](../content/runtime.md#profile-loading-frame).
+It scales the TIFF directly to the full canvas and places the authored
+`hacker-elite:ui.load.progress` caption on a solid strip. Missing or invalid
+art leaves the caption on the same solid background. No artwork is bundled.
 
-The [login restore check](../../tests/login_restore.cpp) samples the rendered
-background from synthetic fixtures, checks the missing-art fallback and exercises
-restore and failure with no personal saves. It checks presentation before session
-loading. Native runtime timing and other executable variants remain unverified.
+[Frontend](../../src/app/frontend.cpp) presents the frame before reading the
+profile. It stays visible during synchronous restore until the next normal
+draw of the destination or Login. There is no minimum delay.
+
+The [screen journey](../../tests/lua/scenarios/login.lua) samples the default
+and replacement layouts with synthetic TIFFs and reads the caption area
+after missing, corrupt or excluded artwork. The [restore check](../../tests/login_restore.py)
+checks presentation before session storage preparation with disposable saves.
+Native runtime timing and other executable variants remain unverified.
 
 ## Historical feedback and restore API
 

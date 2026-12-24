@@ -261,6 +261,7 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
+| `profile.loading` | [Profile loading frame](#profile-loading-frame) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
@@ -398,6 +399,31 @@ that action across its bindings for the screen's lifetime. See the
 
 See the [replacement view](../../tests/fixtures/view-packs/lobby/src/ui/screens/lobby.lua)
 and [reference layout](../evidence/catalog-login-preview.md).
+
+### Profile loading frame
+
+The entry maps `profile.loading` to [hacker-elite:profile-loading](../../packs/hacker-elite/src/ui/screens/profile_loading.lua).
+The host calls `open()` and `compose()` once per restore attempt with no arguments.
+Return `"ready"` and `""` respectively. The frame receives no input, credentials
+or save data. Use the [canvas operations](#view-execution) with empty actions.
+The host draws the completed layout with temporary controls and presents it
+before synchronous restore. View failure skips presentation and leaves the
+restore request intact.
+
+The frame has four extra operations during composition.
+
+- `host.image_list(key)` reads one mounted `graphics/<directory>/filenames.txt`
+  using a graphics-relative key. It counts valid whitespace-separated TIFF
+  keys in file order, retaining duplicates. Missing or unreadable lists, lists
+  over 64 KiB and lists above 256 valid entries yield zero.
+- `host.image_name(index)` returns the one-based entry from that list.
+- `host.random_index(count)` chooses uniformly from 1 through `count` (1–256)
+  without consuming simulation randomness.
+- `host.try_image(name, filter)` attempts one optional TIFF per frame and
+  returns whether it loaded. Draw it with `scaled_image` using the same
+  `nearest` or `linear` filter to reuse the texture. The view chooses the
+  fallback. See the [replacement](../../tests/fixtures/view-packs/lobby/src/ui/screens/splash.lua)
+  and [native loading evidence](../evidence/login-loading.md#loading-frame).
 
 ### Uplink public server About
 

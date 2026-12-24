@@ -21,6 +21,7 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
+    void drawFrame();
     void draw(bool complete = false, const std::function<void()> &overlay = {});
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating(std::uint32_t now) const;

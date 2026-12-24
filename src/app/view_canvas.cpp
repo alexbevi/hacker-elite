@@ -4,12 +4,40 @@
 #include "app/view_arguments.h"
 
 #include <algorithm>
+#include <random>
+#include <sstream>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 using Style = RemoteTextStyle;
 using namespace ViewArguments;
+
+ImageSampling sampling(const std::string &filter) {
+    if (filter == "linear") return ImageSampling::Linear;
+    if (filter == "nearest") return ImageSampling::Nearest;
+    throw std::runtime_error("Unknown image filter");
+}
+
+std::vector<std::string> imageList(const Resources &resources, const std::string &key) {
+    if (!viewAssetName(key) || !key.ends_with("/filenames.txt"))
+        throw std::runtime_error("Invalid graphics list key");
+    std::vector<std::uint8_t> bytes;
+    try {
+        bytes = resources.read("graphics/" + key);
+    } catch (const std::runtime_error &) {
+        return {};
+    }
+    if (bytes.size() > 65536) return {};
+    std::istringstream stream(std::string(bytes.begin(), bytes.end()));
+    std::vector<std::string> names;
+    for (std::string name; stream >> name;) {
+        if (!viewAssetName(name) || !name.ends_with(".tif")) continue;
+        if (names.size() == 256) return {};
+        names.push_back(std::move(name));
+    }
+    return names;
+}
 
 Rgb packedColor(const ScriptValue &value) {
     const auto rgb = number(value, 0, 0xffffff);
@@ -94,7 +122,10 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
         item.control->tooltip = lookup(tip).message.text;
         _controls.buttons().validateTooltip(item.control->tooltip);
     }
-    if (!event.empty()) _bind(item.control, event);
+    if (!event.empty()) {
+        if (!_bind) throw std::runtime_error("A static frame cannot bind actions");
+        _bind(item.control, event);
+    }
     return item;
 }
 
@@ -213,11 +244,9 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         }},
         {"scaled_image", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
-            const auto &filter = string(a[2]);
-            if (filter != "nearest" && filter != "linear") throw std::runtime_error("Unknown image filter");
-            const auto sampling = filter == "linear" ? ImageSampling::Linear : ImageSampling::Nearest;
+            const auto filter = sampling(string(a[2]));
             auto &item = add(a, 3, 7);
-            item.images.fill(image(string(a[1]), 100, sampling));
+            item.images.fill(image(string(a[1]), 100, filter));
             item.scaled = true;
             return {};
         }},
@@ -293,6 +322,42 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
     };
+}
+
+void ViewCanvas::drawFrame() {
+    using enum ScriptKind;
+    const auto state = _shared.content.invokeView(_target, "open", {}, {});
+    if (state != "ready") throw std::runtime_error("Expected a ready frame");
+
+    auto host = bindings();
+    std::optional<std::vector<std::string>> names;
+    host.push_back({"image_list", {String}, Integer, [&](Args a) {
+        if (names) throw std::runtime_error("Only one image list is allowed per frame");
+        names = imageList(_shared.resources, string(a[0]));
+        return std::int64_t(names->size());
+    }});
+    host.push_back({"image_name", {Integer}, String, [&](Args a) {
+        if (!names) throw std::runtime_error("Missing image list");
+        return names->at(number(a[0], 1, static_cast<int>(names->size())) - 1);
+    }});
+    host.push_back({"random_index", {Integer}, Integer, [](Args a) {
+        std::random_device random;
+        return std::uniform_int_distribution<std::int64_t>(1, number(a[0], 1, 256))(random);
+    }});
+    bool attempted = false;
+    host.push_back({"try_image", {String, String}, Boolean, [&](Args a) {
+        if (std::exchange(attempted, true)) throw std::runtime_error("Only one optional image is allowed per frame");
+        const auto filter = sampling(string(a[1]));
+        try {
+            image(string(a[0]), 100, filter);
+            return true;
+        } catch (const std::runtime_error &) {
+            return false;
+        }
+    }});
+    if (!_shared.content.invokeView(_target, "compose", {}, std::move(host)).empty())
+        throw std::runtime_error("Unexpected frame result");
+    draw(true);
 }
 
 void ViewCanvas::reveal(int duration, std::string initialKey) {

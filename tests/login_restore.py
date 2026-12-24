@@ -9,16 +9,10 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
-from tiff_probe import tiff
 
 
 def fixtures(root, base):
     startup_fixtures(root, base)
-    loading = root / "graphics/loading"
-    loading.mkdir(exist_ok=True)
-    (loading / "filenames.txt").write_bytes(b"loading/kris.tif\r\nloading/test.tif\r\n")
-    (loading / "test.tif").write_bytes(tiff(2, 2, 3, bytes([27, 162, 91]) * 4))
-    (loading / "kris.tif").write_bytes(tiff(2, 2, 3, bytes([241, 0, 241]) * 4))
     (root / "active/Agent.usr").write_bytes(record())
     for name, schema in [("changed", None), ("state", 7)]:
         target = root / ("restore-" + name)
@@ -69,6 +63,7 @@ if __name__ == "__main__":
             assert "Quicksave slot 1 -> read quicksave" in failure and "code=session-storage.record" in failure
             assert "Quicksaves.usr" not in failure and str(root) not in failure
             sys.exit(0)
+        assert "Profile loading frame could not present" not in result.stderr
         frames = result.stderr.split("Frontend presented view=profile-loading")
         assert len(frames) > 1 and "Login storage prepared" not in frames[0]
         assert any("Login storage prepared" in frame for frame in frames[1:])

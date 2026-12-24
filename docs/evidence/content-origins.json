@@ -2693,6 +2693,7 @@
     },
     "login-loading": {
       "evidence": "docs/evidence/login-loading.md#loading-frame",
+      "adaptation": "The profile-loading view selects an image using presentation randomness and lays out the caption. Frontend presents the frame before synchronous restore.",
       "native": {
         "proceed": "LoginInterface::ProceedClick 0x080eaf30",
         "loading_screen": "MainMenu::RunScreen 0x080ec430, case 2",

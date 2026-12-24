@@ -57,6 +57,7 @@ local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 local links = form("hacker-elite:links", "none", "links")
 local routes = {
     ["login"] = form("hacker-elite:login", "none"),
+    ["profile.loading"] = form("hacker-elite:profile-loading", "none"),
     ["onboarding.connect"] = form("hacker-elite:initial-loading", "none"),
     ["gateway.startup"] = form("hacker-elite:gateway-boot", "none"),
     ["gateway.connect"] = form("hacker-elite:gateway-connection", "none"),

@@ -93,7 +93,59 @@ local function custom_retirement()
     assert(host.failed() and host.take() == "new-user")
 end
 
+local function caption_visible(y, background)
+    for x = 494, 530, 2 do
+        if host.pixel(x, y) ~= background then return true end
+    end
+    return false
+end
+
+local function loading()
+    local background = 0x0c121c
+    host.loading("loading/kris.tif\r\nloading/test.tif\r\n")
+    assert(host.pixel(512, 384) == 0x1ba25b)
+    assert(host.pixel(4, 711) == 0x1ba25b)
+    assert(host.pixel(4, 712) == background)
+    assert(caption_visible(738, background))
+    host.loading(string.rep("loading/test.tif ", 256))
+    assert(host.pixel(512, 384) == 0x1ba25b)
+
+    local function padded_list(size)
+        local name = "loading/test.tif"
+        -- The fixture writer adds a final newline.
+        return string.rep(" ", size - #name - 1) .. name
+    end
+    host.loading(padded_list(65536))
+    assert(host.pixel(512, 384) == 0x1ba25b)
+
+    local unavailable = {
+        "loading/kris.tif",
+        "loading/missing.tif",
+        "loading/broken.tif",
+        string.rep("loading/test.tif ", 257),
+        padded_list(65537),
+        "",
+    }
+    for _, list in ipairs(unavailable) do
+        host.loading(list)
+        assert(host.pixel(512, 384) == background)
+        assert(caption_visible(738, background))
+    end
+end
+
+local function custom_loading()
+    host.loading("loading/test.tif")
+    assert(host.pixel(512, 384) == 0x0d131d)
+    assert(host.pixel(150, 120) == 0xf100f1)
+    assert(host.pixel(350, 220) == 0x0d131d)
+    assert(host.pixel(4, 59) == 0x233445)
+    assert(caption_visible(28, 0x233445))
+    assert(host.pixel(4, 60) == 0x0d131d)
+end
+
 local function original()
+    loading()
+    host.draw()
     assert(host.help(40) == "")
     assert(host.pixel(976, 448) == 0x323241)
     assert(host.hit(470, 485) == "userid_name")
@@ -121,6 +173,8 @@ local function original()
 end
 
 local function replacement()
+    custom_loading()
+    host.draw()
     assert(host.help(40) == "New User")
     assert(host.pixel(72, 60) == 0x5a465f)
     assert(host.pixel(238, 80) == 0x8000bf)

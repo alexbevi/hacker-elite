@@ -1,39 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/login_screen.h"
-#include "debug/log.h"
-#include "ui/image_texture.h"
-#include "ui/remote_text.h"
-#include <random>
-#include <sstream>
+#include "app/game_entry.h"
+#include "app/view_canvas.h"
 
 namespace HackerElite {
-namespace {
-std::optional<Image> loadingImage(const Resources &resources) {
-    constexpr std::string_view filenameList = "graphics/loading/filenames.txt";
-    try {
-        const auto bytes = resources.read(filenameList);
-        std::istringstream list(std::string(bytes.begin(), bytes.end()));
-        std::vector<std::string> entries;
-        for (std::string entry; list >> entry;) {
-            if (entry != "loading/kris.tif") entries.push_back(std::move(entry));
-        }
-        if (entries.empty()) return {};
-
-        std::random_device random;
-        const auto &entry = entries[std::uniform_int_distribution<std::size_t>(0, entries.size() - 1)(random)];
-        const auto key = "graphics/" + entry;
-        return decodeTiff(resources.read(key), key);
-    } catch (const std::exception &why) {
-        HE_DEBUG(2, Debug::Component::Ui, "Profile loading artwork unavailable: %s", why.what());
-        return {};
-    }
-}
-
-void check(bool success) {
-    if (!success) throw std::runtime_error(SDL_GetError());
-}
-} // namespace
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
     : LoginScreen(window, renderer, shared, *shared.assets, now) {}
@@ -61,24 +32,14 @@ void LoginScreen::draw(std::int64_t unixSeconds) {
     _messages.draw(controls.messages);
 }
 void LoginScreen::drawLoading() {
-    constexpr SDL_Rect captionBounds{0, 712, 1024, 56};
-    constexpr SDL_FRect strip{0, 712, 1024, 56};
-    check(SDL_SetRenderClipRect(&_renderer, nullptr));
-    check(SDL_SetRenderDrawColor(&_renderer, 12, 18, 28, 255));
-    check(SDL_RenderClear(&_renderer));
-    if (_shared.resources) {
-        if (auto image = loadingImage(*_shared.resources)) {
-            ImageTexture texture(_renderer, *image, ImageSampling::Linear);
-            texture.draw(0, 0, 1024, 768, ImageDrawMode::Opaque);
-        }
-    }
-    check(SDL_RenderFillRect(&_renderer, &strip));
-    const auto caption = _shared.content->catalogs().lookup(_shared.locale, "hacker-elite:ui.load.progress");
-    const auto text = prepareRemoteText(_shared.data, _assets.fonts, caption, RemoteTextStyle::Button,
-                                        captionBounds, help.scene().referenceEnglish());
-    RemoteTextPainter painter(_renderer, _assets.fonts, _assets.theme);
-    painter.draw(text);
-    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    const auto &content = *_shared.content;
+    const auto target = GameEntry::formTarget(content, "profile.loading", "", "Profile loading");
+    const Resources empty;
+    ViewSource source(_shared.data, content, {_assets.fonts, _assets.theme},
+                      _shared.resources ? *_shared.resources : empty, _shared.locale, !help.scene().referenceEnglish());
+    ButtonManager buttons;
+    ViewCanvas frame(_renderer, source, buttons, controls.messages, target, 0, {});
+    frame.drawFrame();
 }
 void LoginScreen::update(std::uint32_t now) {
     help.update(now);

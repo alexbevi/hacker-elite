@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the profile loading frame into Lua.**
-Let the pack choose the [loading artwork](evidence/login-loading.md#loading-frame),
-exclusions, caption and layout. Keep resource access, image decoding and
-presentation in the host. Check replacement, missing artwork and first-frame
-presentation before synchronous restore. Keep the simulation RNG untouched.
+**Move profile load feedback into Lua.**
+Let the pack choose the message for each [profile read outcome](../src/ui/login_loading.cpp).
+Keep paths, credentials and profile contents private. Leave decoding, schema
+checks, diagnostic references and [restore publication](evidence/login-restore.md)
+in the host. Test replacement, retry after a corrected file and invalid view
+output without losing the current login or exposing technical details.
 
 ## Delivery order
 

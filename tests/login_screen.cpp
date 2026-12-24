@@ -127,8 +127,25 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             }
             return failed;
         }},
-        {"pixel", {Integer, Integer}, Integer, [&](Args a) {
+        {"loading", {String}, Nil, [&](Args a) -> ScriptValue {
+            const auto list = root / "graphics/loading/filenames.txt";
+            const auto &names = std::get<std::string>(a[0]);
+            if (names.empty()) {
+                fs::remove(list);
+            } else {
+                std::ofstream out(list, std::ios::binary);
+                out << names << '\n';
+                out.close();
+                require(bool(out), "Could not write fixture image list");
+            }
+            screen.drawLoading();
+            return {};
+        }},
+        {"draw", {}, Nil, [&](Args) -> ScriptValue {
             screen.draw(0);
+            return {};
+        }},
+        {"pixel", {Integer, Integer}, Integer, [&](Args a) {
             const auto p = point(a);
             const SDL_Rect rect{p.x, p.y, 1, 1};
             std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
