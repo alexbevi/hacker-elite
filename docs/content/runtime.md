@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
+| `hud.toolbar` | [HUD toolbar](#hud-toolbar) | None |
 | `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
 | `login.options` | [Login Options](#login-options) | None |
 | `ending`, `gateway.loss` | [Timed endings](#timed-endings) | None |
@@ -544,6 +545,30 @@ before stopping the clock. Only a speed command can dismiss it when
 `responding` is true. Restoring a paused desktop opens the same modal.
 The [replacement fixture](../../tests/fixtures/view-packs/compact-header/src/ui/widgets/hud_header.lua)
 moves the location field and resumes at speed four.
+
+### HUD toolbar
+
+The `hud.toolbar` route selects [hacker-elite:hud-toolbar](../../packs/hacker-elite/src/ui/widgets/hud_toolbar.lua)
+with the `form` observation. Desktop calls `open()` once, then calls
+`compose(state, height, upgrade)` for two groups. Return `"form"` for each.
+The first group (`false`) needs at least one image. The second (`true`)
+is prepared at startup and attached only with
+[Connection Analysis](software.md#connection-analysis). Its slide clock
+starts on attachment. Neither group runs Lua on each frame.
+
+Use `host.image`, `host.image_label` and `host.slide` for both groups.
+The default header and toolbar share the [HUD icon helper](../../packs/hacker-elite/src/ui/widgets/hud_icon.lua).
+Call `host.toggle_when(pane)` after an image to show its pressed texture
+while selected and its normal texture while physically pressed.
+
+`handle(state, action, upgraded, selected)` receives the routed action,
+whether upgrade controls are attached and the last acknowledged pane.
+Issue one `host.command("navigate", destination)` and return the same state,
+or omit the command to ignore input. Pane names are `hardware`, `memory`,
+`status`, `finance`, `send-mail` and `connection-analysis`. The last requires
+the upgrade. Use `none` to close and `software` for the independent launcher.
+Neither is a selectable icon state. The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
+uses a single shortcut to switch from Finance to Connection Analysis.
 
 ### Quicksave widget
 

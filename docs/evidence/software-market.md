@@ -160,7 +160,7 @@ the selected security description and monitor snapshot and uses the SDL
 presentation clock for the whole-second scan boundary. Device clicks pass the
 current endpoint and ordinal to the selected bypass task.
 
-[HudToolbar](../../src/ui/hud_toolbar.cpp) loads the three analyser bitmaps
+[The toolbar](../../packs/hacker-elite/src/ui/widgets/hud_toolbar.lua) selects the three analyser bitmaps
 through the same archive and opaque drawing path as the other toolbar controls.
 The [toolbar fixture](../../tests/hud_toolbar.cpp) checks normal, hovered,
 pressed and selected pixels with distinct images and checks the click action.

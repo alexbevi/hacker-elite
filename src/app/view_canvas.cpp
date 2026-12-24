@@ -426,23 +426,33 @@ void ViewCanvas::showPrefix(Item &item) {
     item.shown = std::move(shown);
 }
 
+void ViewCanvas::restartSlides(std::uint32_t now) noexcept {
+    _started = now;
+    for (auto &item : _items) {
+        if (!item.duration) continue;
+        item.settled = false;
+        item.control->bounds.x = item.origin.x;
+        item.control->bounds.y = item.origin.y;
+    }
+}
+
 void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     const auto elapsed = now - _started;
+    const bool started = elapsed < 0x80000000U;
     for (auto &item : _items) {
-        if (!animateButtons && item.duration) {
-            item.control->bounds = item.destination;
-            item.duration = 0;
+        if (item.duration && !item.settled) {
+            if (!animateButtons || (started && elapsed >= item.duration)) {
+                item.control->bounds = item.destination;
+                item.settled = true;
+            } else if (started) {
+                const auto position = [&](int from, int to) {
+                    return from + int(double(elapsed) * float(double(to - from) / item.duration));
+                };
+                item.control->bounds.x = position(item.origin.x, item.destination.x);
+                item.control->bounds.y = position(item.origin.y, item.destination.y);
+            }
         }
-        if (elapsed >= 0x80000000U) continue;
-        if (item.duration) {
-            const auto position = [&](int from, int to) {
-                if (elapsed >= item.duration) return to;
-                return from + int(double(elapsed) * float(double(to - from) / item.duration));
-            };
-            item.control->bounds.x = position(item.origin.x, item.destination.x);
-            item.control->bounds.y = position(item.origin.y, item.destination.y);
-        }
-        if (elapsed && item.caption && item.caption->active()) {
+        if (started && elapsed && item.caption && item.caption->active()) {
             item.caption->update(now);
             if (item.shown && item.shown->text == item.caption->text()) continue;
             try {
@@ -456,8 +466,10 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
 }
 
 bool ViewCanvas::animating(std::uint32_t now) const {
+    const auto elapsed = now - _started;
     return std::ranges::any_of(_items, [&](const Item &item) {
-        return now - _started < item.duration || (item.caption && item.caption->active());
+        const bool moving = item.duration && !item.settled && (elapsed >= 0x80000000U || elapsed < item.duration);
+        return moving || (item.caption && item.caption->active());
     });
 }
 
@@ -511,10 +523,11 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
     item.control->caption = std::move(value.text);
 }
 
-void ViewCanvas::pressWhen(int value) {
+void ViewCanvas::pressWhen(int value, bool invertPress) {
     if (_items.empty() || !_items.back().images.front() || _items.back().pressedWhen)
         throw std::runtime_error("Selection requires an image");
     _items.back().pressedWhen = value;
+    _items.back().invertPress = invertPress;
 }
 
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
@@ -587,7 +600,9 @@ void ViewCanvas::render(bool complete) {
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
-            const auto appearance = _selected && item.pressedWhen == _selected ? ButtonState::Pressed : state;
+            auto appearance = state;
+            if (_selected && item.pressedWhen == _selected)
+                appearance = item.invertPress && state == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
             const auto *texture = item.images[static_cast<unsigned>(appearance)];
             if (item.scaled) texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode);
             else texture->draw(bounds.x, bounds.y, item.imageMode);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/hud_toolbar.h"
+#include "app/hud_toolbar.h"
 #include "app/catalog_login_options.h"
 #include "resources/detail.h"
 #include "app/hud_header.h"
@@ -81,12 +81,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto click = [&](HudToolbar &t, ButtonManager &b, std::string_view id) {
         pointer(t, b, id, SDL_EVENT_MOUSE_BUTTON_UP);
     };
-    const auto readPixel = [&](HudToolbarView &view, HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
+    const auto readPixel = [&](HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
                                SDL_Point offset) {
         check(SDL_SetRenderClipRect(renderer.get(), nullptr));
         check(SDL_SetRenderDrawColor(renderer.get(), 10, 20, 30, 255));
         check(SDL_RenderClear(renderer.get()));
-        view.draw(toolbar);
+        toolbar.draw();
         const auto b = buttons.get(id);
         SDL_Rect area{b->bounds.x + offset.x, b->bounds.y + offset.y, 1, 1};
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(), &area),
@@ -96,9 +96,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_ReadSurfacePixel(image.get(), 0, 0, &r, &g, &c, &a));
         return Rgb{r, g, c};
     };
-    const auto pixel = [&](HudToolbarView &view, HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
+    const auto pixel = [&](HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
                            Rgb expected) {
-        const auto rgb = readPixel(view, toolbar, buttons, id, {1, 1});
+        const auto rgb = readPixel(toolbar, buttons, id, {1, 1});
         require(rgb.r == expected.r && rgb.g == expected.g && rgb.b == expected.b,
                 "Toolbar bitmap state or opaque drawing differs");
     };
@@ -108,8 +108,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudToolbar toolbar(*shared->content, "en", buttons, messages, *shared->resources, 768, 100);
-        HudToolbarView view(*renderer, toolbar);
+        HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, initial);
         for (const auto id : {"hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail"})
@@ -147,35 +146,35 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == action && !toolbar.takeRequest(),
                     "Default toolbar route or one-shot intent differs");
-            pixel(view, toolbar, buttons, id, {220, 0, 0});
+            pixel(toolbar, buttons, id, {220, 0, 0});
             toolbar.setSelection(action);
-            pixel(view, toolbar, buttons, id, {0, 220, 0});
+            pixel(toolbar, buttons, id, {0, 220, 0});
             pointer(toolbar, buttons, id, SDL_EVENT_MOUSE_MOTION);
-            pixel(view, toolbar, buttons, id, {0, 220, 0});
+            pixel(toolbar, buttons, id, {0, 220, 0});
             pointer(toolbar, buttons, id, SDL_EVENT_MOUSE_BUTTON_DOWN);
-            pixel(view, toolbar, buttons, id, {220, 0, 0});
+            pixel(toolbar, buttons, id, {220, 0, 0});
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == HudAction::None, "Selected toolbar button did not request local close");
         }
         toolbar.setSelection(HudAction::None);
-        toolbar.installConnectionAnalysis(*shared->content, "en", 701);
+        toolbar.installConnectionAnalysis(701);
         toolbar.update(1401);
         const auto analysis = buttons.get("hud_analyser");
         const auto mail = buttons.get("hud_sendmail");
         require(analysis && analysis->bounds.w == 24 && analysis->bounds.h == 24 &&
                     analysis->bounds.x - mail->bounds.x - mail->bounds.w == 3 &&
                     analysis->bounds.y == mail->bounds.y, "Analyser left the toolbar grid");
-        pixel(view, toolbar, buttons, "hud_analyser", {230, 10, 10});
+        pixel(toolbar, buttons, "hud_analyser", {230, 10, 10});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_MOTION);
-        pixel(view, toolbar, buttons, "hud_analyser", {10, 10, 230});
+        pixel(toolbar, buttons, "hud_analyser", {10, 10, 230});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
-        pixel(view, toolbar, buttons, "hud_analyser", {10, 230, 10});
+        pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         click(toolbar, buttons, "hud_analyser");
         require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Analyser did not request its local pane");
         toolbar.setSelection(HudAction::ConnectionAnalysis);
-        pixel(view, toolbar, buttons, "hud_analyser", {10, 230, 10});
+        pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
-        pixel(view, toolbar, buttons, "hud_analyser", {230, 10, 10});
+        pixel(toolbar, buttons, "hud_analyser", {230, 10, 10});
         click(toolbar, buttons, "hud_analyser");
         require(toolbar.takeRequest() == HudAction::None, "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
@@ -183,7 +182,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(toolbar, buttons, "hud_software");
         require(toolbar.takeRequest() == HudAction::Software,
                 "Software menu did not issue its independent toggle intent");
-        pixel(view, toolbar, buttons, "hud_memory", {0, 220, 0});
+        pixel(toolbar, buttons, "hud_memory", {0, 220, 0});
         rejects([&] { toolbar.setSelection(HudAction::Software); });
         click(toolbar, buttons, "hud_hardware");
         click(toolbar, buttons, "hud_finance");
@@ -200,6 +199,58 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.cancel();
         require(buttons.contains(replacement), "Stale toolbar owner removed a replacement control");
     }
+    {
+        auto shared = sharedData("compact");
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        HudToolbar toolbar(*renderer, *shared, buttons, messages, 480, 100);
+        const auto shortcut = buttons.get("shortcut");
+        require(shortcut && !buttons.get("hud_hardware") && !buttons.get("inspect") &&
+                    shortcut->bounds.x == 200 && shortcut->bounds.y == 450, "Replacement toolbar layout differs");
+        toolbar.update(200);
+        require(shortcut->bounds.x == 300 && !toolbar.animating(), "Replacement slide duration ignored");
+        {
+            ButtonManager::Replacement purchase(buttons, {});
+            toolbar.installConnectionAnalysis(400);
+            require(bool(buttons.get("inspect")), "Upgrade missing during purchase preparation");
+        }
+        require(!buttons.get("inspect") && !toolbar.animating(), "Rolled back upgrade remained active");
+        auto conflict = buttons.add("inspect", {0, 0, 1, 1});
+        rejects([&] { toolbar.installConnectionAnalysis(450); });
+        require(buttons.contains(conflict), "Upgrade replaced a foreign control");
+        buttons.remove(conflict);
+        toolbar.installConnectionAnalysis(500);
+        require(toolbar.animating() && shortcut->bounds.x == 300, "Upgrade failed to start independently");
+        toolbar.update(550);
+        require(buttons.get("inspect")->bounds.x == 269, "Upgrade did not truncate its stored float displacement");
+        toolbar.update(600);
+        click(toolbar, buttons, "shortcut");
+        require(toolbar.takeRequest() == HudAction::Finance, "Replacement shortcut did not redirect");
+        toolbar.setSelection(HudAction::Finance);
+        pixel(toolbar, buttons, "shortcut", {0, 220, 0});
+        click(toolbar, buttons, "shortcut");
+        require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Selected destination ignored");
+        toolbar.setSelection(HudAction::ConnectionAnalysis);
+        click(toolbar, buttons, "inspect");
+        toolbar.removeConnectionAnalysis();
+        require(!toolbar.takeRequest() && !buttons.get("inspect"), "Removed upgrade retained an intent");
+        toolbar.installConnectionAnalysis(700);
+        toolbar.update(700, false);
+        require(buttons.get("inspect")->bounds.x == 340, "Disabled upgrade animation did not settle");
+        toolbar.removeConnectionAnalysis();
+        toolbar.installConnectionAnalysis(800);
+        toolbar.update(850);
+        require(buttons.get("inspect")->bounds.x == 269, "Reinstalled upgrade did not restart");
+        toolbar.removeConnectionAnalysis();
+        toolbar.setSelection(HudAction::Finance);
+        click(toolbar, buttons, "shortcut");
+        require(!toolbar.takeRequest() && toolbar.takeError() && messages.visible(),
+                "Replacement bypassed upgrade ownership");
+        messages.close();
+        toolbar.setSelection(HudAction::None);
+        click(toolbar, buttons, "shortcut");
+        require(!toolbar.takeRequest() && !toolbar.takeError(), "Failed provider kept dispatching");
+    }
     for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
         auto shared = sharedData(french ? "french" : "", locale);
@@ -211,19 +262,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
-        HudToolbar toolbar(*shared->content, locale, buttons, messages, *shared->resources, 768, 100);
+        HudToolbar toolbar(*renderer, *shared, buttons, messages, 768, 100);
         require(buttons.get("hud_hardware")->caption == (french ? "Matériel" : "Hardware") &&
                     buttons.get("hud_hardware")->tooltip ==
                         (french ? "Voir le matériel" : "Show the hardware installed in your gateway"),
                 "Toolbar ignored the frozen catalog text");
-        HudToolbarView view(*renderer, toolbar);
         toolbar.update(700);
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudAction::Hardware, "Translated toolbar redirected navigation");
         toolbar.setSelection(HudAction::Hardware);
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudAction::None, "Translated toolbar changed same-button closing");
-        pixel(view, toolbar, buttons, "hud_hardware", {0, 220, 0});
+        pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));
     }
     {
@@ -232,7 +282,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto retained = buttons.add("retained", {0, 0, 1, 1});
-        rejects([&] { HudToolbar t(*shared->content, "en", buttons, messages, *shared->resources, 768, 100); });
+        rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 100); });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
                 "Failed tooltip preparation registered partial controls or a modal");
     }
@@ -243,20 +293,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto existing = buttons.add("hud_memory", {0, 0, 1, 1});
-        rejects([&] { HudToolbar t(*shared->content, "en", buttons, messages, *shared->resources, 768, 0); });
+        rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 0); });
         require(buttons.contains(existing) && buttons.drawing().size() == 1,
                 "Duplicate preparation changed existing controls");
         buttons.remove(existing);
         const auto image = root / "graphics/hud/newmail_c.tif", parked = root / "parked-toolbar.tif";
         fs::rename(image, parked);
-        rejects([&] { HudToolbar t(*shared->content, "en", buttons, messages, *shared->resources, 768, 0); });
+        rejects([&] { HudToolbar t(*renderer, *shared, buttons, messages, 768, 0); });
         require(buttons.drawing().empty(), "Late asset failure left a partial toolbar");
         fs::rename(parked, image);
         auto token = std::make_shared<std::atomic_bool>(false);
-        HudToolbar t(*shared->content, "en", buttons, messages, *shared->resources, 480, 100, token);
+        HudToolbar t(*renderer, *shared, buttons, messages, 480, 100, token);
         t.rebaseClock(UINT32_MAX - 100);
         t.update(UINT32_MAX - 101);
-        require(buttons.get("hud_sendmail")->bounds.x == 60, "Pre-start update advanced movement");
+        require(t.animating() && buttons.get("hud_sendmail")->bounds.x == 60, "Pre-start update lost movement");
         t.update(499);
         require(!t.animating() && buttons.get("hud_sendmail")->bounds.x == 168 &&
                     buttons.get("hud_sendmail")->bounds.y == 438,
@@ -269,7 +319,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto shared = sharedData();
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudToolbar t(*shared->content, "en", buttons, messages, *shared->resources, 768, 1000);
+        HudToolbar t(*renderer, *shared, buttons, messages, 768, 1000);
         t.rebaseClock(5000);
         t.update(4999, false);
         require(!t.animating() && buttons.get("hud_sendmail")->bounds.x == 168,
@@ -278,7 +328,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(snapshot(root / "active") == original, "Toolbar changed profile/session storage");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "C++ toolbar motion, selected image swaps, catalogs, requests and ownership passed\n";
+    std::cout << "Lua toolbar motion, selected image swaps, catalogs, requests and ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

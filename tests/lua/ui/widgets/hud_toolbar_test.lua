@@ -1,0 +1,50 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function cases()
+  host.test("route", "hacker-elite:entry", "")
+  host.test("panes", "hacker-elite:hud-toolbar", "")
+  host.test("launcher", "hacker-elite:hud-toolbar", "")
+  host.test("replacement", "hacker-elite:hud-toolbar", "compact-toolbar")
+  return nil
+end
+
+local function route()
+  assert(host.lookup("hud.toolbar") == "hacker-elite:hud-toolbar")
+  assert(host.event("hud.toolbar", "key", "Return", 0, 0, false) == "")
+  assert(host.event("hud.toolbar", "action", "memory", 0, 0, false) == "memory")
+  return nil
+end
+
+local function navigate(state, action, upgraded, selected, expected)
+  assert(host.resolve(state, action, upgraded, selected) == state)
+  assert(host.command() == "navigate" and host.argument() == expected)
+end
+
+local function panes()
+  local state = host.open()
+  for _, pane in ipairs({ "hardware", "memory", "status", "finance", "send-mail" }) do
+    navigate(state, pane, false, "none", pane)
+    navigate(state, pane, false, pane, "none")
+  end
+  assert(host.resolve(state, "connection-analysis", false, "memory") == "" and host.command() == "")
+  navigate(state, "connection-analysis", true, "memory", "connection-analysis")
+  navigate(state, "connection-analysis", true, "connection-analysis", "none")
+  navigate(state, "status", true, "connection-analysis", "status")
+  assert(host.resolve(state, "unknown", true, "status") == "" and host.command() == "")
+  return nil
+end
+
+local function launcher()
+  local state = host.open()
+  navigate(state, "software", false, "memory", "software")
+  navigate(state, "software", true, "connection-analysis", "software")
+  return nil
+end
+
+local function replacement()
+  local state = host.open()
+  navigate(state, "shortcut", true, "none", "finance")
+  navigate(state, "shortcut", true, "finance", "connection-analysis")
+  return nil
+end
+
+return { cases = cases, route = route, panes = panes, launcher = launcher, replacement = replacement }

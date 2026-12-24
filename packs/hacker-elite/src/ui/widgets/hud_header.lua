@@ -1,11 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local icon = (...).hud_icon.draw
 local key = "hacker-elite:hud."
 local speeds = { "paused", "normal", "fast", "veryfast" }
-
-local function icon(id, path, x, y, size, action, tip)
-  host.image(id, path .. ".tif", path .. "_h.tif", path .. "_c.tif",
-    x, y, size, size, 85, action, key .. tip .. ".tooltip")
-end
 
 local function label(field, x, width)
   host.shape("hud_" .. field, "button", x, 3, width, 15, "", key .. field .. ".tooltip")

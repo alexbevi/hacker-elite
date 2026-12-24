@@ -219,6 +219,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "startup"] },
   "view_modules": {
+    "hud_icon": { "script": "src/ui/widgets/hud_icon.lua" },
     "dialler": { "script": "src/ui/widgets/dialler.lua" },
     "connection": { "script": "src/ui/widgets/connection.lua", "imports": ["dialler"] },
     "startup": { "script": "src/app/startup.lua" },
@@ -239,7 +240,8 @@
     "login": { "script": "src/ui/screens/login.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal"] },
-    "hud-header": { "script": "src/ui/widgets/hud_header.lua" },
+    "hud-header": { "script": "src/ui/widgets/hud_header.lua", "imports": ["hud_icon"] },
+    "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon"] },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },

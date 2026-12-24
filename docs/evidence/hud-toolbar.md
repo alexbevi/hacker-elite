@@ -1,6 +1,7 @@
 # Prepared HUD toolbar
 
-This record covers the six M11a2a toolbar controls and their navigation intents.
+The six initial controls share the toolbar with the optional
+[Connection Analysis upgrade](software-market.md#connection-analysis-hud).
 See [Desktop evidence](desktop.md) for pane ownership and entry.
 
 ## Native and source evidence
@@ -42,65 +43,24 @@ action IDs and resource paths remain independent of display text.
 
 ## Standalone ownership and policy
 
-[HudToolbar](../../src/ui/hud_toolbar.h) shares controls/dialogs with HudHeader and
-the future desktop. It checks contract/IDs, evaluates five durations, validates
-catalog text and decodes all eighteen images before registering controls.
-HudToolbarView prepares copied textures and draws only its owned images opaquely,
-restoring caller clip state. The owner preflights destination rendering before
-startup publication, rebases UI start before first update without Lua/allocation,
-routes shared input once, and services overlays once. Toolbar movement does not
-advance the game clock and is independent of pause or modal state.
+The [pack view](../content/runtime.md#hud-toolbar) uses the same registration
+order, image variants and durations. Its software action leaves the local pane
+selected. The [desktop adapter](../../src/app/hud_toolbar.cpp) blocks input
+under a modal and holds one request until consumed. Desktop acknowledges
+selection only after preparing the destination. Failure leaves the old pane
+selected. Cancellation drops any outstanding request.
 
-The retired default Lua owns
-`org.hackerelite.base:desktop.toolbar` durations and same-button close policy.
-C++ passes clicked and acknowledged selected actions, stages one validated
-navigation or provider-scoped message, and publishes only after successful nil.
-Zero effects suppress. Errors, bad results/actions, duplicate effects, budget and
-cancellation discard staged work without fallback. Failure disables the VM with
-common action feedback and a one-shot explicit diagnostic. A visible modal blocks
-activation. One pending request is retained until consumed; later clicks cannot
-replace it. These hosts cannot mutate sessions, consume RNG, save or open screens.
-
-Destination acknowledgement is a standalone ownership API, not a recovered native
-screen API. The future desktop prepares a real destination before setSelection;
-failed preparation retains its old pane/selection. Software requests are separate
-from local selection and cannot be acknowledged as a selected pane. No fake pane
-or desktop is published. Weak callbacks, identity-scoped removal and owned-modal
-teardown preserve unrelated header/dialog/replacement controls. Cancellation
-discards a pending intent. Selection and VM locals are transient, not saved state.
-
-Base 0.25.0/runtime v25 add desktop-toolbar-v1; v24 gameplay records reject
-unchanged. API 1, wire formats, Lua/numeric patches and dependency/toolchain pins
-stay fixed. Base catalogs include native text and authored en-xa strings. Custom
-providers use the same selected API. See the
-[pack guide](../script-boundary.md#accepted-ownership) and
-provenance.
+[ViewCanvas](../../src/app/view_canvas.cpp) advances the slides independently
+of the game clock. Desktop can rebase them before the first update. The
+upgrade controls attach during purchase preparation so a failed purchase
+can restore the previous controls. Removing the upgrade clears its pending
+request and selection. These bindings and selection are transient.
 
 ## Checks and limits
 
-Synthetic SDL checks cover overlapping initial controls/newest hit, stored-float
-movement, deadline equality, zero normalization, disabled animation, prestart and
-wrap behavior, alternate height, selected RGB/state pixels including physical
-press, default destinations, same-button closing, independent software intent,
-acknowledgement, pending-request retention and unchanged profile/session storage.
-Composed header/shared modal checks exercise identity-scoped teardown and blockers.
-Custom providers separately exercise suppression, redirection, deferred localized
-messages with retained VM locals, staged error/wrong result/duplicates, unknown
-actions, instruction budget, bad duration/range/type, module/duration host scope,
-missing feature and incompatible export signatures. Duplicate IDs, late missing
-image and cancellation check preparation/ownership.
-
-CI configures the built toolbar
-harness against installed base/ICU on its existing three platforms; remote jobs
-were not run. Public checks use authored images/fonts/data, no retail assets or
-personal saves. Native raster/timing/audio/gameplay parity, notification rows,
-CPU/tasks, actual panes/launcher, compact map, Links, frontend desktop entry,
-startup save/retry and checked logoff remain outside this result. The original
-checkout and captured source bytes remain unchanged.
-
-## Additional native disassembly
-
-Movement multiplies by stored float at 0x08178da7, selects truncation at
-0x08178db1, converts at 0x08178dba and adds the origin at 0x08178dc3. The y path
-repeats at 0x08178dd8/0x08178de2/0x08178deb/0x08178df4. Standalone uint32 UI
-milliseconds and half-range wrap/prestart guarding do not establish fractional-time parity.
+The [Lua cases](../../tests/lua/ui/widgets/hud_toolbar_test.lua) cover pane
+toggles, launcher independence and routing overrides. The [SDL fixture](../../tests/hud_toolbar.cpp)
+checks overlapping hits, movement, clock wrap, selected and pressed pixels,
+modal ownership, translated tooltips, cancellation, rollback and reinstall.
+The [market check](../../tests/software_market_page.cpp) exercises a purchase
+and opens the pane. Synthetic assets do not establish retail raster parity.

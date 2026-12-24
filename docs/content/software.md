@@ -135,7 +135,9 @@ Desktop then prepares affected HUD notifications, Finance and any new
 Connection Analysis or LAN View control before commit. Declines leave the
 game state unchanged. The session API neither saves nor calls the UI.
 
-With `HUD_ConnectionAnalysis` installed, the local toolbar opens Connection
+### Connection Analysis
+
+With `HUD_ConnectionAnalysis` installed, the [toolbar](runtime.md#hud-toolbar) opens Connection
 Analysis under the map. The diagram connects the gateway to the current
 target. After a short scan, it names the security systems along the path and
 shows whether they are active. Hover over a system to read its exact status.

@@ -4,6 +4,7 @@ local routes = {
     ["desktop.dial"] = "hacker-elite:desktop-dialler",
     ["onboarding.connect"] = "hacker-elite:initial-loading",
     ["hud.header"] = "hacker-elite:hud-header",
+    ["hud.toolbar"] = "hacker-elite:hud-toolbar",
     ["gateway.restore"] = "hacker-elite:gateway-login",
     ["loading.controls"] = "hacker-elite:loading-controls",
     ["gateway.startup"] = "hacker-elite:gateway-boot",

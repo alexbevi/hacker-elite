@@ -29,7 +29,8 @@ public:
     std::size_t bindCaption();
     Caption prepareCaption(std::size_t index, const CatalogSelection &value) const;
     void publishCaption(Caption value) noexcept;
-    void pressWhen(int value);
+    void pressWhen(int value, bool invertPress = false);
+    void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }
     void drawFrame();
     void draw(bool complete = false, const std::function<void()> &overlay = {});
@@ -49,6 +50,7 @@ private:
         std::optional<Rgb> boxColor;
         bool outline = false, activeOnly = false;
         std::optional<int> pressedWhen;
+        bool invertPress = false, settled = false;
         bool scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;

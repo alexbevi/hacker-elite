@@ -75,9 +75,9 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
-    _toolbar = std::make_unique<HudToolbar>(content, shared.locale, _buttons, _messages, *shared.resources, 768, now);
+    _toolbar = std::make_unique<HudToolbar>(renderer, shared, _buttons, _messages, 768, now);
     if (ownsConnectionAnalysis(initial))
-        _toolbar->installConnectionAnalysis(content, shared.locale, now);
+        _toolbar->installConnectionAnalysis(now);
     if (ownsLanView(initial)) _lanViewToggle = prepareLanViewToggle();
     const auto setSpeed = [this](unsigned speed) {
         if (!live())
@@ -90,7 +90,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
-    _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
@@ -1994,7 +1993,7 @@ void Desktop::publishSoftwarePurchase(SessionSoftwarePurchase &purchase) {
     if (addAnalysis || addLanView)
         toolbar.emplace(_buttons, std::span<const std::shared_ptr<Button>>{});
     if (addAnalysis)
-        _toolbar->installConnectionAnalysis(*_shared->content, _shared->locale, _now);
+        _toolbar->installConnectionAnalysis(_now);
     if (addLanView) lanView = prepareLanViewToggle();
     _session->commitSoftwarePurchase(purchase, *_shared->content);
     if (notifications) _notifications->publishChange(*notifications);
@@ -2441,8 +2440,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
     const auto *toolbar = std::get_if<HudAction>(&navigation);
     const auto *layout = std::get_if<LayoutAction>(&navigation);
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
-    const bool closePane = (toolbar && (*toolbar == HudAction::None || (*toolbar == HudAction::SendMail && composer()))) ||
-                           (notification && notification->close);
+    const bool closePane = (toolbar && *toolbar == HudAction::None) || (notification && notification->close);
     const bool changeLayout = layout && (*layout == LayoutAction::Close || !_layout);
     if (notification && !notification->close && !_notifications->current(notification->entry)) {
         throw std::runtime_error(notification->entry.kind == NotificationKind::Message
@@ -2889,6 +2887,8 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _software->takeError()) record("desktop.software", *error);
     if (auto e = _header->takeError())
         record("desktop.header", *e);
+    if (auto e = _toolbar->takeError())
+        record("desktop.toolbar", *e);
     if (auto e = _notifications->takeError())
         record("desktop.notifications", *e);
     if (auto e = _map->takeError())
@@ -3613,7 +3613,7 @@ void Desktop::draw() {
     _buttonFlash.draw(*_renderer, flashBounds, _now);
     if (!_layout)
         _mapView->draw(*_map);
-    _toolbarView->draw(*_toolbar);
+    _toolbar->draw();
     _header->draw();
     _cpuView->draw(*_cpu);
     _quicksaves.draw();

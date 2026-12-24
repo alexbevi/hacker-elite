@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the HUD toolbar into Lua.**
-Let the pack define the [toolbar](../src/ui/hud_toolbar.cpp) icons, tooltips,
-entrance timing, pane toggles and selection images. Preserve the independent
-software launcher and opt-in Connection Analysis control. Check the
-[native interaction rules](evidence/hud-toolbar.md), cancellation, replacement
-and the [desktop handoff](../tests/hud_toolbar.cpp).
+**Move the HUD CPU display and task rows into Lua.**
+Let the pack lay out the [CPU scale and task rows](../src/ui/hud_cpu.cpp),
+choose resize timing and route priority clicks. Keep the allocator and
+validated task handles with their existing owners. Check replacement,
+[shifted rows and tutorial highlighting](evidence/hud-cpu.md#running-task-rows)
+against the [CPU fixture](../tests/hud_cpu.cpp). The reported missing
+tutorial row remains a [separate investigation](STATUS.md#open-acceptance-and-reported-defects).
 
 ## Delivery order
 

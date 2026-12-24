@@ -815,7 +815,7 @@
       "text_origin": "Native HUD tooltips and quoted subject/sender pattern belong to Introversion Software. en-xa is authored. Actual subject/sender/mission text resolves saved producer-scoped SessionText."
     },
     "hud-toolbar": {
-      "evidence": "docs/evidence/cpp-hud-toolbar.md",
+      "evidence": "docs/evidence/hud-toolbar.md",
       "native": {
         "create": "HUDInterface::Create 0x0806b010",
         "draw": "HUDInterface::ToolbarButtonDraw 0x0806c660",

@@ -137,7 +137,9 @@ notifications. The [pack header](docs/content/runtime.md#hud-header) declares
 the controls, speed selection, pause response and logoff request. The canvas
 updates bound captions and the pressed image from published values without
 rerunning composition on each tick. Desktop applies speed changes through
-checked session commands. Notifications own the IDs
+checked session commands. The [pack toolbar](docs/content/runtime.md#hud-toolbar)
+chooses pane actions and the independent launcher toggle. Desktop publishes
+the selection after the destination opens. Notifications own the IDs
 and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.

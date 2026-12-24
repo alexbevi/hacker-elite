@@ -10,6 +10,7 @@ local function open(operation)
     if operation == "login" then return "hacker-elite:login" end
     if operation == "desktop.dial" then return "hacker-elite:desktop-dialler" end
     if operation == "hud.header" then return "hacker-elite:hud-header" end
+    if operation == "hud.toolbar" then return "hacker-elite:hud-toolbar" end
     if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
     if operation == "gateway.links" then
         host.collection("links")
@@ -35,7 +36,7 @@ local function handle(operation, kind, action)
 end
 
 local function compose(operation, role)
-    if operation == "hud.header" or operation == "gateway.restore" or operation == "gateway.links" then return "none" end
+    if operation == "hud.header" or operation == "hud.toolbar" or operation == "gateway.restore" or operation == "gateway.links" then return "none" end
     assert(forms[operation] and role == "form")
     return "user-id"
 end

@@ -24,7 +24,7 @@
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
 #include "ui/hud_notifications.h"
-#include "ui/hud_toolbar.h"
+#include "app/hud_toolbar.h"
 #include "app/link_source.h"
 #include "app/view_form.h"
 #include "ui/memory_pane.h"
@@ -558,7 +558,6 @@ private:
     ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;
-    std::unique_ptr<HudToolbarView> _toolbarView;
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     RemoteTextPainter _lanTogglePainter;
