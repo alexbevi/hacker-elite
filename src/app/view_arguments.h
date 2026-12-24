@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "scripts/program.h"
+#include "ui/color.h"
 #include <SDL3/SDL_rect.h>
 
 namespace HackerElite::ViewArguments {
@@ -10,6 +11,11 @@ inline int number(const ScriptValue &value, int minimum, int maximum) {
     const auto n = std::get<std::int64_t>(value);
     if (n < minimum || n > maximum) throw std::runtime_error("View value outside supported range");
     return static_cast<int>(n);
+}
+
+inline Rgb packedColor(const ScriptValue &value) {
+    const auto rgb = number(value, 0, 0xffffff);
+    return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};
 }
 
 inline SDL_Rect region(std::span<const ScriptValue> args) {

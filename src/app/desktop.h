@@ -14,7 +14,7 @@
 #include "app/voice_analysis_page.h"
 #include "app/company_contact_page.h"
 #include "ui/button_flash.h"
-#include "ui/compact_map.h"
+#include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
 #include "ui/finance_pane.h"

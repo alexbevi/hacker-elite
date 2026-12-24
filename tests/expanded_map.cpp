@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/expanded_map.h"
-#include "ui/compact_map.h"
+#include "app/compact_map.h"
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
 #include "app/catalog_login_options.h"

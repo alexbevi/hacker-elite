@@ -1,27 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/compact_map.h"
-#include "ui/map_route.h"
+#include "app/compact_map.h"
+#include "app/game_entry.h"
+#include "app/view_arguments.h"
 #include "ui/map_trace.h"
-#include <algorithm>
-#include <cmath>
+#include "ui/public_server_controls.h"
+#include "ui/restore_clip.h"
+#include "ui/view_image.h"
 #include <utility>
 
 namespace HackerElite {
 namespace {
 constexpr auto &patterns = mapRoutePatterns;
-constexpr std::array ids{"worldmap_smallmap", "worldmap_connect", "worldmap_toprightclick"};
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
-}
-SDL_Rect mapBounds(int width) {
-    if (width <= 0)
-        throw std::invalid_argument("Invalid map screen width");
-    const int w = static_cast<int>(static_cast<long double>(width) * 0.29);
-    const int h = static_cast<int>(static_cast<long double>(w) / 188 * 100);
-    if (w < 2 || h < 2)
-        throw std::invalid_argument("Compact map screen is too small");
-    return {width - w - 3, 3, w, h};
 }
 struct Presentation {
     bool connected;
@@ -50,54 +42,46 @@ struct Pending {
 };
 
 } // namespace
-struct CompactMap::State {
-    IcuData data;
-    const ContentSet *content;
+struct CompactMap::State : std::enable_shared_from_this<State> {
+    GameEntry::Form form;
     const FontSet *fonts;
     std::string locale, agent;
     std::uint64_t revision = 0;
     GatewaySelection gateway;
-    ButtonManager *buttons;
-    MessageBox *messages;
+    PublicServerControls controls;
     const GameSession *session;
-    SDL_Rect bounds;
-    Presentation initial;
+    ScriptCancellation cancellation;
+    std::shared_ptr<Button> surface, strip;
+    SDL_Rect bounds{};
+    Presentation initial{};
     Image image;
     RemoteText disconnect;
-    std::string mapTip, disconnectTip;
-    ScriptCancellation cancellation;
-    std::array<std::shared_ptr<Button>, 3> controls;
-    std::weak_ptr<Button> ownedDialog;
+    Rgb border{}, highlight{};
+    float radius = 0;
+    std::uint32_t interval = 0;
     std::optional<std::string> error;
     std::optional<Pending> pending;
     std::uint32_t now = 0, lastUpdate = 0;
     unsigned phase = 0;
     bool started = false, failed = false, cancelled = false;
-    State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
-          ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model, SDL_Rect rect,
-          ScriptCancellation token)
-        : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)),
-          agent(model.profile.registration.name), gateway(model.profile.gateway), buttons(&manager), messages(&dialogs),
-          session(&owner), bounds(rect), initial(project(model, rect)), cancellation(std::move(token)) {}
-    ~State() {
-        closeOwned();
-        for (const auto &control : controls)
-            buttons->remove(control);
-    }
+
+    State(const IcuData &data, const ContentSet &packs, const FontSet &faces, std::string language,
+          ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model,
+          bool force, ScriptCancellation token)
+        : form(packs, "map.compact", "", "Compact map"), fonts(&faces), locale(std::move(language)),
+          agent(model.profile.registration.name), gateway(model.profile.gateway),
+          controls(data, packs.catalogs(), faces, locale, force, {&manager, &dialogs}),
+          session(&owner), cancellation(std::move(token)) {}
+
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
         if (stopped() || !started)
             return nullptr;
         const auto *model = session->state();
-        return buttons->contains(controls[0]) && model && model->profile.registration.name == agent &&
+        return controls.buttons().contains(surface) && model && model->profile.registration.name == agent &&
                        session->revision() == revision && model->profile.gateway == gateway
                    ? model
                    : nullptr;
-    }
-    void closeOwned() {
-        if (auto title = ownedDialog.lock(); title && buttons->contains(title))
-            messages->close();
-        ownedDialog.reset();
     }
     void fail(const std::exception &why) {
         pending.reset();
@@ -105,73 +89,101 @@ struct CompactMap::State {
             return;
         failed = true;
         error = why.what();
-        closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
-            ownedDialog = buttons->get("msgbox_title");
+        const auto &catalogs = form.content.catalogs();
+        controls.showError(catalogs.lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           catalogs.lookup(locale, "hacker-elite:ui.action.failed.body"), now);
     }
     void sync(const SessionState &model) {
-        if (buttons->contains(controls[1]))
-            controls[1]->caption = model.connected ? disconnect.text : "";
+        if (controls.buttons().contains(strip)) strip->caption = model.connected ? disconnect.text : "";
     }
-    void activate(CompactMapAction action) {
-        const auto *model = live();
-        if (!model || failed || pending || messages->visible() ||
-            (action == CompactMapAction::Disconnect && !model->connected))
-            return;
+    void activate(const std::string &action, const SessionState &model) {
+        if (failed || pending) return;
         try {
-            pending = Pending{action, model->route, model->connected};
+            const auto command = form.dispatch({"action", action}, model.connected).command;
+            if (!command || stopped()) return;
+            if (!command->argument.empty()) throw std::runtime_error("Unexpected compact map command argument");
+            CompactMapAction intent;
+            if (command->name == "expand") intent = CompactMapAction::Expand;
+            else if (command->name == "disconnect" && model.connected) intent = CompactMapAction::Disconnect;
+            else throw std::runtime_error("Invalid compact map command");
+            pending = Pending{intent, model.route, model.connected};
         } catch (const std::exception &why) {
             fail(why);
         }
     }
-    void pointer(unsigned index, PointerAction action) {
+    void pointer(Button &button, PointerAction event, const std::string &action) {
         const auto *model = live();
-        if (!model || messages->visible() || !buttons->contains(controls[index]) || (index == 1 && !model->connected))
-            return;
-        if (action == PointerAction::Move) {
-            buttons->hover(controls[index], now);
-        } else if (action == PointerAction::Down)
-            buttons->press(controls[index]);
-        else
-            activate(index == 1 ? CompactMapAction::Disconnect : CompactMapAction::Expand);
+        if (!model || controls.messages().visible() || (&button == strip.get() && !model->connected)) return;
+        auto &buttons = controls.buttons();
+        const auto current = buttons.get(button.id());
+        if (current.get() != &button) return;
+        if (event == PointerAction::Move) buttons.hover(current, now);
+        else if (event == PointerAction::Down) buttons.press(current);
+        else activate(action, *model);
+    }
+    void compose(const IcuData &data, const Resources &resources, int width, bool force) {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        using Args = std::span<const ScriptValue>;
+        std::shared_ptr<Button> last;
+        const auto text = [&](const ScriptValue &key) {
+            return form.content.viewText(form.target, locale, string(key));
+        };
+        auto hit = [&](Args a) -> ScriptValue {
+            const auto &id = string(a[0]);
+            const auto &action = string(a[5]);
+            const auto box = region(a.subspan(1));
+            if (controls.registrations().size() >= 16 || box.x + box.w > width ||
+                id.empty() || id.size() > 256 || id.find('\0') != id.npos || controls.buttons().get(id) ||
+                action.empty() || action.size() > 128)
+                throw std::runtime_error("Invalid or duplicate compact map region");
+            last = controls.add(id, box);
+            if (!string(a[6]).empty()) {
+                last->tooltip = text(a[6]).message.text;
+                controls.buttons().validateTooltip(last->tooltip);
+            }
+            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+                last->on(event, [weak = weak_from_this(), event, action](Button &button) {
+                    if (auto state = weak.lock()) state->pointer(button, event, action);
+                });
+            return {};
+        };
+        auto routeMap = [&](Args a) -> ScriptValue {
+            if (!last || surface || last->bounds.w < 2 || last->bounds.h < 2)
+                throw std::runtime_error("Expected one compact map surface");
+            surface = std::move(last);
+            bounds = surface->bounds;
+            interval = number(a[1], 0, 60000);
+            radius = number(a[2], 0, 8);
+            border = packedColor(a[3]);
+            highlight = packedColor(a[4]);
+            std::size_t bytes = 0;
+            image = loadViewImage(resources, string(a[0]), 100, 0, bytes).scaled(bounds.w, bounds.h);
+            return {};
+        };
+        auto connectedButton = [&](Args a) -> ScriptValue {
+            if (!last || strip) throw std::runtime_error("Expected one connection button");
+            strip = std::move(last);
+            disconnect = prepareRemoteText(data, *fonts, text(a[0]), RemoteTextStyle::Button, strip->bounds,
+                                           !force && locale == "en");
+            return {};
+        };
+        const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
+        if (form.content.invokeView(form.target, "compose", args, {
+                {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, hit},
+                {"route_map", {String, Integer, Integer, Integer, Integer}, Nil, routeMap},
+                {"connected_button", {String}, Nil, connectedButton}}) != "form" || !surface || !strip)
+            throw std::runtime_error("Incomplete compact map");
     }
 };
 CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
                        const Resources &resources, int width, bool force, ScriptCancellation cancellation) {
-    for (auto id : ids)
-        if (buttons.get(id))
-            throw std::runtime_error("Compact map controls are already registered");
     _state = std::make_shared<State>(data, content, fonts, std::move(locale), buttons, messages, session, initial,
-                                     mapBounds(width), std::move(cancellation));
-    const std::weak_ptr<State> weak = _state;
-    const auto path =
-        initial.profile.gateway.defcon ? "graphics/worldmapsmall_defcon.tif" : "graphics/worldmapsmall.tif";
-    _state->image = decodeTiff(resources.read(path), path).scaled(_state->bounds.w, _state->bounds.h);
-    _state->image.setAlpha(.85f);
-    _state->disconnect = prepareRemoteText(
-        data, fonts, content.catalogs().lookup(_state->locale, "hacker-elite:map.disconnect.label"),
-        RemoteTextStyle::Button, {_state->bounds.x, _state->bounds.y + _state->bounds.h + 1, _state->bounds.w, 15},
-        !force && _state->locale == "en");
-    _state->mapTip = content.catalogs().lookup(_state->locale, "hacker-elite:map.compact.tooltip").message.text;
-    _state->disconnectTip =
-        content.catalogs().lookup(_state->locale, "hacker-elite:map.disconnect.tooltip").message.text;
-    buttons.validateTooltip(_state->mapTip);
-    buttons.validateTooltip(_state->disconnectTip);
-    if (_state->stopped())
-        throw std::runtime_error("Compact map preparation cancelled");
-    const std::array bounds{_state->bounds, _state->disconnect.bounds, SDL_Rect{width - 3, 0, 3, 3}};
-    for (unsigned i = 0; i < ids.size(); ++i) {
-        auto control = buttons.add(ids[i], bounds[i]);
-        _state->controls[i] = control;
-        control->tooltip = i == 1 ? _state->disconnectTip : _state->mapTip;
-        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-            control->on(action, [weak, i, action](Button &) {
-                if (auto state = weak.lock())
-                    state->pointer(i, action);
-            });
-    }
+                                     force, std::move(cancellation));
+    _state->compose(data, resources, width, force);
+    if (_state->stopped()) throw std::runtime_error("Compact map preparation cancelled");
+    _state->initial = project(initial, _state->bounds);
     _state->sync(initial);
 }
 CompactMap::~CompactMap() { cancel(); }
@@ -184,16 +196,14 @@ void CompactMap::start() noexcept {
 void CompactMap::cancel() {
     _state->cancelled = true;
     _state->pending.reset();
-    _state->closeOwned();
-    for (const auto &control : _state->controls)
-        _state->buttons->remove(control);
+    _state->controls.cancel();
 }
 void CompactMap::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void CompactMap::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (auto *model = _state->live()) {
         _state->now = now;
         _state->sync(*model);
-        _state->buttons->event(renderer, event);
+        _state->controls.buttons().event(renderer, event);
     }
 }
 void CompactMap::update(std::uint32_t now) {
@@ -205,7 +215,7 @@ void CompactMap::update(std::uint32_t now) {
     state.sync(*model);
     if (state.failed || !model->speed)
         return;
-    if (now - state.lastUpdate > 100) {
+    if (now - state.lastUpdate > state.interval) {
         state.phase = (state.phase + 1) % patterns.size();
         state.lastUpdate = now;
     }
@@ -219,16 +229,16 @@ std::optional<CompactMapAction> CompactMap::takeRequest() {
 }
 std::optional<std::string> CompactMap::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
-    return {_state->controls.begin(), _state->controls.end()};
+    return _state->controls.registrations();
 }
 MapAnimation CompactMap::animation() const noexcept { return {_state->phase, _state->lastUpdate}; }
 std::string CompactMap::connectionCaption(bool connected) const {
     return connected ? _state->disconnect.text : std::string{};
 }
 void CompactMap::publishConnectionCaption(std::string caption) noexcept {
-    _state->controls[1]->caption = std::move(caption);
+    _state->strip->caption = std::move(caption);
 }
-void CompactMap::clearDisconnectCaption() noexcept { _state->controls[1]->caption.clear(); }
+void CompactMap::clearDisconnectCaption() noexcept { _state->strip->caption.clear(); }
 void CompactMap::setAnimation(MapAnimation value) noexcept {
     _state->phase = value.phase;
     _state->lastUpdate = value.boundary;
@@ -247,24 +257,17 @@ void CompactMapView::draw(const CompactMap &map) {
     if (state.started && !model)
         return;
     const auto presentation = model ? project(*model, state.bounds) : state.initial;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    SDL_BlendMode blend;
-    check(SDL_GetRenderDrawBlendMode(_renderer, &blend));
-    struct Clip {
+    const RestoreClip clip(_renderer);
+    struct RestoreBlend {
         SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect rect;
         SDL_BlendMode blend;
-        ~Clip() {
-            SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr);
-            SDL_SetRenderDrawBlendMode(renderer, blend);
-        }
-    } restore{_renderer, clipped, previous, blend};
+        ~RestoreBlend() { SDL_SetRenderDrawBlendMode(renderer, blend); }
+    } restore{_renderer, SDL_BLENDMODE_NONE};
+    check(SDL_GetRenderDrawBlendMode(_renderer, &restore.blend));
+    const auto &buttons = state.controls.buttons();
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderClipRect(_renderer, &state.bounds));
-    if (state.buttons->contains(state.controls[0])) {
+    if (buttons.contains(state.surface)) {
         _image.draw(state.bounds.x, state.bounds.y, ImageDrawMode::Opaque);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
         const auto boundary = model ? mapTraceBoundary(*state.session) : std::nullopt;
@@ -275,11 +278,12 @@ void CompactMapView::draw(const CompactMap &map) {
             if (boundary && i == *boundary + 1)
                 check(SDL_SetRenderDrawColor(_renderer, 255, 0, 0, 255));
             const auto point = presentation.points[i];
-            const SDL_FRect marker{point.x - 1.f, point.y - 1.f, 3, 3};
+            const auto side = 2 * state.radius + 1;
+            const SDL_FRect marker{point.x - state.radius, point.y - state.radius, side, side};
             check(SDL_RenderFillRect(_renderer, &marker));
         }
-        const bool highlighted = state.buttons->state(state.controls[0]) != ButtonState::Normal;
-        const Rgb border = highlighted ? Rgb{102, 102, 204} : Rgb{81, 138, 215};
+        const bool highlighted = buttons.state(state.surface) != ButtonState::Normal;
+        const Rgb border = highlighted ? state.highlight : state.border;
         check(SDL_SetRenderDrawColor(_renderer, border.r, border.g, border.b, 255));
         const auto b = state.bounds;
         const std::array edges{SDL_FRect{float(b.x), float(b.y), float(b.w), 1},
@@ -288,9 +292,9 @@ void CompactMapView::draw(const CompactMap &map) {
                                SDL_FRect{float(b.x + b.w - 1), float(b.y), 1, float(b.h)}};
         check(SDL_RenderFillRects(_renderer, edges.data(), edges.size()));
     }
-    if (presentation.connected && state.buttons->contains(state.controls[1])) {
+    if (presentation.connected && buttons.contains(state.strip)) {
         check(SDL_SetRenderClipRect(_renderer, &state.disconnect.bounds));
-        _backgrounds.button(state.disconnect.bounds, state.buttons->state(state.controls[1]));
+        _backgrounds.button(state.disconnect.bounds, buttons.state(state.strip));
         if (state.disconnect.legacy) {
             const auto b = state.disconnect.bounds;
             const auto width = _fonts->get(FontRole::Small).layoutLegacy(state.disconnect.text).width;

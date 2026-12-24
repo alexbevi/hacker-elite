@@ -30,22 +30,17 @@ map presence, so map expansion is not a global modal dialog.
 
 ## Standalone ownership
 
-Desktop retains one CompactMap and lazily creates one ExpandedMap on first
-successful expansion. Each keeps its selected VM and renderer resources until
-Desktop teardown. Only the visible owner updates or handles actions. Hidden hosts
-also reject because their primary registration is absent. Returning does not
-reactivate or recreate a provider, reset its locals or invoke a hidden advance.
-The selected navigation VM remains the same throughout.
+[Desktop](../../src/app/desktop.cpp) retains the [compact view](../content/runtime.md#compact-map)
+and creates ExpandedMap on the first successful expansion. Only the visible
+map updates and handles input. Both retain their controls and renderer
+resources across switches. A transient MapAnimation transfers the phase
+and the last accepted time boundary before each publication. Lua sets
+the compact threshold and ExpandedMap owns its 200 ms threshold.
 
-A transient MapAnimation value transfers phase and its accepted boundary before
-each publication. The two default cadence rules remain in their selected map
-providers. The expanded camera and layout remain owned by ExpandedMap. Reopening
-refreshes structural inputs and the localhost hover target from the retained
-camera; it clears the removed status caption. Layout uses the first expansion's
-UI event time as its independent seed and does not touch session randomness.
-Unlike native, this lifetime ends with the Desktop rather than retaining globals
-across agents. Retained layout/cache choices are source-adapter UI decisions,
-not exact native random placement.
+Reopening restores the expanded camera and layout, refreshes structural
+inputs and the localhost hover target, and clears the status caption.
+Layout uses the first expansion's event time as its seed without consuming
+session randomness. The layout cache lasts until Desktop teardown.
 
 ButtonManager::Replacement prepares non-editable registrations on the owner
 thread. It retains the previous ordered vector, detaches the outgoing controls,
@@ -58,19 +53,12 @@ that order, including localhost priority, on reentry. Dynamic temporary controls
 remain owned by that map. Shared services outlive both owners; maps are destroyed
 before their manager/dialogs.
 
-Expansion clears toolbar/notification local selection after preparation. Existing
-local readers/panes are not implemented yet. The remote page and controls stay
-registered and render underneath the expanded overlay. Shared input is dispatched
-once; Links' large-map guards remain active. A successful remote page replacement
-collapses the overlay. Failed script/page preparation retains the old map and
-remote view. This is not a new modal screen or a second active default rule.
-
-Script/asset/preflight failure follows the existing Desktop navigation failure
-contract: retain the active screen, discard mode/cues, cancel the selected
-navigation owner, report once and show existing action-failed feedback. It does
-not automatically retry or instantiate a default provider. Restoring assets does
-not revive that failed navigation VM; a new Desktop is required. Allocation
-failure is not fault-injected and whole-UI out-of-memory rollback is not claimed.
+Successful expansion retires the local pane and clears toolbar and
+notification selection. The remote page stays registered beneath the
+expanded overlay. Shared input is dispatched once and Links guards remain
+active. A successful remote page replacement collapses the overlay.
+Failed preparation keeps the active screen, discards staged cues and
+reports the navigation failure. Allocation failure is not fault-injected.
 
 ## Pinned Metal command-batch correction
 
@@ -102,32 +90,13 @@ future SDL upgrade. It does not establish equivalent native Uplink GL sampling.
 
 ## Pack and audio mapping
 
-Target org.hackerelite.base:desktop.navigation retains start/request exports and
-transient state_schema null. The opt-in desktop-map-v1 feature adds set_map and
-play_sound during live request calls. The [pack guide](../script-boundary.md#accepted-ownership)
-defines exact arguments, ordering, bounds and events.
-
-Default map expand/close requests stage the matching mode and close.wav at 0.25.
-A bounded SoundCommandQueue reserves before mode publication and exposes commands
-only after a successful nil result and prepared handoff. Frontend drains accepted
-Desktop commands through its existing EffectPlayback and shared AudioOutput.
-Missing samples remain unavailable once per key; device/mixer behavior is reused.
-This differs from native failed-load retries and native expansion's cue before
-large-mode creation. Failed standalone preparation plays no cue.
-Remote-page collapse is silent unless a custom provider explicitly stages sound
-with its own map request. Custom rules can suppress transitions or choose another
-canonical retail resource/gain. They cannot alter user master controls. No new
-sample or display text is shipped. Native resource keys remain untranslated.
-
-Save/load/reset/edit/connect/disconnect requests still reach selected navigation's
-explicit unavailable message without mutating state. Their consumers and success
-captions/cues must land with route/dialling work. Logoff and checked shutdown keep
-the existing session/storage boundary; mode switches perform no saves.
-
-Base 0.37.0/runtime org.hackerelite.lua-5.5.1.v37 record the added host contract.
-API 1, Lua/numeric patches, toolchain/dependency pins and save wire formats stay
-fixed. Camera, phase, cached layouts and VM locals remain transient. Earlier
-identities reject read-only; no session fields/provider state or conversion is added.
+The compact view requests expansion or disconnection. Desktop still
+coordinates explicit expand and close with `sounds/close.wav` at 0.25 gain.
+It stages the cue before switching and releases it only after successful
+publication. Remote-page collapse is silent. Frontend drains commands through
+EffectPlayback and the shared AudioOutput. Missing samples stay unavailable
+once per key. Native expansion requests its cue before creating the large map
+and can retry failed loads. Switching maps performs no save.
 
 ## Map Show Trace
 
@@ -155,11 +124,9 @@ the game binary.
 Synthetic map-handoff checks cover ordinary/DEFCON overlay pixels, retained remote
 Links controls and blocked callbacks, compact/expanded phase and boundary transfer,
 camera/cache reuse, paused status wakes, cleared captions and route/RNG/storage
-preservation. Custom providers check suppression, redirection/cues, remote collapse,
-failed-page retention, both retained VM lifetimes and no hidden advances. Script
-scope/type/budget errors and missing/corrupt assets retain the active map without
-cues. The existing Desktop frontend check verifies real event routing and loading
-of the published authored close sample by the shared playback owner.
+preservation. The [compact harness](../../tests/compact_map.cpp) exercises
+replacement actions separately. Missing or corrupt assets must retain the
+active map without publishing a cue.
 
 Native GL/font/random parity, physical
 input/listening, other OS/architectures and later local-pane collapse exceptions

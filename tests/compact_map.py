@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,6 +89,14 @@ if __name__ == "__main__":
     contract, data, base = [str(Path(x).resolve()) for x in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite compact map ") as temp:
         fixtures(Path(temp), Path(base))
+        tests = Path(__file__).parent
+        shutil.copyfile(tests / "lua/scenarios/compact_map.lua", Path(temp) / "compact_map.lua")
+        replacement = tests / "fixtures/view-packs/alternate-map"
+        shutil.copytree(replacement, Path(temp) / "map-alternate")
+        invalid = Path(temp) / "map-invalid"
+        shutil.copytree(replacement, invalid)
+        script = invalid / "src/ui/widgets/compact_map.lua"
+        script.write_text(script.read_text().replace('connected and "disconnect" or "expand"', '"disconnect"'))
         result = subprocess.run(
             [
                 contract,

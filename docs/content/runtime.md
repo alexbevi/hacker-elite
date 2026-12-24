@@ -261,6 +261,7 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
+| `map.compact` | [Compact map](#compact-map) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -524,6 +525,29 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
+
+### Compact map
+
+The `map.compact` route selects [hacker-elite:compact-map](../../packs/hacker-elite/src/ui/widgets/compact_map.lua)
+with the `form` observation. Desktop calls `open()` for the state and
+`compose(state, width, defcon)` once on creation. Return `"form"`. Register
+up to 16 regions with unique IDs, including one map and one connection button.
+
+| Operation | Contract |
+| --- | --- |
+| `host.region(id, x, y, w, h, action, tipKey)` | Declare a hit area and its action. An empty tooltip key omits hover text. Keep `worldmap_smallmap` and `worldmap_connect` for tutorial highlights. |
+| `host.route_map(image, intervalMs, radius, border, highlight)` | Use the preceding region for an opaque TIFF from `graphics/` and the route overlay. Set the phase threshold in ms (0–60000), marker radius (0–8 pixels) and two RGB integers. |
+| `host.connected_button(labelKey)` | Turn the preceding region into a labeled button that draws and accepts input only while connected. |
+
+The animated route line advances one phase when elapsed time exceeds the
+threshold while running. [Switching maps](../evidence/map-handoff.md#standalone-ownership)
+preserves the phase and time boundary. On release the entry routes the action
+to `handle(state, action, connected)`. Return the same state with one
+`host.command("expand", "")` or `host.command("disconnect", "")`, or omit
+the command to ignore input. Disconnect requires a live connection. Requests
+expire on route, connection or session changes. The
+[replacement](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/compact_map.lua)
+changes the artwork, animation, button placement and actions.
 
 ### HUD CPU
 

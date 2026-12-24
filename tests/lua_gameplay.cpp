@@ -151,6 +151,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_integers", {String, Integer, Integer}, Nil, cues.expect()},
         {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
         {"expect_strings", {String, String, String}, Nil, cues.expect()},
+        {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"expect_rect", {String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_image", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"expect_flow", {String, Integer, Integer, Integer, Integer, String}, Nil, cues.expect()},

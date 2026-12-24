@@ -39,11 +39,6 @@ std::vector<std::string> imageList(const Resources &resources, const std::string
     return names;
 }
 
-Rgb packedColor(const ScriptValue &value) {
-    const auto rgb = number(value, 0, 0xffffff);
-    return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};
-}
-
 Style textStyle(const std::string &name) {
     if (name == "location") return Style::Location;
     if (name == "text") return Style::Text;

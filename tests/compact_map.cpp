@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/compact_map.h"
+#include "app/compact_map.h"
 #include "app/catalog_login_options.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -165,6 +165,62 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                   << " compact texture/preparation/live frames passed with synthetic session/fonts\n";
         return;
     }
+    const auto script = Detail::readFile(root / "compact_map.lua", 65536);
+    const auto scenario = [&](const std::string &name, CompactMap &map, CompactMapView &view,
+                              ButtonManager &buttons, SessionState &model) {
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        const auto number = [](const ScriptValue &v) { return std::get<std::int64_t>(v); };
+        const auto control = [&](Args a) {
+            auto button = buttons.get(std::get<std::string>(a[0]));
+            require(bool(button), "Unknown map control");
+            return button;
+        };
+        ScriptProgram suite(std::string(script.begin(), script.end()), "compact_map.lua", {
+            {"tick", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                model.speed = number(a[1]);
+                map.update(number(a[0]));
+                return {};
+            }},
+            {"pixel", {Integer, Integer}, Integer, [&](Args a) -> std::int64_t {
+                const auto c = pixel(draw(view, map), number(a[0]), number(a[1]));
+                return (c.r << 16) | (c.g << 8) | c.b;
+            }},
+            {"pointer", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                static const std::map<std::string, Uint32> types{
+                    {"move", SDL_EVENT_MOUSE_MOTION}, {"down", SDL_EVENT_MOUSE_BUTTON_DOWN}, {"up", SDL_EVENT_MOUSE_BUTTON_UP}};
+                input(map, buttons, control(a)->id(), types.at(std::get<std::string>(a[1])), number(a[2]));
+                return {};
+            }},
+            {"current", {String}, Boolean, [&](Args a) { return buttons.getCurrentButton() == control(a); }},
+            {"caption", {String}, String, [&](Args a) { return control(a)->caption; }},
+            {"tooltip", {}, String, [&](Args) { return buttons.tooltip(); }},
+            {"state", {String}, String, [&](Args a) -> std::string {
+                const auto state = buttons.state(control(a));
+                if (state == ButtonState::Pressed) return "pressed";
+                if (state == ButtonState::Highlighted) return "highlighted";
+                return "normal";
+            }},
+            {"request", {}, String, [&](Args) -> std::string {
+                const auto action = map.takeRequest();
+                if (!action) return {};
+                return *action == CompactMapAction::Expand ? "expand" : "disconnect";
+            }},
+            {"connected", {}, Boolean, [&](Args) { return model.connected; }},
+            {"disconnect", {}, Nil, [&](Args) -> ScriptValue {
+                model.connected = false;
+                return {};
+            }},
+            {"remove_hop", {}, Nil, [&](Args) -> ScriptValue {
+                require(model.route.size() > 1, "Cannot remove gateway");
+                model.route.pop_back();
+                return {};
+            }}
+        });
+        const std::array<ScriptValue, 1> args{model.profile.gateway.defcon};
+        std::get<std::monostate>(suite.invoke(name, args));
+        if (auto error = map.takeError()) throw std::runtime_error(*error);
+    };
     for (bool defcon : {true, false}) {
         auto shared = sharedData();
         GameSession session;
@@ -181,9 +237,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(initial));
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         const Rgb imageColor = defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60};
-        const auto b = buttons.get("worldmap_smallmap")->bounds;
-        require(b.x == 725 && b.y == 3 && b.w == 296 && b.h == 157 && buttons.get("worldmap_connect")->bounds.y == 161,
-                "Compact map native geometry differs");
         auto image = draw(view, map);
         require(same(pixel(image, 900, 100), imageColor) && same(pixel(image, 782, 52), imageColor),
                 "Preparation used live route or wrong/blended variant");
@@ -201,25 +254,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(same(pixel(image, 725, 3), {81, 138, 215}) && same(pixel(image, 1020, 159), {81, 138, 215}) &&
                     same(pixel(image, 1021, 159), {10, 20, 30}),
                 "Map border extent differs");
-        map.update(100);
-        map.update(101);
-        map.update(201);
-        image = draw(view, map);
-        require(same(pixel(image, 782, 52), {255, 255, 255}), "Strict stipple threshold differs");
-        map.update(202);
-        image = draw(view, map);
-        require(same(pixel(image, 782, 52), imageColor) && same(pixel(image, 783, 52), {255, 255, 255}),
-                "Second phase/duplicate pattern differs");
-        m.speed = 0;
-        map.update(5000);
-        image = draw(view, map);
-        require(same(pixel(image, 783, 52), {255, 255, 255}), "Paused map advanced stipple");
-        m.speed = 1;
-        map.update(5000);
-        map.update(5101);
-        image = draw(view, map);
-        require(same(pixel(image, 784, 52), {255, 255, 255}) && same(pixel(image, 783, 52), imageColor),
-                "Resume caught up or consumed paused boundary");
+        scenario("timing", map, view, buttons, m);
         input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_MOTION, 5200);
         require(buttons.tooltip() == "Global Communications" &&
                     buttons.getCurrentButton() == buttons.get("worldmap_smallmap"),
@@ -235,33 +270,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         random.draw(0, 10);
         m.randomSeed = random.state();
         require(map.takeRequest() == CompactMapAction::Expand, "RNG advancement invalidated map lifetime");
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_MOTION, 5204);
-        require(buttons.tooltip() == "Break the connection to your current remote host" &&
-                    buttons.getCurrentButton() == buttons.get("worldmap_connect") &&
-                    buttons.get("worldmap_connect")->caption == "Disconnect",
-                "Connected strip text differs");
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_DOWN, 5205);
-        require(buttons.state(buttons.get("worldmap_connect")) == ButtonState::Pressed,
-                "Connected strip did not press");
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_UP, 5206);
-        require(map.takeRequest() == CompactMapAction::Disconnect && m.connected,
-                "Map performed disconnect instead of emitting intent");
-        input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 5207);
-        m.route.pop_back();
-        require(!map.takeRequest(), "Changed route delivered queued action");
-        m.connected = false;
-        map.update(5208);
-        input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_MOTION, 5208);
-        const auto tip = buttons.tooltip();
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_MOTION, 5209);
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_DOWN, 5210);
-        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_UP, 5211);
-        require(!map.takeRequest() && buttons.state(buttons.get("worldmap_connect")) == ButtonState::Normal &&
-                    buttons.tooltip() == tip,
-                "Inactive strip handled input");
+        scenario("connected", map, view, buttons, m);
         image = draw(view, map);
-        require(same(pixel(image, 783, 52), imageColor) && same(pixel(image, 800, 165), {10, 20, 30}),
-                "Disconnected map painted planned route/strip");
+        require(same(pixel(image, 783, 52), imageColor), "Disconnected map painted planned hops");
         buttons.highlight(buttons.get("hud_date"));
         m.hosts[0].location = {0, 0};
         image = draw(view, map);
@@ -279,6 +290,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         map.cancel();
         require(buttons.contains(replacement), "Map teardown removed replacement");
         require(snapshot(root / "active") == files, "Map interaction wrote profiles/session files");
+    }
+    {
+        auto shared = sharedData("alternate");
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        const auto invalid = ContentSet::load({base, root / "map-invalid"}, &shared->data);
+        {
+            CompactMap map(shared->data, invalid, "en", shared->assets->fonts, buttons, messages, session,
+                           *session.state(), *shared->resources, 1024);
+            map.start();
+            session.state()->connected = false;
+            buttons.activate("panel");
+            require(map.takeError() && messages.visible() && !map.takeRequest(), "Offline disconnect was accepted");
+        }
+        require(buttons.drawing().empty() && !messages.visible(), "Failed view leaked map controls or dialog");
+        session.state()->connected = true;
+        CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
+                       *session.state(), *shared->resources, 1024);
+        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        map.start();
+        scenario("replacement", map, view, buttons, *session.state());
     }
     for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
@@ -408,7 +443,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Compact variants, markers, route stipple, publication, C++ controls and ownership passed\n";
+    std::cout << "Compact variants, markers, route stipple, publication, pack actions and ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

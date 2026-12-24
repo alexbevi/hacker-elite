@@ -149,6 +149,12 @@ prepares controls and cues alongside world commands and publishes them after
 commit. The [adapter](src/app/hud_notifications.cpp) binds each slot to an
 accepted ID, formats private text and advances animation between updates.
 
+The [compact map](docs/content/runtime.md#compact-map) declares its image,
+regions, route style and commands in Lua. Its [adapter](src/app/compact_map.cpp)
+projects the current route and checks pending requests against the captured
+connection and session. Desktop [switches maps](docs/evidence/map-handoff.md#standalone-ownership)
+without resetting the route animation.
+
 Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
 It shares the [presentation interface](src/ui/pane_presentation.h) with the
 active local pane for drawing, control snapshots and animation. Each slot

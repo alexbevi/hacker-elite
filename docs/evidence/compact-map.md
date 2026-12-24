@@ -13,12 +13,12 @@ The native program was not run.
 | Native anchor | Linux address | Adopted contract |
 | --- | --- | --- |
 | CreateWorldMapInterface_Small | 0x08085060 | Selected small image, bounds, three controls and callbacks. |
-| DrawWorldMapSmall | 0x08085ae0 | Image first, white localhost or connected strip/hops, border last. Trace/revelation/upgrades branches are observed but excluded pending model state. |
+| DrawWorldMapSmall | 0x08085ae0 | Image first, white localhost or connected strip/hops, border last. See [Map Show Trace](map-handoff.md#map-show-trace) for the supported trace overlay. |
 | GetScaledX / GetScaledY | 0x08082700 / 0x08082860 | Virtual 594x315 coordinates, truncating x87 conversion. |
 | Update / CycleStipplePattern | 0x08084b30 / 0x08081a00 | Small mode strictly >100ms, one phase, no catch-up. |
 | Static initialization / STIPPLE | 0x08081a70 / 0x0819a140 | Initial 0x1111; eight uint32 patterns 1111/1111/2222/2222/4444/4444/8888/8888. |
 | FullScreenClick | 0x08087170 | Native local-screen clear and expansion; selected intent only here. |
-| ConnectDraw / MouseDown / MouseMove / Click | 0x08086d00 / 0x08082340 / 0x08086de0 / 0x08086ed0 | Small disconnected strip is invisible/inert; connected caption/tooltip and native routing. Actual routing is deferred. |
+| ConnectDraw / MouseDown / MouseMove / Click | 0x08086d00 / 0x08082340 / 0x08086de0 / 0x08086ed0 | Small disconnected strip is invisible/inert; connected caption/tooltip and native routing. |
 | button_draw | 0x08054490 | Themed strip; caption x + width/2 - textWidth/2, baseline y + height/2 + 2. Integer halves remain separate. |
 
 Create disassembly uses FILD at 0x080850a9, stored-double 0.29 multiplication at
@@ -26,8 +26,9 @@ Create disassembly uses FILD at 0x080850a9, stored-double 0.29 multiplication at
 multiplies by 100 and converts at 0x08085111. X uses FILD/FDIV/FILD/FMULP at
 0x08082776/7c/82/88, truncating FISTP at 0x08082797; Y corresponds at
 0x080828d6/dc/e2/e8 and 0x080828f7. No intermediate small-branch FST occurs.
-The adapter retains the existing long-double convention; alternate floating-point
-implementations across every resolution remain unverified.
+The default pack uses integer ratios 29/100 and 100/188 for the rectangle.
+The renderer retains long-double projection for host coordinates. The
+1024 and 640 pixel cases do not establish rounding at every resolution.
 
 At 1024px: bitmap (725,3), 296x157; strip (725,161), 296x15; corner (1021,0), 3x3.
 Coordinates truncate location/virtual extent * map extent. Disconnected planned
@@ -37,12 +38,14 @@ x+width-1/y+height-1. Pointer bounds retain the existing inclusive event edge.
 
 ## Standalone ownership and pack mapping
 
-[CompactMap](../../src/ui/compact_map.h) preflights bitmap, fonts, text and control
-conflicts before registration. Only the saved variant's bitmap loads; there is
-no variant fallback. Images draw opaquely with alpha metadata 0.85. The local
-integer line walker carries stipple phase across segments, excludes final
-endpoints and covers two minor-axis pixels. It is not a native OpenGL pixel
-oracle. Drawing restores caller clip and blend state.
+The [pack view](../content/runtime.md#compact-map) selects the saved
+variant's TIFF, registers hit areas and chooses border colors, marker size,
+timing and actions. [CompactMap](../../src/app/compact_map.cpp) checks
+the image, text, geometry and control ownership during composition. A failed
+view drops its registrations without selecting a fallback. The renderer draws
+the bitmap opaquely, then the route, markers and border. Its integer line
+walker carries stipple phase across segments, excludes final endpoints and
+covers two minor-axis pixels. Drawing restores caller clip and blend state.
 
 Candidate drawing uses a copied projection even if the stable owner has an older
 live session. After destination preflight/publication, scalar-only start() binds
@@ -52,42 +55,24 @@ revision checks hide retired views. Requests capture route/connection state and
 recheck it at consumption. A canceled publish preserves validity; successful
 same-agent publication retires old requests even if route and connection match.
 
-This work also fixes notification ownership: randomSeed is mutable RNG state,
-serialized as random_state, and cannot identify a session. Map/notifications now
-survive RNG draws and bind publication revisions after start. Revision changes only
-on reset or successful publication, independently of storage generations. It is
-never serialized. Existing notification exports are unchanged.
-
-Selected desktop.compact-map Lua owns advance(elapsed)->boolean and
-activate(action,connected)->nil. Scoped expand/disconnect/show_message hosts stage
-one effect; nil publishes it, silence suppresses. No fallback follows custom
-failure. Failure clears outstanding intents and freezes script animation, with
-common action feedback. Default advance is strictly >100ms while speed is positive,
-one phase per accepted call; pause retains the boundary. Initial phase/boundary are
-zero per component. Native globals may retain phase across logins; future expanded
-mode must explicitly define transient phase/VM handoff.
-
-Base 0.27.0/runtime v27 add desktop-compact-map-v1 and three catalog IDs. Preceding
-v26 gameplay records reject unchanged. API 1, wire formats and pins remain fixed.
-See [pack contract](../script-boundary.md#accepted-ownership) and
-provenance.
+The default phase advances one step after strictly more than 100 ms of
+elapsed time on a running update. Pause retains the boundary. The
+[map handoff](map-handoff.md) transfers both phase and boundary. A failed
+action clears pending work, reports the error and stops phase updates.
+Changing the RNG state does not retire the map or
+[notification requests](hud-notifications.md#lifetime-correction).
 
 ## Checks and limits
 
-Public checks use authored constant-color TIFFs, synthetic fonts/profiles and
-custom providers. They cover both variants, exact bounds/pixels and candidate/live
-projection, disconnected planned hops, horizontal/vertical stippling and phase
-carry, marker/border extents, strict timing/pause/wrap, pointer bounds, conditional
-strip input, tooltip/modal/shared ownership, one-shot intents, RNG and publication
-freshness, cancellation and unchanged profile bytes/timestamps. Replacement checks
-cover retained localized messages, suppression, redirected intents, duplicate
-staging, wrong types/scope, budget exhaustion, module calls and missing features.
-Related notification checks cover RNG draws and same-agent republication.
-
-CI configuration is not platform execution.
-Native diagonal GL rasterization, trace/revelation/upgrades, actual expansion/
-disconnection, audio, desktop entry and full gameplay remain unimplemented or
-unverified. Resource checks do not prove native runtime or retail-font parity.
+[Lua cases](../../tests/lua/ui/widgets/compact_map_test.lua) check variant
+selection, bounds and actions. [Scenarios](../../tests/lua/scenarios/compact_map.lua)
+exercise timing, pause, disconnected input, stale routes and a replacement.
+The [SDL harness](../../tests/compact_map.cpp) checks projection, border and
+marker pixels, clock wrap, localized text, modal ownership, rejected offline
+disconnects, cancellation, publication lifetime and unchanged storage.
+The observed Revelation branch and upgrade overlays beyond Map Show Trace
+remain outside this adapter. Synthetic data does not establish retail GL,
+input or font parity.
 
 ## Additional native disassembly
 

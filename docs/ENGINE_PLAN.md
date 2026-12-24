@@ -185,11 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the compact map into Lua.**
-Let the pack choose the [map](../src/ui/compact_map.cpp) and DEFCON image,
-bounds, labels, hit regions and expand or disconnect action. Preserve the
-[route and trace presentation](evidence/compact-map.md), modal blocking
-and stale-route rejection. Check a replacement and the disconnected state.
+**Move expanded map controls into Lua.**
+Let the pack compose the [fixed controls](../src/ui/expanded_map.cpp),
+labels, close images, pointer actions and animation threshold. Move the
+shared expand and close cue choice out of Desktop. Keep the camera, route
+projection and registration swap native. Check a replacement, the connected
+and disconnected controls, and [handoff](evidence/map-handoff.md) across
+a failed expansion and a successful reopen.
 
 ## Delivery order
 
