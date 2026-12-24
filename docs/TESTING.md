@@ -607,6 +607,11 @@ balance preparation, pause and the replacement close action.
 Run `python3 tools/check.py memory-contract` for
 [Memory pane reload](../tests/lua/scenarios/memory.lua), including rejected
 layout, viewport retention and pending file deletion.
+Run `python3 tools/check.py mail-reader-contract` for
+[document and notification strip reload](../tests/lua/scenarios/mail_reader.lua),
+including failed edits, queued messages, selection and held input.
+Use `mission-pane-contract` for
+[reload during an abandonment confirmation](../tests/lua/scenarios/mission.lua).
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

@@ -50,11 +50,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "alternate-mission"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (!variant.empty())
+        if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, variant.starts_with("abandon-") ? root / "failure-rules" / variant :
                                                                       root / ("mission-" + std::string(variant))}, &shared->data));
@@ -283,6 +285,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.missions.push_back(other);
         model.validate(*shared->content);
         inspect("stale", *shared, session);
+    }
+    {
+        auto shared = load("reload");
+        GameSession session;
+        prepare(*shared, session);
+        inspect("reload_confirmation", *shared, session);
     }
     for (const std::string variant : {"translation", "fallback", "bad-title", "bad-body", "bad-tip",
                                       "bad-header", "bad-confirm", "bad-reply", "alternate"}) {

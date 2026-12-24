@@ -2161,18 +2161,21 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     }
     if (action != ViewReload::Action::Reload || _messages.visible()) return false;
     const bool header = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-    auto *status = header ? nullptr : inspectionPane();
+    const bool notices = !header && (event.key.mod & SDL_KMOD_ALT) != 0;
+    const bool independent = header || notices;
+    auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
-    auto *finance = header ? nullptr : financePane();
-    auto *memory = header ? nullptr : memoryPane();
-    const bool local = status || finance || memory;
-    if (_expandedActive && !local) return false;
+    auto *finance = independent ? nullptr : financePane();
+    auto *memory = independent ? nullptr : memoryPane();
+    auto *notification = independent ? nullptr : notificationPane();
+    const bool local = status || finance || memory || notification;
+    if (_expandedActive && !local && !notices) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const bool ownsPress = header ? std::ranges::any_of(_header->registrations(), pressed)
-                                     : std::ranges::any_of(
-                                           local ? _localPane.registrations() : _remotePage.registrations(),
-                                           pressed);
+                                     : std::ranges::any_of(notices ? _notifications->registrations()
+                                                                  : local ? _localPane.registrations()
+                                                                          : _remotePage.registrations(), pressed);
         if (!ownsPress) return false;
     }
 
@@ -2182,9 +2185,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         page.reload(*candidate, _now);
         accepted = std::move(candidate);
     };
-    const auto reloadPane = [&](auto &pane) {
-        using Pane = std::remove_reference_t<decltype(pane)>;
-        auto &accepted = _viewSources[std::string(Pane::operation)];
+    const auto reloadPane = [&](auto &pane, std::string_view target) {
+        auto &accepted = _viewSources[std::string(target)];
         auto candidate = reloadViews();
         using Replacement = ButtonManager::Replacement;
         Replacement replacement(_buttons, pane.registrations());
@@ -2199,12 +2201,26 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
             accepted = std::move(candidate);
+        } else if (notices) {
+            auto &accepted = _viewSources[std::string(HudNotifications::operation)];
+            auto candidate = reloadViews();
+            using Replacement = ButtonManager::Replacement;
+            Replacement replacement(_buttons, _notifications->registrations());
+            auto next = _notifications->prepareReload(*candidate, *_shared->resources, _now);
+            auto view = std::make_unique<HudNotificationsView>(*_renderer, *next);
+            view->draw(*next);
+            _notificationView = std::move(view);
+            _notifications = std::move(next);
+            replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+            accepted = std::move(candidate);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
         } else if (finance) {
-            reloadPane(*finance);
+            reloadPane(*finance, FinancePane::operation);
         } else if (memory) {
-            reloadPane(*memory);
+            reloadPane(*memory, MemoryPane::operation);
+        } else if (notification) {
+            reloadPane(*notification, NotificationPane::operation(notification->entry()));
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
@@ -2602,7 +2618,10 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
 void Desktop::installNotification(NotificationIdentity entry) {
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
-    auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, _buttons, _messages, *_session, entry, _now);
+    const auto *selected = selectedView(NotificationPane::operation(entry));
+    const auto &content = selected ? *selected : *_shared->content;
+    auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                   entry, _now);
     next->draw();
     retireLocal();
     _localPane.install(std::move(next));

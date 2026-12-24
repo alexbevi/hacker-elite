@@ -125,13 +125,14 @@ struct HudNotifications::State {
     std::vector<SoundCommand> sounds;
     std::optional<NotificationRequest> request;
     std::optional<std::string> error;
+    int width, height;
     std::uint32_t now;
     bool started = false, updated = false, failed = false, cancelled = false;
     State(const ContentSet &packs, std::string language, ButtonManager &manager, MessageBox &dialogs,
           HudNotificationState initial, const Resources &resources, int w, int h, std::uint32_t time, ScriptCancellation token)
-        : form(packs, "hud.notifications", "", "HUD notifications"), locale(std::move(language)),
+        : form(packs, HudNotifications::operation, "", "HUD notifications"), locale(std::move(language)),
           published(std::move(initial)), buttons(&manager), messages(&dialogs), cancellation(std::move(token)),
-          strips(compose(form, resources, w, h)), now(time) {}
+          strips(compose(form, resources, w, h)), width(w), height(h), now(time) {}
     const Strip &stripFor(NotificationKind kind) const {
         return strips.front().kind == kind ? strips.front() : strips.back();
     }
@@ -390,6 +391,26 @@ HudNotifications::HudNotifications(const ContentSet &content, std::string locale
                                      width, height, now, std::move(cancellation));
     const std::weak_ptr<State> weak = _state;
     _state->refresh(_state->published, weak);
+}
+std::vector<std::shared_ptr<Button>> HudNotifications::registrations() const {
+    std::vector<std::shared_ptr<Button>> controls;
+    controls.reserve(_state->rows.size());
+    for (const auto &row : _state->rows)
+        controls.push_back(row.button);
+    return controls;
+}
+std::unique_ptr<HudNotifications> HudNotifications::prepareReload(const ContentSet &content, const Resources &resources,
+                                                                  std::uint32_t now) const {
+    const auto &old = *_state;
+    if (old.stopped() || !old.started || old.request)
+        throw std::runtime_error("HUD notifications are changing");
+    auto next = std::make_unique<HudNotifications>(content, old.locale, *old.buttons, *old.messages, old.published,
+                                                    resources, old.width, old.height, now, old.cancellation);
+    next->_state->selected = old.selected;
+    next->_state->sounds = old.sounds;
+    next->start();
+    next->update(now, false, {}, false);
+    return next;
 }
 void HudNotifications::start() noexcept {
     if (!_state->stopped())

@@ -270,7 +270,36 @@ local function failure()
   return nil
 end
 
+local function reload_confirmation()
+  local original = host.record()
+  open()
+  click(abandon)
+  local confirmation = host.control(abandon)
+  assert(host.caption(abandon) == "! ABANDON !")
+
+  host.select_manifest("alternate-mission", "replacement")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Replacement omits the active alternate caption"))
+  assert(host.control(abandon) == confirmation and not host.exists("summary"))
+  host.dismiss()
+
+  host.select_manifest("alternate-mission", "original")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.control(abandon) ~= confirmation)
+  assert(host.caption(abandon) == "! ABANDON !" and host.record() == original)
+  host.activate_retired(confirmation)
+  assert(not host.modal() and host.record() == original)
+  click(close)
+  click(notification)
+  assert(host.caption(abandon) == "Abandon")
+  host.select_manifest("alternate-mission", "replacement")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.exists("summary") and host.record() == original)
+  return nil
+end
+
 return {
+  reload_confirmation = reload_confirmation,
   details = details, translated_claim = translated_claim, reload_claim = reload_claim,
   stale = stale, localized = localized, replacement = replacement, timed = timed,
   failure = failure, resumed = resumed

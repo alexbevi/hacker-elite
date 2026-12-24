@@ -5,13 +5,16 @@
 #include <algorithm>
 
 namespace HackerElite {
-NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                                   MessageBox &messages, GameSession &session, NotificationIdentity entry,
-                                   std::uint32_t now, ScriptCancellation cancellation)
+std::string_view NotificationPane::operation(NotificationIdentity entry) {
+    return entry.kind == NotificationKind::Mission ? "pane.mission" : "pane.mail";
+}
+
+NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                                   ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                                   NotificationIdentity entry, std::uint32_t now, ScriptCancellation cancellation)
     : _shared(shared), _buttons(buttons), _messages(messages), _session(session), _entry(entry),
       _cancellation(std::move(cancellation)), _revision(session.revision()), _now(now),
-      _form(std::make_shared<GameEntry::Form>(*shared.content, isMission() ? "pane.mission" : "pane.mail",
-                                               "", "Notification")),
+      _form(std::make_shared<GameEntry::Form>(content, operation(entry), "", "Notification")),
       _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int) {
                 if (form.lock() && !_messages.visible()) activate(action);
@@ -22,6 +25,24 @@ NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginDat
     state->validate(_form->content);
     if (isMission()) compose(state->missions.at(entry.index));
     else compose(state->messages.at(entry.index));
+}
+
+std::unique_ptr<NotificationPane> NotificationPane::prepareReload(SDL_Renderer &renderer,
+                                                                const CatalogLoginData &shared,
+                                                                const ContentSet &content, std::uint32_t now) const {
+    if (!current() || _close || _pending || _abandon)
+        throw std::runtime_error("Notification document is changing");
+    auto next = std::make_unique<NotificationPane>(renderer, shared, content, _buttons, _messages, _session, _entry,
+                                                   now, _cancellation);
+    next->_lastPoll = _lastPoll;
+    if (_alternateShown) {
+        if (!next->_alternate) throw std::runtime_error("Replacement omits the active alternate caption");
+        next->_view->publishCaption(std::move(*next->_alternate));
+        next->_alternate.reset();
+        next->_alternateShown = true;
+    }
+    next->draw();
+    return next;
 }
 
 bool NotificationPane::live() const {

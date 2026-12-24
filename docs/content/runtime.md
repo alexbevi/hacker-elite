@@ -765,7 +765,10 @@ host calls and two million instructions for formatting and ordering rows.
 The third argument of `handle` reports whether the captured index and ID
 still match. Default views close on a stale entry. Commands take an empty
 argument. The [adapter](../../src/app/notification_pane.cpp) checks identity
-again before a mutation or reply handoff.
+again before a mutation or reply handoff. **F5** recomposes the same entry
+and retains the last poll time. An open mission's alternate caption stays open
+and must also be supplied by the replacement. Caption reveal and document
+scrolling start from the new layout.
 
 ### Mail reader
 
@@ -1067,6 +1070,9 @@ or `host.command("close", "")`, or omit the command to suppress the click.
 The host checks the original row identity before [routing](#desktop-pane-routing) the request.
 The [replacement](../../tests/fixtures/view-packs/compact-notices/src/ui/widgets/hud_notifications.lua)
 puts missions first, silences mail and changes selected clicks.
+**Alt+F5** applies the new strip layout to the current rows immediately.
+It retains their identities, selection and pending cues. Existing rows play
+no new arrival cues and the open document stays usable.
 
 ### Software launcher
 
@@ -1595,14 +1601,16 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-With [Status](#status-pane), [Finance](#finance-pane) or [Memory](#memory-pane)
-open, **F5** reloads that pane and preserves the underlying page or expanded map.
+With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane)
+or a [notification document](#notification-documents) open, **F5** reloads
+that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals.
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload
 discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
+Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications).
 
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,

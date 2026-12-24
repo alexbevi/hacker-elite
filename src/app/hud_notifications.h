@@ -14,6 +14,7 @@ struct NotificationRequest {
 };
 class HudNotifications {
 public:
+    static constexpr std::string_view operation = "hud.notifications";
     class Change {
     public:
         Change(Change &&) noexcept;
@@ -55,6 +56,9 @@ private:
     friend class HudNotificationsView;
     friend class Desktop;
     // Synchronous owner-thread preflight; do not dispatch input while it exists.
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::unique_ptr<HudNotifications> prepareReload(const ContentSet &content, const Resources &resources,
+                                                     std::uint32_t now) const;
     const HudNotificationState &published() const noexcept;
     Change prepareChange(HudNotificationState next, std::uint32_t now);
     void publishChange(Change &change) noexcept;

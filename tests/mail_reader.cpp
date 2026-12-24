@@ -47,11 +47,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (variant == "reload")
+            args.insert(args.end(), {"--pack", utf8(root / "alternate-mail"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (!variant.empty())
+        if (!variant.empty() && variant != "reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("mail-" + std::string(variant))}, &shared->data));
         return shared;
@@ -205,6 +207,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         inspect("failure", *shared, session);
     }
     {
+        auto shared = load("reload");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        auto second = model.messages.front();
+        second.id = model.mail->nextMessageId++;
+        second.subject = second.from;
+        model.messages.push_back(std::move(second));
+        inspect("reload", *shared, session);
+    }
+    {
         auto shared = load("translation");
         GameSession session;
         prepare(*shared, session);
@@ -230,7 +243,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto entry = NotificationIdentity{NotificationKind::Message, 0, session.state()->messages[0].id};
         {
-            NotificationPane reader(*renderer, *shared, buttons, messages, session, entry, 0);
+            NotificationPane reader(*renderer, *shared, *shared->content, buttons, messages, session, entry, 0);
             const auto before = encodeSessionRecord(*session.state(), *shared->content);
             buttons.remove("email_delete");
             const auto replacement = buttons.add("email_delete", {0, 0, 1, 1});
@@ -247,7 +260,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            NotificationPane reader(*renderer, *shared, buttons, messages, session, entry, 0, token);
+            NotificationPane reader(*renderer, *shared, *shared->content, buttons, messages, session, entry, 0, token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             reader.draw();

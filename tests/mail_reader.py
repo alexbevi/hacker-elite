@@ -15,10 +15,48 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    reload_fixture(root, "alternate-mail")
+    pack = root / "alternate-mail"
+    manifest_path = pack / "replacement.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["notice-strip"] = {
+        "script": "src/notice_strip.lua",
+        "replaces": "hacker-elite:hud-notifications",
+    }
+    write_json(manifest_path, manifest)
+    (pack / "src/notice_strip.lua").write_text("""
+return {
+  open = function() return "strip" end,
+  compose = function(_, _, height)
+    for _, kind in ipairs({"message", "mission"}) do
+      host.image("reload-" .. kind .. " ", "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif",
+        40, height - 41, 24, 24, 100, kind, "hacker-elite:hud.notification.message.tooltip")
+      host.flow(500, 30, 200, 100, "")
+      host.sound("newmail.wav", 25)
+    end
+    return "form"
+  end,
+  handle = function(state, action, selected)
+    host.command(selected and "close" or "open", "")
+    return state
+  end,
+}
+""")
+    invalid = json.loads((pack / "invalid.json").read_text())
+    invalid["views"]["notice-strip"] = {**manifest["views"]["notice-strip"], "script": "src/bad_strip.lua"}
+    write_json(pack / "invalid.json", invalid)
+    (pack / "src/bad_strip.lua").write_text("""
+return {
+  open = function() return "strip" end,
+  compose = function() error("Rejected notification strip") end,
+  handle = function() return "" end,
+}
+""")
     original = json.loads((base / "locales/en.json").read_text())["messages"]
     cases = [
         ("long-body", {"session.mail.welcome.body": "\n".join(str(i) for i in range(1, 101))}),

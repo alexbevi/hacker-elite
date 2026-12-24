@@ -210,9 +210,56 @@ local function replacement()
   return nil
 end
 
+local function reload()
+  open()
+  host.tick(100)
+  local old_title, old_delete = host.control(title), host.control(delete)
+  local old_icon = host.control(notification)
+  local first, second = host.identity(1), host.identity(2)
+  host.silent()
+
+  host.select_manifest("alternate-mail", "invalid")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+  assert(host.control(title) == old_title and host.control(delete) == old_delete)
+  assert(not host.exists("partial"))
+  host.dismiss()
+  host.key("Alt+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected notification strip"))
+  assert(host.control(notification) == old_icon and host.control(title) == old_title)
+  host.dismiss()
+
+  host.select_manifest("alternate-mail", "replacement")
+  host.down(notification)
+  host.key("Alt+F5", false)
+  assert(host.diagnostic() == "" and not host.exists(notification) and host.silent())
+  assert(host.bounds("reload-message 0", "x") == 500 and host.bounds("reload-message 1", "x") == 530)
+  assert(host.control(title) == old_title and host.identity(1) == first and host.identity(2) == second)
+  host.release_at(501, 728)
+  host.activate_retired(old_icon)
+  assert(host.control(title) == old_title)
+  click("reload-message 0")
+  assert(not host.exists(title))
+  click("reload-message 0")
+  local reopened_delete = host.control(delete)
+
+  host.down(delete)
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.exists("compact_back") and not host.exists(title))
+  host.release_at(731, 226)
+  host.activate_retired(reopened_delete)
+  assert(host.exists("compact_back") and host.identity(1) == first and host.identity(2) == second)
+  click("reload-message 0")
+  assert(not host.exists("compact_back"))
+  click("reload-message 1")
+  assert(host.exists("compact_back") and host.contains(host.caption("compact_body box"), host.display_from()))
+  assert(host.count() == 2)
+  return nil
+end
+
 return {
   reader = reader, stale = stale, scroll = scroll, many_codes = many_codes,
   modal = modal, unavailable = unavailable,
   failure = failure, translation = translation, failed_reply = failed_reply,
-  stale_reply = stale_reply, replacement = replacement
+  stale_reply = stale_reply, replacement = replacement, reload = reload
 }

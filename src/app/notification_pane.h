@@ -12,8 +12,12 @@
 namespace HackerElite {
 class NotificationPane final : public PanePresentation {
 public:
-    NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, NotificationIdentity entry, std::uint32_t now, ScriptCancellation cancellation = {});
+    NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                     ButtonManager &buttons, MessageBox &messages, GameSession &session, NotificationIdentity entry,
+                     std::uint32_t now, ScriptCancellation cancellation = {});
+    static std::string_view operation(NotificationIdentity entry);
+    std::unique_ptr<NotificationPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
+                                                    const ContentSet &content, std::uint32_t now) const;
     NotificationPane(const NotificationPane &) = delete;
     NotificationPane &operator=(const NotificationPane &) = delete;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }

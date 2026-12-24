@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload Lua notification views during desktop play.**
-Keep queued notifications, the open message and acknowledgement state while
-replacing the layout. Verify that invalid edits leave the active notification
-and its controls usable.
+**Reload the Lua Send Mail pane during desktop play.**
+Replace the layout while keeping the draft, focus and mission claim context.
+Verify that invalid edits leave the composer usable.
 
 ## Desktop and core simulation priorities
 
