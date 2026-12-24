@@ -12,11 +12,13 @@
 namespace HackerElite {
 class MailComposer final : public PanePresentation {
 public:
+    static constexpr std::string_view operation = "pane.composer";
     // Shared services/window outlive the local pane. Draft storage is explicit.
     // Optional prefill is borrowed only during construction.
-    MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-                 GameSession &session, const SessionDraft &initial, std::uint32_t now, ScriptCancellation cancellation = {},
-                 const MailPrefill *prefill = nullptr);
+    MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                 ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionDraft &initial,
+                 std::uint32_t now, ScriptCancellation cancellation = {}, const MailPrefill *prefill = nullptr);
+    void reload(const CatalogLoginData &shared, const ContentSet &content, std::uint32_t now);
     ~MailComposer() override;
     MailComposer(const MailComposer &) = delete;
     MailComposer &operator=(const MailComposer &) = delete;

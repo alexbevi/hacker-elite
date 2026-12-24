@@ -24,6 +24,7 @@ public:
     std::uint32_t duration() const { return _pending ? _pending->duration : 0; }
     bool active() const { return bool(_pending); }
     const std::string &text() const { return _text; }
+    std::string_view target() const { return _pending ? std::string_view(_pending->target.text()) : std::string_view{}; }
 
 private:
     struct Request {

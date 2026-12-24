@@ -79,10 +79,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::optional<std::string> error;
     Rgb foreground, hover, pressed;
 
-    State(SDL_Renderer &r, const CatalogLoginData &shared, ButtonManager &b, MessageBox &m, GameSession &s,
-          const SessionDraft &draft, std::uint32_t time, ScriptCancellation token)
+    State(SDL_Renderer &r, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &b, MessageBox &m,
+          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token)
         : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data),
-          form(*shared.content, "pane.composer", "", "Composer"), fonts(&shared.assets->fonts),
+          form(content, MailComposer::operation, "", "Composer"), fonts(&shared.assets->fonts),
           theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s), locale(shared.locale),
           agent(s.state()->profile.registration.name), revision(s.revision()), claims(draft.claims),
           reference(!shared.localized && locale == "en"), now(time), cancellation(std::move(token)),
@@ -250,8 +250,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                            form.content.catalogs().lookup(locale, "hacker-elite:ui.input.rejected.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void stageCaption(std::size_t index, const std::string &value, std::uint32_t duration) {
-        auto target = value;
+    void validateCaption(std::size_t index, const std::string &target) const {
         auto layout = prepareWrappedText(*data, *fonts, raw(target), fieldBounds[index]);
         if (index == 2 && layout.shaped)
             for (const auto &line : layout.shaped->lines)
@@ -259,6 +258,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     throw std::runtime_error("Composer prefill has an unbreakable body line");
         if (index < 2)
             prepareWrappedText(*data, *fonts, raw(target + "_"), fieldBounds[index]);
+    }
+    void stageCaption(std::size_t index, std::string target, std::uint32_t duration) {
+        validateCaption(index, target);
         auto caption = std::make_unique<CaptionReveal>(*data, fields[index]->caption);
         const bool writes = !target.empty();
         caption->start(std::move(target), now, duration);
@@ -494,21 +496,51 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                                   snap(prefix + scalars[start + length], length != 0)};
     }
 };
-MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                           MessageBox &messages, GameSession &session, const SessionDraft &initial,
-                           std::uint32_t now, ScriptCancellation cancellation, const MailPrefill *prefill) {
+MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+                           ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                           const SessionDraft &initial, std::uint32_t now, ScriptCancellation cancellation,
+                           const MailPrefill *prefill) {
     if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
-    session.state()->validate(*shared.content);
+    session.state()->validate(content);
     initial.validate();
     validate(shared.data, initial.to, byteLimits[0]);
     validate(shared.data, initial.subject, byteLimits[1]);
     validate(shared.data, initial.body, byteLimits[2]);
-    _state = std::make_shared<State>(renderer, shared, buttons, messages, session, initial, now, std::move(cancellation));
+    _state = std::make_shared<State>(renderer, shared, content, buttons, messages, session, initial, now,
+                                     std::move(cancellation));
     ButtonManager::Replacement transaction(buttons, {});
     _state->compose(shared, initial, prefill);
     transaction.commit(ButtonManager::Replacement::Interaction::Retain);
 }
+void MailComposer::reload(const CatalogLoginData &shared, const ContentSet &content, std::uint32_t now) {
+    auto &old = *_state;
+    if (!old.live() || !old.registered() || old.requested || old.sendRequest)
+        throw std::runtime_error("Composer cannot reload during a pending action");
+    const auto draft = old.draft();
+    const auto focus = std::ranges::find(old.fields, old.buttons->highlighted()) - old.fields.begin();
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(*old.buttons, registrations());
+    auto next = std::make_shared<State>(*old.renderer, shared, content, *old.buttons, *old.messages, *old.session,
+                                        draft, now, old.cancellation);
+    next->compose(shared, draft, nullptr);
+    for (std::size_t i = 0; i < old.captions.size(); ++i)
+        if (old.captions[i] && old.captions[i]->active())
+            next->validateCaption(i, std::string(old.captions[i]->target()));
+    if (old.files && !old.filesInFront) next->openPicker(false);
+    if (old.addresses) next->openPicker(true);
+    if (old.files && old.filesInFront) next->openPicker(false);
+
+    next->windowFocused = old.windowFocused;
+    next->captions = std::move(old.captions);
+    next->captionStarts = old.captionStarts;
+    next->captionWrites = old.captionWrites;
+    _state = std::move(next);
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (focus < std::ssize(_state->fields))
+        _state->buttons->highlight(_state->fields[focus]);
+}
+
 const std::optional<PlaySound> &MailComposer::closeSound() const { return _state->closeSound; }
 MailComposer::~MailComposer() = default;
 void MailComposer::setEventTime(std::uint32_t now) noexcept { _state->now = now; }

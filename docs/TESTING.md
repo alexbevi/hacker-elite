@@ -612,6 +612,9 @@ Run `python3 tools/check.py mail-reader-contract` for
 including failed edits, queued messages, selection and held input.
 Use `mission-pane-contract` for
 [reload during an abandonment confirmation](../tests/lua/scenarios/mission.lua).
+Use `mail-composer-contract` for
+[Send Mail reload](../tests/lua/scenarios/mail_composer.lua), including live
+field focus, an open file picker, a pending reply reveal and mission claim retention.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

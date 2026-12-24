@@ -829,6 +829,13 @@ The [replacement](../../tests/fixtures/view-packs/alternate-composer/src/ui/pane
 changes focus order, reveal durations, the close cue and the available actions.
 Its file picker shows only the final snapshot entry.
 
+**F5** stages the form and any open pickers using the new layout. It keeps
+committed text, attachment, mission claims and the original clock for a
+pending text reveal. The focused field is restored by role. The editor scroll
+starts at the top and successful replacement ends any uncommitted IME
+composition. If a picker or form fails to prepare, the old controls stay
+registered and the draft remains usable.
+
 ### Mission details
 
 `pane.mission` selects [hacker-elite:mission-details](../../packs/hacker-elite/src/ui/panes/mission.lua).
@@ -1601,9 +1608,9 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane)
-or a [notification document](#notification-documents) open, **F5** reloads
-that pane and preserves the underlying page or expanded map.
+With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane),
+a [notification document](#notification-documents) or [Send Mail](#mail-composer)
+open, **F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals.
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.

@@ -14,10 +14,22 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    reload_fixture(root, "alternate-composer")
+    (root / "alternate-composer/src/ui/panes/failed.lua").write_text("""
+return {
+  open = function() return "draft" end,
+  compose = function()
+    host.field("to", "partial_recipient", 730, 365, 275, 20, "")
+    error("Rejected Send Mail layout")
+  end,
+  handle = function() return "" end,
+}
+""")
     cases = [
         ("translation", {"desktop.compose.title": "Courrier e\u0301",
                          "desktop.mail.reply.subject": "Réponse e\u0301",

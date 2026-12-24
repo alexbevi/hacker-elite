@@ -25,11 +25,13 @@ struct MailScenario {
     InspectionScenario suite;
     unsigned serial = 0;
 
-    std::unique_ptr<CatalogLoginData> load(std::string_view variant = {}) const {
+    std::unique_ptr<CatalogLoginData> load(std::string_view variant = {}, std::string_view development = {}) const {
         using Scenario::utf8;
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
                                       utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(font)};
+        if (!development.empty())
+            args.insert(args.end(), {"--pack", utf8(root / development), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());

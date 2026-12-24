@@ -95,7 +95,7 @@ public:
 private:
     SDL_Renderer &_renderer;
     SDL_Window &_window;
-    const std::filesystem::path &_root;
+    const std::filesystem::path _root;
     std::string _filename, _source;
 };
 } // namespace HackerElite::Test

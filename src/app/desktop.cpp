@@ -2168,7 +2168,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *finance = independent ? nullptr : financePane();
     auto *memory = independent ? nullptr : memoryPane();
     auto *notification = independent ? nullptr : notificationPane();
-    const bool local = status || finance || memory || notification;
+    auto *mail = independent ? nullptr : composer();
+    const bool local = status || finance || memory || notification || mail;
     if (_expandedActive && !local && !notices) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
@@ -2221,6 +2222,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reloadPane(*memory, MemoryPane::operation);
         } else if (notification) {
             reloadPane(*notification, NotificationPane::operation(notification->entry()));
+        } else if (mail) {
+            auto &accepted = _viewSources[std::string(MailComposer::operation)];
+            auto candidate = reloadViews();
+            mail->reload(*_shared, *candidate, _now);
+            accepted = std::move(candidate);
+            mail->synchronizeInput();
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
@@ -2600,11 +2607,14 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now));
             break;
         }
-        case HudAction::SendMail:
-            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, _buttons, _messages, *_session,
+        case HudAction::SendMail: {
+            const auto *selected = selectedView(MailComposer::operation);
+            const auto &content = selected ? *selected : *_shared->content;
+            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                          composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply));
             next.draw();
             break;
+        }
         default:
             throw std::logic_error("Unsupported local pane");
         }

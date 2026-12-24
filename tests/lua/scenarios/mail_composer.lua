@@ -257,8 +257,59 @@ local function replacement()
   return nil
 end
 
+local function reload()
+  start()
+  click("hud_mission 0")
+  assert(host.exists("mission_title"))
+  click("mission_reply")
+  host.tick(150)
+  local old_title, old_body = host.control(title), host.control(body)
+  local old_clear = host.control(clear)
+  local partial = host.caption(body)
+  assert(#partial > 0 and host.caption(subject) ~= "Mission completed")
+  click(file)
+  assert(host.exists("sendmail_file 0"))
+  host.move(body)
+  host.preedit("é", 1, 1)
+  assert(host.input_active() and host.caption(body) == partial)
+
+  host.select_manifest("alternate-composer", "invalid")
+  key("F5")
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected Send Mail layout"))
+  assert(host.control(title) == old_title and host.control(body) == old_body)
+  assert(host.caption(body) == partial and host.exists("sendmail_file 0"))
+  assert(not host.exists("partial_recipient") and host.unchanged())
+  host.dismiss()
+  host.move(body)
+  host.preedit("é", 1, 1)
+
+  host.select_manifest("alternate-composer", "replacement")
+  key("F5")
+  local editor = "compact_body box"
+  assert(host.diagnostic() == "" and not host.exists(title) and not host.exists("sendmail_file 0"))
+  assert(host.caption(editor) == partial and host.focus() == editor and host.input_active())
+  assert(host.exists("latest 0") and host.caption("compact_file") == "File: Mission notes")
+  host.activate_retired(old_clear)
+  assert(host.caption(editor) == partial and host.unchanged())
+
+  host.tick(1600)
+  local complete = host.caption(editor)
+  assert(host.caption("compact_subject") == "Mission completed" and #complete > #partial)
+  host.text_input("Evidence é")
+  assert(host.caption(editor) == complete .. "Evidence é")
+  key("Tab")
+  assert(host.focus() == "compact_to")
+  click("latest 0")
+  click("compact_back")
+  assert(host.saved("body") == complete .. "Evidence é" and host.saved("file") == "Mission notes")
+  assert(host.claim_count() == 1 and host.contains(complete, host.claim(1)) and host.roundtrip())
+  click(launch)
+  assert(host.exists("compact_back") and host.caption(editor) == host.saved("body"))
+  return nil
+end
+
 return {
   edit = edit, limits = limits, translated = translated, failed_start = failed_start, failed_clear = failed_clear,
   prefill = prefill, retire = retire, cancel = cancel, failed_reply = failed_reply, translated_reply = translated_reply,
-  empty_reply = empty_reply, long_reply = long_reply, replacement = replacement
+  empty_reply = empty_reply, long_reply = long_reply, replacement = replacement, reload = reload
 }

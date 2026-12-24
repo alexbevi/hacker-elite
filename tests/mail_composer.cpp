@@ -81,7 +81,7 @@ void run(Test::MailScenario &fixture) {
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MailComposer composer(*renderer, *shared, buttons, messages, session, session.state()->draft, 0);
+            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0);
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             buttons.remove("sendmail_title");
@@ -101,7 +101,7 @@ void run(Test::MailScenario &fixture) {
             buttons.remove(replacement);
         }
         {
-            MailComposer composer(*renderer, *shared, buttons, messages, session, session.state()->draft, 0, token);
+            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0, token);
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             require(SDL_TextInputActive(window), "Composer did not acquire text input");
@@ -158,6 +158,17 @@ void run(Test::MailScenario &fixture) {
         require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
                 "Composer replacement changed gameplay selection");
         fixture.inspect("replacement", *shared, session);
+    }
+    {
+        auto shared = fixture.load({}, "alternate-composer");
+        GameSession session;
+        fixture.prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.memory = 128;
+        model.gateway.files = Test::placedFiles(128, {{{"Mission notes", 1, 2}, 40}});
+        model.draft.attachment = model.gateway.files.atMemory(40)->data;
+        model.validate(*shared->content);
+        fixture.inspect("reload", *shared, session);
     }
     for (const auto name : {"feature", "target"}) {
         try {

@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Send Mail pane during desktop play.**
-Replace the layout while keeping the draft, focus and mission claim context.
-Verify that invalid edits leave the composer usable.
+**Register the recurring mission due check in the pack.**
+Preserve the saved enabled flag and event date, the order of expired fines and
+their notices, and rollback when a rule fails. Compare uninterrupted play
+with a restored checkpoint.
 
 ## Desktop and core simulation priorities
 
