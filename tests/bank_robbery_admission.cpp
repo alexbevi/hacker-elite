@@ -67,8 +67,9 @@ void run(const ContentSet &content, const fs::path &root) {
             if (value.has_value()) {
                 const auto sequence = state.worldSchedule->nextSequence;
                 const auto event = std::ranges::find(after.worldSchedule->events, sequence, &WorldEvent::sequence);
-                require(event != after.worldSchedule->events.end() && event->robbery &&
-                    event->robbery->transfer == request && event->robbery->attemptDate == state.date,
+                require(event != after.worldSchedule->events.end(), "Admission lost its event identity");
+                const auto captured = bankRobberyEventData(*event);
+                require(captured && captured->transfer == request && captured->attemptDate == state.date,
                     "Admission lost captured keys, signed amount or attempt date");
                 auto expected = state; expected.worldSchedule->insertBankRobbery(event->date, {request, state.date});
                 require(expected.sameWorld(after), "Admission changed another queue entry or its identity");

@@ -32,6 +32,8 @@ PersonLegalEventData legalValue(const Json &value, unsigned version, bool arrest
         result.wrappedDate = unsigned32(value.at("wrapped_date"));
     return result;
 }
+} // namespace
+
 Json robberyJson(const BankRobberyEventData &value) {
     const auto &request = value.transfer;
     return {{"source_bank", request.source.bank}, {"source_account", request.source.account},
@@ -44,7 +46,6 @@ BankRobberyEventData robberyValue(const Json &value) {
              {boundedString(value.at("destination_bank"), 127), boundedString(value.at("destination_account"), 127)},
              signed32(value.at("amount"))}, unsigned32(value.at("attempt_date"))};
 }
-} // namespace
 
 Json hardwareJson(const HardwareOrder &order) {
     return {{"category", hardwareKindName(order.kind)}, {"amount", order.amount}, {"price", order.price}};

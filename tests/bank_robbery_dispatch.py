@@ -19,6 +19,8 @@ if __name__ == '__main__':
             ('custom','bank.robbery-outcome','return {resolve=function()host.clear(7,-3);return nil end}'),
             ('unsupported','bank.robbery-outcome','return {resolve=function()host.unsupported();return nil end}'),
             ('failure','bank.robbery-outcome','return {resolve=function()if host.amount()==2 then error("dispatch-private-error") end host.clear(150,0);return nil end}'),
+            ('skipped-event','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() return nil end}'),
             ('reselected','bank.robbery','return {evaluate=function(...)return "caught" end}'),
             ('mail-first','world.mail',mail),
         ]:

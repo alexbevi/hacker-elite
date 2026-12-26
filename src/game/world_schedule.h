@@ -88,6 +88,7 @@ constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
 }
 HardwareOrder hardwareEventOrder(const WorldEvent &event);
+std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
 std::size_t packPayloadLimit(WorldEventKind kind);
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);

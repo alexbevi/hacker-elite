@@ -260,9 +260,11 @@ struct PaymentScenario {
                 const auto &events = game.state()->worldSchedule->events;
                 const auto &initial = *expected.worldSchedule;
                 const auto item = std::ranges::find(events, initial.nextSequence, &WorldEvent::sequence);
-                if (events.size() != initial.events.size() + 1 || item == events.end() || !item->robbery)
+                if (events.size() != initial.events.size() + 1 || item == events.end())
                     return false;
-                const auto &attempt = item->robbery->transfer;
+                const auto captured = bankRobberyEventData(*item);
+                if (!captured) return false;
+                const auto &attempt = captured->transfer;
                 return item->date == expected.date + number(a[0]) && attempt.source.account == text(a[1]) &&
                        attempt.destination.account == text(a[2]) && attempt.amount == number(a[3]);
             }},

@@ -63,6 +63,8 @@ Json exchangeJson(const GatewayExchange &order);
 GatewayExchange exchangeValue(const Json &value, unsigned version);
 Json hardwareJson(const HardwareOrder &order);
 HardwareOrder hardwareValue(const Json &value, unsigned version);
+Json robberyJson(const BankRobberyEventData &value);
+BankRobberyEventData robberyValue(const Json &value);
 Json packPayloadValue(std::string_view payload);
 
 Json scheduleJson(const WorldSchedule &schedule);

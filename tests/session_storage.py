@@ -1546,6 +1546,20 @@ class SessionStorage(unittest.TestCase):
         (self.profiles / 'Agent.state0').write_bytes(records.record(invalid))
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
 
+        packed = copy.deepcopy(body)
+        packed["version"] = 148
+        packed["state"]["world_schedule"]["events"] = [
+            {
+                "kind": "pack-stateless", "date": event["date"], "sequence": event["sequence"],
+                "pack": {"owner": "hacker-elite", "name": "bank-robbery", "payload": json.dumps(event["robbery"])},
+            }
+            for event in events[:2]
+        ] + events[2:]
+        self.write(0, 20, packed)
+        packed_result = self.invoke(readonly=True)
+        self.assertEqual((packed_result["generation"], packed_result["storage"]["slot"]), (20, 0))
+        self.assertEqual(packed_result["robbery_events"], events[:2])
+
     def test_current_account_receipts_survive_slots_and_changed_rules(self):
         replacement = self.root / 'receipt-rules'
         records.custom(replacement)

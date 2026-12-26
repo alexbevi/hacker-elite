@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move pending bank robbery outcomes onto saved pack events.**
-Preserve the captured request, attempt date, dispatch deadline and insertion
-sequence through restore. Verify that the selected outcome publishes the
-account, mail and queue effects together and retains the attempt on failure.
+**Move runnable campaign scenes onto saved pack events.**
+Preserve act and scene identity, deadlines and insertion sequence. Verify
+that opening retains unavailable scenes and that a failed scene callback
+leaves the active scene and queue intact.
 
 ## Desktop and core simulation priorities
 

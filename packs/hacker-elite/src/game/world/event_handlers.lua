@@ -2,7 +2,6 @@
 
 local function prepare()
   host.register_handler("plot-scene", "hacker-elite:world.plot-scene")
-  host.register_handler("bank-robbery", "hacker-elite:bank.robbery-outcome")
   host.register_handler("gateway-seizure-warning", "hacker-elite:world.gateway-seizure")
   host.register_handler("gateway-seizure", "hacker-elite:world.gateway-seizure")
   host.register_handler("arrest-warning", "hacker-elite:world.person-legal")

@@ -3465,19 +3465,35 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     const auto before = state;
     BankRobberyEventData payload{{{"Captured retired bank", "0012"}, {"", "+012"}, INT32_MIN}, UINT32_MAX};
     state.worldSchedule->insertBankRobbery(state.date + 5, payload);
-    auto second = payload; second.transfer.source.account = ""; second.transfer.amount = INT32_MAX; second.attemptDate = 1;
+    const std::string escapedKey(127, char(1));
+    const BankRobberyEventData second{{{escapedKey, escapedKey}, {escapedKey, escapedKey}, INT32_MAX}, 1};
     state.worldSchedule->insertBankRobbery(state.date + 5, second);
     const auto bytes = encodeSessionRecord(state, content);
     const auto body = Json::parse(bytes.begin()+8, bytes.end()-4);
     const auto restored = decodeSessionRecord(bytes, state.profile, content);
-    require(body["version"] == 62 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes,
+    require(body["version"] == 148 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes,
         "Robbery payload, raw keys, independent dates or equal-date order changed on reload");
-    require(restored.worldSchedule->events[0].robbery == payload && restored.worldSchedule->events[1].robbery == second &&
-        restored.worldSchedule->events[0].sequence == 2 && restored.worldSchedule->events[1].sequence == 3,
-        "Robbery events were merged, normalized or reordered");
-    auto changed = restored; changed.worldSchedule->events[0].robbery->attemptDate = 1;
+    require(bankRobberyEventData(restored.worldSchedule->events[0]) == payload &&
+                bankRobberyEventData(restored.worldSchedule->events[1]) == second &&
+                restored.worldSchedule->events[0].sequence == 2 && restored.worldSchedule->events[1].sequence == 3,
+            "Robbery events were merged, normalized or reordered");
+    auto changed = restored;
+    auto &packed = changed.worldSchedule->events[0].pack.value().payload;
+    auto changedAttempt = Json::parse(packed);
+    changedAttempt["attempt_date"] = 1;
+    packed = changedAttempt.dump();
     require(!changed.sameWorld(state) && encodeSessionRecord(changed, content) != bytes,
         "Robbery attempt-date changes escaped complete-world authority");
+    auto invalid = body;
+    changedAttempt["attempt_date"] = 0;
+    invalid["state"]["world_schedule"]["events"][0]["pack"]["payload"] = changedAttempt.dump();
+    bool rejected = false;
+    try {
+        (void)decodeSessionRecord(wireFrame(invalid), state.profile, content);
+    } catch (const SessionRecordError &error) {
+        rejected = error.code() == SessionRecordCode::InvalidFields;
+    }
+    require(rejected, "A saved pack event accepted a missing attempt date");
     changed = restored; changed.worldSchedule = before.worldSchedule;
     require(changed.sameWorld(before), "Robbery storage changed unrelated world facts");
     auto queue = *state.worldSchedule; const auto saved = queue;

@@ -89,9 +89,12 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
                 if(after.worldSchedule->events.size()!=state.worldSchedule->events.size()) {
                     require(after.worldSchedule->events.size()==state.worldSchedule->events.size()+1,"Attempt inserted multiple events");
                     const auto entry=std::ranges::find(after.worldSchedule->events,state.worldSchedule->nextSequence,&WorldEvent::sequence);
-                    require(entry!=after.worldSchedule->events.end() && entry->robbery && entry->robbery->transfer==request &&
-                        entry->robbery->attemptDate==state.date,"Attempt lost captured raw keys, amount or original date");
-                    expected.worldSchedule->insertBankRobbery(entry->date,*entry->robbery);scheduled=true;
+                    require(entry != after.worldSchedule->events.end(), "Attempt lost its event identity");
+                    const auto captured = bankRobberyEventData(*entry);
+                    require(captured && captured->transfer == request && captured->attemptDate == state.date,
+                            "Attempt lost captured raw keys, amount or original date");
+                    expected.worldSchedule->insertBankRobbery(entry->date, *captured);
+                    scheduled = true;
                     observation["deadline_delta"]=std::int64_t(entry->date)-state.date;
                 }
                 require(after.sameWorld(expected),"Attempt changed debit/credit order, receipt originals, loans, other state or RNG");

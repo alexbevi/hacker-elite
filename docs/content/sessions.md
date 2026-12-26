@@ -2696,9 +2696,10 @@ declared target across provider changes. The behavior exports
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. Paid hardware and gateway
-deliveries consume their event when their checked effect applies. Gateway
-delivery payloads have a 32 KiB JSON limit to fit the purchased definition.
+later deadline and a new insertion sequence. Hardware deliveries, gateway
+deliveries and bank robbery outcomes consume their event with the checked
+effect. Gateway delivery payloads have a 32 KiB JSON limit to fit the purchased
+definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
 Other event payloads retain the 1 KiB limit. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its

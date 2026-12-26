@@ -30,7 +30,9 @@ auto files(const fs::path &root) {
         values[p.path().filename()] = Detail::readFile(p.path(),4*1024*1024);
     return values;
 }
-enum class Scenario { Clear, Caught, Repeated, Custom, Unsupported, Failure, LaterUnsupported, MailFirst, Reselected };
+enum class Scenario {
+    Clear, Caught, Repeated, Custom, Unsupported, Failure, LaterUnsupported, SkippedEvent, MailFirst, Reselected
+};
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     IcuData icu(data); const auto defaults = ContentSet::load({base},&icu);
     const auto exercise = [&](std::string_view name, Scenario scenario, const ContentSet &rules) {
@@ -73,8 +75,19 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             seed.account.logs.appendRaw({seed.date-50,"unknown","Captured",6,0,{std::string(Test::companyInternal)+" 3","777",{}}});
             seed.worldSchedule->insertBankRobbery(seed.date-1,last);
         }
-        SessionStorage storage(home); storage.save(seed,defaults);
-        const auto disk = files(home); const auto queue = seed.worldSchedule;
+        const auto queue = seed.worldSchedule;
+        if (scenario == Scenario::Failure) {
+            for (auto &queued : seed.worldSchedule->events) {
+                auto captured = bankRobberyEventData(queued);
+                if (!captured) continue;
+                queued.kind = WorldEventKind::BankRobbery;
+                queued.robbery = std::move(captured);
+                queued.pack.reset();
+            }
+        }
+        SessionStorage storage(home);
+        storage.save(seed, defaults);
+        const auto disk = files(home);
         auto opening = prepareSession(storage,rules,profile,{});
         require(opening.state()->worldSchedule == queue && files(home) == disk, "Opening consumed a saved robbery or wrote slots");
         GameSession game; game.publish(opening,rules); auto &state = *game.state();
@@ -91,7 +104,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
                 {mailbox,"Subject","Body",{},{}},0});
         }
         const auto before = encodeSessionRecord(state,rules);
-        if (scenario == Scenario::Unsupported || scenario == Scenario::Failure || scenario == Scenario::LaterUnsupported) {
+        if (scenario == Scenario::Unsupported || scenario == Scenario::Failure || scenario == Scenario::LaterUnsupported ||
+            scenario == Scenario::SkippedEvent) {
             rejects([&] { game.prepareWorldUpdate(); });
             require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Failed event pass published partial effects");
             if (scenario == Scenario::Failure) {
@@ -158,7 +172,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     exercise("later-unsupported",Scenario::LaterUnsupported,defaults);
     for (const auto &[name,scenario] : std::vector<std::pair<std::string,Scenario>>{
             {"custom",Scenario::Custom},{"unsupported",Scenario::Unsupported},{"failure",Scenario::Failure},
-            {"mail-first",Scenario::MailFirst},{"reselected",Scenario::Reselected}}) {
+            {"skipped-event",Scenario::SkippedEvent},{"mail-first",Scenario::MailFirst},{"reselected",Scenario::Reselected}}) {
         const auto rules = ContentSet::load({base,root/name},&icu); exercise("profile-"+name,scenario,rules);
     }
     std::cout << "Saved robbery dispatch, due boundaries, mail/order, frozen captures, private rollback and checked publication passed\n";

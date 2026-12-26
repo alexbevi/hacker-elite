@@ -918,10 +918,11 @@ This private composition grants no transfer authority. Captured events use the
 
 ### Live bank robbery dispatch
 
-Playable opening retains pending BankRobbery events and prepares normal missing
-history without executing the outcome. The [pack event registry](mission-scheduling.md#handler-registration)
-binds `bank-robbery` to `hacker-elite:bank.robbery-outcome`. Its checked adapter
-invokes the selected provider for each strictly due event, after queued recipient mail.
+Playable opening retains pending attempts and prepares missing history without
+executing outcomes. The [stateless pack event](sessions.md#stateless-pack-events)
+`hacker-elite:events.bank-robbery` requests one checked outcome from the selected
+`hacker-elite:bank.robbery-outcome` provider for each strictly due event, after
+queued recipient mail.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 
@@ -953,9 +954,10 @@ See [saved event payloads](#saved-bank-robbery-events) and the
 
 ### Saved bank robbery events
 
-Body 51 adds bank-robbery to the existing WorldSchedule. Its event object has
-exactly kind/date/sequence/robbery. The robbery payload has exactly source_bank,
-source_account, destination_bank, destination_account, amount and attempt_date.
+Body 51 introduced typed `bank-robbery` rows with a `robbery` object. Opening
+moves those rows to stateless pack events while preserving the run date and
+sequence. The packed JSON retains `source_bank`, `source_account`,
+`destination_bank`, `destination_account`, `amount` and `attempt_date`.
 The four strings retain the [query's raw-key bounds](#selected-bank-robbery-evidence).
 amount is signed-int32, including zero and negative attempts. attempt_date is a
 nonzero uint32 independent of the event's existing nonzero uint32 run date.

@@ -1891,8 +1891,16 @@
       },
       "state_schema": null
     },
+    "events.bank-robbery": {
+      "script": "src/game/world/consume_once.lua",
+      "exports": {
+        "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "events.gateway-exchange": {
-      "script": "src/game/hardware/delivery_event.lua",
+      "script": "src/game/world/consume_once.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -1900,7 +1908,7 @@
       "state_schema": null
     },
     "events.hardware-warning": {
-      "script": "src/game/hardware/delivery_event.lua",
+      "script": "src/game/world/consume_once.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -1908,7 +1916,7 @@
       "state_schema": null
     },
     "events.hardware-install": {
-      "script": "src/game/hardware/delivery_event.lua",
+      "script": "src/game/world/consume_once.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

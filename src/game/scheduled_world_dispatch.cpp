@@ -203,7 +203,7 @@ private:
     };
     static std::span<const PackEventAdapter> packEventAdapters();
     void dispatchPlotScene(const WorldEvent &event);
-    void dispatchBankRobbery(const WorldEvent &event);
+    void applyBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void applyMissionDeadline(const WorldEvent &event);
     void applyNpcMission(const WorldEvent &event);
@@ -306,6 +306,9 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             .apply = hardwareDelivery, .mustConsume = true},
         {.kind = WorldEventKind::HardwareInstall, .rule = hardwareMarketTarget,
             .apply = hardwareDelivery, .mustConsume = true},
+        {.kind = WorldEventKind::BankRobbery, .rule = bankRobberyOutcomeTarget,
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); },
+            .mustConsume = true},
     };
     return events;
 }
@@ -329,7 +332,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
-        Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
         Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
         Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
         Adapter{WorldEventKind::ArrestWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
@@ -435,7 +437,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                                  _security._cancellation, std::move(actions));
         if (entry != packEvents.end() && entry->mustConsume && (!applied || successor))
-            throw std::runtime_error("Paid delivery must apply once and consume its event");
+            throw std::runtime_error("Pack event must apply once and consume its entry");
         if (applied && kind == WorldEventKind::NpcMissionDispatch)
             _effects.npcDispatches.back().nextDate = successor.value_or(0);
     } else {
@@ -474,8 +476,9 @@ void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &eve
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &event) {
-    auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *event.robbery, _security._cancellation);
+void SessionSecurity::ScheduledDispatch::applyBankRobbery(const WorldEvent &event) {
+    const auto captured = bankRobberyEventData(event);
+    auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured.value(), _security._cancellation);
     if (resolved.outcome == BankRobberyOutcome::Unsupported)
         throw std::runtime_error("Bank robbery outcome is unavailable");
     _after = std::move(resolved.state);
