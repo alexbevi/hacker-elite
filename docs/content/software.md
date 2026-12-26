@@ -21,7 +21,8 @@ provider error fails the launch.
 | `file-deleter` | Start a File Deleter task using the installed title and version. |
 | `defrag` | Start a gateway compaction task using the installed title and version. |
 | `agent-directory` | Prepare the directory projection and start its task. Desktop dispatches the campaign callback after the view is installed. |
-| `revelation-tracker` | Start the Tracker task using the installed title and version. |
+| `revelation-tracker` | Start the Revelation Tracker task using the installed title and version. |
+| `trace-tracker` | Start a Trace Tracker task using the installed title and a whole-number version from 1 through 4. |
 | `unavailable` | Report an unsupported launch without starting a task. |
 | `legacy` | Continue to the remaining security-bypass launch adapter. |
 
@@ -30,11 +31,12 @@ the task retains supplied definitions when available, or loads them from the
 mounted dataset if the session lacks a saved gateway snapshot.
 
 The [default provider](../../packs/hacker-elite/src/game/software/launch.lua)
-maps `IP_Lookup` to Lookup, `IP_Probe` versions 1–3 to Probe, and
-`File_Copier`, `Voice_Analyser`, `File_Deleter`, `Defrag`,
-`Uplink_Agent_List`, and `Revelation_Tracker` to their corresponding tasks. A replacement can choose
-any of these capabilities for another installed title. Launch preserves
-the [software menu's](runtime.md#software-launcher) notice and cue publication.
+maps `IP_Probe` versions 1–3 and `Trace_Tracker` versions 1–4 to their
+respective tasks. It also maps `IP_Lookup`, `File_Copier`, `Voice_Analyser`,
+`File_Deleter`, `Defrag`, `Uplink_Agent_List`, and `Revelation_Tracker` to
+their corresponding tasks. A replacement can choose any of these capabilities
+for another installed title. Launch preserves the
+[software menu's](runtime.md#software-launcher) notice and cue publication.
 
 ## Software market contract
 

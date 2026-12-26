@@ -2,6 +2,8 @@
 
 local capabilities = {
   IP_Lookup = "ip-lookup",
+  IP_Probe = "ip-probe",
+  Trace_Tracker = "trace-tracker",
   File_Copier = "file-copier",
   Voice_Analyser = "voice-analyser",
   File_Deleter = "file-deleter",
@@ -9,11 +11,12 @@ local capabilities = {
   Uplink_Agent_List = "agent-directory",
   Revelation_Tracker = "revelation-tracker",
 }
-local probe_versions = {[1] = true, [2] = true, [3] = true}
+local last_version = {IP_Probe = 3, Trace_Tracker = 4}
 
 local function select(title, version)
-  if title == "IP_Probe" then
-    return probe_versions[version] and "ip-probe" or "unavailable"
+  local maximum = last_version[title]
+  if maximum and (version < 1 or version > maximum or version % 1 ~= 0) then
+    return "unavailable"
   end
   return capabilities[title] or "legacy"
 end

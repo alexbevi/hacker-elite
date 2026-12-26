@@ -1677,11 +1677,10 @@ rollover, signed decay, overflow and weekly cadence.
 
 ### Trace Tracker presentation
 
-T8b3 admits installed canonical Trace_Tracker versions 1..4 through GameSession
-and the shared task registry. This C++ observer reads the accepted selected
-security snapshot; it does not start/advance tracing, consume game RNG or choose
-caught consequences. Custom security providers use this same view unchanged.
-Unknown versions remain explicitly unavailable.
+The default [software launch rule](software.md#installed-software-launch-rule)
+selects the Trace Tracker observer for installed versions 1–4. The C++ task
+reads the accepted shared trace snapshot and leaves trace dispatch, game RNG,
+and caught consequences to their existing owners.
 
 TraceTrackerState owns presentation prediction, caption throttling, beep phase
 and mute state. Tick observes only while its view is present and the selected
@@ -1702,9 +1701,7 @@ English retains native wording; translated single lines are shaped whole and
 clipped to the native 100x13 display, which can clip long translations. Canonical
 file/task/control/resource identities remain independent of text.
 [Evidence](../evidence/trace-tracker.md)
-records the native mapping. This adds no Lua UX behavior, public host, feature,
-runtime/base version or saved field. Base 0.109.0/runtime v109 and body 6 remain
-unchanged; catalog changes do not change gameplay identity.
+records the native observer mapping.
 
 T8b4's installed checks exercise default and custom security through this same
 observer with the native direct/prescribed three-relay routes. Caught counters

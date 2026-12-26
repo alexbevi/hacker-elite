@@ -48,8 +48,10 @@ The task receives the scoped TaskRegistry clock and an accepted shared-security
 snapshot after world dispatch. It stages its new observer state, formatted text
 and sound request; failed or stale presentation cannot publish a beep. It does
 not invoke a Lua UX behavior, consume game RNG or change connection/counters.
-GameSession admits only installed canonical Trace_Tracker versions 1..4.
-Unknown versions are explicitly unavailable instead of the native warning loop.
+The [pack launch rule](../content/software.md#installed-software-launch-rule)
+selects the observer after the live installed-file check. Its default admits
+versions 1–4 and declines unknown versions. The C++ task uses those four
+observation modes.
 
 TraceTrackerWindow owns passive display, buttons, movement, glyph/bitmap caches,
 render clipping and sound preparation. Destruction hides the view; CPU-row Show

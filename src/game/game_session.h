@@ -909,7 +909,7 @@ private:
     class GatewayDeviceTask;
     TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content);
     class TraceTrackerTask;
-    TaskHandle addTraceTrackerTask(float version);
+    TaskHandle addTraceTrackerTask(const FileData &program);
     class DefragTask;
     TaskHandle addDefragTask(const ContentSet &content, const FileData &program);
     class FileCopierTask;

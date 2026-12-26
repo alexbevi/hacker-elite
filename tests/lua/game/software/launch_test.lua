@@ -5,6 +5,7 @@ local function cases()
   host.test("ip_addressing", target, "")
   host.test("file_utilities", target, "")
   host.test("desktop_tools", target, "")
+  host.test("trace_tracker_versions", target, "")
   return nil
 end
 
@@ -38,4 +39,14 @@ local function desktop_tools()
   return nil
 end
 
-return {cases = cases, ip_addressing = ip_addressing, file_utilities = file_utilities, desktop_tools = desktop_tools}
+local function trace_tracker_versions()
+  for _, version in ipairs({1.0, 2.0, 3.0, 4.0}) do
+    assert(host.select("Trace_Tracker", version) == "trace-tracker")
+  end
+  for _, version in ipairs({0.5, 2.5, 4.5, 5.0}) do
+    assert(host.select("Trace_Tracker", version) == "unavailable")
+  end
+  return nil
+end
+
+return {cases = cases, ip_addressing = ip_addressing, file_utilities = file_utilities, desktop_tools = desktop_tools, trace_tracker_versions = trace_tracker_versions}

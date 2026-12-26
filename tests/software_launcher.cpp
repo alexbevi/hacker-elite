@@ -591,6 +591,53 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(2005);
         require(session.tasks()->snapshot().empty(), "Pack file utility survived Close");
     }
+    for (const float version : {2.f, 5.f}) {
+        auto shared = sharedData("task-launch");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        constexpr auto title = "Pack_Trace";
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title, 2, 2, 0, 0, version, 10}, 17}});
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+
+        const auto task = session.tasks()->first(title);
+        const auto error = desktop.takeError();
+        if (version == 5) {
+            require(error && error->find("Unsupported Trace Tracker version") != std::string::npos &&
+                        session.tasks()->snapshot().empty() && !desktop.buttons().get("svb_priority 0") &&
+                        std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
+                            return row.button->id().starts_with("tracetracker_");
+                        }),
+                    "Unsupported pack Tracker version published a task or control");
+            cue(desktop, 0);
+            continue;
+        }
+
+        const auto record = session.tasks()->record(task);
+        require(record && record->version == version && session.traceTracker(task) && !error,
+                "Pack title did not launch its selected Trace Tracker");
+        const auto suffix = " " + std::to_string(task.instance);
+        desktop.update(2600);
+        const auto body = desktop.buttons().get("tracetracker_display" + suffix);
+        require(bool(body), "Pack Trace Tracker did not open its display");
+        click(desktop, "tracetracker_audio" + suffix, 2601);
+        desktop.update(2602);
+        click(desktop, "svb_priority 0", 2603);
+        require(session.tasks()->first(title) == task && !session.traceTracker(task)->audio &&
+                    desktop.buttons().get(body->id()) == body && !desktop.takeError(),
+                "CPU reopen replaced the pack Trace Tracker or reset its mute state");
+        click(desktop, "tracetracker_close" + suffix, 2604);
+        desktop.update(2605);
+        require(!session.traceTracker(task) && !desktop.buttons().get(body->id()) &&
+                    !desktop.buttons().get("svb_priority 0"),
+                "Closing the pack Trace Tracker retained its task or controls");
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload", "task-launch"}) {
         const std::string program = variant == "task-launch" ? "Pack_Campaign_Tracker" : "Revelation_Tracker";

@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Trace Tracker launch selection into the pack.**
-Preserve installed-version eligibility and the live task identity through
-launch, CPU reopen, and Close.
+**Move Trace Tracker window composition into the pack.**
+Preserve entrance motion, passive display, mute, and checked beep publication
+while Lua chooses the control layout and actions.
 
 ## Desktop and core simulation priorities
 

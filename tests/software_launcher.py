@@ -42,6 +42,7 @@ def fixtures(root, base):
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)
   if title == "Pack_Campaign_Tracker" then return "revelation-tracker" end
+  if title == "Pack_Trace" then return "trace-tracker" end
   if title == "Pack_File_Utility" then return file_tools[version] or "unavailable" end
   if title ~= "Pack_Address_Tool" then return "legacy" end
   if version == 2 then return "ip-probe" end
@@ -139,6 +140,9 @@ end}
         image = root / "graphics" / (name + ".tif")
         if not image.exists():
             image.write_bytes(tiff(13, 13, 3, bytes((80, 100, 120)) * 13 * 13))
+    for family, color in (("audioon", (40, 80, 100)), ("audiooff", (80, 40, 100))):
+        for suffix in ("", "_h", "_c"):
+            (lookup_art / (family + suffix + ".tif")).write_bytes(tiff(20, 13, 3, bytes(color) * 260))
     write_gateway_catalog(root)
     layout_images(root)
     for direction in ('up', 'down'):

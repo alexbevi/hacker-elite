@@ -1198,10 +1198,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addGatewayDeviceTask(title == "Motion_Sensor" ? GatewaySecurityDevice::MotionSensor :
             GatewaySecurityDevice::SelfDestruct, content);
     }
-    if (title == "Trace_Tracker") {
-        if (version != 1 && version != 2 && version != 3 && version != 4) return {};
-        return addTraceTrackerTask(version);
-    }
     const auto &program = (*found)->data;
     if (title == "Tutorial")
         return _tasks->add(program.title, program.version,
@@ -1235,6 +1231,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addAgentDirectoryTask(content, program);
     if (capability == "revelation-tracker")
         return _tasks->add(program.title, program.version, std::make_unique<RevelationTrackerTask>());
+    if (capability == "trace-tracker")
+        return addTraceTrackerTask(program);
     if (capability == "unavailable")
         return {};
     if (capability == "legacy")

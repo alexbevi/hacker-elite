@@ -9,6 +9,9 @@ namespace {
 void require(bool valid, const char *message) {
     if (!valid) throw std::runtime_error(message);
 }
+bool supportedVersion(float version) {
+    return version == 1 || version == 2 || version == 3 || version == 4;
+}
 } // namespace
 std::int64_t TraceTrackerState::read(const TaskClock &clock) {
     require(bool(clock), "Trace Tracker requires a task clock");
@@ -23,7 +26,7 @@ std::int64_t TraceTrackerState::read(const TaskClock &clock) {
 }
 TraceTrackerUpdate TraceTrackerState::observe(const TraceTrackerObservation &input, float version,
                                               const TaskClock &clock) const {
-    require(version == 1 || version == 2 || version == 3 || version == 4, "Unsupported Trace Tracker version");
+    require(supportedVersion(version), "Unsupported Trace Tracker version");
     require(input.remaining >= 0 && (!input.active || (input.size >= 2 && input.size <= 256 && input.cursor >= 0 &&
                                                        input.cursor < input.size)),
             "Invalid shared trace observation");
@@ -135,10 +138,11 @@ class GameSession::TraceTrackerTask final : public Task {
     std::weak_ptr<TraceTrackerPresentation> _view;
     bool _cancelled = false;
 };
-TaskHandle GameSession::addTraceTrackerTask(float version) {
-    auto task = std::make_unique<TraceTrackerTask>(*this, version);
+TaskHandle GameSession::addTraceTrackerTask(const FileData &program) {
+    require(supportedVersion(program.version), "Unsupported Trace Tracker version");
+    auto task = std::make_unique<TraceTrackerTask>(*this, program.version);
     const auto payload = task.get();
-    const auto handle = _tasks->add("Trace_Tracker", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }
