@@ -16,6 +16,7 @@
 namespace HackerElite {
 namespace {
 using Kind = ScriptKind;
+constexpr char deliveryFeature[] = "gateway-exchange-v2";
 void require(bool valid, const char *reason) {
     if (!valid) throw std::runtime_error(reason);
 }
@@ -31,10 +32,12 @@ std::unique_ptr<BehaviorInstance> activate(const ContentSet &content, std::vecto
         return found != selected.declaration.exports.end() && found->second.arguments == arguments &&
                found->second.result == result;
     };
-    require(selected.requirements.contains("gateway-exchange-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 2 &&
+    const bool scriptedDelivery = selected.requirements.contains(deliveryFeature);
+    require((scriptedDelivery || selected.requirements.contains("gateway-exchange-v1")) &&
+                !selected.declaration.stateSchema && selected.declaration.exports.size() == (scriptedDelivery ? 3 : 2) &&
                 matches("order", {Kind::Integer, Kind::Integer, Kind::Integer, Kind::Boolean}, Kind::Integer) &&
-                matches("install", std::vector<Kind>(6,Kind::Integer), Kind::Nil),
+                matches("install", std::vector<Kind>(6, Kind::Integer), Kind::Nil) &&
+                (!scriptedDelivery || matches("deliver", {Kind::Integer, Kind::Integer}, Kind::Boolean)),
             "Gateway exchange provider has an invalid contract");
     return content.activate(gatewayExchangeTarget, std::move(hosts), cancellation);
 }
@@ -63,8 +66,14 @@ const GatewayExchange *pendingGatewayExchange(const SessionState &state) {
     return nullptr;
 }
 
-void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, const GatewayExchange &order,
+void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                             ScriptCancellation cancellation) {
+    const auto &order = event.exchange.value();
+    if (content.behavior(gatewayExchangeTarget).requirements.contains(deliveryFeature)) {
+        auto rule = activate(content, {}, cancellation);
+        const std::array<ScriptValue, 2> args{std::int64_t(candidate.date), std::int64_t(event.date)};
+        require(std::get<bool>(rule->invoke("deliver", args, cancellation)), "Selected gateway exchange rejected delivery");
+    }
     candidate.gateway.readyExchange = order;
     notice(content, candidate, "ready", cancellation);
 }

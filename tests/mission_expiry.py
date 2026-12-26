@@ -122,6 +122,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
   host.register_handler("plot-scene", "hacker-elite:world.plot-scene")
   host.register_handler("hardware-warning", "hacker-elite:hardware.market")
   host.register_handler("hardware-install", "hacker-elite:hardware.market")
+  host.register_handler("gateway-exchange", "hacker-elite:gateway.exchange")
   return nil
 end}""")
             behaviors['handlers'] = registry

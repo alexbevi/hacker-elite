@@ -16,18 +16,26 @@ from tiff_probe import tiff
 
 
 def variants(root, base):
-    folder = root / "exchange-custom"
-    manifest = gameplay_pack(folder)
-    manifest["requires"].append("gateway-exchange-v1")
-    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-    declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
-    declaration["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"exchange": declaration}
-    manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
-    write_json(folder / "manifest.json", manifest)
-    (folder / declaration["script"]).write_text(
-        "return {order=function() return -2 end, install=function() return nil end}"
-    )
+    for name, version in (("exchange-custom", 1), ("exchange-retry", 2)):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["requires"].append(f"gateway-exchange-v{version}")
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
+        declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
+        declaration["script"] = "scripts/flow.lua"
+        if version == 1:
+            declaration["exports"].pop("deliver")
+            script = "return {order=function() return -2 end, install=function() return nil end}"
+        else:
+            declaration["exports"]["deliver"].pop("optional")
+            script = behavior_script(base, "gateway.exchange").read_text().replace(
+                "local function deliver()\n    return true",
+                "local function deliver(date, deadline)\n    return date > deadline + 1",
+            )
+        manifest["behaviors"] = {"exchange": declaration}
+        manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / declaration["script"]).write_text(script)
     for name, entries in {
         "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
         "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},

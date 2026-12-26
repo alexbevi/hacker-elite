@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued Gateway exchanges through the pack event registry.**
-Preserve the paid order, installation deadline and ready-exchange state across
-restore. Verify that the selected exchange provider can complete the order
-and that a rejected delivery leaves the saved order available.
+**Reload the Lua Hardware pane during desktop play.**
+Preserve installed equipment and the pane's close and overlay handoff. Verify
+that a failed edit keeps the live pane and a held release cannot activate
+a replacement control.
 
 ## Desktop and core simulation priorities
 

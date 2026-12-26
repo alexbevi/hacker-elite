@@ -50,10 +50,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
-                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "dynamic", "dynamic-custom",
-                                "missing", "scroll", "short", "offset-retained"}) {
+                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "exchange-retry", "dynamic",
+                                "dynamic-custom", "missing", "scroll", "short", "offset-retained"}) {
         const std::string test = scenario;
         const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
+        const bool retryDelivery = test == "exchange-retry";
         if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "missing" ||
                            test == "scroll" || test == "short" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
@@ -71,7 +72,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const bool custom = test == "custom" || test == "fallback";
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
-            test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom" || dynamicCustom)
+            test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom" ||
+            retryDelivery || dynamicCustom)
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -370,7 +372,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(bool(desktop.buttons().get("changegateway_close")), "Reopening did not reach the catalogue");
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
-        if (test != "default" && test != "exchange-custom" && !dynamic) continue;
+        if (test != "default" && test != "exchange-custom" && !retryDelivery && !dynamic) continue;
 
         advance(1500);
         session.state()->account.balance = 30000;
@@ -539,9 +541,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         };
         sweep(deadline);
         require(pendingGatewayExchange(world) && world.gateway == oldGateway, "Exchange became ready at equality");
-        sweep(deadline + 1);
+        if (retryDelivery) {
+            world.date = deadline + 1;
+            world.worldNextUpdate = 0;
+            const auto beforeDelivery = encodeSessionRecord(world, *shared->content);
+            const auto saved = diskSnapshot(home);
+            bool refused = false;
+            try {
+                auto change = reopened.prepareWorldUpdate();
+                reopened.commitSecurity(change);
+            } catch (const std::runtime_error &error) {
+                if (std::string_view(error.what()) != "Scheduled world event evaluation failed") throw;
+                refused = true;
+            }
+            require(refused && encodeSessionRecord(world, *shared->content) == beforeDelivery &&
+                        diskSnapshot(home) == saved,
+                    "Rejected delivery changed the paid queue, live gateway or saved profile");
+        }
+        sweep(deadline + (retryDelivery ? 2 : 1));
         require(!pendingGatewayExchange(world) && world.gateway.readyExchange == destination &&
-                    world.gateway.definition == oldGateway.definition &&
+                    world.gateway.definition == oldGateway.definition && world.messages.size() == initialMessages + 2 &&
                     world.messages.back().subject.key.ends_with("ready.subject"),
                 "Due order did not publish Ready mail while preserving the current gateway");
         reopened.save(*shared->sessions, *shared->content);

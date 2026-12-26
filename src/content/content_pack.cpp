@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v649";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v650";
 
 namespace {
 
@@ -299,6 +299,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "gateway-catalogue-v1",
     "gateway-devices-v1",
     "gateway-exchange-v1",
+    "gateway-exchange-v2",
     "gateway-revelation-v1",
     "gateway-seizure-v2",
     "hardware-market-v1",
@@ -989,6 +990,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
     requireGameplay({
         "faith-local-v1",
         "gateway-exchange-v1",
+        "gateway-exchange-v2",
         "gateway-catalogue-v1",
         "file-deleter-v1",
         "voice-transfer-v1",

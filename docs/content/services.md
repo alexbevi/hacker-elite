@@ -560,7 +560,7 @@ without another Proceed. The balance
 check uses the selected Player balance when linked accounts are captured.
 The signed charge posts against the current account. Negative quotes credit it.
 
-`hacker-elite:gateway.exchange` uses `gateway-exchange-v1` and
+`hacker-elite:gateway.exchange` uses `gateway-exchange-v2` and
 `behaviors-v1` with no private VM state. `order(price, balance, date, pending)`
 returns a future integer deadline, 0 for insufficient credits, -1 for an
 existing order, or -2 for a declined order. `random_minute()` provides at most
@@ -569,11 +569,16 @@ one draw from 0 to 59 on the candidate. The default schedules preparation for
 no charge, notice or RNG change. An accepted purchase publishes the signed
 account change, scheduled definition and purchase mail together.
 
-On the first world update strictly after the deadline, the event stages the
-new definition and sends Ready mail. The current gateway remains live until
-the next successful login. Restore applies the ready definition before
-preflighting the desktop. It clears the former gateway’s self-destruct flag and
-proximity, advances the gateway instance ID and shows the
+On a world update strictly after the deadline, the registered event calls
+`deliver(date, deadline) -> boolean` with the candidate clock and the saved
+deadline. This export has no host operations. The default accepts the first
+due dispatch. A false result discards the update and leaves the paid order
+queued. Providers using `gateway-exchange-v1` keep their existing `order` and
+`install` signatures and accept delivery automatically. When delivery is
+accepted, the event stages the new definition and sends Ready mail. The current
+gateway remains live until the next successful login. Restore applies the ready
+definition before preflighting the desktop. It clears the former gateway’s
+self-destruct flag and proximity, advances the gateway instance ID and shows the
 [upgrade notice](#gateway-upgrade-notice).
 
 `install(cpu_count, memory, security_count, max_cpus, max_memory, max_security)`

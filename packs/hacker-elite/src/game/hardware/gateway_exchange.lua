@@ -30,4 +30,8 @@ local function install(cpus, memory, security, max_cpus, max_memory, max_securit
     return nil
 end
 
-return {order = order, install = install}
+local function deliver()
+    return true
+end
+
+return {order = order, deliver = deliver, install = install}

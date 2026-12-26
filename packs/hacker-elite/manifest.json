@@ -38,6 +38,7 @@
     "mission-board-v6",
     "gateway-catalogue-v1",
     "gateway-exchange-v1",
+    "gateway-exchange-v2",
     "hardware-market-v2",
     "gateway-devices-v1",
     "gateway-revelation-v1",
@@ -1155,8 +1156,9 @@
       }
     },
     "gateway.exchange": {
-      "script": "src/gateway_exchange.lua",
+      "script": "src/game/hardware/gateway_exchange.lua",
       "exports": {
+        "deliver": {"function": "deliver", "arguments": ["integer", "integer"], "result": "boolean", "optional": true},
         "order": {
           "function": "order",
           "arguments": [

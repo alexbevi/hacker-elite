@@ -60,6 +60,7 @@ def fixtures(root, base):
         ("plot-scene", "world.plot-scene"),
         ("hardware-warning", "hardware.market"),
         ("hardware-install", "hardware.market"),
+        ("gateway-exchange", "gateway.exchange"),
     ]
     bindings = [f'host.register_handler("{kind}", "hacker-elite:{target}")' for kind, target in handlers]
     registration_packs("world.event-handlers", "world-event-handlers-v1", {

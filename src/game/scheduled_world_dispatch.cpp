@@ -192,6 +192,7 @@ private:
     void dispatchInterest(const WorldEvent &event);
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
+    void dispatchGatewayExchange(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
@@ -244,6 +245,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
+        Adapter{WorldEventKind::GatewayExchange, gatewayExchangeTarget, &ScheduledDispatch::dispatchGatewayExchange},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -317,8 +319,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (resolved.outcome == BankRobberyOutcome::Unsupported)
             throw std::runtime_error("Bank robbery outcome is unavailable");
         _after = std::move(resolved.state);
-    } else if (event.exchange) {
-        deliverGatewayExchange(*_security._content, _after, *event.exchange, _security._cancellation);
     } else if (event.legal) {
         _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
         _effects.legal = true;
@@ -346,6 +346,10 @@ void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &eve
 
 void SessionSecurity::ScheduledDispatch::dispatchHardware(const WorldEvent &event) {
     deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchGatewayExchange(const WorldEvent &event) {
+    deliverGatewayExchange(*_security._content, _after, event, _security._cancellation);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {
