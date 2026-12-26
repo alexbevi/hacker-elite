@@ -512,7 +512,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 world.worldSchedule->insertPlotScene(world.date - 1, {2, 1});
             } else news.insert(news.begin(), {world.date, 0, "", "", "New report", "New article text"});
             auto &events = world.worldSchedule->events;
-            std::ranges::find(events, WorldEventKind::OfferExpiry, &WorldEvent::kind)->date = world.date - 1;
+            std::ranges::find(events, WorldEventKind::OfferExpiry, worldEventKind)->date = world.date - 1;
             std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
             world.worldNextUpdate = world.date - 1;
             auto housekeeping = session.prepareWorldUpdate();

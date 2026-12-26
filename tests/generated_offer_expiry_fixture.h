@@ -35,7 +35,7 @@ inline void verifyGeneratedOfferExpiry(const ContentSet &content, const Resource
     const auto cutoff = offer.date + 30 * day;
     const auto deferred = cutoff + 100 * day;
     auto &schedule = *live.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return event.kind == expiry; });
+    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == expiry; });
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
     schedule.insert(expiry, cutoff - 1);

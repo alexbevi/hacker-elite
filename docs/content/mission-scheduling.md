@@ -94,7 +94,6 @@ registry must declare these bindings.
 | Saved event kind | Selected behavior |
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
-| `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
@@ -112,9 +111,10 @@ registry must declare these bindings.
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their
 kind, date and insertion sequence, which determines dispatch order among
-equal deadlines. Legacy registries can still declare the old monthly bindings.
-[Membership fees](financial-world.md#monthly-membership-fee) and
-[company growth](world.md#monthly-company-growth) use stateless pack events.
+equal deadlines. Legacy registries can still declare the retired bindings for
+[membership fees](financial-world.md#monthly-membership-fee),
+[company growth](world.md#monthly-company-growth) and [offer expiry](#offer-ageing-and-expiry).
+These events dispatch through their pack handlers.
 
 ### Dispatch
 
@@ -195,8 +195,10 @@ owns date selection and completion cleanup.
 
 Selected `hacker-elite:missions.expire` requires `mission-expiry-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. The
-[registered adapter](#handler-registration) applies validated effects
-and inserts one successor for each due event. The behavior exports
+[stateless pack event](sessions.md#stateless-pack-events) `offer-expiry`
+uses `hacker-elite:events.offer-expiry` to apply the selected cleanup and
+request one successor for each due event. Opening converts legacy expiry
+rows in place, retaining their deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
 Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero
 uint32, at least date for initial preparation and strictly later otherwise.

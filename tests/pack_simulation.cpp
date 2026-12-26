@@ -15,7 +15,9 @@ void require(bool condition) {
 void advance(GameSession &session, const fs::path &mode) {
     auto &live = *session.state();
     const auto &events = live.worldSchedule->events;
-    const auto pending = std::ranges::find(events, WorldEventKind::Pack, &WorldEvent::kind);
+    const auto pending = std::ranges::find_if(events, [](const auto &event) {
+        return event.pack && !event.pack->stateless;
+    });
     if (mode == "later") live.date += 120;
     else {
         require(pending != events.end());
@@ -80,7 +82,18 @@ int main(int argc, char *argv[]) {
         GameSession session;
         session.publish(opening, content);
         if (mode == "open") return 0;
-        if (mode == "new") session.state()->bootComplete = true;
+        if (mode == "new") {
+            auto &state = *session.state();
+            state.bootComplete = true;
+            if (packs.size() == 1) {
+                for (auto &event : state.worldSchedule->events) {
+                    const auto kind = worldEventKind(event);
+                    if (!usesStatelessPackEvent(kind)) continue;
+                    event.kind = kind;
+                    event.pack.reset();
+                }
+            }
+        }
         else if (mode != "save") advance(session, mode);
         if (mode != "reject") session.save(storage, content);
         return 0;

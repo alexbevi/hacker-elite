@@ -27,6 +27,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -34,17 +35,6 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
-
-struct MonthlyEvent {
-    WorldEventKind kind;
-    std::string_view rule;
-    decltype(&membershipFeeDeadline) deadline;
-};
-
-constexpr std::array monthlyEvents{
-    MonthlyEvent{WorldEventKind::MembershipFee, membershipFeeTarget, membershipFeeDeadline},
-    MonthlyEvent{WorldEventKind::CompanyGrowth, companyGrowthTarget, companyGrowthDeadline},
-};
 
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
@@ -181,9 +171,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     for (const auto &[kind, seed] : requests) {
         const auto deadline = seed();
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
-        if (!deadline) continue;
-        if (usesStatelessPackEvent(kind)) queue.insertStatelessPackEvent(kind, *deadline);
-        else queue.insert(kind, *deadline);
+        if (deadline) queue.insert(kind, *deadline);
     }
     preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
@@ -206,13 +194,19 @@ private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
+    struct RecurringEvent {
+        WorldEventKind kind;
+        std::string_view rule;
+        void (*apply)(ScheduledDispatch &);
+        std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t);
+    };
+    static std::span<const RecurringEvent> recurringEvents();
     void dispatchInterest(const WorldEvent &event);
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
     void dispatchGatewayExchange(const WorldEvent &event);
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
-    void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMissionDeadline(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
@@ -233,6 +227,38 @@ private:
     const CompanyWorldSource &_source;
 };
 
+std::span<const SessionSecurity::ScheduledDispatch::RecurringEvent>
+SessionSecurity::ScheduledDispatch::recurringEvents() {
+    static constexpr RecurringEvent events[]{
+        {WorldEventKind::MembershipFee, membershipFeeTarget,
+            [](ScheduledDispatch &dispatch) {
+                dispatch._after = prepareMembershipFee(*dispatch._security._content, dispatch._after,
+                                                       dispatch._security._cancellation);
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return membershipFeeDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
+            }},
+        {WorldEventKind::CompanyGrowth, companyGrowthTarget,
+            [](ScheduledDispatch &dispatch) {
+                applyMonthlyCompanyGrowth(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
+                dispatch._effects.companyGrowth = true;
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return companyGrowthDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
+            }},
+        {WorldEventKind::OfferExpiry, missionExpiryTarget,
+            [](ScheduledDispatch &dispatch) {
+                auto expiry = dispatch._security._expiry.expire(dispatch._after);
+                dispatch._effects.agedComputerLogs |= expiry.logsChanged;
+                dispatch._after = std::move(expiry.state);
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return dispatch._security._expiry.nextDeadline(date);
+            }},
+    };
+    return events;
+}
+
 SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(const ContentSet &content,
                                                                                 ScriptCancellation cancellation) {
     constexpr std::string_view target = "hacker-elite:world.event-handlers";
@@ -252,7 +278,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
-        Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
@@ -275,14 +300,15 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     ScheduledHandlers handlers;
     bool preparing = false;
     std::set<WorldEventKind> legacyRegistrations;
+    const auto recurring = ScheduledDispatch::recurringEvents();
     auto rule = content.activate(target, {{"register_handler", {String, String}, Nil, [&](auto args) -> ScriptValue {
         if (!preparing) throw std::runtime_error("World event handler registration is inactive");
         const auto &kind = std::get<std::string>(args[0]);
         const auto &requested = std::get<std::string>(args[1]);
-        const auto migrated = std::ranges::find(monthlyEvents, kind, [](const MonthlyEvent &entry) {
+        const auto migrated = std::ranges::find(recurring, kind, [](const auto &entry) {
             return worldEventKindName(entry.kind);
         });
-        if (migrated != monthlyEvents.end() && requested == migrated->rule) {
+        if (migrated != recurring.end() && requested == migrated->rule) {
             if (!legacyRegistrations.insert(migrated->kind).second)
                 throw std::runtime_error("Duplicate world event handler");
             return {};
@@ -317,7 +343,7 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
         const auto oldCount = _schedule.events.size();
         const auto due = _schedule.detachDue(_after.date);
         for (const auto &event : due) {
-            const WorldDispatchTiming timing(worldEventKindName(event.kind));
+            const WorldDispatchTiming timing(worldEventKindName(worldEventKind(event)));
             try {
                 evaluate(event);
             } catch (const ComputerDestructionNewsError &) {
@@ -348,23 +374,18 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (event.pack) {
         std::vector<ScriptHostFunction> actions;
         bool applied = false;
-        const auto monthly = std::ranges::find(monthlyEvents, worldEventKind(event), &MonthlyEvent::kind);
-        if (monthly != monthlyEvents.end()) {
+        const auto recurring = recurringEvents();
+        const auto entry = std::ranges::find(recurring, worldEventKind(event), &RecurringEvent::kind);
+        if (entry != recurring.end()) {
             using enum ScriptKind;
             actions = {
                 {"apply", {}, Nil, [&](auto) -> ScriptValue {
-                    if (std::exchange(applied, true)) throw std::runtime_error("Duplicate monthly event effect");
-                    if (monthly->kind == WorldEventKind::MembershipFee) {
-                        _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
-                    } else {
-                        applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
-                        _effects.companyGrowth = true;
-                    }
+                    if (std::exchange(applied, true)) throw std::runtime_error("Duplicate recurring event effect");
+                    entry->apply(*this);
                     return {};
                 }},
                 {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
-                    return std::int64_t(monthly->deadline(*_security._content, event.date, false,
-                                                          _security._cancellation));
+                    return std::int64_t(entry->deadline(*this, event.date));
                 }},
             };
         }
@@ -440,13 +461,6 @@ void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &even
     _after.loanInterestNext = event.date;
     _after = _security._interest.prepareEvent(_after, _interestAccounts);
     _schedule.insert(event.kind, *_after.loanInterestNext);
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchOfferExpiry(const WorldEvent &event) {
-    auto expiry = _security._expiry.expire(_after);
-    _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
-    _after = std::move(expiry.state);
-    _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

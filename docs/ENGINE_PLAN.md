@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission offer expiry onto saved pack events.**
-Convert legacy expiry rows in place and preserve the deadline and sequence of
-each pending expiry. Verify offer ageing, log cleanup, and successor order
-across save and reopen under the default and replacement rules.
+**Move the daily mission due check onto saved pack events.**
+Retain the known disabled phase and any pending deadline. Verify fine expiry,
+grace periods and the presence or absence of each successor after reopening
+with the default and replacement rules.
 
 ## Desktop and core simulation priorities
 

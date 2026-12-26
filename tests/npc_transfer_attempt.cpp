@@ -154,7 +154,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
     std::erase_if(schedule.events, [tied](const auto &event) {
-        return event.kind == uptake || (tied && event.kind == expiry);
+        return event.kind == uptake || (tied && worldEventKind(event) == expiry);
     });
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;

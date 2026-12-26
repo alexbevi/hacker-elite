@@ -155,7 +155,7 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
         const auto due = fixture.date;
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
-            return std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
+            return std::ranges::find(ordinaryNotificationKinds, worldEventKind(event)) != ordinaryNotificationKinds.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
@@ -190,9 +190,9 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
                 "The ARC launch lost its GrandTour handoff or successors");
         for (auto kind : ordinaryNotificationKinds) {
             const auto &events = world.worldSchedule->events;
-            const auto successor = std::ranges::find(events, kind, &WorldEvent::kind);
+            const auto successor = std::ranges::find(events, kind, worldEventKind);
             if (successor == events.end() || successor->date <= world.date ||
-                successor->sequence < firstSuccessor || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                successor->sequence < firstSuccessor || std::ranges::count(events, kind, worldEventKind) != 1 ||
                 (plotFirst ? successor->sequence <= ending.sequence : successor->sequence >= repeat.sequence))
                 throw std::runtime_error("Missing or misordered notification successor: " + std::string(worldEventKindName(kind)));
         }
@@ -211,7 +211,7 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
             return event.sequence == containment.sequence ||
-                   std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
+                   std::ranges::find(ordinaryNotificationKinds, worldEventKind(event)) != ordinaryNotificationKinds.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
@@ -250,9 +250,9 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
                    title->key == "hacker-elite:plot.revelation-launch.contained-headline";
         }) == 1, "Containment did not publish one report");
         for (auto kind : ordinaryNotificationKinds) {
-            const auto ordinary = std::ranges::find(events, kind, &WorldEvent::kind);
+            const auto ordinary = std::ranges::find(events, kind, worldEventKind);
             require(ordinary != events.end() && ordinary->date > world.date && ordinary->sequence >= firstSuccessor &&
-                        std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                        std::ranges::count(events, kind, worldEventKind) == 1 &&
                         (plotFirst ? ordinary->sequence > successor.sequence : ordinary->sequence < successor.sequence),
                     "Containment notification successor missing or misordered");
         }
@@ -274,7 +274,7 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
             return event.sequence == outbreak.sequence ||
-                   std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
+                   std::ranges::find(ordinaryNotificationKinds, worldEventKind(event)) != ordinaryNotificationKinds.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
@@ -305,10 +305,10 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
             const auto &result = *game.state();
             const auto &events = result.worldSchedule->events;
             for (auto kind : ordinaryNotificationKinds) {
-                const auto successor = std::ranges::find(events, kind, &WorldEvent::kind);
+                const auto successor = std::ranges::find(events, kind, worldEventKind);
                 require(successor != events.end() && successor->date > result.date &&
                             successor->sequence >= expected.nextSequence &&
-                            std::ranges::count(events, kind, &WorldEvent::kind) == 1,
+                            std::ranges::count(events, kind, worldEventKind) == 1,
                         "Outbreak batch lost an ordinary successor");
             }
             game.save(storage, content);
@@ -389,8 +389,8 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
                 "The outbreak closure prepublished state, dropped ordinary effects or lost the next outbreak");
         const auto &events = candidate.worldSchedule->events;
         for (auto kind : ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
-            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+            const auto event = std::ranges::find(events, kind, worldEventKind);
+            if (event == events.end() || std::ranges::count(events, kind, worldEventKind) != 1 ||
                 event->date <= candidate.date || event->sequence < schedule.nextSequence)
                 throw std::runtime_error("The outbreak closure lost the ordinary successor for " +
                                          std::string(worldEventKindName(kind)));
@@ -527,8 +527,8 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
                     std::ranges::none_of(events, [&](const auto &event) { return event.plot == victory; }),
                 "The GrandTour terminal candidate changed the later campaign deadlines");
         for (auto kind : ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
-            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+            const auto event = std::ranges::find(events, kind, worldEventKind);
+            if (event == events.end() || std::ranges::count(events, kind, worldEventKind) != 1 ||
                 event->date <= candidate.date || event->sequence < schedule.nextSequence)
                 throw std::runtime_error("The GrandTour victory lost the ordinary successor for " +
                                          std::string(worldEventKindName(kind)));

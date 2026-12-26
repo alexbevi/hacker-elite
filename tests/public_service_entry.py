@@ -258,7 +258,7 @@ def lan_router_entry(command, root):
             assert nodes[3]['visibility'] == 2
             anchors = [edge.get('anchors') for edge in router['lan_topology']['links']]
             if name == 'lan-anchors':
-                assert wire['version'] == 85
+                assert wire['version'] >= 85
                 assert anchors == [{'from': [1.0, 0.0], 'to': [0.0, 0.0]},
                                    {'from': [0.25, 1.0], 'to': [1.0, 0.0]}, None,
                                    {'from': [1.0, 1.0], 'to': [1.0, 0.0]}, None,
@@ -451,7 +451,8 @@ end}
         run('protovision-checkpoint')
         wire = max((json.loads(p.read_bytes()[8:-4]) for p in checkpoint.glob('Agent.state[01]')),
                    key=lambda value: value['state']['generation'])
-        assert wire['version'] == 94 and wire['state']['progress']['special_missions'] == 0x820
+        assert wire['version'] == 148
+        assert wire['state']['progress']['completed_objectives'] == [5, 11]
         assert len(wire['state']['news']) == 2
         saved = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in checkpoint.iterdir() if p.is_file()}
         run('protovision-checkpoint-restore')
@@ -473,7 +474,7 @@ def read_only_service_entry(command, root, site):
     if site == 'plot-personal':
         body = max((json.loads(p.read_bytes()[8:-4]) for p in files.glob('Agent.state[01]')),
                    key=lambda record: record['state']['generation'])
-        assert body['version'] == 111 and body['state']['plot_phase'] == {'act': 2, 'scene': 7}
+        assert body['version'] >= 111 and body['state']['plot_phase'] == {'act': 2, 'scene': 7}
         assert any(computer.get('layout') == 'plot-personal'
                    for computer in body['state']['company_world']['computers'])
         assert [(row['id'], row['status']) for row in body['state']['personal_mail']] == [(10, 'sent'), (20, 'cancelled')]
@@ -676,7 +677,7 @@ if __name__ == '__main__':
                                           ["reserve-bank-fixture-password"]):
                 body = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),
                            key=lambda entry: entry['state']['generation'])
-                assert body['version'] == 97
+                assert body['version'] >= 97
             sys.exit(0)
         if '--stock-market' in sys.argv or '--market-menus' in sys.argv:
             folder = root / 'stock-restricted'

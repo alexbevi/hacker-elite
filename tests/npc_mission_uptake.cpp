@@ -405,7 +405,7 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         const auto originalRecords = initial.findComputer(Test::npcTraceTarget)->records;
         quiet(content, initial, due);
         auto &schedule = *initial.worldSchedule;
-        std::erase_if(schedule.events, [](const auto &event) { return event.kind == expiry || event.kind == uptake; });
+        std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == expiry || event.kind == uptake; });
         schedule.insert(expiryFirst ? expiry : uptake, due);
         schedule.insert(expiryFirst ? uptake : expiry, due);
         auto expected = schedule;

@@ -1131,14 +1131,14 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         state.speed = 1;
         const auto overdue = state.date - 1;
         std::erase_if(state.worldSchedule->events, [](const auto &event) {
-            return event.kind == WorldEventKind::OfferExpiry;
+            return worldEventKind(event) == WorldEventKind::OfferExpiry;
         });
         state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
         state.worldNextUpdate = overdue;
         t.frame();
         require(state.worldNextUpdate > overdue &&
                     std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
-                        return event.kind == WorldEventKind::OfferExpiry && event.date == overdue;
+                        return worldEventKind(event) == WorldEventKind::OfferExpiry && event.date == overdue;
                     }), "A retained Files page blocked an unrelated world update at " +
                         std::to_string(state.date) + " with cursor " + std::to_string(state.worldNextUpdate));
         require(header > 0 && t.whiteInk(bounds) == header, "A page-less File Server blanked the retained Files view");
@@ -1832,14 +1832,14 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         state.speed = 1;
         const auto overdue = state.date - 1;
         std::erase_if(state.worldSchedule->events, [](const auto &event) {
-            return event.kind == WorldEventKind::OfferExpiry;
+            return worldEventKind(event) == WorldEventKind::OfferExpiry;
         });
         state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
         state.worldNextUpdate = overdue;
         t.frame();
         require(state.worldNextUpdate > overdue &&
                     std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
-                        return event.kind == WorldEventKind::OfferExpiry && event.date == overdue;
+                        return worldEventKind(event) == WorldEventKind::OfferExpiry && event.date == overdue;
                     }), "A retained Logs page blocked an unrelated world update");
         require(title > 0 && t.whiteInk(bounds) == title, "A page-less File Server blanked the retained Logs title");
         const auto beforeRow = entries();

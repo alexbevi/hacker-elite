@@ -14,7 +14,9 @@ namespace {
 constexpr std::size_t maxOtherEvents = 256;
 constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
-constexpr std::array statelessKinds{WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth};
+constexpr std::array statelessKinds{
+    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
+};
 
 PackEvent statelessEvent(WorldEventKind kind) {
     return {std::string(baseOwner), std::string(worldEventKindName(kind)), {}, true};
@@ -199,7 +201,12 @@ void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange or
                       .exchange=std::move(order)});
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
-    insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
+    if (usesStatelessPackEvent(kind)) {
+        require(!agent);
+        insertStatelessPackEvent(kind, date);
+    } else {
+        insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
+    }
 }
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
     insert(WorldEvent{kind, date, nextSequence, {}, std::move(data)});
@@ -304,7 +311,9 @@ void WorldSchedule::place(WorldEvent event) {
     events.insert(at, std::move(event));
 }
 std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {
-    const auto first = std::ranges::find(events, kind, &WorldEvent::kind);
+    const auto first = std::ranges::find_if(events, [kind](const WorldEvent &event) {
+        return event.kind == kind || worldEventKind(event) == kind;
+    });
     if (first == events.end()) return std::nullopt;
     return first->date;
 }

@@ -338,7 +338,7 @@ The plot-company constructors still need their birth sequence.
 ### Monthly company growth
 
 The [stateless pack event](sessions.md#stateless-pack-events) `company-growth`
-uses the [monthly Lua handler](../../packs/hacker-elite/src/game/world/monthly_event.lua)
+uses the [shared recurrence handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
 to apply growth and request a successor from the selected
 `hacker-elite:world.company-growth` behavior. The behavior requires
 `company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`

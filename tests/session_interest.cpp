@@ -97,7 +97,8 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
     const auto opened = prepareWorldSchedule(custom, seed, true);
     require(opened.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::LoanInterest, seed.date, 1}, {WorldEventKind::OfferExpiry, seed.date, 2}},
+                {WorldEventKind::LoanInterest, seed.date, 1}, {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+                 .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}}},
             "Selected schedule lost equal-date order or added unrequested events");
     require(prepareWorldSchedule(custom, opened, false).sameWorld(opened),
             "Registration changed saved deadlines or insertion identities");

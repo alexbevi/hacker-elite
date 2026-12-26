@@ -15,6 +15,11 @@ namespace {
 using namespace HackerElite;
 namespace fs = std::filesystem;
 constexpr std::uint32_t day = 86400, week = 7 * day;
+
+WorldEvent expectedExpiry(std::uint32_t date, std::uint64_t sequence) {
+    return {.kind = WorldEventKind::Pack, .date = date, .sequence = sequence,
+            .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}};
+}
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
 template<class F> void rejects(F operation) {
     try { operation(); } catch (const std::exception &) { return; }
@@ -261,7 +266,7 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::SecurityReset, seeded.date, 2},
                 {WorldEventKind::MissionDueCheck, seeded.date, 3},
-                {WorldEventKind::OfferExpiry, seeded.date, 5}, {WorldEventKind::LoanInterest, seeded.date, 6},
+                expectedExpiry(seeded.date, 5), {WorldEventKind::LoanInterest, seeded.date, 6},
                 {WorldEventKind::RecentHackCheck, recent, 4}},
             "Opening event order differs from types 2/3/4/5/8/9");
     auto older = seeded;
@@ -273,7 +278,7 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
                 {WorldEventKind::SecurityReset, older.date + 28800, 3},
                 {WorldEventKind::MissionDueCheck, older.date + day, 4},
-                {WorldEventKind::OfferExpiry, older.date + week, 6},
+                expectedExpiry(older.date + week, 6),
                 {WorldEventKind::RecentHackCheck, recent, 5}} &&
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
@@ -318,7 +323,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
                     pending.state().worldSchedule->events == std::vector<WorldEvent>{
                         {WorldEventKind::MissionGeneration, first + week, 4},
-                        {WorldEventKind::OfferExpiry, first + week, 5},
+                        expectedExpiry(first + week, 5),
                         {WorldEventKind::LoanInterest, first + 30 * day, 6}} && encodeSessionRecord(state, content) == before,
                 "Mail/generation/expiry/interest order or shared candidate differs");
         auto stale = session.prepareWorldUpdate();
@@ -347,12 +352,17 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     initial = prepareWorldSchedule(content, initial, true);
     initial.loanInterestNext = due + 100 * week;
     for (auto &event : initial.worldSchedule->events)
-        event.date = event.kind == WorldEventKind::OfferExpiry ? due : *initial.loanInterestNext;
+        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? due : *initial.loanInterestNext;
     std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
-    initial.worldSchedule->insert(WorldEventKind::OfferExpiry, due + 1);
+    initial.worldSchedule->insertStatelessPackEvent(WorldEventKind::OfferExpiry, due + 1);
     auto expected = *initial.worldSchedule;
+    for (auto &event : initial.worldSchedule->events) {
+        if (worldEventKind(event) != WorldEventKind::OfferExpiry) continue;
+        event.kind = WorldEventKind::OfferExpiry;
+        event.pack.reset();
+    }
     const auto rng = initial.randomSeed;
     storage.save(initial, content);
 
@@ -377,7 +387,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         }
         advance(due + (first ? 1 : 2));
         expected.events[0] = expected.events[1];
-        expected.events[1] = {WorldEventKind::OfferExpiry, due + week + (first ? 0 : 1), expected.nextSequence++};
+        expected.events[1] = expectedExpiry(due + week + (first ? 0 : 1), expected.nextSequence++);
         verifyHousekeeping(state, false, first);
         require(state.worldSchedule == expected && state.randomSeed == rng &&
                     ids(state) == (first ? std::vector<std::uint32_t>{2, 3, 5} : std::vector<std::uint32_t>{2, 5}),
@@ -433,7 +443,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         seedHousekeeping(state, first + 2, name == "custom");
         std::ofstream phase(facts); phase << first; phase.close();
         for (auto &event : state.worldSchedule->events) {
-            if (event.kind == WorldEventKind::OfferExpiry) event.date = first;
+            if (worldEventKind(event) == WorldEventKind::OfferExpiry) event.date = first;
             else if (event.kind != WorldEventKind::LoanInterest) event.date = first + 100 * week;
         }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
@@ -462,7 +472,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
             auto expectedQueue = *state.worldSchedule;
             const auto deadline = expectedQueue.events.front().date;
             expectedQueue.events.erase(expectedQueue.events.begin());
-            expectedQueue.insert(WorldEventKind::OfferExpiry, deadline + 7);
+            expectedQueue.insertStatelessPackEvent(WorldEventKind::OfferExpiry, deadline + 7);
             auto update = switched.prepareLiveWorldUpdate();
             switched.commitSecurity(update);
             require(restored.worldSchedule == expectedQueue && restored.missionBoard->offers.empty() &&
@@ -493,7 +503,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
     } else nextBoundary(0);
     auto &state = *session.state();
     verifyHousekeeping(state, name == "custom", stage == 1);
-    const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::OfferExpiry, &WorldEvent::kind);
+    const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::OfferExpiry, worldEventKind);
     require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
                 ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&
                 state.missions.size() == 1 && state.messages.size() == 1 && state.account.loan == 3000,

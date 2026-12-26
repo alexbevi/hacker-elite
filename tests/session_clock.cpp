@@ -167,6 +167,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         full.insert(WorldEventKind::CompanyGrowth, 110);
         full.insert(WorldEventKind::RecentHackCheck, 110);
         full.insert(WorldEventKind::MembershipFee, 110);
+        for (auto &event : full.events) {
+            const auto kind = worldEventKind(event);
+            if (!usesStatelessPackEvent(kind)) continue;
+            event.kind = kind;
+            event.pack.reset();
+        }
         full.retainPlotScene(110, 1, 2);
         full.insertPlotScene(110, {1, 3});
         full.validate();
@@ -216,7 +222,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         inserted.insert(WorldEventKind::OfferExpiry, 109);
         inserted.validate();
         const auto earlier = inserted.detachDue(110);
-        require(earlier == std::vector{WorldEvent{WorldEventKind::OfferExpiry, 109, before.nextSequence + 1}},
+        require(earlier == std::vector{WorldEvent{.kind = WorldEventKind::Pack, .date = 109,
+                    .sequence = before.nextSequence + 1, .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}}},
                 "An earlier insertion failed to become due before the shifted group");
         require(inserted.detachDue(111) == std::vector{newTie} && inserted.detachDue(111).empty() &&
                     inserted.events == before.events,

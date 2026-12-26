@@ -248,7 +248,7 @@ void offerExpiry(const ContentSet &content, const fs::path &root) {
     board.offers.insert(board.offers.begin(), survivor);
     initial.loanInterestNext = deadline + 100 * week;
     for (auto &event : initial.worldSchedule->events)
-        event.date = event.kind == WorldEventKind::OfferExpiry ? deadline : *initial.loanInterestNext;
+        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? deadline : *initial.loanInterestNext;
     std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });

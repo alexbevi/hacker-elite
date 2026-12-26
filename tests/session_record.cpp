@@ -1622,6 +1622,9 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule.emplace();
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
+    auto &legacyExpiry = state.worldSchedule->events.back();
+    legacyExpiry.kind = WorldEventKind::OfferExpiry;
+    legacyExpiry.pack.reset();
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
     require(body["version"] == 62 && body["state"]["loan_interest_next"].is_null() &&

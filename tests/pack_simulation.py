@@ -86,7 +86,7 @@ def restart(root):
     run(home, "open", delivery)
     run(home, "save", delivery)
     prepared = latest(home)
-    assert prepared["version"] == 147
+    assert prepared["version"] == 148
     queue = prepared["state"]["world_schedule"]
     pending = [row for row in queue["events"] if row["kind"] == "pack"]
     assert len(pending) == 1 and pending[0]["date"] == original["state"]["date"] + 60

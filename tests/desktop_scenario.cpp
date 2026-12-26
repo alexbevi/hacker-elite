@@ -514,7 +514,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"deadline", {String}, Integer, [&](Args a) -> std::int64_t {
                 for (const auto &event : world().worldSchedule.value().events)
-                    if (worldEventKindName(event.kind) == text(a[0])) return event.date;
+                    if (worldEventKindName(worldEventKind(event)) == text(a[0])) return event.date;
                 throw std::invalid_argument("No such event");
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
@@ -573,11 +573,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             {"reschedule", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 auto &schedule = world().worldSchedule.value();
                 const auto event = std::ranges::find_if(schedule.events, [&](const auto &item) {
-                    return worldEventKindName(item.kind) == text(a[0]);
+                    return worldEventKindName(worldEventKind(item)) == text(a[0]);
                 });
                 require(event != schedule.events.end(), "Missing event to reschedule");
-                const auto kind = event->kind;
-                std::erase_if(schedule.events, [kind](const auto &item) { return item.kind == kind; });
+                const auto kind = worldEventKind(*event);
+                std::erase_if(schedule.events, [kind](const auto &item) { return worldEventKind(item) == kind; });
                 schedule.insert(kind, number(a[1]));
                 world().worldNextUpdate = number(a[1]);
                 return {};

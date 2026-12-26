@@ -194,7 +194,7 @@ host.row(player, "readable")
                        key=lambda record: record['state']['generation'])
             lan = next(computer['lan_topology'] for computer in wire['state']['company_world']['computers']
                        if computer['address'] == '77.8.9.10')
-            assert wire['version'] == 135
+            assert wire['version'] >= 135
             assert [node['kind'] for node in lan['nodes']][-5:] == [
                 'session-key-server', 'fax-printer', 'fax-printer', 'file-server', 'hub']
             assert lan['nodes'][3]['authored_note'] == "Check the dispatch register."

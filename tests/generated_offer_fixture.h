@@ -44,7 +44,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
     checkpoint.worldNextUpdate = cutoff - 1;
     checkpoint.loanInterestNext = cutoff + 2 * week;
     for (auto &event : checkpoint.worldSchedule->events)
-        event.date = event.kind == WorldEventKind::OfferExpiry ? cutoff - 1 : *checkpoint.loanInterestNext;
+        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? cutoff - 1 : *checkpoint.loanInterestNext;
     std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
