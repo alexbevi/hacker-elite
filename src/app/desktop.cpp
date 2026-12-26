@@ -3968,10 +3968,12 @@ void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, _taskSounds, now, _shared->localized,
-        _taskClock ? _taskClock : TaskClock([this] { return _now; }), std::move(target)));
+        _taskClock ? _taskClock : TaskClock([this] { return _now; }), std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentSecurityBypass(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");

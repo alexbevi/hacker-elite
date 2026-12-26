@@ -8,14 +8,15 @@
 #include "ui/button_manager.h"
 
 namespace HackerElite {
-class TraceTrackerWindow : public TaskWindow {
+class TraceTrackerWindow : public ReloadableTaskWindow {
   public:
     // Shared services, session and pending audio outlive this view. Destruction
     // hides the interface; Close removes the task. Prediction/mute stay in the task.
     TraceTrackerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                        const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
                        TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-                       TaskClock clock = {}, std::string target = "hacker-elite:trace-tracker-window");
+                       TaskClock clock = {}, std::string target = "hacker-elite:trace-tracker-window",
+                       std::shared_ptr<const ContentSet> accepted = {});
     ~TraceTrackerWindow() override;
     TraceTrackerWindow(const TraceTrackerWindow &) = delete;
     TraceTrackerWindow &operator=(const TraceTrackerWindow &) = delete;
@@ -23,6 +24,9 @@ class TraceTrackerWindow : public TaskWindow {
     bool active() const override;
     bool animating() const override;
     void update(std::uint32_t now, bool inputBlocked);
+    std::string_view layoutView() const override;
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void draw() override;
     void raise() override;
 

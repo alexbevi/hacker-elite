@@ -1,0 +1,30 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function reload(instance)
+  local suffix = " " .. instance
+  local display, close = "tracetracker_display" .. suffix, "tracetracker_close" .. suffix
+  local original, retired = host.control(display), host.control(close)
+  local caption = host.caption(display)
+  local cpu = host.control("svb_priority 0")
+  host.mouse(close, true)
+  host.select_manifest("trace-reload", "moved")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.control(display) ~= original)
+  assert(host.bounds(display, "x") == 869 and host.bounds(display, "y") == 740)
+  assert(host.caption(display) == caption and host.control("svb_priority 0") == cpu)
+  assert(host.sound_events("sounds/trace-reload.wav") == "cache")
+
+  host.mouse(close, false)
+  host.activate_retired(retired)
+  local accepted = host.control(display)
+  host.mouse(close, true)
+  host.select_manifest("trace-reload", "rejected")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "missing-tracker-reload.tif"))
+  assert(host.control(display) == accepted and host.caption(display) == caption)
+  host.mouse(close, false)
+  host.dismiss()
+  return nil
+end
+
+return {reload = reload}

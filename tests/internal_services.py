@@ -14,7 +14,7 @@ from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
-from view_fixture import entry_fixture, reload_fixture
+from view_fixture import entry_fixture, reload_fixture, view_pack
 
 
 def variants(root, base, test_machine=False):
@@ -29,6 +29,23 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    if test_machine:
+        target = "trace-tracker-window"
+        pack = view_pack(root, model["version"], "trace-reload", target)
+        trace_manifest = json.loads((pack / "manifest.json").read_text())
+        active = (base / model["views"][target]["script"]).read_text()
+        moved = (active.replace("909, 753, 500", "869, 740, 600")
+                 .replace('100, 0, "close"', '100, 0, "dismiss"')
+                 .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"')
+                 .replace("sounds/tracebleep.wav", "sounds/trace-reload.wav"))
+        rejected = moved.replace('"close.tif"', '"missing-tracker-reload.tif"')
+        for name, script in (("original", active), ("moved", moved), ("rejected", rejected)):
+            trace_manifest["views"]["window"]["script"] = f"{name}.lua"
+            write_json(pack / f"{name}.json", trace_manifest)
+            (pack / f"{name}.lua").write_text(script)
+        shutil.copyfile(pack / "original.json", pack / "manifest.json")
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/trace_tracker_reload.lua",
+                        root / "trace_tracker_reload.lua")
     reload_fixture(root, "shortcuts", routing=True)
     if not test_machine:
         bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="hacker-elite", locale="en",

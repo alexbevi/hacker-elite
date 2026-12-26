@@ -1733,6 +1733,13 @@ requests `sounds/tracebleep.wav` at 25% gain.
   command argument. The presenter checks ownership and applies the operation
   to the current task.
 
+With the pointer over the Tracker, [development reload](runtime.md#development-reload)
+applies the new layout, captions, and actions to the live task. The current
+caption phase and values, mute, and beep deadline carry over. An entrance in
+progress uses the time already elapsed. A settled window moves to the new
+destination immediately. A changed cue is queued for caching only when the
+replacement is accepted.
+
 ## Selected console operations
 
 The stateless target `hacker-elite:world.console` requires

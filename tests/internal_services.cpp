@@ -165,6 +165,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-fallback",
                                 "tracker-custom",
                                 "tracker-recreate",
+                                "tracker-reload",
                                 "tracker-pause",
                                 "tracker-zero-cpu",
                                 "tracker-window-failure",
@@ -237,6 +238,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::path preview;
         if (reloadLogs) preview = root / "logbook";
         if (reloadRankings) preview = root / "podium";
+        if (caseName == "tracker-reload") preview = root / "trace-reload";
         if (!preview.empty()) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
@@ -515,6 +517,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Tracker did not stage its native quarter-gain beep");
             click("tracetracker_audio " + suffix);
             require(!session.traceTracker(task)->audio, "Audio control did not mute the observer");
+            if (caseName == "tracker-reload") {
+                const auto before = *session.traceTracker(task);
+                const TaskClock probe = [sample = now + 100] { return sample; };
+                const float phase = before.highlight(probe, true);
+                Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+                const auto source = Detail::readFile(root / "trace_tracker_reload.lua", maxScriptSourceBytes);
+                ScriptProgram suite(std::string(source.begin(), source.end()), "trace_tracker_reload.lua",
+                                    input.bindings(shared->assets->theme, root, "trace-reload"));
+                suite.invoke("reload", std::array<ScriptValue, 1>{suffix});
+                const auto *after = session.traceTracker(task);
+                require(after && !after->audio && after->caption == before.caption && after->value == before.value &&
+                            after->estimate == before.estimate && after->highlight(probe, true) == phase,
+                        "Tracker reload changed the observer's sampled state or beep phase");
+            }
             const auto progress = session.security()->progress;
             if (std::string_view(scenario) == "tracker-pause") {
                 session.state()->speed = 0;
@@ -689,7 +705,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(now += 10000);
             for (const auto &command : desktop.takeSoundCommands())
                 if (const auto *play = std::get_if<PlaySound>(&command))
-                    require(play->resource != "sounds/tracebleep.wav", "Muted tracker emitted a beep");
+                    require(play->resource != "sounds/tracebleep.wav" && play->resource != "sounds/trace-reload.wav",
+                            "Muted tracker emitted a beep");
             frame();
             if (std::string_view(scenario) == "tracker-v2") {
                 desktop.draw();

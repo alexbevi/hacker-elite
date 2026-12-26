@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Trace Tracker view during development.**
-Replace the live layout and actions atomically while retaining the attached
-observer, its caption, mute, and beep phase.
+**Move Trace Tracker observation decisions into the pack.**
+Use the same task clock and trace snapshot for default and replacement rules.
+Preserve the four version-specific caption modes, beep cadence, mute, and
+checked publication.
 
 ## Desktop and core simulation priorities
 
