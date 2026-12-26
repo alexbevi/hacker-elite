@@ -1174,11 +1174,12 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     !after.progress&&!after.news,"Body-18 decode fabricated later gateway, progress or news facts");
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
-                const auto expiry = std::ranges::find(after.worldSchedule->events, WorldEventKind::OfferExpiry,
-                                                      &WorldEvent::kind);
-                require(expiry != after.worldSchedule->events.end(), "Body-18 offer expiry was absent");
-                expiry->kind = WorldEventKind::Pack;
-                expiry->pack = PackEvent{"hacker-elite", "offer-expiry", "", true};
+                for (auto &event : after.worldSchedule->events) {
+                    if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::OfferExpiry)
+                        continue;
+                    event.pack = PackEvent{"hacker-elite", std::string(worldEventKindName(event.kind)), "", true};
+                    event.kind = WorldEventKind::Pack;
+                }
                 after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);
                 after.worldSchedule->missionDueEnabled=true;
                 after.worldSchedule->insert(WorldEventKind::MissionDueCheck,after.date+86400);
@@ -1209,8 +1210,10 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         require(initial.randomSeed==seed.randomSeed&&initial.companyWorld==seed.companyWorld&&
                     resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
         if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
-            {WorldEventKind::MissionGeneration,seed.date,1},{.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
-                 .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
+            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 1,
+             .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
+            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+             .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 3,
              .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 5,

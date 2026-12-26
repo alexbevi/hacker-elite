@@ -47,7 +47,6 @@ local function restored()
 end
 
 local function handlers()
-  host.expect_strings("register_handler", "mission-generation", "hacker-elite:missions.generate")
   host.expect_strings("register_handler", "npc-dispatch", "hacker-elite:missions.npc-dispatch")
   host.expect_strings("register_handler", "npc-attempt", "hacker-elite:missions.npc-attempt")
   host.expect_strings("register_handler", "plot-scene", "hacker-elite:world.plot-scene")

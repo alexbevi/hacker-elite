@@ -212,7 +212,7 @@ private:
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
-    void dispatchMissionGeneration(const WorldEvent &event);
+    void applyMissionGeneration();
     void applyMissionDueCheck();
 
     SessionSecurity &_security;
@@ -274,6 +274,11 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._reset.nextDeadline(date);
             }},
+        {WorldEventKind::MissionGeneration, missionGenerationTarget,
+            [](ScheduledDispatch &dispatch) { dispatch.applyMissionGeneration(); },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return dispatch._security._generation.nextDeadline(date);
+            }},
     };
     return events;
 }
@@ -298,7 +303,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
         Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
@@ -530,12 +534,11 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent 
     }
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchMissionGeneration(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::applyMissionGeneration() {
     const auto people = _after.population ? _after.population->people.size() : 0;
     _after = _security._generation.generate(_after, false, &_source, _security.connectedEventSystems(_after));
     _effects.generated = true;
     _effects.npcBorn = _effects.npcBorn || (_after.population && _after.population->people.size() > people);
-    _schedule.insert(event.kind, _security._generation.nextDeadline(event.date));
 }
 
 void SessionSecurity::ScheduledDispatch::applyMissionDueCheck() {

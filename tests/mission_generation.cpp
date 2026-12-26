@@ -101,14 +101,14 @@ Json summary(const SessionState &state, const ContentSet &content) {
 }
 void clockSchedule(const ContentSet &content, const SessionState &initial) {
     const auto seeded = prepareWorldSchedule(content, initial, true);
-    require(seeded.worldSchedule->events.front().kind == WorldEventKind::MissionGeneration &&
+    require(worldEventKind(seeded.worldSchedule->events.front()) == WorldEventKind::MissionGeneration &&
                 seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
             "New-world generation did not use selected opening phase");
     auto older = initial;
     older.worldSchedule.emplace();
     older.worldSchedule->insert(WorldEventKind::LoanInterest, *older.loanInterestNext);
     const auto upgraded = prepareWorldSchedule(content, older, false);
-    const auto generation = std::ranges::find(upgraded.worldSchedule->events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+    const auto generation = std::ranges::find(upgraded.worldSchedule->events, WorldEventKind::MissionGeneration, worldEventKind);
     require(generation != upgraded.worldSchedule->events.end() && generation->date == initial.date + 43200 &&
                 upgraded.loanInterestNext == older.loanInterestNext && upgraded.missionBoard == older.missionBoard &&
                 upgraded.randomSeed == older.randomSeed,
@@ -153,7 +153,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
     auto queue = *state.worldSchedule;
     require(queue.detachDue(start + 11).empty(), "Dispatcher skipped a non-due prefix head");
     const auto due = queue.detachDue(start + 12);
-    require(due.size() == 2 && due[0].kind == WorldEventKind::MissionGeneration &&
+    require(due.size() == 2 && worldEventKind(due[0]) == WorldEventKind::MissionGeneration &&
                 due[1].kind == WorldEventKind::LoanInterest, "Equal-date insertion order changed");
     state.speed = 0;
     const auto paused = encodeSessionRecord(state, content);
@@ -211,7 +211,8 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
             require(offer.date == state.date && offer.mission.payment == 779,
                     "Live offer ignored current creation date or mail-updated rank");
         const auto &events = pending.state().worldSchedule->events;
-        require(events.size() == 4 && events[0] == WorldEvent{WorldEventKind::MissionGeneration, first + 20, 7} &&
+        require(events.size() == 4 && events[0] == WorldEvent{.kind = WorldEventKind::Pack, .date = first + 20, .sequence = 7,
+                    .pack = PackEvent{"hacker-elite", "mission-generation", "", true}} &&
                     events[1] == WorldEvent{WorldEventKind::LoanInterest, first + 2592000, 6},
                 "Separate rule catch-up loops changed interleaved event insertion order");
         session.commitSecurity(pending);
@@ -386,7 +387,13 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
                             WorldEventKind::RecentHackCheck})
         initial.worldSchedule->insert(kind, backlogDate);
     initial.loanInterestNext = backlogDate;
-    storage.save(initial, content);
+    auto legacy = initial;
+    for (auto &event : legacy.worldSchedule->events) {
+        if (worldEventKind(event) != WorldEventKind::MissionGeneration) continue;
+        event.kind = WorldEventKind::MissionGeneration;
+        event.pack.reset();
+    }
+    storage.save(legacy, content);
 
     GameSession session;
     auto opening = prepareSession(storage, content, profile, {});
@@ -401,8 +408,10 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     state.date = due + 1;
     state.worldNextUpdate = due;
     auto expectedQueue = *initial.worldSchedule;
-    for (std::size_t i = 0; i < 2; ++i)
-        expectedQueue.events[i] = {WorldEventKind::MissionGeneration, due + 43200, expectedQueue.nextSequence++};
+    for (std::size_t i = 0; i < 2; ++i) {
+        expectedQueue.events[i].date = due + 43200;
+        expectedQueue.events[i].sequence = expectedQueue.nextSequence++;
+    }
     const auto before = encodeSessionRecord(state, content);
     auto pending = session.prepareWorldUpdate();
     require(encodeSessionRecord(state, content) == before && pending.state().worldSchedule == expectedQueue &&
@@ -1203,7 +1212,7 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
         const auto bytes=encodeSessionRecord(*session.state(),content);
         std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';return;
     }
-    const auto event=std::ranges::find(session.state()->worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind);
+    const auto event=std::ranges::find(session.state()->worldSchedule->events,WorldEventKind::MissionGeneration,worldEventKind);
     require(event!=session.state()->worldSchedule->events.end(),"Published ALL generation lost recurrence");
     session.state()->date=event->date+1;session.state()->worldNextUpdate=event->date;
     const auto files=savedFiles(home);auto next=session.prepareWorldUpdate();

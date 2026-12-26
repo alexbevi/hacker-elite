@@ -2695,8 +2695,8 @@ payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
 later deadline and a new insertion sequence. World effects and the successor publish together
-through the existing world update. Stateful `pack` entries retain the body
-147 format.
+through the existing world update. A nested rule failure retains its typed
+failure and aborts the event. Stateful `pack` entries retain the body 147 format.
 
 ## Saves and compatibility
 

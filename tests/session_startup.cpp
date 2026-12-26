@@ -505,7 +505,8 @@ void verifyOpeningSchedule(const SessionState &state) {
     const std::vector<WorldEvent> expected{
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 1,
          .pack = PackEvent{"hacker-elite", "company-growth", "", true}},
-        {WorldEventKind::MissionGeneration, start, 2},
+        {.kind = WorldEventKind::Pack, .date = start, .sequence = 2,
+         .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 4,

@@ -4,7 +4,9 @@
 #include "profiles/onboarding_identity.h"
 
 #include <array>
+#include <exception>
 #include <stdexcept>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -132,6 +134,18 @@ void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const
     }
 
     checkScheduledEvent(content, *event.pack, cancellation);
+    std::exception_ptr nestedFailure;
+    for (auto &action : actions) {
+        action.call = [call = std::move(action.call), &nestedFailure](auto args) -> ScriptValue {
+            if (nestedFailure) std::rethrow_exception(nestedFailure);
+            try {
+                return call(args);
+            } catch (const ScriptError &) {
+                nestedFailure = std::current_exception();
+                throw;
+            }
+        };
+    }
     std::optional<std::uint32_t> successor;
     using enum ScriptKind;
     actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -140,9 +154,14 @@ void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const
         successor = static_cast<std::uint32_t>(date);
         return {};
     }});
-    auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
-    const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
-    rule->invoke("dispatch", args, cancellation);
+    try {
+        auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
+        const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
+        rule->invoke("dispatch", args, cancellation);
+    } catch (const ScriptError &) {
+        if (!nestedFailure) throw;
+    }
+    if (nestedFailure) std::rethrow_exception(nestedFailure);
     if (successor) schedule.insertPack(*successor, *event.pack);
 }
 }

@@ -264,7 +264,9 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     Test::addCompanyWorld(seeded);
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::MissionGeneration, seeded.date, 1}, {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 2,
+                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 1,
+                 .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
+                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
                 {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
@@ -278,7 +280,9 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     older.worldSchedule->insert(WorldEventKind::MissionGeneration, older.date + 3600);
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
+                {WorldEventKind::LoanInterest, older.date, 1},
+                {.kind = WorldEventKind::Pack, .date = older.date + 3600, .sequence = 2,
+                 .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
                 {.kind = WorldEventKind::Pack, .date = older.date + 28800, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
                 {.kind = WorldEventKind::Pack, .date = older.date + day, .sequence = 4,
@@ -328,7 +332,8 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
                     pending.state().missionBoard->offers.front().mission.payment == 779 &&
                     pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
                     pending.state().worldSchedule->events == std::vector<WorldEvent>{
-                        {WorldEventKind::MissionGeneration, first + week, 4},
+                        {.kind = WorldEventKind::Pack, .date = first + week, .sequence = 4,
+                         .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
                         expectedExpiry(first + week, 5),
                         {WorldEventKind::LoanInterest, first + 30 * day, 6}} && encodeSessionRecord(state, content) == before,
                 "Mail/generation/expiry/interest order or shared candidate differs");

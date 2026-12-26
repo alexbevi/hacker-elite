@@ -175,7 +175,7 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
     auto &events = session.state()->worldSchedule->events;
     // Opening can restore other recurring phases on this older fixture.
     for (auto &event : events)
-        if (event.kind != WorldEventKind::MissionGeneration) event.date = later;
+        if (worldEventKind(event) != WorldEventKind::MissionGeneration) event.date = later;
     std::ranges::sort(events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });

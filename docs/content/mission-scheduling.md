@@ -95,7 +95,6 @@ registry must declare these bindings.
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
-| `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
 | `npc-dispatch` | [`hacker-elite:missions.npc-dispatch`](npc.md#npc-mission-dispatch-candidates) |
 | `npc-attempt` | [`hacker-elite:missions.npc-attempt`](npc.md#npc-file-attempts-and-bounce-evidence) |
 | `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
@@ -112,8 +111,9 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [membership fees](financial-world.md#monthly-membership-fee),
 [company growth](world.md#monthly-company-growth), [offer expiry](#offer-ageing-and-expiry),
 [daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch)
-[recent-hack checks](security.md#scheduled-recent-hack-updates)
-and [security resets](security.md#scheduled-security-resets).
+[recent-hack checks](security.md#scheduled-recent-hack-updates),
+[security resets](security.md#scheduled-security-resets)
+and [mission generation](#dispatch).
 These events dispatch through their pack handlers.
 
 ### Dispatch
@@ -128,8 +128,12 @@ jumps; no rule has an independent catch-up loop. Newly generated jobs observe ra
 changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
-Each pending generation event gets one attempt on the state left by the
-preceding callbacks. A no-offer result keeps its draws and schedules a
+The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+runs as `hacker-elite:events.mission-generation`. It invokes the selected
+`hacker-elite:missions.generate` rule and requests its successor. Opening
+converts legacy typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
+in place. Each pending generation event gets one attempt on the state left by
+the preceding callbacks. A no-offer result keeps its draws and schedules a
 successor, just as a published offer does. Multiple pending events and their
 successors use ordinary queue capacity and retain independent insertion IDs.
 The [generation check](../../tests/mission_generation.py) exercises consecutive

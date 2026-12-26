@@ -177,7 +177,7 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     const auto address=accepted.state().missionBoard->offers.front().mission.target;game.commitSecurity(accepted);
     require(&*state.findHost(Test::companyInternal)->files==borrowed&&state.findComputer(address)&&state.findComputer(address)->highSecurity,
         "Birth publication replaced a borrowed bank or omitted requirements");
-    require(state.worldSchedule->events.front().kind == WorldEventKind::MissionGeneration &&
+    require(worldEventKind(state.worldSchedule->events.front()) == WorldEventKind::MissionGeneration &&
             state.worldSchedule->events.front().date == date + 720 * 60,
             "Birth publication lost the recurring generation event");
     if (offline) {
@@ -267,7 +267,7 @@ void emptyBankRecurrence(GameSession &game, const fs::path &root) {
 
     const auto next = [&] {
         const auto &events = world.worldSchedule->events;
-        const auto event = std::ranges::find(events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+        const auto event = std::ranges::find(events, WorldEventKind::MissionGeneration, worldEventKind);
         require(event != events.end(), "Missing generation successor");
         return *event;
     };

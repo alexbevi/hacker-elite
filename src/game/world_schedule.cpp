@@ -17,6 +17,7 @@ constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
+    WorldEventKind::MissionGeneration,
 };
 
 PackEvent statelessEvent(WorldEventKind kind) {

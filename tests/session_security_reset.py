@@ -160,7 +160,7 @@ if __name__ == '__main__':
                     kind = event.get('pack', {}).get('name', event['kind'])
                     if kind in {'security-reset', 'mission-due-check', 'recent-hack-check'}:
                         continue
-                    if kind == 'offer-expiry':
+                    if kind in {'mission-generation', 'offer-expiry'}:
                         event.pop('pack', None)
                         event['kind'] = kind
                     events.append(event)
