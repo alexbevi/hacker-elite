@@ -347,9 +347,10 @@ Both tasks are transient.
 
 The installed `Uplink_Agent_List` executable opens Agent Directory from the
 normal software menu. The task takes a snapshot of the saved agent handles and
-gateway files at launch. It sorts by handle and assigns ten parts by position
-in that ordered list. A readable numbered data part reveals the real names in
-its group. An encrypted part displays Encrypted. Missing data and the
+gateway files at launch. It sorts handles bytewise and puts later actors
+first among equal handles. It assigns ten parts by position in that ordered
+list. A readable numbered data part reveals the real names in its group.
+An encrypted part displays Encrypted. Missing data and the
 Player's own identity display Unavailable.
 
 The reader recognizes the case-sensitive `Uplink_Agent_Data` marker
@@ -365,6 +366,30 @@ and its page position are transient.
 The default Internal Services file bank supplies the reader and encrypted
 parts 0–3 and 5–9. The reader also recognizes part 4 if the gateway contains
 it. File access uses the existing administrator permission.
+
+### Agent Directory projection
+
+The [selected Lua provider](../../packs/hacker-elite/src/game/world/agent_directory.lua)
+owns ordering, fragment matching and row visibility. C++ reads the saved actor
+tree in traversal order and supplies the file slots in bank order. A legacy
+session without actor history supplies just the Player.
+
+`hacker-elite:world.agent-directory` requires `agent-directory-projection-v1`
+with a stateless `project(actor_count, file_count) -> nil` export. Host
+indices are one-based for both inputs.
+
+| Host call | Result |
+| --- | --- |
+| `handle(actor)` | The actor's canonical handle. |
+| `player(actor)` | Whether the actor is the Player. |
+| `file_title(slot)` | The saved title, or an empty string for a vacant slot. |
+| `file_encrypted(slot)` | Whether the saved slot has a nonzero encryption level. |
+| `row(actor, visibility)` | Append an actor once with `concealed`, `encrypted`, or `readable` visibility. |
+
+The host resolves readable identities from the saved roster. The Player
+must stay concealed. Duplicate or missing rows and invalid indices reject
+the projection. The full snapshot is required before the task or launch
+callback can be published.
 
 ### Agent Directory view
 

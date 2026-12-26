@@ -925,7 +925,7 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class AgentDirectoryTask;
-    TaskHandle addAgentDirectoryTask(float version);
+    TaskHandle addAgentDirectoryTask(float version, const ContentSet &content);
     class IpLookupTask;
     class LanDiscoveryTask;
     TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);

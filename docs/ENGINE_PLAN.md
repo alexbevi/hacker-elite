@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Agent Directory row projection to a Lua gameplay provider.**
-Preserve handle order, fragment precedence and concealed identities across
-launch and restore. Exercise a replaceable provider through the installed task.
+**Move the IP Lookup task window composition into Lua.**
+Preserve the checked in-game lookup and task lifetime. Verify a replacement
+layout from the software launcher and CPU panel.
 
 ## Desktop and core simulation priorities
 

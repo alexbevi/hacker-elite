@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v658";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v659";
 
 namespace {
 
@@ -337,6 +337,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "access-logs-console-v1",
     "access-logs-file-row-v1",
     "agent-directory-launch-v1",
+    "agent-directory-projection-v1",
     "console-operations-v1",
     "decrypter-v1",
     "decypher-v1",
@@ -971,6 +972,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         "lan-scan-v1",
         "firewall-disable-v1",
         "agent-rankings-v1",
+        "agent-directory-projection-v1",
         "criminal-arrest-v1",
         "criminal-edit-v1",
         "decypher-v1",

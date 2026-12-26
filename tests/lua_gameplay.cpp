@@ -265,6 +265,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_log", {String, Integer, String, String, Integer, Integer}, Nil, expect},
         {"expect_charge", {String, Integer, Integer, String, String, String, String}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
+        {"stub_index_string", {String, Integer, String}, Nil, stub},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},
         {"expect_integers", {String, Integer, Integer}, Nil, expect},
         {"expect_three_integers", {String, Integer, Integer, Integer}, Nil, expect},
@@ -312,7 +313,9 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
             return result;
         }});
     }
-    ScriptProgram suite(source, file, std::move(operations));
+    ScriptLimits fixtureBudget;
+    fixtureBudget.hostCalls = 2048;
+    ScriptProgram suite(source, file, std::move(operations), fixtureBudget);
     invoke(suite, test.name);
     calls.verify();
 }

@@ -9380,7 +9380,9 @@ version bits and software category through save and reopen.
 name, stores its installed version and registers its task. The task's
 `CreateInterface` `0x080e43f0` calls `UpdateLists` `0x080e3e40` before
 the opening script. The list takes Agent and Player rows from the person
-tree and orders them by bytewise handle. For a zero-based row it truncates
+tree and orders them by bytewise handle. The comparison in Linux
+`UplinkAgentList::UpdateLists` at `0x080e3e40` inserts before the first equal
+handle, reversing traversal order within a tie. For a zero-based row it truncates
 `10 × row / row_count` to choose one of ten parts. The x87 control word
 at `0x080e4222..0x080e423b` confirms truncation. A pass over the Player's
 file slots records a part as absent, encrypted or readable. Later matching

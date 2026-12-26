@@ -1180,7 +1180,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
     if (title == "IP_Probe" && (version == 1 || version == 2 || version == 3))
         return addIpLookupTask(content, version, true);
-    if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version);
+    if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version, content);
     if (title == revelationTrackerProgram)
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
     if (title == "Revelation" && content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1"))

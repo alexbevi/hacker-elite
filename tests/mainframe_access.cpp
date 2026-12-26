@@ -84,6 +84,7 @@ struct Fixture {
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             mode == "agent-directory-view" || mode == "agent-directory-invalid-view" ||
+            mode.starts_with("agent-directory-projection") ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         if (developmentViews())
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
@@ -2516,14 +2517,23 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;
-    if (f.name == "agent-directory-failure" || f.name == "agent-directory-invalid-view") {
+    if (f.name == "agent-directory-failure" || f.name == "agent-directory-invalid-view" ||
+        f.name == "agent-directory-projection-player" || f.name == "agent-directory-projection-incomplete") {
         t.clickSoftware(agentDirectoryProgram, 10);
         t.frame(false);
-        require(t.desktop.takeError() && !game.tasks()->first(agentDirectoryProgram) &&
+        const auto error = t.desktop.takeError();
+        require(error && !game.tasks()->first(agentDirectoryProgram) &&
+                    !t.desktop.buttons().get("svb_priority 0") &&
                     std::ranges::none_of(t.desktop.buttons().drawing(), [](const auto &row) {
                         return row.button->id().starts_with("agent_directory_");
                     }) && *state.worldSchedule == before && state.randomSeed == random,
                 "Failed directory launch published a view, task, or scheduled callback");
+        if (f.name == "agent-directory-projection-player")
+            require(error->find("Invalid Agent Directory row") != std::string::npos,
+                    "Directory failed before rejecting a readable Player identity");
+        if (f.name == "agent-directory-projection-incomplete")
+            require(error->find("Agent Directory projection omitted rows") != std::string::npos,
+                    "Directory failed before rejecting a partial projection");
         return;
     }
     const auto due = date + 7 * 86400;

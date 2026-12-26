@@ -4,40 +4,12 @@
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <optional>
 #include <stdexcept>
 
 namespace HackerElite {
 namespace {
-std::optional<int> directoryPart(std::string_view title) {
-    if (title.find("Uplink_Agent_Data") == std::string_view::npos) return {};
-    constexpr std::string_view space = " \t\n\r\v\f";
-    const auto first = title.find_first_not_of(space);
-    const auto separator = title.find_first_of(space, first);
-    const auto number = title.find_first_not_of(space, separator);
-    if (number == std::string_view::npos) return {};
-    title.remove_prefix(number);
-    if (title.front() == '+') {
-        title.remove_prefix(1);
-        if (title.empty() || title.front() == '-') return {};
-    }
-    int part;
-    // Native assigns the integer before attempting to match the literal suffix.
-    const auto parsed = std::from_chars(title.data(), title.data() + title.size(), part);
-    if (parsed.ec != std::errc{} || part < 0 || part >= 10) return {};
-    return part;
-}
-
-std::vector<AgentDirectoryRow> readDirectory(const SessionState &world) {
-    enum class Part { Missing, Encrypted, Readable };
-    std::array<Part, 10> parts{};
-    for (const auto &entry : world.gateway.files.entries()) {
-        if (!entry) continue;
-        if (const auto part = directoryPart(entry->data.title))
-            parts[*part] = entry->data.encrypted ? Part::Encrypted : Part::Readable;
-    }
-
+std::vector<AgentDirectoryRow> directoryRoster(const SessionState &world) {
     std::vector<AgentDirectoryRow> rows;
     if (world.actorWorld) {
         const auto &actors = world.actorWorld->order;
@@ -54,16 +26,66 @@ std::vector<AgentDirectoryRow> readDirectory(const SessionState &world) {
     }
     if (rows.empty()) rows.push_back({world.profile.registration.name, {}});
 
-    // The directory inserts later equal handles before their earlier matches.
-    std::ranges::reverse(rows);
-    std::ranges::stable_sort(rows, {}, &AgentDirectoryRow::handle);
-    for (std::size_t i = 0; i < rows.size(); ++i) {
-        auto &row = rows[i];
-        if (!row.name) continue;
-        const auto part = parts[i * parts.size() / rows.size()];
-        row.encrypted = part == Part::Encrypted;
-        if (part != Part::Readable) row.name.reset();
-    }
+    return rows;
+}
+
+std::vector<AgentDirectoryRow> projectDirectory(const ContentSet &content, const SessionState &world) {
+    constexpr auto target = "hacker-elite:world.agent-directory";
+    using enum ScriptKind;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    if (!selected.requirements.contains("agent-directory-projection-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || !exports.contains("project") ||
+        exports.at("project").arguments != std::vector{Integer, Integer} || exports.at("project").result != Nil)
+        throw std::runtime_error("Agent Directory requires a stateless project(actor_count, file_count) rule");
+
+    const auto roster = directoryRoster(world);
+    const auto &files = world.gateway.files.entries();
+    std::vector<AgentDirectoryRow> rows;
+    rows.reserve(roster.size());
+    std::vector<bool> emitted(roster.size());
+    bool projecting = false;
+    const auto index = [&](const ScriptValue &value, std::size_t count) {
+        const auto ordinal = std::get<std::int64_t>(value);
+        if (!projecting || ordinal < 1 || std::uint64_t(ordinal) > count)
+            throw std::runtime_error("Agent Directory input index is out of range");
+        return static_cast<std::size_t>(ordinal - 1);
+    };
+    auto provider = content.activate(target, {
+        {"handle", {Integer}, String, [&](auto args) -> ScriptValue {
+            return roster[index(args[0], roster.size())].handle;
+        }},
+        {"player", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return !roster[index(args[0], roster.size())].name.has_value();
+        }},
+        {"file_title", {Integer}, String, [&](auto args) -> ScriptValue {
+            const auto &file = files[index(args[0], files.size())];
+            return file ? file->data.title : std::string{};
+        }},
+        {"file_encrypted", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            const auto &file = files[index(args[0], files.size())];
+            return file && file->data.encrypted != 0;
+        }},
+        {"row", {Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto person = index(args[0], roster.size());
+            const auto &visibility = std::get<std::string>(args[1]);
+            auto row = roster[person];
+            if (emitted[person] || (!row.name && visibility != "concealed"))
+                throw std::runtime_error("Invalid Agent Directory row");
+            if (visibility == "encrypted") row.encrypted = true;
+            else if (visibility != "concealed" && visibility != "readable")
+                throw std::runtime_error("Unknown Agent Directory visibility");
+            if (visibility != "readable") row.name.reset();
+            rows.push_back(std::move(row));
+            emitted[person] = true;
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 2> counts{std::int64_t(roster.size()), std::int64_t(files.size())};
+    projecting = true;
+    provider->invoke("project", counts);
+    if (rows.size() != roster.size())
+        throw std::runtime_error("Agent Directory projection omitted rows");
     return rows;
 }
 } // namespace
@@ -162,15 +184,16 @@ AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState
 
 class GameSession::AgentDirectoryTask final : public Task {
 public:
-    explicit AgentDirectoryTask(const SessionState &world) : rows(readDirectory(world)) {}
+    explicit AgentDirectoryTask(std::vector<AgentDirectoryRow> prepared) : rows(std::move(prepared)) {}
     void tick(std::int32_t) override {}
     void cancel() noexcept override { rows.clear(); }
     std::vector<AgentDirectoryRow> rows;
     bool opened = false;
 };
 
-TaskHandle GameSession::addAgentDirectoryTask(float version) {
-    return _tasks->add(agentDirectoryProgram, version, std::make_unique<AgentDirectoryTask>(*_state));
+TaskHandle GameSession::addAgentDirectoryTask(float version, const ContentSet &content) {
+    auto rows = projectDirectory(content, *_state);
+    return _tasks->add(agentDirectoryProgram, version, std::make_unique<AgentDirectoryTask>(std::move(rows)));
 }
 
 const std::vector<AgentDirectoryRow> *GameSession::agentDirectory(TaskHandle handle) const {

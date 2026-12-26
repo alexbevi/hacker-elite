@@ -179,6 +179,7 @@
     "special-objectives-v1",
     "protovision-completion-v2",
     "agent-directory-launch-v1",
+    "agent-directory-projection-v1",
     "plot-scene-v41",
     "plot-scene-offline-delivery-v1",
     "plot-scene-faith-v1",
@@ -3448,6 +3449,14 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "world.agent-directory": {
+      "script": "src/game/world/agent_directory.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 4000000, "host_calls": 2048},
+      "exports": {
+        "project": {"function": "project", "arguments": ["integer", "integer"], "result": "nil"}
       }
     },
     "world.agent-directory-launch": {

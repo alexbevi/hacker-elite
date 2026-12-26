@@ -82,6 +82,27 @@ if __name__ == '__main__':
                     ('world.agent-directory-launch', 'agent-directory-launch-v1',
                      'return {open=function(date) ' + body + '; return nil end}'),
                 ])
+            for name, body in (
+                ('agent-directory-projection', """
+local ordinal = {}
+for i = 1, count do ordinal[host.handle(i)] = i end
+host.row(ordinal.Zebra, "concealed")
+host.row(ordinal.Agent, "concealed")
+host.row(ordinal.Aardvark, "readable")
+"""),
+                ('agent-directory-projection-player', """
+local player
+for i = 1, count do
+  if host.player(i) then player = i else host.row(i, "concealed") end
+end
+host.row(player, "readable")
+"""),
+                ('agent-directory-projection-incomplete', 'host.row(1, "concealed")'),
+            ):
+                replacement(root, base, name, [
+                    ('world.agent-directory', 'agent-directory-projection-v1',
+                     'return {project=function(count) ' + body + '; return nil end}'),
+                ])
             model = json.loads((base / 'manifest.json').read_text())
             target = 'agent-directory-window'
             layout = (base / model['views'][target]['script']).read_text()
@@ -107,7 +128,8 @@ if __name__ == '__main__':
             shutil.copyfile(Path(__file__).parent / 'lua/scenarios/agent_directory.lua', root / 'agent_directory.lua')
             for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many',
                          'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy',
-                         'agent-directory-view', 'agent-directory-invalid-view'):
+                         'agent-directory-view', 'agent-directory-invalid-view', 'agent-directory-projection',
+                         'agent-directory-projection-player', 'agent-directory-projection-incomplete'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
