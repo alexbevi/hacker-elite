@@ -47,19 +47,23 @@ def fixtures(root, base):
         "failed-registration": f'{register}; error("failed after registration")',
     })
 
-    register_interest = 'host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")'
-    register_expiry = 'host.register_handler("offer-expiry", "hacker-elite:missions.expire")'
-    register_membership = 'host.register_handler("membership-fee", "hacker-elite:world.membership-fee")'
-    register_due = 'host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")'
-    register_growth = 'host.register_handler("company-growth", "hacker-elite:world.company-growth")'
-    register_recent = 'host.register_handler("recent-hack-check", "hacker-elite:world.recent-hacks")'
-    register_reset = 'host.register_handler("security-reset", "hacker-elite:world.security-reset")'
+    handlers = [
+        ("loan-interest", "bank.loan-interest"),
+        ("offer-expiry", "missions.expire"),
+        ("membership-fee", "world.membership-fee"),
+        ("mission-due-check", "missions.fine-expiry"),
+        ("company-growth", "world.company-growth"),
+        ("recent-hack-check", "world.recent-hacks"),
+        ("security-reset", "world.security-reset"),
+        ("mission-generation", "missions.generate"),
+    ]
+    bindings = [f'host.register_handler("{kind}", "hacker-elite:{target}")' for kind, target in handlers]
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
-        "registered-interest": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; {register_recent}; {register_reset}",
-        "missing-handler": f"{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; {register_recent}",
-        "duplicate-handler": f"{register_interest}; {register_interest}",
+        "registered-interest": "; ".join(bindings),
+        "missing-handler": "; ".join(bindings[:-1]),
+        "duplicate-handler": "; ".join([bindings[0], bindings[0]]),
         "wrong-handler": 'host.register_handler("offer-expiry", "hacker-elite:bank.loan-interest")',
-        "failed-handler": f'{register_interest}; {register_expiry}; {register_membership}; {register_due}; {register_growth}; {register_recent}; {register_reset}; error("failed after binding")',
+        "failed-handler": '; '.join([*bindings, 'error("failed after binding")']),
     })
 
     security = behavior_script(base, "world.security").read_text()

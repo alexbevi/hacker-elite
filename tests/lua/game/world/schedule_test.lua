@@ -49,6 +49,7 @@ end
 local function handlers()
   host.expect_strings("register_handler", "company-growth", "hacker-elite:world.company-growth")
   host.expect_strings("register_handler", "security-reset", "hacker-elite:world.security-reset")
+  host.expect_strings("register_handler", "mission-generation", "hacker-elite:missions.generate")
   host.expect_strings("register_handler", "recent-hack-check", "hacker-elite:world.recent-hacks")
   host.expect_strings("register_handler", "mission-due-check", "hacker-elite:missions.fine-expiry")
   host.expect_strings("register_handler", "membership-fee", "hacker-elite:world.membership-fee")

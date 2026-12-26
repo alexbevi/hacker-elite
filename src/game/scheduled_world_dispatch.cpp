@@ -196,7 +196,7 @@ private:
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
-    void generateMissions(const WorldEvent &event);
+    void dispatchMissionGeneration(const WorldEvent &event);
     void dispatchMissionDueCheck(const WorldEvent &event);
     void dispatchCompanyGrowth(const WorldEvent &event);
     void dispatchRecentHackCheck(const WorldEvent &event);
@@ -237,6 +237,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
+        Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -327,8 +328,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         warnGatewaySeizure(event);
     } else if (event.kind == WorldEventKind::GatewaySeizure) {
         resolveGatewaySeizure(event);
-    } else if (event.kind == WorldEventKind::MissionGeneration) {
-        generateMissions(event);
     } else if (event.kind == WorldEventKind::MissionDeadline) {
         const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
         if (mission != _after.missions.end()) {
@@ -437,7 +436,7 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent 
     }
 }
 
-void SessionSecurity::ScheduledDispatch::generateMissions(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::dispatchMissionGeneration(const WorldEvent &event) {
     const auto people = _after.population ? _after.population->people.size() : 0;
     _after = _security._generation.generate(_after, false, &_source, _security.connectedEventSystems(_after));
     _effects.generated = true;

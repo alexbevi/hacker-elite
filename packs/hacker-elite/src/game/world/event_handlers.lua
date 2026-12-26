@@ -3,6 +3,7 @@
 local function prepare()
   host.register_handler("company-growth", "hacker-elite:world.company-growth")
   host.register_handler("security-reset", "hacker-elite:world.security-reset")
+  host.register_handler("mission-generation", "hacker-elite:missions.generate")
   host.register_handler("recent-hack-check", "hacker-elite:world.recent-hacks")
   host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")
   host.register_handler("membership-fee", "hacker-elite:world.membership-fee")

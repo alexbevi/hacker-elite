@@ -1348,7 +1348,7 @@
       "limits": {"heap_bytes": 524288, "instructions": 20000, "host_calls": 1024}
     },
     "missions.lan-investigation": {
-      "script": "src/mission_generation.lua",
+      "script": "src/game/missions/mission_generation.lua",
       "state_schema": null,
       "exports": {
         "lan_caught": {
@@ -1360,7 +1360,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536}
     },
     "missions.starter": {
-      "script": "src/mission_generation.lua",
+      "script": "src/game/missions/mission_generation.lua",
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536},
       "exports": {
@@ -1372,7 +1372,7 @@
       }
     },
     "missions.generate": {
-      "script": "src/mission_generation.lua",
+      "script": "src/game/missions/mission_generation.lua",
       "state_schema": null,
       "exports": {
         "initialize": {
@@ -2946,7 +2946,7 @@
       }
     },
     "missions.all-theft-generation": {
-      "script": "src/mission_generation.lua",
+      "script": "src/game/missions/mission_generation.lua",
       "exports": {
         "create": {
           "function": "all_theft",
@@ -3093,7 +3093,7 @@
       "state_schema": null
     },
     "missions.all-deletion-generation": {
-      "script": "src/mission_generation.lua",
+      "script": "src/game/missions/mission_generation.lua",
       "exports": {
         "create": {
           "function": "all_deletion",

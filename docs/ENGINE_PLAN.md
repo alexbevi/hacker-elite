@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register recurring mission generation through the pack event registry.**
-Dispatch saved generation events through the selected provider. Check that
-restoring a due event preserves its ordering and that generation publishes
-the same offers, RNG state and successor deadline.
+**Reload the Lua HUD toolbar during desktop play.**
+Keep the selected pane and installed upgrade controls while replacing the layout.
+Verify that a rejected edit leaves the toolbar usable and a held release cannot
+navigate through a replacement control.
 
 ## Desktop and core simulation priorities
 

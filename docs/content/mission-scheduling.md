@@ -100,6 +100,7 @@ registry must declare these bindings.
 | `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
 | `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
+| `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

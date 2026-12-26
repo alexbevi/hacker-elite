@@ -1195,7 +1195,7 @@ three exports, null state schema, numeric patches and body 17. The public
 [generation API](../content/mission-generation.md#initial-ordinary-mission-generation) defines
 the new observation and candidate operations independently of native layouts.
 
-[mission_generation.lua](../../packs/hacker-elite/src/mission_generation.lua)
+[mission_generation.lua](../../packs/hacker-elite/src/game/missions/mission_generation.lua)
 owns the outer record-family draw, all four academic subtypes, case-sensitive
 bank-order filters, player exclusion, subject/qualification pools, native
 extended/binary32 conversions, Contact terms and date/order policy. It does not
