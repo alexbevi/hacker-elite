@@ -4,6 +4,8 @@
 #include "company_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "debug/log.h"
+#include "desktop_input.h"
+#include "resources/detail.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -508,6 +510,31 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     rejects([&]{f.game.commitAuthentication(*oldEpoch);});
     require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
 }
+void reloadWindow(Fixture &f, Desktop &page, SDL_Renderer &renderer, TaskHandle task, TaskHandle other,
+                  std::uint32_t &now) {
+    auto target = f.gatewayTarget(task, f.addSample());
+    f.game.commitFileTarget(target);
+    for (int i = 0; i < 120 && f.game.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++i)
+        page.update(now += 100);
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready, "Analyser reload needs a sample");
+    f.game.state()->speed = 0;
+    f.game.playVoiceAnalyser(task);
+    const auto playing = *f.game.voiceAnalyser(task);
+    require(playing.phase == VoiceAnalyserPhase::Playing && !page.takeSoundCommands().empty(),
+            "Analyser reload needs an active playback presentation");
+    page.update(now += 250);
+
+    const auto root = f.shared->developmentPacks.back().parent_path();
+    Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &page, now, {}};
+    const auto bytes = Detail::readFile(root / "voice_analyser_reload.lua", maxScriptSourceBytes);
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "voice_analyser_reload.lua",
+                           input.bindings(f.shared->assets->theme, root, ""));
+    const std::array<ScriptValue, 2> args{std::to_string(task.instance), std::to_string(other.instance)};
+    scenario.invoke("reload", args);
+    require(f.game.voiceAnalyser(task) && *f.game.voiceAnalyser(task) == playing &&
+                f.game.tasks()->snapshot().size() == 2 && page.takeSoundCommands().empty(),
+            "Reload changed playback, recreated a task, or replayed audio");
+}
 void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}) {
     const bool movedLayout = stage == "desktop-layout";
     const bool incompleteLayout = stage == "desktop-incomplete";
@@ -577,6 +604,8 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
     require(topTitle()=="analyser_title "+suffix && after.phase==before.phase && after.sample==before.sample &&
         after.caption==before.caption && after.followMouse==before.followMouse,
         "CPU Show failed to raise the existing analyser without resetting it");
+    if (!f.shared->developmentPacks.empty())
+        reloadWindow(f, page, renderer, h, records.back().handle, now);
     if (f.program == "Voice_Studio") {
         auto target = f.gatewayTarget(h, f.addSample());
         f.game.commitFileTarget(target);
@@ -612,6 +641,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         desktop(f,*renderer,root / "graphics/software/play_h.tif");}
     {Fixture f(root,data,base,font,"desktop-layout",2,"voice-layout");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"desktop-incomplete",2,"voice-incomplete");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"desktop-reload");
+        f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}

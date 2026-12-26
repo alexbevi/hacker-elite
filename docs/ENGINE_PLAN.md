@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Voice Analyser view during development.**
-Recompose each live window from the selected pack while retaining the sample,
-pending caption, and control positions. Reject incomplete layouts before
-replacing live controls.
+**Move Trace Tracker launch selection into the pack.**
+Preserve installed-version eligibility and the live task identity through
+launch, CPU reopen, and Close.
 
 ## Desktop and core simulation priorities
 

@@ -3917,6 +3917,7 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
         }, &_taskSounds));
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
@@ -3927,7 +3928,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::stri
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             auto *voice = _remotePage.get<VoiceAnalysisPage>();
             return voice && voice->current() ? voice->preparePlayback(action, name) : nullptr;
-        }, std::move(target)));
+        }, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string target) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {

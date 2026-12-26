@@ -561,6 +561,13 @@ nonempty state. `compose(state, instance)` returns `"window"` after declaring:
 the entire layout before attaching the view and discards pending releases when
 modal input blocks the task window.
 
+In [development mode](runtime.md#development-reload), point at the analyser and
+press **F5**. The selected layout replaces that instance's controls around the
+live title position and retains its movement deadline. The live task keeps
+its sample, waveform, playback deadline, and pending caption reveal. A new
+catalog caption applies immediately when there is no reveal in progress.
+An incomplete layout or unavailable asset leaves the previous view in place.
+
 ## File Copier rule
 
 The selected `hacker-elite:tasks.file-copier` provider requires

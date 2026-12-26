@@ -1688,7 +1688,8 @@ With [Status](#status-pane), [Hardware](#hardware-pane),
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals. With the pointer over a
 [File Copier, File Deleter, or Defrag window](file-tools.md#file-tool-window-bindings),
-[Agent Directory](tasks.md#agent-directory-view), or
+[Agent Directory](tasks.md#agent-directory-view),
+[Voice Analyser](file-tools.md#voice-analyser-view), or
 [Revelation Tracker](tasks.md#revelation-tracker-view), **F5** reloads that window.
 Elsewhere **F5** gives the [software launcher](#software-launcher)
 first priority, then the [Gateway layout](#gateway-layout), the open pane and

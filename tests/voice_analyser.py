@@ -29,6 +29,20 @@ def packs(root, base):
     (folder / "layout.lua").write_text(source.replace('    host.caption(phase, text .. "status." .. phase)',
                                                        '    if phase ~= "played" then host.caption(phase, text .. "status." .. phase) end'),
                                        encoding="utf-8")
+    folder = view_pack(root, model["version"], "voice-reload", view, {"title": message("Reloaded analyser")})
+    reload_manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    moved = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
+                   .replace("200, 413, 188, 50", "230, 413, 178, 50")
+                   .replace('return suffix ~= ""',
+                            'if suffix == "title" then return "voice-reload:title" end\n  return suffix ~= ""'))
+    rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
+    for variant, script in (("moved", moved), ("rejected", rejected)):
+        reload_manifest["views"]["window"]["script"] = variant + ".lua"
+        write_json(folder / (variant + ".json"), reload_manifest)
+        (folder / (variant + ".lua")).write_text(script, encoding="utf-8")
+    shutil.copyfile(folder / "moved.json", folder / "manifest.json")
+    scenario = Path(__file__).parent / "lua/scenarios/voice_analyser_reload.lua"
+    shutil.copyfile(scenario, root / "voice_analyser_reload.lua")
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
