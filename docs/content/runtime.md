@@ -1124,10 +1124,10 @@ command.
 
 | Command | Preconditions and effect |
 | --- | --- |
-| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker` and `ip-lookup` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
+| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup` and `voice-analyser` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
 | `host.command("raise", "")` | Requires an existing window. Changes its stacking order without recreating its controls or task. |
 
-Native presenters expose `voice-analyser`, `trace-tracker`,
+Native presenters expose `trace-tracker`,
 `gateway.device`, `security-bypass`, `progress-tool`, `decypher`,
 `password-breaker`, `tutorial`, `decrypter`, `log-deleter`,
 `log-undeleter` and `log-modifier`. The capability describes the admitted

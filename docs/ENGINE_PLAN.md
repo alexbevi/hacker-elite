@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser window composition into the pack.**
-Preserve per-task controls, follow-mouse selection, CPU reopen, and checked
-playback while Lua chooses layout and action routing.
+**Reload the Voice Analyser view during development.**
+Recompose each live window from the selected pack while retaining the sample,
+pending caption, and control positions. Reject incomplete layouts before
+replacing live controls.
 
 ## Desktop and core simulation priorities
 

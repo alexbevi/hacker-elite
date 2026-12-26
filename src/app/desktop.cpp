@@ -3916,7 +3916,7 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
             else publish();
         }, &_taskSounds));
 }
-void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
+void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
@@ -3927,7 +3927,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             auto *voice = _remotePage.get<VoiceAnalysisPage>();
             return voice && voice->current() ? voice->preparePlayback(action, name) : nullptr;
-        }));
+        }, std::move(target)));
 }
 void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string target) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
@@ -4040,7 +4040,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         }
     }
     if (_session->voiceAnalyser(handle))
-        present("voice-analyser", [&](std::string) { presentVoiceAnalyser(handle, now); });
+        present("voice-analyser", [&](std::string target) { presentVoiceAnalyser(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->ipLookup(handle))
         present("ip-lookup", [&](std::string target) { presentIpLookup(handle, now, std::move(target)); }, Layout::Script);
     else if (_session->agentDirectory(handle))

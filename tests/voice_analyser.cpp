@@ -509,6 +509,8 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
 }
 void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}) {
+    const bool movedLayout = stage == "desktop-layout";
+    const bool incompleteLayout = stage == "desktop-incomplete";
     stage += " Desktop launch";
     f.game.state()->gateway.snapshot.reset();
     Desktop page(renderer,*f.shared,f.game,*f.game.state(),0,Desktop::Entry::Restored);page.start(0);
@@ -536,9 +538,11 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
         fs::rename(missingArt, parked);
     }
     const auto cues = click(program);
-    if (!missingArt.empty()) {
-        fs::rename(parked, missingArt);
-        require(page.takeError() && page.messages().visible() && f.game.tasks()->snapshot().empty() &&
+    if (!missingArt.empty() || incompleteLayout) {
+        if (!missingArt.empty()) fs::rename(parked, missingArt);
+        const auto error = page.takeError();
+        require(error && (!incompleteLayout || error->find("Incomplete Voice Analyser layout") != std::string::npos) &&
+                    page.messages().visible() && f.game.tasks()->snapshot().empty() &&
                     !page.buttons().get("svb_priority 0") &&
                     std::ranges::none_of(page.buttons().drawing(), [](const auto &row) {
                         return row.button->id().starts_with("analyser_");
@@ -552,7 +556,10 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
     }
     const auto h = f.game.tasks()->first(f.program);
     require(h && f.game.voiceAnalyser(h), "Launcher did not create typed analyser task");
-    const auto suffix=std::to_string(h.instance);require(bool(page.buttons().get("analyser_title "+suffix)),"Desktop did not attach analyser view");
+    const auto suffix = std::to_string(h.instance);
+    const auto title = page.buttons().get("analyser_title " + suffix);
+    require(title && (!movedLayout || (title->bounds.x == 219 && title->caption == "Sample studio")),
+            "Desktop did not attach the selected analyser view");
     require(!f.game.voiceAnalyser(h)->followMouse,"Desktop launch changed the initial follow flag");
     click("hud_software");click("hud_swmenu 10");click(program);
     const auto records=f.game.tasks()->snapshot();
@@ -603,6 +610,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"desktop-pack",2,"voice-launch");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"desktop-pack-rollback",2,"voice-launch");
         desktop(f,*renderer,root / "graphics/software/play_h.tif");}
+    {Fixture f(root,data,base,font,"desktop-layout",2,"voice-layout");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"desktop-incomplete",2,"voice-incomplete");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}

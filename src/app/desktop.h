@@ -326,7 +326,7 @@ private:
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
     void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
     void presentPasswordBreaker(TaskHandle task);
-    void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
+    void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
     void presentGatewayDevice(TaskHandle task);
     void presentSecurityBypass(TaskHandle task);

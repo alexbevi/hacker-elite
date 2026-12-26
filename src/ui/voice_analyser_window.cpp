@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/voice_analyser_window.h"
+#include "app/view_arguments.h"
+#include "content/view_action.h"
 #include "ui/render_state.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
+#include "ui/view_image.h"
 #include <algorithm>
 #include <cmath>
 
@@ -16,8 +19,79 @@ struct Commit final : VoiceAnalyserCommit {
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
 };
-constexpr std::array keys{"status.awaiting-voice", "status.awaiting-data", "status.recording", "status.analysing",
-    "status.analysed", "status.playing", "status.played", "status.downloading", "status.downloaded"};
+constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "waveform", "play"};
+constexpr std::array<std::string_view, 9> phases{"awaiting-voice", "awaiting-data", "recording", "analysing",
+    "analysed", "playing", "played", "downloading", "downloaded"};
+
+std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
+    const auto found = std::ranges::find(names, name);
+    if (found == names.end()) throw std::runtime_error("Unknown Voice Analyser window role or phase");
+    return static_cast<std::size_t>(found - names.begin());
+}
+
+struct VoiceLayout {
+    struct Control {
+        SDL_Rect bounds{};
+        SDL_Point offset{};
+        std::string id, action, label, tooltip;
+        std::array<std::string, 3> sprites;
+    };
+    std::array<Control, 5> controls;
+    std::array<std::string, 9> captions;
+};
+
+VoiceLayout compose(const ContentSet &content, std::string_view target, std::string_view state, TaskHandle handle) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    VoiceLayout layout;
+    const std::array<ScriptValue, 2> args{std::string(state), std::to_string(handle.instance)};
+    const auto result = content.invokeView(target, "compose", args, {
+        {"control", {String, String, Integer, Integer, Integer, Integer, Integer, Integer, String, String, String},
+            Nil, [&](auto values) -> ScriptValue {
+                auto &control = layout.controls[indexOf(roles, string(values[0]))];
+                const auto &id = string(values[1]);
+                if (!control.id.empty() || id.empty() || id.size() > 128 || id.find(char(0)) != id.npos)
+                    throw std::runtime_error("Invalid or duplicate Voice Analyser control");
+                control.id = id;
+                control.bounds = region(values.subspan(2, 4));
+                control.offset = {number(values[6], -1023, 1023), number(values[7], -767, 767)};
+                control.action = string(values[8]);
+                control.label = string(values[9]);
+                control.tooltip = string(values[10]);
+                if (control.action.size() > 64)
+                    throw std::runtime_error("Voice Analyser action is too long");
+                return {};
+            }},
+        {"sprites", {String, String, String, String}, Nil, [&](auto values) -> ScriptValue {
+            const auto role = indexOf(roles, string(values[0]));
+            auto &sprites = layout.controls[role].sprites;
+            if ((role != 1 && role != 4) || !sprites.front().empty())
+                throw std::runtime_error("Invalid or duplicate Voice Analyser sprites");
+            for (std::size_t i = 0; i < sprites.size(); ++i) {
+                const auto &name = string(values[i + 1]);
+                if (!viewAssetName(name) || !name.ends_with(".tif"))
+                    throw std::runtime_error("Invalid Voice Analyser sprite");
+                sprites[i] = name;
+            }
+            return {};
+        }},
+        {"caption", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            auto &key = layout.captions[indexOf(phases, string(values[0]))];
+            if (!key.empty() || string(values[1]).empty())
+                throw std::runtime_error("Invalid or duplicate Voice Analyser caption");
+            key = string(values[1]);
+            return {};
+        }},
+    });
+    const auto missing = [](const auto &key) { return key.empty(); };
+    if (result != "window" || layout.controls[0].label.empty() ||
+        layout.controls[1].sprites.front().empty() || layout.controls[4].sprites.front().empty() ||
+        std::ranges::any_of(layout.captions, missing) ||
+        std::ranges::any_of(layout.controls, [&](const auto &control) { return missing(control.id); }))
+        throw std::runtime_error("Incomplete Voice Analyser layout");
+    return layout;
+}
+
 struct Movement {
     std::array<SDL_Rect, 5> from, to;
     std::uint32_t started;
@@ -35,7 +109,10 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     std::vector<SoundCommand> &audio;
     std::uint64_t revision, serial = 0;
     std::uint32_t now;
-    bool reference, alive = true, closeRequested = false, selectRequested = false, playRequested = false;
+    bool reference, alive = true;
+    std::string target, viewState;
+    VoiceLayout layout;
+    std::array<bool, 5> requested{};
     std::function<std::optional<VoicePhoneObservation>()> observePhone;
     VoiceAnalyserClock clock;
     VoicePlaybackPreparation playback;
@@ -52,9 +129,9 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     std::optional<Movement> movement;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, const Theme &theme,
         ButtonManager &b, GameSession &s, TaskHandle h, std::vector<SoundCommand> &a, std::uint32_t tick, bool local,
-        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock timer, VoicePlaybackPreparation playback)
+        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock timer, VoicePlaybackPreparation playback, std::string viewTarget)
         : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
-          audio(a), revision(s.revision()), now(tick), reference(!local && locale == "en"),
+          audio(a), revision(s.revision()), now(tick), reference(!local && locale == "en"), target(std::move(viewTarget)),
           observePhone(std::move(phone)), clock(std::move(timer)), playback(std::move(playback)), backgrounds(r, theme),
           legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {
         if (!clock) clock = [] { return double(SDL_GetTicksNS()) / 1000000.0; };
@@ -71,15 +148,39 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     double time() const override { return clock(); }
     std::optional<VoicePhoneObservation> phone() const override { return active() && observePhone ? observePhone() : std::nullopt; }
     CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
-        return content.catalogs().format(locale, "hacker-elite:voice-analyser.ui." + std::string(key), arguments);
+        return content.viewText(target, locale, key, arguments);
     }
-    RemoteText prepareCaption(VoiceAnalyserCaption kind, std::int32_t value) {
+    CatalogSelection selectCaption(VoiceAnalyserCaption kind, std::int32_t value) const {
         MessageArguments arguments;
         if (kind == VoiceAnalyserCaption::Downloading) arguments.emplace("percentage", std::int64_t(value));
-        auto text = prepareRemoteText(data, fonts, selected(keys.at(static_cast<unsigned>(kind)), arguments),
-                                     RemoteTextStyle::ClippedBody, {0, 0, 188, 50}, reference);
-        paint(text, {0, 0, 188, 50}, false, 0);
+        return selected(layout.captions.at(static_cast<unsigned>(kind)), arguments);
+    }
+    RemoteText prepareCaption(const CatalogSelection &selection) {
+        const auto &bounds = layout.controls[2].bounds;
+        const SDL_Rect box{0, 0, bounds.w, bounds.h};
+        auto text = prepareRemoteText(data, fonts, selection, RemoteTextStyle::ClippedBody, box, reference);
+        paint(text, box, false, 0);
         return text;
+    }
+    bool ready() const {
+        return session.voiceAnalyser(handle)->phase == VoiceAnalyserPhase::Ready;
+    }
+    void dispatch(std::size_t control) {
+        const std::array<ScriptValue, 3> args{viewState, layout.controls[control].action, ready()};
+        const auto result = handleView(content, target, args);
+        if (result.state != viewState || (result.command && !result.command->argument.empty()))
+            throw std::runtime_error("Invalid Voice Analyser view action");
+        if (!result.command) return;
+        if (result.command->name == "close") {
+            session.tasks()->remove(handle, TaskRetirement::Closed);
+            retire();
+        } else if (result.command->name == "select") {
+            session.selectVoiceAnalyser(handle);
+        } else if (result.command->name == "play" && ready()) {
+            session.playVoiceAnalyser(handle);
+        } else {
+            throw std::runtime_error("Unavailable Voice Analyser command");
+        }
     }
     void paint(const RemoteText &text, SDL_Rect box, bool centered, std::uint8_t opacity = 255) {
         RenderState restore(renderer);
@@ -112,11 +213,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
         const bool initial = !caption;
         auto text = std::string{};
         if (changed) {
-            MessageArguments arguments;
-            if (change.state.caption == VoiceAnalyserCaption::Downloading)
-                arguments.emplace("percentage", std::int64_t(change.state.percentage));
-            selection = selected(keys.at(static_cast<unsigned>(change.state.caption)), arguments);
-            auto full = prepareCaption(change.state.caption, change.state.percentage);
+            selection = selectCaption(change.state.caption, change.state.percentage);
+            auto full = prepareCaption(selection);
             if (initial) {
                 next = std::make_shared<RemoteText>(std::move(full));
                 text = next->text;
@@ -136,11 +234,10 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
                 throw std::invalid_argument("Voice Analyser movement target is outside the logical canvas");
             Movement move{};
             move.started = now;
-            constexpr std::array offsets{SDL_Point{1,1}, SDL_Point{276,1}, SDL_Point{1,13}, SDL_Point{188,13}, SDL_Point{170,45}};
             for (std::size_t i = 0; i < controls.size(); ++i) {
                 move.from[i] = move.to[i] = controls[i]->bounds;
-                move.to[i].x = p.x + offsets[i].x;
-                move.to[i].y = p.y + offsets[i].y;
+                move.to[i].x = p.x + layout.controls[i].offset.x;
+                move.to[i].y = p.y + layout.controls[i].offset.y;
             }
             motion = move;
         }
@@ -175,62 +272,60 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
 VoiceAnalyserWindow::VoiceAnalyserWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
     GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-    std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock, VoicePlaybackPreparation playback)
+    std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock, VoicePlaybackPreparation playback,
+    std::string target)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session,
-                                   task, audio, now, localized, std::move(phone), std::move(clock), std::move(playback))) {
+                                   task, audio, now, localized, std::move(phone), std::move(clock), std::move(playback), std::move(target))) {
     auto &s = *_state;
     if (!session.voiceAnalyser(task)) throw std::runtime_error("Voice Analyser task is not current");
+    s.viewState = content.invokeView(s.target, "open", {}, {});
+    if (s.viewState.empty() || s.viewState.size() > 256)
+        throw std::runtime_error("Invalid Voice Analyser view state");
+    s.layout = compose(content, s.target, s.viewState, task);
     RenderState restore(renderer);
     ButtonManager::Replacement replacement(buttons, {});
-    constexpr std::array names{"analyser_title ", "analyser_close ", "analyser_text ", "analyser_analyser ", "analyser_play "};
-    constexpr std::array boxes{SDL_Rect{200,400,275,13}, SDL_Rect{475,400,13,13}, SDL_Rect{200,413,188,50},
-                              SDL_Rect{388,413,100,50}, SDL_Rect{370,445,15,15}};
     const std::weak_ptr<State> weak = _state;
     for (std::size_t i = 0; i < s.controls.size(); ++i) {
-        auto id = std::string(names[i]) + std::to_string(task.instance);
-        if (buttons.get(id)) throw std::runtime_error("Voice Analyser control is already registered");
+        const auto &spec = s.layout.controls[i];
+        if (buttons.get(spec.id)) throw std::runtime_error("Voice Analyser control is already registered");
         auto &control = s.controls[i];
-        control = buttons.add(std::move(id), boxes[i]);
+        control = buttons.add(spec.id, spec.bounds);
         for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) control->on(action, {});
-        if (i == 2 || i == 3) continue;
-        control->on(PointerAction::Up, [weak, i](Button &) {
-            if (const auto owner = weak.lock(); owner && owner->active()) {
-                if (i == 0) owner->selectRequested = true;
-                else if (i == 1) owner->closeRequested = true;
-                else if (owner->session.voiceAnalyser(owner->handle)->phase == VoiceAnalyserPhase::Ready) owner->playRequested = true;
-            }
-        });
-        control->on(PointerAction::Down, [weak, i](Button &b) {
-            if (const auto owner = weak.lock(); owner && owner->active() &&
-                (i != 4 || owner->session.voiceAnalyser(owner->handle)->phase == VoiceAnalyserPhase::Ready))
-                owner->buttons.press(owner->buttons.get(b.id()));
-        });
-        control->on(PointerAction::Move, [weak, i](Button &b) {
-            if (const auto owner = weak.lock(); owner && owner->active() &&
-                (i != 4 || owner->session.voiceAnalyser(owner->handle)->phase == VoiceAnalyserPhase::Ready))
-                owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
-        });
-    }
-    s.title = prepareRemoteText(data, fonts, s.selected("title"), RemoteTextStyle::Button, {0,0,275,13}, s.reference);
-    s.controls[0]->caption = s.title.text;
-    s.controls[1]->caption = s.selected("close").message.text;
-    for (const auto &[index, key] : std::array{std::pair{0,"move.tooltip"}, std::pair{1,"close.tooltip"}, std::pair{4,"play.tooltip"}}) {
-        auto text = s.selected(key).message.text;
-        buttons.validateTooltip(text);
-        s.controls[index]->tooltip = std::move(text);
-    }
-    for (std::size_t i = 0; i < 3; ++i) {
-        const auto suffix = std::array{".tif","_h.tif","_c.tif"}[i];
-        for (const auto &[path, target] : std::array{std::pair{"graphics/close", &s.close}, std::pair{"graphics/software/play", &s.play}}) {
-            const auto name = std::string(path) + suffix;
-            auto image = decodeTiff(resources.read(name), name);
-            image.setAlpha(.85f);
-            (*target)[i] = std::make_unique<ImageTexture>(renderer, image);
+        if (!spec.label.empty()) control->caption = s.selected(spec.label).message.text;
+        if (!spec.tooltip.empty()) {
+            control->tooltip = s.selected(spec.tooltip).message.text;
+            buttons.validateTooltip(control->tooltip);
         }
-        s.backgrounds.button({0,0,275,13}, static_cast<ButtonState>(i));
+        if (spec.action.empty()) continue;
+        const auto available = [weak, i] {
+            auto owner = weak.lock();
+            if (!owner || !owner->active() || (i == 4 && !owner->ready())) return std::shared_ptr<State>{};
+            return owner;
+        };
+        control->on(PointerAction::Up, [available, i](Button &) {
+            if (const auto owner = available()) owner->requested[i] = true;
+        });
+        control->on(PointerAction::Down, [available](Button &b) {
+            if (const auto owner = available()) owner->buttons.press(owner->buttons.get(b.id()));
+        });
+        control->on(PointerAction::Move, [available](Button &b) {
+            if (const auto owner = available()) owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
+        });
     }
-    s.paint(s.title, {0,0,275,13}, true, 0);
-    for (std::size_t i = 0; i < keys.size(); ++i) (void)s.prepareCaption(static_cast<VoiceAnalyserCaption>(i), INT32_MIN);
+    const auto &title = s.layout.controls[0];
+    const SDL_Rect titleBox{0, 0, title.bounds.w, title.bounds.h};
+    s.title = prepareRemoteText(data, fonts, s.selected(title.label), RemoteTextStyle::Button, titleBox, s.reference);
+    std::size_t bytes = 0;
+    for (std::size_t i = 0; i < 3; ++i) {
+        s.close[i] = std::make_unique<ImageTexture>(renderer,
+            loadViewImage(resources, s.layout.controls[1].sprites[i], 85, i * 2, bytes));
+        s.play[i] = std::make_unique<ImageTexture>(renderer,
+            loadViewImage(resources, s.layout.controls[4].sprites[i], 85, i * 2 + 1, bytes));
+        s.backgrounds.button(titleBox, static_cast<ButtonState>(i));
+    }
+    s.paint(s.title, titleBox, true, 0);
+    for (std::size_t i = 0; i < phases.size(); ++i)
+        (void)s.prepareCaption(s.selectCaption(static_cast<VoiceAnalyserCaption>(i), INT32_MIN));
     auto initial = *session.voiceAnalyser(task);
     initial.phase = VoiceAnalyserPhase::Awaiting;
     initial.caption = session.tasks()->record(task)->version >= 2 ? VoiceAnalyserCaption::AwaitingData : VoiceAnalyserCaption::AwaitingVoice;
@@ -252,11 +347,13 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;
     if (!active()) { s.retire(); return; }
-    const bool close = std::exchange(s.closeRequested, false), select = std::exchange(s.selectRequested, false),
-               play = std::exchange(s.playRequested, false);
-    if (!blocked && close) { s.session.tasks()->remove(s.handle, TaskRetirement::Closed); s.retire(); return; }
-    if (!blocked && select) s.session.selectVoiceAnalyser(s.handle);
-    if (!blocked && play) s.session.playVoiceAnalyser(s.handle);
+    const auto requested = std::exchange(s.requested, {});
+    if (!blocked) {
+        for (const auto role : {1u, 0u, 4u, 2u, 3u}) {
+            if (requested[role]) s.dispatch(role);
+            if (!s.alive) return;
+        }
+    }
     if (s.movement) {
         if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
         const auto move = *s.movement;
@@ -278,9 +375,7 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
             auto selection = s.captionSelection;
             selection.message.text = s.reveal->text();
-            auto next = std::make_shared<RemoteText>(prepareRemoteText(s.data, s.fonts, selection,
-                RemoteTextStyle::ClippedBody, {0, 0, 188, 50}, s.reference));
-            s.paint(*next, {0, 0, 188, 50}, false, 0);
+            auto next = std::make_shared<RemoteText>(s.prepareCaption(selection));
             auto text = next->text;
             s.caption = std::move(next);
             s.controls[2]->caption.swap(text);
@@ -292,10 +387,9 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
         if (const auto p = s.buttons.pointerPosition()) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
             s.movement.reset();
-            constexpr std::array offsets{SDL_Point{1,1},SDL_Point{276,1},SDL_Point{1,13},SDL_Point{188,13},SDL_Point{170,45}};
             for (std::size_t i = 0; i < s.controls.size(); ++i) {
-                s.controls[i]->bounds.x = p->x + 3 + offsets[i].x;
-                s.controls[i]->bounds.y = p->y + offsets[i].y;
+                s.controls[i]->bounds.x = p->x + 3 + s.layout.controls[i].offset.x;
+                s.controls[i]->bounds.y = p->y + s.layout.controls[i].offset.y;
             }
             ++s.serial;
             raise();
@@ -331,9 +425,11 @@ void VoiceAnalyserWindow::draw() {
     const SDL_FRect area{float(w.x), float(w.y), float(w.w), float(w.h)};
     check(SDL_RenderFillRect(&s.renderer, &area));
     const auto &wave = s.session.voiceAnalyser(s.handle)->waveform;
+    const auto step = float(w.w) / wave.size();
+    const auto scale = float(w.h) / 50;
     for (std::size_t i = 1; i < wave.size(); ++i) {
-        const float x0 = w.x + float((i - 1) * 4), x1 = w.x + float(i * 4),
-                    y0 = w.y + w.h - 1.f - wave[i - 1], y1 = w.y + w.h - 1.f - wave[i];
+        const float x0 = w.x + (i - 1) * step, x1 = w.x + i * step,
+                    y0 = w.y + w.h - 1.f - wave[i - 1] * scale, y1 = w.y + w.h - 1.f - wave[i] * scale;
         const float length = std::hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / length * .5f,
                     ny = (x1 - x0) / length * .5f;
         const auto color = [](int height) {
@@ -349,10 +445,10 @@ void VoiceAnalyserWindow::draw() {
     const SDL_FRect waveBorder{float(w.x), float(w.y), float(w.w - 1), float(w.h - 1)};
     check(SDL_RenderRect(&s.renderer, &waveBorder));
     const auto &close = s.controls[1]->bounds;
-    s.close[static_cast<unsigned>(s.buttons.state(s.controls[1]))]->draw(close.x, close.y, ImageDrawMode::Blend);
-    if (s.session.voiceAnalyser(s.handle)->phase == VoiceAnalyserPhase::Ready) {
+    s.close[static_cast<unsigned>(s.buttons.state(s.controls[1]))]->draw(close.x, close.y, close.w, close.h, ImageDrawMode::Blend);
+    if (s.ready()) {
         const auto &play = s.controls[4]->bounds;
-        s.play[static_cast<unsigned>(s.buttons.state(s.controls[4]))]->draw(play.x, play.y, ImageDrawMode::Blend);
+        s.play[static_cast<unsigned>(s.buttons.state(s.controls[4]))]->draw(play.x, play.y, play.w, play.h, ImageDrawMode::Blend);
     }
 }
 } // namespace HackerElite

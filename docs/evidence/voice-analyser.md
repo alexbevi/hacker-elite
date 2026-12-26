@@ -10,6 +10,8 @@ control flow and numeric conversions, not observed native execution or parity.
 
 ## Interface and observation
 
+The window migration rechecked `CreateInterface`, `MoveTo` and `TitleClick`
+at revision `1792877132011:0c9fe5fc:47`.
 VoiceAnalyser::CreateInterface at 0x080e5a90 creates five PID-qualified controls:
 
 | Control prefix | Bounds | Caption or purpose |
@@ -135,8 +137,10 @@ defines required and advance scalar queries. The default preserves the live
 binary80 quotient, zero-work behavior and increment-then-test completion.
 The rule API contains no native phase numbers, view visibility, control names,
 pointer, title, identity, clock or RNG. VoiceAnalyserTask now owns transient
-sample/work/source facts and validated binding/storage. VoiceAnalyserWindow owns
-controls, native caption reveal, UI audio and waveform presentation. Desktop
+sample/work/source facts and validated binding/storage. The
+[pack view](../content/file-tools.md#voice-analyser-view) declares the controls
+and routes button releases. The native adapter owns the reveal, waveform
+rendering, and audio publication. Desktop
 supplies a typed current-phone observation; retired pages and connection epochs
 cannot keep an old call live. Playback emits start/finish presentation actions. Desktop now resolves the current
 bank child and preflights its status; Access and the completed parent separately

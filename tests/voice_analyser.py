@@ -12,10 +12,23 @@ from catalog_fixture import message, write_json
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
+    view = "voice-analyser-window"
+    source = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
+    folder = view_pack(root, model["version"], "voice-layout", view, {"title": message("Sample studio")})
+    layout = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
+                    .replace('return suffix ~= ""', 'if suffix == "title" then return "voice-layout:title" end\n  return suffix ~= ""')
+                    .replace('"close", "close", "close.tooltip"', '"dismiss", "close", "close.tooltip"')
+                    .replace('  if action == "close"', '  if action == "dismiss" then action = "close" end\n  if action == "close"'))
+    (folder / "layout.lua").write_text(layout, encoding="utf-8")
+    folder = view_pack(root, model["version"], "voice-incomplete", view)
+    (folder / "layout.lua").write_text(source.replace('    host.caption(phase, text .. "status." .. phase)',
+                                                       '    if phase ~= "played" then host.caption(phase, text .. "status." .. phase) end'),
+                                       encoding="utf-8")
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}

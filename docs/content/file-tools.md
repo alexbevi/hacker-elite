@@ -468,10 +468,11 @@ custom replacements and failure boundaries without retail resources.
 
 The [software launch rule](software.md#installed-software-launch-rule) selects
 [VoiceAnalyserTask](../../src/game/voice_analyser.cpp) through the shared task
-registry. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h)
-owns five native controls, title selection, movement, caption reveal, waveform
-and sound requests. Desktop resolves the current live VoicePhonePage on demand;
-no phone page pointer survives navigation. C++ owns these UX phases and clocks.
+registry. The [selected view](../../packs/hacker-elite/src/ui/tasks/voice_analyser.lua)
+declares the five controls and their assets, captions, movement offsets, and
+actions. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h) supplies
+pointer feedback, movement, text reveal, waveform rendering, and checked audio
+publication. Desktop resolves the current live VoicePhonePage on demand.
 Only version >=2 file download invokes the selected work rule above.
 
 A new window stays at its native initial position. Title selection enables the
@@ -515,7 +516,7 @@ once after preflight and current-world/view/selection checks. Changed captions
 or movement invalidate retained presentation preparations. The next visible
 Tick returns from stored to ready and retains the sample for repeat playback or
 storage. Stored files use existing body-45 file storage and survive fresh-process
-reload; no save schema or VM surface changes.
+reload.
 
 English voice-analyser.ui IDs own captions/tooltips. Native English changes reveal
 at 50 ms per character; custom text uses complete graphemes. Positive download
@@ -536,6 +537,29 @@ fresh-process stored-file playback. Synthetic captures check rendering; they do
 not prove native raster, physical-input or audible parity. The live voice child
 and bank administration parent are covered by the separate
 [bank journey](../../tests/bank_administration.py).
+
+
+### Voice Analyser view
+
+The task router selects `hacker-elite:voice-analyser-window`. `open()` returns a
+nonempty state. `compose(state, instance)` returns `"window"` after declaring:
+
+- `control(role, id, x, y, width, height, dx, dy, action, label, tooltip)` for
+  one of each role `title`, `close`, `status`, `waveform`, and `play`.
+  Use the instance in the registration ID. The position and size describe the
+  initial canvas region. The offsets place the region during pointer movement
+  and source targeting. Empty action, label, or tooltip omits that property.
+- `sprites(role, normal, hover, pressed)` for `close` and `play`.
+  Paths are TIFF resources relative to `graphics/`.
+- `caption(phase, key)` for each of `awaiting-voice`, `awaiting-data`,
+  `recording`, `analysing`, `analysed`, `playing`, `played`, `downloading`,
+  and `downloaded`. The downloading key receives the integer `percentage`.
+
+`handle(state, action, ready)` returns the same state and can emit one
+`host.command` with an empty argument. `select` starts follow-mouse selection,
+`close` retires the task, and `play` requires a ready sample. The host validates
+the entire layout before attaching the view and discards pending releases when
+modal input blocks the task window.
 
 ## File Copier rule
 

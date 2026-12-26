@@ -16,7 +16,7 @@ class VoiceAnalyserWindow : public TaskWindow {
         const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
         GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
         std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
-        VoicePlaybackPreparation playback = {});
+        VoicePlaybackPreparation playback = {}, std::string target = "hacker-elite:voice-analyser-window");
     ~VoiceAnalyserWindow() override;
     VoiceAnalyserWindow(const VoiceAnalyserWindow &) = delete;
     VoiceAnalyserWindow &operator=(const VoiceAnalyserWindow &) = delete;
