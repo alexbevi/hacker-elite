@@ -21,6 +21,12 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
 - Read [docs/STATUS.md](docs/STATUS.md) for current scope and open acceptance.
   Follow the user's requested slice; do not restart retired migration queues.
   Inspect Git status and preserve unrelated work before editing.
+- Before adding shared functionality, search for an existing implementation.
+  Use `rg` for known identifiers and CocoIndex, when available, to search by
+  behavior in the active worktree. Refresh the index after edits. Inspect the
+  closest implementation and its callers, then reuse or extend it where it
+  fits. If a new implementation is needed, explain the behavior the existing
+  code cannot cover.
 - Use the local [Ghidra workflow](.agents/skills/ghidra-uplink/SKILL.md) for
   behavior recovery and the [slice workflow](.agents/skills/development-slice/SKILL.md)
   to implement and finish one bounded change. Read these files directly if the
