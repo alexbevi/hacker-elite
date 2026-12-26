@@ -186,7 +186,8 @@ void applyMailEffects(SessionState &after, const MailEvaluation &result, Applied
     if (removed != removedIds.size()) throw std::runtime_error("Removed mission is missing");
     if (after.worldSchedule && !removedIds.empty())
         std::erase_if(after.worldSchedule->events, [&](const WorldEvent &event) {
-            return event.mission && removedIds.contains(*event.mission);
+            const auto id = missionDeadlineAssignment(event);
+            return id && removedIds.contains(*id);
         });
     applied = {result.hidden.size(), result.completed.size(), result.failed.size()};
 }

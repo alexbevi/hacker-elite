@@ -85,6 +85,7 @@ struct WorldEvent {
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
+std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
 bool usesStatelessPackEvent(WorldEventKind kind);
 struct PlotSceneEvent {
     std::uint32_t date;

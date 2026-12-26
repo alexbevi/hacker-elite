@@ -93,7 +93,6 @@ registry must declare these bindings.
 
 | Saved event kind | Selected behavior |
 | --- | --- |
-| `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
 | `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
 | `hardware-warning`, `hardware-install` | [`hacker-elite:hardware.market`](services.md#selected-hardware-market) |
 | `gateway-exchange` | [`hacker-elite:gateway.exchange`](services.md#gateway-exchanges) |
@@ -107,12 +106,13 @@ kind, date and insertion sequence, which determines dispatch order among
 equal deadlines. Legacy registries can still declare the retired bindings for
 [membership fees](financial-world.md#monthly-membership-fee),
 [company growth](world.md#monthly-company-growth), [offer expiry](#offer-ageing-and-expiry),
-[daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch)
+[daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch),
 [recent-hack checks](security.md#scheduled-recent-hack-updates),
-[security resets](security.md#scheduled-security-resets)
-[mission generation](#dispatch), [loan interest](banking.md#live-loan-interest)
-[NPC mission dispatch](npc.md#checked-npc-uptake) and
-[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence).
+[security resets](security.md#scheduled-security-resets),
+[mission generation](#dispatch), [loan interest](banking.md#live-loan-interest),
+[NPC mission dispatch](npc.md#checked-npc-uptake),
+[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence) and
+[authored assignment deadlines](#authored-assignment-deadlines).
 These events dispatch through their pack handlers.
 
 ### Dispatch
@@ -176,8 +176,11 @@ families stay unsupported.
 
 ## Authored assignment deadlines
 
-The pack registry dispatches a saved `mission-deadline` only after its due
-date. For a still-active assignment, the adapter activates the selected
+The [stateless pack event](sessions.md#stateless-pack-events)
+`hacker-elite:events.mission-deadline` carries the active authored assignment
+ID as a canonical decimal unsigned 32-bit integer greater than zero. It
+dispatches only after its due date and requests one checked expiry evaluation.
+For a still-active assignment, the adapter activates the selected
 `hacker-elite:missions.deadline` behavior with `mission-deadline-v1`,
 `behaviors-v1`, and null state schema. Its single export has no host operations.
 

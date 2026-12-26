@@ -206,7 +206,7 @@ private:
     void dispatchGatewayExchange(const WorldEvent &event);
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
-    void dispatchMissionDeadline(const WorldEvent &event);
+    void applyMissionDeadline(const WorldEvent &event);
     void applyNpcMission(const WorldEvent &event);
     void applyNpcMissionAttempt(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -293,6 +293,8 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             }},
         {WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
+        {WorldEventKind::MissionDeadline, missionDeadlineTarget,
+            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyMissionDeadline(event); }},
     };
     return events;
 }
@@ -315,7 +317,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         ScheduledHandler invoke;
     };
     constexpr std::array available{
-        Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
@@ -432,8 +433,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchMissionDeadline(const WorldEvent &event) {
-    const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
+void SessionSecurity::ScheduledDispatch::applyMissionDeadline(const WorldEvent &event) {
+    const auto mission = std::ranges::find(_after.missions, missionDeadlineAssignment(event).value(), &SessionMission::id);
     if (mission == _after.missions.end()) return;
     if (!mission->definition) throw std::runtime_error("Mission deadline requires an authored assignment");
 

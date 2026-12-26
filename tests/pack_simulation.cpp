@@ -91,6 +91,8 @@ int main(int argc, char *argv[]) {
                     if (!usesStatelessPackEvent(kind)) continue;
                     if (kind == WorldEventKind::NpcMissionAttempt)
                         event.agent = std::string(npcAttemptInvestigator(event));
+                    if (kind == WorldEventKind::MissionDeadline)
+                        event.mission = missionDeadlineAssignment(event);
                     event.kind = kind;
                     event.pack.reset();
                 }

@@ -58,7 +58,6 @@ local function handlers()
   host.expect_strings("register_handler", "arrest", "hacker-elite:world.person-legal")
   host.expect_strings("register_handler", "shot-by-feds-warning", "hacker-elite:world.person-legal")
   host.expect_strings("register_handler", "shot-by-feds", "hacker-elite:world.person-legal")
-  host.expect_strings("register_handler", "mission-deadline", "hacker-elite:missions.deadline")
   host.prepare()
   return nil
 end

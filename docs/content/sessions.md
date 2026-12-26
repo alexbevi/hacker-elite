@@ -2754,10 +2754,10 @@ selects body 145. Older records use their existing string form. Resource lookup
 uses the original bytes, including padding. [Gateway exchange](services.md#gateway-exchanges)
 owns installation and presentation.
 
-Body 143 can store a
-`mission-deadline` event with its Player assignment ID. There is at most one
-such event for an active authored assignment. The event retains its date and
-insertion sequence after reopening. The [deadline rule](mission-scheduling.md#authored-assignment-deadlines)
+Body 143 introduced typed `mission-deadline` events with a Player assignment
+ID. Opening converts them to body 148 pack events in place, preserving the
+assignment ID, due date and insertion sequence. There is at most one deadline
+per active authored assignment. The [deadline rule](mission-scheduling.md#authored-assignment-deadlines)
 owns expiry at dispatch.
 
 Body 142 can store one

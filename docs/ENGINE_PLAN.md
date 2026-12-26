@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authored assignment deadlines onto saved pack events.**
-Preserve the saved mission identity, deadline and insertion sequence.
-Verify that payment, cancellation and expiry resolve the same assignment
-and publish their effects with the updated queue across restore.
+**Move pending gateway exchanges onto saved pack events.**
+Preserve the booked order, deadline and insertion sequence across restore.
+Verify that dispatch stages the ready order and its notice once and commits
+them with the queue. Preserve installation on the next successful login.
 
 ## Desktop and core simulation priorities
 

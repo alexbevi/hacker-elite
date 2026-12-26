@@ -4,6 +4,7 @@
 #include "content/content_pack.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <set>
 #include <stdexcept>
 #include <tuple>
@@ -18,7 +19,7 @@ constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
-    WorldEventKind::NpcMissionAttempt,
+    WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -53,16 +54,20 @@ void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
             event.hardware.has_value());
     switch (event.kind) {
-    case WorldEventKind::Pack:
+    case WorldEventKind::Pack: {
         require(!event.agent && !event.seizure && !event.legal);
         require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-        if (worldEventKind(event) == WorldEventKind::NpcMissionAttempt) {
+        const auto kind = worldEventKind(event);
+        if (kind == WorldEventKind::NpcMissionAttempt) {
             require(!event.pack->payload.empty());
             validateText(event.pack->payload, 127);
+        } else if (kind == WorldEventKind::MissionDeadline) {
+            require(missionDeadlineAssignment(event).has_value());
         } else {
             validateText(event.pack->payload, PackRecord::maxTextBytes);
         }
         break;
+    }
     case WorldEventKind::MissionDeadline:
         require(*event.mission && !event.agent && !event.seizure && !event.legal);
         break;
@@ -138,6 +143,19 @@ std::string_view npcAttemptInvestigator(const WorldEvent &event) {
     return {};
 }
 
+std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
+    if (worldEventKind(event) != WorldEventKind::MissionDeadline) return std::nullopt;
+    if (!event.pack) return event.mission;
+
+    const auto &payload = event.pack->payload;
+    if (payload.empty() || payload.front() == '0') return std::nullopt;
+    std::uint32_t id;
+    const auto end = payload.data() + payload.size();
+    const auto [parsed, error] = std::from_chars(payload.data(), end, id);
+    if (error != std::errc{} || parsed != end || !id) return std::nullopt;
+    return id;
+}
+
 std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
@@ -207,8 +225,10 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
 }
 
 void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
-    require(std::ranges::none_of(events, [mission](const auto &event) { return event.mission == mission; }));
-    insert(WorldEvent{.kind=WorldEventKind::MissionDeadline, .date=date, .sequence=nextSequence, .mission=mission});
+    require(mission && std::ranges::none_of(events, [mission](const auto &event) {
+        return missionDeadlineAssignment(event) == mission;
+    }));
+    insertPack(date, statelessEvent(WorldEventKind::MissionDeadline, std::to_string(mission)));
 }
 void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
     require(std::ranges::none_of(events, [](const auto &event) { return event.exchange.has_value(); }));
@@ -238,7 +258,9 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
 void WorldSchedule::migrateLegacyPackEvents() {
     for (auto &event : events) {
         if (!usesStatelessPackEvent(event.kind)) continue;
-        event.pack = statelessEvent(event.kind, event.agent.value_or(std::string{}));
+        auto payload = event.mission ? std::to_string(*event.mission) : event.agent.value_or(std::string{});
+        event.pack = statelessEvent(event.kind, std::move(payload));
+        event.mission.reset();
         event.agent.reset();
         event.kind = WorldEventKind::Pack;
     }

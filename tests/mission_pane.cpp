@@ -218,7 +218,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Abandonment changed the other authored assignment");
         const auto deadline = [&](const SessionState &current, std::uint32_t id) {
             return std::ranges::any_of(current.worldSchedule->events,
-                [id](const auto &event) { return event.mission == id; });
+                [id](const auto &event) { return missionDeadlineAssignment(event) == id; });
         };
         require(!deadline(state, abandoned) && deadline(state, survivor),
                 "Abandonment did not retire only the abandoned assignment's callback");

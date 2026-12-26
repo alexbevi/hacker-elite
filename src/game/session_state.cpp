@@ -517,9 +517,9 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
             } else if (kind == WorldEventKind::MissionDeadline) {
-                const auto mission = std::ranges::find(missions, *event.mission, &SessionMission::id);
-                require(mission != missions.end() && mission->definition &&
-                        missionDeadlines.insert(*event.mission).second);
+                const auto id = missionDeadlineAssignment(event).value();
+                const auto mission = std::ranges::find(missions, id, &SessionMission::id);
+                require(mission != missions.end() && mission->definition && missionDeadlines.insert(id).second);
             } else if (kind == WorldEventKind::NpcMissionDispatch) {
                 require(npcWorld.has_value());
             } else if (kind == WorldEventKind::NpcMissionAttempt) {

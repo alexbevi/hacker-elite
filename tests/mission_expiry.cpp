@@ -125,7 +125,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     const auto deadlines = [](const SessionState &state) {
         std::vector<std::uint32_t> result;
         for (const auto &event : state.worldSchedule->events)
-            if (event.mission) result.push_back(*event.mission);
+            if (const auto assignment = missionDeadlineAssignment(event)) result.push_back(*assignment);
         return result;
     };
     require(deadlines(world) == ids && world.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline) == due,
@@ -148,13 +148,29 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     };
     tick(live, due);
     require(deadlines(*live.state()) == ids, "An assignment expired on its exact deadline");
+    const auto expectedQueue = *live.state()->worldSchedule;
     live.save(storage, content);
+    const auto packed = storage.load(profile, content);
+    require(packed && packed->state.worldSchedule == expectedQueue,
+            "Saved pack deadlines lost their payloads, dates or insertion sequences");
+
+    auto legacy = *live.state();
+    for (auto &event : legacy.worldSchedule->events) {
+        if (const auto assignment = missionDeadlineAssignment(event)) {
+            event.kind = WorldEventKind::MissionDeadline;
+            event.mission = assignment;
+            event.pack.reset();
+        }
+    }
+    storage.save(legacy, content);
     const auto failing = ContentSet::load({base, root / "timed", root / "deadline-error"}, &data);
     const auto saved = storage.load(profile, failing);
-    require(saved.has_value(), "Saved deadline fixture is absent");
+    require(saved && saved->state.generation == legacy.generation &&
+                saved->state.worldSchedule == legacy.worldSchedule,
+            "The read-only load did not select the legacy deadline fixture");
     {
         auto retryable = prepareSession(storage, failing, profile, {});
-        require(retryable.state()->worldSchedule == saved->state.worldSchedule,
+        require(retryable.state()->worldSchedule == expectedQueue,
                 "Restore changed deadline dates or insertion sequences");
         GameSession rejected;
         rejected.publish(retryable, failing);

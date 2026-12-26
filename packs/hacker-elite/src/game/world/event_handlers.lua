@@ -12,7 +12,6 @@ local function prepare()
   host.register_handler("arrest", "hacker-elite:world.person-legal")
   host.register_handler("shot-by-feds-warning", "hacker-elite:world.person-legal")
   host.register_handler("shot-by-feds", "hacker-elite:world.person-legal")
-  host.register_handler("mission-deadline", "hacker-elite:missions.deadline")
   return nil
 end
 
