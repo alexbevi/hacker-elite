@@ -291,11 +291,13 @@ admission remains unfinished.
 
 ### Pending person legal publication
 
-SessionSecurity dispatches saved arrest, shooting and their independent warnings
-through preparePersonLegal in the existing strict due-prefix and two-pass order.
-The event's captured date controls admission; news uses the processing date. No
-current-status guard skips a later arrest after shooting. Default warnings resolve
-no person/address and change neither proximity nor RNG.
+The [pack event registry](mission-scheduling.md#handler-registration) binds
+the saved arrests, shootings and their independent warnings to
+`hacker-elite:world.person-legal`. The scheduler invokes the selected rule
+through preparePersonLegal in strict due-prefix and insertion order.
+The event's saved deadline controls dispatch, and news uses the processing
+date. A later arrest still assigns status after a shooting. Default warnings
+leave person/address resolution, proximity and RNG untouched.
 
 GameSession retains the complete before/after worlds for presentation preflight.
 Queue removal, canonical Player/person/mailbox status, administrator replacement,
@@ -311,8 +313,7 @@ new hosts receive selected security descriptions prepared before commit.
 The retained runtime Resources::Reader supplies fallback creation bytes and the
 same variant-specific map loader used at opening. It outlives the opening source
 callbacks. Resources are read only when selected replacement needs a birth;
-missing bytes fail the complete candidate rather than excluding new actors.
-There is no new Lua interface, save body or second legal policy.
+missing bytes fail the complete candidate.
 
 Stale world/access/security authority, cancellation, failed description/record
 preparation, a later due-event failure or failed presentation discards the whole

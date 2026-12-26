@@ -2705,7 +2705,7 @@
       }
     },
     "world.person-legal": {
-      "script": "src/person_legal.lua",
+      "script": "src/game/security/person_legal.lua",
       "exports": {
         "prepare": {
           "function": "prepare",

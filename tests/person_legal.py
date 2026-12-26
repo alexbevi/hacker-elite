@@ -100,6 +100,8 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
         'module-host': 'host.capture_news()\n' + native,
         'late-status': native.replace('host.arrest_news()', 'error("legal-private-marker")'),
         'late-news': native.replace('host.arrest_news()', 'host.arrest_news();error("legal-private-marker")'),
+        'late-warning': native.replace('local function resolve(kind)',
+            'local function resolve(kind)\n    if kind == "arrest-warning" then while true do end end', 1),
         'double-status': native.replace('host.status(1)', 'host.status(1);host.status(2)'),
         'double-news': native.replace('host.arrest_news()', 'host.arrest_news();host.arrest_news()'),
         'bad-status': native.replace('host.status(1)', 'host.status(2147483648)'),

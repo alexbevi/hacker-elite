@@ -107,6 +107,7 @@ registry must declare these bindings.
 | `gateway-exchange` | [`hacker-elite:gateway.exchange`](services.md#gateway-exchanges) |
 | `bank-robbery` | [`hacker-elite:bank.robbery-outcome`](financial-world.md#live-bank-robbery-dispatch) |
 | `gateway-seizure-warning`, `gateway-seizure` | [`hacker-elite:world.gateway-seizure`](security.md#pending-seizure-execution-and-ordinary-endings) |
+| `arrest-warning`, `arrest`, `shot-by-feds-warning`, `shot-by-feds` | [`hacker-elite:world.person-legal`](security.md#pending-person-legal-publication) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

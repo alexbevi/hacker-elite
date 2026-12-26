@@ -170,8 +170,9 @@ rank/error paths, RNG continuation, all default headlines, paragraph text,
 status/administrator order, null/known addresses, repeated statuses, complete
 custom fallback birth, custom policy, nested limits, rollback and fresh-process
 preservation. Base 0.226.0/runtime v212 add one provider with three exports;
-body 46 is unchanged. The shared due-event dispatcher now executes these candidates
-with queue removal through [checked pending publication](../content/security.md#pending-person-legal-publication).
+body 46 is unchanged. The [pack event registry](../content/mission-scheduling.md#handler-registration)
+routes all four saved kinds to the selected person legal rule. Queue removal
+and effects use [checked pending publication](../content/security.md#pending-person-legal-publication).
 Opening/boot completion reserve saved world bounds before any view borrows the
 canonical owners. New elements append without moving old owners; selected new-host
 descriptions and authentication authority are prepared with existing record-bank

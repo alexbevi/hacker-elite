@@ -126,6 +126,10 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
   host.register_handler("bank-robbery", "hacker-elite:bank.robbery-outcome")
   host.register_handler("gateway-seizure-warning", "hacker-elite:world.gateway-seizure")
   host.register_handler("gateway-seizure", "hacker-elite:world.gateway-seizure")
+  host.register_handler("arrest-warning", "hacker-elite:world.person-legal")
+  host.register_handler("arrest", "hacker-elite:world.person-legal")
+  host.register_handler("shot-by-feds-warning", "hacker-elite:world.person-legal")
+  host.register_handler("shot-by-feds", "hacker-elite:world.person-legal")
   return nil
 end}""")
             behaviors['handlers'] = registry

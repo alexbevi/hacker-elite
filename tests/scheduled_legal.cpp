@@ -140,24 +140,40 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
                 profile(rules),{}, {},nullptr,read); game.publish(opening,rules);
             require(game.state()->sameWorld(saved->state), "Changed legal provider reinterpreted captured history on restore");
         }
-        const auto home = root/"pending";
+        stage = "saved pending legal events";
+        SessionStorage storage(root / "pending");
+        const auto late = load("late-warning");
+        const auto archived = storage.load(profile(late), late);
+        require(archived && archived->state.worldSchedule, "Pending legal checkpoint is absent");
         GameSession game;
-        auto failedOpening = prepareSession(SessionStorage(home),rules,profile(rules),{}, {},nullptr,read);
-        game.publish(failedOpening,rules);
+        auto failedOpening = prepareSession(storage, late, profile(late), {}, {}, nullptr, read);
+        require(failedOpening.state()->worldSchedule == archived->state.worldSchedule,
+                "Restore reordered queued legal events or changed their deadlines");
+        game.publish(failedOpening, late);
         const auto untouched = *game.state();
-        rejects([&] { (void)game.prepareWorldUpdate(); });
-        require(game.state()->sameWorld(untouched), "Changed-provider failure consumed saved pending legal work");
+        bool warningRejected = false;
+        try {
+            (void)game.prepareWorldUpdate();
+        } catch (const ScriptError &error) {
+            warningRejected = error.reason == ScriptFailure::Instructions;
+        }
+        require(warningRejected, "Due arrest warning did not reach the selected rule's instruction limit");
+        const auto rejected = storage.load(profile(late), late);
+        require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
+                "Late warning failure published status, news or queue changes");
         game.reset();
         const auto changed = load("custom");
-        auto opening = prepareSession(SessionStorage(home),changed,profile(changed),{}, {},nullptr,read);
-        game.publish(opening,changed);
+        auto opening = prepareSession(storage, changed, profile(changed), {}, {}, nullptr, read);
+        game.publish(opening, changed);
+        auto retained = archived->state.worldSchedule->events;
+        std::erase_if(retained, [&](const auto &event) { return event.date < untouched.date; });
         auto change = game.prepareWorldUpdate(); const auto expected = change.state();
-        require(expected.actorFacts(PersonActor{7})->status == -7 && expected.news->size() == 1 && expected.news->front().type == 9 &&
-            std::ranges::none_of(expected.worldSchedule->events, [](const auto &event) { return event.legal.has_value(); }),
-            "Saved pending legal events did not execute with the currently selected rule");
+        require(expected.actorFacts(PersonActor{7})->status == -7 && expected.news->size() == 1 &&
+                    expected.news->front().type == 9 && expected.worldSchedule->events == retained,
+                "Retried dispatch lost outcomes or consumed exact-date and future events");
         game.commitSecurity(change);
         require(game.state()->sameWorld(expected), "Fresh-process legal continuation published an incomplete candidate");
-        SessionStorage storage(home); game.save(storage,changed);
+        game.save(storage, changed);
         require(storage.load(profile(changed),changed)->state.sameWorld(expected), "Fresh-process legal result was not saved intact");
         return;
     }
@@ -205,8 +221,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         stage = "saved pending legal events";
         GameSession game; open(game,rules,root/"pending",read);
         auto &state = *game.state();
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,state.date-2,payload(state));
-        state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date-1,payload(state));
+        auto warning = payload(state, "Unresolved warning");
+        warning.wrappedDate = state.date + 10;
+        state.worldSchedule->insertLegal(WorldEventKind::ShotByFedsWarning, state.date - 3, warning);
+        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds, state.date - 2, payload(state));
+        state.worldSchedule->insertLegal(WorldEventKind::Arrest, state.date - 1, payload(state));
+        state.worldSchedule->insertLegal(WorldEventKind::ArrestWarning, state.date - 1, warning);
+        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds, state.date, payload(state));
+        state.worldSchedule->insertLegal(WorldEventKind::Arrest, *warning.wrappedDate, payload(state));
         SessionStorage storage(root/"pending"); game.save(storage,rules);
     }
     std::cout << "Scheduled legal order, full births, stable owners, checked rollback and saved continuation passed\n";

@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued person legal outcomes through the pack event registry.**
-Preserve warning and resolution order across restore. Verify that a rejected
-provider discards the entire update, including earlier news and actor changes.
+**Move the File Deleter task window layout into Lua.**
+Reuse the File Copier's checked controls and artwork bindings. Verify that a
+replacement layout keeps target selection, deletion progress and cancellation
+working through the existing task commands.
 
 ## Desktop and core simulation priorities
 

@@ -194,6 +194,7 @@ private:
     void dispatchHardware(const WorldEvent &event);
     void dispatchGatewayExchange(const WorldEvent &event);
     void dispatchBankRobbery(const WorldEvent &event);
+    void dispatchPersonLegal(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
@@ -250,6 +251,10 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
         Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
         Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
+        Adapter{WorldEventKind::ArrestWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
+        Adapter{WorldEventKind::Arrest, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
+        Adapter{WorldEventKind::ShotByFedsWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
+        Adapter{WorldEventKind::ShotByFeds, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -318,9 +323,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
     } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
         attemptNpcMission(event);
-    } else if (event.legal) {
-        _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
-        _effects.legal = true;
     } else if (event.kind == WorldEventKind::MissionDeadline) {
         const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
         if (mission != _after.missions.end()) {
@@ -352,6 +354,11 @@ void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &e
     if (resolved.outcome == BankRobberyOutcome::Unsupported)
         throw std::runtime_error("Bank robbery outcome is unavailable");
     _after = std::move(resolved.state);
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchPersonLegal(const WorldEvent &event) {
+    _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
+    _effects.legal = true;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {

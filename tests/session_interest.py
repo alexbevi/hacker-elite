@@ -64,6 +64,10 @@ def fixtures(root, base):
         ("bank-robbery", "bank.robbery-outcome"),
         ("gateway-seizure-warning", "world.gateway-seizure"),
         ("gateway-seizure", "world.gateway-seizure"),
+        ("arrest-warning", "world.person-legal"),
+        ("arrest", "world.person-legal"),
+        ("shot-by-feds-warning", "world.person-legal"),
+        ("shot-by-feds", "world.person-legal"),
     ]
     bindings = [f'host.register_handler("{kind}", "hacker-elite:{target}")' for kind, target in handlers]
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
