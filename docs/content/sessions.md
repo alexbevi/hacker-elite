@@ -2688,7 +2688,9 @@ reactivation after saving with a pack disabled.
 
 Body 148 adds `pack-stateless` entries with the same owner, name, payload,
 deadline and sequence fields as other pack events. They use
-`owner:events.name` and require no pack record. The behavior exports
+`owner:events.name` and require no pack record. An explicit compatible manifest
+replacement may provide the behavior. The saved owner and name identify the
+declared target across provider changes. The behavior exports
 `accepts(payload) -> boolean` and
 `dispatch(payload, deadline, now) -> nil`. Opening checks every pending
 payload. Dispatch checks it again in a separate VM before invoking the

@@ -3,10 +3,12 @@
 #include "content/content_set.h"
 #include "game/world_schedule.h"
 
+#include <optional>
+
 namespace HackerElite {
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation);
-void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event,
-                       std::uint32_t now, ScriptCancellation cancellation,
-                       std::vector<ScriptHostFunction> actions = {});
+std::optional<std::uint32_t> dispatchPackEvent(
+    const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event, std::uint32_t now,
+    ScriptCancellation cancellation, std::vector<ScriptHostFunction> actions = {});
 }

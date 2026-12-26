@@ -38,7 +38,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     const auto eligibleDate = offer.date + 7 * 86400;
     const auto deferred = eligibleDate + 1000000;
     auto &schedule = *world.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return event.kind == dispatch; });
+    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == dispatch; });
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
     schedule.insert(dispatch, eligibleDate - 1);

@@ -358,10 +358,13 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
         stage="attempt-scheduling";
         if(mission.mission)result.schedule.insert(WorldEventKind::NpcMissionAttempt,mission.attemptDate,person->name);
         stage="recurring-deadline";observed.nextDate=rule.nextDeadline(notificationDate);
-        result.schedule.insert(WorldEventKind::NpcMissionDispatch,observed.nextDate);
         stage="validation";stopped();after.validate(content);result.schedule.validate();stopped();return result;
     } catch(const ScriptError &error) {
         throw ScriptError(error.reason,std::string("NPC mission dispatch failed: ")+stage+" provider="+(provider.empty()?"none":provider));
-    } catch(...) {throw std::runtime_error(std::string("NPC mission dispatch failed: ")+stage+" provider="+(provider.empty()?"none":provider));}
+    } catch (...) {
+        throw ScriptError(ScriptFailure::Runtime,
+                          std::string("NPC mission dispatch failed: ") + stage + " provider=" +
+                              (provider.empty() ? "none" : provider));
+    }
 }
 } // namespace HackerElite

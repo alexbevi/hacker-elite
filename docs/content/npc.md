@@ -631,9 +631,10 @@ Body 56 adds stored type-8 shutdown missions with a computer location
 in raw data; [the storage contract](sessions.md#saved-shutdown-missions) defines
 the version gate independently of live Player admission.
 
-The canonical world queue stores `npc-dispatch` and `npc-attempt`. Each pending
-dispatch has its own date and insertion sequence and requires known NPC facts.
-An attempt also requires `agent`, a canonical population name with captured
+The canonical world queue stores `npc-dispatch` as a stateless pack event
+and `npc-attempt` as a typed event. Each dispatch has its own date and insertion
+sequence and requires known NPC facts. Opening converts legacy typed dispatch
+rows in place. An attempt also requires `agent`, a canonical population name with captured
 NPC facts. The name is nonempty, valid UTF-8, NUL-free and at most 127 bytes. Other kinds reject that payload. Attempts store no mission ID. Repeated
 attempts for one person and attempts with an empty current queue are valid.
 Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
@@ -1157,8 +1158,11 @@ assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 
 The publisher schedules an `npc-attempt` with the raw investigator name after
 an assignment. A later attempt resolves the current queue head by that name.
-Every dispatch retains its selection or birth and RNG and computes its own
-successor from its prior notification date. Each callback in a batch sees
+The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+runs as `hacker-elite:events.npc-dispatch`. It applies the selected dispatch
+rule and requests its successor from the prior notification date. The dispatch
+observation records the consumed event sequence and the deadline actually
+queued. Each callback in a batch sees
 the board, assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.

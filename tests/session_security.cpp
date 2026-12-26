@@ -256,7 +256,7 @@ void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
     require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
             "Invalid NPC history consumed a queue or published earlier world/RNG effects");
     std::erase_if(s.state()->worldSchedule->events, [](const auto &event) {
-        return event.kind == WorldEventKind::NpcMissionDispatch;
+        return worldEventKind(event) == WorldEventKind::NpcMissionDispatch;
     });
     s.state()->actorWorld = actors;
     for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {

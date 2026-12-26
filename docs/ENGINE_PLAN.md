@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recurring NPC mission dispatch onto saved pack events.**
-Preserve each stored deadline and sequence used by dispatch observations.
-Check that new NPC assignments, attempt events and the recurring successor
-publish together across save and restore.
+**Move named NPC mission attempts onto saved pack events.**
+Preserve the captured investigator name, deadline and insertion sequence.
+Resolve the live queue head when each event runs. Verify follow-up events,
+ordered consequences and rollback across restore.
 
 ## Desktop and core simulation priorities
 

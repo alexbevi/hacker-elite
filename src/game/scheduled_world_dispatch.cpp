@@ -197,7 +197,7 @@ private:
     struct RecurringEvent {
         WorldEventKind kind;
         std::string_view rule;
-        void (*apply)(ScheduledDispatch &, std::uint32_t);
+        void (*apply)(ScheduledDispatch &, const WorldEvent &);
         std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t);
     };
     static std::span<const RecurringEvent> recurringEvents();
@@ -207,7 +207,7 @@ private:
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void dispatchMissionDeadline(const WorldEvent &event);
-    void dispatchNpcMission(const WorldEvent &event);
+    void applyNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
@@ -228,7 +228,7 @@ std::span<const SessionSecurity::ScheduledDispatch::RecurringEvent>
 SessionSecurity::ScheduledDispatch::recurringEvents() {
     static constexpr RecurringEvent events[]{
         {WorldEventKind::MembershipFee, membershipFeeTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
+            [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 dispatch._after = prepareMembershipFee(*dispatch._security._content, dispatch._after,
                                                        dispatch._security._cancellation);
             },
@@ -236,7 +236,7 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return membershipFeeDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::CompanyGrowth, companyGrowthTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
+            [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 applyMonthlyCompanyGrowth(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
                 dispatch._effects.companyGrowth = true;
             },
@@ -244,7 +244,7 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return companyGrowthDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::OfferExpiry, missionExpiryTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
+            [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 auto expiry = dispatch._security._expiry.expire(dispatch._after);
                 dispatch._effects.agedComputerLogs |= expiry.logsChanged;
                 dispatch._after = std::move(expiry.state);
@@ -253,19 +253,19 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return dispatch._security._expiry.nextDeadline(date);
             }},
         {WorldEventKind::MissionDueCheck, fineExpiryTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) { dispatch.applyMissionDueCheck(); },
+            [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionDueCheck(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return fineExpiryDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::RecentHackCheck, recentHackTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
+            [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 updateRecentHacks(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
             },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return recentHackDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::SecurityReset, securityResetTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
+            [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 (void)dispatch._security.prepareReset(dispatch._after, std::nullopt, {}, &dispatch._breaches,
                                                       &dispatch._schedule, &dispatch._source.read);
                 dispatch._effects.reset = true;
@@ -274,17 +274,22 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return dispatch._security._reset.nextDeadline(date);
             }},
         {WorldEventKind::MissionGeneration, missionGenerationTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t) { dispatch.applyMissionGeneration(); },
+            [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionGeneration(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._generation.nextDeadline(date);
             }},
         {WorldEventKind::LoanInterest, loanInterestTarget,
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                dispatch._after.loanInterestNext = date;
+            [](ScheduledDispatch &dispatch, const WorldEvent &event) {
+                dispatch._after.loanInterestNext = event.date;
                 dispatch._after = dispatch._security._interest.prepareEvent(dispatch._after, dispatch._interestAccounts);
             },
             [](ScheduledDispatch &dispatch, std::uint32_t) {
                 return dispatch._after.loanInterestNext.value();
+            }},
+        {WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget,
+            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMission(event); },
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
+                return dispatch._effects.npcDispatches.back().nextDate;
             }},
     };
     return events;
@@ -309,7 +314,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
         Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
@@ -369,7 +373,8 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
         const auto oldCount = _schedule.events.size();
         const auto due = _schedule.detachDue(_after.date);
         for (const auto &event : due) {
-            const WorldDispatchTiming timing(worldEventKindName(worldEventKind(event)));
+            const auto kind = worldEventKind(event);
+            const WorldDispatchTiming timing(worldEventKindName(kind));
             try {
                 evaluate(event);
             } catch (const ComputerDestructionNewsError &) {
@@ -377,10 +382,10 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
             } catch (const AllDeletionNewsError &) {
                 throw;
             } catch (const ScriptError &error) {
-                if (event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch) throw;
+                if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
                 throw ScriptError(error.reason, "Scheduled world event evaluation failed");
             } catch (...) {
-                if (event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch) throw;
+                if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
                 throw std::runtime_error("Scheduled world event evaluation failed");
             }
         }
@@ -401,13 +406,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         std::vector<ScriptHostFunction> actions;
         bool applied = false;
         const auto recurring = recurringEvents();
-        const auto entry = std::ranges::find(recurring, worldEventKind(event), &RecurringEvent::kind);
+        const auto kind = worldEventKind(event);
+        const auto entry = std::ranges::find(recurring, kind, &RecurringEvent::kind);
         if (entry != recurring.end()) {
             using enum ScriptKind;
             actions = {
                 {"apply", {}, Nil, [&](auto) -> ScriptValue {
                     if (std::exchange(applied, true)) throw std::runtime_error("Duplicate recurring event effect");
-                    entry->apply(*this, event.date);
+                    entry->apply(*this, event);
                     return {};
                 }},
                 {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
@@ -416,7 +422,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 }},
             };
         }
-        dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation, std::move(actions));
+        const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
+                                                 _security._cancellation, std::move(actions));
+        if (applied && kind == WorldEventKind::NpcMissionDispatch)
+            _effects.npcDispatches.back().nextDate = successor.value_or(0);
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
@@ -473,7 +482,7 @@ void SessionSecurity::ScheduledDispatch::dispatchPersonLegal(const WorldEvent &e
     _effects.legal = true;
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::applyNpcMission(const WorldEvent &event) {
     auto dispatched = prepareNpcMissionDispatch(*_security._content, _after, _schedule, event.date, _source,
                                                 _security._cancellation);
     _after = std::move(dispatched.state);

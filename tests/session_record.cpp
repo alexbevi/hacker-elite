@@ -108,10 +108,11 @@ void legacyRatings(Json &body) {
     if (state.contains("actor_world") && state["actor_world"].is_object())
         for (auto &mailbox : state["actor_world"]["mailboxes"]) mailbox.erase("ratings");
 }
-void useLegacyInterestRows(SessionState &state) {
+void useLegacyScheduleRows(SessionState &state) {
     for (auto &event : state.worldSchedule->events) {
-        if (worldEventKind(event) != WorldEventKind::LoanInterest) continue;
-        event.kind = WorldEventKind::LoanInterest;
+        const auto kind = worldEventKind(event);
+        if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch) continue;
+        event.kind = kind;
         event.pack.reset();
     }
 }
@@ -127,7 +128,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     require(!empty.sameWorld(state) && decodeSessionRecord(encodeSessionRecord(empty, content), state.profile, content).news->empty(),
             "Unknown and known-empty news were conflated");
     Test::addLegalNewsState(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     encoded = encodeSessionRecord(state, content);
     body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
     const auto restored = decodeSessionRecord(encoded, state.profile, content);
@@ -1630,7 +1631,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     auto &legacyExpiry = state.worldSchedule->events.back();
     legacyExpiry.kind = WorldEventKind::OfferExpiry;
@@ -1898,7 +1899,7 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     const auto unknownBytes = encodeSessionRecord(state, content);
     const auto unknown = Json::parse(unknownBytes.begin() + 8, unknownBytes.end() - 4);
     require(!unknown["state"]["world_schedule"].contains("mission_due_enabled"), "Unknown phase acquired a flag");
@@ -2317,7 +2318,7 @@ void traceObjectives(SessionState state,const ContentSet &content) {
     auto offer=SessionMissionOffer{mission,state.date,mission.description,7,9};offer.mission.id=2;
     state.missionBoard=SessionMissionBoard{3,{offer}};
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.financial.reset();
     mission.traceReceiver = std::string(63, 'x');
     state.missionBoard->offers.front().mission.traceReceiver = "Captured Élodie";
@@ -2409,7 +2410,7 @@ void traceObjectives(SessionState state,const ContentSet &content) {
 void frameUserRecords(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation = 1;
     auto &mission = state.missions.front();
     mission.type = 5;
@@ -2448,7 +2449,7 @@ void frameUserRecords(SessionState state, const ContentSet &content) {
 void allDeletionCategories(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation=1;
     auto &mission=state.missions.front();
     mission.type=2;mission.data=mission.displayFile="ALL";mission.target=Test::companyInternal;
@@ -2499,7 +2500,7 @@ void allDeletionCategories(SessionState state, const ContentSet &content) {
 void allFileTheftObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation = 1;
     auto &mission = state.missions.front();
     mission.type = 1; mission.data = mission.displayFile = "ALL"; mission.target = Test::companyInternal;
@@ -2593,7 +2594,7 @@ void allFileTheftObjectives(SessionState state, const ContentSet &content) {
 void fineObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation=1;
     const auto original=encodeSessionRecord(state,content);
     auto legacy=Json::parse(original.begin()+8,original.end()-4);legacy["version"]=46;
@@ -2654,7 +2655,7 @@ void fineObjectives(SessionState state, const ContentSet &content) {
 void accountChangeObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation = 1;
     const auto original = encodeSessionRecord(state, content);
     auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
@@ -2739,7 +2740,7 @@ void gatewayValueRecords(SessionState state, const ContentSet &content) {
     };
     auto bad = older; bad["state"]["gateway"]["definition_value"] = nullptr; reject(bad);
     Test::addSeizureState(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     for (const auto value : {INT32_MIN, -1, 0, 1, INT32_MAX}) {
         auto changed = state; changed.gateway.definitionValue = value;
         const auto bytes = encodeSessionRecord(changed, content);
@@ -2772,7 +2773,7 @@ void progressRecords(SessionState state, const ContentSet &content) {
     };
     auto bad = older; bad["state"]["progress"] = nullptr; reject(bad);
     Test::addSeizureState(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     for (const auto lives : {INT32_MIN, -1, 0, 1, INT32_MAX}) {
         state.progress = SessionProgress{lives, INT32_MAX, INT32_MIN};
         require(decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state),
@@ -2913,7 +2914,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
             "Known proximity was lost or escaped world comparison");
     }
     Test::addSeizureState(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.validate(content);
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
@@ -3147,7 +3148,7 @@ void actorRecords(SessionState state, const ContentSet &content) {
     const auto base = state;
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     state.generation = 1;
     const auto absent = encodeSessionRecord(state, content);
     require(!decodeSessionRecord(absent, state.profile, content).actorWorld,
@@ -3323,7 +3324,7 @@ void npcRecords(SessionState state, const ContentSet &content) {
             "Known empty NPC cohort was regenerated");
 
     Test::addNpcWorld(state);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     const auto bytes = encodeSessionRecord(state, content);
     const auto restored = decodeSessionRecord(bytes, state.profile, content);
     require(restored.sameWorld(state) && restored.npcWorld == state.npcWorld &&
@@ -3457,7 +3458,7 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     state.loanInterestNext = state.date + 100;
     state.worldSchedule = WorldSchedule{};
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
-    useLegacyInterestRows(state);
+    useLegacyScheduleRows(state);
     const auto before = state;
     BankRobberyEventData payload{{{"Captured retired bank", "0012"}, {"", "+012"}, INT32_MIN}, UINT32_MAX};
     state.worldSchedule->insertBankRobbery(state.date + 5, payload);

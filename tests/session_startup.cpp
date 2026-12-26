@@ -511,7 +511,8 @@ void verifyOpeningSchedule(const SessionState &state) {
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
-        {WorldEventKind::NpcMissionDispatch, start, 6},
+        {.kind = WorldEventKind::Pack, .date = start, .sequence = 6,
+         .pack = PackEvent{"hacker-elite", "npc-dispatch", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 8,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 9,
@@ -4504,7 +4505,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     uptake.missionBoard->offers = {retained, {ordinary, retained.date, ordinary.details, 0, 0}};
     auto uptakeSchedule = std::move(*uptake.worldSchedule);
     uptake.worldSchedule.reset();
-    std::erase_if(uptakeSchedule.events, [](const auto &event) { return event.kind == WorldEventKind::NpcMissionDispatch; });
+    std::erase_if(uptakeSchedule.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionDispatch; });
     const auto dispatched = prepareNpcMissionDispatch(content, uptake, uptakeSchedule, uptake.date - 1, source);
     const auto assigned = std::ranges::find(dispatched.state.npcWorld->people, investigator->id, &SessionNpcPerson::person);
     require(dispatched.observation.investigator == investigator->id && dispatched.observation.mission == ordinary.id &&
@@ -8442,7 +8443,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         }
         const auto verifySuccessors = [&](const SessionState &result) {
             const auto &events = result.worldSchedule->events;
-            const auto npc = [&](const auto &event) { return event.kind == WorldEventKind::NpcMissionDispatch; };
+            const auto npc = [&](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionDispatch; };
             const auto scene = [&](const auto &event) { return event.plot == PlotScene{1, 7}; };
             require(std::ranges::count_if(events, npc) == 1 && std::ranges::count_if(events, scene) == 1 &&
                         std::ranges::none_of(events, [&](const auto &event) { return event.plot == loss; }),

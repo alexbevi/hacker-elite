@@ -80,8 +80,8 @@ struct NpcMissionDispatchCandidate {
     WorldSchedule schedule;
     NpcDispatchObservation observation;
 };
-// The event owner detaches the due batch and recombines the complete schedule.
-// No success diagnostic is emitted until that complete command publishes.
+// The candidate includes any named attempt and the proposed next dispatch date.
+// The event handler requests the successor before the world update publishes.
 NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content, const SessionState &state,
     const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source = {},
     ScriptCancellation cancellation = {});

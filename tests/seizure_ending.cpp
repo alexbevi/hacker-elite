@@ -113,7 +113,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             rejects([&]{game.prepareWorldUpdate();});
             require(encodeSessionRecord(state,rules)==blocked && files(home)==disk,
                     "Later unsupported event published an earlier fatal result");
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});
             before=encodeSessionRecord(state,rules);
         }
         auto change=game.prepareWorldUpdate();

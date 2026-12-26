@@ -154,7 +154,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
     std::erase_if(schedule.events, [tied](const auto &event) {
-        return event.kind == uptake || (tied && worldEventKind(event) == expiry);
+        return worldEventKind(event) == uptake || (tied && worldEventKind(event) == expiry);
     });
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
@@ -384,7 +384,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
     for(const auto name:{"default","refused"}) {
         phase=std::string(name)+(restart?"-restart":"-recurring");const auto content=std::string_view(name)=="default"?ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,&WorldEvent::kind);
+            auto &state=*game.state();auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
             require(event!=state.worldSchedule->events.end(),"NPC uptake deadline missing");state.date=event->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
             require(event!=state.worldSchedule->events.end(),"NPC uptake omitted bank attempt");state.date=event->date+3;state.worldNextUpdate=0;
@@ -395,7 +395,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             auto state=model(content);auto mission=queue(state).missions.front();queue(state).missions.clear();
             for(auto &person:state.population->people)person.targetable=person.id==actor;
             state.missionBoard->offers.clear();for(unsigned i=0;i<3;++i) {mission.id=state.missionBoard->nextMissionId++;mission.npcPriority=true;state.missionBoard->offers.push_back({mission,state.date,mission.details,0,-1});}
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
+            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
             Fixture f(content,reader,root/(std::string(name)+"-"+mode),std::move(state));step(f.game,f.home);
             if(std::string_view(mode)=="continuous") {
                 step(f.game,f.home);step(f.game,f.home);const auto bytes=record(*f.game.state(),content);std::ofstream out(expected,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),bytes.size());

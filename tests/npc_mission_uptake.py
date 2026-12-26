@@ -37,7 +37,13 @@ def fixtures(root, base):
 m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end''')),
             'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
 host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil end}'''),
+            'events.npc-dispatch': (None, '''return {
+accepts=function(payload)return payload=="" end,
+dispatch=function()host.apply();host.reschedule(host.next_deadline()+13);return nil end}'''),
         },
+        'event-error': {'events.npc-dispatch': (None,
+            'return {accepts=function(p)return p=="" end,'
+            'dispatch=function()host.apply();error("npc-uptake-private")end}')},
         'assignment-error': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'error("npc-uptake-private")'))},
         'assignment-budget': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'while true do end'))},
         'assignment-double': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('host.links()', 'host.links();host.links()'))},
@@ -51,7 +57,8 @@ host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil 
         pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, (feature, code)) in enumerate(replacements.items()):
-            pack['requires'].append(feature)
+            if feature:
+                pack['requires'].append(feature)
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration
@@ -77,7 +84,11 @@ if __name__ == '__main__':
             assert len(result.stdout.splitlines()) == 9 and all(re.fullmatch(r'[0-9a-f]{64}', line) for line in result.stdout.splitlines()), result.stdout
             assert all(secret not in result.stderr for secret in ['npc-uptake-private', 'old-npc-secret', 'new-npc-secret', 'new-public-secret', 'ordinary-private-key']), result.stderr
             if flags:
-                assert result.stderr.count('NPC uptake committed') == 9, result.stderr
+                observed = re.findall(
+                    r'NPC uptake committed .*? next-date=(\d+).*? event=(\d+) due=(\d+)', result.stderr)
+                assert [(int(next_date) - int(due), int(sequence)) for next_date, sequence, due in observed] == (
+                    [(28800, 5)] * 8 + [(28813, 5)]
+                ), result.stderr
                 assert 'created=1' in result.stderr and 'advance-known=1 advance=-7' in result.stderr, result.stderr
                 assert 'NPC attempt committed' in result.stderr and 'outcome=caught' in result.stderr, result.stderr
             else:

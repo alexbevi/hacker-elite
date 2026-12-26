@@ -90,8 +90,7 @@ void checkScheduledEvent(const ContentSet &content, const PackEvent &event,
     using enum ScriptKind;
     const auto accepts = exports.find("accepts");
     const auto dispatch = exports.find("dispatch");
-    require(selected.provider == target && !selected.declaration.stateSchema &&
-            exports.size() == 2 && accepts != exports.end() && dispatch != exports.end() &&
+    require(!selected.declaration.stateSchema && exports.size() == 2 && accepts != exports.end() && dispatch != exports.end() &&
             accepts->second.arguments == std::vector{String} && accepts->second.result == Boolean &&
             dispatch->second.arguments == std::vector{String, Integer, Integer} && dispatch->second.result == Nil);
     auto rule = content.activate(target, {}, cancellation);
@@ -122,18 +121,18 @@ void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, 
     }
 }
 
-void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event,
-                       std::uint32_t now, ScriptCancellation cancellation, std::vector<ScriptHostFunction> actions) {
+std::optional<std::uint32_t> dispatchPackEvent(
+    const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event, std::uint32_t now,
+    ScriptCancellation cancellation, std::vector<ScriptHostFunction> actions) {
     const auto &owner = event.pack->owner;
     const auto simulation = owner + std::string(simulationSuffix);
     if (!event.pack->stateless) {
         require(actions.empty() && schedule.records.at(owner).schema == schemaFor(content, simulation));
         Simulation(content, owner, schedule, cancellation).dispatch(event, now);
         Simulation(content, owner, schedule, cancellation).validate();
-        return;
+        return std::nullopt;
     }
 
-    checkScheduledEvent(content, *event.pack, cancellation);
     std::exception_ptr nestedFailure;
     for (auto &action : actions) {
         action.call = [call = std::move(action.call), &nestedFailure](auto args) -> ScriptValue {
@@ -155,13 +154,19 @@ void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const
         return {};
     }});
     try {
+        checkScheduledEvent(content, *event.pack, cancellation);
         auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
         const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
         rule->invoke("dispatch", args, cancellation);
-    } catch (const ScriptError &) {
-        if (!nestedFailure) throw;
+    } catch (const ScriptError &error) {
+        if (!nestedFailure)
+            throw ScriptError(error.reason, "Scheduled pack event evaluation failed");
+    } catch (...) {
+        if (!nestedFailure)
+            throw std::runtime_error("Scheduled pack event evaluation failed");
     }
     if (nestedFailure) std::rethrow_exception(nestedFailure);
     if (successor) schedule.insertPack(*successor, *event.pack);
+    return successor;
 }
 }
