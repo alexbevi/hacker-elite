@@ -25,4 +25,20 @@ local function handle(state, event, answered)
   return state
 end
 
-return { open = open, handle = handle, compose = compose }
+local function next_cue(cursor, deadline, now)
+  if deadline <= now then return cursor + 1 end
+  return nil
+end
+
+local function cue_deadline(now, delay)
+  if delay == 0 then return -1 end
+  return (math.modf(now + delay)) + 5
+end
+
+return {
+  open = open,
+  compose = compose,
+  handle = handle,
+  next_cue = next_cue,
+  cue_deadline = cue_deadline,
+}

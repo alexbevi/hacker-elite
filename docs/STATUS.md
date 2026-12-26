@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move Voice Phone cue timing into Lua](ENGINE_PLAN.md#next-checkpoint).
+- [Use pack-supplied wake times for idle Voice Phone calls](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

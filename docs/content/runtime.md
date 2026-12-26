@@ -1724,6 +1724,8 @@ runs each call in a fresh bounded VM. All three functions must exist and
 return a string. Pass local state explicitly. The VM cannot retain callbacks,
 world objects or rejected changes between calls. Errors identify the target,
 provider, path and operation. A failed replacement has no fallback.
+`ContentSet::activateView` can retain a bounded VM for repeated calls owned by
+one view instance, such as [Voice Phone timing](authentication.md#voice-phone-calls).
 
 - `open()` chooses the initial state.
 - `handle(state, action, running)` returns the next state. Return an empty

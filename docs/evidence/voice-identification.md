@@ -133,7 +133,7 @@ call then opens the channel and waits 1500 ms; each speech step decrements the
 counter, schedules 2500 ms and plays `sounds/analyser/hello%d_%d.wav`. The final
 speech step already sets state 5. The following update reports connection lost
 or no answer, clears the deadline and plays phonepickup.wav. These presentation
-steps now map to the C++ phone controller below; the identity query remains separate.
+steps map to the [phone view](../content/authentication.md#voice-phone-calls).
 
 VoiceAnalyser::SetTarget at 0x080e6da0 additionally allows version >=2 sample-file
 loading and storage through a DataBank. Loading extracts the title's first token,

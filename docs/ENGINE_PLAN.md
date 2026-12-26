@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Voice Phone cue cursor and deadline policy into Lua.**
-Use monotonic time supplied by the engine to decide which cue is due. Keep
-caption and sound publication atomic, preserve the recorder's phase across
-reload, and check deadline equality and hidden calls.
+**Use the pack's phone wake time when the desktop would otherwise be idle.**
+Pass the next requested wake through the desktop to the SDL wait. Preserve
+input-first dispatch, deadline equality, and earlier wakeups for animation,
+audio and worker results. Verify that an idle call advances without a redraw
+on every frame before its deadline.
 
 ## Desktop and core simulation priorities
 

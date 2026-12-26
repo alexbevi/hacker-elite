@@ -6,7 +6,6 @@
 #include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <utility>
 
 namespace HackerElite {
@@ -36,6 +35,7 @@ struct VoicePhonePage::State {
         GameEntry::Form form;
         ViewList view;
         std::vector<Step> steps;
+        std::unique_ptr<ScriptProgram> timing;
     };
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
@@ -51,7 +51,7 @@ struct VoicePhonePage::State {
     std::vector<SoundCommand> sounds;
     std::size_t position = 0;
     bool started = false;
-    double deadline;
+    double deadline = -1;
     State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
           const SessionState &snapshot, std::uint32_t seed, Clock timer)
         : renderer(renderer), shared(s), session(g), buttons(b), messages(m),
@@ -118,6 +118,15 @@ struct VoicePhonePage::State {
             }))
             throw std::runtime_error("Changed phone timing requires a new call");
     }
+    double cueDeadline(Display &target, double time, int delay) const {
+        const std::array<ScriptValue, 2> args{time, std::int64_t(delay)};
+        const auto result = target.timing->invoke("cue_deadline", args);
+        const auto *integer = std::get_if<std::int64_t>(&result);
+        const double due = integer ? double(*integer) : std::get<double>(result);
+        if (delay == 0 ? due != -1 : due < 0)
+            throw std::runtime_error("Invalid phone cue deadline");
+        return due;
+    }
     void build(const ContentSet &content, std::uint32_t now) {
         auto next = std::make_unique<Display>(renderer, ViewSource(shared, content), buttons, messages);
         ViewList::Model model{0, false, false, {}, {}};
@@ -128,9 +137,12 @@ struct VoicePhonePage::State {
         next->view.compose(next->form.page, facts.address, model, now);
         if (!captionIndex) throw std::runtime_error("Missing phone transcript region");
         schedule(*next, *captionIndex);
+        next->timing = content.activateView(next->form.target);
+        static const std::array<std::string, 2> timingExports{"next_cue", "cue_deadline"};
+        next->timing->requireExports(timingExports);
         next->view.publishCaption(std::move(next->steps[position].caption));
         if (display) next->view.draw();
-        else deadline = std::trunc(clock() + next->steps.front().delay);
+        else deadline = cueDeadline(*next, clock(), next->steps.front().delay);
         display = std::move(next);
     }
     bool registered() const {
@@ -169,18 +181,36 @@ void VoicePhonePage::update(std::uint32_t now) {
     auto &s = *_state;
     if (!s.current()) return;
     s.display->view.update(now);
-    if (s.deadline < 0 || !(s.deadline < s.clock()))
-        return;
-    auto &step = s.display->steps.at(s.position + 1);
-    SoundCommand sound = PlaySound{step.sound, 1};
-    if (s.sounds.size() >= maxPendingSoundCommands)
-        throw std::runtime_error("Voice phone sound queue is full");
-    s.sounds.reserve(s.sounds.size() + 1);
-    const auto deadline = step.delay == 0 ? -1 : std::trunc(s.clock() + step.delay);
-    s.sounds.push_back(std::move(sound));
-    s.display->view.publishCaption(std::move(step.caption));
-    s.deadline = deadline;
-    ++s.position;
+    auto &display = *s.display;
+    if (!display.timing || s.deadline < 0) return;
+    const auto time = s.clock();
+    if (time < s.deadline) return;
+
+    try {
+        const std::array<ScriptValue, 3> args{std::int64_t(s.position + 1), s.deadline, time};
+        const auto choice = display.timing->invoke("next_cue", args);
+        if (std::holds_alternative<std::monostate>(choice)) return;
+        const auto cursor = ViewArguments::number(choice, 1, int(display.steps.size()));
+        if (std::size_t(cursor) != s.position + 2)
+            throw std::runtime_error("Expected the next phone cue");
+
+        auto &step = display.steps[cursor - 1];
+        SoundCommand sound = PlaySound{step.sound, 1};
+        if (s.sounds.size() >= maxPendingSoundCommands)
+            throw std::runtime_error("Voice phone sound queue is full");
+        s.sounds.reserve(s.sounds.size() + 1);
+        const auto deadline = s.cueDeadline(display, step.delay == 0 ? time : s.clock(), step.delay);
+
+        s.sounds.push_back(std::move(sound));
+        display.view.publishCaption(std::move(step.caption));
+        s.deadline = deadline;
+        s.position = cursor - 1;
+    } catch (const std::exception &) {
+        display.timing.reset();
+        const auto &catalogs = s.shared.content->catalogs();
+        display.view.showError(catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.title"),
+                               catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.body"), now);
+    }
 }
 void VoicePhonePage::draw() {
     auto &s = *_state;
@@ -189,7 +219,7 @@ void VoicePhonePage::draw() {
     s.display->view.draw();
 }
 bool VoicePhonePage::animating() const {
-    return _state->current() && (_state->deadline >= 0 || _state->display->view.animating());
+    return _state->current() && ((_state->display->timing && _state->deadline >= 0) || _state->display->view.animating());
 }
 VoicePhonePage::Phase VoicePhonePage::phase() const {
     return _state->display->steps[_state->position].phase;

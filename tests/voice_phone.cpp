@@ -226,6 +226,7 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
             selected = std::move(next);
             return true;
         }},
+        {"modal", {}, Boolean, [&](Args) { return messages.visible(); }},
         {"count", {}, Integer, [&](Args) { return std::int64_t(call().registrations().size()); }},
         {"caption", {String}, String, [&](Args a) { return control(text(a[0]))->caption; }},
         {"control", {String}, Integer, [&](Args a) { return controls.capture(control(text(a[0]))); }},

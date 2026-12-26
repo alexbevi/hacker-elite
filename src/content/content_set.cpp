@@ -114,27 +114,36 @@ const std::string &ContentSet::viewProvider(std::string_view target) const {
     return found->second;
 }
 
-std::string ContentSet::invokeView(std::string_view target, std::string_view entry,
-                                   std::span<const ScriptValue> arguments, std::vector<ScriptHostFunction> host, ScriptLimits limits) const {
+std::unique_ptr<ScriptProgram> ContentSet::activateView(std::string_view target, std::vector<ScriptHostFunction> host,
+                                                        ScriptLimits limits) const {
     const auto &provider = viewProvider(target);
     const auto colon = provider.find(':');
     const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
     const auto &view = pack._views.at(provider.substr(colon + 1));
+    const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
+    std::vector<ScriptProgram::Module> modules;
+    modules.reserve(view.moduleOrder.size());
+    for (const auto &id : view.moduleOrder) {
+        const auto &file = pack._viewModules.at(id);
+        modules.push_back({id, file.script, file.source, file.imports, *chunk(file)});
+    }
+    return std::unique_ptr<ScriptProgram>(new ScriptProgram(view.file.source, view.file.script, std::move(host),
+        limits, {}, {std::string(target), provider}, chunk(view.file), modules, view.file.imports));
+}
+
+std::string ContentSet::invokeView(std::string_view target, std::string_view entry,
+                                   std::span<const ScriptValue> arguments, std::vector<ScriptHostFunction> host, ScriptLimits limits) const {
     try {
         if (entry == "compose") limits.hostCalls = std::max(limits.hostCalls, 768u);
-        const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
-        std::vector<ScriptProgram::Module> modules;
-        modules.reserve(view.moduleOrder.size());
-        for (const auto &id : view.moduleOrder) {
-            const auto &file = pack._viewModules.at(id);
-            modules.push_back({id, file.script, file.source, file.imports, *chunk(file)});
-        }
-        ScriptProgram program(view.file.source, view.file.script, std::move(host), limits, {}, {std::string(target), provider},
-                              chunk(view.file), modules, view.file.imports);
-        auto result = Engine::invokeView(program, entry, arguments);
+        auto program = activateView(target, std::move(host), limits);
+        auto result = Engine::invokeView(*program, entry, arguments);
         if (auto value = std::get_if<std::string>(&result)) return std::move(*value);
         throw std::runtime_error("Expected one string result");
     } catch (const std::exception &error) {
+        const auto &provider = viewProvider(target);
+        const auto colon = provider.find(':');
+        const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
+        const auto &view = pack._views.at(provider.substr(colon + 1));
         throw std::runtime_error("View '" + std::string(target) + "', provider '" + provider + "', " +
                                  view.file.script + " " + std::string(entry) + ": " + error.what());
     }

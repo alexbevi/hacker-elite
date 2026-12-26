@@ -9,7 +9,7 @@ import sys
 import tempfile
 from catalog_fixture import message, write_json
 from desktop import fixtures
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 from gameplay_pack_fixture import gameplay_pack
 
 
@@ -20,6 +20,9 @@ def packs(root, base):
     invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
     write_json(pack / "bad-source.json", invalid)
     model = json.loads((base / 'manifest.json').read_text())
+    bad_timing = view_pack(root, model["version"], "bad-timing", "remote-phone")
+    route_script = (pack / "src/ui/screens/ringback.lua").read_text()
+    (bad_timing / "layout.lua").write_text(route_script.replace("return cursor + 1", "return cursor + 2"))
     variants = {
         'custom': 'return {answer=function(status)return status~=0 end}',
         'fresh': 'local n=0;return {answer=function(status)n=n+1;return n==1 end}',
