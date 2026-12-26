@@ -1111,7 +1111,7 @@
       }
     },
     "hardware.market": {
-      "script": "src/hardware_market.lua",
+      "script": "src/game/hardware/market.lua",
       "exports": {
         "catalogue": {
           "function": "catalogue",

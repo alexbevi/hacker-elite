@@ -191,6 +191,7 @@ private:
     void evaluate(const WorldEvent &event);
     void dispatchInterest(const WorldEvent &event);
     void dispatchPlotScene(const WorldEvent &event);
+    void dispatchHardware(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
@@ -241,6 +242,8 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
+        Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
+        Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -314,8 +317,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (resolved.outcome == BankRobberyOutcome::Unsupported)
             throw std::runtime_error("Bank robbery outcome is unavailable");
         _after = std::move(resolved.state);
-    } else if (event.hardware) {
-        deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
     } else if (event.exchange) {
         deliverGatewayExchange(*_security._content, _after, *event.exchange, _security._cancellation);
     } else if (event.legal) {
@@ -341,6 +342,10 @@ void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &eve
     _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source,
                                      _security._cancellation));
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchHardware(const WorldEvent &event) {
+    deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {

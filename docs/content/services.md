@@ -333,9 +333,12 @@ from the retained resource mount and the gateway's exact definition name.
 
 [Body 64](sessions.md#saves-and-compatibility) captures the order price, kind and
 amount in both queue stages. Reopening does not reprice or reschedule old orders.
-C++ applies checked account, file, hardware, proximity, mail and queue mutations
-in the existing world transaction. Active behavior selection supplies future
-delivery outcomes. Invalid, failing or cancelled providers abort preparation.
+Both stages dispatch through the
+[pack event registry](mission-scheduling.md#handler-registration). The selected
+provider supplies delivery outcomes and C++ publishes checked effects in
+one world transaction. If the install notice cannot fit in the inbox, the
+paid order stays queued. Deleting a message allows the next update to retry.
+Invalid, failing or cancelled providers abort preparation.
 `hardware.market.*` English keys own item, credit, status and mail text.
 The modem title follows `Modem ( N Gq / s )` from the native hardware table.
 The `ui.details.cpu` and `ui.details.modem` keys take the

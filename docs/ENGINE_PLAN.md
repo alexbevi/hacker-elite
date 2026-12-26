@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued hardware deliveries through the pack event registry.**
-Preserve saved warning and installation payloads and deadlines. Check dispatch
-across restore, including an installation deferred because the inbox is full.
+**Reload the Lua Gateway layout overlay during desktop play.**
+Recompose the mounted gateway and its installed equipment in place. Verify
+that a rejected edit retains the overlay and the compact map is restored
+when the accepted layout closes.
 
 ## Desktop and core simulation priorities
 

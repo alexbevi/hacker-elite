@@ -821,6 +821,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         session.save(*shared->sessions, content);
     }
     const auto count = pending.size() / 2;
+    std::size_t messagesBeforeFill = 0;
     {
         GameSession session;
         restore(session);
@@ -846,6 +847,14 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                 "Warning did not publish its mail and technician proximity");
         require(desktop.buttons().get("hud_message " + std::to_string(mailCount)) && !desktop.takeError(),
                 "Warning did not publish a live mail notification");
+        if (custom) {
+            messagesBeforeFill = state.messages.size();
+            auto notice = state.messages.back();
+            while (state.messages.size() < 256) {
+                notice.id = state.mail->nextMessageId++;
+                state.messages.push_back(notice);
+            }
+        }
         session.save(*shared->sessions, content);
     }
     {
@@ -854,7 +863,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         auto &state = *session.state();
         require(state.gateway.proximity == int(count) && hardwareEvents(state).size() == count &&
                     state.messages.back().subject.key.ends_with("warning.subject"), "Warning checkpoint was not saved");
-        const auto mailCount = state.messages.size();
+        auto mailCount = state.messages.size();
         const auto sweep = [&](std::uint32_t time) {
             state.date = time;
             state.worldNextUpdate = 0;
@@ -863,6 +872,24 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         };
         sweep(date + installDelay);
         require(hardwareEvents(state).size() == count && state.messages.size() == mailCount, "Delivery occurred at equality");
+        if (custom) {
+            require(mailCount == 256 && hardwareEvents(state) == std::vector{pending.back()},
+                    "Restore changed the full inbox or its paid installation");
+            state.date = date + installDelay + 1;
+            state.worldNextUpdate = 0;
+            const auto blocked = encodeSessionRecord(state, content);
+            bool refused = false;
+            try {
+                (void)session.prepareWorldUpdate();
+            } catch (const std::runtime_error &) {
+                refused = true;
+            }
+            require(refused && encodeSessionRecord(state, content) == blocked,
+                    "A blocked installation changed the paid order, hardware or inbox");
+            require(session.deleteInboxMessage(session.revision(), mailCount - 1, state.messages.back().id),
+                    "Could not free an inbox slot for the pending installation");
+            mailCount = state.messages.size();
+        }
         sweep(date + installDelay + 1);
         require(hardwareEvents(state).empty() && state.gateway.cpus == std::vector<std::uint32_t>{60} &&
                     state.gateway.proximity == 0 && state.messages.size() == mailCount + count,
@@ -891,6 +918,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(decodeSessionRecord(encodeSessionRecord(state, content), profile, content).sameWorld(state),
                 "Installed hardware and notices did not round trip");
         if (custom) {
+            state.messages.erase(state.messages.begin() + messagesBeforeFill, state.messages.end() - 1);
             state.gateway.security = {"Gateway Motion Sensor", "Gateway Self Destruct"};
             require(state.gateway.files.insert({"Motion_Sensor", 2, 1, 0, 0, 1.f, 2}) &&
                         state.gateway.files.insert({"Gateway_Nuke", 2, 1, 0, 0, 1.f, 2}),
