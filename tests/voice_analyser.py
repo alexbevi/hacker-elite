@@ -58,6 +58,34 @@ def packs(root, base):
         'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
         encoding="utf-8",
     )
+    waveform_target = "voice.waveform"
+    waveform = """return {observe = function(phase, now, previous, count)
+  if phase == "initial" then
+    for index = 1, count do host.sample(index, 5) end
+    return true
+  end
+  if now <= previous + 125 then return false end
+  for index = 1, count do host.sample(index, 17) end
+  return true
+end}
+"""
+    for name, script in (
+        ("voice-waveform", waveform),
+        ("voice-waveform-incomplete", waveform.replace(
+            "for index = 1, count do host.sample(index, 17) end", "host.sample(1, host.draw(0))")),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["requires"].append("voice-waveform-v1")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][waveform_target])
+        rule["script"] = "scripts/wave.lua"
+        manifest["behaviors"] = {"waveform": rule}
+        manifest["replacements"] = {f"hacker-elite:{waveform_target}": "waveform"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / rule["script"]).write_text(script, encoding="utf-8")
+
     for name, source in {
         "voice-custom": 'return {authenticate=function(name)if name=="Speaker" then host.grant("Lua voice",7) else host.deny() end;return nil end}',
         "voice-error": 'return {authenticate=function()error("analyser-private-marker")end}',

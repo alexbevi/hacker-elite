@@ -2,11 +2,14 @@
 #include "app/voice_analysis_page.h"
 #include "app/view_list.h"
 #include "game/high_security.h"
+#include "game/voice_waveform.h"
 #include <algorithm>
 #include <cmath>
 
 namespace HackerElite {
 namespace {
+constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
+
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -56,17 +59,20 @@ struct VoiceAnalysisPage::State {
     VoiceAnalyserClock clock;
     double observed = 0, sampled = 0;
     SessionRandom random;
-    std::array<int, 25> wave{};
+    VoiceWaveformRule waveform;
+    VoiceWaveHeights wave{};
     Phase phase = Phase::Awaiting;
     bool started = false, request = false;
     std::shared_ptr<Proof> proof;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           const SessionState &snapshot, std::uint32_t tick, std::uint32_t seed, VoiceAnalyserClock timer)
         : renderer(r), shared(s), buttons(b), session(g), messages(m), route(snapshot.route),
-          revision(g.revision()), opened(tick), clock(std::move(timer)), random(seed) {
+          revision(g.revision()), opened(tick), clock(std::move(timer)), random(seed), waveform(*s.content) {
         if (const auto *node = g.lanMainServerPage()) lanNode = node->id;
-        for (auto &height : wave)
-            height = random.draw(0, 39);
+        const auto initial = waveform.sample("initial", 0, 0, wave, random);
+        if (!initial) throw std::runtime_error("Voice page requires an initial waveform frame");
+        wave = initial->heights;
+        random = initial->random;
         if (!clock)
             clock = [] { return double(SDL_GetTicksNS()) / 1000000.; };
     }
@@ -102,7 +108,6 @@ struct VoiceAnalysisPage::State {
     void select(const std::string &action) {
         if (!active() || messages.visible() || request) return;
         try {
-            constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
             const auto command = form->dispatch({"action", action}, session.state()->speed > 0, false,
                                                 std::string(phases[static_cast<unsigned>(phase)])).command;
             if (!command) return;
@@ -239,18 +244,13 @@ void VoiceAnalysisPage::update(std::uint32_t now) {
     const auto time = s.clock();
     if (!std::isfinite(time) || time < s.observed || time > 9007199254730000.)
         throw std::runtime_error("Invalid voice presentation clock");
-    auto wave = s.wave;
-    auto random = s.random;
-    if (time > s.sampled + 75) {
-        const int density = s.phase == Phase::Playing ? 40 : 10;
-        for (auto &height : wave)
-            height = std::clamp(height - (density >> 2) + random.draw(0, (density >> 1) - 1), 0, density);
-    }
+    const auto sample = s.waveform.sample(phases[static_cast<unsigned>(s.phase)], time, s.sampled, s.wave, s.random);
     s.view->update(now);
-    s.wave = wave;
-    s.random = random;
-    if (time > s.sampled + 75)
-        s.sampled = std::trunc(time);
+    if (sample) {
+        s.wave = sample->heights;
+        s.random = sample->random;
+        s.sampled = sample->sampledAt;
+    }
     s.observed = time;
 }
 void VoiceAnalysisPage::draw() {

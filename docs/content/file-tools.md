@@ -521,8 +521,8 @@ reload.
 English voice-analyser.ui IDs own captions and tooltips. The default Lua view
 reveals captions at 50 ms per grapheme and moves to a file source over 1,000 ms.
 Positive download work restarts its percentage caption even at an unchanged
-percentage. Waveforms observe one strictly overdue 75 ms sample, with density
-10 or 40 by native phase, and use a separate per-task presentation RNG. No gameplay RNG draw is added.
+percentage. The Analyser and Voice Analysis page use the same
+[waveform rule](#voice-waveform-rule) with separate presentation random streams.
 Preparation validates complete catalog text and resources before attachment;
 retired callbacks cannot operate replacement controls. Tasks diagnostics report
 committed phase/count changes and actual source/disconnect retirement, without
@@ -538,6 +538,31 @@ not prove native raster, physical-input or audible parity. The live voice child
 and bank administration parent are covered by the separate
 [bank journey](../../tests/bank_administration.py).
 
+
+### Voice waveform rule
+
+`hacker-elite:voice.waveform` requires `voice-waveform-v1` and has no save
+schema. Each Analyser task and Voice Analysis page activates its own instance.
+`observe(phase, now, previous, count)` receives the phase at the start of the
+tick, a sampled clock in milliseconds, the last accepted sample time, and the
+number of heights. The voice page also requests an `initial` frame on opening.
+
+- `host.height(index)` reads a height from the previous frame. Indices start at 1.
+- `host.draw(maximum)` draws an integer from zero through the inclusive maximum
+  using the caller's presentation RNG. The maximum must fit in a nonnegative
+  signed 32-bit integer, and at most `count` draws are allowed per invocation.
+  A zero maximum still consumes a draw.
+- `host.sample(index, height)` stages a height in 0–40. Return true after
+  supplying every height once. Return false to skip a frame without writing
+  samples or advancing the random stream.
+
+The default rule samples once when the clock is strictly more than 75 ms after
+the previous frame. It uses density 40 for recording and playback, 10 for
+awaiting, analysis, ready, and voice page results, and zero for file phases.
+Initial voice page heights range from zero to 39. The host validates the frame
+and publishes its heights, truncated sample time, and RNG together with the
+caller's existing checked update. These streams are independent of saved game
+RNG.
 
 ### Voice Analyser view
 

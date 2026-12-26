@@ -63,8 +63,11 @@ density 40 only in playback state 1 and 10 otherwise. One update occurs strictly
 after sample time+75 ms; it subtracts density/4, adds RandomNumber(density/2)
 and clamps to 0..density. Disassembly at 0x080b7d5b..0x080b7d6e temporarily sets
 truncate rounding for the accurate-time integer store. It does not catch up
-multiple waveform samples. Start changes state and access bitmap, not the
-waveform sample time or sentence reveal.
+multiple waveform samples. Start updates the playback state and access bitmap.
+The waveform sample time and sentence reveal continue. The constructor and
+Update were rechecked at revision `1792877132011:0c9fe5fc:47`. The default
+[pack waveform rule](../content/file-tools.md#voice-waveform-rule) shares the
+sampling behavior with the Analyser while each owns its presentation RNG.
 
 The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
 places the controls and chooses the two Access images.

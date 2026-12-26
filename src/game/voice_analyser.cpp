@@ -2,6 +2,7 @@
 #include "game/voice_analyser.h"
 #include "game/game_session.h"
 #include "game/voice_transfer.h"
+#include "game/voice_waveform.h"
 #include "math/extended_float.h"
 #include "resources/gateway_definitions.h"
 #include "debug/log.h"
@@ -11,6 +12,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::array phases{"awaiting", "recording", "analysing", "ready", "playing", "download-start", "downloading", "stored"};
+
 void require(bool value, const char *message) {
     if (!value) throw std::runtime_error(message);
 }
@@ -62,7 +65,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
   public:
     VoiceAnalyserTask(GameSession &s, const ContentSet &c, float version, const GatewayDefinitions &g)
         : _session(s), _content(c), _gateways(g), _registry(s._tasks), _revision(s._revision), _version(version),
-          _token(std::make_shared<std::atomic_bool>(false)) {
+          _token(std::make_shared<std::atomic_bool>(false)), _waveform(c) {
         _state.caption = version >= 2 ? VoiceAnalyserCaption::AwaitingData : VoiceAnalyserCaption::AwaitingVoice;
     }
     void bind(TaskHandle h) noexcept { _handle = h; _random = SessionRandom(static_cast<std::uint32_t>(h.instance)); }
@@ -75,11 +78,10 @@ class GameSession::VoiceAnalyserTask final : public Task {
     }
     void committed(VoiceAnalyserPhase before) const noexcept {
         if (before == _state.phase) return;
-        constexpr std::array names{"awaiting", "recording", "analysing", "ready", "playing", "download-start", "downloading", "stored"};
         HE_DEBUG(2, Debug::Component::Tasks,
             "Voice Analyser phase committed owner=%llu instance=%llu from=%s to=%s required=%d completed=%d",
             static_cast<unsigned long long>(_handle.owner), static_cast<unsigned long long>(_handle.instance),
-            names[static_cast<unsigned>(before)], names[static_cast<unsigned>(_state.phase)], _state.required, _state.completed);
+            phases[static_cast<unsigned>(before)], phases[static_cast<unsigned>(_state.phase)], _state.required, _state.completed);
     }
     void attach(std::shared_ptr<VoiceAnalyserPresentation> view) {
         require(current() && !_busy && _serial != UINT64_MAX, "Voice Analyser attachment is stale");
@@ -122,10 +124,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
         const auto beforeSource = source ? std::optional(*source) : std::nullopt;
         const bool connected = _session._state->connected;
         auto next = _state;
-        auto random = _random;
         const auto now = time(*view);
         next.observedTime = now;
-        int density = 0;
         auto playback = VoicePlaybackAction::None;
         bool retire = false, refreshCaption = false;
         switch (_state.phase) {
@@ -135,7 +135,6 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 next.phase = VoiceAnalyserPhase::Recording;
                 next.caption = VoiceAnalyserCaption::Recording;
             }
-            density = 10;
             break;
         case VoiceAnalyserPhase::Recording:
             if (!heard) {
@@ -146,7 +145,6 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 next.caption = VoiceAnalyserCaption::Analysing;
                 next.deadline = std::trunc(now + 5000);
             }
-            density = 40;
             break;
         case VoiceAnalyserPhase::Analysing:
             if (next.deadline > 0 && next.deadline < now) {
@@ -154,9 +152,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 next.caption = VoiceAnalyserCaption::Analysed;
                 next.deadline = 0;
             }
-            density = 10;
             break;
-        case VoiceAnalyserPhase::Ready: density = 10; break;
+        case VoiceAnalyserPhase::Ready: break;
         case VoiceAnalyserPhase::Playing:
             if (next.deadline > 0 && next.deadline < now) {
                 next.phase = VoiceAnalyserPhase::Ready;
@@ -164,7 +161,6 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 next.deadline = 0;
                 playback = VoicePlaybackAction::Finish;
             }
-            density = 40;
             break;
         case VoiceAnalyserPhase::DownloadStart:
             if (_source) {
@@ -197,10 +193,11 @@ class GameSession::VoiceAnalyserTask final : public Task {
             require(_registry.lock()->remove(_handle, reason), "Voice Analyser disappeared during retirement");
             return;
         }
-        if (now > next.waveformTime + 75) {
-            for (auto &height : next.waveform)
-                height = std::clamp(height - (density >> 2) + random.draw(0, std::max(0, (density >> 1) - 1)), 0, density);
-            next.waveformTime = std::trunc(now);
+        const auto wave = _waveform.sample(phases[static_cast<unsigned>(_state.phase)], now,
+                                           _state.waveformTime, _state.waveform, _random);
+        if (wave) {
+            next.waveform = wave->heights;
+            next.waveformTime = wave->sampledAt;
         }
         auto publication = view->prepare({next, {}, {}, playback, refreshCaption});
         const auto *afterSource = downloading ? sourceFile() : nullptr;
@@ -212,7 +209,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
         using std::swap;
         static_assert(std::is_nothrow_swappable_v<VoiceAnalyserState>);
         swap(_state, next);
-        _random = random;
+        if (wave) _random = wave->random;
         ++_serial;
         publication->publish();
         committed(next.phase);
@@ -324,6 +321,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
     float _version;
     std::shared_ptr<std::atomic_bool> _token;
     std::weak_ptr<VoiceAnalyserPresentation> _view;
+    VoiceWaveformRule _waveform;
     VoiceAnalyserState _state;
     SessionRandom _random{1};
     std::optional<Source> _source;

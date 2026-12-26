@@ -139,6 +139,7 @@
     "rating-change-v1",
     "caught-immediate-v2",
     "voice-transfer-v1",
+    "voice-waveform-v1",
     "actor-connections-v1",
     "person-legal-v1",
     "caught-legal-v1",
@@ -2706,6 +2707,17 @@
         "instructions": 1000000,
         "host_calls": 64
       }
+    },
+    "voice.waveform": {
+      "script": "src/game/software/voice_waveform.lua",
+      "exports": {
+        "observe": {
+          "function": "observe",
+          "arguments": ["string", "number", "number", "integer"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null
     },
     "tasks.voice-transfer": {
       "script": "src/voice_transfer.lua",

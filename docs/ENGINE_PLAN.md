@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser waveform sampling decisions into the pack.**
-Preserve per-phase density, strict sample deadlines, and independent presentation
-RNG. Keep sample validation and publication in the host.
+**Draw the Voice Analysis page waveform through the shared canvas.**
+Declare its sample plot and colors in the pack. Keep the voice proof,
+playback checks, and page reload lifecycle intact.
 
 ## Desktop and core simulation priorities
 

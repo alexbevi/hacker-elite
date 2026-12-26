@@ -428,6 +428,61 @@ void logging(Fixture &f) {
     }
     Debug::configure({});
 }
+void waveformProvider(Fixture &f, SDL_Renderer &renderer, bool incomplete) {
+    f.connect(Test::companyInternal);
+    const auto world = f.record();
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    f.step();
+    view->now = 125;
+    f.step();
+    require(view->last && view->last->state.waveformTime == 0, "Replacement sampled at an equal deadline");
+    const auto before = view->last->state;
+    view->now = 125.5;
+    if (incomplete) {
+        rejects([&] { f.step(); });
+        require(!f.game.voiceAnalyser(task) && view->last->state == before,
+                "Incomplete rule frame reached the task presentation");
+    } else {
+        f.step();
+        const auto &wave = f.game.voiceAnalyser(task)->waveform;
+        require(std::ranges::all_of(wave, [](int sample) { return sample == 17; }) &&
+                    f.game.voiceAnalyser(task)->waveformTime == 125,
+                "Voice Analyser ignored the replacement waveform");
+    }
+
+    auto &shared = *f.shared;
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    double now = 125;
+    VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8, [&] { return now; });
+    page.start();
+    const auto drawsHeight = [&](int height) {
+        page.draw();
+        const auto bounds = buttons.get("voicescreen_analysis")->bounds;
+        auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+            SDL_RenderReadPixels(&renderer, &bounds), SDL_DestroySurface);
+        check(bool(image));
+        for (int y = image->h - height - 1; y <= image->h - height; ++y) {
+            Uint8 red, green, blue, alpha;
+            check(SDL_ReadSurfacePixel(image.get(), image->w / 2, y, &red, &green, &blue, &alpha));
+            if (green >= 24 && green <= 27 && std::abs(int(blue) - height * 255 / 40) <= 1) return true;
+        }
+        return false;
+    };
+    page.update(1000);
+    require(drawsHeight(5), "Voice page ignored replacement initialization or sampled at equality");
+    now = 125.5;
+    if (incomplete) {
+        rejects([&] { page.update(1001); });
+        require(drawsHeight(5) && page.current(), "Incomplete rule frame changed the live voice page");
+    } else {
+        page.update(1001);
+        require(drawsHeight(17), "Voice page ignored the replacement waveform");
+    }
+    require(f.record() == world, "Waveform provider changed the world or its RNG");
+}
 void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bool broken=false) {
     stage=broken?"failed voice child":custom?"custom voice child":"default voice child";f.connect(Test::companyInternal);
     auto &shared=*f.shared;ButtonManager buttons;
@@ -715,6 +770,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"voice-timing");timing(f,*renderer,base,root);}
     {Fixture f(root,data,base,font,"desktop-reload");
         f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"child-waveform",2,"voice-waveform");waveformProvider(f,*renderer,false);}
+    {Fixture f(root,data,base,font,"child-waveform-incomplete",2,"voice-waveform-incomplete");waveformProvider(f,*renderer,true);}
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}

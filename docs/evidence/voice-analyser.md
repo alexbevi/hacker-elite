@@ -70,7 +70,9 @@ time plus 75 ms. Awaiting/analysis/ready use density 10; recording/playback use
 subtracts density>>2, adds RandomNumber(density>>1), then clamps to 0..density.
 NumberGenerator::RandomNumber 0x08143e80 still calls rand for bound zero and
 returns -1 after its upper clamp. Thus even an all-zero waveform consumes native
-RNG. Standalone animation must instead use presentation RNG.
+RNG. The [pack rule](../content/file-tools.md#voice-waveform-rule) retains that
+draw count through the isolated presentation RNG. Tick and RandomNumber were
+rechecked at revision `1792877132011:0c9fe5fc:47`.
 
 ## Version-2 file loading and storage
 
