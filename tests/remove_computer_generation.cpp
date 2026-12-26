@@ -448,9 +448,11 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     for (const auto kind : {WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest,
                             WorldEventKind::NpcMissionDispatch})
         state.worldSchedule->insert(kind, *state.loanInterestNext);
-    for (const auto &event : calendar)
-        if (event.kind == WorldEventKind::RecentHackCheck || worldEventKind(event) == WorldEventKind::MembershipFee)
-            state.worldSchedule->insert(event.kind, event.date);
+    for (const auto &event : calendar) {
+        const auto kind = worldEventKind(event);
+        if (kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee)
+            state.worldSchedule->insert(kind, event.date);
+    }
     state.date = due + 1;
     state.worldNextUpdate = due - 1;
     state.randomSeed = config.at("seed").get<std::uint32_t>();

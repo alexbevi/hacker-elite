@@ -2853,8 +2853,8 @@ company size uses body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
 Legacy queues with a [monthly membership fee](financial-world.md#monthly-membership-fee)
 use at least body 82.
-A queue with a [recent-hack event](security.md#scheduled-recent-hack-updates)
-uses at least body 81.
+Legacy queues with a [recent-hack event](security.md#scheduled-recent-hack-updates)
+use at least body 81.
 A LAN with a fax printer or session key server uses at least body 80.
 A LAN with a dedicated log server uses at least body 79.
 A captured access terminal uses at least body

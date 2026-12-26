@@ -1642,9 +1642,11 @@ effects remain unsupported; live tracing alone does not complete chapter 2.
 
 ### Scheduled recent-hack updates
 
-The [pack registry](mission-scheduling.md#handler-registration) binds
-`recent-hack-check` to `hacker-elite:world.recent-hacks`. The behavior requires
-`recent-hacks-v1` and has no provider state. `next_deadline(date, year, month, day, initial) -> integer`
+The saved [stateless pack event](sessions.md#stateless-pack-events)
+`recent-hack-check` uses the [shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+as `hacker-elite:events.recent-hack-check`. It applies the selected
+`hacker-elite:world.recent-hacks` rule and requests the successor. That rule
+requires `recent-hacks-v1` and has no provider state. `next_deadline(date, year, month, day, initial) -> integer`
 receives the current game date when seeding a missing event and the event's
 scheduled date when recurring. Only this invocation can call
 `host.date(year, month, day, hour, minute, second)` to convert calendar fields
@@ -1666,8 +1668,8 @@ divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.
 
 The event publishes the computer counters and successor together through the
-checked world update. Body 81 saves the payload-free `recent-hack-check` event
-and its sequence. Opening retains each queued deadline. When several checks
+checked world update. Opening converts legacy body-81 event rows in place,
+retaining each queued deadline and sequence. When several checks
 are due, each consumes the counters left by its predecessor and schedules its
 own successor from its stored deadline. The first pending check uses the
 recurring-event reservation. Additional checks use ordinary queue capacity.

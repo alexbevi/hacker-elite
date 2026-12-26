@@ -214,7 +214,6 @@ private:
     void resolveGatewaySeizure(const WorldEvent &event);
     void dispatchMissionGeneration(const WorldEvent &event);
     void applyMissionDueCheck();
-    void dispatchRecentHackCheck(const WorldEvent &event);
     void dispatchSecurityReset(const WorldEvent &event);
 
     SessionSecurity &_security;
@@ -260,6 +259,13 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return fineExpiryDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
+        {WorldEventKind::RecentHackCheck, recentHackTarget,
+            [](ScheduledDispatch &dispatch) {
+                updateRecentHacks(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return recentHackDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
+            }},
     };
     return events;
 }
@@ -284,7 +290,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
@@ -454,11 +459,6 @@ void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent 
     (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
     _schedule.insert(event.kind, _security._reset.nextDeadline(event.date));
     _effects.reset = true;
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchRecentHackCheck(const WorldEvent &event) {
-    updateRecentHacks(*_security._content, _after, _security._cancellation);
-    _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {

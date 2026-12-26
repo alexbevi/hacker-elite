@@ -40,7 +40,7 @@ void publishDeletionReport(GameSession &session, bool custom) {
     auto &state = *session.state();
     const auto due = GameDate::fromFields({2010, 4, 8, 1, 1, 1})->seconds();
     auto &events = state.worldSchedule->events;
-    for (auto &event : events) event.date = event.kind == WorldEventKind::RecentHackCheck ? due : due + 86400;
+    for (auto &event : events) event.date = worldEventKind(event) == WorldEventKind::RecentHackCheck ? due : due + 86400;
     std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
     state.loanInterestNext = due + 86400;
     state.date = due + 1;

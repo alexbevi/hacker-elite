@@ -268,7 +268,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
                 expectedExpiry(seeded.date, 5), {WorldEventKind::LoanInterest, seeded.date, 6},
-                {WorldEventKind::RecentHackCheck, recent, 4}},
+                {.kind = WorldEventKind::Pack, .date = recent, .sequence = 4,
+                 .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},
             "Opening event order differs from types 2/3/4/5/8/9");
     auto older = seeded;
     older.worldSchedule.emplace();
@@ -281,7 +282,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                 {.kind = WorldEventKind::Pack, .date = older.date + day, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
                 expectedExpiry(older.date + week, 6),
-                {WorldEventKind::RecentHackCheck, recent, 5}} &&
+                {.kind = WorldEventKind::Pack, .date = recent, .sequence = 5,
+                 .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}} &&
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }

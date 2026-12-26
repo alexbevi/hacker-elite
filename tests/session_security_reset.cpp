@@ -15,6 +15,7 @@
 #include <fstream>
 #include <iostream>
 #include <source_location>
+#include <span>
 #include <nlohmann/json.hpp>
 
 namespace {
@@ -861,7 +862,7 @@ std::uint32_t nextMonth(const SessionState &state) {
 
 const WorldEvent &recentHackEvent(const SessionState &state) {
     const auto &events = state.worldSchedule->events;
-    const auto event = std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind);
+    const auto event = std::ranges::find(events, WorldEventKind::RecentHackCheck, worldEventKind);
     require(event != events.end(), "Recent-hack deadline is absent");
     return *event;
 }
@@ -939,7 +940,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     auto &session = fixture.session;
     auto &state = *session.state();
     state.date = date(2, 24);
-    const auto isRecentHack = [](const WorldEvent &event) { return event.kind == WorldEventKind::RecentHackCheck; };
+    const auto isRecentHack = [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::RecentHackCheck; };
     std::erase_if(state.worldSchedule->events, isRecentHack);
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
@@ -971,7 +972,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         pending.worldNextUpdate = due - 1;
         pending.loanInterestNext = date(7, 1);
         for (auto &event : pending.worldSchedule->events)
-            event.date = event.kind == WorldEventKind::RecentHackCheck ? due : *pending.loanInterestNext;
+            event.date = worldEventKind(event) == WorldEventKind::RecentHackCheck ? due : *pending.loanInterestNext;
         std::ranges::sort(pending.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
         });
@@ -979,6 +980,11 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         counters(pending, Test::companyInternal) = {56, 20, 4};
         const auto queue = *pending.worldSchedule;
         const auto rng = pending.randomSeed;
+        for (auto &event : pending.worldSchedule->events) {
+            if (!isRecentHack(event)) continue;
+            event.kind = WorldEventKind::RecentHackCheck;
+            event.pack.reset();
+        }
         tied.save();
 
         const SessionStorage storage(tied.home);
@@ -991,8 +997,10 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                     current.randomSeed == rng, "Reopening or equality changed tied recent-hack events");
         advance(reopened, processing);
         auto expectedQueue = queue;
-        expectedQueue.events[0] = {WorldEventKind::RecentHackCheck, next, expectedQueue.nextSequence++};
-        expectedQueue.events[1] = {WorldEventKind::RecentHackCheck, next, expectedQueue.nextSequence++};
+        for (auto &event : std::span(expectedQueue.events).first(2)) {
+            event.date = next;
+            event.sequence = expectedQueue.nextSequence++;
+        }
         require(current.worldSchedule == expectedQueue && counters(current, Test::companyInternal) == expected &&
                     current.randomSeed == rng, "Tied recent-hack events lost a counter update or successor");
         reopened.save(storage, content);
@@ -1199,7 +1207,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 5,
              .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
             {WorldEventKind::LoanInterest,seed.date,6},
-            {WorldEventKind::RecentHackCheck,nextMonth(seed),4}},"Native supported opening order differs");
+            {.kind = WorldEventKind::Pack, .date = nextMonth(seed), .sequence = 4,
+             .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},"Native supported opening order differs");
         auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
         const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);
         require(resetEvent(added).date==missing.date+(custom?9:28800)&&resetEvent(added).sequence==sequence&&

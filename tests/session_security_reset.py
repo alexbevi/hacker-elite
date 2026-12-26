@@ -132,8 +132,12 @@ if __name__ == '__main__':
         if recent_hacks:
             bodies = [json.loads(p.read_bytes()[8:-4]) for p in (root / 'recent-hacks-saved').glob('Agent.state[01]')]
             newest = max(bodies, key=lambda body: body['state']['generation'])
-            assert newest['version'] >= 81
-            assert sum(e['kind'] == 'recent-hack-check' for e in newest['state']['world_schedule']['events']) == 1
+            assert newest['version'] == 148
+            events = newest['state']['world_schedule']['events']
+            checks = [event for event in events if event['kind'] == 'pack-stateless' and
+                      event['pack']['name'] == 'recent-hack-check']
+            assert len(checks) == 1 and checks[0]['pack'] == dict(
+                owner='hacker-elite', name='recent-hack-check', payload='')
         if schedule:
             import struct
             import zlib

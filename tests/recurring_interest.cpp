@@ -519,9 +519,11 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             repeat.validate();
         }
         const auto initialMessages = state.messages.size();
-        for (auto &event : state.worldSchedule->events)
-            if (worldEventKind(event) != MembershipFee && event.kind != WorldEventKind::RecentHackCheck)
+        for (auto &event : state.worldSchedule->events) {
+            const auto kind = worldEventKind(event);
+            if (kind != MembershipFee && kind != WorldEventKind::RecentHackCheck)
                 event.date = due + 3 * period;
+        }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
         });
@@ -540,7 +542,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         checkMembershipWorld(state, charge, 1, random, initialMessages);
         require(scheduledEvent(state, MembershipFee).date == due + cadence, "Fee recurrence used the processing date");
         for (auto &event : state.worldSchedule->events)
-            if (event.kind == WorldEventKind::RecentHackCheck) event.date = due + 3 * period;
+            if (worldEventKind(event) == WorldEventKind::RecentHackCheck) event.date = due + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
         });

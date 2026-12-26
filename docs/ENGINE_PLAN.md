@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the recent-hack check onto saved pack events.**
-Preserve each pending deadline and its order relative to the other world events.
-Verify the monthly boundary, delayed updates and saved continuation under the
-default and replacement rules.
+**Move periodic security resets onto saved pack events.**
+Preserve known deadlines, equal-date order and RNG. Verify that each successor
+and its bank, access and trace changes publish together through a saved
+continuation with the default or replacement rule.
 
 ## Desktop and core simulation priorities
 

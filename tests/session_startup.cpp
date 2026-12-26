@@ -513,7 +513,8 @@ void verifyOpeningSchedule(const SessionState &state) {
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 8,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
         {WorldEventKind::LoanInterest, start, 9},
-        {WorldEventKind::RecentHackCheck, nextMonth, 5},
+        {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 5,
+                 .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}},
         {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 7,
          .pack = PackEvent{"hacker-elite", "membership-fee", "", true}},
     };
