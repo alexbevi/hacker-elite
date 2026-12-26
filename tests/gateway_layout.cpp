@@ -160,6 +160,30 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         scenario("expanded", desktop, *shared, 1001);
     }
     {
+        auto shared = sharedData();
+        shared->developmentPacks = {base, root / "layout-reload"};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.cpus = {10, 20};
+        model.validate(*shared->content);
+        auto expected = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        using enum ScriptKind;
+        scenario("reload", desktop, *shared, 1001, {
+            {"install_cpu", {}, Nil, [&](auto) -> ScriptValue {
+                model.gateway.cpus.front() = 80;
+                model.validate(*shared->content);
+                expected = encodeSessionRecord(model, *shared->content);
+                return {};
+            }},
+        });
+        require(encodeSessionRecord(model, *shared->content) == expected && snapshot(root / "active") == files,
+                "Layout reload changed the gateway or wrote storage");
+    }
+    {
         auto shared = sharedData("alternate");
         GameSession session;
         prepare(*shared, session);
@@ -291,7 +315,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            InspectionPane layout(*renderer, *shared, buttons, messages,
+            InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
                 InspectionPane::Hardware{session.state()->gateway, *definition, InspectionPane::Display::Layout},
                 [token] { return !token->load(); }, 0);
             buttons.remove("gateway_close");
@@ -383,7 +407,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto &gateway = session.state()->gateway;
-        InspectionPane layout(*renderer, *shared, buttons, messages,
+        InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
             InspectionPane::Hardware{gateway, *definitions.find(gateway.definition), InspectionPane::Display::Layout},
             [] { return true; }, 0);
         const auto close = buttons.get("gateway_close");

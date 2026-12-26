@@ -354,7 +354,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const InspectionPane::Hardware source{session.state()->gateway, *definition};
         auto token = std::make_shared<std::atomic_bool>(false);
         {
-            InspectionPane pane(*renderer, *shared, buttons, messages, source, [] { return true; }, 0);
+            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0);
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("hw_showgateway");
             buttons.activate("hw_title");
@@ -373,7 +373,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Hardware intents changed session state");
         }
         {
-            InspectionPane pane(*renderer, *shared, buttons, messages, source, [token] { return !token->load(); }, 0);
+            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [token] { return !token->load(); }, 0);
             const auto old = buttons.get("hw_cpu");
             token->store(true);
             pane.update(10000);
@@ -384,7 +384,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Hardware retirement removed a foreign control");
         {
-            InspectionPane pane(*renderer, *shared, buttons, messages, source, [] { return true; }, 0);
+            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0);
             buttons.remove("hw_cpu");
             const auto replacement = buttons.add("hw_cpu", {0, 0, 1, 1});
             const auto title = buttons.get("hw_title"), upgrades = buttons.get("hw_hudupgrades");

@@ -629,6 +629,8 @@ with a selected pane, both upgrade layers, a rejected section and held input.
 across a pending scan, a rejected edit and a task with an active target.
 `quicksave-contract` exercises [desktop slot reload](../tests/lua/scenarios/quicksave_reload.lua)
 with saved headers, a rejected layout, held input and a later storage refresh.
+`gateway-layout-contract` exercises [Gateway overlay reload](../tests/lua/scenarios/gateway_layout.lua)
+with an equipment snapshot, a rejected edit, held input and the compact map handoff.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

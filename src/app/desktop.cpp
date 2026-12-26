@@ -2183,7 +2183,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool launcher = !independent && _software && _software->visible();
-    const bool local = status || analysis || finance || memory || notification || mail || launcher;
+    const bool layout = !independent && _layout;
+    const bool local = status || analysis || finance || memory || notification || mail || launcher || layout;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
     if (_reload.pointerDown()) {
@@ -2196,6 +2197,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
             if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
+            if (layout) return std::ranges::any_of(_layout->registrations(), pressed);
             if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
             if (map) return std::ranges::any_of(map->registrations(), pressed);
             return std::ranges::any_of(_remotePage.registrations(), pressed);
@@ -2263,6 +2265,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
+        } else if (layout) {
+            reload(*_layout, InspectionPane::layoutOperation);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
         } else if (analysis) {
@@ -2625,8 +2629,7 @@ std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Sourc
         return current && current->bootComplete && session->revision() == revision &&
                current->profile.registration.name == agent;
     };
-    const auto *selected = std::holds_alternative<HudStatusState>(source)
-        ? selectedView(InspectionPane::statusOperation) : nullptr;
+    const auto *selected = selectedView(InspectionPane::operation(source));
     const auto &content = selected ? *selected : *_shared->content;
     return std::make_unique<InspectionPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
                                              std::move(isCurrent), _now);

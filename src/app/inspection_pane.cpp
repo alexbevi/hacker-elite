@@ -17,80 +17,98 @@ std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::st
     throw std::runtime_error("Unknown gateway slot type");
 }
 
-void bindHardware(const InspectionPane::Hardware &hardware, ViewForm::Model &model,
-                  std::vector<ScriptHostFunction> &bindings) {
-    using enum ScriptKind;
-    const auto &gateway = hardware.gateway;
-    const auto &definition = hardware.definition;
-    if (definition.bandwidth < 1 || gateway.definition != definition.name)
-        throw std::runtime_error("Hardware requires the selected gateway definition");
-    model.numbers = {{"modem", gateway.modem}, {"bandwidth", definition.bandwidth}, {"memory", gateway.memory},
-                     {"cpu_count", gateway.cpus.size()}, {"devices_count", gateway.security.size()},
-                     {"upgrades_count", gateway.upgrades.size()}};
-    bindings.push_back({"cpu", {Integer}, Integer, [&gateway](auto args) {
-        const auto index = ViewArguments::number(args[0], 1, static_cast<int>(gateway.cpus.size()));
-        return std::int64_t(gateway.cpus[index - 1]);
-    }});
-    bindings.push_back({"equipment", {String, Integer}, String, [&gateway](auto args) {
-        const auto &kind = ViewArguments::string(args[0]);
-        if (kind != "devices" && kind != "upgrades") throw std::runtime_error("Unknown equipment list");
-        const auto &items = kind == "devices" ? gateway.security : gateway.upgrades;
-        return items[ViewArguments::number(args[1], 1, static_cast<int>(items.size())) - 1];
-    }});
-    if (hardware.display != InspectionPane::Display::Layout) return;
-    if (definition.width < 1 || definition.height < 1)
-        throw std::runtime_error("Gateway diagram requires positive dimensions");
-    model.operation = "overlay.gateway";
-    model.diagram = definition.layoutPath();
-    model.numbers.insert({{"width", definition.width}, {"height", definition.height},
-                          {"cpu_slots", definition.cpus.size()}, {"memory_slots", definition.memory.size()},
-                          {"security_slots", definition.security.size()}});
-    bindings.push_back({"slot", {String, Integer, String}, Integer, [&definition](auto args) -> ScriptValue {
-        const auto points = slots(definition, ViewArguments::string(args[0]));
-        const auto &point = points[ViewArguments::number(args[1], 1, static_cast<int>(points.size())) - 1];
-        const auto &axis = ViewArguments::string(args[2]);
-        if (axis == "x") return std::int64_t(point.x);
-        if (axis == "y") return std::int64_t(point.y);
-        throw std::runtime_error("Unknown slot axis");
-    }});
-}
 } // namespace
+
+struct InspectionPane::HardwareSnapshot {
+    explicit HardwareSnapshot(const Hardware &hardware)
+        : definition(hardware.definition), cpus(hardware.gateway.cpus), devices(hardware.gateway.security),
+          upgrades(hardware.gateway.upgrades), modem(hardware.gateway.modem), memory(hardware.gateway.memory) {
+        if (definition.bandwidth < 1 || hardware.gateway.definition != definition.name)
+            throw std::runtime_error("Hardware requires the selected gateway definition");
+    }
+
+    void bind(ViewForm::Model &model, std::vector<ScriptHostFunction> &bindings) const {
+        using enum ScriptKind;
+        model.numbers = {{"modem", modem}, {"bandwidth", definition.bandwidth}, {"memory", memory},
+                         {"cpu_count", cpus.size()}, {"devices_count", devices.size()},
+                         {"upgrades_count", upgrades.size()}};
+        bindings.push_back({"cpu", {Integer}, Integer, [this](auto args) {
+            const auto index = ViewArguments::number(args[0], 1, static_cast<int>(cpus.size()));
+            return std::int64_t(cpus[index - 1]);
+        }});
+        bindings.push_back({"equipment", {String, Integer}, String, [this](auto args) {
+            const auto &kind = ViewArguments::string(args[0]);
+            if (kind != "devices" && kind != "upgrades") throw std::runtime_error("Unknown equipment list");
+            const auto &items = kind == "devices" ? devices : upgrades;
+            return items[ViewArguments::number(args[1], 1, static_cast<int>(items.size())) - 1];
+        }});
+        if (model.operation != layoutOperation) return;
+        if (definition.width < 1 || definition.height < 1)
+            throw std::runtime_error("Gateway diagram requires positive dimensions");
+        model.diagram = definition.layoutPath();
+        model.numbers.insert({{"width", definition.width}, {"height", definition.height},
+                              {"cpu_slots", definition.cpus.size()}, {"memory_slots", definition.memory.size()},
+                              {"security_slots", definition.security.size()}});
+        bindings.push_back({"slot", {String, Integer, String}, Integer, [this](auto args) -> ScriptValue {
+            const auto points = slots(definition, ViewArguments::string(args[0]));
+            const auto &point = points[ViewArguments::number(args[1], 1, static_cast<int>(points.size())) - 1];
+            const auto &axis = ViewArguments::string(args[2]);
+            if (axis == "x") return std::int64_t(point.x);
+            if (axis == "y") return std::int64_t(point.y);
+            throw std::runtime_error("Unknown slot axis");
+        }});
+    }
+
+    GatewayDefinition definition;
+    std::vector<std::uint32_t> cpus;
+    std::vector<std::string> devices, upgrades;
+    std::uint32_t modem, memory;
+};
+
+std::string_view InspectionPane::operation(const Source &source) {
+    if (const auto *hardware = std::get_if<Hardware>(&source))
+        return hardware->display == Display::Layout ? layoutOperation : hardwareOperation;
+    return statusOperation;
+}
 
 InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
                                std::uint32_t now)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _current(std::move(current)),
-      _now(now) {
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _operation(operation(source)),
+      _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Inspection requires a live booted session");
-    if (auto *status = std::get_if<HudStatusState>(&source)) {
+    if (auto *status = std::get_if<HudStatusState>(&source))
         _status = std::move(*status);
-        _view = compose(content, _status->ratings, _closeSound, now);
-    } else {
-        _view = compose(content, std::get<Hardware>(source), _closeSound, now);
-    }
+    else
+        _hardware = std::make_unique<const HardwareSnapshot>(std::get<Hardware>(source));
+    _view = compose(content, ratings(), _closeSound, now);
     if (!_current()) throw std::runtime_error("Inspection cancelled during preparation");
 }
 
 InspectionPane::~InspectionPane() { cancel(); }
 
-std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content,
-                                                  std::variant<HudStatusRatings, Hardware> source,
+std::optional<HudStatusRatings> InspectionPane::ratings() const {
+    if (_status) return _status->ratings;
+    return {};
+}
+
+std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now) {
     using enum ScriptKind;
-    ViewForm::Model model{isStatus() ? std::string(statusOperation) : "pane.hardware", "", {}, {}, now};
+    ViewForm::Model model{std::string(_operation), "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings{ViewAudio::cue("close_sound", cue)};
-    if (const auto *hardware = std::get_if<Hardware>(&source)) {
-        bindHardware(*hardware, model, bindings);
+    if (_hardware) {
+        _hardware->bind(model, bindings);
     } else {
-        const auto ratings = std::get<HudStatusRatings>(source);
-        model.numbers = {{"uplink", ratings.uplinkRating}, {"neuromancer", ratings.neuromancerRating}};
+        const auto &snapshot = ratings.value();
+        model.numbers = {{"uplink", snapshot.uplinkRating}, {"neuromancer", snapshot.neuromancerRating}};
         bindings.push_back({"completed", {Integer}, Boolean, [this](auto args) {
             const auto id = std::get<std::int64_t>(args[0]);
             if (id < 0 || id > UINT32_MAX) throw std::runtime_error("Invalid objective ID");
             return std::ranges::binary_search(_status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    auto dispatch = [this, canOpen = !isStatus() && model.diagram.empty()](ViewForm::Event event) {
+    auto dispatch = [this, canOpen = _operation == hardwareOperation](ViewForm::Event event) {
         if (!_view || !_current() || _failed || _request || _messages.visible()) return;
         try {
             if (!registered()) throw std::runtime_error("Inspection registrations changed");
@@ -121,12 +139,12 @@ void InspectionPane::preflight(HudStatusRatings ratings) {
 }
 
 void InspectionPane::reload(const ContentSet &content, std::uint32_t now) {
-    if (!_status || !registered() || !_current()) throw std::runtime_error("Status reload is inactive");
+    if (!registered() || !_current() || _request) throw std::runtime_error("Inspection reload is inactive");
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
-    auto next = compose(content, _status->ratings, cue, now);
-    if (!_current()) throw std::runtime_error("Status cancelled during reload");
+    auto next = compose(content, ratings(), cue, now);
+    if (!_current()) throw std::runtime_error("Inspection cancelled during reload");
 
     _view = std::move(next);
     _closeSound = std::move(cue);

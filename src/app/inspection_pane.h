@@ -23,7 +23,7 @@ struct GatewayDefinition;
 class InspectionPane final : public PanePresentation {
 public:
     enum class Display { Pane, Layout };
-    // Hardware is borrowed only during composition. No file banks or live session references are retained.
+    // Capture display facts without retaining the file bank or borrowing from the live session.
     struct Hardware {
         const SessionGateway &gateway;
         const GatewayDefinition &definition;
@@ -33,6 +33,9 @@ public:
     using Source = std::variant<HudStatusState, Hardware>;
     using IsCurrent = std::function<bool()>;
     static constexpr std::string_view statusOperation = "pane.status";
+    static constexpr std::string_view hardwareOperation = "pane.hardware";
+    static constexpr std::string_view layoutOperation = "overlay.gateway";
+    static std::string_view operation(const Source &source);
     InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now);
     ~InspectionPane() override;
@@ -51,8 +54,10 @@ public:
     void cancel();
 
 private:
-    std::unique_ptr<ViewForm> compose(const ContentSet &content, std::variant<HudStatusRatings, Hardware> source,
+    struct HardwareSnapshot;
+    std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                       std::optional<PlaySound> &cue, std::uint32_t now);
+    std::optional<HudStatusRatings> ratings() const;
     bool registered() const;
     void failure(const std::exception &why);
 
@@ -60,7 +65,9 @@ private:
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
+    std::string_view _operation;
     std::optional<HudStatusState> _status;
+    std::unique_ptr<const HardwareSnapshot> _hardware;
     IsCurrent _current;
     std::uint32_t _now;
     std::unique_ptr<ViewForm> _view;

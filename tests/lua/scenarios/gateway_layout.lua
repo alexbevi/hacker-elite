@@ -84,6 +84,45 @@ local function replacement()
   return nil
 end
 
+local function reload()
+  local pack, close = "layout-reload", "gateway_close"
+  local map, remote = host.control("worldmap_smallmap"), host.control("linksscreen_link 0")
+  click("hw_showgateway")
+  host.expect_close(25)
+  click("hud_status")
+  local status, picture, old_close = host.control("status_title"), host.control("gateway_picture"), host.control(close)
+  host.install_cpu()
+
+  host.select_manifest(pack, "invalid")
+  host.key("F5", false)
+  assert(host.modal() and host.diagnostic() ~= "")
+  assert(host.control("gateway_picture") == picture and host.control("status_title") == status)
+  assert(host.control(close) == old_close and not host.exists("inspect") and not host.exists("worldmap_smallmap"))
+  host.dismiss()
+
+  host.select_manifest(pack, "replacement")
+  host.mouse(close, true)
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and not host.exists(close) and not host.exists("gateway_picture"))
+  assert(host.control("status_title") == status and host.control("linksscreen_link 0") == remote)
+  bounds("custom_slot", 285, 265, 40, 30)
+  assert(host.tooltip("custom_slot") == "CPU ( 10 Ghz )" and host.silent())
+  click("dismiss")
+  host.activate_retired(old_close)
+  assert(host.exists("custom_slot") and not host.exists("worldmap_smallmap") and host.silent())
+
+  click("dismiss")
+  host.expect_close(40)
+  assert(host.control("worldmap_smallmap") == map and host.control("status_title") == status)
+  host.select_manifest(pack, "invalid")
+  click("hud_hardware")
+  click("hw_showgateway")
+  assert(host.exists("dismiss") and host.tooltip("custom_slot") == "CPU ( 80 Ghz )")
+  click("dismiss")
+  assert(host.control("worldmap_smallmap") == map and host.control("linksscreen_link 0") == remote)
+  return nil
+end
+
 local function large()
   click("hw_showgateway")
   bounds("gateway_picture", -50, 230, 1101, 201)
@@ -96,4 +135,4 @@ local function large()
   return nil
 end
 
-return { entry = entry, expanded = expanded, replacement = replacement, large = large }
+return { entry = entry, expanded = expanded, replacement = replacement, reload = reload, large = large }

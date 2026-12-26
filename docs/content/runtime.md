@@ -976,7 +976,10 @@ definitions the overlay allows 1200 sprites, one separately decoded diagram,
 share the usual canvas budget.
 
 The overlay uses the [Status close protocol](#status-pane). Closing restores
-the compact map and keeps any newer local pane. [Native placement and handoff](../evidence/gateway-layout.md)
+the compact map and keeps any newer local pane. [Development reload](#development-reload)
+uses the captured gateway definition and installed equipment. Reopen the overlay
+to inspect equipment installed since it opened.
+[Native placement and handoff](../evidence/gateway-layout.md)
 
 ### Hardware pane
 
@@ -1651,9 +1654,9 @@ With [Status](#status-pane), [Connection Analysis](#connection-analysis-pane),
 [Finance](#finance-pane), [Memory](#memory-pane), a
 [notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
-Status restarts its caption reveals. An open [software launcher](#software-launcher)
-takes precedence over the pane or map. With neither a launcher nor a reloadable
-pane open, **F5** reloads the active [expanded map](#expanded-map).
+Status restarts its caption reveals. **F5** gives the [software launcher](#software-launcher)
+first priority, then the [Gateway layout](#gateway-layout), the open pane and
+the [expanded map](#expanded-map).
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Gateway layout overlay during desktop play.**
-Recompose the mounted gateway and its installed equipment in place. Verify
-that a rejected edit retains the overlay and the compact map is restored
-when the accepted layout closes.
+**Register queued Gateway exchanges through the pack event registry.**
+Preserve the paid order, installation deadline and ready-exchange state across
+restore. Verify that the selected exchange provider can complete the order
+and that a rejected delivery leaves the saved order available.
 
 ## Desktop and core simulation priorities
 

@@ -66,6 +66,28 @@ def fixtures(root, base):
             "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")
 
 
+def reload_fixture(root, tests):
+    pack = root / "layout-reload"
+    shutil.copytree(tests / "fixtures/view-packs/alternate-layout", pack)
+    manifest_file = pack / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    view = next(iter(manifest["views"].values()))
+    script = Path(view["script"])
+    replacement = (pack / script).read_text(encoding="utf-8")
+    replacement = replacement.replace('  host.tooltip("hacker-elite:gateway.layout.power")',
+                                      '  host.integer_arg("speed", host.cpu(1))\n'
+                                      '  host.tooltip(host.format("hacker-elite:gateway.layout.cpu"))')
+    replacement = replacement.replace('host.text("dismiss", "hacker-elite:desktop.hardware.layout", '
+                                      '"button", 280, 320, 170, 20, "return", "")',
+                                      'host.shape("dismiss", "button", 965, 52, 13, 13, "return", "")')
+    rejected = replacement.replace('host.slot("cpu", 1, "x")', 'host.slot("cpu", 0, "x")')
+    for name, source in [("replacement", replacement), ("invalid", rejected)]:
+        variant = script.with_name(name + ".lua")
+        (pack / variant).write_text(source, encoding="utf-8")
+        view["script"] = variant.as_posix()
+        write_json(pack / (name + ".json"), manifest)
+
+
 def app_checks(app, root, data, base):
     profiles = root / "active"
     before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
@@ -93,6 +115,7 @@ if __name__ == "__main__":
         tests = Path(__file__).parent.resolve()
         shutil.copyfile(tests / "lua/scenarios/gateway_layout.lua", root / "gateway_layout.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-layout", root / "layout-alternate")
+        reload_fixture(root, tests)
         result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
                                 cwd=directory, capture_output=True, text=True, timeout=280, check=False)
         assert "layout-private-key" not in result.stdout + result.stderr
