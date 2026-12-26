@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -23,6 +24,34 @@ if __name__ == '__main__':
             (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         (root/'graphics/software/del.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
         model = json.loads((base/'manifest.json').read_text())
+        folder = root / 'deleter-window'
+        folder.mkdir()
+        write_json(folder / 'manifest.json', {
+            'format_version': 1, 'id': 'deleter-window', 'version': '1.0.0',
+            'title': 'File Deleter window fixture', 'default_locale': None, 'catalogs': {},
+            'script_api': 1, 'lua': '5.5', 'requires': ['catalogs-v1', 'views-v1'],
+            'dependencies': {'hacker-elite': model['version']},
+            'views': {'window': {'script': 'layout.lua', 'replaces': 'hacker-elite:file-deleter-window'}},
+            'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
+                           'source': 'Original test fixture'},
+        })
+        (folder / 'layout.lua').write_text('''local function empty() return "" end
+local function compose()
+    host.control("title", 205, 430, 20, 15, "select")
+    host.control("border", 236, 430, 82, 15, "")
+    host.control("progress", 236, 431, 82, 13, "")
+    host.control("close", 335, 431, 13, 13, "close")
+    host.move_offset("progress", 33, 4)
+    host.move_offset("close", 132, 5)
+    host.sprite("icon", "software/del.tif")
+    host.sprite("close", "close.tif")
+    host.sprite("close-hover", "close_h.tif")
+    host.sprite("close-pressed", "close_c.tif")
+    return "window"
+end
+return {open = empty, compose = compose, handle = empty}
+''')
+        shutil.copyfile(Path(__file__).parent / 'lua/scenarios/file_deleter.lua', root / 'file_deleter.lua')
         default = behavior_script(base, 'tasks.file-deleter').read_text()
         for name in ['custom','provider-error']:
             folder = root/name

@@ -636,6 +636,8 @@ with a retained modem snapshot, a rejected edit, held input and a fresh Gateway 
 `file-copier-task-contract` exercises [File Copier reload](../tests/lua/scenarios/file_copier.lua)
 during source movement and a download, with rejected artwork, a held release and
 checked storage after reload.
+`file-deleter-task-contract` exercises a [replacement Deleter window](../tests/lua/scenarios/file_deleter.lua)
+through Memory selection, progress, F5 and cancellation.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

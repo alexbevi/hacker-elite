@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "inspection_scenario.h"
 #include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -57,6 +58,7 @@ struct Fixture {
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom") args.insert(args.end(),{"--pack",path(root/name)});
+        if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen deletion checkpoint");
@@ -194,6 +196,10 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 const auto title=desktop.buttons().get("filedeleter_title "+std::to_string(h.instance));
                 const auto y=title->bounds.y;s.state()->speed=0;advance(500);
                 require(title->bounds.y>y && title->bounds.y<248,"Target movement used an old frame time instead of its input time");
+                const auto bar = desktop.buttons().get(progress);
+                const auto close = desktop.buttons().get("filedeleter_close " + std::to_string(h.instance));
+                require(bar && close && bar->bounds.y == title->bounds.y + 1 && close->bounds.y == title->bounds.y + 1,
+                        "Default Deleter lost its moved progress or close inset");
                 s.state()->speed=1;
             }
             const auto before=f.record();
@@ -219,6 +225,44 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         }
         s.save(*f.shared->sessions,*f.shared->content);const auto record=f.record();
         std::ofstream output(root/(std::string(name)+".expected"),std::ios::binary);output.write(reinterpret_cast<const char *>(record.data()),record.size());
+    }
+    for (const bool cancel : {false, true}) {
+        Fixture f(root, icu, base, font, resources, layout, cancel ? "deleter-window-cancel" : "deleter-window-finish");
+        f.shared->developmentPacks = {base, root / "deleter-window"};
+        auto &session = f.session;
+        auto &state = *session.state();
+        require(state.gateway.files.insert({"Fixture target", 1, 3}, 0).has_value() &&
+                    state.gateway.files.insert({"Fixture neighbor", 1, 1}, 3).has_value(),
+                "Cannot prepare the replacement window's Memory targets");
+        const auto before = state.gateway.files;
+        const auto disk = files(f.home);
+        const auto task = f.launch();
+        session.tasks()->deselect();
+        Desktop desktop(*renderer, *f.shared, session, state, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        desktop.update(0);
+        const Test::InspectionScenario scenario(*renderer, *window, root, "file_deleter.lua");
+        using enum ScriptKind;
+        scenario(cancel ? "cancel" : "finish", desktop, *f.shared, 0, {
+            {"selected", {}, Boolean, [&](auto) { return session.tasks()->selected() == task; }},
+            {"deleting", {}, Boolean, [&](auto) {
+                const auto *work = session.fileDeleter(task);
+                return work && work->phase == FileDeleterPhase::Deleting;
+            }},
+            {"finished", {}, Boolean, [&](auto) {
+                const auto *work = session.fileDeleter(task);
+                return work && work->phase == FileDeleterPhase::Finished;
+            }},
+        });
+        require(!session.fileDeleter(task) && !desktop.takeError() && files(f.home) == disk,
+                "Replacement File Deleter window retained the task, raised an error or saved implicitly");
+        if (cancel) {
+            require(state.gateway.files == before, "Replacement close deleted the pending target");
+        } else {
+            auto expected = before;
+            expected.erase(expected.atMemory(0)->id);
+            require(state.gateway.files == expected, "Replacement window changed more than its selected file");
+        }
     }
     for (const auto name : {"remote-ui","remote-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.source();

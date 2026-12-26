@@ -489,12 +489,11 @@ An explicit save during preflight remains valid and retains its new generation.
 World mutation during preflight rejects deletion. The UI publication callback
 must invoke the checked commit once and cannot throw after that call.
 
-FileToolWindow replaces the Copier-only owner. Separate C++ presentation
-adapters retain each tool's native phase captions, icon, initial geometry and
-control IDs while sharing render/reveal/motion. FileTaskTargetCommit and
-FileTargetPosition replace the Copier-specific types at the internal C++ target
-boundary; position includes native row height for Deleter's below-row placement. Existing
-Copier source mappings and checks now point to the shared files.
+The [Lua Deleter view](../content/file-tools.md#file-deleter-task-and-window)
+selects the native icon, initial rectangles and moved offsets. FileToolWindow
+shares rendering and movement with Copier and retains each tool's phase
+captions and control IDs. FileTargetPosition includes the row height for
+Deleter's below-row placement.
 
 Both tools now receive the current input timestamp before callbacks. Previously
 target movement could start at the last frame's time and finish immediately

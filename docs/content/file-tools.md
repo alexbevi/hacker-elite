@@ -219,10 +219,12 @@ authoritative and saved gameplay identity remains diagnostic. See
 
 ## File Deleter task and window
 
-MS8a2 connects installed File_Deleter to GameSession's FileDeleterTask and the
-C++ FileToolWindow. The latter shares rendering, caption reveal and movement
-with File Copier while retaining each tool's catalogs, icon, control IDs,
-geometry and presentation adapter. No Lua UI host or phase API is added.
+Installed File_Deleter runs through GameSession's FileDeleterTask.
+`hacker-elite:file-deleter-window` selects the
+[Lua layout](../../packs/hacker-elite/src/ui/tasks/file_deleter.lua) through the
+[shared file tool window bindings](#file-tool-window-bindings). The default
+layout starts with aligned control tops and moves the progress and Close
+controls one pixel below the title when the window moves.
 
 The task binds an authorized Memory/File Server selection through the shared
 SessionFileTarget command. FileTargetPosition includes row height for the native
@@ -258,16 +260,14 @@ Preparation/provider failure retires the task with no unpublished deletion;
 explicit relaunch can retry a presentation failure. There is no implicit save.
 
 C++ uses input time for the 1000-ms target movement, independent of the last
-rendered frame. Native x87 ratio-times-120 width, including integer-indefinite
-at required zero, uses the shared file-tool helper. Captions use complete
+rendered frame. The shared file-tool helper uses native x87 arithmetic to
+scale the authored progress width, including integer-indefinite at required zero. Captions use complete
 graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
 Task phases, handles, source snapshots and views remain transient across restore;
 normal body-14 saves retain the resulting bank.
 
 Six hacker-elite:file-deleter.ui.* keys own title/progress/close tooltips
-and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs.
-This UI-only slice left runtime/state unchanged. MS8a3a adds the
-[named-file mission lifecycle](#named-file-deletion-missions), and MS8a3b adds generation. See
+and Target/Deleting/Finished captions. See the
 [native task/UI mapping](../evidence/file-deleter.md#ms8a2-task-and-window).
 
 <a id="named-file-deletion-missions"></a>
@@ -642,13 +642,21 @@ See the [mail contract](mail.md) for attachments.
 
 `hacker-elite:file-copier-window` selects the
 [task view](../../packs/hacker-elite/src/ui/tasks/file_copier.lua) independently of
-the copy rule. On open, the adapter invokes `open()` and passes its result to
-`compose(state)`. Composition returns `"window"` and declares each role once.
+the copy rule. Creation starts with Select source and a full progress width
+independently of the task's current phase.
+[Native geometry and timing](../evidence/file-copier.md#presentation-mapping-for-t9b2)
+
+### File tool window bindings
+
+File Copier and File Deleter share the same view contract. On open, the adapter
+invokes `open()` and passes its result to `compose(state)`. Composition returns
+`"window"` and declares each control and sprite role once.
 
 | Host | Contract |
 | --- | --- |
 | `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `select`, `close`, or the empty string. |
 | `sprite(role, path)` | Select a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover`, or `close-pressed`. Sprites scale to their control rectangles. |
+| `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
 The title anchors movement. C++ moves the controls together, computes the
 signed progress width from the authored extent and checked work counters, and
@@ -656,18 +664,16 @@ binds the release actions to the task's checked commands. Stable control IDs
 and the select and cancellation lifetimes are native. Invalid composition or
 art retires the candidate controls before the window can be published.
 
-The adapter picks phase captions from the `file-copier.ui` catalog family.
+The adapter picks phase captions from each tool's catalog family.
 Reference English stays unclipped. Localized captions clip horizontally at
 the authored progress edge and reveal whole graphemes with the native timing.
-Recreation starts with Select source and a full progress width independently
-of the task's current phase. [Native geometry and timing](../evidence/file-copier.md#presentation-mapping-for-t9b2)
 
-In [development mode](runtime.md#development-reload), point at the open File
-Copier and press **F5**. The replacement uses the current window origin and
-continues its movement, caption reveal, and download with the same task and
-source. Its progress width uses the new layout's extent. A failed layout or
-art load keeps the accepted controls. A successful reload discards the held
-release and keeps the accepted layout for subsequent Copier openings.
+In [development mode](runtime.md#development-reload), point at either window
+and press **F5**. The replacement keeps the window origin, movement, caption
+reveal, and the same task and source. Its progress width uses the new layout's
+extent. Failed layout or art preparation keeps the accepted controls.
+A successful reload discards the held release and keeps that tool's
+accepted layout for later openings.
 
 
 ## File-mission acceptance

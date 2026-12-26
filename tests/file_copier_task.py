@@ -44,12 +44,20 @@ def widths():
 
 def layout_packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
-    view = model["views"]["file-copier-window"]
-    source = (base / view["script"]).read_text(encoding="utf-8")
-    source = source.replace('265, 432, 20, 15, ""', '245, 420, 20, 15, "select"')
-    source = source.replace('285, 432, 120, 15, "select"', '275, 420, 90, 18, ""')
-    source = source.replace("285, 433, 120, 13", "275, 422, 90, 14")
-    source = source.replace("405, 433, 13, 13", "380, 421, 13, 13")
+    source = '''local function empty() return "" end
+local function compose()
+    host.control("title", 245, 420, 20, 15, "select")
+    host.control("border", 275, 420, 90, 18, "")
+    host.control("progress", 275, 422, 90, 14, "select")
+    host.control("close", 380, 421, 13, 13, "close")
+    host.sprite("icon", "software/cpy.tif")
+    host.sprite("close", "close.tif")
+    host.sprite("close-hover", "close_h.tif")
+    host.sprite("close-pressed", "close_c.tif")
+    return "window"
+end
+return {open = empty, compose = compose, handle = empty}
+'''
     for name, script in (
         ("layout", source),
         ("bad-layout", source.replace("close_c.tif", "missing-copier-close.tif")),

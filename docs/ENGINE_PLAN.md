@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the File Deleter task window layout into Lua.**
-Reuse the File Copier's checked controls and artwork bindings. Verify that a
-replacement layout keeps target selection, deletion progress and cancellation
-working through the existing task commands.
+**Move saved mission deadline decisions into Lua.**
+Preserve saved deadline and insertion order. Verify that the selected rule
+can expire its captured mission and that a rejected outcome leaves the queue
+and mission state available for retry.
 
 ## Desktop and core simulation priorities
 

@@ -2183,15 +2183,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool launcher = !independent && _software && _software->visible();
-    FileToolWindow *copier = nullptr;
+    FileToolWindow *fileTool = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition(); !independent && pointer) {
         taskControl = _buttons.findAt(*pointer);
         auto windows = _taskWindows.ofType<FileToolWindow>();
-        const auto found = std::ranges::find_if(windows, [&](const auto *view) { return view->ownsCopierControl(taskControl); });
-        if (found != windows.end()) copier = *found;
+        const auto found = std::ranges::find_if(windows, [&](const auto *view) { return view->ownsLayoutControl(taskControl); });
+        if (found != windows.end()) fileTool = *found;
     }
-    const bool local = inspection || analysis || finance || memory || notification || mail || launcher || copier;
+    const bool local = inspection || analysis || finance || memory || notification || mail || launcher || fileTool;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
     if (_reload.pointerDown()) {
@@ -2203,7 +2203,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
-            if (copier) return pressed(taskControl);
+            if (fileTool) return pressed(taskControl);
             if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
             if (inspection) return std::ranges::any_of(inspection->registrations(), pressed);
             if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
@@ -2268,8 +2268,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
             accepted = std::move(candidate);
-        } else if (copier) {
-            reload(*copier, FileToolWindow::copierView);
+        } else if (fileTool) {
+            reload(*fileTool, fileTool->layoutView());
         } else if (launcher) {
             auto &accepted = _viewSources[std::string(SoftwareLauncher::operation)];
             auto candidate = reloadViews();
@@ -3885,7 +3885,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
     }
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, state, now, _shared->localized, std::move(options), selectedView(FileToolWindow::copierView));
+        _buttons, state, now, _shared->localized, std::move(options), selectedView(FileToolWindow::layoutView(state.kind)));
     attachFileToolPresentation(*_session, state, window->presentation());
     _taskWindows.add(std::move(window));
 }
