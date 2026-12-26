@@ -111,6 +111,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
+    queue.prepareMembershipFeeEvents();
     using Kind = WorldEventKind;
     using Deadline = std::function<std::optional<std::uint32_t>()>;
     struct Registration {
@@ -137,7 +138,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         offer(Kind::NpcMissionDispatch, [&] {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, newWorld);
         });
-    if (!queue.firstDeadline(Kind::MembershipFee) && membershipFeeFactsKnown(state))
+    if (std::ranges::none_of(queue.events, isMembershipFeeEvent) && membershipFeeFactsKnown(state))
         offer(Kind::MembershipFee, [&] { return membershipFeeDeadline(content, state.date, true, cancellation); });
     offer(Kind::OfferExpiry, [&] { return MissionExpiry(content, cancellation).nextDeadline(state.date, newWorld); });
     offer(Kind::LoanInterest, [&] { return *state.loanInterestNext; });
@@ -168,7 +169,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     for (const auto &[kind, seed] : requests) {
         const auto deadline = seed();
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
-        if (deadline) queue.insert(kind, *deadline);
+        if (!deadline) continue;
+        if (kind == Kind::MembershipFee) queue.insertMembershipFee(*deadline);
+        else queue.insert(kind, *deadline);
     }
     preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
@@ -199,7 +202,6 @@ private:
     void dispatchPersonLegal(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMissionDeadline(const WorldEvent &event);
-    void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -241,7 +243,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
         Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
@@ -263,10 +264,16 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     ScheduledHandlers handlers;
     bool preparing = false;
+    bool legacyFeeRegistered = false;
     auto rule = content.activate(target, {{"register_handler", {String, String}, Nil, [&](auto args) -> ScriptValue {
         if (!preparing) throw std::runtime_error("World event handler registration is inactive");
         const auto &kind = std::get<std::string>(args[0]);
         const auto &requested = std::get<std::string>(args[1]);
+        if (kind == "membership-fee" && requested == membershipFeeTarget) {
+            if (std::exchange(legacyFeeRegistered, true))
+                throw std::runtime_error("Duplicate world event handler");
+            return {};
+        }
         const auto adapter = std::ranges::find_if(available, [&](const Adapter &entry) {
             return worldEventKindName(entry.kind) == kind && entry.target == requested;
         });
@@ -288,6 +295,7 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     // The complete queue is validated and published with all of their effects.
     auto schedule = std::move(*candidate.worldSchedule);
     candidate.worldSchedule.reset();
+    schedule.prepareMembershipFeeEvents();
     return schedule;
 }
 
@@ -325,7 +333,23 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (handler != _security._scheduledHandlers.end()) {
         (this->*handler->second)(event);
     } else if (event.pack) {
-        dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
+        std::vector<ScriptHostFunction> actions;
+        bool charged = false;
+        if (isMembershipFeeEvent(event)) {
+            using enum ScriptKind;
+            actions = {
+                {"collect", {}, Nil, [&](auto) -> ScriptValue {
+                    if (std::exchange(charged, true)) throw std::runtime_error("Duplicate membership collection");
+                    _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
+                    return {};
+                }},
+                {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
+                    return std::int64_t(membershipFeeDeadline(*_security._content, event.date, false,
+                                                              _security._cancellation));
+                }},
+            };
+        }
+        dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation, std::move(actions));
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
@@ -410,11 +434,6 @@ void SessionSecurity::ScheduledDispatch::dispatchOfferExpiry(const WorldEvent &e
     _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
     _after = std::move(expiry.state);
     _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchMembershipFee(const WorldEvent &event) {
-    _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
-    _schedule.insert(event.kind, membershipFeeDeadline(*_security._content, event.date, false, _security._cancellation));
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

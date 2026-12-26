@@ -7,5 +7,6 @@ namespace HackerElite {
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation);
 void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event,
-                       std::uint32_t now, ScriptCancellation cancellation);
+                       std::uint32_t now, ScriptCancellation cancellation,
+                       std::vector<ScriptHostFunction> actions = {});
 }

@@ -2682,6 +2682,20 @@ The [restart check](../../tests/pack_simulation.py) runs with
 schema upgrades, equal dates, rejected updates, independent owners and
 reactivation after saving with a pack disabled.
 
+### Stateless pack events
+
+Body 148 adds `pack-stateless` entries with the same owner, name, payload,
+deadline and sequence fields as other pack events. They use
+`owner:events.name` and require no pack record. The behavior exports
+`accepts(payload) -> boolean` and
+`dispatch(payload, deadline, now) -> nil`. Opening checks every pending
+payload. Dispatch checks it again in a separate VM before invoking the
+handler. The handler may request one successor with
+`host.reschedule(date)`, which retains the owner, name and payload with a
+later deadline and a new insertion sequence. World effects and the successor publish together
+through the existing world update. Stateful `pack` entries retain the body
+147 format.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on
@@ -2717,8 +2731,9 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 147. [Body 147](#pack-simulation)
-adds pack records and scheduled events. Body 146 can store a
+Structural conversion accepts bodies 1 through 148. [Body 148](#stateless-pack-events)
+adds stateless pack events. [Body 147](#pack-simulation) adds pack records and
+scheduled events. Body 146 can store a
 `definition_snapshot` in the pending order, the Ready transfer or the installed
 gateway. It preserves the purchased definition's resource keys, costs,
 limits and slot coordinates. The snapshot supplies retained model metadata
@@ -2834,8 +2849,8 @@ modems or receivers require body 87. Terminal and fax notes use at least body
 [monthly company growth](world.md#monthly-company-growth) or a negative
 company size uses body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
-A queue with a [monthly membership fee](financial-world.md#monthly-membership-fee)
-uses at least body 82.
+Legacy queues with a [monthly membership fee](financial-world.md#monthly-membership-fee)
+use at least body 82.
 A queue with a [recent-hack event](security.md#scheduled-recent-hack-updates)
 uses at least body 81.
 A LAN with a fax printer or session key server uses at least body 80.

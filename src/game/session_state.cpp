@@ -509,7 +509,7 @@ void SessionState::validate(const ContentSet &content) const {
                 hasMissionDueCheck = true;
             } else if (event.kind == WorldEventKind::RecentHackCheck) {
                 require(companyWorld.has_value());
-            } else if (event.kind == WorldEventKind::MembershipFee) {
+            } else if (isMembershipFeeEvent(event)) {
                 require(actorWorld && financial && mail);
             } else if (event.kind == WorldEventKind::CompanyGrowth) {
                 require(companyGrowthFactsKnown(*this));

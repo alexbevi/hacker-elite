@@ -99,9 +99,9 @@ struct Fixture {
     }
     auto encoded() const { return encodeSessionRecord(*session->state(), *content); }
     void save() { session->save(storage, *content); }
-    void restart(std::vector<fs::path> selection = {}) {
+    void restart(std::vector<fs::path> selection = {}, const SessionState *expected = nullptr) {
         const auto files = disk(home);
-        const auto before = encoded();
+        const auto before = expected ? encodeSessionRecord(*expected, *content) : encoded();
         auto selected =
             std::make_unique<const ContentSet>(ContentSet::load(selection.empty() ? packs : selection, &shared->data));
         const auto profile = session->state()->profile;
@@ -403,7 +403,9 @@ void seedMembershipWorld(SessionState &state) {
 
 const WorldEvent &scheduledEvent(const SessionState &state, WorldEventKind kind) {
     const auto &events = state.worldSchedule->events;
-    const auto at = std::ranges::find(events, kind, &WorldEvent::kind);
+    const auto at = std::ranges::find_if(events, [kind](const WorldEvent &event) {
+        return kind == WorldEventKind::MembershipFee ? isMembershipFeeEvent(event) : event.kind == kind;
+    });
     require(at != events.end(), "Expected fixture event is absent");
     return *at;
 }
@@ -497,7 +499,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         if (!custom) {
             auto older = state;
             std::erase_if(older.worldSchedule->events, [](const auto &event) {
-                return event.kind == WorldEventKind::MembershipFee;
+                return isMembershipFeeEvent(event);
             });
             auto unknown = older;
             unknown.population->people.back().ratings.uplink.reset();
@@ -512,15 +514,15 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                                             *fixture.content).sameWorld(migrated),
                     "Membership migration could not retain a full body-81 queue");
             auto repeat = *migrated.worldSchedule;
-            rejects([&] { repeat.insert(MembershipFee, due); });
+            rejects([&] { repeat.insertMembershipFee(due); });
             require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
             repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, &WorldEvent::kind));
-            repeat.insert(MembershipFee, due);
+            repeat.insertMembershipFee(due);
             repeat.validate();
         }
         const auto initialMessages = state.messages.size();
         for (auto &event : state.worldSchedule->events)
-            if (event.kind != WorldEventKind::MembershipFee && event.kind != WorldEventKind::RecentHackCheck)
+            if (!isMembershipFeeEvent(event) && event.kind != WorldEventKind::RecentHackCheck)
                 event.date = due + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
@@ -555,11 +557,17 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             Fixture insolvent(*shared, packs, root / "fee-overdraft", true, seedMembershipWorld);
             auto &player = *insolvent.session->state();
             for (auto &event : player.worldSchedule->events)
-                if (event.kind != MembershipFee) event.date = due + 3 * period;
+                if (!isMembershipFeeEvent(event)) event.date = due + 3 * period;
             std::ranges::sort(player.worldSchedule->events, {}, [](const auto &event) {
                 return std::pair{event.date, event.sequence};
             });
-            player.worldSchedule->insert(MembershipFee, due);
+            player.worldSchedule->insertMembershipFee(due);
+            const auto pending = *player.worldSchedule;
+            for (auto &event : player.worldSchedule->events) {
+                if (!isMembershipFeeEvent(event)) continue;
+                event.kind = MembershipFee;
+                event.pack.reset();
+            }
             player.loanInterestNext = due + 3 * period;
             player.account.balance = 100;
             player.findPerson(7)->ratings.uplink = 0;
@@ -568,9 +576,10 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             const auto missions = player.missions.size();
             const auto messages = player.messages.size();
             const auto receipts = player.account.logs.size();
-            const auto pending = *player.worldSchedule;
             insolvent.save();
-            insolvent.restart();
+            auto migrated = player;
+            migrated.worldSchedule = pending;
+            insolvent.restart({}, &migrated);
             auto &restored = *insolvent.session->state();
             insolvent.world();
             require(restored.account.balance == 100 && *restored.worldSchedule == pending,
@@ -603,7 +612,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                 checkNotice(accountless.incomingMail->messages[i], accountless.name);
             }
             const auto &events = restored.worldSchedule->events;
-            require(events.size() == pending.events.size() && events[0].kind == MembershipFee && events[1].kind == MembershipFee &&
+            require(events.size() == pending.events.size() && isMembershipFeeEvent(events[0]) && isMembershipFeeEvent(events[1]) &&
                         events[0].date == due + period && events[1].date == due + period &&
                         std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
                     "Tied fees lost a successor or changed unrelated pending events");

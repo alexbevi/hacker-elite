@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly membership fees onto saved pack events.**
-Migrate the pending fee's deadline and insertion sequence from legacy queues.
-Verify that the fee, notification and recurring successor match across save
-and reopen, then remove the dedicated native dispatch branch.
+**Move monthly company growth onto saved pack events.**
+Reuse stateless dispatch for the selected growth rule and its successor.
+Convert legacy rows in place and compare stock history, RNG order, and
+equal-date growth and fee effects across save and reopen.
 
 ## Desktop and core simulation priorities
 

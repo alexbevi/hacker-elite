@@ -511,7 +511,8 @@ void verifyOpeningSchedule(const SessionState &state) {
         {WorldEventKind::OfferExpiry, start, 8},
         {WorldEventKind::LoanInterest, start, 9},
         {WorldEventKind::RecentHackCheck, nextMonth, 5},
-        {WorldEventKind::MembershipFee, nextMonth, 7},
+        {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 7,
+         .pack = PackEvent{"hacker-elite", "membership-fee", "", true}},
     };
     require(state.date == start && state.loanInterestNext == start && state.worldSchedule &&
                 state.worldSchedule->missionDueEnabled == true &&

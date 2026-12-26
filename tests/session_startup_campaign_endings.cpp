@@ -610,8 +610,8 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
             "The issued program did not add the twentieth host and queue victory behind the tied defeat");
 
     auto &events = live.worldSchedule->events;
-    std::erase_if(events, [](const auto &event) { return event.kind == WorldEventKind::MembershipFee; });
-    live.worldSchedule->insert(WorldEventKind::MembershipFee, defeat.date);
+    std::erase_if(events, [](const auto &event) { return isMembershipFeeEvent(event); });
+    live.worldSchedule->insertMembershipFee(defeat.date);
 
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
@@ -656,7 +656,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     game.acknowledgeAutosave(snapshot.generation);
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
-    expectedQueue.insert(WorldEventKind::MembershipFee, defeat.date + 30 * 86400);
+    expectedQueue.insertMembershipFee(defeat.date + 30 * 86400);
     require(world.obituary && world.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                 world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&

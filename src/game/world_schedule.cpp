@@ -12,6 +12,12 @@ namespace HackerElite {
 namespace {
 constexpr std::size_t maxOtherEvents = 256;
 constexpr std::size_t reservedSlots = 4;
+constexpr std::string_view feeOwner = "hacker-elite";
+constexpr std::string_view feeName = "membership-fee";
+
+WorldEventKind capacityKind(const WorldEvent &event) {
+    return isMembershipFeeEvent(event) ? WorldEventKind::MembershipFee : event.kind;
+}
 
 bool usesReservedSlot(WorldEventKind kind) {
     return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
@@ -102,6 +108,11 @@ void validateEvent(const WorldEvent &event) {
     require(event.date && event.sequence);
 }
 }
+bool isMembershipFeeEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::MembershipFee ||
+           (event.pack && event.pack->owner == feeOwner && event.pack->name == feeName);
+}
+
 std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
@@ -189,10 +200,20 @@ void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonL
     insert(WorldEvent{kind, date, nextSequence, {}, {}, std::move(data)});
 }
 void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
-    require(records.contains(data.owner));
+    require(data.stateless || records.contains(data.owner));
     WorldEvent event{WorldEventKind::Pack, date, nextSequence};
     event.pack = std::move(data);
     insert(std::move(event));
+}
+void WorldSchedule::prepareMembershipFeeEvents() {
+    for (auto &event : events) {
+        if (event.kind != WorldEventKind::MembershipFee) continue;
+        event.pack = PackEvent{std::string(feeOwner), std::string(feeName), {}, true};
+        event.kind = WorldEventKind::Pack;
+    }
+}
+void WorldSchedule::insertMembershipFee(std::uint32_t date) {
+    insertPack(date, {std::string(feeOwner), std::string(feeName), {}, true});
 }
 void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData data) {
     insert(WorldEvent{WorldEventKind::BankRobbery, date, nextSequence, {}, {}, {}, std::move(data)});
@@ -255,7 +276,7 @@ void WorldSchedule::insert(WorldEvent event) {
 void WorldSchedule::requireRoom(WorldEventKind kind) const {
     const auto total = events.size() + pendingPlots.size();
     require(total < maxOtherEvents + reservedSlots);
-    if (usesReservedSlot(kind) && std::ranges::find(events, kind, &WorldEvent::kind) == events.end())
+    if (usesReservedSlot(kind) && std::ranges::find(events, kind, capacityKind) == events.end())
         return;
     if (total < maxOtherEvents) return;
     const bool hasPlot = !pendingPlots.empty() ||
@@ -263,11 +284,11 @@ void WorldSchedule::requireRoom(WorldEventKind kind) const {
     if (kind == WorldEventKind::PlotScene && !hasPlot) return;
     std::set<WorldEventKind> recurring;
     for (const auto &event : events)
-        if (usesReservedSlot(event.kind)) recurring.insert(event.kind);
+        if (usesReservedSlot(capacityKind(event))) recurring.insert(capacityKind(event));
     require(total < maxOtherEvents + recurring.size() + std::size_t(hasPlot));
 }
 void WorldSchedule::place(WorldEvent event) {
-    requireRoom(event.kind);
+    requireRoom(capacityKind(event));
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
@@ -313,10 +334,10 @@ void WorldSchedule::validate() const {
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
         validateEvent(event);
-        if (event.pack) require(records.contains(event.pack->owner));
+        if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
         hasPlot |= event.kind == WorldEventKind::PlotScene;
-        if (usesReservedSlot(event.kind))
-            reserved.insert(event.kind);
+        if (usesReservedSlot(capacityKind(event)))
+            reserved.insert(capacityKind(event));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
         latestDate = std::max(latestDate, event.date);

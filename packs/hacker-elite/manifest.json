@@ -1811,6 +1811,14 @@
       },
       "state_schema": null
     },
+    "events.membership-fee": {
+      "script": "src/game/world/membership_fee_event.lua",
+      "exports": {
+        "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "world.membership-fee": {
       "script": "src/game/world/membership_fee.lua",
       "exports": {

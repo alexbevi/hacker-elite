@@ -120,7 +120,9 @@ end}""")
             records = [json.loads(path.read_bytes()[8:-4])
                        for path in (root / f"growth-{name}-profiles").glob("Agent.state[01]")]
             body = max(records, key=lambda record: record["state"]["generation"])
-            assert body["version"] == 84
-            assert sum(event["kind"] == "company-growth"
-                       for event in body["state"]["world_schedule"]["events"]) == 1
+            events = body["state"]["world_schedule"]["events"]
+            has_stateless_fee = any(event["kind"] == "pack-stateless" and
+                                    event["pack"]["name"] == "membership-fee" for event in events)
+            assert body["version"] == (148 if has_stateless_fee else 84)
+            assert sum(event["kind"] == "company-growth" for event in events) == 1
         print("Monthly company growth, native draw order, signed size, rollback and saved fine UI passed")

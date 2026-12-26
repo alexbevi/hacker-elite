@@ -15,6 +15,7 @@ namespace HackerElite::SessionRecordCodec {
 using Json = nlohmann::json;
 inline constexpr unsigned baseRecordVersion = 62;
 inline constexpr unsigned packRecordVersion = 147;
+inline constexpr unsigned statelessEventRecordVersion = 148;
 
 [[noreturn]] inline void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 inline void require(bool condition) { if (!condition) fail(); }

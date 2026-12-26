@@ -1157,7 +1157,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             const auto &events = prepared.worldSchedule->events;
             const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, &WorldEvent::kind);
             const auto recent = std::ranges::find(events, WorldEventKind::RecentHackCheck, &WorldEvent::kind);
-            const auto fee = std::ranges::find(events, WorldEventKind::MembershipFee, &WorldEvent::kind);
+            const auto fee = std::ranges::find_if(events, isMembershipFeeEvent);
             require(growth == events.begin() && growth->date == prepared.date &&
                         std::ranges::all_of(prepared.companyWorld->companies, [](const auto &company) {
                             return company.stock.has_value();

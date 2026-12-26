@@ -59,8 +59,10 @@ Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
         Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
-        if (event.pack) item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name},
-                                         {"payload", event.pack->payload}};
+        if (event.pack) {
+            if (event.pack->stateless) item["kind"] = "pack-stateless";
+            item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name}, {"payload", event.pack->payload}};
+        }
         if (event.agent) item["agent"] = *event.agent;
         if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
@@ -96,21 +98,23 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr,
            version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr,
            version >= 114 && value.contains("pending_plots") ? "pending_plots" : nullptr,
-           version >= packRecordVersion ? "records" : nullptr);
+           version >= packRecordVersion && (version < statelessEventRecordVersion || value.contains("records")) ?
+               "records" : nullptr);
     require(value.at("next_sequence").is_number_unsigned());
     WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
         array(value.at("events"), [version](const Json &item) {
             require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
-            if (kind == "pack") {
-                require(version >= packRecordVersion);
+            if (kind == "pack" || kind == "pack-stateless") {
+                const bool stateless = kind == "pack-stateless";
+                require(version >= (stateless ? statelessEventRecordVersion : packRecordVersion));
                 fields(item, {"kind", "date", "sequence", "pack"});
                 const auto &pack = item.at("pack");
                 fields(pack, {"owner", "name", "payload"});
                 require(item.at("sequence").is_number_unsigned());
                 WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
                 event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")),
-                                       boundedString(pack.at("payload"), PackRecord::maxTextBytes)};
+                                       boundedString(pack.at("payload"), PackRecord::maxTextBytes), stateless};
                 return event;
             }
             const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
@@ -165,7 +169,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
                 missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
-    if (version >= packRecordVersion) {
+    if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");
         require(records.is_object() && !records.empty() && records.size() <= PackRecord::maxOwners);
         for (const auto &[owner, entry] : records.items()) {
@@ -207,6 +211,8 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (!value)
         return baseRecordVersion;
     const auto &schedule = *value;
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.pack->stateless; }))
+        return statelessEventRecordVersion;
     if (!schedule.records.empty()) return packRecordVersion;
     unsigned version = baseRecordVersion;
     if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())

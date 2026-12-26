@@ -449,7 +449,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
                             WorldEventKind::NpcMissionDispatch})
         state.worldSchedule->insert(kind, *state.loanInterestNext);
     for (const auto &event : calendar)
-        if (event.kind == WorldEventKind::RecentHackCheck || event.kind == WorldEventKind::MembershipFee)
+        if (event.kind == WorldEventKind::RecentHackCheck || isMembershipFeeEvent(event))
             state.worldSchedule->insert(event.kind, event.date);
     state.date = due + 1;
     state.worldNextUpdate = due - 1;

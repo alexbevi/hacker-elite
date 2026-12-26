@@ -577,9 +577,11 @@ account-name check and Agent bank codes.
 
 ### Monthly membership fee
 
-The [event registry](mission-scheduling.md#handler-registration) binds the
-saved `membership-fee` event to `hacker-elite:world.membership-fee`. This
-behavior requires `membership-fee-v1` and declares no provider state.
+The [stateless pack event](sessions.md#stateless-pack-events) `membership-fee`
+dispatches through `hacker-elite:events.membership-fee`. Its Lua handler
+collects the fee and requests the successor through the selected
+`hacker-elite:world.membership-fee` behavior. The fee behavior requires
+`membership-fee-v1` and declares no provider state.
 `next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
 the following month at 01:01:01 and advances each recurrence by one 30-day
@@ -611,8 +613,8 @@ The first pending membership fee uses the reserved slot. Additional fees
 use ordinary queue capacity.
 If a selected charge cannot be applied, the world update discards the entire
 batch, including other staged effects. The successor, balances, receipts, fines
-and notices publish together. Body 82 stores the payload-free `membership-fee`
-event. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
+and notices publish together. Opening migrates legacy `membership-fee` rows
+in place to the stateless event with an empty payload. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
 
 ### NPC bank transfer candidates
 

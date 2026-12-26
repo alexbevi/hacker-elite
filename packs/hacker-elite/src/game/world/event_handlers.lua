@@ -20,7 +20,6 @@ local function prepare()
   host.register_handler("mission-deadline", "hacker-elite:missions.deadline")
   host.register_handler("recent-hack-check", "hacker-elite:world.recent-hacks")
   host.register_handler("mission-due-check", "hacker-elite:missions.fine-expiry")
-  host.register_handler("membership-fee", "hacker-elite:world.membership-fee")
   host.register_handler("offer-expiry", "hacker-elite:missions.expire")
   host.register_handler("loan-interest", "hacker-elite:bank.loan-interest")
   return nil

@@ -59,7 +59,7 @@ public:
     void validate() {
         require(std::get<bool>(_rule->invoke("validate", {}, _cancellation)));
         for (const auto &event : _queue.events)
-            if (event.pack && event.pack->owner == _owner) accept(*event.pack);
+            if (event.pack && !event.pack->stateless && event.pack->owner == _owner) accept(*event.pack);
     }
 
 private:
@@ -76,13 +76,38 @@ private:
     bool _writing = false;
     std::unique_ptr<BehaviorInstance> _rule;
 };
+std::string scheduledTarget(const PackEvent &event) {
+    return event.owner + ":events." + event.name;
+}
+
+void checkScheduledEvent(const ContentSet &content, const PackEvent &event,
+                         ScriptCancellation cancellation) {
+    const auto target = scheduledTarget(event);
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    const auto accepts = exports.find("accepts");
+    const auto dispatch = exports.find("dispatch");
+    require(selected.provider == target && !selected.declaration.stateSchema &&
+            exports.size() == 2 && accepts != exports.end() && dispatch != exports.end() &&
+            accepts->second.arguments == std::vector{String} && accepts->second.result == Boolean &&
+            dispatch->second.arguments == std::vector{String, Integer, Integer} && dispatch->second.result == Nil);
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 1> args{event.payload};
+    require(std::get<bool>(rule->invoke("accepts", args, cancellation)));
+}
+
 }
 
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation) {
-    for (const auto &event : schedule.events)
-        if (event.pack && !content.providers().contains(event.pack->owner + std::string(simulationSuffix)))
+    for (const auto &event : schedule.events) {
+        if (!event.pack) continue;
+        if (event.pack->stateless)
+            checkScheduledEvent(content, *event.pack, cancellation);
+        else if (!content.providers().contains(event.pack->owner + std::string(simulationSuffix)))
             throw std::runtime_error("Missing scheduled event provider for " + event.pack->owner);
+    }
     for (const auto &[target, provider] : content.providers()) {
         if (!target.ends_with(simulationSuffix)) continue;
         const auto schema = schemaFor(content, target);
@@ -96,10 +121,28 @@ void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, 
 }
 
 void dispatchPackEvent(const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event,
-                       std::uint32_t now, ScriptCancellation cancellation) {
+                       std::uint32_t now, ScriptCancellation cancellation, std::vector<ScriptHostFunction> actions) {
     const auto &owner = event.pack->owner;
-    require(schedule.records.at(owner).schema == schemaFor(content, owner + std::string(simulationSuffix)));
-    Simulation(content, owner, schedule, cancellation).dispatch(event, now);
-    Simulation(content, owner, schedule, cancellation).validate();
+    const auto simulation = owner + std::string(simulationSuffix);
+    if (!event.pack->stateless) {
+        require(actions.empty() && schedule.records.at(owner).schema == schemaFor(content, simulation));
+        Simulation(content, owner, schedule, cancellation).dispatch(event, now);
+        Simulation(content, owner, schedule, cancellation).validate();
+        return;
+    }
+
+    checkScheduledEvent(content, *event.pack, cancellation);
+    std::optional<std::uint32_t> successor;
+    using enum ScriptKind;
+    actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
+        const auto date = std::get<std::int64_t>(args[0]);
+        require(!successor && date > event.date && date <= UINT32_MAX);
+        successor = static_cast<std::uint32_t>(date);
+        return {};
+    }});
+    auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
+    const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
+    rule->invoke("dispatch", args, cancellation);
+    if (successor) schedule.insertPack(*successor, *event.pack);
 }
 }

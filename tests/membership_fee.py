@@ -79,6 +79,10 @@ if __name__ == "__main__":
         for name in ("fee-default", "fee-custom"):
             records = [json.loads(path.read_bytes()[8:-4]) for path in (root / name).glob("Agent.state[01]")]
             wire = max(records, key=lambda record: record["state"]["generation"])
-            assert wire["version"] == 82
-            assert sum(e["kind"] == "membership-fee" for e in wire["state"]["world_schedule"]["events"]) == 1
+            assert wire["version"] == 148
+            queue = wire["state"]["world_schedule"]
+            assert sum(e["kind"] == "pack-stateless" and
+                       e.get("pack") == {"owner": "hacker-elite", "name": "membership-fee", "payload": ""}
+                       for e in queue["events"]) == 1
+            assert all(e["kind"] != "membership-fee" for e in queue["events"])
         print("Default and custom membership fees, exact account scope, two due boundaries, rollback and restored mail passed")

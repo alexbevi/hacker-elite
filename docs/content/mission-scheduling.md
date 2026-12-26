@@ -96,7 +96,6 @@ registry must declare these bindings.
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
-| `membership-fee` | [`hacker-elite:world.membership-fee`](financial-world.md#monthly-membership-fee) |
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
@@ -114,7 +113,9 @@ registry must declare these bindings.
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their
 kind, date and insertion sequence, which determines dispatch order among
-equal deadlines.
+equal deadlines. Legacy registries can still declare the old membership-fee
+binding. [Membership fees](financial-world.md#monthly-membership-fee) now use
+stateless pack events.
 
 ### Dispatch
 
