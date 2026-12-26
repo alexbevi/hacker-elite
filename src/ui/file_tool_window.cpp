@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/file_tool_window.h"
+#include "app/view_arguments.h"
 #include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
@@ -7,6 +8,7 @@
 #include "ui/caption_reveal.h"
 #include "ui/login_input.h"
 #include "ui/text_box.h"
+#include "ui/view_image.h"
 #include <algorithm>
 #include <array>
 
@@ -34,28 +36,78 @@ struct Movement {
 struct ToolProfile {
     std::string_view controls, catalogs, icon;
     int y;
-    bool inset;
 };
 constexpr ToolProfile profile(FileToolKind kind) {
     switch (kind) {
-    case FileToolKind::Defrag: return {"defrag_", "defrag", "", 475, false};
-    case FileToolKind::Copier: return {"filecopier_", "file-copier", "cpy", 432, true};
-    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450, false};
-    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
-    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450, false};
-    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450, false};
-    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier", "log", 450, false};
+    case FileToolKind::Defrag: return {"defrag_", "defrag", "", 475};
+    case FileToolKind::Copier: return {"filecopier_", "file-copier", "", 0};
+    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450};
+    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450};
+    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450};
+    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450};
+    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier", "log", 450};
     }
     throw std::logic_error("Unknown file tool");
 }
+
+constexpr std::array<std::string_view, 4> controlRoles{"title", "border", "progress", "close"};
+constexpr std::array<std::string_view, 4> spriteRoles{"icon", "close", "close-hover", "close-pressed"};
+
+std::size_t roleIndex(const std::array<std::string_view, 4> &roles, std::string_view role) {
+    const auto found = std::ranges::find(roles, role);
+    if (found == roles.end()) throw std::runtime_error("Unknown file window role");
+    return static_cast<std::size_t>(found - roles.begin());
+}
+
+struct CopierLayout {
+    struct Control {
+        SDL_Rect bounds{};
+        std::optional<FileToolAction> action;
+    };
+    std::array<Control, 4> controls{};
+    std::array<std::string, 4> sprites;
+};
+
+CopierLayout prepareCopierLayout(const ContentSet &content) {
+    constexpr std::string_view target = "hacker-elite:file-copier-window";
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    CopierLayout layout;
+    const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
+    const auto result = content.invokeView(target, "compose", args, {
+        {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
+            const auto role = roleIndex(controlRoles, string(values[0]));
+            auto &control = layout.controls[role];
+            if (control.bounds.w) throw std::runtime_error("Duplicate file window control");
+            control.bounds = region(values.subspan(1, 4));
+            const auto &action = string(values[5]);
+            if (action == "select") control.action = FileToolAction::Select;
+            else if (action == "close") control.action = FileToolAction::Close;
+            else if (!action.empty()) throw std::runtime_error("Unknown file window action");
+            return {};
+        }},
+        {"sprite", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            auto &sprite = layout.sprites[roleIndex(spriteRoles, string(values[0]))];
+            const auto &name = string(values[1]);
+            if (!sprite.empty() || !viewAssetName(name))
+                throw std::runtime_error("Invalid or duplicate file window sprite");
+            sprite = name;
+            return {};
+        }},
+    });
+    if (result != "window" || std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }) ||
+        std::ranges::any_of(layout.sprites, [](const auto &name) { return name.empty(); }) || layout.controls[2].bounds.w < 6)
+        throw std::runtime_error("Incomplete File Copier window");
+    return layout;
+}
 } // namespace
-std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed) {
-    if (required < 0 || completed < 0)
+std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed, std::int32_t extent) {
+    if (required < 0 || completed < 0 || extent <= 0)
         throw std::invalid_argument("Invalid file task progress counters");
     if (!required) return INT32_MIN;
     try {
         return ((ExtendedFloat::fromInteger(completed) / ExtendedFloat::fromInteger(required)) *
-                ExtendedFloat::fromInteger(120)).truncate();
+                ExtendedFloat::fromInteger(extent)).truncate();
     } catch (const std::range_error &) {
         // Masked x87 FISTP returns integer-indefinite on conversion overflow.
         return INT32_MIN;
@@ -74,6 +126,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::uint32_t now;
     bool reference, alive = true, closeRequested = false, pickupRequested = false;
     std::array<std::shared_ptr<Button>, 4> controls;
+    int progressExtent = 120;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     TextRenderer legacy, shaped;
@@ -199,7 +252,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             fonts.get(FontRole::Small).layoutLegacy(value.text);
         } else
             value.shaped = prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
-                                           {0, 0, 120, 13}, FontRole::Small);
+                                           {0, 0, progressExtent, 13}, FontRole::Small);
     }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255) {
         const RestoreClip clip(&renderer);
@@ -207,10 +260,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (value.legacy) legacy.drawLegacy(value.text, x + 5, baseline, {255, 255, 255}, opacity);
         else {
             const auto &box = *value.shaped;
-            const SDL_Rect bounds{x + 5, baseline - box.above, 115, box.above + box.below};
+            const SDL_Rect bounds{x + 5, baseline - box.above, progressExtent - 5, box.above + box.below};
             check(SDL_SetRenderClipRect(&renderer, &bounds));
             const auto &line = box.lines.front();
-            const int origin = line.rightToLeft ? x + 120 - line.right : x + 5 - line.left;
+            const int origin = line.rightToLeft ? x + progressExtent - line.right : x + 5 - line.left;
             shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
         }
     }
@@ -239,6 +292,15 @@ struct FileToolWindow::State final : FileToolPresentation,
         return next;
     }
     void moveTo(SDL_Point position) noexcept {
+        if (isCopier()) {
+            const auto origin = controls[0]->bounds;
+            for (const auto &control : controls) {
+                auto &bounds = control->bounds;
+                bounds.x = position.x + (bounds.x - origin.x);
+                bounds.y = position.y + (bounds.y - origin.y);
+            }
+            return;
+        }
         const auto width = controls[2]->bounds.w;
         controls[0]->bounds = {position.x, position.y, 20, 15};
         controls[1]->bounds = {position.x + 20, position.y, 120, 15};
@@ -256,13 +318,13 @@ struct FileToolWindow::State final : FileToolPresentation,
                 *next = prepareCaption("status.downloading", true);
             if ((change.kind == FileCopierChangeKind::Work && change.before.phase == FileCopierPhase::Downloading) ||
                 (changed && change.after.phase == FileCopierPhase::Destination)) {
-                width = fileTaskProgressWidth(change.after.required, change.after.completed);
+                width = fileTaskProgressWidth(change.after.required, change.after.completed, progressExtent);
             }
             if (changed && change.after.phase == FileCopierPhase::Destination)
                 *next = prepareCaption("status.destination");
             if ((changed && change.after.phase == FileCopierPhase::Source) ||
                 change.action == FileCopierAction::ClearSource) {
-                width = 120;
+                width = progressExtent;
                 *next = prepareCaption("status.source");
             }
         }
@@ -402,7 +464,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto motion = movement;
         if (position) {
             const auto to = *position;
-            if (to.x < INT32_MIN + 153 || to.x > INT32_MAX - 153 || to.y < INT32_MIN + 15 || to.y > INT32_MAX - 15)
+            const int xMargin = isCopier() ? 1024 : 153;
+            const int yMargin = isCopier() ? 768 : 15;
+            if (to.x < INT32_MIN + xMargin || to.x > INT32_MAX - xMargin ||
+                to.y < INT32_MIN + yMargin || to.y > INT32_MAX - yMargin)
                 throw std::runtime_error("File tool movement exceeds control coordinates");
             const auto &from = controls[0]->bounds;
             const auto dx = std::int64_t(to.x) - from.x, dy = std::int64_t(to.y) - from.y;
@@ -436,23 +501,25 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     ButtonManager::Replacement replacement(buttons, {});
     const auto tool = profile(s.values.kind);
     const std::string prefix(tool.controls);
-    constexpr std::array names{"title ", "border ", "progress ", "close "};
+    const auto copier = s.isCopier() ? std::optional(prepareCopierLayout(content)) : std::nullopt;
     const int y = tool.y;
-    const int progressY = tool.inset ? y + 1 : y;
     const std::array boxes{SDL_Rect{s.isDefrag() ? 205 : 265, y, s.isDefrag() ? 80 : 20, 15},
-                           SDL_Rect{285, y, 120, 15}, SDL_Rect{285, progressY, 120, 13},
-                           SDL_Rect{405, progressY, s.isDefrag() ? 65 : 13, 13}};
+                           SDL_Rect{285, y, 120, 15}, SDL_Rect{285, y, 120, 13},
+                           SDL_Rect{405, y, s.isDefrag() ? 65 : 13, 13}};
+    if (copier) s.progressExtent = copier->controls[2].bounds.w;
     const std::weak_ptr<State> weak = _state;
     for (unsigned i = 0; i < 4; ++i) {
-        auto id = prefix + names[i] + std::to_string(s.values.interaction.identity.task.instance);
+        auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(s.values.interaction.identity.task.instance);
         if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
-        s.controls[i] = buttons.add(std::move(id), boxes[i]);
+        s.controls[i] = buttons.add(std::move(id), copier ? copier->controls[i].bounds : boxes[i]);
         for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             s.controls[i]->on(action, {});
-        if ((!i && !s.isDefrag()) || (s.isDefrag() && (i == 1 || i == 2))) continue;
-        s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
+        const bool nativeInteractive = s.isDefrag() ? i == 0 || i == 3 : i != 0;
+        if (copier ? !copier->controls[i].action : !nativeInteractive) continue;
+        const bool close = copier ? copier->controls[i].action == FileToolAction::Close : i == 3;
+        s.controls[i]->on(PointerAction::Up, [weak, close](Button &) {
             if (auto owner = weak.lock(); owner && owner->active()) {
-                if (i == 3) owner->closeRequested = true;
+                if (close) owner->closeRequested = true;
                 else owner->pickupRequested = true;
             }
         });
@@ -467,14 +534,22 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     const auto image = [&](std::string name) {
         return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
     };
-    if (!s.isDefrag()) {
+    if (copier) {
+        std::size_t bytes = 0;
+        const auto sprite = [&](std::size_t index) {
+            return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, copier->sprites[index], 100, index, bytes));
+        };
+        s.icon = sprite(0);
+        s.close = {sprite(1), sprite(2), sprite(3)};
+    } else if (!s.isDefrag()) {
         s.icon = image("software/" + std::string(tool.icon) + ".tif");
         s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
     }
+    const auto &border = s.controls[1]->bounds;
     s.borders = {
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
     for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
         s.controls[i]->tooltip = i==0 && (s.values.kind==FileToolKind::LogDeleter || s.values.kind==FileToolKind::LogUndeleter) ?
             s.selected(key,{{"version",double(s.values.version)}}).message.text : s.selected(key).message.text;
@@ -615,13 +690,17 @@ void FileToolWindow::draw() {
     } restore{s.renderer, blend, r, g, b, a};
     const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &progress = s.controls[2]->bounds,
                &close = s.controls[3]->bounds;
-    if (s.icon) s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    const auto drawSprite = [&](const ImageTexture &sprite, const SDL_Rect &bounds) {
+        if (s.isCopier()) sprite.draw(bounds.x, bounds.y, bounds.w, bounds.h, ImageDrawMode::Blend);
+        else sprite.draw(bounds.x, bounds.y, ImageDrawMode::Blend);
+    };
+    if (s.icon) drawSprite(*s.icon, icon);
     const auto appearance = s.buttons.state(s.controls[1]);
     s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
     check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
     if (appearance != ButtonState::Normal) {
         check(SDL_SetRenderDrawColorFloat(&s.renderer, .3f, .3f, .7f, 1));
-        const SDL_FRect outline{float(border.x), float(border.y), 120, 15};
+        const SDL_FRect outline{float(border.x), float(border.y), float(border.w), float(border.h)};
         check(SDL_RenderRect(&s.renderer, &outline));
     }
     float value = static_cast<float>(progress.w) / 100.f;
@@ -634,10 +713,10 @@ void FileToolWindow::draw() {
     const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(progress.x, edge));
     const auto right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(progress.x, edge));
     if (right > left) {
-        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), 13};
+        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), float(progress.h)};
         check(SDL_RenderFillRect(&s.renderer, &rectangle));
     }
-    s.paint(*s.caption, progress.x, progress.y + 9);
+    s.paint(*s.caption, progress.x, progress.y + 3 + progress.h / 2);
     if (s.isDefrag()) {
         for (const auto index : {0, 3}) {
             const auto &bounds = s.controls[index]->bounds;
@@ -648,7 +727,7 @@ void FileToolWindow::draw() {
         }
         s.paint(*s.startCaption, icon.x, icon.y + 9);
         s.paint(*s.closeCaption, close.x, close.y + 9);
-    } else s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
+    } else drawSprite(*s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))], close);
     s.drawEditor();
 }
 } // namespace HackerElite

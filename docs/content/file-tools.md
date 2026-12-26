@@ -613,18 +613,6 @@ when no active view exists; default Lua then preserves the native hidden-task
 return. Keep copy state in the explicit arguments/outcomes, not private Lua
 locals. The transient source reference, counters and VM are not saved.
 
-C++ presents phase changes and clear/retire outcomes, including valid custom
-transitions. Scripts cannot move a window, select a task or choose captions.
-Seven file-copier.ui keys own the icon/task labels, source/downloading/destination
-captions and tooltips, with [native provenance](../evidence/file-copier.md).
-English keeps native unclipped text; localized text clips horizontally to the
-fixed 120-pixel field while retaining vertical glyph ink. Caption reveal uses
-whole graphemes at the native 50 ms cadence; Downloading uses the native 1 ms
-minimum. An existing caption retains its rendering/language until the new text
-is revealed, including a translation followed by a reference English caption.
-Recreation starts with Select source and width 120 even during a live
-download, independently of game counters.
-
 T9c1 accepts store candidates through checked gateway-memory and remote-bank
 targets. A source can be local or remote. C++ supplies source_remote from the
 typed bank reference, not a translated control/file name. Gateway targets can
@@ -649,6 +637,31 @@ Memory and File Server preflight their proposed text before durable publication;
 Memory also accepts its prepared page at commit. Provider/preflight failure does
 not insert a file or call another provider. Copied Data survives save and reload. The copier task is transient.
 See the [mail contract](mail.md) for attachments.
+
+### File Copier window
+
+`hacker-elite:file-copier-window` selects the
+[task view](../../packs/hacker-elite/src/ui/tasks/file_copier.lua) independently of
+the copy rule. On open, the adapter invokes `open()` and passes its result to
+`compose(state)`. Composition returns `"window"` and declares each role once.
+
+| Host | Contract |
+| --- | --- |
+| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `select`, `close`, or the empty string. |
+| `sprite(role, path)` | Select a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover`, or `close-pressed`. Sprites scale to their control rectangles. |
+
+The title anchors movement. C++ moves the controls together, computes the
+signed progress width from the authored extent and checked work counters, and
+binds the release actions to the task's checked commands. Stable control IDs
+and the select and cancellation lifetimes are native. Invalid composition or
+art retires the candidate controls before the window can be published.
+
+The adapter picks phase captions from the `file-copier.ui` catalog family.
+Reference English stays unclipped. Localized captions clip horizontally at
+the authored progress edge and reveal whole graphemes with the native timing.
+Recreation starts with Select source and a full progress width independently
+of the task's current phase. [Native geometry and timing](../evidence/file-copier.md#presentation-mapping-for-t9b2)
+
 
 ## File-mission acceptance
 

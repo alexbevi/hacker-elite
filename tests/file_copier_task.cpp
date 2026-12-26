@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "inspection_scenario.h"
 #include "debug/session_encoding.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -482,6 +483,62 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Failed Memory caption preflight published the bank or consumed a ready copy");
     }
     {
+        auto layout = fixture(root / "copier-layout");
+        auto &session = layout->session;
+        const auto task = layout->launch();
+        session.tasks()->deselect();
+        Desktop changed(*renderer, *layout->shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        changed.start(0);
+        changed.update(0);
+        const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
+        using enum ScriptKind;
+        scenario("replacement", changed, *layout->shared, 0, {
+            {"selected", {}, Boolean, [&](auto) { return session.tasks()->selected() == task; }},
+            {"bind_source", {}, Nil, [&](auto) -> ScriptValue {
+                require(session.tasks()->selected() == task, "Layout did not select the copier");
+                layout->bind(task);
+                return {};
+            }},
+            {"complete_download", {}, Nil, [&](auto) -> ScriptValue {
+                for (int i = 0; i < 1000 && session.fileCopier(task) &&
+                     session.fileCopier(task)->phase == FileCopierPhase::Downloading; ++i)
+                    layout->step();
+                require(session.fileCopier(task) && session.fileCopier(task)->phase == FileCopierPhase::Destination,
+                        "Replacement window lost download progression");
+                return {};
+            }},
+            {"store", {}, Nil, [&](auto) -> ScriptValue {
+                auto &gateway = session.state()->gateway.files;
+                const auto &source = layout->bank().atMemory(0)->data;
+                const auto slot = gateway.findPlacement(source);
+                require(slot.has_value(), "No free slot for copied file");
+                auto placement = session.prepareGatewayFileTarget(FileSelection{{}, *slot});
+                require(placement.bankAfter(), "Ready task did not prepare the file");
+                session.commitFileTarget(placement);
+                require(gateway.atMemory(*slot) && gateway.atMemory(*slot)->data == source &&
+                            session.fileCopier(task) && session.fileCopier(task)->phase == FileCopierPhase::Stored,
+                        "Layout changed placement or the stored phase");
+                return {};
+            }},
+        });
+        require(!session.fileCopier(task) && !changed.takeError(), "Replacement close did not retire the task cleanly");
+    }
+    {
+        auto invalid = fixture(root / "copier-bad-layout");
+        const auto task = invalid->launch();
+        invalid->session.tasks()->deselect();
+        Desktop changed(*renderer, *invalid->shared, invalid->session, *invalid->session.state(), 0,
+                        Desktop::Entry::Restored);
+        changed.start(0);
+        changed.update(0);
+        const auto error = changed.takeError();
+        require(error && error->find("missing-copier-close.tif") != std::string::npos &&
+                    changed.buttons().get("hud_memory") && !changed.buttons().get("filecopier_title 1") &&
+                    !changed.buttons().get("filecopier_border 1") && !changed.buttons().get("filecopier_progress 1") &&
+                    !changed.buttons().get("filecopier_close 1") && invalid->session.fileCopier(task),
+                "Failed layout published controls or retired the untouched task");
+    }
+    {
         auto translated = fixture(root / "source-translation");
         const auto task = translated->launch();
         translated->session.tasks()->deselect();
@@ -551,7 +608,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Custom discard did not reset presentation without fabricating a file");
     }
     std::cout << "Selected File Copier task, source lifetime, hidden/disconnect/preflight handling, native widths and "
-                 "C++ view passed with "
+                 "Lua layout passed with "
               << variant << " resources, SDL " << SDL_GetCurrentVideoDriver() << '/'
               << SDL_GetRendererName(renderer.get()) << '\n';
 }

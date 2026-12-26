@@ -266,6 +266,7 @@
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
+    "file-copier-window": { "script": "src/ui/tasks/file_copier.lua" },
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },
     "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"] },
     "status-pane": { "script": "src/ui/panes/status.lua", "imports": ["inspection", "agent_labels"] },

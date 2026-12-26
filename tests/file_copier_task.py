@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Exercise the selected copier through session ownership and its real C++ view."""
+"""Exercise the selected copier rule and separately selected task window."""
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,44 @@ def widths():
     return cases
 
 
+def layout_packs(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    view = model["views"]["file-copier-window"]
+    source = (base / view["script"]).read_text(encoding="utf-8")
+    source = source.replace('265, 432, 20, 15, ""', '245, 420, 20, 15, "select"')
+    source = source.replace('285, 432, 120, 15, "select"', '275, 420, 90, 18, ""')
+    source = source.replace("285, 433, 120, 13", "275, 422, 90, 14")
+    source = source.replace("405, 433, 13, 13", "380, 421, 13, 13")
+    for name, script in (
+        ("layout", source),
+        ("bad-layout", source.replace("close_c.tif", "missing-copier-close.tif")),
+    ):
+        folder = root / ("copier-" + name)
+        folder.mkdir()
+        (folder / "layout.lua").write_text(script, encoding="utf-8")
+        write_json(folder / "manifest.json", {
+            "format_version": 1,
+            "requires": ["catalogs-v1", "views-v1"],
+            "id": "copier-" + name,
+            "version": "1.0.0",
+            "title": "File Copier layout fixture",
+            "default_locale": None,
+            "catalogs": {},
+            "dependencies": {"hacker-elite": model["version"]},
+            "script_api": 1,
+            "lua": "5.5",
+            "provenance": {
+                "author": "Hacker Elite contributors",
+                "license": "GPL-3.0-or-later",
+                "source": "Derived from the bundled File Copier view for testing",
+            },
+            "views": {"copier": {
+                "script": "layout.lua",
+                "replaces": "hacker-elite:file-copier-window",
+            }},
+        })
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
@@ -61,6 +100,8 @@ if __name__ == "__main__":
             fixtures(root, base)
             resources = root
         write_json(root / "widths.json", widths())
+        layout_packs(root, base)
+        shutil.copyfile(repository / "tests/lua/scenarios/file_copier.lua", root / "file_copier.lua")
         manifest, _ = translation_fixture(
             root / "bad-caption",
             namespace="hacker-elite",

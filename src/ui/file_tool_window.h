@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 // Native signed width, including masked x87 integer-indefinite for a zero divisor.
-std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed);
+std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed, std::int32_t extent = 120);
 class MessageBox;
 class Theme;
 struct FileToolWindowOptions {

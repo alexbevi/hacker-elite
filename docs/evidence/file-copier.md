@@ -118,10 +118,8 @@ blue=value and alpha 0.6. Border alpha is 0.85; pressed takes precedence over ho
 
 CreateInterface recreates width 120 and Select source even during a live transfer.
 Phase-1 Tick updates width without replaying the phase-0 Downloading caption;
-phase-2 Tick does not restore its ready caption. Preserve these separate C++ view
-states rather than deriving every frame's label from the game phase. Captions,
-movement, follow/last-target bookkeeping and progress rendering belong in C++,
-with a future file-copier.ui catalog family. They are not new Lua UX hosts.
+phase-2 Tick does not restore its ready caption. The window retains its own
+presentation state through these transitions.
 
 ## Selected rule implemented in T9b1
 
@@ -263,10 +261,11 @@ preparation. Provider/preflight failure retires without fallback or partial
 progress. Session-reset-during-preparation checks cover both returning and
 throwing callbacks. Prepared render services/session outlive the command.
 
-[FileToolWindow](../../src/ui/file_tool_window.h) owns four native controls,
-caption timing, movement, progress, close, CPU-row recreation and conditional
-selection. Creation always shows Select source and width 120; later work follows
-the native independent view/game states. Seven file-copier.ui catalog keys have
+The [Lua task view](../content/file-tools.md#file-copier-window) declares
+the four control rectangles, artwork and release actions. The native adapter
+owns control lifetimes, caption timing, movement and progress calculations.
+The default window opens with Select source and width 120 even when the task
+already has work in progress. Seven file-copier.ui catalog keys have
 [native use-site provenance](content-origins.json).
 Reference English is unclipped. Localized captions use whole graphemes and a
 115-pixel horizontal clip after the native x+5 text inset, with full vertical

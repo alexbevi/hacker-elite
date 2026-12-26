@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the File Copier task window layout into Lua.**
-Preserve progress through source selection, transfer and destination selection.
-Verify that a replacement layout leaves checked file operations and task
-cancellation intact.
+**Register Gateway seizure warnings and resolutions through the pack event registry.**
+Preserve the warning and resolution order across restore. Verify terminal
+publication and rollback when the selected resolution fails.
 
 ## Desktop and core simulation priorities
 
