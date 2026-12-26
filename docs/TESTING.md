@@ -631,6 +631,8 @@ across a pending scan, a rejected edit and a task with an active target.
 with saved headers, a rejected layout, held input and a later storage refresh.
 `gateway-layout-contract` exercises [Gateway overlay reload](../tests/lua/scenarios/gateway_layout.lua)
 with an equipment snapshot, a rejected edit, held input and the compact map handoff.
+`hardware-contract` exercises [Hardware pane reload](../tests/lua/scenarios/hardware.lua)
+with a retained modem snapshot, a rejected edit, held input and a fresh Gateway overlay.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

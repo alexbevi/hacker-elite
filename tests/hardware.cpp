@@ -165,6 +165,30 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.gateway.cpus = {99};
         scenario("transitions", desktop, *shared, now);
     }
+    {
+        auto shared = sharedData();
+        shared->developmentPacks = {base, root / "hardware-reload"};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.modem = 50;
+        model.validate(*shared->content);
+        auto expected = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        using enum ScriptKind;
+        scenario("reload", desktop, *shared, 1001, {
+            {"install_modem", {}, Nil, [&](auto) -> ScriptValue {
+                model.gateway.modem = 3;
+                model.validate(*shared->content);
+                expected = encodeSessionRecord(model, *shared->content);
+                return {};
+            }},
+        });
+        require(encodeSessionRecord(model, *shared->content) == expected && snapshot(root / "active") == files,
+                "Hardware reload changed the gateway or wrote storage");
+    }
     for (bool reject : {false, true}) {
         auto shared = sharedData("alternate");
         GameSession session;

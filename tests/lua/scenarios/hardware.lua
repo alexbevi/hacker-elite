@@ -96,6 +96,47 @@ local function replacement()
   return nil
 end
 
+local function reload()
+  local pack, show = "hardware-reload", "hw_showgateway"
+  local map, remote = host.control("worldmap_smallmap"), host.control("linksscreen_link 0")
+  local title, old_show = host.control("hw_title"), host.control(show)
+  host.install_modem()
+
+  host.select_manifest(pack, "invalid")
+  host.key("F5", false)
+  assert(host.modal() and host.diagnostic() ~= "")
+  assert(host.control("hw_title") == title and host.control(show) == old_show)
+  assert(host.control("worldmap_smallmap") == map and host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+
+  host.select_manifest(pack, "replacement")
+  host.mouse(show, true)
+  assert(host.pressed(show))
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and not host.exists(show) and not host.exists("hw_title"))
+  assert(host.caption("raw_modem") == "Bandwidth: 50 Gq/s")
+  assert(host.bounds("raw_modem", "x") == 728 and host.bounds("raw_modem", "y") == 649)
+  click("raw_modem")
+  host.activate_retired(old_show)
+  assert(not host.exists("gateway_background") and host.exists("raw_modem") and host.silent())
+
+  click("raw_modem")
+  assert(not host.exists("raw_modem") and not host.exists("worldmap_smallmap"))
+  assert(host.tooltip("gateway_modem") == "Modem (3Gqs)")
+  host.expect_close(40)
+  click("gateway_close")
+  host.expect_close(25)
+  assert(host.control("worldmap_smallmap") == map and host.control("linksscreen_link 0") == remote)
+
+  host.select_manifest(pack, "invalid")
+  click("hud_hardware")
+  assert(host.caption("raw_modem") == "Bandwidth: 3 Gq/s")
+  click("leave")
+  host.expect_close(40)
+  assert(not host.exists("raw_modem") and host.control("worldmap_smallmap") == map)
+  return nil
+end
+
 local function rejected()
   click("hud_finance")
   local accepted = host.control("finance_title")
@@ -108,5 +149,5 @@ end
 
 return {
   entry = entry, modal = modal, reopen = reopen, transitions = transitions,
-  replacement = replacement, rejected = rejected,
+  replacement = replacement, reload = reload, rejected = rejected,
 }

@@ -989,7 +989,9 @@ definition’s `bandwidth`, `memory`, `cpu_count`, `devices_count` or `upgrades_
 `host.cpu(index)` reads an installed speed. `host.equipment(kind, index)`
 reads a saved label from `"devices"` or `"upgrades"` in stored order. Indices
 start at one. An invalid field, kind or index rejects the candidate pane.
-Reopen to read changed hardware.
+[Development reload](#development-reload) recomposes from the entry snapshot
+and restarts caption reveals. Reopen to read changed hardware. Opening the
+Gateway overlay captures the hardware installed at the time of that request.
 
 Hardware shares the [Status close protocol](#status-pane). Its handler may
 also issue `host.command("layout", "")` to open the [gateway overlay](#gateway-layout).
@@ -1650,7 +1652,8 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-With [Status](#status-pane), [Connection Analysis](#connection-analysis-pane),
+With [Status](#status-pane), [Hardware](#hardware-pane),
+[Connection Analysis](#connection-analysis-pane),
 [Finance](#finance-pane), [Memory](#memory-pane), a
 [notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.

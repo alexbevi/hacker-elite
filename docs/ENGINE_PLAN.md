@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Hardware pane during desktop play.**
-Preserve installed equipment and the pane's close and overlay handoff. Verify
-that a failed edit keeps the live pane and a held release cannot activate
-a replacement control.
+**Register queued bank robbery outcomes through the pack event registry.**
+Preserve the pending event and its deadline across restore. Verify that the
+selected outcome publishes its state and mail together and that a rejected
+candidate keeps the queued event available.
 
 ## Desktop and core simulation priorities
 

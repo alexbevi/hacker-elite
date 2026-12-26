@@ -2175,16 +2175,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     if (compact && (_expandedActive || _layout)) return false;
     if (quicksaves && !_quicksaves.composed()) return false;
     const bool independent = header || notices || compact || cpu || toolbar || quicksaves;
-    auto *status = independent ? nullptr : inspectionPane();
-    if (status && !status->isStatus()) status = nullptr;
+    auto *inspection = _layout ? _layout.get() : inspectionPane();
+    if (independent) inspection = nullptr;
     auto *analysis = independent ? nullptr : analysisPane();
     auto *finance = independent ? nullptr : financePane();
     auto *memory = independent ? nullptr : memoryPane();
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool launcher = !independent && _software && _software->visible();
-    const bool layout = !independent && _layout;
-    const bool local = status || analysis || finance || memory || notification || mail || launcher || layout;
+    const bool local = inspection || analysis || finance || memory || notification || mail || launcher;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
     if (_reload.pointerDown()) {
@@ -2197,7 +2196,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
             if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
-            if (layout) return std::ranges::any_of(_layout->registrations(), pressed);
+            if (inspection) return std::ranges::any_of(inspection->registrations(), pressed);
             if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
             if (map) return std::ranges::any_of(map->registrations(), pressed);
             return std::ranges::any_of(_remotePage.registrations(), pressed);
@@ -2265,10 +2264,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
-        } else if (layout) {
-            reload(*_layout, InspectionPane::layoutOperation);
-        } else if (status) {
-            reload(*status, InspectionPane::statusOperation);
+        } else if (inspection) {
+            reload(*inspection, inspection->operation());
         } else if (analysis) {
             reloadPane(*analysis, ConnectionAnalysisPane::operation);
         } else if (finance) {

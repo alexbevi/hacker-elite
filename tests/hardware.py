@@ -60,6 +60,27 @@ def fixtures(root, base):
             "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")
 
 
+def reload_fixture(root):
+    pack = root / "hardware-reload"
+    shutil.copytree(root / "hardware-alternate", pack)
+    manifest_file = pack / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    view = manifest["views"]["alternate-hardware"]
+    script = Path(view["script"])
+    replacement = (pack / script).read_text(encoding="utf-8").replace(
+        "735, 245, 250, 20", "728, 649, 289, 15"
+    )
+    invalid = replacement.replace('host.number(0, "modem")', 'host.cpu(0)')
+    for name, source in (("replacement", replacement), ("invalid", invalid)):
+        variant = script.with_name(name + ".lua")
+        (pack / variant).write_text(source, encoding="utf-8")
+        view["script"] = variant.as_posix()
+        write_json(pack / (name + ".json"), manifest)
+    view["script"] = script.as_posix()
+    del view["replaces"]
+    write_json(manifest_file, manifest)
+
+
 def app_checks(app, root, data, base):
     profiles = root / "active"
     before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
@@ -86,6 +107,7 @@ if __name__ == "__main__":
         tests = Path(__file__).parent.resolve()
         shutil.copyfile(tests / "lua/scenarios/hardware.lua", Path(directory) / "hardware.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-hardware", Path(directory) / "hardware-alternate")
+        reload_fixture(Path(directory))
         result = subprocess.run(
             [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,
