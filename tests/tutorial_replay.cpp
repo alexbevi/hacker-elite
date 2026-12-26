@@ -64,6 +64,32 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
     std::get<std::monostate>(suite.invoke(scenario, {}));
 }
 
+void taskRelease(const fs::path &root, SDL_Window &window, Desktop &desktop, GameSession &session,
+                 std::uint32_t &now, const std::string &scenario) {
+    using enum ScriptKind;
+    using Test::Scenario::Args;
+    const auto source = Detail::readFile(root / "desktop_input.lua", maxScriptSourceBytes);
+    const auto windowId = SDL_GetWindowID(&window);
+    ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_input.lua", {
+        {"selected", {}, Integer, [&](Args) { return std::int64_t(session.tasks()->selected().instance); }},
+        {"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            session.state()->speed = std::get<std::int64_t>(a[0]);
+            return {};
+        }},
+        {"secondary_release", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = windowId + std::get<bool>(a[0]);
+            event.button.button = SDL_BUTTON_RIGHT;
+            desktop.event(event, ++now);
+            return {};
+        }},
+        {"modal", {}, Boolean, [&](Args) { return desktop.messages().visible(); }},
+        {"reported", {}, Boolean, [&](Args) { return desktop.takeError().has_value(); }},
+    });
+    std::get<std::monostate>(suite.invoke(scenario));
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &examples, std::string_view variant, const fs::path &retail) {
     const Sdl sdl;
@@ -76,7 +102,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned number = 0;
-    const auto sharedData = [&](std::string locale = "en", bool custom = false, bool reload = false) {
+    const auto sharedData = [&](std::string locale = "en", bool custom = false, bool reload = false,
+                                const fs::path &view = {}) {
         const auto home = root / ("replay-profiles-" + std::to_string(++number));
         fs::create_directory(home);
         const auto &resources = retail.empty() ? root : retail;
@@ -88,6 +115,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 args.insert(args.end(), {"--pack", utf8(examples / name)});
         if (reload)
             args.insert(args.end(), {"--pack", utf8(root / "compact-cpu"), "--dev-pack", utf8(base)});
+        if (!view.empty())
+            args.insert(args.end(), {"--pack", utf8(view)});
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
@@ -263,12 +292,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == 104 &&
                     desktop.buttons().get("tutorial_title 1")->bounds.y == 101 && session.tasks()->selected(),
                 "Held-drag support changed native click pickup");
-        SDL_Event right{};
-        right.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        right.button.windowID = windowId;
-        right.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(right, ++now);
-        require(!session.tasks()->selected(), "Native right-drop failed after held drag");
+        taskRelease(root, *window, desktop, session, now, "bundled");
     };
     const auto login = [&](Frontend &front, bool booted = true) {
         require(front.login() && front.login()->input.replace("userid_name", "Replay") &&
@@ -757,6 +781,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
                 "Replacing the Desktop did not recreate the view around the live task");
     }
+    {
+        auto [shared, home] = sharedData("en", false, false, root / "retain-task");
+        const auto profile = put(*shared);
+        GameSession selected;
+        auto ready = prepareSession(*shared->sessions, *shared->content, profile, {});
+        selected.publish(ready, *shared->content);
+        Desktop withReplacement(*renderer, *shared, selected, *selected.state(), 0, Desktop::Entry::Restored);
+        withReplacement.start(0);
+        withReplacement.runTutorial(0);
+        selected.tasks()->select(selected.tasks()->first("Tutorial"));
+        std::uint32_t now = 0;
+        taskRelease(root, *window, withReplacement, selected, now, "replacement");
+    }
+
     auto [fallback, fallbackHome] = sharedData("fr");
     const auto profile = put(*fallback);
     GameSession session;

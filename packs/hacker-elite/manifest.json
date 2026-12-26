@@ -268,6 +268,7 @@
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
+    "desktop-input": {"script": "src/app/desktop_input.lua"},
     "desktop-panes": {"script": "src/app/desktop_panes.lua", "imports": ["toolbar_panes"]},
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"]},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},

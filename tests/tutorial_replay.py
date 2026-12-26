@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Replay a selected tutorial through the real daemon and restored frontend."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
 import tempfile
 
 from desktop import fixtures
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 if __name__ == "__main__":
@@ -19,9 +20,21 @@ if __name__ == "__main__":
         variant, directory = sys.argv[index + 1:index + 3]
         resources = [variant, str(Path(directory).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
-        shutil.copyfile(Path(__file__).parent / "lua/scenarios/hud_cpu.lua", Path(directory) / "hud_cpu.lua")
+        root = Path(directory)
+        for script in ("hud_cpu.lua", "desktop_input.lua"):
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios" / script, root / script)
+        version = json.loads((base / "manifest.json").read_text())["version"]
+        replacement = view_pack(root, version, "retain-task", "desktop-input")
+        (replacement / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(event, speed)
+  assert(event == "secondary-release")
+  if speed == 3 then return "invalid-action" end
+  return ""
+end
+return { open = empty, compose = empty, handle = handle }
+""")
         if not resources:
-            root = Path(directory)
             fixtures(root, base)
             reload_fixture(root, "compact-cpu")
             (root / "compact-cpu/src/ui/widgets/failed.lua").write_text("""

@@ -3133,8 +3133,20 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
-        event.button.windowID == window && _session->state()->speed && _session->tasks())
-        _session->tasks()->deselect();
+        event.button.windowID == window && _session->tasks()) {
+        constexpr auto policy = "hacker-elite:desktop-input";
+        try {
+            const std::array<ScriptValue, 2> args{std::string("secondary-release"), std::int64_t(_session->state()->speed)};
+            const auto action = _shared->content->invokeView(policy, "handle", args, {});
+            if (action == "deselect-task")
+                _session->tasks()->deselect();
+            else if (!action.empty())
+                throw std::runtime_error("Unknown desktop input action");
+        } catch (const std::exception &error) {
+            record(policy, error.what());
+            _viewFailure = true;
+        }
+    }
     const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
         (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
     if (capturedEvent && std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) {

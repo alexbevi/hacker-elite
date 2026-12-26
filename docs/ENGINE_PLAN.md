@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop task deselection on pointer release into Lua.**
-Pass the normalized release and session context to desktop input policy.
-Preserve the native window check and the order of task deselection relative
-to captured pointer delivery. Verify paused and running desktop behavior and
-that a replacement policy can retain the selection.
+**Move monthly membership fees onto saved pack events.**
+Migrate the pending fee's deadline and insertion sequence from legacy queues.
+Verify that the fee, notification and recurring successor match across save
+and reopen, then remove the dedicated native dispatch branch.
 
 ## Desktop and core simulation priorities
 

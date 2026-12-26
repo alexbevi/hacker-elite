@@ -37,7 +37,8 @@ state and computes a requested origin. TutorialDaemon validates the session
 revision, registry and task handle, then moves the controls and shaped text.
 
 Native click pickup retains x+3/y and recovered MoveTo offsets, including chapter
-controls. Right release deselects the task while retaining its follow flag.
+controls. The [bundled pointer policy](../content/runtime.md#desktop-pointer-release-policy)
+deselects on right release while retaining the follow flag.
 Positive game speed gates movement.
 
 Held drag is an authored UX extension. Title press records the current grab

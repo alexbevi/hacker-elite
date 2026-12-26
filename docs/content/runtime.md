@@ -1108,6 +1108,18 @@ puts missions first, silences mail and changes selected clicks.
 It retains their identities, selection and pending cues. Existing rows play
 no new arrival cues and the open document stays usable.
 
+### Desktop pointer release policy
+
+Desktop calls the selected
+[`hacker-elite:desktop-input`](../../packs/hacker-elite/src/app/desktop_input.lua)
+with `handle("secondary-release", speed)` for a right-button release on the
+desktop's SDL window. The bundled policy returns `"deselect-task"` at positive
+game speed and an empty string to retain the selection. Publish deselection
+before delivering the rest of the desktop event. Tutorial capture and movement
+keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
+A rejected policy leaves the selection in place and reports a view error.
+A view pack can replace the policy through normal view selection.
+
 ### Desktop task-window routing
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
