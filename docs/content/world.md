@@ -337,8 +337,10 @@ The plot-company constructors still need their birth sequence.
 
 ### Monthly company growth
 
-The [pack registry](mission-scheduling.md#handler-registration) binds
-`company-growth` to `hacker-elite:world.company-growth`. The behavior requires
+The [stateless pack event](sessions.md#stateless-pack-events) `company-growth`
+uses the [monthly Lua handler](../../packs/hacker-elite/src/game/world/monthly_event.lua)
+to apply growth and request a successor from the selected
+`hacker-elite:world.company-growth` behavior. The behavior requires
 `company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
@@ -355,9 +357,8 @@ rate. The default grows for 30 days, then varies the prior growth rate by
 20 percent through the same extended arithmetic and draw sequence as the
 stock variance.
 
-Body 84 stores the payload-free `company-growth` event and supports signed
-company sizes for known stock histories. The first pending event uses the
-reserved growth slot. Additional growth events use ordinary queue capacity.
+Opening converts legacy `company-growth` rows in place to stateless events
+with empty payloads. The first pending event uses the reserved growth slot. Additional growth events use ordinary queue capacity.
 Tied events each update the candidate history in order and schedule their
 own successor from the saved deadline. Size, growth rate, history and the
 successor are staged with the RNG and other due work. A failed or stale

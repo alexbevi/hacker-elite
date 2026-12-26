@@ -501,27 +501,28 @@ void SessionState::validate(const ContentSet &content) const {
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
-            if (event.kind == WorldEventKind::PlotScene) {
+            const auto kind = worldEventKind(event);
+            if (kind == WorldEventKind::PlotScene) {
                 require(campaignPrograms.has_value());
-            } else if (event.kind == WorldEventKind::MissionGeneration) {
+            } else if (kind == WorldEventKind::MissionGeneration) {
                 require(companyWorld.has_value() && missionBoard.has_value());
-            } else if (event.kind == WorldEventKind::MissionDueCheck) {
+            } else if (kind == WorldEventKind::MissionDueCheck) {
                 hasMissionDueCheck = true;
-            } else if (event.kind == WorldEventKind::RecentHackCheck) {
+            } else if (kind == WorldEventKind::RecentHackCheck) {
                 require(companyWorld.has_value());
-            } else if (isMembershipFeeEvent(event)) {
+            } else if (kind == WorldEventKind::MembershipFee) {
                 require(actorWorld && financial && mail);
-            } else if (event.kind == WorldEventKind::CompanyGrowth) {
+            } else if (kind == WorldEventKind::CompanyGrowth) {
                 require(companyGrowthFactsKnown(*this));
-            } else if (event.kind == WorldEventKind::OfferExpiry) {
+            } else if (kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
-            } else if (event.kind == WorldEventKind::MissionDeadline) {
+            } else if (kind == WorldEventKind::MissionDeadline) {
                 const auto mission = std::ranges::find(missions, *event.mission, &SessionMission::id);
                 require(mission != missions.end() && mission->definition &&
                         missionDeadlines.insert(*event.mission).second);
-            } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
+            } else if (kind == WorldEventKind::NpcMissionDispatch) {
                 require(npcWorld.has_value());
-            } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
+            } else if (kind == WorldEventKind::NpcMissionAttempt) {
                 require(npcWorld.has_value() && population.has_value());
                 const auto person = std::ranges::find(population->people, *event.agent, &SessionPerson::name);
                 require(person != population->people.end() && std::ranges::any_of(npcWorld->people,

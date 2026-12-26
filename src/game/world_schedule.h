@@ -83,7 +83,8 @@ struct WorldEvent {
     std::optional<PackEvent> pack{};
     bool operator==(const WorldEvent &) const = default;
 };
-bool isMembershipFeeEvent(const WorldEvent &event);
+WorldEventKind worldEventKind(const WorldEvent &event);
+bool usesStatelessPackEvent(WorldEventKind kind);
 struct PlotSceneEvent {
     std::uint32_t date;
     std::uint64_t sequence;
@@ -101,8 +102,8 @@ struct WorldSchedule {
     std::vector<PlotSceneEvent> pendingPlots{};
     std::map<std::string, PackRecord, std::less<>> records{};
     void insertPack(std::uint32_t date, PackEvent event);
-    void prepareMembershipFeeEvents();
-    void insertMembershipFee(std::uint32_t date);
+    void migrateLegacyPackEvents();
+    void insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date);
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);

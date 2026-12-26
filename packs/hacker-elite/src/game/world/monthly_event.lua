@@ -5,7 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.collect()
+  host.apply()
   host.reschedule(host.next_deadline())
   return nil
 end

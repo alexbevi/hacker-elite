@@ -375,8 +375,8 @@ struct Fixture {
         if (!restore && name == "stock-trading-custom") {
             auto &world = *session.state();
             auto &queue = world.worldSchedule.value();
-            std::erase_if(queue.events, [](const auto &event) { return event.kind == WorldEventKind::CompanyGrowth; });
-            queue.insert(WorldEventKind::CompanyGrowth, world.date + 86400);
+            std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::CompanyGrowth; });
+            queue.insertStatelessPackEvent(WorldEventKind::CompanyGrowth, world.date + 86400);
         }
         if(restore) {
             require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
@@ -1273,7 +1273,7 @@ void stockJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }},
         {"grow", {}, Nil, [&](Args) -> ScriptValue {
             auto &state = *game.state();
-            state.worldSchedule->insert(WorldEventKind::CompanyGrowth, state.date - 1);
+            state.worldSchedule->insertStatelessPackEvent(WorldEventKind::CompanyGrowth, state.date - 1);
             state.worldNextUpdate = state.date - 1;
             auto growth = game.prepareWorldUpdate();
             game.commitSecurity(growth);

@@ -26,6 +26,7 @@
 #include <bit>
 #include <functional>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -33,6 +34,17 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
+
+struct MonthlyEvent {
+    WorldEventKind kind;
+    std::string_view rule;
+    decltype(&membershipFeeDeadline) deadline;
+};
+
+constexpr std::array monthlyEvents{
+    MonthlyEvent{WorldEventKind::MembershipFee, membershipFeeTarget, membershipFeeDeadline},
+    MonthlyEvent{WorldEventKind::CompanyGrowth, companyGrowthTarget, companyGrowthDeadline},
+};
 
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
@@ -111,7 +123,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
-    queue.prepareMembershipFeeEvents();
+    queue.migrateLegacyPackEvents();
     using Kind = WorldEventKind;
     using Deadline = std::function<std::optional<std::uint32_t>()>;
     struct Registration {
@@ -120,7 +132,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::map<std::string_view, Registration> available;
     const auto offer = [&](Kind kind, Deadline deadline) {
-        if (!queue.firstDeadline(kind))
+        if (std::ranges::find(queue.events, kind, worldEventKind) == queue.events.end())
             available.emplace(worldEventKindName(kind), Registration{kind, std::move(deadline)});
     };
     if (companyGrowthFactsKnown(state))
@@ -138,7 +150,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         offer(Kind::NpcMissionDispatch, [&] {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, newWorld);
         });
-    if (std::ranges::none_of(queue.events, isMembershipFeeEvent) && membershipFeeFactsKnown(state))
+    if (membershipFeeFactsKnown(state))
         offer(Kind::MembershipFee, [&] { return membershipFeeDeadline(content, state.date, true, cancellation); });
     offer(Kind::OfferExpiry, [&] { return MissionExpiry(content, cancellation).nextDeadline(state.date, newWorld); });
     offer(Kind::LoanInterest, [&] { return *state.loanInterestNext; });
@@ -170,7 +182,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         const auto deadline = seed();
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
         if (!deadline) continue;
-        if (kind == Kind::MembershipFee) queue.insertMembershipFee(*deadline);
+        if (usesStatelessPackEvent(kind)) queue.insertStatelessPackEvent(kind, *deadline);
         else queue.insert(kind, *deadline);
     }
     preparePackSimulations(content, queue, state.date, cancellation);
@@ -208,7 +220,6 @@ private:
     void resolveGatewaySeizure(const WorldEvent &event);
     void dispatchMissionGeneration(const WorldEvent &event);
     void dispatchMissionDueCheck(const WorldEvent &event);
-    void dispatchCompanyGrowth(const WorldEvent &event);
     void dispatchRecentHackCheck(const WorldEvent &event);
     void dispatchSecurityReset(const WorldEvent &event);
 
@@ -244,7 +255,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
-        Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
@@ -264,13 +274,16 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     ScheduledHandlers handlers;
     bool preparing = false;
-    bool legacyFeeRegistered = false;
+    std::set<WorldEventKind> legacyRegistrations;
     auto rule = content.activate(target, {{"register_handler", {String, String}, Nil, [&](auto args) -> ScriptValue {
         if (!preparing) throw std::runtime_error("World event handler registration is inactive");
         const auto &kind = std::get<std::string>(args[0]);
         const auto &requested = std::get<std::string>(args[1]);
-        if (kind == "membership-fee" && requested == membershipFeeTarget) {
-            if (std::exchange(legacyFeeRegistered, true))
+        const auto migrated = std::ranges::find(monthlyEvents, kind, [](const MonthlyEvent &entry) {
+            return worldEventKindName(entry.kind);
+        });
+        if (migrated != monthlyEvents.end() && requested == migrated->rule) {
+            if (!legacyRegistrations.insert(migrated->kind).second)
                 throw std::runtime_error("Duplicate world event handler");
             return {};
         }
@@ -295,7 +308,7 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     // The complete queue is validated and published with all of their effects.
     auto schedule = std::move(*candidate.worldSchedule);
     candidate.worldSchedule.reset();
-    schedule.prepareMembershipFeeEvents();
+    schedule.migrateLegacyPackEvents();
     return schedule;
 }
 
@@ -334,18 +347,24 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         (this->*handler->second)(event);
     } else if (event.pack) {
         std::vector<ScriptHostFunction> actions;
-        bool charged = false;
-        if (isMembershipFeeEvent(event)) {
+        bool applied = false;
+        const auto monthly = std::ranges::find(monthlyEvents, worldEventKind(event), &MonthlyEvent::kind);
+        if (monthly != monthlyEvents.end()) {
             using enum ScriptKind;
             actions = {
-                {"collect", {}, Nil, [&](auto) -> ScriptValue {
-                    if (std::exchange(charged, true)) throw std::runtime_error("Duplicate membership collection");
-                    _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
+                {"apply", {}, Nil, [&](auto) -> ScriptValue {
+                    if (std::exchange(applied, true)) throw std::runtime_error("Duplicate monthly event effect");
+                    if (monthly->kind == WorldEventKind::MembershipFee) {
+                        _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
+                    } else {
+                        applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
+                        _effects.companyGrowth = true;
+                    }
                     return {};
                 }},
                 {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
-                    return std::int64_t(membershipFeeDeadline(*_security._content, event.date, false,
-                                                              _security._cancellation));
+                    return std::int64_t(monthly->deadline(*_security._content, event.date, false,
+                                                          _security._cancellation));
                 }},
             };
         }
@@ -415,12 +434,6 @@ void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent 
 void SessionSecurity::ScheduledDispatch::dispatchRecentHackCheck(const WorldEvent &event) {
     updateRecentHacks(*_security._content, _after, _security._cancellation);
     _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchCompanyGrowth(const WorldEvent &event) {
-    applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
-    _schedule.insert(event.kind, companyGrowthDeadline(*_security._content, event.date, false, _security._cancellation));
-    _effects.companyGrowth = true;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {

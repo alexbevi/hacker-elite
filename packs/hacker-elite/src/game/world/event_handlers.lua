@@ -1,7 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function prepare()
-  host.register_handler("company-growth", "hacker-elite:world.company-growth")
   host.register_handler("security-reset", "hacker-elite:world.security-reset")
   host.register_handler("mission-generation", "hacker-elite:missions.generate")
   host.register_handler("npc-dispatch", "hacker-elite:missions.npc-dispatch")

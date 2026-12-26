@@ -97,7 +97,6 @@ registry must declare these bindings.
 | `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
-| `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
 | `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 | `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
@@ -113,9 +112,9 @@ registry must declare these bindings.
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their
 kind, date and insertion sequence, which determines dispatch order among
-equal deadlines. Legacy registries can still declare the old membership-fee
-binding. [Membership fees](financial-world.md#monthly-membership-fee) now use
-stateless pack events.
+equal deadlines. Legacy registries can still declare the old monthly bindings.
+[Membership fees](financial-world.md#monthly-membership-fee) and
+[company growth](world.md#monthly-company-growth) use stateless pack events.
 
 ### Dispatch
 

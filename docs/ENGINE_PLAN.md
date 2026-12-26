@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth onto saved pack events.**
-Reuse stateless dispatch for the selected growth rule and its successor.
-Convert legacy rows in place and compare stock history, RNG order, and
-equal-date growth and fee effects across save and reopen.
+**Move mission offer expiry onto saved pack events.**
+Convert legacy expiry rows in place and preserve the deadline and sequence of
+each pending expiry. Verify offer ageing, log cleanup, and successor order
+across save and reopen under the default and replacement rules.
 
 ## Desktop and core simulation priorities
 

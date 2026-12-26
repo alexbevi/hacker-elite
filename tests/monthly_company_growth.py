@@ -121,8 +121,9 @@ end}""")
                        for path in (root / f"growth-{name}-profiles").glob("Agent.state[01]")]
             body = max(records, key=lambda record: record["state"]["generation"])
             events = body["state"]["world_schedule"]["events"]
-            has_stateless_fee = any(event["kind"] == "pack-stateless" and
-                                    event["pack"]["name"] == "membership-fee" for event in events)
-            assert body["version"] == (148 if has_stateless_fee else 84)
-            assert sum(event["kind"] == "company-growth" for event in events) == 1
+            assert body["version"] == 148
+            assert sum(event["kind"] == "pack-stateless" and
+                       event.get("pack") == {"owner": "hacker-elite", "name": "company-growth", "payload": ""}
+                       for event in events) == 1
+            assert all(event["kind"] != "company-growth" for event in events)
         print("Monthly company growth, native draw order, signed size, rollback and saved fine UI passed")

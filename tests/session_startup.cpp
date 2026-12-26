@@ -503,7 +503,8 @@ void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
     const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
     const std::vector<WorldEvent> expected{
-        {WorldEventKind::CompanyGrowth, start, 1},
+        {.kind = WorldEventKind::Pack, .date = start, .sequence = 1,
+         .pack = PackEvent{"hacker-elite", "company-growth", "", true}},
         {WorldEventKind::MissionGeneration, start, 2},
         {WorldEventKind::SecurityReset, start, 3},
         {WorldEventKind::MissionDueCheck, start, 4},
@@ -10358,7 +10359,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     std::ranges::count(state.links, state.account.bank) == 1,
                 "The first save omitted the allocated bank cursor, current account or bank link");
         const auto &events = state.worldSchedule->events;
-        const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, &WorldEvent::kind);
+        const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, worldEventKind);
         require(growth != events.end() && growth->date > openingDate &&
                     std::ranges::any_of(state.missionBoard->offers, [openingDate](const auto &offer) {
                         return offer.date > openingDate;

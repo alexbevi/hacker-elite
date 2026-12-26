@@ -403,9 +403,7 @@ void seedMembershipWorld(SessionState &state) {
 
 const WorldEvent &scheduledEvent(const SessionState &state, WorldEventKind kind) {
     const auto &events = state.worldSchedule->events;
-    const auto at = std::ranges::find_if(events, [kind](const WorldEvent &event) {
-        return kind == WorldEventKind::MembershipFee ? isMembershipFeeEvent(event) : event.kind == kind;
-    });
+    const auto at = std::ranges::find(events, kind, worldEventKind);
     require(at != events.end(), "Expected fixture event is absent");
     return *at;
 }
@@ -499,7 +497,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         if (!custom) {
             auto older = state;
             std::erase_if(older.worldSchedule->events, [](const auto &event) {
-                return isMembershipFeeEvent(event);
+                return worldEventKind(event) == WorldEventKind::MembershipFee;
             });
             auto unknown = older;
             unknown.population->people.back().ratings.uplink.reset();
@@ -514,15 +512,15 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                                             *fixture.content).sameWorld(migrated),
                     "Membership migration could not retain a full body-81 queue");
             auto repeat = *migrated.worldSchedule;
-            rejects([&] { repeat.insertMembershipFee(due); });
+            rejects([&] { repeat.insertStatelessPackEvent(MembershipFee, due); });
             require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
             repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, &WorldEvent::kind));
-            repeat.insertMembershipFee(due);
+            repeat.insertStatelessPackEvent(MembershipFee, due);
             repeat.validate();
         }
         const auto initialMessages = state.messages.size();
         for (auto &event : state.worldSchedule->events)
-            if (!isMembershipFeeEvent(event) && event.kind != WorldEventKind::RecentHackCheck)
+            if (worldEventKind(event) != MembershipFee && event.kind != WorldEventKind::RecentHackCheck)
                 event.date = due + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
@@ -557,14 +555,14 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             Fixture insolvent(*shared, packs, root / "fee-overdraft", true, seedMembershipWorld);
             auto &player = *insolvent.session->state();
             for (auto &event : player.worldSchedule->events)
-                if (!isMembershipFeeEvent(event)) event.date = due + 3 * period;
+                if (worldEventKind(event) != MembershipFee) event.date = due + 3 * period;
             std::ranges::sort(player.worldSchedule->events, {}, [](const auto &event) {
                 return std::pair{event.date, event.sequence};
             });
-            player.worldSchedule->insertMembershipFee(due);
+            player.worldSchedule->insertStatelessPackEvent(MembershipFee, due);
             const auto pending = *player.worldSchedule;
             for (auto &event : player.worldSchedule->events) {
-                if (!isMembershipFeeEvent(event)) continue;
+                if (worldEventKind(event) != MembershipFee) continue;
                 event.kind = MembershipFee;
                 event.pack.reset();
             }
@@ -612,7 +610,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                 checkNotice(accountless.incomingMail->messages[i], accountless.name);
             }
             const auto &events = restored.worldSchedule->events;
-            require(events.size() == pending.events.size() && isMembershipFeeEvent(events[0]) && isMembershipFeeEvent(events[1]) &&
+            require(events.size() == pending.events.size() && worldEventKind(events[0]) == MembershipFee && worldEventKind(events[1]) == MembershipFee &&
                         events[0].date == due + period && events[1].date == due + period &&
                         std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
                     "Tied fees lost a successor or changed unrelated pending events");
@@ -632,9 +630,13 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
     }
 }
 
-void seedGrowthWorld(SessionState &state) {
-    Test::addFinancialWorld(state);
-    Test::addActorWorld(state);
+void seedGrowthWorld(SessionState &state, bool withFee = false) {
+    if (withFee) {
+        seedMembershipWorld(state);
+    } else {
+        Test::addFinancialWorld(state);
+        Test::addActorWorld(state);
+    }
     state.date = GameDate::fromFields({2010, 2, 24, 1, 6, 2})->seconds();
     auto &companies = state.companyWorld->companies;
     companies.front().size = 19;
@@ -668,33 +670,51 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     state.randomSeed = 12345;
     const auto deadline = expected.at("deadline").get<std::uint32_t>();
     require(scheduledEvent(state, CompanyGrowth).date == deadline, "Tied growth fixture seeded the wrong date");
-    for (auto &event : state.worldSchedule->events)
-        if (event.kind != CompanyGrowth) event.date = deadline + 3 * period;
+    for (auto &event : state.worldSchedule->events) {
+        const auto kind = worldEventKind(event);
+        if (kind == MembershipFee) event.date = deadline;
+        else if (kind != CompanyGrowth) event.date = deadline + 3 * period;
+    }
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });
-    state.worldSchedule->insert(CompanyGrowth, deadline);
+    state.worldSchedule->insertStatelessPackEvent(CompanyGrowth, deadline);
     state.loanInterestNext = deadline + 3 * period;
     state.date = deadline;
     state.worldNextUpdate = deadline - 1;
     const auto pending = *state.worldSchedule;
+    for (auto &event : state.worldSchedule->events) {
+        const auto kind = worldEventKind(event);
+        if (kind != CompanyGrowth && kind != MembershipFee) continue;
+        event.kind = kind;
+        event.pack.reset();
+    }
     const auto before = state.companyWorld->companies;
+    const auto balance = state.account.balance;
+    const auto messages = state.messages.size();
     fixture.save();
-    fixture.restart();
+    auto migrated = state;
+    migrated.worldSchedule = pending;
+    fixture.restart({}, &migrated);
     auto &restored = *fixture.session->state();
     fixture.world();
-    require(restored.randomSeed == 12345 && restored.companyWorld->companies == before && *restored.worldSchedule == pending,
-            "Tied growth changed companies or their queue at equality");
+    require(restored.randomSeed == 12345 && restored.companyWorld->companies == before &&
+                restored.account.balance == balance && *restored.worldSchedule == pending,
+            "Tied growth and fee changed the world at equality");
     restored.date = deadline + 1;
     restored.worldNextUpdate = deadline;
     fixture.world();
     checkGrowth(restored, expected);
+    require(restored.account.balance == balance - 300 && restored.messages.size() == messages + 1,
+            "Tied membership fee did not publish its balance change and notice");
     const auto &events = restored.worldSchedule->events;
-    require(events.size() == pending.events.size() && events[1].kind == CompanyGrowth &&
-                events[1].date == events[0].date && events[0].sequence == pending.nextSequence &&
-                events[1].sequence == pending.nextSequence + 1 &&
-                std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
-            "Tied growth lost a successor, insertion order or unrelated events");
+    require(events.size() == pending.events.size() && worldEventKind(events[0]) == CompanyGrowth &&
+                worldEventKind(events[1]) == MembershipFee && worldEventKind(events[2]) == CompanyGrowth &&
+                events[1].date == events[0].date && events[2].date == events[0].date &&
+                events[0].sequence == pending.nextSequence && events[1].sequence == pending.nextSequence + 1 &&
+                events[2].sequence == pending.nextSequence + 2 &&
+                std::equal(events.begin() + 3, events.end(), pending.events.begin() + 3, pending.events.end()),
+            "Tied growth and fee changed successors or unrelated pending rows");
     fixture.save();
     fixture.restart();
 }
@@ -746,7 +766,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         const auto home = root / ("growth-" + name + "-profiles");
         const auto expectedRecord = root / ("growth-" + name + ".bin");
         const auto &expected = vectors.at(name);
-        Fixture fixture(*shared, packs, home, !resume, seedGrowthWorld);
+        Fixture fixture(*shared, packs, home, !resume, [](SessionState &state) { seedGrowthWorld(state); });
         auto &state = *fixture.session->state();
         if (!resume) state.randomSeed = 12345;
         const auto deadline = scheduledEvent(state, CompanyGrowth).date;
@@ -768,17 +788,17 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         auto fresh = state;
         fresh.worldSchedule.reset();
         const auto initial = prepareWorldSchedule(*fixture.content, fresh, true);
-        require(initial.worldSchedule->events.front().kind == CompanyGrowth &&
+        require(worldEventKind(initial.worldSchedule->events.front()) == CompanyGrowth &&
                     initial.worldSchedule->events.front().date == state.date && initial.randomSeed == state.randomSeed,
                 "New session did not queue growth before generation");
         auto older = state;
-        std::erase_if(older.worldSchedule->events, [](const auto &event) { return event.kind == CompanyGrowth; });
+        std::erase_if(older.worldSchedule->events, [](const auto &event) { return worldEventKind(event) == CompanyGrowth; });
         older.companyWorld->companies.front().stock.reset();
         require(prepareWorldSchedule(*fixture.content, older, false).sameWorld(older),
                 "Loading an unknown past quote history inferred its state or activated growth");
         require(deadline == expected.at(0).at("deadline").get<std::uint32_t>(), "Restored growth phase seeded the wrong date");
         for (auto &event : state.worldSchedule->events)
-            if (event.kind != CompanyGrowth) event.date = deadline + 3 * period;
+            if (worldEventKind(event) != CompanyGrowth) event.date = deadline + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
         });
@@ -803,9 +823,10 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 
         if (name == "default") {
-            Fixture tied(*shared, packs, root / "growth-tied-profiles", true, seedGrowthWorld);
+            Fixture tied(*shared, packs, root / "growth-tied-profiles", true,
+                         [](SessionState &state) { seedGrowthWorld(state, true); });
             checkTiedGrowth(tied, vectors.at("tied"));
-            Fixture broken(*shared, {base, root / "growth-error"}, root / "growth-error-profiles", true, seedGrowthWorld);
+            Fixture broken(*shared, {base, root / "growth-error"}, root / "growth-error-profiles", true, [](SessionState &state) { seedGrowthWorld(state); });
             auto &brokenState = *broken.session->state();
             brokenState.worldSchedule = state.worldSchedule;
             brokenState.loanInterestNext = state.loanInterestNext;

@@ -3,6 +3,7 @@
 #include "engine/state_key.h"
 #include "content/content_pack.h"
 #include <algorithm>
+#include <array>
 #include <set>
 #include <stdexcept>
 #include <tuple>
@@ -12,11 +13,11 @@ namespace HackerElite {
 namespace {
 constexpr std::size_t maxOtherEvents = 256;
 constexpr std::size_t reservedSlots = 4;
-constexpr std::string_view feeOwner = "hacker-elite";
-constexpr std::string_view feeName = "membership-fee";
+constexpr std::string_view baseOwner = "hacker-elite";
+constexpr std::array statelessKinds{WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth};
 
-WorldEventKind capacityKind(const WorldEvent &event) {
-    return isMembershipFeeEvent(event) ? WorldEventKind::MembershipFee : event.kind;
+PackEvent statelessEvent(WorldEventKind kind) {
+    return {std::string(baseOwner), std::string(worldEventKindName(kind)), {}, true};
 }
 
 bool usesReservedSlot(WorldEventKind kind) {
@@ -108,9 +109,16 @@ void validateEvent(const WorldEvent &event) {
     require(event.date && event.sequence);
 }
 }
-bool isMembershipFeeEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::MembershipFee ||
-           (event.pack && event.pack->owner == feeOwner && event.pack->name == feeName);
+bool usesStatelessPackEvent(WorldEventKind kind) {
+    return std::ranges::find(statelessKinds, kind) != statelessKinds.end();
+}
+
+WorldEventKind worldEventKind(const WorldEvent &event) {
+    if (event.pack && event.pack->stateless && event.pack->owner == baseOwner) {
+        const auto match = std::ranges::find(statelessKinds, event.pack->name, worldEventKindName);
+        if (match != statelessKinds.end()) return *match;
+    }
+    return event.kind;
 }
 
 std::string_view worldEventKindName(WorldEventKind kind) {
@@ -205,15 +213,16 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
     event.pack = std::move(data);
     insert(std::move(event));
 }
-void WorldSchedule::prepareMembershipFeeEvents() {
+void WorldSchedule::migrateLegacyPackEvents() {
     for (auto &event : events) {
-        if (event.kind != WorldEventKind::MembershipFee) continue;
-        event.pack = PackEvent{std::string(feeOwner), std::string(feeName), {}, true};
+        if (!usesStatelessPackEvent(event.kind)) continue;
+        event.pack = statelessEvent(event.kind);
         event.kind = WorldEventKind::Pack;
     }
 }
-void WorldSchedule::insertMembershipFee(std::uint32_t date) {
-    insertPack(date, {std::string(feeOwner), std::string(feeName), {}, true});
+void WorldSchedule::insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date) {
+    require(usesStatelessPackEvent(kind));
+    insertPack(date, statelessEvent(kind));
 }
 void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData data) {
     insert(WorldEvent{WorldEventKind::BankRobbery, date, nextSequence, {}, {}, {}, std::move(data)});
@@ -276,7 +285,7 @@ void WorldSchedule::insert(WorldEvent event) {
 void WorldSchedule::requireRoom(WorldEventKind kind) const {
     const auto total = events.size() + pendingPlots.size();
     require(total < maxOtherEvents + reservedSlots);
-    if (usesReservedSlot(kind) && std::ranges::find(events, kind, capacityKind) == events.end())
+    if (usesReservedSlot(kind) && std::ranges::find(events, kind, worldEventKind) == events.end())
         return;
     if (total < maxOtherEvents) return;
     const bool hasPlot = !pendingPlots.empty() ||
@@ -284,11 +293,11 @@ void WorldSchedule::requireRoom(WorldEventKind kind) const {
     if (kind == WorldEventKind::PlotScene && !hasPlot) return;
     std::set<WorldEventKind> recurring;
     for (const auto &event : events)
-        if (usesReservedSlot(capacityKind(event))) recurring.insert(capacityKind(event));
+        if (usesReservedSlot(worldEventKind(event))) recurring.insert(worldEventKind(event));
     require(total < maxOtherEvents + recurring.size() + std::size_t(hasPlot));
 }
 void WorldSchedule::place(WorldEvent event) {
-    requireRoom(capacityKind(event));
+    requireRoom(worldEventKind(event));
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
@@ -336,8 +345,8 @@ void WorldSchedule::validate() const {
         validateEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
         hasPlot |= event.kind == WorldEventKind::PlotScene;
-        if (usesReservedSlot(capacityKind(event)))
-            reserved.insert(capacityKind(event));
+        if (usesReservedSlot(worldEventKind(event)))
+            reserved.insert(worldEventKind(event));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
         latestDate = std::max(latestDate, event.date);
