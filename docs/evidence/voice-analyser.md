@@ -139,8 +139,9 @@ The rule API contains no native phase numbers, view visibility, control names,
 pointer, title, identity, clock or RNG. VoiceAnalyserTask now owns transient
 sample/work/source facts and validated binding/storage. The
 [pack view](../content/file-tools.md#voice-analyser-view) declares the controls,
-waveform style, and button actions. The shared canvas renders the samples and
-labels. The native adapter supplies the reveal and checked audio publication.
+waveform style, caption and movement timing, and button actions. The shared
+canvas renders the samples and labels. The native adapter supplies the sampled
+clock, grapheme reveal, movement interpolation, and checked audio publication.
 Desktop
 supplies a typed current-phone observation; retired pages and connection epochs
 cannot keep an old call live. Playback emits start/finish presentation actions. Desktop now resolves the current

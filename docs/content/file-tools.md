@@ -518,11 +518,11 @@ Tick returns from stored to ready and retains the sample for repeat playback or
 storage. Stored files use existing body-45 file storage and survive fresh-process
 reload.
 
-English voice-analyser.ui IDs own captions/tooltips. Native English changes reveal
-at 50 ms per character; custom text uses complete graphemes. Positive download
-work restarts its percentage caption even at an unchanged percentage. Waveforms
-observe one strictly overdue 75 ms sample, with density 10 or 40 by native phase,
-and use a separate per-task presentation RNG. No gameplay RNG draw is added.
+English voice-analyser.ui IDs own captions and tooltips. The default Lua view
+reveals captions at 50 ms per grapheme and moves to a file source over 1,000 ms.
+Positive download work restarts its percentage caption even at an unchanged
+percentage. Waveforms observe one strictly overdue 75 ms sample, with density
+10 or 40 by native phase, and use a separate per-task presentation RNG. No gameplay RNG draw is added.
 Preparation validates complete catalog text and resources before attachment;
 retired callbacks cannot operate replacement controls. Tasks diagnostics report
 committed phase/count changes and actual source/disconnect retirement, without
@@ -557,6 +557,9 @@ and returns `"window"`. Use the instance in each registration ID.
 - Use `sample_plot` on the waveform region to style the task's current sample
   data. Use `visible_when_enabled()` on Play to show it only when the task
   has a ready sample. The host also checks readiness before dispatch.
+- Call `timing(grapheme_ms, source_move_ms)` once. Both values are integers
+  from 1 to 60,000 ms. A first caption appears immediately. Changed captions and
+  moves to a file source use the declared durations.
 
 `handle(state, action, ready)` returns the same state and can emit one
 `host.command` with an empty argument. `select` starts follow-mouse selection,
@@ -569,7 +572,8 @@ press **F5**. The selected layout replaces that instance's controls around the
 live title position and retains its movement deadline. The live task keeps
 its sample, waveform, playback deadline, and pending caption reveal. A new
 catalog caption applies immediately when there is no reveal in progress.
-An incomplete layout or unavailable asset leaves the previous view in place.
+New timing applies to subsequent animations. An incomplete layout, invalid
+timing, or unavailable asset leaves the previous view in place.
 
 ## File Copier rule
 

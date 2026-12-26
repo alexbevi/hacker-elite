@@ -33,10 +33,12 @@ def packs(root, base):
     reload_manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     moved = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
                    .replace("200, 413, 188, 50", "230, 413, 178, 50")
+                   .replace("host.timing(50, 1000)", "host.timing(10, 400)")
                    .replace('return text .. suffix',
                             'if suffix == "title" then return "voice-reload:title" end\n  return text .. suffix'))
     rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
-    for variant, script in (("moved", moved), ("rejected", rejected)):
+    bad_timing = moved.replace("host.timing(10, 400)", "host.timing(0, 400)")
+    for variant, script in (("moved", moved), ("rejected", rejected), ("bad-timing", bad_timing)):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"
         write_json(folder / (variant + ".json"), reload_manifest)
         (folder / (variant + ".lua")).write_text(script, encoding="utf-8")

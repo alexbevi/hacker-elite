@@ -28,7 +28,16 @@ local function reload(instance, other)
   assert(host.modal() and host.contains(host.diagnostic(), "missing-reload.tif"))
   assert(host.control(status) == accepted and host.control(other_title) == other_control)
   host.dismiss()
-  host.tick(1175)
+  host.select_manifest("voice-reload", "bad-timing")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "View value outside supported range"))
+  assert(host.control(status) == accepted)
+  host.dismiss()
+
+  host.tick(350)
+  assert(host.caption(status) ~= caption and host.caption(status) ~= "Reproducing voice sample...",
+    "F5 rescheduled the running caption reveal")
+  host.tick(825)
   assert(host.control(status) == accepted and host.caption(status) == "Reproducing voice sample...")
   return nil
 end

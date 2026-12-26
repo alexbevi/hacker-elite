@@ -328,6 +328,57 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     buttons.activate(id("analyser_close"));recreated->update(static_cast<std::uint32_t>(now)+1,false);
     require(!f.game.voiceAnalyser(h),"Close left task active");
 }
+void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
+    const auto &shared = *f.shared;
+    const auto replacement = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-reload"}, &shared.data));
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    std::vector<SoundCommand> audio;
+    std::uint32_t now = 1000;
+    const auto task = f.launch();
+    const auto suffix = " " + std::to_string(task.instance);
+    const auto slot = f.addSample();
+    const auto open = [&](std::shared_ptr<const ContentSet> accepted) {
+        return std::make_unique<VoiceAnalyserWindow>(renderer, shared, buttons, messages, f.game, task, audio, now,
+            std::function<std::optional<VoicePhoneObservation>()>{}, [&] { return double(now); },
+            VoicePlaybackPreparation{}, "hacker-elite:voice-analyser-window", std::move(accepted));
+    };
+    auto window = open({});
+    const auto load = [&] {
+        f.select(task);
+        const auto *file = f.game.state()->gateway.files.atMemory(slot);
+        auto target = f.game.prepareGatewayFileTarget({file->id, slot, FileTargetPosition{10, 100, 15}});
+        f.game.commitFileTarget(target);
+    };
+    const auto tick = [&](std::uint32_t time) { window->update(now = time, false); };
+    const auto title = [&] { return buttons.get("analyser_title" + suffix)->bounds; };
+
+    load();
+    tick(1400);
+    window->reload(replacement, now);
+    tick(1999);
+    require(title().x != 11, "Reload shortened the running source movement");
+    tick(2000);
+    require(title().x == 11, "Reload changed the original source movement deadline");
+
+    window.reset();
+    window = open(replacement);
+    load();
+    tick(2399);
+    require(title().x != 11, "Selected source movement completed before its Lua deadline");
+    tick(2400);
+    require(title().x == 11 && title().y == 101, "Selected source movement ignored its Lua deadline");
+
+    for (int step = 0; step < 4 && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::DownloadStart; ++step)
+        f.step();
+    require(f.game.voiceAnalyser(task)->caption == VoiceAnalyserCaption::Downloading, "Download did not start caption reveal");
+    const auto status = buttons.get("analyser_text" + suffix);
+    tick(2409);
+    require(status->caption.empty(), "Selected caption interval revealed its first grapheme early");
+    tick(2411);
+    require(status->caption == "D", "Selected caption interval did not reveal its first grapheme");
+}
 void remote(Fixture &f) {
     stage="remote file bank";
     f.connect(Test::companyInternal);
@@ -661,6 +712,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         desktop(f,*renderer,root / "graphics/software/play_h.tif");}
     {Fixture f(root,data,base,font,"desktop-layout",2,"voice-layout");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"desktop-incomplete",2,"voice-incomplete");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"voice-timing");timing(f,*renderer,base,root);}
     {Fixture f(root,data,base,font,"desktop-reload");
         f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}

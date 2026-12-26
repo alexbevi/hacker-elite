@@ -41,6 +41,7 @@ local function compose(_, instance)
   host.visible_when_enabled()
   host.anchor("play", 170, 45)
 
+  host.timing(50, 1000)
   for _, phase in ipairs(phases) do
     host.caption(phase, key("status." .. phase))
   end

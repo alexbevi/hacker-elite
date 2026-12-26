@@ -20,12 +20,17 @@ constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "wav
 constexpr std::array<std::string_view, 9> phases{"awaiting-voice", "awaiting-data", "recording", "analysing",
     "analysed", "playing", "played", "downloading", "downloaded"};
 
+struct Timing {
+    std::uint32_t graphemeInterval, moveDuration;
+};
+
 struct Chrome {
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, roles.size()> controls;
     std::array<SDL_Point, roles.size()> offsets{};
     std::array<std::string, phases.size()> captions;
     std::optional<std::size_t> caption;
+    std::optional<Timing> timing;
 };
 
 std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
@@ -36,7 +41,7 @@ std::size_t indexOf(std::span<const std::string_view> names, std::string_view na
 
 struct Movement {
     std::array<SDL_Rect, 5> from, to;
-    std::uint32_t started;
+    std::uint32_t started, duration;
 };
 } // namespace
 struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
@@ -163,8 +168,14 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             key = string(args[1]);
             return {};
         }});
+        hosts.push_back({"timing", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (next.timing) throw std::runtime_error("Duplicate Voice Analyser timing");
+            next.timing = Timing{static_cast<std::uint32_t>(number(args[0], 1, 60000)),
+                                 static_cast<std::uint32_t>(number(args[1], 1, 60000))};
+            return {};
+        }});
         const std::array<ScriptValue, 2> args{viewState, std::to_string(handle.instance)};
-        if (source.invokeView(target, "compose", args, std::move(hosts)) != "window" || !next.caption ||
+        if (source.invokeView(target, "compose", args, std::move(hosts)) != "window" || !next.caption || !next.timing ||
             next.canvas->registrations().size() != roles.size() ||
             std::ranges::any_of(next.controls, [](const auto &control) { return !control; }) ||
             std::ranges::any_of(next.captions, [](const auto &key) { return key.empty(); }))
@@ -199,9 +210,10 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             } else {
                 animation = std::make_shared<CaptionReveal>(shared.data, chrome.controls[2]->caption);
                 const TextBuffer target(shared.data, full.text);
-                if (target.graphemes() > INT32_MAX / 50)
+                const auto interval = chrome.timing->graphemeInterval;
+                if (target.graphemes() > INT32_MAX / interval)
                     throw std::runtime_error("Voice Analyser caption duration is exhausted");
-                animation->start(full.text, now, static_cast<std::uint32_t>(target.graphemes() * 50));
+                animation->start(full.text, now, static_cast<std::uint32_t>(target.graphemes() * interval));
             }
         }
         auto motion = movement;
@@ -211,6 +223,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 throw std::invalid_argument("Voice Analyser movement target is outside the logical canvas");
             Movement move{};
             move.started = now;
+            move.duration = chrome.timing->moveDuration;
             for (std::size_t i = 0; i < chrome.controls.size(); ++i) {
                 move.from[i] = move.to[i] = chrome.controls[i]->bounds;
                 move.to[i].x = p.x + chrome.offsets[i].x;
@@ -339,17 +352,19 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     }
     if (s.movement) {
         if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-        const auto move = *s.movement;
-        const auto elapsed = std::min(now - move.started, 1000u);
+        const auto &move = *s.movement;
+        const auto elapsed = std::min(now - move.started, move.duration);
+        const auto position = [&](int from, int to) {
+            if (elapsed == move.duration) return to;
+            return from + static_cast<int>(static_cast<double>((to - from) / float(move.duration)) * elapsed);
+        };
         for (std::size_t i = 0; i < s.chrome.controls.size(); ++i) {
             auto next = move.to[i];
-            if (elapsed < 1000) {
-                next.x = move.from[i].x + static_cast<int>(static_cast<double>((move.to[i].x-move.from[i].x)/1000.f)*elapsed);
-                next.y = move.from[i].y + static_cast<int>(static_cast<double>((move.to[i].y-move.from[i].y)/1000.f)*elapsed);
-            }
+            next.x = position(move.from[i].x, next.x);
+            next.y = position(move.from[i].y, next.y);
             s.chrome.controls[i]->bounds = next;
         }
-        if (elapsed == 1000) s.movement.reset();
+        if (elapsed == move.duration) s.movement.reset();
         ++s.serial;
     }
     if (s.reveal) {
