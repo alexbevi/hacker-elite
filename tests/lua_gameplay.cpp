@@ -229,11 +229,15 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return result;
         }},
         {"expect_cue", {String, String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
-            cues.expected.push_back({"cue", {args.begin(), args.end()}});
+            cues.expected.push_back({"caption_cue", {args.begin(), args.end()}});
             return {};
         }},
         {"schedule", {String, String, Boolean, Integer, Integer, Integer}, String, [&](Args args) {
-            auto result = content.invokeView(test.target, "handle", args, cues.bindings());
+            auto host = cues.bindings();
+            host.push_back({"caption_text", {String}, String, [&](Args keys) {
+                return content.viewText(test.target, "en", std::get<std::string>(keys[0])).message.text;
+            }});
+            auto result = content.invokeView(test.target, "handle", args, std::move(host));
             cues.verify();
             return result;
         }},

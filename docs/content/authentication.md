@@ -113,8 +113,12 @@ ring and speech counts, sample paths and delays.
 [VoicePhonePage](../../src/app/voice_phone_page.cpp) calls
 `handle(state, "start", answered, voice, ringRoll, speechRoll)` once per prepared
 view. Return the same state and emit up to 16 calls to
-`host.cue(phase, fragment, sound, delayMs)`. A nonempty fragment appends a
-qualified catalog message. The first cue is silent and starts in `ringing`.
+`host.caption_cue(phase, caption, sound, delayMs)`. Resolve qualified catalog keys
+through `host.caption_text(key)`, which uses the view's declared dependencies
+and the current locale's fallback chain. Pass the full UTF-8 caption at each
+cue. The bundled view appends catalog fragments and repeats the current caption
+during speech. Replacement views can choose a different caption at each step.
+The first cue is silent and starts in `ringing`.
 Later sounds use relative WAV paths under `sounds/`. Delays are 1–60,000 ms
 except for the terminal zero. Answered calls go from ringing to `connecting`
 and then `speaking`. Unanswered calls skip both. Each sequence ends with

@@ -13,13 +13,15 @@ end
 local function handle(state, event, answered)
   assert(event == "start")
   local phone = "hacker-elite:remote.phone."
-  host.cue("ringing", phone .. "blank", "", 100)
+  host.caption_cue("ringing", host.caption_text(phone .. "blank"), "", 100)
+  local caption = ""
   if answered then
-    host.cue("connecting", phone .. "ringing", "sounds/ringout.wav", 200)
-    host.cue("speaking", phone .. "connected", "sounds/phonepickup.wav", 300)
+    host.caption_cue("connecting", host.caption_text(phone .. "ringing"), "sounds/ringout.wav", 200)
+    caption = host.caption_text(phone .. "connected")
+    host.caption_cue("speaking", caption, "sounds/phonepickup.wav", 300)
   end
-  host.cue("hung-up", "", "sounds/phonepickup.wav", 400)
-  host.cue("complete", phone .. (answered and "lost" or "unanswered"), "sounds/close.wav", 0)
+  host.caption_cue("hung-up", caption, "sounds/phonepickup.wav", 400)
+  host.caption_cue("complete", host.caption_text(phone .. (answered and "lost" or "unanswered")), "sounds/close.wav", 0)
   return state
 end
 

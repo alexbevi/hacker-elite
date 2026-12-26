@@ -134,7 +134,7 @@ local function calls(name)
         host.time(101.0)
         host.update(1200)
         assert(host.bounds("marker", 60, 110, 80, 20))
-        assert(host.caption("short_call") == " \nRinging..." and host.phase() == "connecting")
+        assert(host.caption("short_call") == "\nRinging..." and host.phase() == "connecting")
         assert(host.close())
     else
         host.open(1, 0, 0.0)

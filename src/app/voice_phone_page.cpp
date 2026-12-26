@@ -3,6 +3,7 @@
 #include "app/view_arguments.h"
 #include "app/view_list.h"
 #include "game/session_random.h"
+#include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -76,9 +77,14 @@ struct VoicePhonePage::State {
     void schedule(Display &next, std::size_t captionIndex) {
         using namespace ViewArguments;
         using enum ScriptKind;
-        CatalogSelection transcript{{"", shared.locale, false}, "hacker-elite", "hacker-elite"};
+        std::string textProvider = "hacker-elite";
         const auto &form = next.form;
         auto &steps = next.steps;
+        const auto captionText = [&](std::span<const ScriptValue> a) -> ScriptValue {
+            auto entry = form.content.viewText(form.target, shared.locale, string(a[0]));
+            if (entry.provider != "hacker-elite") textProvider = std::move(entry.provider);
+            return std::move(entry.message.text);
+        };
         const auto cue = [&](std::span<const ScriptValue> a) -> ScriptValue {
             constexpr std::array<std::string_view, 5> names{"ringing", "connecting", "speaking", "hung-up", "complete"};
             const auto it = std::ranges::find(names, string(a[0]));
@@ -92,19 +98,19 @@ struct VoicePhonePage::State {
                                : !follows(steps.back().phase, phase) || !soundPath(sound)))
                 throw std::runtime_error("Invalid phone sequence");
 
-            if (!string(a[1]).empty()) {
-                const auto fragment = form.content.viewText(form.target, shared.locale, string(a[1]));
-                transcript.message.text += fragment.message.text;
-                if (fragment.provider != "hacker-elite") transcript.provider = fragment.provider;
-            }
-            auto caption = next.view.prepareCaption(captionIndex, transcript, RemoteTextStyle::LocalText);
+            const auto &text = string(a[1]);
+            if (text.size() > 65536 || text.find('\0') != text.npos || !validUtf8(text))
+                throw std::runtime_error("Invalid phone caption");
+            const CatalogSelection captionValue{{text, shared.locale, false}, "hacker-elite", textProvider};
+            auto caption = next.view.prepareCaption(captionIndex, captionValue, RemoteTextStyle::LocalText);
             steps.push_back({std::move(caption), phase, sound, delay});
             return {};
         };
         const std::array<ScriptValue, 6> args{form.page, std::string("start"), facts.answered,
                                              std::int64_t(facts.voice), ringRoll, speechRoll};
         if (form.content.invokeView(form.target, "handle", args,
-                                    {{"cue", {String, String, String, Integer}, Nil, cue}}) != form.page ||
+                                    {{"caption_text", {String}, String, captionText},
+                                     {"caption_cue", {String, String, String, Integer}, Nil, cue}}) != form.page ||
             steps.empty() || steps.back().phase != Phase::Complete)
             throw std::runtime_error("Incomplete phone sequence");
         if (display && !std::ranges::equal(steps, display->steps, [](const Step &a, const Step &b) {

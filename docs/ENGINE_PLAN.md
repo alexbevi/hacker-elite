@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Phone transcript assembly into Lua.**
-Let the view choose the full caption for each cue, including cues that keep
-the previous line. Preserve catalog fallback, deadlines, and recorder state
-when reloading an active call.
+**Move the Voice Phone cue cursor and deadline policy into Lua.**
+Use monotonic time supplied by the engine to decide which cue is due. Keep
+caption and sound publication atomic, preserve the recorder's phase across
+reload, and check deadline equality and hidden calls.
 
 ## Desktop and core simulation priorities
 
