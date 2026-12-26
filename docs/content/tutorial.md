@@ -315,12 +315,11 @@ and C++ UI.
 
 ## IP Lookup and discovered Links
 
-[IpLookupTask](../../src/game/ip_lookup.cpp) and
-[IpLookupWindow](../../src/ui/ip_lookup_window.cpp) own installed IP_Lookup in C++.
-This is UI flow and a canonical-location lookup mechanism, like the contact Add
-operation. It introduces no Lua behavior, export, host, VM contract or saved task
-schema. Lua-generated hosts and producer-owned name recipes supply the data;
-world.link-policy continues to own removal permission only.
+[IpLookupTask](../../src/game/ip_lookup.cpp) owns the checked lookup in the
+simulated world. [The Lua task view](../../packs/hacker-elite/src/ui/tasks/ip_lookup.lua)
+supplies the window for both Lookup and [Probe](tasks.md#ip-probe).
+Lua-generated hosts and producer-owned name recipes supply the data.
+`world.link-policy` owns removal permission.
 
 Go toggles Input to Pending and any other phase to Input, without capturing text
 or granting a link. The next visible shared CPU tick reads the current display,
@@ -347,12 +346,25 @@ adding a link; this resets its filter and row offset as native GiveLink does.
 Failures publish no candidate, retire the task and report no entered text.
 Connections v2 diagnostics contain task ID, found/added flags and link count.
 
-The three native controls are iplookup_go, iplookup_display and iplookup_close
-with the task instance suffix. ip-lookup.ui.* owns Enter IP, IP Not found and the
-three tooltips. The window owns the grey backdrop; LoginInput OverlayText keeps
-shared editing, caret, focus and IME handling while leaving that backdrop visible.
-Enter inserts a newline rather than submitting another page's form. Result and
-prompt captions use shared whole-grapheme reveal at 50 ms per grapheme. The
-existing prepared-field reveal bound is 127 UTF-8 bytes; native names fit it.
+### Lookup and Probe view
+
+The [task router](runtime.md#desktop-task-window-routing) selects
+`hacker-elite:ip-lookup-window` for both programs. The
+[window adapter](../../src/app/ip_lookup_window.cpp) supplies the scoped input
+and checked task actions.
+
+- `open(is_probe)` returns the initial view state. `compose(state, instance, is_probe)`
+  lays out the controls and returns `"window"`. The default Lookup uses the
+  Go and Close bitmaps. Probe uses text buttons. Both use the instance in control IDs.
+- `host.input(id, prompt, not_found, milliseconds_per_grapheme)` binds one static
+  canvas region to every field phase. The two caption arguments are catalog keys.
+  The base view uses the program's own namespace and a 50 ms reveal interval.
+- `handle(state, action, is_probe, blocked)` routes pointer actions through
+  `host.command` with an empty argument. The checked commands are `go`, `focus`
+  and `close`. Shared OverlayText editing owns caret, focus and IME handling.
+  Enter inserts a newline into the active field.
+
+The host advances complete graphemes and retains the prepared-field reveal
+bound of 127 UTF-8 bytes.
 [Native mapping](../evidence/world-link-policy.md#ip-lookup-and-link-grants)
 and [checks](../testing/recipes.md#ip-lookup) record the timing and publication scope.

@@ -1124,10 +1124,10 @@ command.
 
 | Command | Preconditions and effect |
 | --- | --- |
-| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory` and `revelation-tracker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
+| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker` and `ip-lookup` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
 | `host.command("raise", "")` | Requires an existing window. Changes its stacking order without recreating its controls or task. |
 
-Native presenters expose `voice-analyser`, `ip-lookup`, `trace-tracker`,
+Native presenters expose `voice-analyser`, `trace-tracker`,
 `gateway.device`, `security-bypass`, `progress-tool`, `decypher`,
 `password-breaker`, `tutorial`, `decrypter`, `log-deleter`,
 `log-undeleter` and `log-modifier`. The capability describes the admitted
@@ -1761,12 +1761,13 @@ strings omit the binding or tooltip.
 | `indicator(id, x, y, w, h, action, tip, offKey, offImage, onKey, onImage)` | A form with a binary result requires one stationary indicator. Each state has a catalog caption and an optional TIFF name. Use an empty name for centered text. Both states are prepared before publication. The host switches the caption and artwork together. |
 | `surface(id, x, y, w, h, action, tip)` | Forms with a native drawing callback require exactly one static surface. Use a positive rectangle inside the canvas. It receives normal pointer events and clips the callback at its place in draw order. Slides are invalid. Drawing needs no per-frame Lua call. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
-| `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
+| `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage, or `-1` to retain the source alpha. |
 | `scaled_image(id, name, filter, x, y, w, h, action, tip)` | Scale a TIFF to its control bounds with `nearest` or `linear` sampling. Each filter uses a separate image cache entry. |
 | `hover_border()` | Draw the theme text border on hover or press over the preceding label. Keep the artwork behind the text visible. |
 | `fit_image()` | Scale the preceding image and all its states to the control bounds. |
 | `tooltip(key)` | Set the preceding control's tooltip from a catalog key or a formatted text reference. |
 | `blend_image()` | Draw the preceding image using its alpha channel. |
+| `corner_background(a, b, alpha)` | Decorate the preceding region with the shared button-background raster. B fills the top-left and bottom-right corners. Colors use packed RGB, and alpha is 0–255. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |

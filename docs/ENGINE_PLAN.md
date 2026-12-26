@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the IP Lookup task window composition into Lua.**
-Preserve the checked in-game lookup and task lifetime. Verify a replacement
-layout from the software launcher and CPU panel.
+**Move IP Lookup task phases into a Lua gameplay provider.**
+Preserve the pending input snapshot, whole-second result lifetime and checked
+link publication across the normal CPU tick.
 
 ## Desktop and core simulation priorities
 

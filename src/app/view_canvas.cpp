@@ -85,6 +85,13 @@ ViewCanvas::ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
       _target(std::move(target)), _started(now), _bind(std::move(bind)),
       _localized(shared.localized || shared.locale != "en") {}
 
+bool ViewCanvas::inputRegion(std::string_view id) const {
+    return std::ranges::any_of(_items, [&](const auto &item) {
+        return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&
+               item.control->id() == id;
+    });
+}
+
 CatalogSelection ViewCanvas::lookup(const std::string &key) const {
     return _shared.content.viewText(_target, _shared.locale, key);
 }
@@ -154,7 +161,9 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
     const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
-    auto decoded = loadViewImage(_shared.resources, name, opacity, _images.textures.size(), _images.bytes, 24);
+    auto bytes = _images.bytes + _generatedBytes;
+    auto decoded = loadViewImage(_shared.resources, name, opacity, _images.textures.size(), bytes, 24);
+    _images.bytes = bytes - _generatedBytes;
     auto texture = std::make_shared<ImageTexture>(_renderer, decoded, sampling);
     return _images.textures.emplace(key, std::move(texture)).first->second.get();
 }
@@ -279,7 +288,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 4, 9);
-            const int opacity = number(a[8], 0, 100);
+            const int opacity = number(a[8], -1, 100);
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
             return {};
         }},
@@ -289,6 +298,26 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             auto &item = add(a, 3, 7);
             item.images.fill(image(string(a[1]), 100, filter));
             item.scaled = true;
+            return {};
+        }},
+        {"corner_background", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty()) throw std::runtime_error("Corner background requires a region");
+            auto &item = _items.back();
+            const auto &bounds = item.destination;
+            if (!item.region || bounds.w <= 0 || bounds.h <= 0 || item.images.front())
+                throw std::runtime_error("Invalid or duplicate corner background");
+            const auto bytes = std::size_t(bounds.w) * bounds.h * 4;
+            if (_images.bytes + _generatedBytes + bytes > viewImageByteBudget) throw std::runtime_error("View image budget exceeded");
+            const auto color = [&](std::size_t index) {
+                const auto rgb = packedColor(a[index]);
+                return ThemeColor{rgb.r / 255.f, rgb.g / 255.f, rgb.b / 255.f};
+            };
+            item.imageOpacity = static_cast<std::uint8_t>(number(a[2], 0, 255));
+            auto raster = makeButtonBackground(bounds.w, bounds.h, color(0), color(1));
+            auto &texture = _generatedImages.emplace_back(std::make_unique<ImageTexture>(_renderer, raster));
+            _generatedBytes += bytes;
+            item.images.fill(texture.get());
+            item.imageMode = ImageDrawMode::Blend;
             return {};
         }},
         {"paint_box", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
@@ -663,8 +692,9 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
             if (_selected && item.pressedWhen == _selected)
                 appearance = item.invertPress && state == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
             const auto *texture = item.images[static_cast<unsigned>(appearance)];
-            if (item.scaled) texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode);
-            else texture->draw(bounds.x, bounds.y, item.imageMode);
+            if (item.scaled)
+                texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode, {255, 255, 255}, item.imageOpacity);
+            else texture->draw(bounds.x, bounds.y, item.imageMode, {255, 255, 255}, item.imageOpacity);
         }
         if (item.boxColor && (!item.activeOnly || state != ButtonState::Normal)) {
             const auto &box = item.hitBox ? item.control->bounds : bounds;

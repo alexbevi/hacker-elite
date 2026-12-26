@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
+#include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
 #include "app/view_audio.h"
 #include "app/remote_page_input.h"
@@ -3931,7 +3932,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
             return voice && voice->current() ? voice->preparePlayback(action, name) : nullptr;
         }));
 }
-void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
+void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string target) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
         if (!live())
             throw std::logic_error("IP Lookup requires a live Desktop");
@@ -3953,9 +3954,8 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     };
     _taskWindows.add(std::make_unique<IpLookupWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-        _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now,
-        _shared->localized, publish));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
+        std::move(target), publish));
 }
 void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
@@ -4045,7 +4045,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     if (_session->voiceAnalyser(handle))
         present("voice-analyser", [&](std::string) { presentVoiceAnalyser(handle, now); });
     else if (_session->ipLookup(handle))
-        present("ip-lookup", [&](std::string) { presentIpLookup(handle, now); });
+        present("ip-lookup", [&](std::string target) { presentIpLookup(handle, now, std::move(target)); }, Layout::Script);
     else if (_session->agentDirectory(handle))
         present("agent-directory", [&](std::string target) { presentAgentDirectory(handle, now, std::move(target)); },
                 Layout::Script);

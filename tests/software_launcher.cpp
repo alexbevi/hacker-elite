@@ -480,6 +480,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated File Copier launch lost its run cue");
         } else cue(desktop, 0);
     }
+    for (const std::string_view variant : {"lookup-view", "lookup-invalid"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"IP_Lookup", 2, 2, 0, 0, 1.f, 10}, 17}});
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        require(caption(desktop, "hud_software 0") == "IP_Lookup v1.0", "Lookup missing from the software menu");
+        click(desktop, "hud_software 0", 2003);
+        const auto task = session.tasks()->first("IP_Lookup");
+        if (variant == "lookup-invalid") {
+            const auto error = desktop.takeError();
+            require(error && error->find("Incomplete IP Lookup layout") != std::string::npos &&
+                        !task && !desktop.buttons().get("svb_priority 0") &&
+                        std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
+                            return row.button->id().starts_with("iplookup_");
+                        }),
+                    "Failed Lookup view left a task, CPU row or controls");
+            continue;
+        }
+        require(task && session.ipLookup(task) && !desktop.takeError(), "Lookup replacement did not launch");
+        const Test::InspectionScenario lookup(*renderer, *window, root, "ip_lookup_window.lua");
+        lookup("play", desktop, *shared, 2003, {
+            {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},
+            {"same_task", {}, ScriptKind::Boolean, [&](auto) { return session.tasks()->first("IP_Lookup") == task; }},
+        });
+        require(!session.tasks()->contains(task) && !desktop.buttons().get("svb_priority 0"),
+                "Closing the Lookup replacement left its task or CPU row");
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload"}) {
         const bool reloading = variant == "tracker-reload";

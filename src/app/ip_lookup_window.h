@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "app/view_source.h"
 #include "ui/task_window.h"
-#include "game/game_session.h"
-#include "resources/resources.h"
-#include "ui/button_manager.h"
-#include "ui/message_box.h"
-#include "ui/text_renderer.h"
+#include <functional>
 
 namespace HackerElite {
+class GameSession;
+class MessageBox;
+struct SessionState;
+
 class IpLookupWindow : public TaskWindow {
-  public:
-    // Services/session outlive the view. Destruction hides it; Close removes its task.
-    IpLookupWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
-                   const FontSet &fonts, const Theme &theme, const Resources &resources,
-                   ButtonManager &buttons, MessageBox &messages, GameSession &session, TaskHandle task,
-                   std::uint32_t now, bool localized,
+public:
+    IpLookupWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+                   GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
                    std::function<void(const SessionState &, const std::function<void()> &)> publishWorld);
     ~IpLookupWindow() override;
     IpLookupWindow(const IpLookupWindow &) = delete;
@@ -27,7 +25,7 @@ class IpLookupWindow : public TaskWindow {
     void draw() override;
     void raise() override;
 
-  private:
+private:
     struct State;
     std::shared_ptr<State> _state;
 };

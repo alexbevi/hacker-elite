@@ -72,8 +72,9 @@ completion restores the entry prompt. The report is saved with ordinary mail.
 
 The selected `tools.ip-probe` rule provides `delay`, `cooldown` and `detail`
 through `ip-probe-v1`. Each takes the installed version as an integer and returns
-an integer. C++ owns the task, address lookup and checked inbox publication. See
-the [native evidence](../evidence/world-link-policy.md#ip-probe-reports).
+an integer. C++ owns the task, address lookup and checked inbox publication.
+The [shared Lua window](tutorial.md#lookup-and-probe-view) supplies the Probe
+controls and captions. [Native evidence](../evidence/world-link-policy.md#ip-probe-reports).
 
 ## Password Breaker rule
 

@@ -25,7 +25,22 @@ def fixtures(root, base):
     tests = Path(__file__).parent.resolve()
     shutil.copyfile(tests / "lua/scenarios/software_launcher.lua", root / "launcher.lua")
     shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
+    shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    lookup_view = "ip-lookup-window"
+    lookup = (base / manifest["views"][lookup_view]["script"]).read_text(encoding="utf-8")
+    moved = (lookup.replace("325, 444, 185, 14", "351, 444, 185, 14")
+             .replace("510, 445, 13, 13", "540, 445, 13, 13")
+             .replace('host.input(id, key .. "enter", key .. "not-found", 50)',
+                      'host.input(id, "software-lookup-view:prompt", "software-lookup-view:missing", 50)'))
+    for name, layout, messages in (
+        ("software-lookup-view", moved,
+         {"prompt": message("Game address"), "missing": message("Not in this game")}),
+        ("software-lookup-invalid", lookup.replace("host.input(id, ", 'host.input(id .. " missing", '), None),
+    ):
+        folder = view_pack(root, manifest["version"], name, lookup_view, messages)
+        (folder / "layout.lua").write_text(layout, encoding="utf-8")
+
     target = "revelation-tracker-window"
     source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
     custom = (source.replace("now + 4000", "now + 5000")
@@ -93,6 +108,13 @@ def fixtures(root, base):
     for name, script in [("adjusted", adjusted), ("edited", edited), ("rejected", rejected)]:
         (root / (name + ".lua")).write_text(script, encoding="utf-8")
     connection_fixtures(root, base)
+    lookup_art = root / "graphics/software"
+    lookup_art.mkdir(exist_ok=True)
+    (lookup_art / "go.tif").write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
+    for name in ("close", "close_h", "close_c"):
+        image = root / "graphics" / (name + ".tif")
+        if not image.exists():
+            image.write_bytes(tiff(13, 13, 3, bytes((80, 100, 120)) * 13 * 13))
     write_gateway_catalog(root)
     layout_images(root)
     for direction in ('up', 'down'):

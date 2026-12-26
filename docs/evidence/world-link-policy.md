@@ -112,10 +112,10 @@ showing an overdue result lets its next tick reset it. Go in result phase cancel
 that reset while retaining the displayed text. Pending evaluation uses the latest
 field value, not the earlier Go-click text.
 
-The [C++ contract](../content/tutorial.md#ip-lookup-and-discovered-links) maps this
-to IpLookupTask/IpLookupWindow and ip-lookup.ui.* catalogs. No UI Lua provider is
-introduced. Link grants are validated canonical-location/list operations; lookup
-has no game charge, RNG or world-time step. Private world/caption preparation and
+The [standalone contract](../content/tutorial.md#ip-lookup-and-discovered-links)
+maps this to the IP Lookup task and its selected window view. Link grants use
+checked canonical-location and list operations. Lookup has no game charge, RNG
+or world-time step. Private world/caption preparation and
 complete-world/task/input guards precede accepted publication. C++ maps separate
 native display/colour flags to the existing 0/1/2 display modes, preserving 2.
 It uses the existing monotonic UI clock in whole seconds and whole-grapheme

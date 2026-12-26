@@ -140,10 +140,7 @@ bool ViewList::revealedButton(std::string_view id) const {
 }
 
 bool ViewList::inputRegion(std::string_view id) const {
-    return std::ranges::any_of(_canvas._items, [&](const auto &item) {
-        return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&
-               item.control->id() == id;
-    });
+    return _canvas.inputRegion(id);
 }
 
 int ViewList::highlightRow(int slot) {

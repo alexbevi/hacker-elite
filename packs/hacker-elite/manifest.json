@@ -271,6 +271,7 @@
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window"] },
     "file-deleter-window": { "script": "src/ui/tasks/file_deleter.lua", "imports": ["file_tool_window"] },
+    "ip-lookup-window": { "script": "src/ui/tasks/ip_lookup.lua" },
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window"] },
     "agent-directory-window": { "script": "src/ui/tasks/agent_directory.lua" },
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },

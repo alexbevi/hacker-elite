@@ -21,6 +21,7 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
+    bool inputRegion(std::string_view id) const;
     struct Caption {
         std::size_t index;
         RemoteText label;
@@ -61,6 +62,7 @@ private:
         std::uint32_t duration = 0;
         std::array<const ImageTexture *, 3> images{};
         ImageDrawMode imageMode = ImageDrawMode::Opaque;
+        std::uint8_t imageOpacity = 255;
         std::optional<RemoteText> text, shown;
         std::optional<CatalogSelection> source;
         std::optional<CaptionReveal> caption;
@@ -102,6 +104,8 @@ private:
     std::optional<int> _selected;
     Images _images;
     std::unique_ptr<ImageTexture> _diagram;
+    std::vector<std::unique_ptr<ImageTexture>> _generatedImages;
+    std::size_t _generatedBytes = 0;
     std::size_t _sprites = 0;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
     struct Path {

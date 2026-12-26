@@ -41,7 +41,6 @@
 #include "ui/trace_tracker_window.h"
 #include "ui/gateway_device_window.h"
 #include "ui/security_bypass_window.h"
-#include "ui/ip_lookup_window.h"
 #include "ui/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
@@ -334,7 +333,7 @@ private:
     void serviceSecurityBypasses(std::uint32_t now);
     void serviceGatewayDevices();
     void publishGatewayDestruction(SessionSecurityChange &change);
-    void presentIpLookup(TaskHandle task, std::uint32_t now);
+    void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
     void presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target);
     void presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentDecypher(TaskHandle task, std::uint32_t now);

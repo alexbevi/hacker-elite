@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local layouts = {
+  ["ip-lookup"] = "hacker-elite:ip-lookup-window",
   ["file-copier"] = "hacker-elite:file-copier-window",
   ["file-deleter"] = "hacker-elite:file-deleter-window",
   defrag = "hacker-elite:defrag-window",
