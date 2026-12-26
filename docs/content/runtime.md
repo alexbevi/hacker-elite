@@ -1738,7 +1738,7 @@ strings omit the binding or tooltip.
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
-| `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
+| `shape(id, kind, x, y, w, h, action, tip)` | Draw a themed `button`, a hollow `button-frame` with a two-pixel rim, a bordered `panel`, an unbordered `flat-panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `reveal_rate(ms)` | Start the last `local-text` label empty. Multiply its grapheme count by 1 to 60,000 ms to obtain the duration, below 2³¹ ms. Reveal with the native floating-point rate. |
 | `reveal_steps(ms)` | Start the last `clipped-title` empty and reveal one whole grapheme per interval. Use 1 to 60,000 ms per step and a total below 2³¹ ms. |
 | `reveal_button(delay, duration)` | In a list, sheet or form layout, reveal the last stationary, nonempty `button` caption over 1–60,000 ms after a delay of 0–60,000 ms from view start. The first visible grapheme enables drawing and pointer input together. No separate hit box or other animation is allowed. |

@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
-from view_fixture import lan_preview_fixture, reload_fixture
+from view_fixture import lan_preview_fixture, reload_fixture, view_pack
 
 
 def voice_analyser_controls(root):
@@ -82,8 +82,22 @@ if __name__ == '__main__':
                     ('world.agent-directory-launch', 'agent-directory-launch-v1',
                      'return {open=function(date) ' + body + '; return nil end}'),
                 ])
+            model = json.loads((base / 'manifest.json').read_text())
+            target = 'agent-directory-window'
+            layout = (base / model['views'][target]['script']).read_text()
+            for name, candidate in (
+                ('agent-directory-view', layout.replace('page_size = 8', 'page_size = 2')
+                 .replace('"title", 285, 142', '"title", 335, 142')
+                 .replace('"next", 411, 374', '"next", 435, 374')),
+                ('agent-directory-invalid-view', layout.replace('    label(id, "title", 285, 142, 325, 25)',
+                                                                '    error("fixture layout rejection")')),
+            ):
+                folder = view_pack(root, model['version'], name, target)
+                (folder / 'layout.lua').write_text(candidate)
+            shutil.copyfile(Path(__file__).parent / 'lua/scenarios/agent_directory.lua', root / 'agent_directory.lua')
             for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many',
-                         'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy'):
+                         'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy',
+                         'agent-directory-view', 'agent-directory-invalid-view'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

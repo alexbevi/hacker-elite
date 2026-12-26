@@ -322,7 +322,7 @@ Both tasks are transient.
 ## Agent Directory
 
 The installed `Uplink_Agent_List` executable opens Agent Directory from the
-normal software menu. The view takes a snapshot of the saved agent handles and
+normal software menu. The task takes a snapshot of the saved agent handles and
 gateway files at launch. It sorts by handle and assigns ten parts by position
 in that ordered list. A readable numbered data part reveals the real names in
 its group. An encrypted part displays Encrypted. Missing data and the
@@ -341,6 +341,23 @@ and its page position are transient.
 The default Internal Services file bank supplies the reader and encrypted
 parts 0–3 and 5–9. The reader also recognizes part 4 if the gateway contains
 it. File access uses the existing administrator permission.
+
+### Agent Directory view
+
+The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/agent_directory.lua)
+owns the page size, layout, caption choices and navigation. The window host
+validates the row reads against the launch snapshot and publishes a composed
+page as one control replacement. The base view displays up to eight rows and
+omits unavailable navigation buttons.
+
+`open()` returns the initial page state. `compose(state, count, instance)`
+uses the canvas primitives and returns `"window"`. The one-based
+`host.encrypted(row)` supplies the fragment state. `host.cell(row, column, key)`
+supplies a text reference for `handle` or `identity`, using the catalog key
+when the name is concealed. Pass that reference to `host.text`. Include
+`instance` in control IDs so simultaneously installed controls have distinct
+identities. `handle(state, action, count)` returns the next page state.
+`host.command("close", "")` requests retirement of the live task.
 
 ### Agent Directory launch rule
 

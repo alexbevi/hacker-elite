@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/agent_directory_window.h"
 #include "app/view_audio.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
@@ -3946,10 +3947,9 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now,
         _shared->localized, publish));
 }
-void Desktop::presentAgentDirectory(TaskHandle task) {
+void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now) {
     _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
-        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
-        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now));
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
     if (!_shared->resources) throw std::logic_error("Revelation Tracker requires a live task and resources");
@@ -4015,7 +4015,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     else if (_session->ipLookup(handle))
         present("ip-lookup", [&] { presentIpLookup(handle, now); }, ExistingWindow::Raise);
     else if (_session->agentDirectory(handle))
-        present("agent-directory", [&] { presentAgentDirectory(handle); }, ExistingWindow::Raise);
+        present("agent-directory", [&] { presentAgentDirectory(handle, now); }, ExistingWindow::Raise);
     else if (_session->revelationTracker(handle))
         present("revelation-tracker", [&] { presentRevelationTracker(handle, now); }, ExistingWindow::Raise);
     else if (_session->traceTracker(handle))
@@ -4163,7 +4163,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
     });
     serviceTaskWindows<VoiceAnalyserWindow>("voice-analyser", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<IpLookupWindow>("ip-lookup", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [](auto &view) { view.update(); });
+    serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [now](auto &view) { view.update(now); });
     serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
     serviceTaskWindows<TraceTrackerWindow>("trace-tracker", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<DecypherWindow>("decypher", [this, now](auto &view) { view.update(now, _messages.visible()); });

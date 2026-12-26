@@ -13,24 +13,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-
-
-def view_pack(root, base_version, name, target, messages=None):
-    folder = root / name
-    folder.mkdir()
-    write_json(folder / 'manifest.json', {
-        'format_version': 1, 'id': name, 'version': '1.0.0',
-        'title': name, 'default_locale': 'en' if messages else None,
-        'catalogs': {'en': 'en.json'} if messages else {},
-        'script_api': 1, 'lua': '5.5', 'requires': ['catalogs-v1', 'views-v1'],
-        'dependencies': {'hacker-elite': base_version},
-        'views': {'window': {'script': 'layout.lua', 'replaces': 'hacker-elite:' + target}},
-        'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
-                       'source': 'Original test fixture'},
-    })
-    if messages:
-        write_json(folder / 'en.json', {'format_version': 1, 'locale': 'en', 'messages': messages})
-    return folder
+from view_fixture import view_pack
 
 
 if __name__ == '__main__':

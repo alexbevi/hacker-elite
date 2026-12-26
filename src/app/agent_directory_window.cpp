@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/agent_directory_window.h"
+#include "app/view_arguments.h"
+#include "engine/view.h"
+#include "game/game_session.h"
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr auto target = "hacker-elite:agent-directory-window";
+}
+
+AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                                           MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now)
+    : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
+      _session(session), _task(task) {
+    compose(_source.content.invokeView(target, "open", {}, {}), now);
+}
+
+bool AgentDirectoryWindow::active() const { return _session.agentDirectory(_task); }
+
+void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    const auto *rows = _session.agentDirectory(_task);
+    if (!rows) throw std::logic_error("Agent Directory is unavailable");
+    const auto previous = _page.canvas ? std::span<const std::shared_ptr<Button>>(_page.canvas->registrations())
+                                       : std::span<const std::shared_ptr<Button>>{};
+    ButtonManager::Replacement replacement(_buttons, previous);
+    Page next{std::move(state), std::make_shared<std::optional<std::string>>(), {}};
+    next.canvas = std::make_unique<ViewCanvas>(_renderer, _source, _buttons, _messages, target, now,
+        [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
+            button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
+                if (auto pending = action.lock()) *pending = name;
+            });
+        });
+
+    std::map<std::string, CatalogSelection> captions;
+    auto hosts = next.canvas->bindings([&](const ScriptValue &reference) {
+        const auto &key = string(reference);
+        if (const auto found = captions.find(key); found != captions.end()) return found->second;
+        return _source.content.viewText(target, _source.locale, key);
+    });
+    const auto row = [&](const ScriptValue &index) -> const AgentDirectoryRow & {
+        return (*rows)[number(index, 1, static_cast<int>(rows->size())) - 1];
+    };
+    hosts.push_back({"encrypted", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+        return row(args[0]).encrypted;
+    }});
+    hosts.push_back({"cell", {Integer, String, String}, String, [&](auto args) -> ScriptValue {
+        if (captions.size() == 256) throw std::runtime_error("Too many Agent Directory captions");
+        const auto &entry = row(args[0]);
+        const auto &column = string(args[1]);
+        auto caption = _source.content.viewText(target, _source.locale, string(args[2]));
+        if (column == "handle") caption.message.text = entry.handle;
+        else if (column == "identity") {
+            if (entry.name) caption.message.text = *entry.name;
+        } else {
+            throw std::runtime_error("Unknown Agent Directory column");
+        }
+        auto key = "@" + std::to_string(captions.size());
+        captions.emplace(key, std::move(caption));
+        return key;
+    }});
+
+    const std::array<ScriptValue, 3> args{next.state, std::int64_t(rows->size()), std::to_string(_task.instance)};
+    if (_source.content.invokeView(target, "compose", args, std::move(hosts)) != "window" ||
+        next.canvas->registrations().empty())
+        throw std::runtime_error("Incomplete Agent Directory layout");
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain,
+                       ButtonManager::Replacement::Placement::PreviousLayer);
+    _page = std::move(next);
+}
+
+void AgentDirectoryWindow::update(std::uint32_t now) {
+    const auto *rows = _session.agentDirectory(_task);
+    if (!rows) return;
+    auto action = std::exchange(*_page.action, {});
+    if (action) {
+        std::optional<Engine::ViewCommand> command;
+        const std::array<ScriptValue, 3> args{_page.state, std::move(*action), std::int64_t(rows->size())};
+        auto state = _source.content.invokeView(target, "handle", args, {Engine::commandBinding(command)});
+        if (command) {
+            if (command->name != "close" || !command->argument.empty())
+                throw std::runtime_error("Unknown Agent Directory command");
+            _session.tasks()->remove(_task, TaskRetirement::Closed);
+            return;
+        }
+        if (state != _page.state) compose(std::move(state), now);
+    }
+    _page.canvas->update(now);
+}
+
+void AgentDirectoryWindow::draw() {
+    if (active()) _page.canvas->draw();
+}
+
+void AgentDirectoryWindow::raise() {
+    if (active())
+        for (const auto &button : _page.canvas->registrations()) _buttons.bringToFront(button->id());
+}
+} // namespace HackerElite

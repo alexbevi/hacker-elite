@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Agent Directory task window layout into Lua.**
-Preserve search input, results and checked selection. Verify a replacement
-layout through the normal desktop task entry.
+**Move the Revelation Tracker task window layout into Lua.**
+Preserve the tracked entries and window lifetime. Verify a replacement layout
+through the normal software launcher.
 
 ## Desktop and core simulation priorities
 

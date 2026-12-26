@@ -348,6 +348,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 2, 6);
             if (string(a[1]) == "panel") item.shape = Shape::Panel;
+            else if (string(a[1]) == "flat-panel") item.shape = Shape::PanelLabel;
             else if (string(a[1]) == "button") item.shape = Shape::Button;
             else if (string(a[1]) == "button-frame") {
                 if (item.destination.w <= 4 || item.destination.h <= 4) throw std::runtime_error("Button is too small");

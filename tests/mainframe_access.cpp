@@ -83,6 +83,7 @@ struct Fixture {
             "--profiles",home.string(),"--fallback",font.string()};
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
+            mode == "agent-directory-view" || mode == "agent-directory-invalid-view" ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         if (developmentViews())
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
@@ -2513,7 +2514,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;
-    if (f.name == "agent-directory-failure") {
+    if (f.name == "agent-directory-failure" || f.name == "agent-directory-invalid-view") {
         t.clickSoftware(agentDirectoryProgram, 10);
         t.frame(false);
         require(t.desktop.takeError() && !game.tasks()->first(agentDirectoryProgram) &&
@@ -2549,32 +2550,17 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(*state.worldSchedule == before, "Directory launch changed an uninitialized campaign");
     else
         verifyLaunch(before.nextSequence);
-    const auto suffix = " " + std::to_string(handle.instance);
-    const auto cell = [&](std::size_t row, std::size_t col) {
-        return t.button("agent_directory_row " + std::to_string(row) + " " + std::to_string(col) + suffix)->caption;
-    };
-    require(cell(0, 0) == "Aardvark" && cell(0, 1) == "Speaker" &&
-            cell(1, 0) == "Agent" && cell(1, 1) == "Unavailable" && cell(2, 0) == "Zebra",
-            "Directory did not project the readable row and conceal the Player in handle order");
-    if (f.name == "agent-directory-many") {
-        require(cell(2, 1) == "Unavailable", "A missing fragment disclosed an Agent's identity");
-        t.click("agent_directory_next" + suffix);
-        require(cell(0, 0) == "Zulu5" && cell(1, 1) == "Encrypted" && cell(2, 0) == "Zulu7" && cell(3, 0).empty() &&
-                    t.button("agent_directory_next" + suffix)->bounds.w == 0,
-                "The final directory page retained entries or navigation from the previous page");
-        t.desktop.draw();
-        t.click("agent_directory_previous" + suffix);
-        require(cell(0, 0) == "Aardvark" && cell(0, 1) == "Speaker",
-                "Returning to the first page changed its snapshot");
-    } else {
-        require(cell(2, 1) == state.population->people[1].name,
-                "The last readable part did not override its encrypted predecessor");
+    {
+        using namespace Test::Scenario;
+        const auto root = f.home.parent_path();
+        DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &t.desktop, f.now, {}};
+        auto host = input.bindings(f.shared->assets->theme, root, "");
+        const auto bytes = Detail::readFile(root / "agent_directory.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "agent_directory.lua", std::move(host));
+        const std::array<ScriptValue, 3> args{std::to_string(handle.instance), f.name, state.population->people[1].name};
+        std::get<std::monostate>(scenario.invoke("browse", args));
     }
-    t.desktop.draw();
-    t.click("agent_directory_close" + suffix);
-    t.frame();
-    require(!game.tasks()->contains(handle) && !t.desktop.buttons().get("agent_directory_title" + suffix),
-            "Closing the directory left its task or controls installed");
+    require(!game.tasks()->contains(handle), "Closing the directory left its task installed");
     if (!restore && f.name == "agent-directory") {
         const auto next = state.worldSchedule->nextSequence;
         require(t.launch(agentDirectoryProgram, 10) != handle, "Reopening reused a retired directory task");
