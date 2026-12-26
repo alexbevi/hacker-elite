@@ -174,10 +174,13 @@ class GameSession::FileDeleterTask final : public Task {
     TaskHandle _handle;
     bool _busy = false;
 };
-TaskHandle GameSession::addFileDeleterTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addFileDeleterTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "File Deleter launch requires active gameplay content");
-    auto task = std::make_unique<FileDeleterTask>(*this, content); auto *payload = task.get();
-    const auto handle = _tasks->add("File_Deleter", version, std::move(task)); payload->bind(handle); return handle;
+    auto task = std::make_unique<FileDeleterTask>(*this, content);
+    auto *payload = task.get();
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
+    payload->bind(handle);
+    return handle;
 }
 const FileDeleterState *GameSession::fileDeleter(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

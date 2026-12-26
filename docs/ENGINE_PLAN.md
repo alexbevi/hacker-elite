@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file utility launch selection into the pack.**
-Route File Copier, File Deleter and Defrag through the software launch rule.
-Preserve exact installed-file admission, gateway definitions for copying, and
-task window publication.
+**Move Agent Directory and Revelation Tracker launch selection into the pack.**
+Use the software launch rule and preserve initial view setup, task identity,
+and CPU reopen behavior.
 
 ## Desktop and core simulation priorities
 

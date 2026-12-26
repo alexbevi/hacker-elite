@@ -208,12 +208,12 @@ class GameSession::FileCopierTask final : public Task {
     TaskHandle _handle;
     bool _busy = false;
 };
-TaskHandle GameSession::addFileCopierTask(const ContentSet &content, float version,
+TaskHandle GameSession::addFileCopierTask(const ContentSet &content, const FileData &program,
                                           const GatewayDefinitions &gateways) {
     require(usesGameplay(content), "File Copier launch requires active gameplay content");
     auto task = std::make_unique<FileCopierTask>(*this, content, gateways);
     auto *payload = task.get();
-    const auto handle = _tasks->add("File_Copier", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }

@@ -16,12 +16,17 @@ provider error fails the launch.
 | --- | --- |
 | `ip-lookup` | Start a Lookup task using the installed title and version. |
 | `ip-probe` | Start a Probe task using the installed title and a whole-number version accepted by the Probe policy. |
+| `file-copier` | Start a File Copier task. Use supplied gateway definitions when available, the saved gateway snapshot when present, or load definitions from the mounted dataset. |
+| `file-deleter` | Start a File Deleter task using the installed title and version. |
+| `defrag` | Start a gateway compaction task using the installed title and version. |
 | `unavailable` | Report an unsupported launch without starting a task. |
 | `legacy` | Continue to the remaining security-bypass launch adapter. |
 
 The [default provider](../../packs/hacker-elite/src/game/software/launch.lua)
-maps `IP_Lookup` to Lookup and `IP_Probe` versions 1–3 to Probe. A replacement can
-select either capability for a different installed title. Launch preserves the
+maps `IP_Lookup` to Lookup, `IP_Probe` versions 1–3 to Probe, and
+`File_Copier`, `File_Deleter`, and `Defrag` to their corresponding utilities.
+A replacement can choose any of these capabilities for another installed
+title. Launch preserves the
 [software menu's](runtime.md#software-launcher) notice and cue publication.
 
 ## Software market contract

@@ -602,8 +602,9 @@ file/UserID targets record completion separately from manual deselection. A
 view can reselect only its still-live completed origin, with no intervening
 selection or explicit empty drop. The selected rule does not read or set the view selection.
 
-The installed File Copier task copies the selected retail gateway catalog at admission, then supplies
-current modem and definition bandwidth on each source target. File-server
+The [File Copier launch capability](software.md#installed-software-launch-rule)
+retains the gateway definitions at admission. Source targeting uses the
+current modem and gateway bandwidth. File-server
 permission still runs before row/task evaluation. Source binding retains the
 session's remote host identity and memory slot; subsequent work rereads that
 slot, so replacing its file does not silently turn it into an early snapshot.

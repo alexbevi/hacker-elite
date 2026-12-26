@@ -3818,7 +3818,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
         const bool revelation = selection.title == "Revelation";
         for (const auto &cue : selection.cues) _sounds.stage(cue);
         _sounds.preparePublication();
-        if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") &&
+        if (selection.title == "Voice_Analyser" &&
             !_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
             _gatewayDefinitions.load(*_shared->resources);
         const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;

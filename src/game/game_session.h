@@ -602,7 +602,7 @@ public:
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
     std::size_t takeRevelationReleases() noexcept;
     void startRevelationRelease(std::uint32_t now);
-    // File Copier and Voice Analyser copy the supplied gateway catalog.
+    // Tasks that need gateway definitions retain their own copy.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
                                                    std::optional<std::uint32_t> launchTime = {},
@@ -911,7 +911,7 @@ private:
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
     class DefragTask;
-    TaskHandle addDefragTask(const ContentSet &content, float version);
+    TaskHandle addDefragTask(const ContentSet &content, const FileData &program);
     class FileCopierTask;
     class DecrypterTask;
     class DecypherTask;
@@ -938,10 +938,10 @@ private:
     TaskHandle addLogDeleterTask(const ContentSet &content, float version);
     std::unique_ptr<LogToolTargetCommit> prepareLogToolTarget(TaskHandle handle,
         const LogBankReference &reference, LogSelection selection);
-    TaskHandle addFileDeleterTask(const ContentSet &content, float version);
+    TaskHandle addFileDeleterTask(const ContentSet &content, const FileData &program);
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
-    TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
+    TaskHandle addFileCopierTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     bool canTargetRetainedLanFileRow(std::uint32_t owner);
     bool canTargetRetainedLanLogRow(std::uint32_t owner);
     SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation,

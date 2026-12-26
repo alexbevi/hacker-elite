@@ -28,9 +28,9 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
-    folder = root / "software-lookup-launch"
+    folder = root / "software-task-launch"
     pack = gameplay_pack(folder)
-    pack["id"] = "software-lookup-launch"
+    pack["id"] = "software-task-launch"
     pack["requires"].append("software-launch-v1")
     pack["dependencies"] = {"hacker-elite": manifest["version"]}
     rule = copy.deepcopy(manifest["behaviors"][launch_target])
@@ -39,7 +39,9 @@ def fixtures(root, base):
     pack["replacements"] = {"hacker-elite:" + launch_target: "launch"}
     write_json(folder / "manifest.json", pack)
     (folder / "scripts/launch.lua").write_text("""
+local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)
+  if title == "Pack_File_Utility" then return file_tools[version] or "unavailable" end
   if title ~= "Pack_Address_Tool" then return "legacy" end
   if version == 2 then return "ip-probe" end
   if version == 3 then return "unknown-fixture-capability" end
@@ -131,6 +133,7 @@ end}
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
     (lookup_art / "go.tif").write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
+    (root / "file-utility-del.tif").write_bytes(tiff(20, 15, 3, bytes((160, 80, 30)) * 20 * 15))
     for name in ("close", "close_h", "close_c"):
         image = root / "graphics" / (name + ".tif")
         if not image.exists():

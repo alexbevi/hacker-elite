@@ -1,7 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.test("ip_addressing", "hacker-elite:software.launch", "")
+  local target = "hacker-elite:software.launch"
+  host.test("ip_addressing", target, "")
+  host.test("file_utilities", target, "")
   return nil
 end
 
@@ -19,4 +21,12 @@ local function ip_addressing()
   return nil
 end
 
-return {cases = cases, ip_addressing = ip_addressing}
+local function file_utilities()
+  assert(host.select("File_Copier", 1.0) == "file-copier")
+  assert(host.select("File_Deleter", 2.5) == "file-deleter")
+  assert(host.select("Defrag", 1.0) == "defrag")
+  assert(host.select("file_copier", 1.0) == "legacy")
+  return nil
+end
+
+return {cases = cases, ip_addressing = ip_addressing, file_utilities = file_utilities}

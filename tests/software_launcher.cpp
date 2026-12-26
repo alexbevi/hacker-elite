@@ -515,7 +515,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Closing the Lookup replacement left its task or CPU row");
     }
     for (const float version : {1.f, 2.f, 3.f}) {
-        auto shared = sharedData("lookup-launch");
+        auto shared = sharedData("task-launch");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -550,6 +550,46 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Launcher did not distinguish a declined selection from an invalid capability");
             cue(desktop, 0);
         }
+    }
+    fs::copy_file(root / "file-utility-del.tif", root / "graphics/software/del.tif");
+    for (const auto &[version, prefix] : {std::pair{1.f, "filecopier"},
+                                          std::pair{2.f, "filedeleter"}, std::pair{3.f, "defrag"}}) {
+        auto shared = sharedData("task-launch");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        constexpr auto title = "Pack_File_Utility";
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title, 2, 2, 0, 0, version, 1}, 17}});
+        model.gateway.snapshot.reset();
+
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+
+        const auto task = session.tasks()->first(title);
+        const auto record = session.tasks()->record(task);
+        const auto suffix = " " + std::to_string(task.instance);
+        const auto control = std::string(prefix);
+        const auto error = desktop.takeError();
+        require(record && record->version == version && !error &&
+                    desktop.buttons().get(control + "_progress" + suffix) && desktop.buttons().get("svb_priority 0"),
+                ("Pack file utility failed for " + control + ": " + error.value_or("missing task or window")).c_str());
+        if (version == 1) {
+            const auto *source = model.gateway.files.atMemory(17);
+            require(source, "Pack Copier source fixture is missing");
+            auto target = session.prepareGatewayFileTarget({source->id, 17});
+            require(target.outcome() == FileTargetOutcome::Copier, "Pack Copier did not accept a gateway target");
+            session.commitFileTarget(target);
+            const auto *copier = session.fileCopier(task);
+            require(copier && copier->required > 0, "Pack Copier did not retain the loaded gateway definitions");
+        }
+        click(desktop, control + "_close" + suffix, 2004);
+        desktop.update(2005);
+        require(session.tasks()->snapshot().empty(), "Pack file utility survived Close");
     }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload"}) {

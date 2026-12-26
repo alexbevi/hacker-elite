@@ -156,9 +156,9 @@ private:
     std::int32_t completed = 0, required = 0, scanned = -1, placed = 0;
 };
 
-TaskHandle GameSession::addDefragTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addDefragTask(const ContentSet &content, const FileData &program) {
     if (!usesGameplay(content)) throw std::logic_error("Gateway compaction requires the active content selection");
-    return _tasks->add("Defrag", version, std::make_unique<DefragTask>(*this, content));
+    return _tasks->add(program.title, program.version, std::make_unique<DefragTask>(*this, content));
 }
 bool GameSession::hasDefragTask(TaskHandle task) const {
     const auto entry = _tasks ? _tasks->find(task) : nullptr;

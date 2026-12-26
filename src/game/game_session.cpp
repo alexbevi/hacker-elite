@@ -1180,18 +1180,12 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         if (!gateways) throw std::runtime_error("Voice Analyser requires gateway definitions");
         return addVoiceAnalyserTask(content, version, *gateways);
     }
-    if (title == "File_Copier") {
-        if (!gateways) throw std::runtime_error("File Copier requires gateway definitions");
-        return addFileCopierTask(content, (*found)->data.version, *gateways);
-    }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
     if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
     if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
-    if (title == "Defrag") return addDefragTask(content, version);
-    if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version, content);
     if (title == revelationTrackerProgram)
@@ -1226,6 +1220,21 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addIpLookupTask(content, program.title, program.version, false);
     if (capability == "ip-probe")
         return addIpLookupTask(content, program.title, program.version, true);
+    if (capability == "file-deleter")
+        return addFileDeleterTask(content, program);
+    if (capability == "defrag")
+        return addDefragTask(content, program);
+    if (capability == "file-copier") {
+        if (gateways && !gateways->entries().empty())
+            return addFileCopierTask(content, program, *gateways);
+        GatewayDefinitions definitions;
+        if (!_state->gateway.snapshot) {
+            if (!resources.mounted())
+                throw std::runtime_error("File Copier requires gateway definitions");
+            definitions.load(resources);
+        }
+        return addFileCopierTask(content, program, definitions);
+    }
     if (capability == "unavailable")
         return {};
     if (capability == "legacy")
