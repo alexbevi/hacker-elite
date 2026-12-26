@@ -13,19 +13,17 @@ HudStatusState sessionHudStatus(const SessionState &state) {
     return view;
 }
 
-std::optional<RevelationTrackerReport> sessionRevelationTrackerReport(const SessionState &state) {
-    if (!state.plotInfections)
-        return std::nullopt;
+std::optional<std::vector<RevelationTrackerSite>> sessionRevelationTrackerSites(const SessionState &state) {
+    if (!state.plotInfections) return std::nullopt;
 
-    RevelationTrackerReport report;
-    report.hasTrackedAddresses = !state.plotInfections->empty();
-    report.infections.reserve(state.plotInfections->size());
+    std::vector<RevelationTrackerSite> sites;
+    sites.reserve(state.plotInfections->size());
     for (const auto &address : *state.plotInfections) {
         const auto *computer = state.findComputer(address);
-        if (computer && computer->revelationVersion > 0.0f)
-            report.infections.push_back({address, computer->revelationDate});
+        sites.push_back({address, computer ? computer->revelationDate : std::nullopt,
+                         computer ? computer->revelationVersion.value_or(0.0f) : 0.0f});
     }
-    return report;
+    return sites;
 }
 
 std::string_view sessionHudLocation(const SessionState &state) {

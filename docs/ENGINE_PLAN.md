@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Revelation Tracker task window layout into Lua.**
-Preserve the tracked entries and window lifetime. Verify a replacement layout
-through the normal software launcher.
+**Select desktop task windows through the Lua game entry.**
+Preserve task identities, CPU controls and reopen behavior. Verify a replacement
+routing decision and rollback of a rejected launch.
 
 ## Desktop and core simulation priorities
 

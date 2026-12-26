@@ -261,10 +261,31 @@ history shows that the history is unavailable. A tracked host with no
 recorded timestamp still shows its address.
 
 The title selects the task and Close retires its CPU row and controls.
-The fixed scrollable panel keeps all rows accessible. It uses
-`revelation-tracker.ui.*` captions in the base catalog. The task reads
-existing world state and uses no additional save fields.
+The fixed scrollable panel keeps all rows accessible. The task reads existing
+world state and uses no additional save fields.
 [Native Tracker](../evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
+
+### Revelation Tracker view
+
+The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/revelation_tracker.lua)
+owns the layout, listening deadline, row filter and captions. The host
+supplies the saved site order and current versions and dates. The document
+widget shapes, clips and scrolls the selected report.
+
+- `open(now)` schedules one wake at a wrapping 32-bit presentation time
+  with `host.wake_at(milliseconds)` and returns the initial view state.
+- `compose(state, instance)` publishes canvas controls and one
+  `host.document(id, x, y, w, h, initial, up, track, down)`. Its final four
+  arguments are catalog keys for the initial text and scrollbar tooltips.
+  Include `instance` in control IDs. Return `"window"`.
+- `handle(state, "report", known, count)` runs at the listening deadline
+  and when the site snapshot changes. Use the one-based `host.version(index)`
+  and `host.dated(index)` to select rows. `host.format(key, index)` supplies
+  the named `address` and, when recorded, `hour` and `minute` arguments.
+  Index zero formats a heading without row arguments. Publish one
+  `host.report(text, reset_scroll)` and return the next view state.
+- For a pointer action, `handle(state, action)` can send `select` or `close`
+  with an empty argument through `host.command` and returns the next state.
 
 ## Revelation release
 

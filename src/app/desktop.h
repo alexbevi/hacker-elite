@@ -42,7 +42,6 @@
 #include "ui/gateway_device_window.h"
 #include "ui/security_bypass_window.h"
 #include "ui/ip_lookup_window.h"
-#include "ui/revelation_tracker_window.h"
 #include "ui/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"

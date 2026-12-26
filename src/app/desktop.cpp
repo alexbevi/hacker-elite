@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "app/agent_directory_window.h"
+#include "app/revelation_tracker_window.h"
 #include "app/view_audio.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
@@ -3952,10 +3953,8 @@ void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now) {
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now));
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
-    if (!_shared->resources) throw std::logic_error("Revelation Tracker requires a live task and resources");
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
-        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
-        _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now, _shared->localized));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _taskWindows.add(std::make_unique<TraceTrackerWindow>(

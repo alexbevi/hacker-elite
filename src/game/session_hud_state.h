@@ -40,18 +40,14 @@ struct HudNotificationState {
     std::vector<Mission> missions;
 };
 
-struct RevelationTrackerReport {
-    struct Infection {
-        std::string address;
-        std::optional<std::uint32_t> date;
-        bool operator==(const Infection &) const = default;
-    };
-    std::vector<Infection> infections;
-    bool hasTrackedAddresses = false;
-    bool operator==(const RevelationTrackerReport &) const = default;
+struct RevelationTrackerSite {
+    std::string address;
+    std::optional<std::uint32_t> date;
+    float version;
+    bool operator==(const RevelationTrackerSite &) const = default;
 };
 
-std::optional<RevelationTrackerReport> sessionRevelationTrackerReport(const SessionState &state);
+std::optional<std::vector<RevelationTrackerSite>> sessionRevelationTrackerSites(const SessionState &state);
 
 std::string_view sessionHudLocation(const SessionState &state);
 HudHeaderState sessionHudHeader(const SessionState &state);

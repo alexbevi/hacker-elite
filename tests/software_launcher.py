@@ -11,18 +11,35 @@ import tempfile
 from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
-from catalog_fixture import replace_text, write_json
+from catalog_fixture import message, replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from gateway_layout_fixture import layout_images
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     tests = Path(__file__).parent.resolve()
     shutil.copyfile(tests / "lua/scenarios/software_launcher.lua", root / "launcher.lua")
+    shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
+    manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    target = "revelation-tracker-window"
+    source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
+    custom = (source.replace("now + 4000", "now + 5000")
+              .replace('"button", 64, 124, 246', '"button", 76, 124, 234')
+              .replace('id("list"), 64, 156, 318', 'id("list"), 76, 156, 306')
+              .replace('host.format(key .. heading, 0)',
+                       'host.format(heading == "clear" and "software-tracker-view:clear" or key .. heading, 0)'))
+    rejected = source.replace('  return "window"', '  error("fixture Tracker layout rejection")')
+    for name, script, messages in (
+        ("software-tracker-view", custom, {"clear": message("Network clear")}),
+        ("software-tracker-error", rejected, None),
+    ):
+        folder = view_pack(root, manifest["version"], name, target, messages)
+        (folder / "layout.lua").write_text(script, encoding="utf-8")
     shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
     reload_pack = root / "software-reload"
     shutil.copytree(base, reload_pack)

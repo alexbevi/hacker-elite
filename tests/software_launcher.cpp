@@ -480,8 +480,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated File Copier launch lost its run cue");
         } else cue(desktop, 0);
     }
-    {
-        auto shared = sharedData();
+    for (const std::string_view variant : {"", "tracker-view", "tracker-error"}) {
+        auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
         auto &initial = *session.state();
@@ -514,16 +514,35 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "The saved Revelation Tracker was not available through Software");
         click(desktop, "hud_software 0", 2003);
         const auto task = session.tasks()->first("Revelation_Tracker");
+        if (variant == "tracker-error") {
+            require(!task && desktop.takeError() &&
+                        std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
+                            return row.button->id().find("revelation_tracker_") != std::string::npos;
+                        }) && !desktop.buttons().get("svb_priority 0"),
+                    "Rejected Tracker view left task or scroll controls installed");
+            continue;
+        }
+        const bool custom = variant == "tracker-view";
+        const auto ready = custom ? 7000u : 6000u;
+        std::uint32_t clock = 2003;
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, clock, {}};
+        const auto bytes = Detail::readFile(root / "revelation_tracker.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "revelation_tracker.lua",
+                               input.bindings(shared->assets->theme, root, ""));
+        const auto verifyView = [&](std::string_view phase) {
+            const std::array<ScriptValue, 3> args{std::to_string(task.instance), std::string(phase), custom};
+            std::get<std::monostate>(scenario.invoke("verify", args));
+        };
         require(task && session.revelationTracker(task) && session.tasks()->record(task)->version == 1.0f &&
                     desktop.buttons().get("svb_priority 0") && !desktop.takeError(),
                 "The saved executable did not publish its Tracker task");
         const auto suffix = " " + std::to_string(task.instance);
         const auto body = "revelation_tracker_list" + suffix + " box";
-        require(caption(desktop, body) == "Listening...", "The tracker lost its listening screen");
+        verifyView("listening");
         model.speed = 0;
         const auto before = encodeSessionRecord(model, *shared->content);
-        desktop.update(5999);
-        require(caption(desktop, body) == "Listening...", "Tracker revealed results before the whole-second gate");
+        desktop.update(ready - 1);
+        verifyView("listening");
         const auto captureTracker = [&] {
             desktop.draw();
             const auto bounds = desktop.buttons().get(body)->bounds;
@@ -534,10 +553,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             return pixels;
         };
         auto listening = captureTracker();
-        desktop.update(6000);
-        require(caption(desktop, body) == "Infected systems\n10.20.30.41 (time unavailable)\n10.20.30.40 at 16:4" &&
-                    encodeSessionRecord(model, *shared->content) == before,
-                "The first tracker scan changed order, timestamps or saved state");
+        desktop.update(ready);
+        verifyView("populated");
+        require(encodeSessionRecord(model, *shared->content) == before, "Tracker altered the saved world");
         auto populated = captureTracker();
         require(std::memcmp(listening->pixels, populated->pixels, listening->pitch * listening->h) != 0,
                 "The tracker changed its caption without drawing the results");
@@ -545,28 +563,33 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &sites = model.companyWorld->computers;
         sites[1].revelationVersion = 0.0f;
         model.plotInfections->erase(model.plotInfections->begin());
-        desktop.update(6001);
-        require(caption(desktop, body) == "Infected systems\n10.20.30.40 at 16:4",
-                "Tracker did not update immediately after a cleanup");
+        desktop.update(ready + 1);
+        verifyView("after-cleanup");
         sites[0].revelationVersion = 0.0f;
         sites[0].revelationDate.reset();
-        desktop.update(6002);
-        require(caption(desktop, body) == "Infected systems",
-                "A retained clean address must keep the heading without a timestamp row");
+        desktop.update(ready + 2);
+        verifyView("retained-clean");
         model.plotInfections->clear();
-        desktop.update(6003);
-        require(caption(desktop, body) == "No infected systems", "Tracker lost the empty result");
+        desktop.update(ready + 3);
+        verifyView("empty");
         model.plotInfections.reset();
-        desktop.update(6004);
-        require(caption(desktop, body) == "Infection history unavailable", "Tracker treated an unknown list as clean");
-        click(desktop, "revelation_tracker_title" + suffix, 6005);
+        desktop.update(ready + 4);
+        verifyView("unknown");
+        if (!custom) {
+            sites[0].revelationVersion = 1.5f;
+            model.plotInfections.emplace(128, Test::companyPublic);
+            desktop.update(ready + 5);
+            verifyView("long");
+        }
+        session.tasks()->deselect();
+        click(desktop, "revelation_tracker_title" + suffix, ready + 6);
+        desktop.update(ready + 6);
         require(session.tasks()->selected() == task, "Tracker title did not select its task");
-        click(desktop, "revelation_tracker_close" + suffix, 6006);
-        desktop.update(6007);
-        require(!session.revelationTracker(task) && !desktop.buttons().get(body) &&
-                    !desktop.buttons().get("scrollbar revelation_tracker_list" + suffix) &&
-                    !desktop.buttons().get("svb_priority 0"),
-                "Closing Tracker retained task, scrollbar or CPU controls");
+        click(desktop, "revelation_tracker_close" + suffix, ready + 7);
+        desktop.update(ready + 8);
+        verifyView("closed");
+        require(!session.revelationTracker(task) && !desktop.buttons().get("svb_priority 0"),
+                "Closing Tracker retained the task or CPU controls");
     }
     {
         auto shared = sharedData();
