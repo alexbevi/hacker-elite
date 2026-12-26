@@ -551,7 +551,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         // This scenario checks one resumed clock step, without due world work.
         for (auto &event : saved.worldSchedule->events) {
             event.date += 86400;
-            if (event.kind == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
         }
         saved.worldNextUpdate = saved.date + 100000;
         SessionRandom advanced(saved.randomSeed);

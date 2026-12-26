@@ -12,8 +12,10 @@ bank-loan-interest-v3, null state_schema, exactly
 BankLoanInterest activates the selected provider through ContentSet::activate;
 its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
 call handles one admitted event, including an empty captured account list.
-The selected [event registry](mission-scheduling.md#handler-registration)
-binds pending `loan-interest` records to this rule's checked adapter.
+The [stateless pack event](sessions.md#stateless-pack-events) `loan-interest`
+uses `hacker-elite:events.loan-interest` and the
+[shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+to apply the selected interest rule and request its successor.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at
@@ -70,7 +72,8 @@ and insertion identities of all pending interest events in the
 [ordered event queue](mission-scheduling.md#scheduled-world-events). The first pending
 interest event supplies the `loanInterestNext` view. Before a queue is prepared,
 the legacy field supplies the nonzero uint32 deadline. Overdue and custom phases
-remain valid.
+remain valid. Live opening converts legacy typed rows in place. A read-only
+decode retains their saved representation.
 Bodies 1..8 decode with an unknown deadline. Decoding and storage inspection run
 no Lua, charges, clock advance or file writes. Encoding requires selected schedule
 preparation. A restored known deadline is preserved even after provider selection changes.

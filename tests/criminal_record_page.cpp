@@ -153,7 +153,7 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
             "Clear changed the draft");
     auto &schedule = *game.state()->worldSchedule;
     std::erase_if(schedule.events, [](const WorldEvent &event) {
-        return event.kind != WorldEventKind::LoanInterest;
+        return worldEventKind(event) != WorldEventKind::LoanInterest;
     });
     schedule.missionDueEnabled = false;
     const auto deniedQueue = game.state()->worldSchedule;

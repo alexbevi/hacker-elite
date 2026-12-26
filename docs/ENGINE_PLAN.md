@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled loan interest onto saved pack events.**
-Preserve legacy deadlines, equal-date ordering and the first pending deadline
-reported by read-only inspection. Verify that default and replacement interest
-rules publish the account changes and successor together across restore.
+**Move recurring NPC mission dispatch onto saved pack events.**
+Preserve each stored deadline and sequence used by dispatch observations.
+Check that new NPC assignments, attempt events and the recurring successor
+publish together across save and restore.
 
 ## Desktop and core simulation priorities
 

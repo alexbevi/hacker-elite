@@ -97,7 +97,9 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
     const auto opened = prepareWorldSchedule(custom, seed, true);
     require(opened.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::LoanInterest, seed.date, 1}, {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+                {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 1,
+                 .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
+                {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}}},
             "Selected schedule lost equal-date order or added unrequested events");
     require(prepareWorldSchedule(custom, opened, false).sameWorld(opened),
@@ -221,17 +223,31 @@ void pairedInterest(const ContentSet &content, const fs::path &root) {
         const auto messages = initial.messages.size();
         Test::setInterestDeadline(initial, due);
         for (auto &event : initial.worldSchedule->events)
-            if (event.kind != kind) event.date = due + 3 * period;
+            if (worldEventKind(event) != kind) event.date = due + 3 * period;
         std::ranges::sort(initial.worldSchedule->events, [](const auto &a, const auto &b) {
             return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
         });
         initial.worldSchedule->insert(kind, due + gap);
 
         const SessionStorage storage(f.home);
-        const auto reopen = [&] {
+        const auto reopen = [&](bool legacy = false) {
+            const auto expected = *f.session.state();
+            if (legacy) {
+                for (auto &event : f.session.state()->worldSchedule->events) {
+                    if (worldEventKind(event) != kind) continue;
+                    event.kind = kind;
+                    event.pack.reset();
+                }
+            }
             f.session.save(storage, content);
+            const auto savedFiles = disk(f.home);
+            const auto inspected = storage.load(f.profile, content);
+            require(inspected && inspected->state.loanInterestNext == expected.loanInterestNext &&
+                        inspected->state.worldSchedule == f.session.state()->worldSchedule &&
+                        disk(f.home) == savedFiles,
+                    "Read-only inspection changed the first pending interest deadline or saved queue");
             auto opened = prepareSession(storage, content, f.profile, {});
-            require(opened.state()->sameWorld(*f.session.state()), "Paired interest changed across reload");
+            require(opened.state()->sameWorld(expected), "Paired interest changed across reload");
             f.session.publish(opened, content);
         };
         const auto advance = [&](std::uint32_t date) -> const SessionState & {
@@ -245,21 +261,24 @@ void pairedInterest(const ContentSet &content, const fs::path &root) {
 
         auto expected = *initial.worldSchedule;
         const auto sequence = expected.nextSequence;
-        reopen();
+        reopen(true);
         const auto &equal = advance(due);
         require(equal.worldSchedule == expected && equal.account.loan == 3000 && equal.messages.size() == messages,
                 "Paired interest ran at equality");
         if (gap) {
             expected.events[0] = expected.events[1];
-            expected.events[1] = WorldEvent{kind, due + period, expected.nextSequence++};
+            expected.events[1] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + period, .sequence = expected.nextSequence++,
+                .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
             const auto &first = advance(due + 1);
             require(first.worldSchedule == expected && first.loanInterestNext == due + gap &&
                         first.account.loan == 3050 && first.messages.size() == messages + 1,
                     "First charge lost the pending earlier check or its independent successor");
             reopen();
         }
-        expected.events[0] = WorldEvent{kind, due + period, sequence};
-        expected.events[1] = WorldEvent{kind, due + gap + period, sequence + 1};
+        expected.events[0] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + period, .sequence = sequence,
+            .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
+        expected.events[1] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + gap + period, .sequence = sequence + 1,
+            .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
         expected.nextSequence = sequence + 2;
         const auto &charged = advance(due + gap + 1);
         require(charged.worldSchedule == expected && charged.loanInterestNext == due + period &&

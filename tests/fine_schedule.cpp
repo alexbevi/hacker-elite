@@ -101,7 +101,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     GameSession game;open(game,content,home);auto &state=*game.state();
     for(auto &event:state.worldSchedule->events) {
         event.date=state.date+(worldEventKind(event)==WorldEventKind::MissionDueCheck?0:400000);
-        if(event.kind==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
+        if(worldEventKind(event)==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
     }
     std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date==b.date?a.sequence<b.sequence:a.date<b.date;});
     const auto ordinary=state.missions.front();

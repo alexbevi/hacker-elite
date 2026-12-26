@@ -107,7 +107,7 @@ void pending(const ContentSet &content,const fs::path &root,bool restart) {
         auto seed=fixture(content);seed.generation=0;storage.save(seed,content);
         auto opening=prepareSession(storage,content,p,{});GameSession game;game.publish(opening,content);
         auto &state=*game.state();auto deadline=state.date+30000;
-        for(auto &event:state.worldSchedule->events){event.date=deadline++;if(event.kind==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;}
+        for(auto &event:state.worldSchedule->events){event.date=deadline++;if(worldEventKind(event)==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;}
         auto captured=prepareUnpaidFine(content,state,PersonActor{7},1500);
         storage.save(captured,content);return;
     }

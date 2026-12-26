@@ -514,7 +514,8 @@ void verifyOpeningSchedule(const SessionState &state) {
         {WorldEventKind::NpcMissionDispatch, start, 6},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 8,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
-        {WorldEventKind::LoanInterest, start, 9},
+        {.kind = WorldEventKind::Pack, .date = start, .sequence = 9,
+         .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
         {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 5,
                  .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}},
         {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 7,
@@ -1359,7 +1360,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     for (auto &event : world.worldSchedule->events) {
         if (event.plot || event.date >= afterLaunch) continue;
         event.date = afterLaunch;
-        if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -4558,7 +4559,7 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
     for (auto &event : events) {
         if (event == deadline || event.date > deadline.date + 10) continue;
         event.date = deadline.date + 86400;
-        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
     }
     std::ranges::sort(events, {}, [](const WorldEvent &event) { return std::pair{event.date, event.sequence}; });
 
@@ -5069,7 +5070,7 @@ void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader 
     for (auto &event : checkpoint.worldSchedule->events) {
         if (event.plot || event.date > deadline + 7 * 86400) continue;
         event.date = deadline + 7 * 86400;
-        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
     }
     std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -5676,7 +5677,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
     // Advance directly to campaign deadlines while preserving ordinary scheduled work in the save.
     for (auto &event : schedule.events) {
         event.date += 20 * 86400;
-        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
     }
     const auto warning = checkpoint.date + 1;
     schedule.insertPlotScene(warning, {5, 1});
@@ -9027,7 +9028,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     auto &queue = *saved.worldSchedule;
     for (auto &event : queue.events) {
         if (!event.plot) event.date = original.date + 16 * 86400;
-        if (event.kind == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
     }
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
     const auto openingSequence = queue.nextSequence;
@@ -9432,7 +9433,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     // The campaign clock jumps span several weeks. Keep ordinary deadlines past the ending.
     for (auto &event : world.worldSchedule->events) {
         if (!event.plot) event.date = deadline.date + 90 * 86400;
-        if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -10245,7 +10246,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             ++menuWorld.date;
             auto &schedule = *menuWorld.worldSchedule;
             std::erase_if(schedule.events, [](const auto &event) {
-                return event.kind == WorldEventKind::LoanInterest;
+                return worldEventKind(event) == WorldEventKind::LoanInterest;
             });
             schedule.insert(WorldEventKind::LoanInterest, *menuWorld.loanInterestNext);
             const auto reader = shared->resources->reader();

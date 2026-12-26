@@ -921,7 +921,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         auto &world = *game.state();
         for (auto &event : world.worldSchedule->events) {
             if (!event.plot) event.date = world.date + 86400;
-            if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
         }
         std::ranges::sort(world.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
@@ -1544,7 +1544,7 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto beforeHighlight = brightness();
     for (auto &event : game.state()->worldSchedule->events) {
         event.date += 86400;
-        if (event.kind == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
     }
     game.state()->worldNextUpdate = game.state()->date - 1;
     t.frame(true, 9000);
@@ -1683,7 +1683,7 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.state()->speed = 1;
     for (auto &event : game.state()->worldSchedule->events) {
         event.date += 86400;
-        if (event.kind == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
     }
     game.state()->date = game.state()->worldNextUpdate + 1;
     t.frame();
@@ -2450,7 +2450,7 @@ void verifyDirectoryReissue(const Fixture &f, SessionState staged, const Session
     const auto due = staged.date + 7 * 86400;
     for (auto &event : staged.worldSchedule->events) {
         event.date = due + 86400;
-        if (event.kind == WorldEventKind::LoanInterest)
+        if (worldEventKind(event) == WorldEventKind::LoanInterest)
             staged.loanInterestNext = event.date;
     }
     std::ranges::sort(staged.worldSchedule->events, {}, &WorldEvent::sequence);
@@ -2596,7 +2596,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         auto &schedule = *world.worldSchedule;
         for (auto &event : schedule.events) {
             if (!event.plot) event.date = due + 86400;
-            if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
         }
         std::ranges::sort(schedule.events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
@@ -2957,7 +2957,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
         for (auto &event : reopenedWorld.worldSchedule->events) {
             if (!event.plot) event.date = followUp.date + 86400;
-            if (event.kind == WorldEventKind::LoanInterest) reopenedWorld.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) reopenedWorld.loanInterestNext = event.date;
         }
         std::ranges::sort(reopenedWorld.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};

@@ -29,7 +29,7 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
     for (auto &event : state.worldSchedule->events) {
         if (event.hardware) continue;
         event.date = until;
-        if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = until;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = until;
     }
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};

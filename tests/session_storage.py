@@ -1600,7 +1600,7 @@ if __name__ == "__main__":
                 [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=90
             )
             wire = json.loads((root / "Agent.state1").read_bytes()[8:-4])
-            assert wire["version"] == 62
+            assert wire["version"] == 148
             people = wire["state"]["population"]["people"]
             assert people[0]["connection"] == {"trace": 255, "cursor": -(2**31),
                 "route": ["10.20.30.41", "10.20.30.40", "10.20.30.41"]}
@@ -1626,14 +1626,19 @@ if __name__ == "__main__":
             read_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
             observed = subprocess.run([str(STORAGE), "--load", str(root), "Agent", str(DATA), str(BASE)],
                 capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
-            player = json.loads(observed.stdout)["player_accounts"]
+            output = json.loads(observed.stdout)
+            interest = next(e for e in events if e.get("pack", {}).get("name") == "loan-interest")
+            assert interest["kind"] == "pack-stateless"
+            assert interest["pack"] == {"owner": "hacker-elite", "name": "loan-interest", "payload": ""}
+            assert output["loan_interest_next"] == interest["date"]
+            player = output["player_accounts"]
             assert [a["number"] for a in player] == [-17, 2**31-1, wire["state"]["account"]["number"], -17]
             assert [a["balance"] for a in player] == [-(2**31), 2**31-1, 4567, 0]
             assert [a["loan"] for a in player] == [2**31-1, -7, wire["state"]["account"]["loan"], -(2**31)]
             assert "player-account-private-marker" not in observed.stdout + observed.stderr
             selection_root = root / 'selection'
             selected_wire = json.loads((selection_root / 'Agent.state0').read_bytes()[8:-4])
-            assert selected_wire['version'] == 62
+            assert selected_wire['version'] == 148
             selected_state = selected_wire['state']
             assert (selected_state['account']['number'], selected_state['account']['loan']) == (-17, -(2**31))
             assert selected_state['initialized_world']['roles']['player-bank'] != selected_state['account']['bank']
@@ -1712,7 +1717,7 @@ if __name__ == "__main__":
             saved_slot = json.loads(saved_theft.stdout)["storage"]["slot"]
             new_theft = json.loads((theft_root/f"Agent.state{saved_slot}").read_bytes()[8:-4])
             expected_theft = copy.deepcopy(theft_state);expected_theft["generation"] = 5
-            assert new_theft["version"]==62 and new_theft["state"]==expected_theft
+            assert new_theft["version"] == 148 and new_theft["state"] == expected_theft
             live_root = root / "unsupported-fine-opening"
             live_root.mkdir()
             fixture.checkpoint(live_root, [BASE])

@@ -65,7 +65,7 @@ void SessionClock::advance(std::uint32_t &date, unsigned speed, std::uint32_t no
                 ++checked.events.front().date;
                 checked.validate();
                 schedule->events.front().date = checked.events.front().date;
-                if (interest && schedule->events.front().kind == WorldEventKind::LoanInterest)
+                if (interest && worldEventKind(schedule->events.front()) == WorldEventKind::LoanInterest)
                     *interest = checked.events.front().date;
             }
             date = next;

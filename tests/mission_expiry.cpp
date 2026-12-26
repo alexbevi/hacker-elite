@@ -270,7 +270,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
                 {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
-                expectedExpiry(seeded.date, 5), {WorldEventKind::LoanInterest, seeded.date, 6},
+                expectedExpiry(seeded.date, 5), {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 6,
+                 .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
                 {.kind = WorldEventKind::Pack, .date = recent, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},
             "Opening event order differs from types 2/3/4/5/8/9");
@@ -280,7 +281,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     older.worldSchedule->insert(WorldEventKind::MissionGeneration, older.date + 3600);
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::LoanInterest, older.date, 1},
+                {.kind = WorldEventKind::Pack, .date = older.date, .sequence = 1,
+                 .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
                 {.kind = WorldEventKind::Pack, .date = older.date + 3600, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
                 {.kind = WorldEventKind::Pack, .date = older.date + 28800, .sequence = 3,
@@ -335,7 +337,8 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
                         {.kind = WorldEventKind::Pack, .date = first + week, .sequence = 4,
                          .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
                         expectedExpiry(first + week, 5),
-                        {WorldEventKind::LoanInterest, first + 30 * day, 6}} && encodeSessionRecord(state, content) == before,
+                        {.kind = WorldEventKind::Pack, .date = first + 30 * day, .sequence = 6,
+                         .pack = PackEvent{"hacker-elite", "loan-interest", "", true}}} && encodeSessionRecord(state, content) == before,
                 "Mail/generation/expiry/interest order or shared candidate differs");
         auto stale = session.prepareWorldUpdate();
         const auto *owner = &*logComputer(state).logs;
@@ -455,7 +458,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         std::ofstream phase(facts); phase << first; phase.close();
         for (auto &event : state.worldSchedule->events) {
             if (worldEventKind(event) == WorldEventKind::OfferExpiry) event.date = first;
-            else if (event.kind != WorldEventKind::LoanInterest) event.date = first + 100 * week;
+            else if (worldEventKind(event) != WorldEventKind::LoanInterest) event.date = first + 100 * week;
         }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};

@@ -154,7 +154,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
     require(queue.detachDue(start + 11).empty(), "Dispatcher skipped a non-due prefix head");
     const auto due = queue.detachDue(start + 12);
     require(due.size() == 2 && worldEventKind(due[0]) == WorldEventKind::MissionGeneration &&
-                due[1].kind == WorldEventKind::LoanInterest, "Equal-date insertion order changed");
+                worldEventKind(due[1]) == WorldEventKind::LoanInterest, "Equal-date insertion order changed");
     state.speed = 0;
     const auto paused = encodeSessionRecord(state, content);
     clock.update(state, 1000000);
@@ -213,7 +213,8 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         const auto &events = pending.state().worldSchedule->events;
         require(events.size() == 4 && events[0] == WorldEvent{.kind = WorldEventKind::Pack, .date = first + 20, .sequence = 7,
                     .pack = PackEvent{"hacker-elite", "mission-generation", "", true}} &&
-                    events[1] == WorldEvent{WorldEventKind::LoanInterest, first + 2592000, 6},
+                    events[1] == WorldEvent{.kind = WorldEventKind::Pack, .date = first + 2592000, .sequence = 6,
+                    .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
                 "Separate rule catch-up loops changed interleaved event insertion order");
         session.commitSecurity(pending);
         require(&*state.findHost("10.20.30.43")->files == borrowed && borrowed->entries().size() == 2,

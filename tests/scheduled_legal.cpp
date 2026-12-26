@@ -52,7 +52,7 @@ void open(GameSession &game, const ContentSet &content, const fs::path &home, Re
     auto deadline = live.date+10000;
     for (auto &event : live.worldSchedule->events) {
         event.date = deadline++;
-        if (event.kind == WorldEventKind::LoanInterest) live.loanInterestNext = event.date;
+        if (worldEventKind(event) == WorldEventKind::LoanInterest) live.loanInterestNext = event.date;
     }
     live.worldNextUpdate = 0;
 }

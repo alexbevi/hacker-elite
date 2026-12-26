@@ -1175,7 +1175,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
                 for (auto &event : after.worldSchedule->events) {
-                    if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::OfferExpiry)
+                    if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::OfferExpiry &&
+                        event.kind != WorldEventKind::LoanInterest)
                         continue;
                     event.pack = PackEvent{"hacker-elite", std::string(worldEventKindName(event.kind)), "", true};
                     event.kind = WorldEventKind::Pack;
@@ -1218,7 +1219,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
              .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 5,
              .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
-            {WorldEventKind::LoanInterest,seed.date,6},
+            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 6,
+             .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
             {.kind = WorldEventKind::Pack, .date = nextMonth(seed), .sequence = 4,
              .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},"Native supported opening order differs");
         auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});

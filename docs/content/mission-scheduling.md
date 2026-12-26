@@ -93,7 +93,6 @@ registry must declare these bindings.
 
 | Saved event kind | Selected behavior |
 | --- | --- |
-| `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
 | `npc-dispatch` | [`hacker-elite:missions.npc-dispatch`](npc.md#npc-mission-dispatch-candidates) |
 | `npc-attempt` | [`hacker-elite:missions.npc-attempt`](npc.md#npc-file-attempts-and-bounce-evidence) |
@@ -113,7 +112,7 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch)
 [recent-hack checks](security.md#scheduled-recent-hack-updates),
 [security resets](security.md#scheduled-security-resets)
-and [mission generation](#dispatch).
+[mission generation](#dispatch) and [loan interest](banking.md#live-loan-interest).
 These events dispatch through their pack handlers.
 
 ### Dispatch
@@ -156,8 +155,8 @@ After generation, next_deadline(prior_event_date, false) must return a nonzero
 uint32 strictly later than that event date. Default cadence is 720 minutes.
 Custom providers choose different cadence and job consequences through these same
 exports. There is no C++ default period, extra reroll or fallback after failure.
-Each interest callback uses its own captured date for the selected schedule
-operation and inserts a separate successor. After dispatch, the deadline view
+Each interest callback uses its own captured date. The Lua handler requests
+the successor returned by that evaluation. After dispatch, the deadline view
 follows the first pending interest event.
 
 Queue, offers, target bank changes, RNG, earlier mail, loan and scores share one

@@ -197,11 +197,10 @@ private:
     struct RecurringEvent {
         WorldEventKind kind;
         std::string_view rule;
-        void (*apply)(ScheduledDispatch &);
+        void (*apply)(ScheduledDispatch &, std::uint32_t);
         std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t);
     };
     static std::span<const RecurringEvent> recurringEvents();
-    void dispatchInterest(const WorldEvent &event);
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
     void dispatchGatewayExchange(const WorldEvent &event);
@@ -229,7 +228,7 @@ std::span<const SessionSecurity::ScheduledDispatch::RecurringEvent>
 SessionSecurity::ScheduledDispatch::recurringEvents() {
     static constexpr RecurringEvent events[]{
         {WorldEventKind::MembershipFee, membershipFeeTarget,
-            [](ScheduledDispatch &dispatch) {
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
                 dispatch._after = prepareMembershipFee(*dispatch._security._content, dispatch._after,
                                                        dispatch._security._cancellation);
             },
@@ -237,7 +236,7 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return membershipFeeDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::CompanyGrowth, companyGrowthTarget,
-            [](ScheduledDispatch &dispatch) {
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
                 applyMonthlyCompanyGrowth(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
                 dispatch._effects.companyGrowth = true;
             },
@@ -245,7 +244,7 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return companyGrowthDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::OfferExpiry, missionExpiryTarget,
-            [](ScheduledDispatch &dispatch) {
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
                 auto expiry = dispatch._security._expiry.expire(dispatch._after);
                 dispatch._effects.agedComputerLogs |= expiry.logsChanged;
                 dispatch._after = std::move(expiry.state);
@@ -254,19 +253,19 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return dispatch._security._expiry.nextDeadline(date);
             }},
         {WorldEventKind::MissionDueCheck, fineExpiryTarget,
-            [](ScheduledDispatch &dispatch) { dispatch.applyMissionDueCheck(); },
+            [](ScheduledDispatch &dispatch, std::uint32_t) { dispatch.applyMissionDueCheck(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return fineExpiryDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::RecentHackCheck, recentHackTarget,
-            [](ScheduledDispatch &dispatch) {
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
                 updateRecentHacks(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
             },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return recentHackDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
         {WorldEventKind::SecurityReset, securityResetTarget,
-            [](ScheduledDispatch &dispatch) {
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
                 (void)dispatch._security.prepareReset(dispatch._after, std::nullopt, {}, &dispatch._breaches,
                                                       &dispatch._schedule, &dispatch._source.read);
                 dispatch._effects.reset = true;
@@ -275,9 +274,17 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
                 return dispatch._security._reset.nextDeadline(date);
             }},
         {WorldEventKind::MissionGeneration, missionGenerationTarget,
-            [](ScheduledDispatch &dispatch) { dispatch.applyMissionGeneration(); },
+            [](ScheduledDispatch &dispatch, std::uint32_t) { dispatch.applyMissionGeneration(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._generation.nextDeadline(date);
+            }},
+        {WorldEventKind::LoanInterest, loanInterestTarget,
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                dispatch._after.loanInterestNext = date;
+                dispatch._after = dispatch._security._interest.prepareEvent(dispatch._after, dispatch._interestAccounts);
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t) {
+                return dispatch._after.loanInterestNext.value();
             }},
     };
     return events;
@@ -301,7 +308,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         ScheduledHandler invoke;
     };
     constexpr std::array available{
-        Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
         Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
@@ -401,10 +407,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             actions = {
                 {"apply", {}, Nil, [&](auto) -> ScriptValue {
                     if (std::exchange(applied, true)) throw std::runtime_error("Duplicate recurring event effect");
-                    entry->apply(*this);
+                    entry->apply(*this, event.date);
                     return {};
                 }},
                 {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
+                    if (!applied) throw std::runtime_error("Recurring deadline requires the event effect");
                     return std::int64_t(entry->deadline(*this, event.date));
                 }},
             };
@@ -464,12 +471,6 @@ void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &e
 void SessionSecurity::ScheduledDispatch::dispatchPersonLegal(const WorldEvent &event) {
     _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
     _effects.legal = true;
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {
-    _after.loanInterestNext = event.date;
-    _after = _security._interest.prepareEvent(_after, _interestAccounts);
-    _schedule.insert(event.kind, *_after.loanInterestNext);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {

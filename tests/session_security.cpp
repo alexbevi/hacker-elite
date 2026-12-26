@@ -73,7 +73,7 @@ struct Fixture {
         // These direct trace scenarios do not dispatch mission-board events.
         session.state()->worldSchedule->missionDueEnabled = false;
         std::erase_if(session.state()->worldSchedule->events, [](const auto &event) {
-            return event.kind != WorldEventKind::LoanInterest;
+            return worldEventKind(event) != WorldEventKind::LoanInterest;
         });
     }
     void connect(std::vector<std::string> route = {"127.0.0.1", "128.185.0.4"}) {

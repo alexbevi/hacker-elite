@@ -528,7 +528,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 continue;
             }
             event.date = deadline + 100;
-            if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
         }
         std::ranges::sort(world.worldSchedule->events, [](const auto &a, const auto &b) {
             return std::tie(a.date,a.sequence) < std::tie(b.date,b.sequence);

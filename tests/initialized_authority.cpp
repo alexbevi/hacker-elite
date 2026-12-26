@@ -48,7 +48,7 @@ struct Fixture {
         auto &state = *session.state();
         for (auto &event : state.worldSchedule->events) if (worldEventKind(event) != WorldEventKind::SecurityReset) {
             event.date = state.date + 100 * 28800;
-            if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+            if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
         }
         std::ranges::sort(state.worldSchedule->events, [](const auto &a, const auto &b) {
             return a.date != b.date ? a.date < b.date : a.sequence < b.sequence;
