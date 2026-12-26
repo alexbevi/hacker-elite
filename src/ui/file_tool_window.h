@@ -18,14 +18,14 @@ struct FileToolWindowOptions {
     MessageBox *messages = nullptr;
     const Theme *theme = nullptr;
 };
-class FileToolWindow : public TaskWindow {
+class FileToolWindow : public ReloadableTaskWindow {
   public:
     // The Desktop owns the task lifetime and supplies published state. Destruction hides the window.
     FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Resources &resources, ButtonManager &buttons, FileToolState state,
                      std::uint32_t now, bool localized, FileToolWindowOptions options, std::string layoutTarget,
                      const ContentSet *layout);
-    std::string_view layoutView() const;
+    std::string_view layoutView() const override;
     ~FileToolWindow() override;
     FileToolWindow(const FileToolWindow &) = delete;
     FileToolWindow &operator=(const FileToolWindow &) = delete;
@@ -33,8 +33,8 @@ class FileToolWindow : public TaskWindow {
     std::shared_ptr<FileToolPresentation> presentation() const;
     void synchronize(std::optional<FileToolInteraction> state) noexcept;
     bool active() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const;
-    void reload(const ContentSet &content, std::uint32_t now);
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event);

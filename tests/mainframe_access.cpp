@@ -87,6 +87,8 @@ struct Fixture {
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         if (developmentViews())
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
+        if (mode == "agent-directory-view")
+            args.insert(args.end(), {"--dev-pack", base.string()});
         if (mode == "lan-log-server-rollback")
             for (const auto pack : {"lan-log-server", "password-logs-failure"})
                 args.insert(args.end(), {"--pack", (root / pack).string()});

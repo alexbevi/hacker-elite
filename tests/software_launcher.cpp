@@ -480,8 +480,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated File Copier launch lost its run cue");
         } else cue(desktop, 0);
     }
-    for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route", "tracker-invalid-route"}) {
-        auto shared = sharedData(variant);
+    for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
+                                           "tracker-invalid-route", "tracker-reload"}) {
+        const bool reloading = variant == "tracker-reload";
+        auto shared = sharedData(reloading ? "" : variant);
+        if (reloading) shared->developmentPacks = {base, root / "software-tracker-reload"};
         GameSession session;
         prepare(*shared, session);
         auto &initial = *session.state();
@@ -537,7 +540,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             continue;
         }
         const bool routed = variant == "tracker-route";
-        const bool custom = variant == "tracker-view" || routed;
+        bool custom = variant == "tracker-view" || routed;
         const auto ready = custom ? 7000u : 6000u;
         std::uint32_t clock = 2003;
         Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, clock, {}};
@@ -564,7 +567,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(desktop.buttons().get(body) == opened && !desktop.takeError(),
                     "CPU reopen replaced the existing Tracker controls");
         }
+        const auto runReload = [&](std::string_view phase) {
+            const std::array<ScriptValue, 2> args{std::to_string(task.instance), std::string(phase)};
+            std::get<std::monostate>(scenario.invoke("reload_view", args));
+        };
         verifyView("listening");
+        if (reloading) {
+            clock = 2500;
+            runReload("listening");
+            custom = true;
+        }
         model.speed = 0;
         const auto before = encodeSessionRecord(model, *shared->content);
         desktop.update(ready - 1);
@@ -601,18 +613,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.plotInfections.reset();
         desktop.update(ready + 4);
         verifyView("unknown");
-        if (!custom) {
+        if (!custom || reloading) {
             sites[0].revelationVersion = 1.5f;
             model.plotInfections.emplace(128, Test::companyPublic);
             desktop.update(ready + 5);
             verifyView("long");
         }
+        clock = ready + 6;
+        if (reloading) {
+            auto top = captureTracker();
+            click(desktop, "scrolldown revelation_tracker_list" + suffix, ++clock);
+            auto scrolled = captureTracker();
+            const auto bytes = scrolled->pitch * scrolled->h;
+            require(std::memcmp(top->pixels, scrolled->pixels, bytes) != 0, "Tracker document did not scroll");
+            runReload("report");
+            auto restoredScroll = captureTracker();
+            require(std::memcmp(scrolled->pixels, restoredScroll->pixels, bytes) == 0,
+                    "Reload changed the Tracker's visible scroll position");
+            runReload("rejected");
+            auto retained = captureTracker();
+            require(std::memcmp(scrolled->pixels, retained->pixels, bytes) == 0,
+                    "Rejected report reload changed the active Tracker document");
+        }
         session.tasks()->deselect();
-        click(desktop, "revelation_tracker_title" + suffix, ready + 6);
-        desktop.update(ready + 6);
+        click(desktop, "revelation_tracker_title" + suffix, ++clock);
+        desktop.update(++clock);
         require(session.tasks()->selected() == task, "Tracker title did not select its task");
-        click(desktop, "revelation_tracker_close" + suffix, ready + 7);
-        desktop.update(ready + 8);
+        click(desktop, "revelation_tracker_close" + suffix, ++clock);
+        desktop.update(++clock);
         verifyView("closed");
         require(!session.revelationTracker(task) && !desktop.buttons().get("svb_priority 0"),
                 "Closing Tracker retained the task or CPU controls");

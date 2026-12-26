@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Agent Directory and Revelation Tracker views in place.**
-Keep the directory page, Tracker deadline and task identities during a valid
-reload. Preserve the active view when a replacement fails.
+**Move Agent Directory row projection to a Lua gameplay provider.**
+Preserve handle order, fragment precedence and concealed identities across
+launch and restore. Exercise a replaceable provider through the installed task.
 
 ## Desktop and core simulation priorities
 

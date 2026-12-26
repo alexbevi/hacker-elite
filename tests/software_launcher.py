@@ -41,6 +41,21 @@ def fixtures(root, base):
         folder = view_pack(root, manifest["version"], name, target, messages)
         (folder / "layout.lua").write_text(script, encoding="utf-8")
 
+    reload_pack = view_pack(root, manifest["version"], "software-tracker-reload", target,
+                            {"clear": message("Network clear")})
+    reload_manifest = json.loads((reload_pack / "manifest.json").read_text(encoding="utf-8"))
+    reload_source = custom.replace("software-tracker-view:", "software-tracker-reload:")
+    for phase, script in (
+        ("listening", reload_source),
+        ("report", reload_source.replace('"button", 76, 124, 234', '"button", 84, 124, 226')),
+        ("rejected", reload_source.replace('host.report(table.concat(lines, "\\n"), #lines == 1)',
+                                           'error("fixture Tracker report reload")')),
+    ):
+        reload_manifest["views"]["window"]["script"] = phase + ".lua"
+        write_json(reload_pack / (phase + ".json"), reload_manifest)
+        (reload_pack / (phase + ".lua")).write_text(script, encoding="utf-8")
+    shutil.copyfile(reload_pack / "listening.json", reload_pack / "manifest.json")
+
     router = "task-window-routing"
     router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
     prefix = 'local function handle(capability, phase, visible)\n'

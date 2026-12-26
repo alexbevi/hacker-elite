@@ -2,8 +2,11 @@
 #pragma once
 
 #include "game/task_registry.h"
+#include <memory>
 
 namespace HackerElite {
+class Button;
+class ContentSet;
 class TaskWindow {
 public:
     virtual ~TaskWindow() = default;
@@ -12,5 +15,11 @@ public:
     virtual bool animating() const { return false; }
     virtual void draw() = 0;
     virtual void raise() = 0;
+};
+class ReloadableTaskWindow : public TaskWindow {
+public:
+    virtual std::string_view layoutView() const = 0;
+    virtual bool ownsLayoutControl(const std::shared_ptr<Button> &button) const = 0;
+    virtual void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) = 0;
 };
 } // namespace HackerElite

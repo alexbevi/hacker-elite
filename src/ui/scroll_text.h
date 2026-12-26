@@ -28,7 +28,9 @@ public:
     int lineHeight() const { return _layout.lineHeight; }
     bool measured() const { return _layout.shaped.has_value(); }
     void setRange(int count, int window);
-    void scrollToTop();
+    int scrollIndex() const;
+    void scrollToLine(int index);
+    void scrollToTop() { scrollToLine(0); }
     void restorePreview();
     SDL_Point caret(std::size_t byteOffset) const;
     void decorate(std::size_t first, std::size_t cursor, std::size_t last);

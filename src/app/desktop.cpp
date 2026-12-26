@@ -2095,8 +2095,8 @@ const ContentSet *Desktop::selectedView(std::string_view target) const {
     return found == _viewSources.end() ? nullptr : found->second.get();
 }
 
-std::unique_ptr<const ContentSet> Desktop::reloadViews() const {
-    auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
+std::shared_ptr<const ContentSet> Desktop::reloadViews() const {
+    auto candidate = std::make_shared<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
     if (!_session->usesGameplay(*candidate))
         throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
     return candidate;
@@ -2185,15 +2185,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool launcher = !independent && _software && _software->visible();
-    FileToolWindow *fileTool = nullptr;
+    ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition(); !independent && pointer) {
         taskControl = _buttons.findAt(*pointer);
-        auto windows = _taskWindows.ofType<FileToolWindow>();
+        auto windows = _taskWindows.ofType<ReloadableTaskWindow>();
         const auto found = std::ranges::find_if(windows, [&](const auto *view) { return view->ownsLayoutControl(taskControl); });
-        if (found != windows.end()) fileTool = *found;
+        if (found != windows.end()) taskWindow = *found;
     }
-    const bool local = inspection || analysis || finance || memory || notification || mail || launcher || fileTool;
+    const bool local = inspection || analysis || finance || memory || notification || mail || launcher || taskWindow;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
     if (_reload.pointerDown()) {
@@ -2205,7 +2205,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
-            if (fileTool) return pressed(taskControl);
+            if (taskWindow) return pressed(taskControl);
             if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
             if (inspection) return std::ranges::any_of(inspection->registrations(), pressed);
             if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
@@ -2270,8 +2270,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
             accepted = std::move(candidate);
-        } else if (fileTool) {
-            reload(*fileTool, fileTool->layoutView());
+        } else if (taskWindow) {
+            auto &accepted = _viewSources[std::string(taskWindow->layoutView())];
+            auto candidate = reloadViews();
+            taskWindow->reload(candidate, _now);
+            accepted = std::move(candidate);
         } else if (launcher) {
             auto &accepted = _viewSources[std::string(SoftwareLauncher::operation)];
             auto candidate = reloadViews();
@@ -3955,14 +3958,16 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         _shared->localized, publish));
 }
 void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target)));
+        *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target)));
+        *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _taskWindows.add(std::make_unique<TraceTrackerWindow>(

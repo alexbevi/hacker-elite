@@ -1686,7 +1686,9 @@ With [Status](#status-pane), [Hardware](#hardware-pane),
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals. With the pointer over a
 [File Copier, File Deleter, or Defrag window](file-tools.md#file-tool-window-bindings),
-**F5** reloads that window. Elsewhere **F5** gives the [software launcher](#software-launcher)
+[Agent Directory](tasks.md#agent-directory-view), or
+[Revelation Tracker](tasks.md#revelation-tracker-view), **F5** reloads that window.
+Elsewhere **F5** gives the [software launcher](#software-launcher)
 first priority, then the [Gateway layout](#gateway-layout), the open pane and
 the [expanded map](#expanded-map).
 
@@ -1701,7 +1703,10 @@ to reload the [HUD toolbar](#hud-toolbar). Press **Ctrl+Shift+Alt+F5** to reload
 the [desktop quicksave widget](#quicksave-widget).
 
 Desktop retains the accepted selection per screen until the next successful
-reload or the end of that Desktop. Other screens, mounted retail resources,
+reload or the end of that Desktop. Reloading a task window applies the new
+selection to that window. Other open instances retain their own selection.
+New instances of the same layout start with the last accepted selection.
+Other screens, mounted retail resources,
 simulation, workers and saves keep their original inputs. A load or initial
 composition error leaves the previous screen and selection in place. Desktop
 reports it using the startup catalog and terminal. Later actions still use

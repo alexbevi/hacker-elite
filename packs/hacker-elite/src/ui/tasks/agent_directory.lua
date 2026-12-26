@@ -44,7 +44,7 @@ end
 local function handle(state, action, count)
     local offset = tonumber(state)
     if action == "previous" and offset > 0 then
-        return tostring(offset - page_size)
+        return tostring(math.max(0, offset - page_size))
     elseif action == "next" and offset + page_size < count then
         return tostring(offset + page_size)
     elseif action == "close" then

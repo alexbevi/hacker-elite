@@ -9,34 +9,45 @@
 namespace HackerElite {
 class GameSession;
 
-class RevelationTrackerWindow : public TaskWindow {
+class RevelationTrackerWindow : public ReloadableTaskWindow {
 public:
-    RevelationTrackerWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+    RevelationTrackerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                             MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                            std::string target);
+                            std::string target, std::shared_ptr<const ContentSet> accepted);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
+    std::string_view layoutView() const override { return _target; }
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void draw() override;
     void raise() override;
 
 private:
-    void compose(SDL_Renderer &renderer, MessageBox &messages, std::uint32_t now);
-    void publishReport(const std::optional<std::vector<RevelationTrackerSite>> &sites);
-    CatalogSelection caption(std::string_view key, const MessageArguments &arguments = {}) const;
+    struct Page {
+        std::shared_ptr<std::optional<std::string>> action;
+        std::unique_ptr<ViewCanvas> canvas;
+        std::unique_ptr<ScrollText> document;
+        std::vector<std::shared_ptr<Button>> controls;
+    };
+    const ContentSet &content() const;
+    void compose(const ContentSet &source, std::uint32_t now);
+    std::string publishReport(const ContentSet &source, ScrollText &document,
+                              const std::optional<std::vector<RevelationTrackerSite>> &sites, int scroll) const;
 
-    ViewSource _source;
+    SDL_Renderer &_renderer;
+    const CatalogLoginData &_shared;
     GameSession &_session;
     ButtonManager &_buttons;
+    MessageBox &_messages;
     TaskHandle _task;
     std::string _target;
     std::string _state;
     std::optional<std::uint32_t> _wake;
-    std::shared_ptr<std::optional<std::string>> _action = std::make_shared<std::optional<std::string>>();
-    std::unique_ptr<ViewCanvas> _canvas;
-    std::unique_ptr<ScrollText> _document;
+    std::shared_ptr<const ContentSet> _accepted;
+    Page _page;
     std::optional<std::vector<RevelationTrackerSite>> _displayed;
 };
 } // namespace HackerElite

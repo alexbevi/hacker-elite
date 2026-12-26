@@ -94,6 +94,16 @@ if __name__ == '__main__':
             ):
                 folder = view_pack(root, model['version'], name, target)
                 (folder / 'layout.lua').write_text(candidate)
+                if name == 'agent-directory-view':
+                    manifest = json.loads((folder / 'manifest.json').read_text())
+                    for phase, script in (
+                        ('moved', candidate.replace('"title", 335, 142', '"title", 350, 142')
+                         .replace('page_size = 2', 'page_size = 3')),
+                        ('rejected', candidate.replace('    return "window"', '    error("fixture Directory reload")')),
+                    ):
+                        manifest['views']['window']['script'] = f'{phase}.lua'
+                        write_json(folder / f'{phase}.json', manifest)
+                        (folder / f'{phase}.lua').write_text(script)
             shutil.copyfile(Path(__file__).parent / 'lua/scenarios/agent_directory.lua', root / 'agent_directory.lua')
             for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many',
                          'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy',

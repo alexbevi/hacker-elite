@@ -7,15 +7,18 @@
 namespace HackerElite {
 class GameSession;
 
-class AgentDirectoryWindow : public TaskWindow {
+class AgentDirectoryWindow : public ReloadableTaskWindow {
 public:
-    AgentDirectoryWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+    AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                         std::string target);
+                         std::string target, std::shared_ptr<const ContentSet> accepted);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
     void update(std::uint32_t now);
+    std::string_view layoutView() const override { return _target; }
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void draw() override;
     void raise() override;
 
@@ -25,15 +28,17 @@ private:
         std::shared_ptr<std::optional<std::string>> action;
         std::unique_ptr<ViewCanvas> canvas;
     };
-    void compose(std::string state, std::uint32_t now);
+    const ContentSet &content() const;
+    void compose(const ContentSet &content, std::string state, std::uint32_t now);
 
     SDL_Renderer &_renderer;
-    ViewSource _source;
+    const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
     GameSession &_session;
     TaskHandle _task;
     std::string _target;
+    std::shared_ptr<const ContentSet> _accepted;
     Page _page;
 };
 } // namespace HackerElite

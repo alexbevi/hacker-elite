@@ -276,7 +276,7 @@ private:
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);
     const ContentSet *selectedView(std::string_view target) const;
-    std::unique_ptr<const ContentSet> reloadViews() const;
+    std::shared_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
     struct RemoteEntry {
         RemoteRoute destination = RemoteMenu::Main;
@@ -439,7 +439,7 @@ private:
                      std::unique_ptr<BankAccountPage>,
                      std::unique_ptr<GatewayForm>, std::unique_ptr<PublicServerForm>> _page;
     };
-    std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
+    std::map<std::string, std::shared_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;
     ViewCanvas::Images _menuImages;
     ActiveRemotePage _remotePage;

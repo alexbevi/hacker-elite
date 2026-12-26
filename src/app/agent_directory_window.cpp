@@ -7,17 +7,31 @@
 
 namespace HackerElite {
 
-AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                            MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                                           std::string target)
-    : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
-      _session(session), _task(task), _target(std::move(target)) {
-    compose(_source.content.invokeView(_target, "open", {}, {}), now);
+                                           std::string target, std::shared_ptr<const ContentSet> accepted)
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _session(session), _task(task),
+      _target(std::move(target)), _accepted(std::move(accepted)) {
+    compose(content(), content().invokeView(_target, "open", {}, {}), now);
+}
+
+const ContentSet &AgentDirectoryWindow::content() const {
+    return _accepted ? *_accepted : *_shared.content;
+}
+
+bool AgentDirectoryWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
+    return button && active() && std::ranges::find(_page.canvas->registrations(), button) !=
+                                    _page.canvas->registrations().end();
+}
+
+void AgentDirectoryWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
+    compose(*source, _page.state, now);
+    _accepted = std::move(source);
 }
 
 bool AgentDirectoryWindow::active() const { return _session.agentDirectory(_task); }
 
-void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
+void AgentDirectoryWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using enum ScriptKind;
     using namespace ViewArguments;
     const auto *rows = _session.agentDirectory(_task);
@@ -26,7 +40,7 @@ void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
                                        : std::span<const std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, previous);
     Page next{std::move(state), std::make_shared<std::optional<std::string>>(), {}};
-    next.canvas = std::make_unique<ViewCanvas>(_renderer, _source, _buttons, _messages, _target, now,
+    next.canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, source), _buttons, _messages, _target, now,
         [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
             button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
                 if (auto pending = action.lock()) *pending = name;
@@ -37,7 +51,7 @@ void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
     auto hosts = next.canvas->bindings([&](const ScriptValue &reference) {
         const auto &key = string(reference);
         if (const auto found = captions.find(key); found != captions.end()) return found->second;
-        return _source.content.viewText(_target, _source.locale, key);
+        return source.viewText(_target, _shared.locale, key);
     });
     const auto row = [&](const ScriptValue &index) -> const AgentDirectoryRow & {
         return (*rows)[number(index, 1, static_cast<int>(rows->size())) - 1];
@@ -49,7 +63,7 @@ void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
         if (captions.size() == 256) throw std::runtime_error("Too many Agent Directory captions");
         const auto &entry = row(args[0]);
         const auto &column = string(args[1]);
-        auto caption = _source.content.viewText(_target, _source.locale, string(args[2]));
+        auto caption = source.viewText(_target, _shared.locale, string(args[2]));
         if (column == "handle") caption.message.text = entry.handle;
         else if (column == "identity") {
             if (entry.name) caption.message.text = *entry.name;
@@ -62,7 +76,7 @@ void AgentDirectoryWindow::compose(std::string state, std::uint32_t now) {
     }});
 
     const std::array<ScriptValue, 3> args{next.state, std::int64_t(rows->size()), std::to_string(_task.instance)};
-    if (_source.content.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
+    if (source.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
         next.canvas->registrations().empty())
         throw std::runtime_error("Incomplete Agent Directory layout");
     replacement.commit(ButtonManager::Replacement::Interaction::Retain,
@@ -77,14 +91,14 @@ void AgentDirectoryWindow::update(std::uint32_t now) {
     if (action) {
         std::optional<Engine::ViewCommand> command;
         const std::array<ScriptValue, 3> args{_page.state, std::move(*action), std::int64_t(rows->size())};
-        auto state = _source.content.invokeView(_target, "handle", args, {Engine::commandBinding(command)});
+        auto state = content().invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
             if (command->name != "close" || !command->argument.empty())
                 throw std::runtime_error("Unknown Agent Directory command");
             _session.tasks()->remove(_task, TaskRetirement::Closed);
             return;
         }
-        if (state != _page.state) compose(std::move(state), now);
+        if (state != _page.state) compose(content(), std::move(state), now);
     }
     _page.canvas->update(now);
 }

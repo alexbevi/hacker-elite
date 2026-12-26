@@ -270,7 +270,10 @@ world state and uses no additional save fields.
 The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/revelation_tracker.lua)
 owns the layout, listening deadline, row filter and captions. The host
 supplies the saved site order and current versions and dates. The document
-widget shapes, clips and scrolls the selected report.
+widget shapes, clips and scrolls the selected report. [F5 reload](runtime.md#development-reload)
+retains the listening deadline and view state. After reveal it recomposes the
+last presented snapshot and keeps the scroll position within the new range.
+A report can explicitly reset scrolling.
 
 - `open(now)` schedules one wake at a wrapping 32-bit presentation time
   with `host.wake_at(milliseconds)` and returns the initial view state.
@@ -369,7 +372,8 @@ The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/agent_directory.lu
 owns the page size, layout, caption choices and navigation. The window host
 validates the row reads against the launch snapshot and publishes a composed
 page as one control replacement. The base view displays up to eight rows and
-omits unavailable navigation buttons.
+omits unavailable navigation buttons. [F5 reload](runtime.md#development-reload)
+recomposes the current offset using the original launch snapshot.
 
 `open()` returns the initial page state. `compose(state, count, instance)`
 uses the canvas primitives and returns `"window"`. The one-based

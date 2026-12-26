@@ -696,13 +696,13 @@ std::string_view FileToolWindow::layoutView() const { return _state->layoutTarge
 bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     return button && !layoutView().empty() && _state->owns(*button);
 }
-void FileToolWindow::reload(const ContentSet &content, std::uint32_t now) {
+void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
     const auto target = layoutView();
     if (target.empty() || !s.active() || s.requestedAction)
         throw std::runtime_error("File tool reload is inactive");
 
-    const auto layout = prepareLayout(content, target, s.isDefrag());
+    const auto layout = prepareLayout(*content, target, s.isDefrag());
     const auto bounds = s.controls[0]->bounds;
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(s.buttons, s.controls);
@@ -711,7 +711,7 @@ void FileToolWindow::reload(const ContentSet &content, std::uint32_t now) {
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
     if (!s.caption->legacy) shaped = s.shape(*s.caption, next.extent);
-    if (s.isDefrag()) s.labels = s.prepareLabels(content, target, layout, next.controls);
+    if (s.isDefrag()) s.labels = s.prepareLabels(*content, target, layout, next.controls);
 
     s.installChrome(std::move(next));
     s.caption->shaped = std::move(shaped);
