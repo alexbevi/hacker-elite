@@ -366,6 +366,12 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
                 {channel(2, 0), channel(3, 0), channel(4, 0)}, {channel(5, -1), channel(6, -1), channel(7, -1)}};
             return {};
         }},
+        {"plot_baseline", {Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().plot) throw std::runtime_error("Plot baseline requires a sample plot");
+            auto &item = _items.back();
+            item.plot->baselineInset = number(a[0], 0, item.destination.h - 1);
+            return {};
+        }},
         {"text_ink", {Integer}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().text) throw std::runtime_error("Text ink requires a label");
             auto &item = _items.back();
@@ -629,7 +635,11 @@ void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, con
     const auto color = [](Rgb c) { return SDL_FColor{c.r / 255.f, c.g / 255.f, c.b / 255.f, 1}; };
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     cornerGradient(bounds, color(colors[0]), color(colors[1]));
-    if (plot) plotSamples(bounds, *plot, samples);
+    if (plot) {
+        check(SDL_SetRenderClipRect(&_renderer, &bounds));
+        plotSamples(bounds, *plot, samples);
+        check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    }
     border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
 }
 
@@ -637,6 +647,7 @@ void ViewCanvas::plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<
     if (samples.size() < 2) return;
     const auto step = float(bounds.w) / samples.size();
     const auto scale = float(bounds.h) / plot.height;
+    const float baseline = float(bounds.y + bounds.h - plot.baselineInset);
     const auto color = [&](int sample) {
         const auto level = sample / plot.colorRange;
         const auto channel = [&](std::size_t i) { return std::clamp(plot.base[i] + level * plot.slope[i], 0.f, 1.f); };
@@ -645,8 +656,8 @@ void ViewCanvas::plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<
     constexpr std::array<int, 6> indices{0, 1, 2, 1, 3, 2};
     for (std::size_t i = 1; i < samples.size(); ++i) {
         const float x0 = bounds.x + (i - 1) * step, x1 = bounds.x + i * step;
-        const float y0 = bounds.y + bounds.h - 1.f - samples[i - 1] * scale;
-        const float y1 = bounds.y + bounds.h - 1.f - samples[i] * scale;
+        const float y0 = baseline - samples[i - 1] * scale;
+        const float y1 = baseline - samples[i] * scale;
         const float length = std::hypot(x1 - x0, y1 - y0);
         if (length == 0.f) continue;
         const float nx = -(y1 - y0) / length * .5f, ny = (x1 - x0) / length * .5f;

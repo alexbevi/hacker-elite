@@ -54,6 +54,7 @@ private:
     struct SamplePlot {
         float height, colorRange;
         std::array<float, 3> base, slope;
+        int baselineInset = 1;
     };
     struct Item {
         Shape shape = Shape::None;

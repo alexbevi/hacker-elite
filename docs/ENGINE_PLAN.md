@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Draw the Voice Analysis page waveform through the shared canvas.**
-Declare its sample plot and colors in the pack. Keep the voice proof,
-playback checks, and page reload lifecycle intact.
+**Draw Voice Phone status through the shared canvas.**
+Replace the native drawing callback with a canvas caption. Preserve cue timing,
+live recording observations, and the current line across reload.
 
 ## Desktop and core simulation priorities
 

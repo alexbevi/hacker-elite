@@ -131,6 +131,11 @@ struct DesktopInput {
             {"contains", {String, String}, Boolean, [](Args a) {
                 return text(a[0]).find(text(a[1])) != std::string::npos;
             }},
+            {"point_at", {String}, Nil, [this](Args a) -> ScriptValue {
+                const auto bounds = button(text(a[0]))->bounds;
+                point(bounds.x + 1.f, bounds.y + 1.f, false);
+                return {};
+            }},
             {"mouse", {String, Boolean}, Nil, [this](Args a) -> ScriptValue {
                 mouse(text(a[0]), std::get<bool>(a[1]));
                 return {};

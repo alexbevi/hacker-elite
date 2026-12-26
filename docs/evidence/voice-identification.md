@@ -55,7 +55,8 @@ Remove at 0x080b7d80 removes all seven controls. RemoteInterface::RunScreen
 entered child therefore starts with constructor state rather than a retained match. DrawBackground at 0x080b81b0
 uses the native green/blue corner colors and blue border. DrawAnalysis at
 0x080b82c0 uses red=green=0.1, blue=height/40, width/25 spacing and bottom minus
-height, followed by a white border.
+height, followed by a white border. DrawAnalysis was rechecked at revision
+`1792877132011:0c9fe5fc:47`.
 
 Both constructor copies 0x080b8640/0x080b86a0 draw RandomNumber(40) for each of
 25 heights, then set sample time and state to zero. Update at 0x080b7cb0 uses
@@ -70,7 +71,7 @@ Update were rechecked at revision `1792877132011:0c9fe5fc:47`. The default
 sampling behavior with the Analyser while each owns its presentation RNG.
 
 The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
-places the controls and chooses the two Access images.
+places the controls and declares the shared canvas plot's colors and baseline.
 [VoiceAnalysisPage](../../src/app/voice_analysis_page.h) retains playback phases,
 separate presentation RNG and monotonic truncated millisecond observations.
 The instruction appears in full. Sentence reveal uses complete UTF-8

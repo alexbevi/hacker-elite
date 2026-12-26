@@ -10,10 +10,6 @@ namespace HackerElite {
 namespace {
 constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
 
-void check(bool ok) {
-    if (!ok)
-        throw std::runtime_error(SDL_GetError());
-}
 struct Commit final : VoiceAnalyserCommit {
     std::function<bool()> valid;
     std::function<void()> operation;
@@ -104,7 +100,6 @@ struct VoiceAnalysisPage::State {
         view->setIndicator(phase == Phase::Granted);
         ++serial;
     }
-    void drawWave(SDL_Rect bounds);
     void select(const std::string &action) {
         if (!active() || messages.visible() || request) return;
         try {
@@ -139,12 +134,12 @@ struct VoiceAnalysisPage::State {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {site, site == "computer" ? computer->name : computer->company};
-        model.surface = [this](SDL_Rect bounds, ButtonState) { drawWave(bounds); };
         model.indicator = phase == Phase::Granted;
         next->compose(candidate.page, route.back(), model, opened);
+        if (!next->hasSamplePlot()) throw std::runtime_error("Missing Voice Analysis sample plot");
         if (view) {
             next->update(now);
-            next->draw();
+            next->draw(0, wave);
         }
         form.emplace(std::move(candidate));
         ++layout;
@@ -257,29 +252,7 @@ void VoiceAnalysisPage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !current() && !s.retainedOnLan()))
         return;
-    s.view->draw();
+    s.view->draw(0, s.wave);
 }
 
-void VoiceAnalysisPage::State::drawWave(SDL_Rect bounds) {
-    check(SDL_SetRenderDrawColor(&renderer, 0, 0, 0, 255));
-    const SDL_FRect box{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    check(SDL_RenderFillRect(&renderer, &box));
-    constexpr std::array<int, 6> indices{0, 1, 2, 1, 3, 2};
-    const auto x = [&](std::size_t i) { return box.x + i * box.w / wave.size(); };
-    const auto y = [&](std::size_t i) { return box.y + box.h - wave[i] * box.h / 50.f; };
-    for (std::size_t i = 1; i < wave.size(); ++i) {
-        const float x0 = x(i - 1), x1 = x(i), y0 = y(i - 1), y1 = y(i);
-        const float length = std::hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / length * .5f,
-                    ny = (x1 - x0) / length * .5f;
-        const SDL_FColor c0{.1f, .1f, wave[i - 1] / 40.f, 1}, c1{.1f, .1f, wave[i] / 40.f, 1};
-        const std::array<SDL_Vertex, 4> line{{{{x0 + nx, y0 + ny}, c0, {}},
-                                              {{x1 + nx, y1 + ny}, c1, {}},
-                                              {{x0 - nx, y0 - ny}, c0, {}},
-                                              {{x1 - nx, y1 - ny}, c1, {}}}};
-        check(SDL_RenderGeometry(&renderer, nullptr, line.data(), 4, indices.data(), 6));
-    }
-    check(SDL_SetRenderDrawColor(&renderer, 255, 255, 255, 255));
-    const SDL_FRect edge{box.x, box.y, box.w - 1, box.h - 1};
-    check(SDL_RenderRect(&renderer, &edge));
-}
 } // namespace HackerElite

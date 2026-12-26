@@ -53,7 +53,8 @@ public:
         std::uint32_t duration;
     };
     Label takeLabel(std::string_view id);
-    void draw(int selectedRow = 0);
+    void draw(int selectedRow = 0, std::span<const int> samples = {});
+    bool hasSamplePlot() const;
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     void publishCaption(ViewCanvas::Caption value) { _canvas.publishCaption(std::move(value)); }
     ScriptHostFunction feedbackBinding();

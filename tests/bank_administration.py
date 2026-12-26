@@ -29,7 +29,8 @@ return {
   open = function() return "trial" end,
   handle = function() return "" end,
   compose = function()
-    host.surface("trial", 30, 200, 100, 50, "", "")
+    host.gradient("trial", 30, 200, 100, 50, 0x000000, 0x000000, 0xffffff, "", "")
+    host.sample_plot(50, 40, 0.1, 0.1, 0.0, 0.0, 0.0, 1.0)
     host.indicator("trial_match", 30, 275, 100, 20, "check", "",
                    "hacker-elite:remote.voice.denied", "",
                    "hacker-elite:remote.voice.granted", "absent.tif")
@@ -37,6 +38,15 @@ return {
   end,
 }
 """)
+
+    no_plot = json.loads((pack / "replacement.json").read_text())
+    view_dir = pack / "src/ui/screens"
+    source = (view_dir / "waveform.lua").read_text()
+    no_plot["views"]["waveform"]["script"] = "src/ui/screens/no_plot.lua"
+    write_json(pack / "no-plot.json", no_plot)
+    (view_dir / "no_plot.lua").write_text("\n".join(
+        line for line in source.splitlines() if "host.sample_plot(" not in line and "host.plot_baseline(" not in line
+    ) + "\n")
 
     model = json.loads((base / "manifest.json").read_text())
     folder = root / "custom"

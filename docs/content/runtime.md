@@ -1762,6 +1762,7 @@ strings omit the binding or tooltip.
 | `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
 | `gradient(id, x, y, w, h, a, b, border, action, tip)` | Fill two triangles with color A at top left and bottom right, B at the other corners. Draw a one-pixel inset border. Colors are integers from 0 to 0xffffff in RGB order. Minimum size is 2×2. |
 | `sample_plot(height, color_range, r, g, b, dr, dg, db)` | Paint supplied task samples over the preceding gradient before its frame. Height scales the samples into the window. Each color channel uses its floating-point base plus slope times the sample divided by color range. |
+| `plot_baseline(inset)` | Place the preceding sample plot's zero line a whole number of pixels above the bottom edge. The default inset is one pixel. |
 | `visible_when_enabled()` | Draw the preceding control only while the task supplies its enabled signal. The task checks whether it can receive input. |
 | `text_ink(rgb)` | Use a packed RGB color for the preceding label. |
 | `indicator(id, x, y, w, h, action, tip, offKey, offImage, onKey, onImage)` | A form with a binary result requires one stationary indicator. Each state has a catalog caption and an optional TIFF name. Use an empty name for centered text. Both states are prepared before publication. The host switches the caption and artwork together. |

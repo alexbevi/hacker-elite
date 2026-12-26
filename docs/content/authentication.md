@@ -239,15 +239,16 @@ The [game entry](runtime.md#game-entry) selects
 [`hacker-elite:remote-voice`](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
 for `<site>.voice`. It requests no data, maps the form's control actions and
 reports `none` to the tutorial. The type-27 challenge form chooses the
-headings, background, waveform bounds, sentence and reveal pace, both Access
-captions and their artwork. The [adapter](../../src/app/voice_analysis_page.cpp)
-samples the waveform and validates playback and returns.
+headings, background, waveform layout and colors, sentence and reveal pace,
+both Access captions and their artwork. The [adapter](../../src/app/voice_analysis_page.cpp)
+supplies samples to the canvas and validates playback and returns.
 
 - `open()` returns a nonempty state of at most 256 bytes.
   `compose(state, address, initial, count, selected, changed, site, name)`
   receives no rows or selection. The site is `bank`, `mainframe`,
   `lan-main-server` or `computer`. The name is the company, or the computer
-  name for the last case. Place one waveform surface and one
+  name for the last case. Declare the waveform with `gradient`, `sample_plot`
+  and, for a zero line at the bottom edge, `plot_baseline(0)`. Include one
   [indicator](runtime.md#view-execution). Return `"form"`.
 - `handle(state, action, running, phase)` receives `awaiting`, `playing`,
   `denied` or `granted`. Only the granted phase accepts `command("access", "")`.

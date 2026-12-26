@@ -1386,7 +1386,11 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
         _canvas.border(bounds, color);
     }
 }
-void ViewList::draw(int selectedRow) {
+bool ViewList::hasSamplePlot() const {
+    return std::ranges::any_of(_canvas._items, [](const auto &item) { return item.plot.has_value(); });
+}
+
+void ViewList::draw(int selectedRow, std::span<const int> samples) {
     _canvas.draw(false, [this, selectedRow] {
         drawRows(_rows, _body ? &_body->text : nullptr, selectedRow);
         drawFields(_fields, false);
@@ -1400,6 +1404,6 @@ void ViewList::draw(int selectedRow) {
             check(SDL_SetRenderDrawColor(&_canvas._renderer, item.color.r, item.color.g, item.color.b, 255));
             check(SDL_RenderRect(&_canvas._renderer, &box));
         }
-    });
+    }, false, samples);
 }
 } // namespace HackerElite
