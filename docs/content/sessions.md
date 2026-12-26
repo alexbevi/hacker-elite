@@ -2737,7 +2737,8 @@ owns installation and presentation.
 Body 143 can store a
 `mission-deadline` event with its Player assignment ID. There is at most one
 such event for an active authored assignment. The event retains its date and
-insertion sequence after reopening.
+insertion sequence after reopening. The [deadline rule](mission-scheduling.md#authored-assignment-deadlines)
+owns expiry at dispatch.
 
 Body 142 can store one
 signed 64-bit `rule_state` on an accepted authored mission. Each instance owns

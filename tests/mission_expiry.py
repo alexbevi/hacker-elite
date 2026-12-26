@@ -9,12 +9,14 @@ import tempfile
 
 from catalog_fixture import write_json
 from mission_board import mission_pack
+from gameplay_pack_fixture import gameplay_pack
 
 
 def timed_pack(timed):
     mission_pack(timed, "timed")
     path = timed / "manifest.json"
     manifest = json.loads(path.read_text())
+    manifest["missions"]["late"] = "sample.flow"
     manifest["behaviors"]["sample.flow"]["exports"].update({
         "deadline": {"function": "deadline", "arguments": ["integer"], "result": "integer"},
         "evaluate": {"function": "evaluate", "arguments": ["string", "string", "boolean"],
@@ -51,6 +53,25 @@ end
 def fixtures(root, base):
     timed_pack(root / "timed")
     model = json.loads((base / 'manifest.json').read_text())
+    for name, outcome in {
+        "deadline-keep": 'return definition ~= "org.example.timed:late"',
+        "deadline-error": 'if definition == "org.example.timed:late" then while true do end end; return true',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("mission-deadline-v1")
+        declaration = copy.deepcopy(model["behaviors"]["missions.deadline"])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"deadline": declaration}
+        manifest["replacements"] = {"hacker-elite:missions.deadline": "deadline"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / declaration["script"]).write_text(
+            'return {expire = function(id, definition, date, deadline)\n'
+            '  assert(id > 0 and deadline + 1 == date)\n'
+            f'  {outcome}\n'
+            'end}\n'
+        )
     upkeep = """
 host.expire_logs(now - 40 * 86400)
 host.expire_news(now - 30 * 86400, true)
@@ -130,6 +151,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
   host.register_handler("arrest", "hacker-elite:world.person-legal")
   host.register_handler("shot-by-feds-warning", "hacker-elite:world.person-legal")
   host.register_handler("shot-by-feds", "hacker-elite:world.person-legal")
+  host.register_handler("mission-deadline", "hacker-elite:missions.deadline")
   return nil
 end}""")
             behaviors['handlers'] = registry

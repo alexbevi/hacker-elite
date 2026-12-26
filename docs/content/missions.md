@@ -142,8 +142,9 @@ An optional `deadline(accepted_at: integer) -> integer` export chooses an
 absolute game date when the Player accepts the assignment. Zero declines
 expiry. A nonzero date must follow acceptance. C++ saves it with the
 assignment ID in the world schedule. Equal dates follow insertion order.
-The assignment expires when the world reaches a date strictly past its
-deadline. Recipient mail settles before due events in the same sweep.
+The [selected deadline rule](mission-scheduling.md#authored-assignment-deadlines)
+decides whether to expire the assignment at dispatch. Recipient mail settles
+before due events in the same sweep.
 Completion and abandonment remove the pending deadline with the assignment.
 
 ### Automatic admission

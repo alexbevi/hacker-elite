@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v653";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v654";
 
 namespace {
 
@@ -206,6 +206,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "mission-board-v6",
     "mission-contact-v2",
     "mission-contact-facts-v1",
+    "mission-deadline-v1",
     "mission-expiry-v1",
     "npc-connection-v1",
     "npc-connection-v2",
@@ -693,6 +694,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         "optional-exports-v1",
         "mission-contact-v2",
         "mission-contact-facts-v1",
+        "mission-deadline-v1",
         "mission-expiry-v1",
     });
     if (features.contains("campaign-state-text-v1") && !(gameplay && features.contains("campaign-state-v1")))

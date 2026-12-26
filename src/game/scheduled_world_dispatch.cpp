@@ -30,6 +30,7 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
@@ -196,6 +197,7 @@ private:
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
+    void dispatchMissionDeadline(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
     void attemptNpcMission(const WorldEvent &event);
@@ -237,6 +239,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::OfferExpiry, missionExpiryTarget, &ScheduledDispatch::dispatchOfferExpiry},
+        Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
         Adapter{WorldEventKind::MembershipFee, membershipFeeTarget, &ScheduledDispatch::dispatchMembershipFee},
         Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
         Adapter{WorldEventKind::CompanyGrowth, companyGrowthTarget, &ScheduledDispatch::dispatchCompanyGrowth},
@@ -323,14 +326,32 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
     } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
         attemptNpcMission(event);
-    } else if (event.kind == WorldEventKind::MissionDeadline) {
-        const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
-        if (mission != _after.missions.end()) {
-            _effects.expiredContributions.push_back(mission->id);
-            _after.missions.erase(mission);
-        }
     } else {
         throw std::runtime_error("Unknown scheduled world event");
+    }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchMissionDeadline(const WorldEvent &event) {
+    const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
+    if (mission == _after.missions.end()) return;
+    if (!mission->definition) throw std::runtime_error("Mission deadline requires an authored assignment");
+
+    const auto &content = *_security._content;
+    const auto selected = content.behavior(missionDeadlineTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto expire = exports.find("expire");
+    using enum ScriptKind;
+    if (!selected.requirements.contains("mission-deadline-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || expire == exports.end() ||
+        expire->second.arguments != std::vector{Integer, String, Integer, Integer} || expire->second.result != Boolean)
+        throw std::runtime_error("Invalid mission deadline policy contract");
+
+    const std::array<ScriptValue, 4> args{std::int64_t(mission->id), *mission->definition,
+                                          std::int64_t(_after.date), std::int64_t(event.date)};
+    auto rule = content.activate(missionDeadlineTarget, {}, _security._cancellation);
+    if (std::get<bool>(rule->invoke("expire", args, _security._cancellation))) {
+        _effects.expiredContributions.push_back(mission->id);
+        _after.missions.erase(mission);
     }
 }
 

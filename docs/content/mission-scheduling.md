@@ -95,6 +95,7 @@ registry must declare these bindings.
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `offer-expiry` | [`hacker-elite:missions.expire`](#offer-ageing-and-expiry) |
+| `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
 | `membership-fee` | [`hacker-elite:world.membership-fee`](financial-world.md#monthly-membership-fee) |
 | `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `company-growth` | [`hacker-elite:world.company-growth`](world.md#monthly-company-growth) |
@@ -168,6 +169,26 @@ See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled
 [Checked NPC uptake](npc.md#checked-npc-uptake) and selected trace, ALL-file and
 bank-transfer/shutdown attempts share this dispatcher. Remaining native event
 families stay unsupported.
+
+## Authored assignment deadlines
+
+The pack registry dispatches a saved `mission-deadline` only after its due
+date. For a still-active assignment, the adapter activates the selected
+`hacker-elite:missions.deadline` behavior with `mission-deadline-v1`,
+`behaviors-v1`, and null state schema. Its single export has no host operations.
+
+```text
+expire(assignment_id: integer, definition: string, date: integer, deadline: integer) -> boolean
+```
+
+The definition is qualified. A true result removes the captured assignment.
+False retains the assignment and consumes this deadline. The default expires
+due assignments. An invalid result or script failure discards the complete
+update, including any earlier expiry in the due batch. Equal-date deadlines
+keep insertion order, including after save and restore. The
+[assignment contract](missions.md#mission-contribution-offer-preparation)
+owns date selection and completion cleanup.
+[Saved continuation check](../../tests/mission_expiry.cpp).
 
 ## Offer ageing and expiry
 

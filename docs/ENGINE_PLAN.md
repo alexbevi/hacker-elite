@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move saved mission deadline decisions into Lua.**
-Preserve saved deadline and insertion order. Verify that the selected rule
-can expire its captured mission and that a rejected outcome leaves the queue
-and mission state available for retry.
+**Move the Gateway Defrag task window into Lua.**
+Reuse the shared file tool adapter for the start and close controls. Verify
+that a replacement view preserves scan progress and checked Memory publication.
 
 ## Desktop and core simulation priorities
 

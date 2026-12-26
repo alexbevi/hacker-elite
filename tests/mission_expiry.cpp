@@ -102,13 +102,19 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     auto &world = *live.state();
     world.bootComplete = true;
     auto &board = *world.missionBoard;
-    auto offer = board.offers.back();
-    std::vector<std::uint32_t> ids{offer.mission.id};
-    for (int i = 0; i < 2; ++i) {
-        offer.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
-        board.offers.push_back(offer);
-        ids.push_back(offer.mission.id);
-    }
+    const auto authored = [&](std::string_view definition) {
+        const auto offer = std::ranges::find_if(board.offers, [&](const auto &entry) {
+            return entry.mission.definition == definition;
+        });
+        require(offer != board.offers.end(), "Timed mission fixture is absent");
+        return *offer;
+    };
+    auto offer = authored("org.example.timed:relay");
+    const auto lateId = authored("org.example.timed:late").mission.id;
+    std::vector<std::uint32_t> ids{offer.mission.id, lateId};
+    offer.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+    board.offers.push_back(offer);
+    ids.push_back(offer.mission.id);
     const auto due = world.date + 5;
     for (const auto id : ids) assignMissionOffer(content, world, id, std::nullopt, {});
     const auto deadlines = [](const SessionState &state) {
@@ -138,6 +144,40 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     tick(live, due);
     require(deadlines(*live.state()) == ids, "An assignment expired on its exact deadline");
     live.save(storage, content);
+    const auto failing = ContentSet::load({base, root / "timed", root / "deadline-error"}, &data);
+    const auto saved = storage.load(profile, failing);
+    require(saved.has_value(), "Saved deadline fixture is absent");
+    {
+        auto retryable = prepareSession(storage, failing, profile, {});
+        require(retryable.state()->worldSchedule == saved->state.worldSchedule,
+                "Restore changed deadline dates or insertion sequences");
+        GameSession rejected;
+        rejected.publish(retryable, failing);
+        auto &state = *rejected.state();
+        state.date = due + 1;
+        state.worldNextUpdate = due;
+        const auto before = encodeSessionRecord(state, failing);
+        bool budgetExceeded = false;
+        try {
+            (void)rejected.prepareWorldUpdate();
+        } catch (const ScriptError &error) {
+            budgetExceeded = error.reason == ScriptFailure::Instructions;
+        }
+        const auto unchanged = storage.load(profile, failing);
+        require(budgetExceeded && encodeSessionRecord(state, failing) == before &&
+                    unchanged && unchanged->record == saved->record,
+                "Late deadline policy failure changed the live assignments or the saved queue");
+    }
+    const auto keeping = ContentSet::load({base, root / "timed", root / "deadline-keep"}, &data);
+    {
+        auto retained = prepareSession(storage, keeping, profile, {});
+        GameSession custom;
+        custom.publish(retained, keeping);
+        tick(custom, due + 1);
+        require(deadlines(*custom.state()).empty() && custom.state()->missions.size() == 2 &&
+                    std::ranges::find(custom.state()->missions, lateId, &SessionMission::id) != custom.state()->missions.end(),
+                "Selected deadline policy did not retain its assignment after consuming the event");
+    }
     auto restored = prepareSession(storage, content, profile, {});
     GameSession reopened;
     reopened.publish(restored, content);
@@ -147,6 +187,10 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     require(live.state()->sameWorld(*reopened.state()) && deadlines(*live.state()).empty() &&
                 live.state()->missions.size() == 1,
             "Authored expiry repeated payment, left an assignment or diverged after restart");
+    reopened.save(storage, content);
+    auto settled = prepareSession(storage, content, profile, {});
+    require(settled.state()->sameWorld(*reopened.state()) && deadlines(*settled.state()).empty(),
+            "Accepted mission expiry did not persist across another opening");
 }
 
 void boundaries(const IcuData &data, const fs::path &base, const fs::path &root) {

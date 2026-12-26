@@ -58,6 +58,7 @@
     "mission-generation-v25",
     "public-bank-v1",
     "mission-expiry-v1",
+    "mission-deadline-v1",
     "world-housekeeping-v1",
     "mission-contact-facts-v1",
     "mission-contact-v2",
@@ -850,6 +851,13 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "missions.deadline": {
+      "script": "src/game/missions/deadline.lua",
+      "state_schema": null,
+      "exports": {
+        "expire": { "function": "expire", "arguments": ["integer", "string", "integer", "integer"], "result": "boolean" }
+      }
     },
     "world.event-handlers": {
       "script": "src/game/world/event_handlers.lua",
