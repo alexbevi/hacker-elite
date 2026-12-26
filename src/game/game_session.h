@@ -903,7 +903,7 @@ private:
     TaskHandle addPasswordTask(const ContentSet &content, float version, bool dictionary = false,
                                Resources::Reader resources = {});
     class VoiceAnalyserTask;
-    TaskHandle addVoiceAnalyserTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
+    TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class GatewayDeviceTask;

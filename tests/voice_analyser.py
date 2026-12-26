@@ -16,6 +16,19 @@ from tiff_probe import tiff
 
 def packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
+    folder = root / "voice-launch"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("software-launch-v1")
+    declaration = copy.deepcopy(model["behaviors"]["software.launch"])
+    declaration["script"] = "scripts/launch.lua"
+    manifest["behaviors"] = {"launch": declaration}
+    manifest["replacements"] = {"hacker-elite:software.launch": "launch"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / declaration["script"]).write_text(
+        'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
+        encoding="utf-8",
+    )
     for name, source in {
         "voice-custom": 'return {authenticate=function(name)if name=="Speaker" then host.grant("Lua voice",7) else host.deny() end;return nil end}',
         "voice-error": 'return {authenticate=function()error("analyser-private-marker")end}',

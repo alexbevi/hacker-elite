@@ -50,9 +50,11 @@ struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession game;
     GatewayDefinitions definitions;
+    std::string program;
     std::uint32_t cpu = 0;
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-            std::string name, float version = 2, std::string extra = {}, bool restore = false) {
+            std::string name, float version = 2, std::string extra = {}, bool restore = false)
+        : program(extra == "voice-launch" ? "Voice_Studio" : "Voice_Analyser") {
         stage = name;
         const auto home = root / (name + "-profiles");
         fs::create_directory(home);
@@ -87,7 +89,7 @@ struct Fixture {
             s.population = SessionPopulation{8, {{7,"Speaker",Test::companyPublic,Test::companyInternal,phoneAddress,30,0,2,true,{}}}, {}};
             s.npcWorld = SessionNpcWorld{0, {{7,0,{},{},{}}}};
             s.links.push_back(phoneAddress);
-            require(s.gateway.files.insert({"Voice_Analyser",2,version >= 2 ? 5 : 4,0,0,version,10}).has_value(), "Cannot install fixture software");
+            require(s.gateway.files.insert({program,2,version >= 2 ? 5 : 4,0,0,version,10}).has_value(), "Cannot install fixture software");
             return s;
         }, {}, nullptr, shared->resources->reader());
         game.publish(opening, *shared->content);
@@ -96,7 +98,7 @@ struct Fixture {
     }
     auto record() const { return encodeSessionRecord(*game.state(), *shared->content); }
     TaskHandle launch(float version = 2) {
-        const auto h = game.runInstalledSoftware("Voice_Analyser", version, *shared->content, "en", &definitions);
+        const auto h = game.runInstalledSoftware(program, version, *shared->content, "en", &definitions);
         require(h.has_value(), "Installed analyser rejected"); return *h;
     }
     void connect(std::string address = phoneAddress) {
@@ -506,8 +508,9 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     rejects([&]{f.game.commitAuthentication(*oldEpoch);});
     require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
 }
-void desktop(Fixture &f, SDL_Renderer &renderer) {
-    stage="Desktop launch";
+void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}) {
+    stage += " Desktop launch";
+    f.game.state()->gateway.snapshot.reset();
     Desktop page(renderer,*f.shared,f.game,*f.game.state(),0,Desktop::Entry::Restored);page.start(0);
     std::uint32_t now=0;
     const auto click=[&](std::string_view id) {
@@ -519,14 +522,36 @@ void desktop(Fixture &f, SDL_Renderer &renderer) {
         event={};event.type=SDL_EVENT_MOUSE_BUTTON_DOWN;event.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
         event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;page.event(event,++now);
         event.type=SDL_EVENT_MOUSE_BUTTON_UP;page.event(event,++now);
-        page.update(now+=600);(void)page.takeSoundCommands();
+        page.update(now+=600);
+        return page.takeSoundCommands();
     };
     click("okbutton 0 0 127.0.0.1");click("hud_software");click("hud_swmenu 10");
     std::string program;
     for (const auto &row : page.buttons().drawing())
-        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Voice")) program=row.button->id();
-    require(!program.empty(),"Installed analyser missing from launcher");click(program);
-    const auto h=f.game.tasks()->first("Voice_Analyser");require(bool(h) && f.game.voiceAnalyser(h),"Launcher did not create typed analyser task");
+        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(f.program)) program=row.button->id();
+    require(!program.empty(), "Installed analyser missing from launcher");
+    auto parked = missingArt;
+    if (!missingArt.empty()) {
+        parked += ".parked";
+        fs::rename(missingArt, parked);
+    }
+    const auto cues = click(program);
+    if (!missingArt.empty()) {
+        fs::rename(parked, missingArt);
+        require(page.takeError() && page.messages().visible() && f.game.tasks()->snapshot().empty() &&
+                    !page.buttons().get("svb_priority 0") &&
+                    std::ranges::none_of(page.buttons().drawing(), [](const auto &row) {
+                        return row.button->id().starts_with("analyser_");
+                    }) &&
+                    std::ranges::none_of(cues, [](const auto &cue) {
+                        const auto *play = std::get_if<PlaySound>(&cue);
+                        return play && play->resource == "sounds/runsoftware.wav";
+                    }),
+                "Rejected pack analyser launch published a task, control or run cue");
+        return;
+    }
+    const auto h = f.game.tasks()->first(f.program);
+    require(h && f.game.voiceAnalyser(h), "Launcher did not create typed analyser task");
     const auto suffix=std::to_string(h.instance);require(bool(page.buttons().get("analyser_title "+suffix)),"Desktop did not attach analyser view");
     require(!f.game.voiceAnalyser(h)->followMouse,"Desktop launch changed the initial follow flag");
     click("hud_software");click("hud_swmenu 10");click(program);
@@ -545,6 +570,12 @@ void desktop(Fixture &f, SDL_Renderer &renderer) {
     require(topTitle()=="analyser_title "+suffix && after.phase==before.phase && after.sample==before.sample &&
         after.caption==before.caption && after.followMouse==before.followMouse,
         "CPU Show failed to raise the existing analyser without resetting it");
+    if (f.program == "Voice_Studio") {
+        auto target = f.gatewayTarget(h, f.addSample());
+        f.game.commitFileTarget(target);
+        require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::DownloadStart,
+                "Pack analyser could not use the gateway definitions loaded at launch");
+    }
     click("analyser_close "+suffix);require(!f.game.voiceAnalyser(h),"Desktop Close retained task");
 }
 void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
@@ -569,6 +600,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"storage");storage(f);}
     {Fixture f(root,data,base,font,"logging");logging(f);}
     {Fixture f(root,data,base,font,"desktop");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"desktop-pack",2,"voice-launch");desktop(f,*renderer);}
+    {Fixture f(root,data,base,font,"desktop-pack-rollback",2,"voice-launch");
+        desktop(f,*renderer,root / "graphics/software/play_h.tif");}
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}

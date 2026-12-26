@@ -16,7 +16,8 @@ provider error fails the launch.
 | --- | --- |
 | `ip-lookup` | Start a Lookup task using the installed title and version. |
 | `ip-probe` | Start a Probe task using the installed title and a whole-number version accepted by the Probe policy. |
-| `file-copier` | Start a File Copier task. Use supplied gateway definitions when available, the saved gateway snapshot when present, or load definitions from the mounted dataset. |
+| `file-copier` | Start a File Copier task with gateway definitions. |
+| `voice-analyser` | Start a Voice Analyser task with gateway definitions. |
 | `file-deleter` | Start a File Deleter task using the installed title and version. |
 | `defrag` | Start a gateway compaction task using the installed title and version. |
 | `agent-directory` | Prepare the directory projection and start its task. Desktop dispatches the campaign callback after the view is installed. |
@@ -24,10 +25,14 @@ provider error fails the launch.
 | `unavailable` | Report an unsupported launch without starting a task. |
 | `legacy` | Continue to the remaining security-bypass launch adapter. |
 
+File Copier and Voice Analyser share gateway-definition loading. At admission
+the task retains supplied definitions when available, or loads them from the
+mounted dataset if the session lacks a saved gateway snapshot.
+
 The [default provider](../../packs/hacker-elite/src/game/software/launch.lua)
 maps `IP_Lookup` to Lookup, `IP_Probe` versions 1–3 to Probe, and
-`File_Copier`, `File_Deleter`, `Defrag`, `Uplink_Agent_List`, and
-`Revelation_Tracker` to their corresponding tasks. A replacement can choose
+`File_Copier`, `Voice_Analyser`, `File_Deleter`, `Defrag`,
+`Uplink_Agent_List`, and `Revelation_Tracker` to their corresponding tasks. A replacement can choose
 any of these capabilities for another installed title. Launch preserves
 the [software menu's](runtime.md#software-launcher) notice and cue publication.
 

@@ -331,11 +331,12 @@ class GameSession::VoiceAnalyserTask final : public Task {
     TaskHandle _handle;
     bool _busy = false;
 };
-TaskHandle GameSession::addVoiceAnalyserTask(const ContentSet &content, float version, const GatewayDefinitions &gateways) {
+TaskHandle GameSession::addVoiceAnalyserTask(const ContentSet &content, const FileData &program,
+                                             const GatewayDefinitions &gateways) {
     require(usesGameplay(content), "Voice Analyser requires active gameplay content");
-    auto task = std::make_unique<VoiceAnalyserTask>(*this, content, version, gateways);
+    auto task = std::make_unique<VoiceAnalyserTask>(*this, content, program.version, gateways);
     const auto payload = task.get();
-    const auto handle = _tasks->add("Voice_Analyser", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }

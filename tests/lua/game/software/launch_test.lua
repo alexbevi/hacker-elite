@@ -26,6 +26,7 @@ local function file_utilities()
   assert(host.select("File_Copier", 1.0) == "file-copier")
   assert(host.select("File_Deleter", 2.5) == "file-deleter")
   assert(host.select("Defrag", 1.0) == "defrag")
+  assert(host.select("Voice_Analyser", 2.0) == "voice-analyser")
   assert(host.select("file_copier", 1.0) == "legacy")
   return nil
 end

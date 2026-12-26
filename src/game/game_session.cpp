@@ -1175,10 +1175,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
     if (found == _state->gateway.files.entries().end()) return {};
-    if (title == "Voice_Analyser") {
-        if (!gateways) throw std::runtime_error("Voice Analyser requires gateway definitions");
-        return addVoiceAnalyserTask(content, version, *gateways);
-    }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
     if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
@@ -1220,16 +1216,20 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addFileDeleterTask(content, program);
     if (capability == "defrag")
         return addDefragTask(content, program);
-    if (capability == "file-copier") {
-        if (gateways && !gateways->entries().empty())
-            return addFileCopierTask(content, program, *gateways);
-        GatewayDefinitions definitions;
-        if (!_state->gateway.snapshot) {
-            if (!resources.mounted())
-                throw std::runtime_error("File Copier requires gateway definitions");
-            definitions.load(resources);
+    if (capability == "file-copier" || capability == "voice-analyser") {
+        GatewayDefinitions loaded;
+        const auto *definitions = gateways;
+        if (!definitions || definitions->entries().empty()) {
+            if (!_state->gateway.snapshot) {
+                if (!resources.mounted())
+                    throw std::runtime_error("Software launch requires gateway definitions");
+                loaded.load(resources);
+            }
+            definitions = &loaded;
         }
-        return addFileCopierTask(content, program, definitions);
+        if (capability == "file-copier")
+            return addFileCopierTask(content, program, *definitions);
+        return addVoiceAnalyserTask(content, program, *definitions);
     }
     if (capability == "agent-directory")
         return addAgentDirectoryTask(content, program);

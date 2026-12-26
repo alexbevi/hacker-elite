@@ -466,8 +466,9 @@ custom replacements and failure boundaries without retail resources.
 
 ## Voice Analyser task and window
 
-[VoiceAnalyserTask](../../src/game/voice_analyser.cpp) now runs installed
-Voice_Analyser through the shared task registry. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h)
+The [software launch rule](software.md#installed-software-launch-rule) selects
+[VoiceAnalyserTask](../../src/game/voice_analyser.cpp) through the shared task
+registry. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h)
 owns five native controls, title selection, movement, caption reveal, waveform
 and sound requests. Desktop resolves the current live VoicePhonePage on demand;
 no phone page pointer survives navigation. C++ owns these UX phases and clocks.

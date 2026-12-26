@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser launch selection into the pack.**
-Reuse copier's checked gateway-definition loading and preserve playback
-preparation and launch rollback.
+**Move Voice Analyser window composition into the pack.**
+Preserve per-task controls, follow-mouse selection, CPU reopen, and checked
+playback while Lua chooses layout and action routing.
 
 ## Desktop and core simulation priorities
 

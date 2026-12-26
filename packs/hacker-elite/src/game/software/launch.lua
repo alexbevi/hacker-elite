@@ -3,6 +3,7 @@
 local capabilities = {
   IP_Lookup = "ip-lookup",
   File_Copier = "file-copier",
+  Voice_Analyser = "voice-analyser",
   File_Deleter = "file-deleter",
   Defrag = "defrag",
   Uplink_Agent_List = "agent-directory",
