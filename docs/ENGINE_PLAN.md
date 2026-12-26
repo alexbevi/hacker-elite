@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Trace Tracker observation decisions into the pack.**
-Use the same task clock and trace snapshot for default and replacement rules.
-Preserve the four version-specific caption modes, beep cadence, mute, and
-checked publication.
+**Move Trace Tracker rendering onto shared task-window primitives.**
+Keep observer state and checked effects attached to the task. Let the pack
+declare its gradient, caption and controls through reusable drawing and input
+bindings, then remove its dedicated window class.
 
 ## Desktop and core simulation priorities
 

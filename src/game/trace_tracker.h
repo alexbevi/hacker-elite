@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/task_registry.h"
+#include <array>
 
 namespace HackerElite {
+class BehaviorInstance;
+class ContentSet;
+inline constexpr std::array<std::string_view, 9> traceTrackerPhases{
+    "title", "traced", "none", "begun", "progress", "imminent", "percentage", "seconds", "estimate"};
 enum class TraceTrackerCaption { Title, Traced, None, Begun, Progress, Imminent, Percentage, Seconds, Estimate };
 struct TraceTrackerObservation {
     bool active = false;
@@ -16,7 +21,6 @@ class TraceTrackerState {
     TraceTrackerCaption caption = TraceTrackerCaption::Title;
     std::int32_t value = 0, estimate = 0;
     bool audio = true;
-    TraceTrackerUpdate observe(const TraceTrackerObservation &input, float version, const TaskClock &clock) const;
     void recreate() noexcept {
         caption = TraceTrackerCaption::Title;
         value = estimate = 0;
@@ -25,7 +29,7 @@ class TraceTrackerState {
 
   private:
     std::int64_t read(const TaskClock &clock);
-    bool advance(const TraceTrackerObservation &input, float version, const TaskClock &clock);
+    friend class TraceTrackerRule;
     std::int32_t _previous = -1, _interval = -1;
     std::int64_t _prediction = -1, _nextBeep = -1, _lastCaption = 0, _time = 0;
     std::uint32_t _sample = 0;
@@ -34,6 +38,19 @@ class TraceTrackerState {
 struct TraceTrackerUpdate {
     TraceTrackerState state;
     bool beep;
+};
+class TraceTrackerRule {
+  public:
+    explicit TraceTrackerRule(const ContentSet &content);
+    ~TraceTrackerRule();
+    TraceTrackerUpdate observe(const TraceTrackerState &accepted, const TraceTrackerObservation &input,
+                               float version, const TaskClock &clock);
+
+  private:
+    struct Sample;
+    Sample &sample();
+    Sample *_sample = nullptr;
+    std::unique_ptr<BehaviorInstance> _rule;
 };
 class TraceTrackerCommit {
   public:

@@ -171,6 +171,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-window-failure",
                                 "tracker-caption-failure",
                                 "tracker-update-failure",
+                                "tracker-replacement",
+                                "tracker-rule-failure",
                                 "tracker-caught-direct",
                                 "tracker-caught-bounced",
                                 "tracker-caught-hidden",
@@ -228,8 +230,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (logModifier && (std::string_view(scenario).ends_with("-custom") || std::string_view(scenario).ends_with("-bad-caption")))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
-        if (std::string_view(scenario) == "tracker-caption-failure" ||
-            std::string_view(scenario) == "tracker-update-failure")
+        if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
+            caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (caseName == "rankings-custom") args.insert(args.end(), {"--pack", utf8(examples / "standings")});
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -668,7 +670,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(now += 501);
             require(session.state()->connected && session.security()->progress.cursor == 1,
                     "Bounced trace did not advance independently of tracker work");
-            if (std::string_view(scenario) == "tracker-update-failure") {
+            if (caseName == "tracker-update-failure" || caseName == "tracker-rule-failure") {
                 require(!session.traceTracker(task) && !desktop.buttons().get(body),
                         "Failed tracker update retained a live task or stale controls");
                 desktop.update(++now);
@@ -690,13 +692,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 } else session.tasks()->changePriority(task, TaskPriorityChange::Increase);
                 desktop.update(now += 501);
             }
-            const auto expected = trackerVersion == 1   ? TraceTrackerCaption::Imminent
+            const auto expected = caseName == "tracker-replacement" ? TraceTrackerCaption::Seconds
+                                  : trackerVersion == 1   ? TraceTrackerCaption::Imminent
                                   : trackerVersion == 2 ? TraceTrackerCaption::Percentage
                                   : trackerVersion == 3 ? TraceTrackerCaption::Seconds
                                                         : TraceTrackerCaption::Estimate;
             require(session.traceTracker(task)->caption == expected && !session.traceTracker(task)->audio,
                     "Version caption or retained mute differs after a real trace hop");
-            if (trackerVersion == 2)
+            if (caseName == "tracker-replacement")
+                require(desktop.buttons().get(body)->caption == caption("status.seconds", {{"seconds", std::int64_t(42)}}),
+                        "The live Tracker ignored the replacement caption");
+            else if (trackerVersion == 2)
                 require(desktop.buttons().get(body)->caption ==
                             caption("status.percentage", {{"percentage", std::int64_t(50)}}),
                         "Percentage caption lost its named integer argument or locale");

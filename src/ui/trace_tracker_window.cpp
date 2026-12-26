@@ -24,13 +24,11 @@ struct Caption {
 };
 constexpr std::array<std::string_view, 3> roles{"display", "close", "audio"};
 constexpr std::array<std::string_view, 3> spriteRoles{"close", "audio-on", "audio-off"};
-constexpr std::array<std::string_view, 9> phases{
-    "title", "traced", "none", "begun", "progress", "imminent", "percentage", "seconds", "estimate"};
 
 struct TraceLayout {
     std::array<TaskView::Control, roles.size()> controls;
     std::array<TaskView::SpriteSet, spriteRoles.size()> sprites;
-    std::array<std::string, phases.size()> captions;
+    std::array<std::string, traceTrackerPhases.size()> captions;
     SDL_Point destination{};
     std::uint32_t duration = 0;
     std::string cue;
@@ -50,7 +48,7 @@ TraceLayout compose(const ContentSet &content, std::string_view target, std::str
     const auto result = content.invokeView(target, "compose", args, {
         TaskView::controlBinding(roles, layout.controls),
         TaskView::spriteBinding(spriteRoles, layout.sprites),
-        TaskView::captionBinding(phases, layout.captions),
+        TaskView::captionBinding(traceTrackerPhases, layout.captions),
         {"entrance", {Integer, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
             if (layout.duration) throw std::runtime_error("Duplicate Trace Tracker entrance");
             layout.destination = {number(values[0], 0, 1023), number(values[1], 0, 767)};
@@ -212,7 +210,7 @@ struct TraceTrackerWindow::State final : TraceTrackerPresentation, std::enable_s
                 next.textures[group][i] = std::make_unique<ImageTexture>(renderer, image);
             }
         }
-        for (std::size_t i = 0; i < phases.size(); ++i) {
+        for (std::size_t i = 0; i < traceTrackerPhases.size(); ++i) {
             TraceTrackerState value;
             value.caption = static_cast<TraceTrackerCaption>(i);
             (void)prepareCaption(source, next.layout, value);

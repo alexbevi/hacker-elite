@@ -28,6 +28,7 @@
     "task-cpu-policy-v1",
     "world-authentication-v10",
     "software-launch-v1",
+    "trace-tracker-v1",
     "software-market-v1",
     "software-market-quotes-v2",
     "software-market-price-v1",
@@ -765,6 +766,18 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
+    "software.trace-tracker": {
+      "script": "src/game/software/trace_tracker.lua",
+      "state_schema": null,
+      "exports": {
+        "observe": {
+          "function": "observe",
+          "arguments": ["integer", "boolean", "integer", "integer", "integer", "boolean",
+                        "integer", "integer", "integer", "integer"],
+          "result": "boolean"
+        }
       }
     },
     "software.checkout": {

@@ -2,13 +2,21 @@
 #include "game/trace_tracker.h"
 #include "game/game_session.h"
 #include <algorithm>
-#include <limits>
 
 namespace HackerElite {
 namespace {
 void require(bool valid, const char *message) {
     if (!valid) throw std::runtime_error(message);
 }
+constexpr std::int64_t maxClock = INT64_MAX - 2 * std::int64_t(INT32_MAX);
+constexpr auto target = "hacker-elite:software.trace-tracker";
+
+std::int64_t integer(const ScriptValue &value, std::int64_t minimum, std::int64_t maximum) {
+    const auto amount = std::get<std::int64_t>(value);
+    require(amount >= minimum && amount <= maximum, "Trace Tracker rule output is out of range");
+    return amount;
+}
+
 bool supportedVersion(float version) {
     return version == 1 || version == 2 || version == 3 || version == 4;
 }
@@ -18,60 +26,85 @@ std::int64_t TraceTrackerState::read(const TaskClock &clock) {
     const auto now = clock();
     const auto delta = now - _sample;
     require(!_sampled || delta <= INT32_MAX, "Trace Tracker clock regressed or exceeded its supported interval");
-    require(!_sampled || _time <= INT64_MAX - delta, "Trace Tracker clock exhausted");
+    require(!_sampled || _time <= maxClock - delta, "Trace Tracker clock exhausted");
     _time = _sampled ? _time + delta : now;
     _sample = now;
     _sampled = true;
     return _time;
 }
-TraceTrackerUpdate TraceTrackerState::observe(const TraceTrackerObservation &input, float version,
-                                              const TaskClock &clock) const {
+struct TraceTrackerRule::Sample {
+    TraceTrackerState state;
+    const TaskClock &clock;
+};
+
+TraceTrackerRule::Sample &TraceTrackerRule::sample() {
+    require(_sample, "Trace Tracker binding requires an observation");
+    return *_sample;
+}
+
+TraceTrackerRule::TraceTrackerRule(const ContentSet &content) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    require(selected.requirements.contains("trace-tracker-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && exports.contains("observe") && exports.at("observe").result == Boolean &&
+                exports.at("observe").arguments ==
+                    std::vector{Integer, Boolean, Integer, Integer, Integer, Boolean, Integer, Integer, Integer, Integer},
+            "Trace Tracker requires the stateless trace-tracker-v1 observation rule");
+    _rule = content.activate(target, {
+        {"clock", {}, Integer, [this](auto) -> ScriptValue {
+            auto &active = sample();
+            return active.state.read(active.clock);
+        }},
+        {"prediction", {Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+            auto &state = sample().state;
+            require(state._sampled, "Trace Tracker prediction needs a clock sample");
+            state._previous = integer(args[0], 0, 255);
+            state._prediction = integer(args[1], 0, state._time + INT32_MAX);
+            return {};
+        }},
+        {"schedule", {Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+            auto &state = sample().state;
+            require(state._sampled, "Trace Tracker beep schedule needs a clock sample");
+            state._nextBeep = integer(args[0], 0, state._time + INT32_MAX);
+            state._interval = integer(args[1], INT32_MIN, INT32_MAX);
+            return {};
+        }},
+        {"caption", {String, Integer, Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+            auto &state = sample().state;
+            const auto phase = std::ranges::find(traceTrackerPhases, std::get<std::string>(args[0]));
+            require(phase != traceTrackerPhases.end(), "Unknown Trace Tracker caption phase");
+            state.caption = static_cast<TraceTrackerCaption>(phase - traceTrackerPhases.begin());
+            state.value = integer(args[1], 0, INT32_MAX);
+            state.estimate = integer(args[2], 0, INT32_MAX);
+            const auto refreshed = integer(args[3], -1, state._time);
+            if (refreshed >= 0) state._lastCaption = refreshed;
+            return {};
+        }},
+    });
+}
+TraceTrackerRule::~TraceTrackerRule() = default;
+
+TraceTrackerUpdate TraceTrackerRule::observe(const TraceTrackerState &accepted, const TraceTrackerObservation &input,
+                                             float version, const TaskClock &clock) {
     require(supportedVersion(version), "Unsupported Trace Tracker version");
     require(input.remaining >= 0 && (!input.active || (input.size >= 2 && input.size <= 256 && input.cursor >= 0 &&
                                                        input.cursor < input.size)),
             "Invalid shared trace observation");
-    auto next = *this;
-    const bool beep = next.advance(input, version, clock);
-    return {next, beep};
-}
-bool TraceTrackerState::advance(const TraceTrackerObservation &input, float version, const TaskClock &clock) {
-    if (input.active && input.cursor != _previous) {
-        require(input.remaining <= INT32_MAX / 1000, "Trace Tracker prediction exceeds native millisecond range");
-        const auto now = read(clock);
-        const auto duration = std::int64_t(input.remaining) * 1000;
-        require(now <= INT64_MAX - duration, "Trace Tracker prediction exhausted");
-        _prediction = now + duration;
-        _previous = input.cursor;
-    }
-    bool beep = false;
-    if (input.active && _nextBeep <= read(clock)) {
-        beep = audio;
-        const auto remaining = _prediction - read(clock);
-        require(remaining >= INT32_MIN && remaining <= INT32_MAX, "Trace Tracker beep interval exceeds native range");
-        // Native truncates the integer millisecond difference before dividing by 20.
-        _interval = static_cast<std::int32_t>(remaining / 20);
-        _nextBeep = read(clock) + _interval;
-    }
-    if (input.active && input.cursor == input.size - 1) caption = TraceTrackerCaption::Traced;
-    else if (!input.active) caption = TraceTrackerCaption::None;
-    else if (!input.cursor) caption = TraceTrackerCaption::Begun;
-    else if (read(clock) - _lastCaption >= 500) {
-        if (version == 1)
-            caption = input.cursor < input.size - 2 ? TraceTrackerCaption::Progress : TraceTrackerCaption::Imminent;
-        else if (version == 2) {
-            caption = TraceTrackerCaption::Percentage;
-            // With at most 256 hops, the native binary32 operands are exact and
-            // truncating their quotient agrees with this bounded integer division.
-            value = 100 * input.cursor / (input.size - 1);
-        } else {
-            caption = version == 3 ? TraceTrackerCaption::Seconds : TraceTrackerCaption::Estimate;
-            value = input.remaining;
-            if (version == 4)
-                estimate = static_cast<std::int32_t>(std::max<std::int64_t>(0, (_prediction - read(clock)) / 1000));
-        }
-        _lastCaption = read(clock);
-    }
-    return beep;
+    require(!_sample, "Trace Tracker observation is already running");
+    Sample candidate{accepted, clock};
+    _sample = &candidate;
+    struct Reset {
+        Sample *&sample;
+        ~Reset() { sample = nullptr; }
+    } reset{_sample};
+    const std::array<ScriptValue, 10> args{
+        std::int64_t(version), input.active, std::int64_t(input.cursor), std::int64_t(input.size),
+        std::int64_t(input.remaining), accepted.audio, std::int64_t(accepted._previous), accepted._prediction,
+        accepted._nextBeep, accepted._lastCaption};
+    const bool beep = std::get<bool>(_rule->invoke("observe", args));
+    require(!beep || (accepted.audio && input.active), "Inactive or muted Trace Tracker requested a beep");
+    return {candidate.state, beep};
 }
 float TraceTrackerState::highlight(const TaskClock &clock, bool active) const {
     if (!active) return 0;
@@ -84,8 +117,8 @@ float TraceTrackerState::highlight(const TaskClock &clock, bool active) const {
 }
 class GameSession::TraceTrackerTask final : public Task {
   public:
-    TraceTrackerTask(GameSession &session, float version)
-        : _session(session), _registry(session._tasks), _revision(session._revision), _version(version) {}
+    TraceTrackerTask(GameSession &session, const ContentSet &content, float version)
+        : _session(session), _registry(session._tasks), _revision(session._revision), _version(version), _rule(content) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _cancelled = true; }
     bool current() const {
@@ -119,7 +152,7 @@ class GameSession::TraceTrackerTask final : public Task {
         require(_session._taskDispatchClock && _serial != UINT64_MAX, "Trace Tracker requires scoped task dispatch");
         const auto serial = _serial;
         const auto input = observation();
-        auto next = _state.observe(input, _version, *_session._taskDispatchClock);
+        auto next = _rule.observe(_state, input, _version, *_session._taskDispatchClock);
         auto commit = view->prepare(next);
         require(commit && current() && view->active() && serial == _serial && input == observation(),
                 "Trace Tracker presentation changed during preparation");
@@ -134,13 +167,14 @@ class GameSession::TraceTrackerTask final : public Task {
     std::uint64_t _revision, _serial = 0;
     float _version;
     TaskHandle _handle;
+    TraceTrackerRule _rule;
     TraceTrackerState _state;
     std::weak_ptr<TraceTrackerPresentation> _view;
     bool _cancelled = false;
 };
-TaskHandle GameSession::addTraceTrackerTask(const FileData &program) {
+TaskHandle GameSession::addTraceTrackerTask(const ContentSet &content, const FileData &program) {
     require(supportedVersion(program.version), "Unsupported Trace Tracker version");
-    auto task = std::make_unique<TraceTrackerTask>(*this, program.version);
+    auto task = std::make_unique<TraceTrackerTask>(*this, content, program.version);
     const auto payload = task.get();
     const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);

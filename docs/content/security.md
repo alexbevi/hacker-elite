@@ -1678,14 +1678,13 @@ rollover, signed decay, overflow and weekly cadence.
 ### Trace Tracker presentation
 
 The default [software launch rule](software.md#installed-software-launch-rule)
-selects the Trace Tracker observer for installed versions 1–4. The C++ task
-reads the accepted shared trace snapshot and leaves trace dispatch, game RNG,
-and caught consequences to their existing owners.
-
-TraceTrackerState owns presentation prediction, caption throttling, beep phase
-and mute state. Tick observes only while its view is present and the selected
-CPU policy supplies work. Pause and zero allocation stop observation; hiding or
-closing the observer cannot stop shared tracing. View recreation retains timers
+selects the Trace Tracker observer for installed versions 1–4. The Lua rule
+uses the task's accepted shared trace snapshot to predict time remaining,
+choose captions, and schedule beeps. Its native task owns the observation
+lifetime, monotonic clock, staging, and mute. Tick observes only while its view
+is present and the selected CPU policy supplies work. Pause and zero allocation
+stop observation. Shared tracing continues when the observer is hidden or
+closed. View recreation retains timers
 and mute, starts with the native title and repeats the entrance movement.
 Save retains live tasks; restore drops the tracker and transient trace, retaining
 purchased software. The C++ presenter prepares glyphs and bitmaps, interpolates
@@ -1709,6 +1708,28 @@ survive save/reload while transient tasks/tracing drop; actual target credential
 remain usable. [The acceptance record](../evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
 defines controlled clock/input scope and the remaining mutable-account/log,
 physical/listening and full-chapter limits. It adds no API or persistence change.
+
+#### Trace Tracker observation rule
+
+The selected `hacker-elite:software.trace-tracker` behavior requires
+`trace-tracker-v1` and has no save schema. Its
+`observe(version, active, cursor, size, remaining, audio, previous, prediction, next_beep, last_caption)`
+export returns whether to request a beep. The positions and nominal seconds
+come from one snapshot. The remaining arguments carry the current mute setting
+and the accepted transient observation history. Previous cursor, prediction,
+and beep deadline begin at –1, and the caption timestamp begins at zero.
+
+- `host.clock()` reads the task clock in monotonic milliseconds.
+- `host.prediction(cursor, deadline)` stages a cursor and its prediction.
+  `host.schedule(deadline, interval)` stages a beep deadline and the signed
+  interval used by the display highlight.
+- `host.caption(phase, value, estimate, refreshed_at)` stages a known caption
+  phase with nonnegative integer arguments. Pass –1 to retain the caption
+  timestamp, or a sampled time to record a refresh.
+
+Effects become visible together after the current task and view pass
+publication checks. A live view reload keeps its task's selected rule and
+observation history. Select a new gameplay provider in a fresh session.
 
 #### Trace Tracker view
 

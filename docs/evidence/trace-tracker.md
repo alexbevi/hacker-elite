@@ -43,30 +43,28 @@ stops observation and beeps while preserving task timing/mute state.
 
 ## Standalone ownership
 
-TraceTrackerState and the session-owned task are C++ presentation mechanisms.
-The task receives the scoped TaskRegistry clock and an accepted shared-security
-snapshot after world dispatch. It stages its new observer state, formatted text
-and sound request; failed or stale presentation cannot publish a beep. It does
-not invoke a Lua UX behavior, consume game RNG or change connection/counters.
-The [pack launch rule](../content/software.md#installed-software-launch-rule)
-selects the observer after the live installed-file check. Its default admits
-versions 1–4 and declines unknown versions. The C++ task uses those four
-observation modes.
+The [pack observation rule](../content/security.md#trace-tracker-observation-rule)
+owns caption precedence, clock-read order, prediction and beep scheduling.
+Read-only Tick reconfirmation used the exact program path and analyzed
+revision `1792877132011:0c9fe5fc:47` with unsaved changes. The C++ task supplies
+the scoped clock and accepted trace snapshot after world dispatch, then commits staged state,
+caption and cue together. It does not consume game RNG or change the
+connection or its counters. The [pack launch rule](../content/software.md#installed-software-launch-rule)
+selects the observer after the live installed-file check.
 
 The [pack view](../content/security.md#trace-tracker-view) declares the passive
 display, buttons, entrance and cue. TraceTrackerWindow interpolates movement,
 prepares glyphs, bitmaps and sound, and clips rendering. Destruction hides the
 view. CPU-row Show recreates it with the native title and entrance movement,
-retaining task timers
-and mute. Status templates live under trace-tracker.ui with named integer
-percentage/seconds/estimate arguments. English uses native captions; localized
+retaining task timers and mute. Status templates live under trace-tracker.ui
+with named integer percentage/seconds/estimate arguments. English uses native captions; localized
 single lines are shaped whole and clipped to the native display rather than
 shortened. Canonical task/file IDs and resource paths are untranslated.
 
 The monotonic uint32 host clock is extended in C++ across rollover. Regressions
-or gaps over INT32_MAX ms reject. Predictions exceeding signed-32 milliseconds
-reject instead of copying native integer overflow. For the bounded route size
-2..256, native percentage operands are exact binary32 integers and truncation
+or gaps over INT32_MAX ms reject. The rule rejects predictions exceeding
+signed-32 milliseconds instead of copying native integer overflow. For routes
+with 2..256 hops, native percentage operands are exact binary32 integers and truncation
 agrees with bounded integer division. These are transport/rendering decisions,
 not new game timing rules. Native raster, audible and physical-input parity
 remain separate acceptance gates.

@@ -30,6 +30,23 @@ def variants(root, base, test_machine=False):
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
     if test_machine:
+        observer = "software.trace-tracker"
+        original = (base / model["behaviors"][observer]["script"]).read_text()
+        for name, script in (
+            ("tracker-replacement", original.replace('"percentage", 100 * cursor // (size - 1)', '"seconds", 42')),
+            ("tracker-rule-failure", original.replace('"percentage", 100 * cursor // (size - 1)', '"unknown", 42')),
+        ):
+            folder = root / name
+            replacement = gameplay_pack(folder)
+            replacement["id"] = name
+            replacement["requires"].append("trace-tracker-v1")
+            replacement["dependencies"] = {"hacker-elite": model["version"]}
+            rule = copy.deepcopy(model["behaviors"][observer])
+            rule["script"] = "scripts/observe.lua"
+            replacement["behaviors"] = {"observer": rule}
+            replacement["replacements"] = {f"hacker-elite:{observer}": "observer"}
+            write_json(folder / "manifest.json", replacement)
+            (folder / rule["script"]).write_text(script)
         target = "trace-tracker-window"
         pack = view_pack(root, model["version"], "trace-reload", target)
         trace_manifest = json.loads((pack / "manifest.json").read_text())

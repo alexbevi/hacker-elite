@@ -1232,7 +1232,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (capability == "revelation-tracker")
         return _tasks->add(program.title, program.version, std::make_unique<RevelationTrackerTask>());
     if (capability == "trace-tracker")
-        return addTraceTrackerTask(program);
+        return addTraceTrackerTask(content, program);
     if (capability == "unavailable")
         return {};
     if (capability == "legacy")
