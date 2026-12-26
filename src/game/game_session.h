@@ -929,7 +929,7 @@ private:
     class IpLookupTask;
     class LanDiscoveryTask;
     TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);
-    TaskHandle addIpLookupTask(const ContentSet &content, float version, bool probe = false);
+    TaskHandle addIpLookupTask(const ContentSet &content, const std::string &title, float version, bool probe);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
     class LogModifierTask;

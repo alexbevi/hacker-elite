@@ -76,6 +76,22 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     state.uplinkRating = rank;
     return prepareOpeningDelivery(content, state, cancellation);
 }
+constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch";
+
+std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(softwareLaunchTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    if (!selected.requirements.contains("software-launch-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() || select->second.result != String ||
+        select->second.arguments != std::vector{String, Number})
+        throw std::runtime_error("Invalid installed software launch contract");
+    const auto rule = content.activate(softwareLaunchTarget);
+    const std::array<ScriptValue, 2> args{program.title, double(program.version)};
+    return std::get<std::string>(rule->invoke("select", args));
+}
+
 constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
 class FaithTask final : public Task {
@@ -1177,9 +1193,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Defrag") return addDefragTask(content, version);
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
-    if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
-    if (title == "IP_Probe" && (version == 1 || version == 2 || version == 3))
-        return addIpLookupTask(content, version, true);
     if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version, content);
     if (title == revelationTrackerProgram)
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
@@ -1203,8 +1216,21 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};
         return addTraceTrackerTask(version);
     }
-    if (title != "Tutorial") return addSecurityBypassTask(title, version, content);
-    return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+    const auto &program = (*found)->data;
+    if (title == "Tutorial")
+        return _tasks->add(program.title, program.version,
+                           std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+
+    const auto capability = softwareTaskCapability(content, program);
+    if (capability == "ip-lookup")
+        return addIpLookupTask(content, program.title, program.version, false);
+    if (capability == "ip-probe")
+        return addIpLookupTask(content, program.title, program.version, true);
+    if (capability == "unavailable")
+        return {};
+    if (capability == "legacy")
+        return addSecurityBypassTask(program.title, program.version, content);
+    throw std::runtime_error("Unknown installed software task capability");
 }
 bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

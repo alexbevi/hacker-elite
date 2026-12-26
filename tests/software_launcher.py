@@ -27,6 +27,26 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    launch_target = "software.launch"
+    folder = root / "software-lookup-launch"
+    pack = gameplay_pack(folder)
+    pack["id"] = "software-lookup-launch"
+    pack["requires"].append("software-launch-v1")
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
+    rule = copy.deepcopy(manifest["behaviors"][launch_target])
+    rule["script"] = "scripts/launch.lua"
+    pack["behaviors"] = {"launch": rule}
+    pack["replacements"] = {"hacker-elite:" + launch_target: "launch"}
+    write_json(folder / "manifest.json", pack)
+    (folder / "scripts/launch.lua").write_text("""
+return {select = function(title, version)
+  if title ~= "Pack_Address_Tool" then return "legacy" end
+  if version == 2 then return "ip-probe" end
+  if version == 3 then return "unknown-fixture-capability" end
+  return "unavailable"
+end}
+""", encoding="utf-8")
+
     lookup_view = "ip-lookup-window"
     lookup = (base / manifest["views"][lookup_view]["script"]).read_text(encoding="utf-8")
     moved = (lookup.replace("325, 444, 185, 14", "351, 444, 185, 14")

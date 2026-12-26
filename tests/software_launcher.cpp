@@ -514,6 +514,43 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!session.tasks()->contains(task) && !desktop.buttons().get("svb_priority 0"),
                 "Closing the Lookup replacement left its task or CPU row");
     }
+    for (const float version : {1.f, 2.f, 3.f}) {
+        auto shared = sharedData("lookup-launch");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        constexpr auto title = "Pack_Address_Tool";
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title, 2, 2, 0, 0, version, 10}, 17}});
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+
+        const auto task = session.tasks()->first(title);
+        const auto error = desktop.takeError();
+        if (version == 2) {
+            const auto record = session.tasks()->record(task);
+            require(record && record->version == version && session.ipProbe(task) && !error &&
+                        desktop.buttons().get("ipprobe_display " + std::to_string(task.instance)) &&
+                        desktop.buttons().get("svb_priority 0"),
+                    "The installed pack program did not open the selected Probe task");
+            const auto commands = desktop.takeSoundCommands();
+            require(commands.size() == 1 && std::get<PlaySound>(commands.front()).resource == "sounds/runsoftware.wav",
+                    "Pack launch did not publish the run cue");
+            click(desktop, "ipprobe_close " + std::to_string(task.instance), 2004);
+            require(session.tasks()->snapshot().empty(), "Pack-launched Probe survived Close");
+        } else {
+            require(session.tasks()->snapshot().empty() && !desktop.buttons().get("svb_priority 0") &&
+                        desktop.messages().visible(),
+                    "Rejected pack capability left a task or skipped its notice");
+            require(version == 1 ? !error : error && error->find("Unknown installed software task capability") != std::string::npos,
+                    "Launcher did not distinguish a declined selection from an invalid capability");
+            cue(desktop, 0);
+        }
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload"}) {
         const bool reloading = variant == "tracker-reload";

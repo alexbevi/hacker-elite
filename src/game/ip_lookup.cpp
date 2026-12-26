@@ -6,6 +6,7 @@
 #include "debug/log.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <utility>
 
 namespace HackerElite {
@@ -388,12 +389,13 @@ class GameSession::IpLookupTask final : public Task {
     std::int64_t _elapsed = 0;
     bool _sampled = false, _cancelled = false, _busy = false;
 };
-TaskHandle GameSession::addIpLookupTask(const ContentSet &content, float version, bool probe) {
+TaskHandle GameSession::addIpLookupTask(const ContentSet &content, const std::string &title, float version, bool probe) {
     require(usesGameplay(content), "IP addressing tool requires active gameplay");
+    require(!probe || std::trunc(version) == version, "IP Probe requires a whole-number version");
     auto task = std::make_unique<IpLookupTask>(*this, content,
         probe ? std::optional(static_cast<int>(version)) : std::nullopt);
     auto *payload = task.get();
-    const auto handle = _tasks->add(probe ? "IP_Probe" : "IP_Lookup", version, std::move(task));
+    const auto handle = _tasks->add(title, version, std::move(task));
     payload->bind(handle);
     return handle;
 }

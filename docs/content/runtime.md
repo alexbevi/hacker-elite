@@ -1162,7 +1162,9 @@ A blank left release sends `outside` with no row. Return `"menu"` to keep
 the overlay or `"close"` to dismiss it. A failed call preserves the previous
 controls, drops new cues and stops further actions until the next toggle.
 The [replacement](../../tests/fixtures/view-packs/quick-launch/src/ui/widgets/launcher.lua)
-launches a utility directly without category or version submenus.
+launches a utility directly without category or version submenus. After the
+live file check, the [software launch rule](software.md#installed-software-launch-rule)
+selects the gameplay capability for migrated programs.
 
 During [development reload](#development-reload), the candidate rebuilds
 the open path at its settled positions through the new view's hover and timer

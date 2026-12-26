@@ -27,6 +27,7 @@
     "tutorial-progression-v6",
     "task-cpu-policy-v1",
     "world-authentication-v10",
+    "software-launch-v1",
     "software-market-v1",
     "software-market-quotes-v2",
     "software-market-price-v1",
@@ -755,6 +756,13 @@
           ],
           "result": "nil"
         }
+      }
+    },
+    "software.launch": {
+      "script": "src/game/software/launch.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
     "software.checkout": {

@@ -54,7 +54,8 @@ save/load teardown. [Native mapping](../evidence/task-registry.md).
 
 ## IP Probe
 
-Installed versions 1–3 open an address field through the software menu. Go
+The default [launch rule](software.md#installed-software-launch-rule) opens an
+address field for installed Probe versions 1–3. Go
 starts a one-second wait measured in whole wall-clock seconds. The next admitted
 update with the window visible reads the current field, truncates it at the
 first LF, and looks for the exact address in the simulated world. Go cancels a

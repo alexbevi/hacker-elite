@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move IP Lookup and IP Probe launch selection into the pack.**
-Use the installed program and version to select the launch rule. Keep native
-task construction behind a checked operation and exercise the ordinary
-software launcher with a pack replacement.
+**Move file utility launch selection into the pack.**
+Route File Copier, File Deleter and Defrag through the software launch rule.
+Preserve exact installed-file admission, gateway definitions for copying, and
+task window publication.
 
 ## Desktop and core simulation priorities
 

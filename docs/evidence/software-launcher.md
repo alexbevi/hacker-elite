@@ -58,6 +58,13 @@ without a supported task displays the unavailable notice. A preparation error
 leaves the old controls in place and discards the new cues. A toolbar toggle
 can retire a failed launcher. Desktop keeps it below the dialler and modal.
 
+The read of `TaskManager::RunSoftware` at `0x080dbd50` on revision
+`1792877132011:0c9fe5fc:47` confirms the distinct constructor branches for
+`IP_Lookup` and `IP_Probe` before shared registration. The
+[standalone launch rule](../content/software.md#installed-software-launch-rule)
+selects those capabilities after the installed-file check. Its Probe version
+allowlist preserves the standalone policy.
+
 ## Checks and limits
 
 [Lua scenarios](../../tests/lua/scenarios/software_launcher.lua) cover the

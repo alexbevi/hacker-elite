@@ -2,6 +2,28 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+## Installed software launch rule
+
+[GameSession](../../src/game/game_session.cpp) checks that the live file bank
+contains a type-2 file with the requested canonical title and exact version.
+The selected `hacker-elite:software.launch` provider requires
+`software-launch-v1` and a null state schema. Its only export is
+`select(title: string, version: number) -> string`. It has no host bindings.
+Native launch branches still in migration run before this rule. A selected
+provider error fails the launch.
+
+| Result | Checked action |
+| --- | --- |
+| `ip-lookup` | Start a Lookup task using the installed title and version. |
+| `ip-probe` | Start a Probe task using the installed title and a whole-number version accepted by the Probe policy. |
+| `unavailable` | Report an unsupported launch without starting a task. |
+| `legacy` | Continue to the remaining security-bypass launch adapter. |
+
+The [default provider](../../packs/hacker-elite/src/game/software/launch.lua)
+maps `IP_Lookup` to Lookup and `IP_Probe` versions 1–3 to Probe. A replacement can
+select either capability for a different installed title. Launch preserves the
+[software menu's](runtime.md#software-launcher) notice and cue publication.
+
 ## Software market contract
 
 The session activates `hacker-elite:software.market` through
