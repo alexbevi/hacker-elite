@@ -94,6 +94,25 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         if (scenario == Scenario::Unsupported || scenario == Scenario::Failure || scenario == Scenario::LaterUnsupported) {
             rejects([&] { game.prepareWorldUpdate(); });
             require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Failed event pass published partial effects");
+            if (scenario == Scenario::Failure) {
+                auto restored = prepareSession(storage, defaults, profile, {});
+                require(restored.state()->worldSchedule == queue, "Rejected dispatch lost a saved event");
+                GameSession retry;
+                retry.publish(restored, defaults);
+                auto change = retry.prepareWorldUpdate();
+                retry.commitSecurity(change);
+                retry.save(storage, defaults);
+                auto kept = queue->events;
+                std::erase_if(kept, [&](const auto &entry) { return entry.date < seed.date; });
+                const auto saved = storage.load(profile, defaults);
+                require(saved && saved->state.sameWorld(*retry.state()) && saved->state.worldSchedule->events == kept &&
+                            saved->state.mail->uplinkScore == 460 && saved->state.uplinkRating == 12,
+                        "A reopened queue did not publish both due outcomes through the active provider");
+                const auto notices = std::ranges::count_if(saved->state.messages, [&](const auto &message) {
+                    return message.id >= state.mail->nextMessageId && message.subject.key == "hacker-elite:mail.uplink.subject";
+                });
+                require(notices == 2, "Retried outcomes did not save both rating notices");
+            }
             return;
         }
         auto pending = game.prepareWorldUpdate(); const auto after = pending.state();

@@ -917,8 +917,9 @@ This private composition grants no transfer authority. Captured events use the
 ### Live bank robbery dispatch
 
 Playable opening retains pending BankRobbery events and prepares normal missing
-history without executing the outcome. SessionSecurity then invokes selected
-bank.robbery-outcome for each strictly due event, after queued recipient mail.
+history without executing the outcome. The [pack event registry](mission-scheduling.md#handler-registration)
+binds `bank-robbery` to `hacker-elite:bank.robbery-outcome`. Its checked adapter
+invokes the selected provider for each strictly due event, after queued recipient mail.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 
@@ -942,9 +943,8 @@ candidates. The C++ Frontend then owns the existing timed Disavowed screen,
 Return to Login and frozen-report reload. Presentation or save failure leaves
 Desktop, the live world and accepted slots intact.
 
-This C++ integration changes no Lua host API, runtime contract, catalog or save
-schema. Primary-account transfer/admission composition is implemented above.
-Additional Player accounts are accepted by live opening.
+See [saved event payloads](#saved-bank-robbery-events) and the
+[admission rule](#selected-bank-robbery-admission) for how events enter the queue.
 [Native order](../evidence/financial-missions.md#live-bank-robbery-dispatch),
 [dispatch/publication checks](../../tests/bank_robbery_dispatch.cpp),
 [terminal UI checks](../../tests/seizure_ending.cpp).

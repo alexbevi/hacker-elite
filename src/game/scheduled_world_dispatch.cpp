@@ -193,6 +193,7 @@ private:
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
     void dispatchGatewayExchange(const WorldEvent &event);
+    void dispatchBankRobbery(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
@@ -246,6 +247,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::GatewayExchange, gatewayExchangeTarget, &ScheduledDispatch::dispatchGatewayExchange},
+        Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -314,11 +316,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
     } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
         attemptNpcMission(event);
-    } else if (event.kind == WorldEventKind::BankRobbery) {
-        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *event.robbery, _security._cancellation);
-        if (resolved.outcome == BankRobberyOutcome::Unsupported)
-            throw std::runtime_error("Bank robbery outcome is unavailable");
-        _after = std::move(resolved.state);
     } else if (event.legal) {
         _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
         _effects.legal = true;
@@ -350,6 +347,13 @@ void SessionSecurity::ScheduledDispatch::dispatchHardware(const WorldEvent &even
 
 void SessionSecurity::ScheduledDispatch::dispatchGatewayExchange(const WorldEvent &event) {
     deliverGatewayExchange(*_security._content, _after, event, _security._cancellation);
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &event) {
+    auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *event.robbery, _security._cancellation);
+    if (resolved.outcome == BankRobberyOutcome::Unsupported)
+        throw std::runtime_error("Bank robbery outcome is unavailable");
+    _after = std::move(resolved.state);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {

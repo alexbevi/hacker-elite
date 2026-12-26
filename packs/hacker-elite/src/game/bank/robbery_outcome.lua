@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-return {resolve=function()
+
+local function resolve()
     local result = host.query()
     if result == "caught" then
         host.caught("hacker-elite:bank.robbery.disavowed.reason")
@@ -9,4 +10,6 @@ return {resolve=function()
         host.unsupported()
     end
     return nil
-end}
+end
+
+return {resolve = resolve}

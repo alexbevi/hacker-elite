@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued bank robbery outcomes through the pack event registry.**
-Preserve the pending event and its deadline across restore. Verify that the
-selected outcome publishes its state and mail together and that a rejected
-candidate keeps the queued event available.
+**Move the File Copier task window layout into Lua.**
+Preserve progress through source selection, transfer and destination selection.
+Verify that a replacement layout leaves checked file operations and task
+cancellation intact.
 
 ## Desktop and core simulation priorities
 
