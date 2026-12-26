@@ -81,9 +81,16 @@ SDL_Rect ViewList::surfaceBounds() const {
     return _canvas._surface->bounds;
 }
 
-void ViewList::setSurfaceCaption(std::string value) {
-    if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
-    _canvas._surface->caption.swap(value);
+ScriptHostFunction ViewList::captionRegionBinding(std::optional<std::size_t> &index) {
+    using enum ScriptKind;
+    return {"caption_region", {String, Integer, Integer, Integer, Integer, String, String}, Nil,
+        [this, &index](Args a) -> ScriptValue {
+            if (index) throw std::runtime_error("Duplicate caption region");
+            region(a.subspan(1));
+            _canvas.add(a, 1, 5);
+            index = _canvas._items.size() - 1;
+            return {};
+        }};
 }
 
 ViewAction ViewList::handleEffects(Args args, std::uint32_t now) {

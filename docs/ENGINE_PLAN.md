@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Draw Voice Phone status through the shared canvas.**
-Replace the native drawing callback with a canvas caption. Preserve cue timing,
-live recording observations, and the current line across reload.
+**Move Voice Phone transcript assembly into Lua.**
+Let the view choose the full caption for each cue, including cues that keep
+the previous line. Preserve catalog fallback, deadlines, and recorder state
+when reloading an active call.
 
 ## Desktop and core simulation priorities
 

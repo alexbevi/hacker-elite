@@ -23,7 +23,7 @@ bool soundPath(const std::string &path) {
 } // namespace
 struct VoicePhonePage::State {
     struct Step {
-        RemoteText text;
+        ViewCanvas::Caption caption;
         Phase phase;
         std::string sound;
         int delay;
@@ -41,7 +41,6 @@ struct VoicePhonePage::State {
     const GameSession &session;
     ButtonManager &buttons;
     MessageBox &messages;
-    RemoteTextPainter painter;
     VoicePhoneFacts facts;
     std::vector<std::string> route;
     std::uint64_t revision, connectionEpoch;
@@ -55,7 +54,6 @@ struct VoicePhonePage::State {
     State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
           const SessionState &snapshot, std::uint32_t seed, Clock timer)
         : renderer(renderer), shared(s), session(g), buttons(b), messages(m),
-          painter(renderer, s.assets->fonts, s.assets->theme),
           facts(prepareVoicePhone(*s.content, snapshot, destination(snapshot))), route(snapshot.route),
           revision(g.revision()), connectionEpoch(g.remoteAccessEpoch()), clock(std::move(timer)) {
         if (!clock)
@@ -75,7 +73,7 @@ struct VoicePhonePage::State {
         }
         return false;
     }
-    void schedule(Display &next) {
+    void schedule(Display &next, std::size_t captionIndex) {
         using namespace ViewArguments;
         using enum ScriptKind;
         CatalogSelection transcript{{"", shared.locale, false}, "hacker-elite", "hacker-elite"};
@@ -99,9 +97,8 @@ struct VoicePhonePage::State {
                 transcript.message.text += fragment.message.text;
                 if (fragment.provider != "hacker-elite") transcript.provider = fragment.provider;
             }
-            auto text = prepareRemoteText(shared.data, shared.assets->fonts, transcript, RemoteTextStyle::LocalText,
-                                          next.view.surfaceBounds(), !next.view.localized());
-            steps.push_back({std::move(text), phase, sound, delay});
+            auto caption = next.view.prepareCaption(captionIndex, transcript, RemoteTextStyle::LocalText);
+            steps.push_back({std::move(caption), phase, sound, delay});
             return {};
         };
         const std::array<ScriptValue, 6> args{form.page, std::string("start"), facts.answered,
@@ -120,12 +117,12 @@ struct VoicePhonePage::State {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {facts.name};
-        model.surface = [this, candidate = next.get()](SDL_Rect, ButtonState) {
-            if (!candidate->steps.empty()) painter.draw(candidate->steps.at(position).text);
-        };
+        std::optional<std::size_t> captionIndex;
+        model.bindings.push_back(next->view.captionRegionBinding(captionIndex));
         next->view.compose(next->form.page, facts.address, model, now);
-        schedule(*next);
-        next->view.setSurfaceCaption(next->steps[position].text.text);
+        if (!captionIndex) throw std::runtime_error("Missing phone transcript region");
+        schedule(*next, *captionIndex);
+        next->view.publishCaption(std::move(next->steps[position].caption));
         if (display) next->view.draw();
         else deadline = std::trunc(clock() + next->steps.front().delay);
         display = std::move(next);
@@ -168,15 +165,14 @@ void VoicePhonePage::update(std::uint32_t now) {
     s.display->view.update(now);
     if (s.deadline < 0 || !(s.deadline < s.clock()))
         return;
-    const auto &step = s.display->steps.at(s.position + 1);
-    auto caption = step.text.text;
+    auto &step = s.display->steps.at(s.position + 1);
     SoundCommand sound = PlaySound{step.sound, 1};
     if (s.sounds.size() >= maxPendingSoundCommands)
         throw std::runtime_error("Voice phone sound queue is full");
     s.sounds.reserve(s.sounds.size() + 1);
     const auto deadline = step.delay == 0 ? -1 : std::trunc(s.clock() + step.delay);
     s.sounds.push_back(std::move(sound));
-    s.display->view.setSurfaceCaption(std::move(caption));
+    s.display->view.publishCaption(std::move(step.caption));
     s.deadline = deadline;
     ++s.position;
 }

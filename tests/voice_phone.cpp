@@ -24,22 +24,15 @@ void clear(SDL_Renderer &renderer, const Theme &theme) {
     check(SDL_FlushRenderer(&renderer));
     check(SDL_RenderClear(&renderer));
 }
-void headings(SDL_Surface &pixels, const Theme &theme) {
-    for (const SDL_Rect bounds : {SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}}) {
-        const auto color = theme.color(bounds.y == 60 ? "MenuText" : "DefaultText").rgb();
-        bool ink = false;
-        for (int y = bounds.y; y < bounds.y + bounds.h && !ink; ++y)
-            for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
-                Uint8 r, g, b, a;
-                check(SDL_ReadSurfacePixel(&pixels, x, y, &r, &g, &b, &a));
-                if (std::abs(int(r) - color.r) + std::abs(int(g) - color.g) + std::abs(int(b) - color.b) <
-                    6) {
-                    ink = true;
-                    break;
-                }
-            }
-        require(ink, "Phone heading has no visible pixels");
-    }
+bool hasInk(SDL_Surface &pixels, SDL_Rect bounds, Rgb color) {
+    for (int y = bounds.y; y < bounds.y + bounds.h; ++y)
+        for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
+            Uint8 r, g, b, a;
+            check(SDL_ReadSurfacePixel(&pixels, x, y, &r, &g, &b, &a));
+            if (std::abs(int(r) - color.r) + std::abs(int(g) - color.g) + std::abs(int(b) - color.b) < 6)
+                return true;
+        }
+    return false;
 }
 template <class F> void rejects(F operation) {
     try {
@@ -240,13 +233,17 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
             const auto rect = control(text(a[0]))->bounds;
             return rect.x == number(a[1]) && rect.y == number(a[2]) && rect.w == number(a[3]) && rect.h == number(a[4]);
         }},
-        {"capture", {String}, Nil, [&](Args a) -> ScriptValue {
+        {"capture", {String, String}, Nil, [&](Args a) -> ScriptValue {
             clear(renderer, shared.assets->theme);
             call().draw();
             auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
                 SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
             check(bool(pixels));
-            headings(*pixels, shared.assets->theme);
+            const auto &theme = shared.assets->theme;
+            const auto ink = theme.color("DefaultText").rgb();
+            require(hasInk(*pixels, {80, 60, 350, 25}, theme.color("MenuText").rgb()), "Phone title has no visible pixels");
+            require(hasInk(*pixels, {80, 80, 350, 20}, ink), "Phone subtitle has no visible pixels");
+            require(hasInk(*pixels, control(text(a[1]))->bounds, ink), "Phone transcript has no visible pixels");
             if (!text(a[0]).empty()) check(SDL_SaveBMP(pixels.get(), utf8(root / (leaf(text(a[0])) + ".bmp")).c_str()));
             check(SDL_RenderPresent(&renderer));
             return {};

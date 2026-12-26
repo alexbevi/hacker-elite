@@ -56,7 +56,11 @@ public:
     void draw(int selectedRow = 0, std::span<const int> samples = {});
     bool hasSamplePlot() const;
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
-    void publishCaption(ViewCanvas::Caption value) { _canvas.publishCaption(std::move(value)); }
+    ScriptHostFunction captionRegionBinding(std::optional<std::size_t> &index);
+    ViewCanvas::Caption prepareCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style) const {
+        return _canvas.prepareCaption(index, value, style);
+    }
+    void publishCaption(ViewCanvas::Caption value) noexcept { _canvas.publishCaption(std::move(value)); }
     ScriptHostFunction feedbackBinding();
     void showFeedback(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
@@ -81,7 +85,6 @@ public:
     int highlightRow(int slot);
     SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
     SDL_Rect surfaceBounds() const;
-    void setSurfaceCaption(std::string value);
     void setIndicator(bool enabled) noexcept;
     const ViewCanvas::Images &images() const { return _canvas._images; }
     bool localized() const { return _canvas._localized; }

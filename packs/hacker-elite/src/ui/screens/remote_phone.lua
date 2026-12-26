@@ -14,7 +14,7 @@ end
 local function compose(state, address, initial, count, selected, changed, person)
   heading("voicescreen_maintitle", "title", "person", person, "title", 60, 25)
   heading("voicescreen_subtitle", "subtitle", "address", address, "subtitle", 80, 20)
-  host.surface("voicescreen_text", 40, 140, 300, 250, "", "")
+  host.caption_region("voicescreen_text", 40, 140, 300, 250, "", "")
   return "form"
 end
 

@@ -104,9 +104,11 @@ Before publishing the connection, the [game entry](runtime.md#game-entry)
 selects [`hacker-elite:remote-phone`](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
 for `phone.call`. It requests no data and reports `none` to the tutorial.
 The form has no input actions. It receives the destination address and
-one extra argument, the person's name. It lays out headings and a transcript
-surface. The view selects the `remote.phone.*` messages, ring and speech
-counts, sample paths and delays.
+one extra argument, the person's name. It lays out headings and one
+`host.caption_region(id, x, y, w, h, action, tip)` with positive dimensions.
+Pass empty action and tip strings for the transcript. The shared canvas draws
+the transcript as local text. The view selects the `remote.phone.*` messages,
+ring and speech counts, sample paths and delays.
 
 [VoicePhonePage](../../src/app/voice_phone_page.cpp) calls
 `handle(state, "start", answered, voice, ringRoll, speechRoll)` once per prepared
