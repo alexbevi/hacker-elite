@@ -21,20 +21,20 @@ def packs(root, base):
     source = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
     folder = view_pack(root, model["version"], "voice-layout", view, {"title": message("Sample studio")})
     layout = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
-                    .replace('return suffix ~= ""', 'if suffix == "title" then return "voice-layout:title" end\n  return suffix ~= ""')
-                    .replace('"close", "close", "close.tooltip"', '"dismiss", "close", "close.tooltip"')
+                    .replace('return text .. suffix', 'if suffix == "title" then return "voice-layout:title" end\n  return text .. suffix')
+                    .replace('"close", key("close.tooltip")', '"dismiss", key("close.tooltip")')
                     .replace('  if action == "close"', '  if action == "dismiss" then action = "close" end\n  if action == "close"'))
     (folder / "layout.lua").write_text(layout, encoding="utf-8")
     folder = view_pack(root, model["version"], "voice-incomplete", view)
-    (folder / "layout.lua").write_text(source.replace('    host.caption(phase, text .. "status." .. phase)',
-                                                       '    if phase ~= "played" then host.caption(phase, text .. "status." .. phase) end'),
+    (folder / "layout.lua").write_text(source.replace('    host.caption(phase, key("status." .. phase))',
+                                                       '    if phase ~= "played" then host.caption(phase, key("status." .. phase)) end'),
                                        encoding="utf-8")
     folder = view_pack(root, model["version"], "voice-reload", view, {"title": message("Reloaded analyser")})
     reload_manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     moved = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
                    .replace("200, 413, 188, 50", "230, 413, 178, 50")
-                   .replace('return suffix ~= ""',
-                            'if suffix == "title" then return "voice-reload:title" end\n  return suffix ~= ""'))
+                   .replace('return text .. suffix',
+                            'if suffix == "title" then return "voice-reload:title" end\n  return text .. suffix'))
     rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
     for variant, script in (("moved", moved), ("rejected", rejected)):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"

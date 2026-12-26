@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser drawing onto shared task-window primitives.**
-Use the common canvas for its controls and captions. Expose the waveform as
-sample data and keep the existing playback, reveal, and cancellation checks.
+**Move Voice Analyser presentation timing into the pack.**
+Let Lua choose caption reveal timing and source movement duration. Preserve
+the sampled clock, grapheme boundaries, playback publication, and live reload.
 
 ## Desktop and core simulation priorities
 

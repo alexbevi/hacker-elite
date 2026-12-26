@@ -3920,8 +3920,7 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
-        *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
+        *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, now,
         [this] {
             const auto *phone = _remotePage.get<VoicePhonePage>();
             return phone ? phone->observation() : std::nullopt;

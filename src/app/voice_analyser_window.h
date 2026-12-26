@@ -3,19 +3,20 @@
 #include "ui/task_window.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "resources/resources.h"
-#include "ui/remote_text.h"
-#include "ui/button_manager.h"
+
+struct SDL_Renderer;
 
 namespace HackerElite {
+struct CatalogLoginData;
+class ButtonManager;
+class MessageBox;
 class VoiceAnalyserWindow : public ReloadableTaskWindow {
   public:
     // Shared services, Desktop's phone observer and pending audio outlive this view.
     // Destruction hides the controls; Close removes the transient task.
-    VoiceAnalyserWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
-        const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
-        GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
+    VoiceAnalyserWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+        MessageBox &messages, GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio,
+        std::uint32_t now, std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
         VoicePlaybackPreparation playback = {}, std::string target = "hacker-elite:voice-analyser-window",
         std::shared_ptr<const ContentSet> accepted = {});
     ~VoiceAnalyserWindow() override;

@@ -70,7 +70,7 @@ struct TaskPanel::State final : TaskPanelPresentation {
         const auto entry = layout.phases.find(status.phase);
         if (entry == layout.phases.end()) throw std::runtime_error("Unknown task panel caption phase");
         const auto label = source.viewText(target, shared.locale, entry->second.key, status.arguments);
-        return layout.canvas->prepareCenteredCaption(*layout.caption, label);
+        return layout.canvas->prepareLiveCaption(*layout.caption, label, RemoteTextStyle::CenteredCaption);
     }
 
     Panel compose(const ContentSet &source, const TaskPanelStatus &status) {

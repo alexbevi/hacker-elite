@@ -5,6 +5,7 @@
 #include "app/view_arguments.h"
 
 #include <algorithm>
+#include <cmath>
 #include <random>
 #include <sstream>
 #include <utility>
@@ -347,6 +348,31 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             _items.back().imageMode = ImageDrawMode::Blend;
             return {};
         }},
+        {"visible_when_enabled", {}, Nil, [this](Args) -> ScriptValue {
+            if (_items.empty()) throw std::runtime_error("Visibility requires a control");
+            _items.back().enabledOnly = true;
+            return {};
+        }},
+        {"sample_plot", {Integer, Integer, Number, Number, Number, Number, Number, Number}, Nil,
+         [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().gradient || _items.back().plot)
+                throw std::runtime_error("Sample plot requires a gradient");
+            const auto channel = [&](std::size_t i, double minimum) {
+                const auto value = std::get<double>(a[i]);
+                if (!(value >= minimum && value <= 1)) throw std::runtime_error("Invalid sample plot color");
+                return static_cast<float>(value);
+            };
+            _items.back().plot = SamplePlot{float(number(a[0], 1, 65535)), float(number(a[1], 1, 65535)),
+                {channel(2, 0), channel(3, 0), channel(4, 0)}, {channel(5, -1), channel(6, -1), channel(7, -1)}};
+            return {};
+        }},
+        {"text_ink", {Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().text) throw std::runtime_error("Text ink requires a label");
+            auto &item = _items.back();
+            item.text->ink = packedColor(a[0]);
+            _painter.draw(positioned(*item.text, {0, 0, item.destination.w, item.destination.h}), 0);
+            return {};
+        }},
         {"image_switch", {}, Nil, [this](Args) -> ScriptValue {
             if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
             _items.back().imageSwitch = true;
@@ -598,11 +624,39 @@ void ViewCanvas::border(SDL_Rect bounds, Rgb color, std::uint8_t opacity) {
     check(SDL_RenderRect(&_renderer, &frame));
 }
 
-void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
+void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, const SamplePlot *plot,
+                          std::span<const int> samples) {
     const auto color = [](Rgb c) { return SDL_FColor{c.r / 255.f, c.g / 255.f, c.b / 255.f, 1}; };
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     cornerGradient(bounds, color(colors[0]), color(colors[1]));
+    if (plot) plotSamples(bounds, *plot, samples);
     border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
+}
+
+void ViewCanvas::plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<const int> samples) {
+    if (samples.size() < 2) return;
+    const auto step = float(bounds.w) / samples.size();
+    const auto scale = float(bounds.h) / plot.height;
+    const auto color = [&](int sample) {
+        const auto level = sample / plot.colorRange;
+        const auto channel = [&](std::size_t i) { return std::clamp(plot.base[i] + level * plot.slope[i], 0.f, 1.f); };
+        return SDL_FColor{channel(0), channel(1), channel(2), 1};
+    };
+    constexpr std::array<int, 6> indices{0, 1, 2, 1, 3, 2};
+    for (std::size_t i = 1; i < samples.size(); ++i) {
+        const float x0 = bounds.x + (i - 1) * step, x1 = bounds.x + i * step;
+        const float y0 = bounds.y + bounds.h - 1.f - samples[i - 1] * scale;
+        const float y1 = bounds.y + bounds.h - 1.f - samples[i] * scale;
+        const float length = std::hypot(x1 - x0, y1 - y0);
+        if (length == 0.f) continue;
+        const float nx = -(y1 - y0) / length * .5f, ny = (x1 - x0) / length * .5f;
+        const auto a = color(samples[i - 1]), b = color(samples[i]);
+        const std::array<SDL_Vertex, 4> vertices{{
+            {{x0 + nx, y0 + ny}, a, {}}, {{x1 + nx, y1 + ny}, b, {}},
+            {{x0 - nx, y0 - ny}, a, {}}, {{x1 - nx, y1 - ny}, b, {}},
+        }};
+        check(SDL_RenderGeometry(&_renderer, nullptr, vertices.data(), 4, indices.data(), 6));
+    }
 }
 
 void ViewCanvas::cornerGradient(SDL_Rect bounds, SDL_FColor a, SDL_FColor b) {
@@ -629,6 +683,13 @@ std::size_t ViewCanvas::bindCenteredCaption(int normalOpacity) {
     return _items.size() - 1;
 }
 
+std::size_t ViewCanvas::bindBodyCaption() {
+    if (_items.empty() || !_items.back().gradient || _items.back().text || _items.back().destination.w <= 10)
+        throw std::runtime_error("Body caption requires a new gradient with space for its inset");
+    _items.back().text.emplace();
+    return _items.size() - 1;
+}
+
 ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value,
                                                 RemoteTextStyle style) const {
     const auto &item = _items.at(index);
@@ -636,8 +697,9 @@ ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogS
                                      item.destination, !_localized), value.message.text};
 }
 
-ViewCanvas::Caption ViewCanvas::prepareCenteredCaption(std::size_t index, const CatalogSelection &value) {
-    auto caption = prepareCaption(index, value, RemoteTextStyle::CenteredCaption);
+ViewCanvas::Caption ViewCanvas::prepareLiveCaption(std::size_t index, const CatalogSelection &value,
+                                                    RemoteTextStyle style) {
+    auto caption = prepareCaption(index, value, style);
     caption.label.ink = Rgb{255, 255, 255};
     const auto bounds = caption.label.bounds;
     _painter.draw(positioned(caption.label, {0, 0, bounds.w, bounds.h}), 0);
@@ -689,7 +751,7 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
     }
 }
 
-void ViewCanvas::render(bool complete, bool highlightIdle) {
+void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> samples) {
     for (const auto &[bounds, color] : _underlays) fill(bounds, color);
     for (const auto &[color, radius, points] : _paths) {
         if (points.size() < 2) throw std::runtime_error("A view path requires two points");
@@ -703,9 +765,9 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
         }
     }
     for (const auto &item : _items) {
-        if (item.hidden && !complete) continue;
+        if ((item.hidden || (item.enabledOnly && !_enabled)) && !complete) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
-        if (!item.sprite && (bounds.x < 0 || bounds.y < 0)) continue;
+        if (!item.sprite && item.duration && (bounds.x < 0 || bounds.y < 0)) continue;
         auto state = _controls.buttons().state(item.control);
         if (highlightIdle && state == ButtonState::Normal) state = ButtonState::Highlighted;
         if (item.control == _surface) {
@@ -734,7 +796,7 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
             cornerGradient(bounds, signal((*item.signalGradient)[0]), signal((*item.signalGradient)[1]));
             check(SDL_SetRenderDrawBlendMode(&_renderer, blend));
         } else if (item.gradient) {
-            gradient(bounds, *item.gradient);
+            gradient(bounds, *item.gradient, item.plot ? &*item.plot : nullptr, samples);
         } else if (item.fill) {
             fill(bounds, *item.fill);
         } else if (item.shape != Shape::None) {
@@ -766,7 +828,8 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
         const auto &text = !complete && item.shown ? *item.shown : *item.text;
         const bool inset = text.style == Style::InsetLarge || text.style == Style::InsetMedium;
         const auto opacity = inset ? 217 : state == ButtonState::Normal ? item.normalTextOpacity : 255;
-        if (item.duration && !complete) _painter.draw(positioned(text, bounds), opacity);
+        if (!complete && !item.hitBox && (bounds.x != item.destination.x || bounds.y != item.destination.y))
+            _painter.draw(positioned(text, bounds), opacity);
         else _painter.draw(text, opacity);
         if (inset && state != ButtonState::Normal) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
@@ -779,7 +842,8 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
     }
 }
 
-void ViewCanvas::draw(bool complete, const std::function<void()> &overlay, bool highlightIdle) {
+void ViewCanvas::draw(bool complete, const std::function<void()> &overlay, bool highlightIdle,
+                      std::span<const int> samples) {
     auto *renderer = &_renderer;
     const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect previous{};
@@ -800,7 +864,7 @@ void ViewCanvas::draw(bool complete, const std::function<void()> &overlay, bool 
             SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         }
     } restore{renderer, clipped, previous, blend, r, g, b, a};
-    render(complete, highlightIdle);
+    render(complete, highlightIdle, samples);
     if (overlay) {
         check(SDL_SetRenderClipRect(renderer, nullptr));
         overlay();

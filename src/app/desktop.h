@@ -40,7 +40,7 @@
 #include "ui/password_breaker_window.h"
 #include "ui/gateway_device_window.h"
 #include "ui/security_bypass_window.h"
-#include "ui/voice_analyser_window.h"
+#include "app/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
 #include "app/remote_computer.h"

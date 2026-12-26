@@ -1,32 +1,48 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local text = "hacker-elite:voice-analyser.ui."
-local controls = {
-  {"title", "title", 200, 400, 275, 13, 1, 1, "select", "title", "move.tooltip"},
-  {"close", "close", 475, 400, 13, 13, 276, 1, "close", "close", "close.tooltip"},
-  {"status", "text", 200, 413, 188, 50, 1, 13, "", "", ""},
-  {"waveform", "analyser", 388, 413, 100, 50, 188, 13, "", "", ""},
-  {"play", "play", 370, 445, 15, 15, 170, 45, "play", "", "play.tooltip"},
-}
 local phases = {
   "awaiting-voice", "awaiting-data", "recording", "analysing",
   "analysed", "playing", "played", "downloading", "downloaded",
 }
 
 local function key(suffix)
-  return suffix ~= "" and text .. suffix or ""
+  return text .. suffix
 end
 
 local function compose(_, instance)
-  for _, control in ipairs(controls) do
-    local role, name, x, y, width, height, dx, dy, action, label, tip = table.unpack(control)
-    host.control(role, "analyser_" .. name .. " " .. instance, x, y, width, height, dx, dy,
-      action, key(label), key(tip))
+  local function id(name)
+    return "analyser_" .. name .. " " .. instance
   end
-  host.sprites("close", "close.tif", "close_h.tif", "close_c.tif")
-  host.sprites("play", "software/play.tif", "software/play_h.tif", "software/play_c.tif")
+
+  host.text(id("title"), key("title"), "button", 200, 400, 275, 13, "select", key("move.tooltip"))
+  host.text_ink(0xffffff)
+  host.anchor("title", 1, 1)
+
+  host.gradient(id("text"), 200, 413, 188, 50, 0x08147c, 0x081400, 0x518ad7, "", "")
+  host.anchor("status", 1, 13)
+  host.live_body()
+
+  host.gradient(id("analyser"), 388, 413, 100, 50, 0x000000, 0x000000, 0xffffff, "", "")
+  host.sample_plot(50, 40, 0.7, 0.1, 0.0, -1.0, 0.0, 1.0)
+  host.anchor("waveform", 188, 13)
+
+  host.image(id("close"), "close.tif", "close_h.tif", "close_c.tif", 475, 400, 13, 13, 85,
+    "close", key("close.tooltip"))
+  host.blend_image()
+  host.fit_image()
+  host.image_label(key("close"))
+  host.anchor("close", 276, 1)
+
+  host.image(id("play"), "software/play.tif", "software/play_h.tif", "software/play_c.tif", 370, 445, 15, 15, 85,
+    "play", key("play.tooltip"))
+  host.blend_image()
+  host.fit_image()
+  host.visible_when_enabled()
+  host.anchor("play", 170, 45)
+
   for _, phase in ipairs(phases) do
-    host.caption(phase, text .. "status." .. phase)
+    host.caption(phase, key("status." .. phase))
   end
   return "window"
 end

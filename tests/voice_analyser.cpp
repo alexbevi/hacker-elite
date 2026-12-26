@@ -219,8 +219,7 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
     double now=.75; auto phone=std::make_unique<VoicePhonePage>(renderer,shared,buttons,messages,f.game,*f.game.state(),1,[&]{return now;});
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
-    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared.data,*shared.content,"en",shared.assets->fonts,
-        shared.assets->theme,*shared.resources,buttons,f.game,h,audio,0,false,[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
+    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
     const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};
     const auto tick=[&] {
         window->update(static_cast<std::uint32_t>(now),false);
@@ -248,12 +247,35 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     require(buttons.get(id("analyser_text"))->caption.empty(),"Caption change skipped its native reveal start");
     now+=2000;window->update(static_cast<std::uint32_t>(now),false);
     require(buttons.get(id("analyser_text"))->caption==(custom?"Capture de voix é...":"Recording voice pattern..."),"Selected recording caption not presented");
-    if (custom) {
-        check(SDL_SetRenderClipRect(&renderer,nullptr));check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));
-        window->draw();
-        auto image=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
-        check(bool(image));check(SDL_SaveBMP(image.get(),path(root/"analyser-recording-custom.bmp").c_str()));
+    check(SDL_SetRenderClipRect(&renderer, nullptr));
+    check(SDL_SetRenderDrawColor(&renderer, 0, 0, 0, 255));
+    check(SDL_RenderClear(&renderer));
+    window->draw();
+    auto recording = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+        SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+    check(bool(recording));
+    const auto plot = buttons.get(id("analyser_analyser"))->bounds;
+    const auto status = buttons.get(id("analyser_text"))->bounds;
+    const auto color = [&](int x, int y) {
+        Uint8 red, green, blue, alpha;
+        check(SDL_ReadSurfacePixel(recording.get(), x * recording->w / 1024, y * recording->h / 768,
+                                   &red, &green, &blue, &alpha));
+        return std::array{red, green, blue};
+    };
+    require(color(plot.x, plot.y + 2) == std::array<Uint8, 3>{255, 255, 255} &&
+                color(plot.x + 2, plot.y + 2) == std::array<Uint8, 3>{0, 0, 0} &&
+                color(status.x, status.y + 2) == std::array<Uint8, 3>{81, 138, 215},
+            "Canvas did not draw the Voice Analyser status and waveform panels");
+    bool drewSamples = false;
+    for (int y = plot.y + 1; y < plot.y + plot.h - 2 && !drewSamples; ++y) {
+        for (int x = plot.x + 1; x < plot.x + plot.w - 2 && !drewSamples; ++x) {
+            const auto green = color(x, y)[1];
+            drewSamples = green >= 24 && green <= 27;
+        }
     }
+    require(drewSamples, "Canvas did not draw the Voice Analyser waveform samples");
+    if (custom)
+        check(SDL_SaveBMP(recording.get(), path(root / "analyser-recording-custom.bmp").c_str()));
     const auto callback=buttons.get(id("analyser_play"));
     for(int i=0;i<8 && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Recording;++i) {
         now+=3000;phone->update();tick();
@@ -292,8 +314,7 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     ButtonManager::Replacement attachment(retired, {});
     attachment.attach(retiredControls); attachment.commit(); retired.activate(callback->id());
     require(audio.size()==1,"Retired callback emitted audio");
-    auto recreated=std::make_unique<VoiceAnalyserWindow>(renderer,shared.data,*shared.content,"en",shared.assets->fonts,
-        shared.assets->theme,*shared.resources,buttons,f.game,h,audio,static_cast<std::uint32_t>(now),false,[] {return std::optional<VoicePhoneObservation>{};},[&]{return now;});
+    auto recreated=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,static_cast<std::uint32_t>(now),[] {return std::optional<VoicePhoneObservation>{};},[&]{return now;});
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Recreated window retained ready phase");
     require(f.game.voiceAnalyser(h)->followMouse,"Recreation reset the retained follow-mouse flag");
     const auto slot=f.addSample();const auto *file=f.game.state()->gateway.files.atMemory(slot);
@@ -379,8 +400,7 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     now=75.5;page->update(1001);
     require(f.record()==worldBeforePage,"Voice construction or waveform changed gameplay state/RNG");
     const auto h=f.launch();std::vector<SoundCommand> audio;
-    VoiceAnalyserWindow window(renderer,shared.data,*shared.content,"en",shared.assets->fonts,shared.assets->theme,*shared.resources,
-        buttons,f.game,h,audio,tick,false,[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
+    VoiceAnalyserWindow window(renderer,shared,buttons,messages,f.game,h,audio,tick,[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
         [&](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             return page?page->preparePlayback(action,name):nullptr;
         });
@@ -655,8 +675,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"v1",1);const auto slot=f.addSample();const auto h=f.launch(1);auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
         auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);}
     {Fixture f(root,data,base,font,"bad-text",2,"bad-text");const auto h=f.launch();ButtonManager b;std::vector<SoundCommand>a;
-        const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
-            f.shared->assets->theme,*f.shared->resources,b,f.game,h,a,0,false,{});});
+        MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
+        const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,*f.shared,b,m,f.game,h,a,0,{});});
         require(f.record()==before && b.drawing().empty(),"Bad catalog published controls or world");}
     {Fixture f(root,data,base,font,"error",2,"error");const auto slot=f.addSample();const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
         const auto before=f.record();rejects([&]{f.gatewayTarget(h,slot);});require(f.record()==before && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Failed selected load fell back or published");}

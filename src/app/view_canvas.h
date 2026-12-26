@@ -29,16 +29,18 @@ public:
     };
     std::size_t bindCaption();
     std::size_t bindCenteredCaption(int normalOpacity);
+    std::size_t bindBodyCaption();
     Caption prepareCaption(std::size_t index, const CatalogSelection &value,
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
-    Caption prepareCenteredCaption(std::size_t index, const CatalogSelection &value);
+    Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
     void publishCaption(Caption value) noexcept;
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }
     void signals(float level, bool enabled) noexcept { _level = level; _enabled = enabled; }
     void drawFrame();
-    void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false);
+    void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false,
+              std::span<const int> samples = {});
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating(std::uint32_t now) const;
     void showError(const std::string &title, const std::string &body, std::uint32_t now) {
@@ -49,6 +51,10 @@ private:
     friend class ViewList;
     friend class ViewDiagram;
     enum class Shape { None, Button, ButtonFrame, Icon, Panel, PanelLabel, Up, Down, Frame, TextFrame, Highlight };
+    struct SamplePlot {
+        float height, colorRange;
+        std::array<float, 3> base, slope;
+    };
     struct Item {
         Shape shape = Shape::None;
         bool button = false, link = false, region = false, hitBox = false;
@@ -60,7 +66,8 @@ private:
         bool sprite = false, scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::optional<std::array<SDL_FColor, 2>> signalGradient;
-        bool imageSwitch = false;
+        bool imageSwitch = false, enabledOnly = false;
+        std::optional<SamplePlot> plot;
         std::uint8_t normalTextOpacity = 255;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
@@ -95,10 +102,11 @@ private:
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);
     void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
-    void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors);
+    void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, const SamplePlot *plot, std::span<const int> samples);
+    void plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<const int> samples);
     void cornerGradient(SDL_Rect bounds, SDL_FColor first, SDL_FColor second);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
-    void render(bool complete, bool highlightIdle);
+    void render(bool complete, bool highlightIdle, std::span<const int> samples);
     SDL_Renderer &_renderer;
     ViewSource _shared;
     PublicServerControls _controls;

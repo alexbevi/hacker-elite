@@ -469,10 +469,10 @@ custom replacements and failure boundaries without retail resources.
 The [software launch rule](software.md#installed-software-launch-rule) selects
 [VoiceAnalyserTask](../../src/game/voice_analyser.cpp) through the shared task
 registry. The [selected view](../../packs/hacker-elite/src/ui/tasks/voice_analyser.lua)
-declares the five controls and their assets, captions, movement offsets, and
-actions. [VoiceAnalyserWindow](../../src/ui/voice_analyser_window.h) supplies
-pointer feedback, movement, text reveal, waveform rendering, and checked audio
-publication. Desktop resolves the current live VoicePhonePage on demand.
+declares the five controls, assets, captions, waveform style, movement offsets,
+and actions through the shared canvas.
+[VoiceAnalyserWindow](../../src/app/voice_analyser_window.h) supplies the task's
+samples, pointer and movement state, text reveal, and checked audio publication. Desktop resolves the current live VoicePhonePage on demand.
 Only version >=2 file download invokes the selected work rule above.
 
 A new window stays at its native initial position. Title selection enables the
@@ -542,18 +542,21 @@ and bank administration parent are covered by the separate
 ### Voice Analyser view
 
 The task router selects `hacker-elite:voice-analyser-window`. `open()` returns a
-nonempty state. `compose(state, instance)` returns `"window"` after declaring:
+nonempty state. `compose(state, instance)` uses the [canvas bindings](runtime.md#presentation-views)
+and returns `"window"`. Use the instance in each registration ID.
 
-- `control(role, id, x, y, width, height, dx, dy, action, label, tooltip)` for
-  one of each role `title`, `close`, `status`, `waveform`, and `play`.
-  Use the instance in the registration ID. The position and size describe the
-  initial canvas region. The offsets place the region during pointer movement
-  and source targeting. Empty action, label, or tooltip omits that property.
-- `sprites(role, normal, hover, pressed)` for `close` and `play`.
-  Paths are TIFF resources relative to `graphics/`.
-- `caption(phase, key)` for each of `awaiting-voice`, `awaiting-data`,
-  `recording`, `analysing`, `analysed`, `playing`, `played`, `downloading`,
-  and `downloaded`. The downloading key receives the integer `percentage`.
+- Create the title with `text`, the close and play controls with `image`, and
+  the status and waveform regions with `gradient`. After creating each
+  control, call `anchor(role, dx, dy)` once for its role. The offsets position
+  the control during pointer movement and source targeting.
+- Use `live_body()` after anchoring `status`. It receives the revealed body
+  caption. Register `caption(phase, key)` for `awaiting-voice`,
+  `awaiting-data`, `recording`, `analysing`, `analysed`, `playing`,
+  `played`, `downloading`, and `downloaded`. The downloading key receives
+  the integer `percentage`.
+- Use `sample_plot` on the waveform region to style the task's current sample
+  data. Use `visible_when_enabled()` on Play to show it only when the task
+  has a ready sample. The host also checks readiness before dispatch.
 
 `handle(state, action, ready)` returns the same state and can emit one
 `host.command` with an empty argument. `select` starts follow-mouse selection,
