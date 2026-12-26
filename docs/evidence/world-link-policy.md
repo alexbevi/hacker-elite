@@ -113,7 +113,9 @@ that reset while retaining the displayed text. Pending evaluation uses the lates
 field value, not the earlier Go-click text.
 
 The [standalone contract](../content/tutorial.md#ip-lookup-and-discovered-links)
-maps this to the IP Lookup task and its selected window view. Link grants use
+maps phase transitions to the selected [Lua rule](../content/tutorial.md#ip-addressing-phase-rule)
+and the window to its selected view. The phase migration rechecked Lookup and
+Probe Go and Tick at revision `1792877132011:0c9fe5fc:47`. Link grants use
 checked canonical-location and list operations. Lookup has no game charge, RNG
 or world-time step. Private world/caption preparation and
 complete-world/task/input guards precede accepted publication. C++ maps separate

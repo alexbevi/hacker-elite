@@ -346,6 +346,29 @@ adding a link; this resets its filter and row offset as native GiveLink does.
 Failures publish no candidate, retire the task and report no entered text.
 Connections v2 diagnostics contain task ID, found/added flags and link count.
 
+### IP addressing phase rule
+
+Both programs select `hacker-elite:tools.ip-addressing-flow` through
+`ip-addressing-flow-v1`. Each task starts in `input` with result second 0 and
+wake second -1. The provider has a null state schema.
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| `go` | Current phase, result second, wake second, delay | Propose the next phase and timing |
+| `poll` | Current phase, result second, wake second, cooldown | `wait`, `resolve`, or `clear` |
+| `complete` | Work (`resolve` or `clear`), result second, wake second | Propose the next phase and timing |
+
+Phases and work are strings. Timing values are integer whole seconds. Wake
+second -1 means there is no pending deadline. Lookup passes -1 for the delay
+and cooldown so the provider can choose immediate resolution and the default
+five-second lifetime. Probe passes its [version policy](tasks.md#ip-probe) values.
+
+`host.seconds()` samples the scoped, unwrapped clock on demand.
+`host.transition(phase, result_second, wake_second)` stages exactly one
+proposal in `go` and `complete`, which return nil. A visible CPU dispatch calls
+`poll` before touching the field and calls `complete` after preparing the
+candidate caption. The task commits the proposal with the checked result.
+
 ### Lookup and Probe view
 
 The [task router](runtime.md#desktop-task-window-routing) selects

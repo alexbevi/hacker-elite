@@ -3,9 +3,9 @@
 #include "game/game_session.h"
 #include "game/incoming_mail.h"
 #include "game/security_system_text.h"
-#include <array>
 #include "debug/log.h"
 #include <algorithm>
+#include <array>
 
 namespace HackerElite {
 namespace {
@@ -13,6 +13,114 @@ void require(bool value, const char *why) {
     if (!value)
         throw std::runtime_error(why);
 }
+constexpr auto flowTarget = "hacker-elite:tools.ip-addressing-flow";
+constexpr std::int64_t unset = -1;
+constexpr std::array<std::string_view, 3> phaseNames{"input", "pending", "result"};
+
+enum class IpWork { Wait, Resolve, Clear };
+
+struct IpTiming {
+    IpLookupState status;
+    std::int64_t wakeSecond = unset;
+    bool operator==(const IpTiming &) const = default;
+};
+
+class IpTaskFlow {
+  public:
+    explicit IpTaskFlow(const ContentSet &content) {
+        using enum ScriptKind;
+        const auto selected = content.behavior(flowTarget);
+        const auto &exports = selected.declaration.exports;
+        const auto matches = [&](const char *name, std::vector<ScriptKind> args, ScriptKind result) {
+            const auto entry = exports.find(name);
+            return entry != exports.end() &&
+                   entry->second.arguments == args &&
+                   entry->second.result == result;
+        };
+        require(selected.requirements.contains("ip-addressing-flow-v1") &&
+                    !selected.declaration.stateSchema && exports.size() == 3 &&
+                    matches("go", {String, Integer, Integer, Integer}, Nil) &&
+                    matches("poll", {String, Integer, Integer, Integer}, String) &&
+                    matches("complete", {String, Integer, Integer}, Nil),
+                "Invalid IP addressing flow contract");
+        _rule = content.activate(flowTarget, {
+            {"seconds", {}, Integer, [this](auto) -> ScriptValue {
+                require(_call != nullptr, "IP addressing clock is unavailable");
+                return _call->clock();
+            }},
+            {"transition", {String, Integer, Integer}, Nil, [this](auto args) -> ScriptValue {
+                require(_call && _call->transition && !_call->next, "Invalid IP addressing transition");
+                const auto phase = std::ranges::find(phaseNames, std::get<std::string>(args[0]));
+                const auto result = std::get<std::int64_t>(args[1]);
+                const auto wake = std::get<std::int64_t>(args[2]);
+                require(phase != phaseNames.end() && result >= 0 && wake >= unset,
+                        "Invalid IP addressing timing");
+                _call->next = IpTiming{{static_cast<IpLookupPhase>(phase - phaseNames.begin()), result}, wake};
+                return {};
+            }},
+        });
+    }
+
+    using Clock = std::function<std::int64_t()>;
+
+    IpTiming go(const IpTiming &timing, std::int64_t delay, const Clock &clock) {
+        return transition("go", phaseArgs(timing, delay), clock);
+    }
+
+    IpWork poll(const IpTiming &timing, std::int64_t cooldown, const Clock &clock) {
+        Call call{clock, false, {}};
+        const auto action = std::get<std::string>(invoke("poll", phaseArgs(timing, cooldown), call));
+        if (action == "wait") return IpWork::Wait;
+        if (action == "resolve") return IpWork::Resolve;
+        require(action == "clear", "Invalid IP addressing work");
+        return IpWork::Clear;
+    }
+
+    IpTiming complete(IpWork work, const IpTiming &timing, const Clock &clock) {
+        const std::array<ScriptValue, 3> args{std::string(work == IpWork::Resolve ? "resolve" : "clear"),
+                                             timing.status.resultSecond, timing.wakeSecond};
+        return transition("complete", args, clock);
+    }
+
+  private:
+    struct Call {
+        const Clock &clock;
+        bool transition;
+        std::optional<IpTiming> next;
+    };
+
+    static std::array<ScriptValue, 4> phaseArgs(const IpTiming &timing, std::int64_t setting) {
+        return {std::string(phaseNames[static_cast<std::size_t>(timing.status.phase)]),
+                timing.status.resultSecond, timing.wakeSecond, setting};
+    }
+
+    IpTiming transition(std::string_view operation, std::span<const ScriptValue> args, const Clock &clock) {
+        Call call{clock, true, {}};
+        invoke(operation, args, call);
+        require(call.next.has_value(), "Missing IP addressing transition");
+        return *call.next;
+    }
+
+    ScriptValue invoke(std::string_view operation, std::span<const ScriptValue> args, Call &call) {
+        require(!_call, "IP addressing flow is reentered");
+        _call = &call;
+        struct Leave {
+            Call *&call;
+            ~Leave() { call = nullptr; }
+        } leave{_call};
+        return _rule->invoke(operation, args);
+    }
+
+    Call *_call = nullptr;
+    std::unique_ptr<BehaviorInstance> _rule;
+};
+
+struct TaskWork {
+    explicit TaskWork(bool &busy) : busy(busy) { busy = true; }
+    ~TaskWork() { busy = false; }
+    bool &busy;
+};
+
 constexpr auto probeTarget = "hacker-elite:tools.ip-probe";
 constexpr std::string_view probeCatalog = "hacker-elite:ip-probe.report.";
 struct ProbePolicy {
@@ -63,13 +171,14 @@ MailResponse probeReport(const ContentSet &content, const SessionComputer &compu
 class GameSession::IpLookupTask final : public Task {
   public:
     IpLookupTask(GameSession &session, const ContentSet &content, std::optional<int> probeVersion)
-        : _session(session), _content(content), _registry(session._tasks), _revision(session._revision) {
+        : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
+          _flow(content) {
         if (probeVersion) _probe = probePolicy(content, *probeVersion);
     }
     bool probe() const { return _probe.has_value(); }
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _cancelled = true; }
-    const IpLookupState &state() const { return _state; }
+    const IpLookupState &state() const { return _timing.status; }
     bool current() const {
         const auto registry = _registry.lock();
         return !_cancelled && registry && registry == _session._tasks && registry->active() &&
@@ -83,11 +192,11 @@ class GameSession::IpLookupTask final : public Task {
     }
     void go(std::optional<std::uint32_t> now) {
         require(current() && !_busy && _serial != UINT64_MAX, "IP Lookup control is stale or reentered");
-        if (_probe && _state.phase == IpLookupPhase::Input) {
-            require(now.has_value(), "IP Probe Go requires a wall-clock sample");
-            _deadline = seconds(now) + _probe->delay;
-        }
-        _state.phase = _state.phase == IpLookupPhase::Input ? IpLookupPhase::Pending : IpLookupPhase::Input;
+        const TaskWork active(_busy);
+        _timing = _flow.go(_timing, _probe ? _probe->delay : unset, [&] {
+            require(now || !_probe, "IP Probe Go requires a wall-clock sample");
+            return seconds(now);
+        });
         ++_serial;
     }
     void tick(std::int32_t) override {
@@ -113,27 +222,23 @@ class GameSession::IpLookupTask final : public Task {
     }
     void advance() {
         const auto view = _view.lock();
-        if (!current() || !view || !view->active() || _state.phase == IpLookupPhase::Input)
-            return;
-        if (_state.phase == IpLookupPhase::Result &&
-            seconds() <= _state.resultSecond + (_probe ? _probe->cooldown : 5))
-            return;
-        if (_probe && _state.phase == IpLookupPhase::Pending && seconds() < _deadline)
+        if (!current() || !view || !view->active())
             return;
         require(!_busy && _serial != UINT64_MAX, "IP Lookup work is reentered or exhausted");
-        _busy = true;
-        struct Leave {
-            bool &value;
-            ~Leave() { value = false; }
-        } leave{_busy};
+        const TaskWork active(_busy);
         const auto serial = _serial;
-        const auto original = _state;
+        const auto original = _timing;
+        const IpTaskFlow::Clock clock = [&] { return seconds(); };
+        const auto work = _flow.poll(original, _probe ? _probe->cooldown : unset, clock);
+        if (work == IpWork::Wait)
+            return;
+        require(current() && view->active(), "IP Lookup work is stale");
         const auto before = *_session._state;
         auto after = before;
-        auto next = _state;
         IpLookupChange change{IpLookupCaption::Enter, {}};
         bool found = false, added = false;
-        std::string observedText, probed;
+        const auto observedText = view->text();
+        std::string probed;
         std::optional<SecurityComputer> effective;
         const auto liveSystems = [&](std::string_view address) -> std::optional<SecurityComputer> {
             const auto &live = *_session._state;
@@ -143,8 +248,7 @@ class GameSession::IpLookupTask final : public Task {
             require(security, "IP Probe has no current security snapshot");
             return *security;
         };
-        if (_state.phase == IpLookupPhase::Pending) {
-            observedText = view->text();
+        if (work == IpWork::Resolve) {
             auto address = observedText;
             if (const auto newline = address.find('\n'); newline != address.npos)
                 address.resize(newline);
@@ -180,18 +284,13 @@ class GameSession::IpLookupTask final : public Task {
                     host->display = 1;
             }
             after.validate(_content);
-            next.phase = IpLookupPhase::Result;
-        } else {
-            observedText = view->text();
-            next.phase = IpLookupPhase::Input;
         }
         auto caption = view->prepare(change);
         require(bool(caption), "Missing IP Lookup presentation");
-        if (next.phase == IpLookupPhase::Result)
-            next.resultSecond = seconds();
+        const auto next = _flow.complete(work, original, clock);
         bool committed = false;
         const auto publish = [&] {
-            require(!committed && current() && _serial == serial && _state == original &&
+            require(!committed && current() && _serial == serial && _timing == original &&
                         _view.lock() == view && view->active() && caption->current() &&
                         view->text() == observedText && _session._state->sameWorld(before) &&
                         (probed.empty() || _probe->detail < 3 || liveSystems(probed) == effective),
@@ -206,11 +305,11 @@ class GameSession::IpLookupTask final : public Task {
                 for (std::size_t i = 0; i < after.hosts.size(); ++i)
                     _session._state->hosts[i].display = after.hosts[i].display;
             }
-            _state = next;
+            _timing = next;
             ++_serial;
             caption->publish();
             committed = true;
-            if (!_probe && original.phase == IpLookupPhase::Pending)
+            if (!_probe && work == IpWork::Resolve)
                 HE_DEBUG(2, Debug::Component::Connections,
                          "IP lookup published task=%llu found=%u added=%u links=%zu",
                          static_cast<unsigned long long>(_handle.instance), unsigned(found), unsigned(added),
@@ -227,9 +326,9 @@ class GameSession::IpLookupTask final : public Task {
     std::weak_ptr<TaskRegistry> _registry;
     std::uint64_t _revision, _serial = 0;
     TaskHandle _handle;
-    IpLookupState _state;
+    IpTaskFlow _flow;
+    IpTiming _timing;
     std::optional<ProbePolicy> _probe;
-    std::int64_t _deadline = 0;
     std::weak_ptr<IpLookupPresentation> _view;
     std::uint32_t _sample = 0;
     std::int64_t _elapsed = 0;

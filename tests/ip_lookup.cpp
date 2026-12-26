@@ -160,6 +160,42 @@ void customProbe(const ContentSet &content, const fs::path &root) {
     session.updateTasks([] { return 3100U; });
     require(session.ipLookup(task)->phase == IpLookupPhase::Input, "Selected probe cooldown fell back to default");
 }
+void customLookup(const ContentSet &content, const fs::path &root, bool failCompletion) {
+    scenario = failCompletion ? "lookup-completion-failure" : "lookup-custom-provider";
+    Test::LogTaskFixture fixture(content, root / scenario, Test::LogTaskDomain::Computer, "IP_Lookup");
+    auto &session = fixture.session;
+    auto &state = *session.state();
+    std::erase(state.links, Test::companyInternal);
+    const auto before = state;
+    const auto task = fixture.launch();
+    auto view = std::make_shared<View>(content, Test::companyInternal);
+    session.attachIpLookup(task, view);
+    bool prepared = false;
+    view->preflight = [&] { prepared = true; };
+    const std::uint32_t start = failCompletion ? 10000U : 0U;
+    session.goIpLookup(task, start);
+    session.updateTasks([&] { return start + 1900; });
+    require(session.ipLookup(task)->phase == IpLookupPhase::Pending && !prepared && state.sameWorld(before),
+            "Selected lookup deadline fell back to immediate resolution");
+
+    const auto resolve = [&] { session.updateTasks([&] { return start + 2000; }); };
+    if (failCompletion) {
+        rejects(resolve);
+        require(prepared && !session.ipLookup(task) && view->value == Test::companyInternal && state.sameWorld(before),
+                "Failed phase proposal published a caption or world change");
+        return;
+    }
+    resolve();
+    require(prepared && session.ipLookup(task)->phase == IpLookupPhase::Result,
+            "Selected lookup flow did not enter its result phase");
+    require(!state.links.empty() && state.links.front() == Test::companyInternal,
+            "Selected lookup flow did not publish the discovered link");
+    require(view->value == formatSessionText(content, "en", before.findHost(Test::companyInternal)->name),
+            "Selected lookup flow did not publish the discovered host name");
+    session.updateTasks([&] { return start + 3100; });
+    require(session.ipLookup(task)->phase == IpLookupPhase::Input && view->value == "Enter IP",
+            "Selected lookup reset fell back to the default lifetime");
+}
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool logging, bool resume) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base, root / "no-offers"}, &icu);
@@ -182,6 +218,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     probeCases(content, root);
     const auto selected = ContentSet::load({base, root / "no-offers", root / "probe-custom"}, &icu);
     customProbe(selected, root);
+    const auto lookup = ContentSet::load({base, root / "no-offers", root / "lookup-custom"}, &icu);
+    customLookup(lookup, root, false);
+    customLookup(lookup, root, true);
     for (const auto name :
          {"found", "missing", "suffix", "space", "line-feed", "carriage-return", "duplicate", "colour",
           "edited-pending", "cancel-pending", "cancel-result", "hidden", "recreated", "caption-error",

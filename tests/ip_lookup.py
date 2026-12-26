@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Native lookup task transitions, checked discovery and saved reopening."""
+"""IP addressing task transitions, checked discovery and saved reopening."""
 from pathlib import Path
 import copy
 import json
@@ -35,6 +35,40 @@ def fixtures(root, base):
     (folder/'scripts/probe.lua').write_text('return {delay=function() return 2 end, '
         'cooldown=function() return 0 end, detail=function() return 1 end}')
 
+    folder = root / 'lookup-custom'
+    pack = gameplay_pack(folder)
+    pack['id'] = 'org.example.lookup-custom'
+    pack['dependencies'] = {'hacker-elite': model['version']}
+    pack['requires'].append('ip-addressing-flow-v1')
+    rule = copy.deepcopy(model['behaviors']['tools.ip-addressing-flow'])
+    rule['script'] = 'scripts/lookup.lua'
+    pack['behaviors'] = {'lookup': rule}
+    pack['replacements'] = {'hacker-elite:tools.ip-addressing-flow': 'lookup'}
+    write_json(folder/'manifest.json', pack)
+    (folder/'scripts/lookup.lua').write_text("""
+return {
+    go = function(phase, stamp)
+        host.transition("pending", stamp, host.seconds() + 2)
+        return nil
+    end,
+    poll = function(phase, stamp, wake)
+        if phase == "pending" and host.seconds() >= wake then return "resolve" end
+        if phase == "result" and host.seconds() > stamp then return "clear" end
+        return "wait"
+    end,
+    complete = function(action, stamp, wake)
+        if action == "clear" then
+            host.transition("input", stamp, wake)
+        else
+            local now = host.seconds()
+            host.transition("result", now, wake)
+            if now >= 10 then error("ip-lookup-private-marker") end
+        end
+        return nil
+    end
+}
+""")
+
 
 if __name__=='__main__':
     binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])
@@ -50,4 +84,4 @@ if __name__=='__main__':
             restored=subprocess.run([str(binary),str(data),str(base),str(root),'--resume'],capture_output=True,text=True,timeout=90)
             assert restored.returncode==0,restored.stderr
         assert outputs[0]==outputs[1],'Diagnostics changed lookup worlds or RNG'
-        print('19 lookup cases, diagnostic equality and fresh-process discovery retention passed')
+        print('Lookup and Probe transitions, replacements, diagnostic equality and saved reopening passed')

@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move IP Lookup task phases into a Lua gameplay provider.**
-Preserve the pending input snapshot, whole-second result lifetime and checked
-link publication across the normal CPU tick.
+**Move IP Probe report composition into Lua.**
+Preserve version-specific device disclosure, effective flags for the connected
+computer, and checked inbox publication across the normal CPU tick.
 
 ## Desktop and core simulation priorities
 
