@@ -777,8 +777,9 @@ remaining queue separately, allowing legal requests while other due events are
 detached for the same batch. It recombines the schedule before full validation.
 This preserves loan-interest and fine-check invariants without inventing events.
 
-The world dispatcher now consumes saved npc-attempt events under its existing
-strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
+The pack event registry binds saved `npc-attempt` events to the selected attempt
+behavior. The checked adapter preserves the saved actor, the strict due boundary
+and the dispatcher’s two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
 RNG and queue removal together after complete-world guards. Existing person,
 mailbox, host and record owners keep their addresses. Stale, discarded and failed

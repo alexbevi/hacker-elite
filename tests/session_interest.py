@@ -57,6 +57,7 @@ def fixtures(root, base):
         ("security-reset", "world.security-reset"),
         ("mission-generation", "missions.generate"),
         ("npc-dispatch", "missions.npc-dispatch"),
+        ("npc-attempt", "missions.npc-attempt"),
         ("plot-scene", "world.plot-scene"),
         ("hardware-warning", "hardware.market"),
         ("hardware-install", "hardware.market"),

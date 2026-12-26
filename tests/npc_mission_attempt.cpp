@@ -108,7 +108,8 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
                 financialAttempt.observation.mission == traceTransfer.id && financialAttempt.state.sameWorld(expected),
             "TraceTransfer changed the world beyond dropping the NPC queue head");
 }
-void staggered(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+void staggered(const ContentSet &content, const ContentSet &rejected, const Resources::Reader &reader,
+               const fs::path &home) {
     fs::create_directories(home);
     const auto p = profile(content);
     auto checkpoint = p;
@@ -154,6 +155,30 @@ void staggered(const ContentSet &content, const Resources::Reader &reader, const
     expectedQueue.events.erase(expectedQueue.events.begin());
     run(firstDeadline + 1, 1);
     game.save(storage, content);
+
+    const auto archived = storage.load(p, rejected);
+    require(archived && archived->state.worldSchedule == expectedQueue, "Saved attempt is missing from the queue");
+    {
+        auto openingRejected = prepareSession(storage, rejected, p, {}, {}, nullptr, reader);
+        GameSession failed;
+        failed.publish(openingRejected, rejected);
+        auto &state = *failed.state();
+        state.date = secondDeadline + 1;
+        state.worldNextUpdate = secondDeadline;
+        const auto before = encodeSessionRecord(state, rejected);
+        bool rejectedAttempt = false;
+        try {
+            failed.prepareWorldUpdate();
+        } catch (const ScriptError &error) {
+            rejectedAttempt = error.reason == ScriptFailure::Runtime &&
+                              std::string_view(error.what()).find("org.example.rejected:rule") != std::string_view::npos;
+        }
+        require(rejectedAttempt, "Restored event did not use the selected attempt provider");
+        require(encodeSessionRecord(state, rejected) == before, "Rejected attempt changed the live world");
+        const auto after = storage.load(p, rejected);
+        require(after && after->record == archived->record, "Rejected attempt changed the saved world");
+    }
+
     auto restore = prepareSession(storage, content, p, {}, {}, nullptr, reader);
     require(restore.state()->sameWorld(*game.state()), "Reopening changed the remaining head or event");
     game.publish(restore, content);
@@ -318,7 +343,8 @@ int main(int argc,char **argv) {
         live(player,reader,root/argv[4]/"attributed-player");
         const auto retained=ContentSet::load({base,root/"retained"},&data);
         live(retained,reader,root/argv[4]/"retained-caught",{.action=2,.retained=true});
-        staggered(content,reader,root/argv[4]/"staggered");
+        const auto rejected=ContentSet::load({base,root/"rejected"},&data);
+        staggered(content,rejected,reader,root/argv[4]/"staggered");
         if(argc==5) {
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});

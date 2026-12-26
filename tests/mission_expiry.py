@@ -140,6 +140,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
   host.register_handler("security-reset", "hacker-elite:world.security-reset")
   host.register_handler("mission-generation", "hacker-elite:missions.generate")
   host.register_handler("npc-dispatch", "hacker-elite:missions.npc-dispatch")
+  host.register_handler("npc-attempt", "hacker-elite:missions.npc-attempt")
   host.register_handler("plot-scene", "hacker-elite:world.plot-scene")
   host.register_handler("hardware-warning", "hacker-elite:hardware.market")
   host.register_handler("hardware-install", "hacker-elite:hardware.market")

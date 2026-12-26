@@ -14,6 +14,7 @@
 #include "game/gateway_seizure.h"
 #include "game/hardware_market.h"
 #include "game/membership_fee.h"
+#include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
 #include "game/pack_simulation.h"
 #include "game/person_legal.h"
@@ -247,6 +248,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
+        Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
@@ -324,8 +326,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         (this->*handler->second)(event);
     } else if (event.pack) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
-    } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
-        attemptNpcMission(event);
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }

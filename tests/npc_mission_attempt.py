@@ -30,6 +30,7 @@ if __name__=="__main__":
             ('player','world.log-trace','log-trace-v2',behavior_script(base, 'world.log-trace').read_text()),
             ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
             ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
+            ('rejected','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function() error("npc-attempt-private") end}'),
         ]:
             path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name
             p['requires'].append(feature);p['dependencies']={'hacker-elite':model['version']}

@@ -103,6 +103,7 @@ registry must declare these bindings.
 | `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 | `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
 | `npc-dispatch` | [`hacker-elite:missions.npc-dispatch`](npc.md#npc-mission-dispatch-candidates) |
+| `npc-attempt` | [`hacker-elite:missions.npc-attempt`](npc.md#npc-file-attempts-and-bounce-evidence) |
 | `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
 | `hardware-warning`, `hardware-install` | [`hacker-elite:hardware.market`](services.md#selected-hardware-market) |
 | `gateway-exchange` | [`hacker-elite:gateway.exchange`](services.md#gateway-exchanges) |

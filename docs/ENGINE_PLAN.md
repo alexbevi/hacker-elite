@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued NPC mission attempts through the pack event registry.**
-Preserve the captured actor and deadline across restore. Verify that the
-selected attempt publishes its outcome once and rejects failed candidates atomically.
+**Move the Agent Directory task window layout into Lua.**
+Preserve search input, results and checked selection. Verify a replacement
+layout through the normal desktop task entry.
 
 ## Desktop and core simulation priorities
 

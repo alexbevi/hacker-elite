@@ -3146,7 +3146,7 @@
       "state_schema": null
     },
     "missions.npc-attempt": {
-      "script": "src/npc_mission_attempt.lua",
+      "script": "src/game/missions/npc_mission_attempt.lua",
       "exports": {
         "attempt": {
           "function": "attempt",
