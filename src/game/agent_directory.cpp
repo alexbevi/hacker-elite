@@ -191,9 +191,9 @@ public:
     bool opened = false;
 };
 
-TaskHandle GameSession::addAgentDirectoryTask(float version, const ContentSet &content) {
+TaskHandle GameSession::addAgentDirectoryTask(const ContentSet &content, const FileData &program) {
     auto rows = projectDirectory(content, *_state);
-    return _tasks->add(agentDirectoryProgram, version, std::make_unique<AgentDirectoryTask>(std::move(rows)));
+    return _tasks->add(program.title, program.version, std::make_unique<AgentDirectoryTask>(std::move(rows)));
 }
 
 const std::vector<AgentDirectoryRow> *GameSession::agentDirectory(TaskHandle handle) const {

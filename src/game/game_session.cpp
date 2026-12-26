@@ -92,7 +92,6 @@ std::string softwareTaskCapability(const ContentSet &content, const FileData &pr
     return std::get<std::string>(rule->invoke("select", args));
 }
 
-constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
 class FaithTask final : public Task {
 public:
@@ -1187,9 +1186,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
-    if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version, content);
-    if (title == revelationTrackerProgram)
-        return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
     if (title == "Revelation" && content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1"))
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationReleaseTask>(*this, launchTime));
     if (title == "Faith")
@@ -1235,6 +1231,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         }
         return addFileCopierTask(content, program, definitions);
     }
+    if (capability == "agent-directory")
+        return addAgentDirectoryTask(content, program);
+    if (capability == "revelation-tracker")
+        return _tasks->add(program.title, program.version, std::make_unique<RevelationTrackerTask>());
     if (capability == "unavailable")
         return {};
     if (capability == "legacy")

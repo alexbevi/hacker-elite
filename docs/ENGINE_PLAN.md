@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Agent Directory and Revelation Tracker launch selection into the pack.**
-Use the software launch rule and preserve initial view setup, task identity,
-and CPU reopen behavior.
+**Move Voice Analyser launch selection into the pack.**
+Reuse copier's checked gateway-definition loading and preserve playback
+preparation and launch rollback.
 
 ## Desktop and core simulation priorities
 

@@ -60,8 +60,8 @@ can retire a failed launcher. Desktop keeps it below the dialler and modal.
 
 The read of `TaskManager::RunSoftware` at `0x080dbd50` on revision
 `1792877132011:0c9fe5fc:47` confirms the distinct constructor branches for
-`IP_Lookup`, `IP_Probe`, `File_Copier`, `File_Deleter`, and `Defrag`
-before shared registration. The [standalone launch rule](../content/software.md#installed-software-launch-rule)
+`IP_Lookup`, `IP_Probe`, `File_Copier`, `File_Deleter`, `Defrag`,
+`Uplink_Agent_List`, and `Revelation_Tracker` before shared registration. The [standalone launch rule](../content/software.md#installed-software-launch-rule)
 selects those capabilities after the installed-file check. Its Probe version
 allowlist preserves the standalone policy.
 

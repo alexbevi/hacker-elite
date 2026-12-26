@@ -19,15 +19,17 @@ provider error fails the launch.
 | `file-copier` | Start a File Copier task. Use supplied gateway definitions when available, the saved gateway snapshot when present, or load definitions from the mounted dataset. |
 | `file-deleter` | Start a File Deleter task using the installed title and version. |
 | `defrag` | Start a gateway compaction task using the installed title and version. |
+| `agent-directory` | Prepare the directory projection and start its task. Desktop dispatches the campaign callback after the view is installed. |
+| `revelation-tracker` | Start the Tracker task using the installed title and version. |
 | `unavailable` | Report an unsupported launch without starting a task. |
 | `legacy` | Continue to the remaining security-bypass launch adapter. |
 
 The [default provider](../../packs/hacker-elite/src/game/software/launch.lua)
 maps `IP_Lookup` to Lookup, `IP_Probe` versions 1–3 to Probe, and
-`File_Copier`, `File_Deleter`, and `Defrag` to their corresponding utilities.
-A replacement can choose any of these capabilities for another installed
-title. Launch preserves the
-[software menu's](runtime.md#software-launcher) notice and cue publication.
+`File_Copier`, `File_Deleter`, `Defrag`, `Uplink_Agent_List`, and
+`Revelation_Tracker` to their corresponding tasks. A replacement can choose
+any of these capabilities for another installed title. Launch preserves
+the [software menu's](runtime.md#software-launcher) notice and cue publication.
 
 ## Software market contract
 

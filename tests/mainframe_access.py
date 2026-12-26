@@ -78,10 +78,13 @@ if __name__ == '__main__':
                 ('agent-directory-custom', 'host.schedule_scene(date + 9, 30, 2)'),
                 ('agent-directory-failure', 'host.schedule_scene(date + 9, 30, 2); error("after schedule")'),
             ):
-                replacement(root, base, name, [
-                    ('world.agent-directory-launch', 'agent-directory-launch-v1',
-                     'return {open=function(date) ' + body + '; return nil end}'),
-                ])
+                rules = [('world.agent-directory-launch', 'agent-directory-launch-v1',
+                          'return {open=function(date) ' + body + '; return nil end}')]
+                if name == 'agent-directory-custom':
+                    rules.append(('software.launch', 'software-launch-v1',
+                                  'return {select=function(title) '
+                                  'return title == "Pack_Agent_List" and "agent-directory" or "legacy" end}'))
+                replacement(root, base, name, rules)
             for name, body in (
                 ('agent-directory-projection', """
 local ordinal = {}

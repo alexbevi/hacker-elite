@@ -5,6 +5,8 @@ local capabilities = {
   File_Copier = "file-copier",
   File_Deleter = "file-deleter",
   Defrag = "defrag",
+  Uplink_Agent_List = "agent-directory",
+  Revelation_Tracker = "revelation-tracker",
 }
 local probe_versions = {[1] = true, [2] = true, [3] = true}
 

@@ -48,6 +48,7 @@
 
 namespace {
 using namespace HackerElite;
+constexpr char agentDirectoryProgram[] = "Uplink_Agent_List";
 using Test::StartupCampaign::campaignEvent;
 using Test::StartupCampaign::isolateComputerActivity;
 using Test::StartupCampaign::require;

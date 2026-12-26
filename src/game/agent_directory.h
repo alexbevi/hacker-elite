@@ -27,6 +27,4 @@ struct AgentRankings {
     SessionRandomState random;
 };
 AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState &state);
-
-inline constexpr char agentDirectoryProgram[] = "Uplink_Agent_List";
 } // namespace HackerElite

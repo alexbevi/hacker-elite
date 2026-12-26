@@ -23,6 +23,8 @@
 
 namespace {
 using namespace HackerElite;
+constexpr char agentDirectoryProgram[] = "Uplink_Agent_List";
+constexpr char customDirectoryProgram[] = "Pack_Agent_List";
 namespace fs = std::filesystem;
 constexpr auto phone = "10.20.30.42";
 constexpr auto modemNumber = "01234-567890";
@@ -433,7 +435,7 @@ struct Fixture {
                     }
                 }
                 for (const auto &file : std::array{
-                         FileData{agentDirectoryProgram, 2, 2, 0, 0, 1, 10},
+                         FileData{mode == "agent-directory-custom" ? customDirectoryProgram : agentDirectoryProgram, 2, 2, 0, 0, 1, 10},
                          FileData{"Copy_of_Uplink_Agent_Data   +000.backup", 1, 5, 0, 0, 1, 0},
                          FileData{"Uplink_Agent_Data 3.dat", 1, 5, 0, 0, 1, 0},
                          FileData{"Uplink_Agent_Data 6.dat", 1, 5, 7, 0, 1, 0},
@@ -2557,11 +2559,21 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(queue.nextSequence == sequence + 1 && scheduled && state.randomSeed == random,
                 "Directory launch lost the selected deadline or shared insertion identity");
     };
-    const auto handle = t.launch(agentDirectoryProgram, 10);
+    const auto handle = t.launch(custom ? customDirectoryProgram : agentDirectoryProgram, 10);
     if (f.name == "agent-directory-legacy")
         require(*state.worldSchedule == before, "Directory launch changed an uninitialized campaign");
     else
         verifyLaunch(before.nextSequence);
+    if (custom) {
+        const auto title = "agent_directory_title " + std::to_string(handle.instance);
+        const auto window = t.desktop.buttons().get(title);
+        const auto schedule = *state.worldSchedule;
+        require(window && game.tasks()->first(customDirectoryProgram) == handle, "Pack Directory did not open");
+        t.click("svb_priority 0");
+        require(t.desktop.buttons().get(title) == window && *state.worldSchedule == schedule &&
+                    game.tasks()->first(customDirectoryProgram) == handle && !t.desktop.takeError(),
+                "CPU reopen replaced the pack Directory or repeated its launch callback");
+    }
     {
         using namespace Test::Scenario;
         const auto root = f.home.parent_path();

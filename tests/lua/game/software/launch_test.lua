@@ -4,6 +4,7 @@ local function cases()
   local target = "hacker-elite:software.launch"
   host.test("ip_addressing", target, "")
   host.test("file_utilities", target, "")
+  host.test("desktop_tools", target, "")
   return nil
 end
 
@@ -29,4 +30,11 @@ local function file_utilities()
   return nil
 end
 
-return {cases = cases, ip_addressing = ip_addressing, file_utilities = file_utilities}
+local function desktop_tools()
+  assert(host.select("Uplink_Agent_List", 1.0) == "agent-directory")
+  assert(host.select("Revelation_Tracker", 1.0) == "revelation-tracker")
+  assert(host.select("Revelation", 1.0) == "legacy")
+  return nil
+end
+
+return {cases = cases, ip_addressing = ip_addressing, file_utilities = file_utilities, desktop_tools = desktop_tools}

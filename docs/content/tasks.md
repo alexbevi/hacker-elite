@@ -429,9 +429,10 @@ identities. `handle(state, action, count)` returns the next page state.
 
 ### Agent Directory launch rule
 
-With initialized campaign state, a new Desktop launch calls the selected
-`hacker-elite:world.agent-directory-launch` behavior after installing
-the view. Older saves with unknown campaign state still open the directory.
+The [software launch rule](software.md#installed-software-launch-rule) selects
+the Directory capability. With initialized campaign state, a new Desktop
+launch calls the selected `hacker-elite:world.agent-directory-launch` behavior
+after installing the view. Older saves with unknown campaign state still open the directory.
 API 1 requires `agent-directory-launch-v1` and a stateless `open(date) -> nil`
 export. The date is the live world date in seconds.
 `special_completed(number)` returns 0 or 1 for objective numbers 0–31,

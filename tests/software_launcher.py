@@ -41,6 +41,7 @@ def fixtures(root, base):
     (folder / "scripts/launch.lua").write_text("""
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)
+  if title == "Pack_Campaign_Tracker" then return "revelation-tracker" end
   if title == "Pack_File_Utility" then return file_tools[version] or "unavailable" end
   if title ~= "Pack_Address_Tool" then return "legacy" end
   if version == 2 then return "ip-probe" end

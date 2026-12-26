@@ -592,7 +592,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(session.tasks()->snapshot().empty(), "Pack file utility survived Close");
     }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
-                                           "tracker-invalid-route", "tracker-reload"}) {
+                                           "tracker-invalid-route", "tracker-reload", "task-launch"}) {
+        const std::string program = variant == "task-launch" ? "Pack_Campaign_Tracker" : "Revelation_Tracker";
         const bool reloading = variant == "tracker-reload";
         auto shared = sharedData(reloading ? "" : variant);
         if (reloading) shared->developmentPacks = {base, root / "software-tracker-reload"};
@@ -611,7 +612,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         computers[1].revelationVersion = 1.25f;
         initial.plotInfections = std::vector<std::string>{Test::companyInternal, Test::companyPublic};
         initial.gateway.files = Test::placedFiles(initial.gateway.memory,
-            {{{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10}, 17}});
+            {{{program, 2, 3, 0, 0, 1.0f, 10}, 17}});
 
         session.save(*shared->sessions, *shared->content);
         auto opening = prepareSession(*shared->sessions, *shared->content, initial.profile, {}, {}, nullptr,
@@ -631,10 +632,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
         cue(desktop);
         desktop.update(2002);
-        require(caption(desktop, "hud_software 0") == "Revelation_Tracker v1.0",
+        require(caption(desktop, "hud_software 0") == program + " v1.0",
                 "The saved Revelation Tracker was not available through Software");
         click(desktop, "hud_software 0", 2003);
-        const auto task = session.tasks()->first("Revelation_Tracker");
+        const auto task = session.tasks()->first(program);
         if (variant == "tracker-error" || variant == "tracker-invalid-route") {
             require(!task && desktop.takeError() &&
                         std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
@@ -672,11 +673,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             desktop.update(2600);
             click(desktop, "svb_priority 0", 2601);
             const auto opened = desktop.buttons().get(body);
-            require(opened && session.tasks()->first("Revelation_Tracker") == task && !desktop.takeError(),
+            require(opened && session.tasks()->first(program) == task && !desktop.takeError(),
                     "CPU reopen did not install the selected window for the same task");
             click(desktop, "svb_priority 0", 2602);
             require(desktop.buttons().get(body) == opened && !desktop.takeError(),
                     "CPU reopen replaced the existing Tracker controls");
+        }
+        if (variant == "task-launch") {
+            const auto opened = desktop.buttons().get(body);
+            click(desktop, "svb_priority 0", 2100);
+            require(opened && desktop.buttons().get(body) == opened &&
+                        session.tasks()->first(program) == task && !desktop.takeError(),
+                    "CPU reopen replaced the pack Tracker or its task");
         }
         const auto runReload = [&](std::string_view phase) {
             const std::array<ScriptValue, 2> args{std::to_string(task.instance), std::string(phase)};
