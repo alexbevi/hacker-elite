@@ -24,6 +24,19 @@ def fixtures(root, base):
     tests = Path(__file__).parent.resolve()
     shutil.copyfile(tests / "lua/scenarios/software_launcher.lua", root / "launcher.lua")
     shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
+    reload_pack = root / "software-reload"
+    shutil.copytree(base, reload_pack)
+    launcher = reload_pack / "src/ui/widgets/software_launcher.lua"
+    original = launcher.read_text(encoding="utf-8")
+    edited = original.replace('"hud_software "', '"edited_software "').replace('"hud_version "', '"edited_version "')
+    edited = edited.replace('"edited_version ", 120,', '"edited_version ", 137,')
+    rejected = edited.replace(
+        "if #copies > 1 then entries",
+        'if #copies > 1 then error("Rejected version menu") end\n    if #copies > 1 then entries',
+    )
+    adjusted = original.replace('"hud_software ", 140,', '"hud_software ", 136,')
+    for name, script in [("adjusted", adjusted), ("edited", edited), ("rejected", rejected)]:
+        (root / (name + ".lua")).write_text(script, encoding="utf-8")
     connection_fixtures(root, base)
     write_gateway_catalog(root)
     layout_images(root)

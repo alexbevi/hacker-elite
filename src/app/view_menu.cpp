@@ -23,28 +23,28 @@ int level(const ScriptValue &value, int depth) {
 }
 } // namespace
 
-ViewMenu::ViewMenu(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, std::string target,
+ViewMenu::ViewMenu(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, std::string target,
                    Dispatch dispatch)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _target(std::move(target)), _dispatch(std::move(dispatch)),
-      _backgrounds(renderer, shared.assets->theme), _painter(renderer, shared.assets->fonts, shared.assets->theme) {}
+    : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _target(std::move(target)), _dispatch(std::move(dispatch)),
+      _backgrounds(renderer, _source.assets.theme), _painter(renderer, _source.assets.fonts, _source.assets.theme) {}
 
 CatalogSelection ViewMenu::text(std::string_view key, const MessageArguments &arguments) const {
-    return _shared.content->viewText(_target, _shared.locale, key, arguments);
+    return _source.content.viewText(_target, _source.locale, key, arguments);
 }
 
 void ViewMenu::prepare(Row &row, const std::string &label, const std::optional<Item> &item) const {
-    const bool reference = !_shared.localized && _shared.locale == "en";
-    const auto &fonts = _shared.assets->fonts;
+    const bool reference = !_source.localized && _source.locale == "en";
+    const auto &fonts = _source.assets.fonts;
     auto &b = row.origin;
     if (!item) {
-        row.label = prepareRemoteText(_shared.data, fonts, text(label), RemoteTextStyle::Button, b, reference);
+        row.label = prepareRemoteText(_source.data, fonts, text(label), RemoteTextStyle::Button, b, reference);
         return;
     }
     const int inset = item->inset;
     if (!label.empty() || inset + item->suffixWidth >= b.w) throw std::runtime_error("Invalid menu item columns");
     const auto width = [&](const CatalogSelection &value, int minimum) {
         if (reference && referenceText(value)) return minimum;
-        const auto line = prepareTextLine(_shared.data, value.message.text, value.message.locale, "menu.label", fonts,
+        const auto line = prepareTextLine(_source.data, value.message.text, value.message.locale, "menu.label", fonts,
                                           {b.x, b.y, 1024 - b.x, b.h}, FontRole::Small);
         return std::max(minimum, line.lines.front().right - line.lines.front().left + 4);
     };
@@ -52,9 +52,9 @@ void ViewMenu::prepare(Row &row, const std::string &label, const std::optional<I
     const int left = width(item->caption, b.w - inset - item->suffixWidth);
     b.w = left + right + inset;
     if (b.w > 1024 - b.x) throw std::runtime_error("Menu label exceeds the available width");
-    row.label = prepareRemoteText(_shared.data, fonts, item->caption, RemoteTextStyle::MenuLabel,
+    row.label = prepareRemoteText(_source.data, fonts, item->caption, RemoteTextStyle::MenuLabel,
                                   {b.x + inset, b.y, left, b.h}, reference);
-    row.suffix = prepareRemoteText(_shared.data, fonts, item->suffix, RemoteTextStyle::MenuLabel,
+    row.suffix = prepareRemoteText(_source.data, fonts, item->suffix, RemoteTextStyle::MenuLabel,
                                    {b.x + b.w - right, b.y, right, b.h}, reference);
     row.tag = item->tag;
     row.value = item->value;
@@ -79,6 +79,10 @@ void ViewMenu::Batch::row(Args a) {
     row.target = number(a[7], -8192, 768 - row.origin.h);
     row.start = _now;
     row.duration = number(a[8], 0, INT32_MAX);
+    if (_immediate) {
+        row.origin.y = row.target;
+        row.duration = 0;
+    }
     row.rate = row.duration ? float(row.target - row.origin.y) / float(row.duration) : 0;
     row.pressable = std::get<bool>(a[11]);
     row.opacity = std::uint8_t(number(a[12], 0, 255));
@@ -117,7 +121,7 @@ std::vector<ScriptHostFunction> ViewMenu::Batch::bindings() {
     };
 }
 
-void ViewMenu::Batch::publish(bool initial, bool closing) {
+void ViewMenu::Batch::publish(bool initial, bool closing, const Row *source, Event event) {
     if (_item || (initial && _level != 0) || (_level == 0 && _rows.empty()))
         throw std::runtime_error("Incomplete menu");
     if (closing) {
@@ -128,13 +132,24 @@ void ViewMenu::Batch::publish(bool initial, bool closing) {
     if (_level >= 0) {
         for (int i = _level; i < depth; ++i)
             if (_focus[i]) throw std::runtime_error("Cannot focus a replaced menu");
-        _menu.replace(_level, std::move(_rows));
+        if (_immediate && source) {
+            for (int i = _level; i < depth; ++i)
+                if (std::ranges::find(_menu._layers[i].rows, source->control, &Row::control) !=
+                    _menu._layers[i].rows.end())
+                    throw std::runtime_error("Menu restoration cannot replace its source row");
+        }
+        std::optional<Origin> origin;
+        if (_level > 0 && source && _menu._layers[_level - 1].rows.end() !=
+                std::ranges::find(_menu._layers[_level - 1].rows, source->control, &Row::control))
+            origin = Origin{source->id, event};
+        _menu.replace(_level, std::move(_rows), _immediate);
+        _menu._layers[_level].origin = std::move(origin);
     }
     for (int i = 0; i < depth; ++i)
         if (_focus[i]) _menu._layers[i].focus = std::move(*_focus[i]);
 }
 
-void ViewMenu::replace(int index, std::vector<Row> rows) {
+void ViewMenu::replace(int index, std::vector<Row> rows, bool tentative) {
     std::vector<std::shared_ptr<Button>> removed;
     for (int i = index; i < depth; ++i)
         for (const auto &row : _layers[i].rows) removed.push_back(row.control);
@@ -153,7 +168,8 @@ void ViewMenu::replace(int index, std::vector<Row> rows) {
     }
     for (int i = index; i < depth; ++i) _layers[i] = {};
     _layers[index].rows = std::move(rows);
-    transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    using Interaction = ButtonManager::Replacement::Interaction;
+    transaction.commit(tentative ? Interaction::Defer : Interaction::Retain);
 }
 
 const ViewMenu::Row *ViewMenu::find(const Button &button) const {
@@ -161,6 +177,76 @@ const ViewMenu::Row *ViewMenu::find(const Button &button) const {
         for (const auto &row : layer.rows)
             if (row.control.get() == &button) return &row;
     return nullptr;
+}
+
+std::vector<std::shared_ptr<Button>> ViewMenu::registrations() const {
+    std::vector<std::shared_ptr<Button>> controls;
+    for (const auto &layer : _layers)
+        for (const auto &row : layer.rows)
+            controls.push_back(row.control);
+    return controls;
+}
+
+const ViewMenu::Row *ViewMenu::correspondingRow(const Layer &layer, const Row &old) {
+    const auto sameItem = [&](const Row &row) {
+        return row.suffix && row.tag == old.tag && row.value == old.value;
+    };
+    const auto exact = std::ranges::find(layer.rows, old.id, &Row::id);
+    if (exact != layer.rows.end() && (old.suffix ? sameItem(*exact) : !exact->suffix)) return &*exact;
+    if (!old.suffix) return nullptr;
+    const auto item = std::ranges::find_if(layer.rows, sameItem);
+    return item == layer.rows.end() ? nullptr : &*item;
+}
+
+std::shared_ptr<Button> ViewMenu::correspondingControl(const ViewMenu &previous, const Button &old) const {
+    for (int i = 0; i < depth; ++i) {
+        const auto &rows = previous._layers[i].rows;
+        const auto row = std::ranges::find_if(rows, [&](const Row &entry) { return entry.control.get() == &old; });
+        if (row == rows.end()) continue;
+        if (const auto *next = correspondingRow(_layers[i], *row)) return next->control;
+        break;
+    }
+    return {};
+}
+
+void ViewMenu::restorePath(const ViewMenu &previous, const Replay &replay) {
+    const auto incompatible = [] { throw std::runtime_error("Cannot restore the open software menu"); };
+    for (int i = 0; i < depth; ++i) {
+        const auto &old = previous._layers[i];
+        auto &next = _layers[i];
+        if (old.rows.empty() != next.rows.empty()) incompatible();
+        if (old.rows.empty()) break;
+        const auto hover = [&](const std::string &id) {
+            const auto row = std::ranges::find(old.rows, id, &Row::id);
+            const auto *replacement = row == old.rows.end() ? nullptr : correspondingRow(next, *row);
+            if (!replacement || replacement->hover.empty())
+                throw std::runtime_error("Cannot restore the selected software menu row");
+            replay(replacement->hover, *replacement, Event::Hover);
+            return replacement;
+        };
+        if (i + 1 < depth && !previous._layers[i + 1].rows.empty()) {
+            const auto &origin = previous._layers[i + 1].origin;
+            if (!origin || (origin->event != Event::Hover && origin->event != Event::Timer)) incompatible();
+            const auto *parent = hover(origin->id);
+            if (origin->event == Event::Timer) {
+                auto action = std::exchange(next.focus.action, {});
+                if (next.focus.id != parent->id || action.empty()) incompatible();
+                replay(action, *parent, Event::Timer);
+            }
+        }
+        if (old.focus.id.empty()) {
+            next.focus = {};
+        } else {
+            const auto row = std::ranges::find(old.rows, old.focus.id, &Row::id);
+            const auto *replacement = row == old.rows.end() ? nullptr : correspondingRow(next, *row);
+            if (!replacement) incompatible();
+            if (next.focus.id != replacement->id) hover(old.focus.id);
+            if (next.focus.id != replacement->id) incompatible();
+            if (old.focus.action.empty()) next.focus.action.clear();
+            else if (next.focus.action.empty()) incompatible();
+            next.focus.start = old.focus.start;
+        }
+    }
 }
 
 bool ViewMenu::registered() const {

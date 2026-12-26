@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua software launcher during desktop play.**
-Keep the open category and selected version while replacing the layout.
-Verify that invalid edits leave the menu usable and a held release cannot
-launch software through a replacement control.
+**Register recurring mission generation through the pack event registry.**
+Dispatch saved generation events through the selected provider. Check that
+restoring a due event preserves its ordering and that generation publishes
+the same offers, RNG state and successor deadline.
 
 ## Desktop and core simulation priorities
 

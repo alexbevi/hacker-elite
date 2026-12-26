@@ -24,15 +24,21 @@ float displayedVersion(const Message &format, float value) {
 }
 } // namespace
 
-SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
                                    ScriptCancellation cancellation, Launch launch)
+    : SoftwareLauncher(renderer, std::move(source), buttons, messages, session, now, std::move(cancellation),
+                       std::move(launch), Composition::Open) {}
+
+SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                                   MessageBox &messages, GameSession &session, std::uint32_t now,
+                                   ScriptCancellation cancellation, Launch launch, Composition composition)
     : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
-      _locale(shared.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
-      _canonicalVersion(shared.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
+      _locale(source.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
+      _canonicalVersion(source.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
                         {{"version", ArgumentType::Number}}),
-      _form(std::make_shared<GameEntry::Form>(*shared.content, "hud.software", "", "Software")),
-      _menu(renderer, shared, buttons, _form->target,
+      _form(std::make_shared<GameEntry::Form>(source.content, operation, "", "Software")),
+      _menu(renderer, std::move(source), buttons, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, Button &button, ViewMenu::Event event) {
                 if (form.lock()) dispatch(action, button, event);
             }) {
@@ -40,7 +46,36 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const CatalogLoginDat
     if (!session.state()) throw std::runtime_error("Software requires a live session");
     _agent = session.state()->profile.registration.name;
     if (!live()) throw std::runtime_error("Software requires a booted session");
-    invoke("", nullptr, ViewMenu::Event::Outside);
+    invoke("", nullptr, ViewMenu::Event::Outside, composition);
+}
+
+void SoftwareLauncher::reload(std::unique_ptr<SoftwareLauncher> &active, ViewSource source, std::uint32_t now) {
+    auto &previous = *active;
+    auto &buttons = previous._buttons;
+    const auto current = buttons.getCurrentButton();
+    const auto highlighted = buttons.highlighted();
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(buttons, previous.registrations());
+    auto next = std::unique_ptr<SoftwareLauncher>(new SoftwareLauncher(previous._renderer, std::move(source), buttons,
+        previous._messages, previous._session, now, previous._cancellation, previous._launch, Composition::Restore));
+    next->_menu.restorePath(previous._menu, [&](const auto &action, const auto &row, auto event) {
+        next->invoke(action, &row, event, Composition::Restore);
+    });
+
+    const bool retarget = current && previous._menu.find(*current);
+    const auto replacementCurrent = retarget ? next->_menu.correspondingControl(previous._menu, *current) : nullptr;
+    auto currentId = replacementCurrent ? replacementCurrent->id() : std::string{};
+    const auto replacementHighlight = highlighted ? next->_menu.correspondingControl(previous._menu, *highlighted)
+                                                  : nullptr;
+    if (highlighted && previous._menu.find(*highlighted) && !replacementHighlight)
+        throw std::runtime_error("Cannot restore the highlighted software menu row");
+    next->draw();
+
+    next->_sounds = std::move(previous._sounds);
+    active = std::move(next);
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (retarget) buttons.retargetPointer(std::move(currentId));
+    if (replacementHighlight) buttons.highlight(replacementHighlight);
 }
 
 bool SoftwareLauncher::live() const {
@@ -118,13 +153,15 @@ void SoftwareLauncher::launch(const ViewMenu::Row &row, const NoticeKeys &notice
     _dialog = _buttons.get("msgbox_title");
 }
 
-void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event) {
+void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
+                              Composition composition) {
     using enum ScriptKind;
     if (!_menu.registered()) throw std::runtime_error("Software registrations changed");
     _session.state()->validate(_form->content);
     const bool initial = action.empty();
     const auto &bank = _session.state()->gateway.files;
-    ViewMenu::Batch batch(_menu, _now);
+    const bool restoring = composition == Composition::Restore;
+    ViewMenu::Batch batch(_menu, _now, restoring);
     auto host = batch.bindings();
     bindInventory(host, batch, bank);
     std::optional<NoticeKeys> notice;
@@ -148,7 +185,7 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
         const auto bounds = row ? row->control->bounds : SDL_Rect{};
         args.insert(args.end(), {routed, row ? row->id : "", std::int64_t(bounds.x), std::int64_t(bounds.y),
                                  std::int64_t(bounds.w), row ? row->tag : "", row ? row->value : 0.0,
-                                 row && _buttons.getCurrentButton() == row->control});
+                                 row && (restoring || _buttons.getCurrentButton() == row->control)});
     }
     ScriptLimits limits;
     limits.hostCalls = 4096;
@@ -156,14 +193,14 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     const auto result = _form->content.invokeView(_form->target, initial ? "compose" : "handle", args,
                                                   std::move(host), limits);
     const bool closing = result == "close";
-    if ((result != "menu" && !closing) || (closing && initial) || (notice && !closing))
+    if ((result != "menu" && !closing) || (closing && (initial || restoring)) || (notice && !closing))
         throw std::runtime_error("Invalid software menu result");
     if (!live()) throw std::runtime_error("Software menu cancelled");
-    if (!notice) {
+    if (!notice && !restoring) {
         for (auto &cue : cues) _sounds.stage(std::move(cue));
         _sounds.preparePublication();
     }
-    batch.publish(initial, closing);
+    batch.publish(initial, closing, row, event);
     if (notice) launch(*row, *notice, std::move(cues));
     if (closing) _menu.clear();
     _sounds.publish();

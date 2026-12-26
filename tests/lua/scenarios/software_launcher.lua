@@ -208,5 +208,55 @@ local function rollback()
   return nil
 end
 
+local function reload()
+  settle()
+  browse()
+  host.move(copier)
+  host.tick(500)
+  local old_category = host.control(files)
+  host.edit("edited")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.control(files) ~= old_category and not host.exists(copier))
+  assert(host.current() == "edited_software 0" and host.silent())
+  host.tick(400)
+  assert(not host.exists("edited_version 0"))
+  host.tick(200)
+  menu_sound()
+  host.advance(500)
+
+  local edited = "edited_version 0"
+  assert(host.bounds(edited, "w") == 137 and host.caption(edited) == "File_Copier v1.0")
+  host.move(files)
+  assert(host.exists(edited) and host.silent())
+  local category, version = host.control(files), host.control(edited)
+  host.edit("rejected")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Rejected version menu"))
+  assert(host.control(files) == category and host.control(edited) == version and host.silent())
+  host.dismiss()
+
+  host.edit("adjusted")
+  local held_x, held_y = host.bounds(edited, "x") + 1, host.bounds(edited, "y") + 1
+  host.mouse(edited, true)
+  assert(host.pressed(edited))
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and not host.exists(edited))
+  assert(host.current() == first and host.highlighted() and not host.pressed(first))
+  assert(host.bounds(first, "w") == 120 and host.caption(first) == "File_Copier v1.0")
+  host.release_at(held_x, held_y)
+  host.activate_retired(version)
+  assert(host.exists(first) and host.launched_version() == -1 and host.silent())
+  click(first)
+  assert(not host.exists(files) and host.launched_version() == 1)
+  host.expect_sound("sounds/runsoftware.wav", 100)
+
+  host.edit("rejected")
+  click("hud_software")
+  settle()
+  browse()
+  assert(host.bounds(copier, "w") == 136 and not host.exists("edited_software 0"))
+  return nil
+end
+
 return { grouping = grouping, deadline = deadline, stale = stale, rescan = rescan, siblings = siblings,
-         full = full, replacement = replacement, rollback = rollback, missing = missing }
+         full = full, replacement = replacement, rollback = rollback, missing = missing, reload = reload }

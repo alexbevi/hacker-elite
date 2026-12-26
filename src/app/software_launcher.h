@@ -16,9 +16,12 @@ public:
         std::vector<PlaySound> cues;
     };
     using Launch = std::function<bool(const Selection &)>;
-    SoftwareLauncher(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+    static constexpr std::string_view operation = "hud.software";
+    SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                      GameSession &session, std::uint32_t now, ScriptCancellation cancellation = {}, Launch launch = {});
     ~SoftwareLauncher() { cancel(); }
+    static void reload(std::unique_ptr<SoftwareLauncher> &active, ViewSource source, std::uint32_t now);
+    std::vector<std::shared_ptr<Button>> registrations() const { return _menu.registrations(); }
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
@@ -31,11 +34,16 @@ public:
     void cancel();
 
 private:
+    enum class Composition { Open, Restore };
+    SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+                     GameSession &session, std::uint32_t now, ScriptCancellation cancellation, Launch launch,
+                     Composition composition);
     bool live() const;
     void fail(const std::exception &why);
     void dispatch(const std::string &action, Button &button, ViewMenu::Event event);
     void bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch, const FileBank &bank) const;
-    void invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event);
+    void invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
+                Composition composition = Composition::Open);
     struct NoticeKeys { std::string title, body; };
     void launch(const ViewMenu::Row &row, const NoticeKeys &notice, std::vector<PlaySound> cues);
     CatalogSelection caption(const std::string &title, const std::string &fallback) const;

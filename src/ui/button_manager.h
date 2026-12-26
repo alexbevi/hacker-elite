@@ -63,7 +63,8 @@ public:
     // commit normally clears interaction; Retain keeps the pointer, tooltip and surviving controls' state.
     class Replacement {
     public:
-        enum class Interaction { Reset, Retain };
+        // Defer leaves interaction to an enclosing replacement.
+        enum class Interaction { Reset, Retain, Defer };
         enum class Placement { Front, PreviousLayer };
         Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed);
         ~Replacement();
@@ -101,6 +102,7 @@ public:
     void sendToBack(std::string_view id);
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);
+    void retargetPointer(std::string id) noexcept { _currentButtonName = std::move(id); }
     // Native hover also retains the control name and requests its tooltip.
     void hover(const std::shared_ptr<Button> &button, std::uint32_t now);
     // Resolve the last hover name now, even after blank/passive motion or removal.

@@ -2176,7 +2176,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     auto *memory = independent ? nullptr : memoryPane();
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
-    const bool local = status || finance || memory || notification || mail;
+    const bool launcher = !independent && _software && _software->visible();
+    const bool local = status || finance || memory || notification || mail || launcher;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !map) return false;
     if (_reload.pointerDown()) {
@@ -2186,6 +2187,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
+            if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
             if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
             if (map) return std::ranges::any_of(map->registrations(), pressed);
             return std::ranges::any_of(_remotePage.registrations(), pressed);
@@ -2238,6 +2240,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto &accepted = _viewSources[std::string(CompactMap::operation)];
             auto candidate = reloadViews();
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
+            accepted = std::move(candidate);
+        } else if (launcher) {
+            auto &accepted = _viewSources[std::string(SoftwareLauncher::operation)];
+            auto candidate = reloadViews();
+            SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
@@ -2575,7 +2582,9 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
 }
 void Desktop::showSoftware() {
     ButtonManager::Replacement replacement(_buttons, {});
-    auto next = std::make_unique<SoftwareLauncher>(*_renderer, *_shared, _buttons, _messages, *_session, _now,
+    const auto *views = selectedView(SoftwareLauncher::operation);
+    ViewSource source(*_shared, views ? *views : *_shared->content);
+    auto next = std::make_unique<SoftwareLauncher>(*_renderer, std::move(source), _buttons, _messages, *_session, _now,
         ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
     next->draw();
     _software = std::move(next);

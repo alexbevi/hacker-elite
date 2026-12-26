@@ -1125,6 +1125,14 @@ controls, drops new cues and stops further actions until the next toggle.
 The [replacement](../../tests/fixtures/view-packs/quick-launch/src/ui/widgets/launcher.lua)
 launches a utility directly without category or version submenus.
 
+During [development reload](#development-reload), the candidate rebuilds
+the open path at its settled positions through the new view's hover and timer
+actions. Keep category IDs stable. Program rows match by installed title and
+rounded selection version, preferring the same ID for duplicate copies.
+Publication retains the highlighted row and elapsed dwell time. Reconstruction
+drops its cues and cannot launch a task. An edit that cannot rebuild the open
+path leaves the accepted menu and provider in place.
+
 ### HUD toolbar
 
 The `hud.toolbar` route selects [hacker-elite:hud-toolbar](../../packs/hacker-elite/src/ui/widgets/hud_toolbar.lua)
@@ -1626,8 +1634,9 @@ button and leaves unrelated gestures and modal dialogs alone.
 With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane),
 a [notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
-Status restarts its caption reveals. When no reloadable pane is open, **F5**
-reloads the active [expanded map](#expanded-map).
+Status restarts its caption reveals. An open [software launcher](#software-launcher)
+takes precedence over the pane or map. With neither a launcher nor a reloadable
+pane open, **F5** reloads the active [expanded map](#expanded-map).
 
 Press **Shift+F5** on the desktop to replace the HUD header independently.
 It uses the current date, location and selected speed. A successful reload

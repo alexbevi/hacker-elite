@@ -319,6 +319,36 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
+    {
+        auto shared = sharedData();
+        const auto pack = root / "software-reload";
+        shared->developmentPacks = {pack};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {
+            {{"File_Copier", 2, 1, 0, 0, 1, 1}, 40},
+            {{"File_Copier", 2, 1, 0, 0, 2, 1}, 50},
+        });
+        model.validate(*shared->content);
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario("reload", desktop, *shared, 1001, {
+            {"edit", {String}, Nil, [&](Args a) -> ScriptValue {
+                const auto source = root / (Test::Scenario::leaf(Test::Scenario::text(a[0])) + ".lua");
+                fs::copy_file(source, pack / "src/ui/widgets/software_launcher.lua",
+                              fs::copy_options::overwrite_existing);
+                return {};
+            }},
+            {"launched_version", {}, Number, [&](Args) {
+                const auto &tasks = *session.tasks();
+                const auto tool = tasks.first("File_Copier");
+                return tool ? double(tasks.record(tool)->version) : -1.0;
+            }},
+        });
+    }
     for (std::string_view name : {"stale", "rescan", "siblings", "full", "replacement", "rollback", "missing"}) {
         const bool custom = name == "replacement" || name == "rollback" || name == "missing";
         auto shared = sharedData(custom ? "quick" : "");
@@ -547,7 +577,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            SoftwareLauncher launcher(*renderer, *shared, buttons, messages, session, 0);
+            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0);
             launcher.takeSoundCommands();
             buttons.remove("hud_swmenu 1");
             const auto replacement = buttons.add("hud_swmenu 1", {0, 0, 1, 1});
@@ -563,7 +593,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            SoftwareLauncher launcher(*renderer, *shared, buttons, messages, session, 0, token);
+            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0, token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             launcher.draw();

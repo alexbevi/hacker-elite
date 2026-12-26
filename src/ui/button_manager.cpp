@@ -87,7 +87,7 @@ void ButtonManager::Replacement::commit(Interaction interaction, Placement place
         std::rotate(layer, added, controls.end());
     }
     if (interaction == Interaction::Reset) _manager->resetInteraction();
-    else {
+    else if (interaction == Interaction::Retain) {
         if (!_manager->contains(_manager->_highlighted.lock())) _manager->_highlighted.reset();
         if (!_manager->contains(_manager->_pressed.lock())) _manager->_pressed.reset();
     }

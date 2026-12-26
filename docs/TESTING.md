@@ -621,6 +621,8 @@ The replay checks failed layouts, held input, phase handoff, expanded-map zoom
 and selection, pending feedback and route editing.
 Use `tutorial-replay-contract` for [CPU HUD reload](../tests/lua/scenarios/hud_cpu.lua)
 with two live task windows, a selected task, unequal priorities and a rejected row.
+Use `software-launcher-contract` for [launcher reload](../tests/lua/scenarios/software_launcher.lua)
+with a pending dwell, rejected version menu and held release.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
