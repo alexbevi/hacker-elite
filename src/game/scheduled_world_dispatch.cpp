@@ -203,7 +203,6 @@ private:
     static std::span<const PackEventAdapter> packEventAdapters();
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
-    void dispatchGatewayExchange(const WorldEvent &event);
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void applyMissionDeadline(const WorldEvent &event);
@@ -295,6 +294,10 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
         {WorldEventKind::MissionDeadline, missionDeadlineTarget,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyMissionDeadline(event); }},
+        {WorldEventKind::GatewayExchange, gatewayExchangeTarget,
+            [](ScheduledDispatch &dispatch, const WorldEvent &event) {
+                deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
+            }},
     };
     return events;
 }
@@ -320,7 +323,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
-        Adapter{WorldEventKind::GatewayExchange, gatewayExchangeTarget, &ScheduledDispatch::dispatchGatewayExchange},
         Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
         Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
         Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
@@ -426,6 +428,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                                  _security._cancellation, std::move(actions));
+        if (kind == WorldEventKind::GatewayExchange && (!applied || successor))
+            throw std::runtime_error("Gateway exchange must stage delivery once");
         if (applied && kind == WorldEventKind::NpcMissionDispatch)
             _effects.npcDispatches.back().nextDate = successor.value_or(0);
     } else {
@@ -466,10 +470,6 @@ void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &eve
 
 void SessionSecurity::ScheduledDispatch::dispatchHardware(const WorldEvent &event) {
     deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchGatewayExchange(const WorldEvent &event) {
-    deliverGatewayExchange(*_security._content, _after, event, _security._cancellation);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &event) {

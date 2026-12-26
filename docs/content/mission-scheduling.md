@@ -95,7 +95,6 @@ registry must declare these bindings.
 | --- | --- |
 | `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
 | `hardware-warning`, `hardware-install` | [`hacker-elite:hardware.market`](services.md#selected-hardware-market) |
-| `gateway-exchange` | [`hacker-elite:gateway.exchange`](services.md#gateway-exchanges) |
 | `bank-robbery` | [`hacker-elite:bank.robbery-outcome`](financial-world.md#live-bank-robbery-dispatch) |
 | `gateway-seizure-warning`, `gateway-seizure` | [`hacker-elite:world.gateway-seizure`](security.md#pending-seizure-execution-and-ordinary-endings) |
 | `arrest-warning`, `arrest`, `shot-by-feds-warning`, `shot-by-feds` | [`hacker-elite:world.person-legal`](security.md#pending-person-legal-publication) |
@@ -111,8 +110,9 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [security resets](security.md#scheduled-security-resets),
 [mission generation](#dispatch), [loan interest](banking.md#live-loan-interest),
 [NPC mission dispatch](npc.md#checked-npc-uptake),
-[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence) and
-[authored assignment deadlines](#authored-assignment-deadlines).
+[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence),
+[authored assignment deadlines](#authored-assignment-deadlines) and
+[gateway exchanges](services.md#gateway-exchanges).
 These events dispatch through their pack handlers.
 
 ### Dispatch

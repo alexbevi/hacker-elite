@@ -93,6 +93,8 @@ int main(int argc, char *argv[]) {
                         event.agent = std::string(npcAttemptInvestigator(event));
                     if (kind == WorldEventKind::MissionDeadline)
                         event.mission = missionDeadlineAssignment(event);
+                    if (kind == WorldEventKind::GatewayExchange)
+                        event.exchange = gatewayExchangeOrder(event);
                     event.kind = kind;
                     event.pack.reset();
                 }

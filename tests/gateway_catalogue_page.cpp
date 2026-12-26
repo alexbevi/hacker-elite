@@ -510,7 +510,39 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Pending order did not reveal its notice without another charge");
         click("changegateway_close");
         session.save(*shared->sessions, *shared->content);
+        const auto &queue = *session.state()->worldSchedule;
+        const auto orderEvent = std::ranges::find(queue.events, WorldEventKind::GatewayExchange, worldEventKind);
+        require(orderEvent != queue.events.end() && orderEvent->pack && orderEvent->pack->stateless,
+                "Purchased gateway was not scheduled as a pack event");
+        const auto sequence = orderEvent->sequence;
         if (dynamic) {
+            const auto stored = shared->sessions->load(profile, *shared->content);
+            require(stored && stored->state.worldSchedule == queue, "Saved pack order changed on disk");
+
+            auto maximum = stored->state;
+            auto large = destination;
+            large.snapshot->memory.assign(1024, GatewayPoint{32767, 32767});
+            large.maxMemory = 8192;
+            auto &largeQueue = *maximum.worldSchedule;
+            std::erase_if(largeQueue.events, [](const WorldEvent &event) {
+                return worldEventKind(event) == WorldEventKind::GatewayExchange;
+            });
+            largeQueue.insertGatewayExchange(deadline, large);
+            const auto largeRecord = encodeSessionRecord(maximum, *shared->content);
+            require(pendingGatewayExchange(decodeSessionRecord(largeRecord, profile, *shared->content)) == large,
+                    "Maximum supported gateway memory snapshot did not round-trip");
+
+            auto legacy = stored->state;
+            auto &legacyOrder = *std::ranges::find(legacy.worldSchedule->events, sequence, &WorldEvent::sequence);
+            legacyOrder.kind = WorldEventKind::GatewayExchange;
+            legacyOrder.exchange = destination;
+            legacyOrder.pack.reset();
+            shared->sessions->save(legacy, *shared->content);
+            const auto selected = shared->sessions->load(profile, *shared->content);
+            require(selected && selected->state.generation == legacy.generation &&
+                        selected->state.worldSchedule == legacy.worldSchedule,
+                    "Storage did not select the typed gateway order");
+
             auto replacement = authoredBytes;
             replacement.replace(replacement.find("19000"), 5, "29000");
             replacement.replace(replacement.find("cpu 1 2 3 4 5 6"), 15, "cpu 1 2 3 4 7 8");
@@ -523,8 +555,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     world.gateway == oldGateway && world.messages.size() == initialMessages + 1,
                 "Saved pending exchange did not survive login");
         for (auto &event : world.worldSchedule->events) {
-            if (event.exchange) {
-                require(event.date == deadline, "Saved preparation deadline changed");
+            if (worldEventKind(event) == WorldEventKind::GatewayExchange) {
+                require(event.pack && event.pack->stateless && event.date == deadline && event.sequence == sequence,
+                        "Reopening lost the pack event, purchased deadline or insertion sequence");
                 continue;
             }
             event.date = deadline + 100;

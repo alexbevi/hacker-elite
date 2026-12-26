@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move pending gateway exchanges onto saved pack events.**
-Preserve the booked order, deadline and insertion sequence across restore.
-Verify that dispatch stages the ready order and its notice once and commits
-them with the queue. Preserve installation on the next successful login.
+**Move hardware preparation and installation onto saved pack events.**
+Preserve each paid order and the order of warning and installation callbacks
+across restore. Verify that dispatch publishes the hardware, notices and queue
+together and retains the order on failure.
 
 ## Desktop and core simulation priorities
 

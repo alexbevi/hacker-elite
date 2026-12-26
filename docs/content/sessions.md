@@ -2696,7 +2696,10 @@ declared target across provider changes. The behavior exports
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. World effects and the successor publish together
+later deadline and a new insertion sequence. Gateway deliveries consume
+their event when they stage the ready order. Their payload is a bounded JSON
+string up to 32 KiB to fit the full purchased definition. Other event
+payloads retain the 1 KiB limit. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
@@ -2810,7 +2813,8 @@ report unlock](#publishing-the-program-version-report). Body 122 retains the
 visit](#campaign-site-visits). Body 120 supports [campaign queues
 with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
 the selected gateway definition, capacity and value in a scheduled exchange or
-ready transfer.
+ready transfer. Opening converts the typed scheduled exchange to a pack event
+with the same order, date and sequence.
 [Gateway exchange](services.md#gateway-exchanges) owns the transition between
 these phases and the login-time install. Body 118 preserves the
 `gateway.self_destructed` flag. Body 117 adds the security

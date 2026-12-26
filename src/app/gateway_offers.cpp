@@ -164,7 +164,7 @@ private:
             for (int i = 1; i <= int(entries.size()); ++i) updated.push_back(quote(i, world));
         }
         const auto &prices = next ? updated : quotes;
-        const auto *pending = pendingGatewayExchange(world);
+        const auto pending = pendingGatewayExchange(world);
         const auto outcome = order ? outcomeName(order->outcome()) : "";
         ViewList::Model model{
             int(entries.size()), index != 0, changed, [=](int row) { return row == index; },

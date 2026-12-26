@@ -569,11 +569,15 @@ one draw from 0 to 59 on the candidate. The default schedules preparation for
 no charge, notice or RNG change. An accepted purchase publishes the signed
 account change, scheduled definition and purchase mail together.
 
-On a world update strictly after the deadline, the registered event calls
-`deliver(date, deadline) -> boolean` with the candidate clock and the saved
-deadline. This export has no host operations. The default accepts the first
-due dispatch. A false result discards the update and leaves the paid order
-queued. Providers using `gateway-exchange-v1` keep their existing `order` and
+On a world update strictly after the deadline, the
+[stateless pack event](sessions.md#stateless-pack-events)
+`hacker-elite:events.gateway-exchange` requests one checked Ready transition.
+Its payload retains the purchased order and optional definition snapshot.
+Opening converts typed orders in place, preserving the saved deadline and
+insertion sequence. The transition calls `deliver(date, deadline) -> boolean`
+with the candidate clock and the saved deadline. This export has no host
+operations. The default accepts the first due dispatch. A false result
+discards the update and leaves the paid order queued. Providers using `gateway-exchange-v1` keep their existing `order` and
 `install` signatures and accept delivery automatically. When delivery is
 accepted, the event stages the new definition and sends Ready mail. The current
 gateway remains live until the next successful login. Restore applies the ready

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_schedule.h"
+#include "game/session_record_codec.h"
 #include "engine/state_key.h"
 #include "content/content_pack.h"
 #include <algorithm>
@@ -19,7 +20,7 @@ constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
-    WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline,
+    WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -63,8 +64,11 @@ void validateEvent(const WorldEvent &event) {
             validateText(event.pack->payload, 127);
         } else if (kind == WorldEventKind::MissionDeadline) {
             require(missionDeadlineAssignment(event).has_value());
+        } else if (kind == WorldEventKind::GatewayExchange) {
+            require(event.pack->payload.size() <= packPayloadLimit(kind));
+            (void)gatewayExchangeOrder(event);
         } else {
-            validateText(event.pack->payload, PackRecord::maxTextBytes);
+            validateText(event.pack->payload, packPayloadLimit(kind));
         }
         break;
     }
@@ -134,6 +138,15 @@ WorldEventKind worldEventKind(const WorldEvent &event) {
         if (match != statelessKinds.end()) return *match;
     }
     return event.kind;
+}
+
+std::size_t packPayloadLimit(WorldEventKind kind) {
+    return kind == WorldEventKind::GatewayExchange ? 32768 : PackRecord::maxTextBytes;
+}
+
+GatewayExchange gatewayExchangeOrder(const WorldEvent &event) {
+    if (event.exchange) return *event.exchange;
+    return SessionRecordCodec::decodeGatewayExchangePayload(event.pack.value().payload);
 }
 
 std::string_view npcAttemptInvestigator(const WorldEvent &event) {
@@ -231,9 +244,8 @@ void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t miss
     insertPack(date, statelessEvent(WorldEventKind::MissionDeadline, std::to_string(mission)));
 }
 void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
-    require(std::ranges::none_of(events, [](const auto &event) { return event.exchange.has_value(); }));
-    insert(WorldEvent{.kind=WorldEventKind::GatewayExchange, .date=date, .sequence=nextSequence,
-                      .exchange=std::move(order)});
+    require(!firstDeadline(WorldEventKind::GatewayExchange));
+    insertPack(date, statelessEvent(WorldEventKind::GatewayExchange, SessionRecordCodec::exchangeJson(order).dump()));
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     if (usesStatelessPackEvent(kind)) {
@@ -258,8 +270,13 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
 void WorldSchedule::migrateLegacyPackEvents() {
     for (auto &event : events) {
         if (!usesStatelessPackEvent(event.kind)) continue;
-        auto payload = event.mission ? std::to_string(*event.mission) : event.agent.value_or(std::string{});
+        auto payload = event.agent.value_or(std::string{});
+        if (event.exchange)
+            payload = SessionRecordCodec::exchangeJson(*event.exchange).dump();
+        else if (event.mission)
+            payload = std::to_string(*event.mission);
         event.pack = statelessEvent(event.kind, std::move(payload));
+        event.exchange.reset();
         event.mission.reset();
         event.agent.reset();
         event.kind = WorldEventKind::Pack;
@@ -376,7 +393,7 @@ void WorldSchedule::validate() const {
                 validateText(*text, PackRecord::maxTextBytes);
         }
     }
-    require(std::ranges::count(events, WorldEventKind::GatewayExchange, &WorldEvent::kind) <= 1);
+    require(std::ranges::count(events, WorldEventKind::GatewayExchange, worldEventKind) <= 1);
     const auto total = events.size() + pendingPlots.size();
     require(nextSequence && total <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;

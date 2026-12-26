@@ -113,8 +113,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(pack, {"owner", "name", "payload"});
                 require(item.at("sequence").is_number_unsigned());
                 WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
-                event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")),
-                                       boundedString(pack.at("payload"), PackRecord::maxTextBytes), stateless};
+                event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
+                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(worldEventKind(event)));
                 return event;
             }
             const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";

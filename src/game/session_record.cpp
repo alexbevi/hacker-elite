@@ -2047,6 +2047,11 @@ GatewayExchange exchangeValue(const Json &value, unsigned version) {
     result.validate();
     return result;
 }
+
+GatewayExchange decodeGatewayExchangePayload(std::string_view payload) {
+    const auto *bytes = reinterpret_cast<const std::uint8_t *>(payload.data());
+    return exchangeValue(parseWireJson({bytes, payload.size()}), gatewaySnapshotVersion);
+}
 } // namespace SessionRecordCodec
 
 const char *sessionRecordCode(SessionRecordCode code) {

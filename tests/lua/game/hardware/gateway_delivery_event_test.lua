@@ -1,0 +1,24 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local target = "hacker-elite:events.gateway-exchange"
+local payload = '{"cpus":1,"definition":"Gateway","memory":8,"security":0,"value":1000}'
+
+local function cases()
+  host.test("order_payload", target, "")
+  host.test("deliver_once", target, "")
+  return nil
+end
+
+local function order_payload()
+  assert(not host.accepts(""))
+  assert(host.accepts(payload))
+  return nil
+end
+
+local function deliver_once()
+  host.expect_call("apply")
+  host.dispatch(payload, 100, 101)
+  return nil
+end
+
+return { cases = cases, order_payload = order_payload, deliver_once = deliver_once }

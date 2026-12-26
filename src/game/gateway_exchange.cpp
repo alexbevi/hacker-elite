@@ -59,22 +59,23 @@ std::size_t index(const ScriptValue &value, std::size_t size) {
 std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }
 } // namespace
 
-const GatewayExchange *pendingGatewayExchange(const SessionState &state) {
-    if (!state.worldSchedule) return nullptr;
-    for (const auto &event : state.worldSchedule->events)
-        if (event.exchange) return &*event.exchange;
-    return nullptr;
+std::optional<GatewayExchange> pendingGatewayExchange(const SessionState &state) {
+    if (!state.worldSchedule) return std::nullopt;
+    const auto &events = state.worldSchedule->events;
+    const auto order = std::ranges::find(events, WorldEventKind::GatewayExchange, worldEventKind);
+    if (order == events.end()) return std::nullopt;
+    return gatewayExchangeOrder(*order);
 }
 
 void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                             ScriptCancellation cancellation) {
-    const auto &order = event.exchange.value();
+    auto order = gatewayExchangeOrder(event);
     if (content.behavior(gatewayExchangeTarget).requirements.contains(deliveryFeature)) {
         auto rule = activate(content, {}, cancellation);
         const std::array<ScriptValue, 2> args{std::int64_t(candidate.date), std::int64_t(event.date)};
         require(std::get<bool>(rule->invoke("deliver", args, cancellation)), "Selected gateway exchange rejected delivery");
     }
-    candidate.gateway.readyExchange = order;
+    candidate.gateway.readyExchange = std::move(order);
     notice(content, candidate, "ready", cancellation);
 }
 
@@ -177,8 +178,9 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         }}}, cancellation);
         const auto balance = after->financial && after->financial->playerAccounts ?
             playerBalance(content, *after, cancellation) : after->account.balance;
+        const bool pending = after->worldSchedule->firstDeadline(WorldEventKind::GatewayExchange).has_value();
         const std::array<ScriptValue,4> args{std::int64_t(quote), std::int64_t(balance),
-            std::int64_t(after->date), pendingGatewayExchange(*after) != nullptr};
+            std::int64_t(after->date), pending};
         running = true;
         const auto date = std::get<std::int64_t>(rule->invoke("order", args, cancellation));
         running = false;
@@ -207,6 +209,8 @@ void GameSession::commitGatewayPurchase(SessionGatewayPurchase &purchase, const 
     if (purchase.outcome() != GatewayPurchaseOutcome::Ordered) return;
     auto &after = *purchase._after;
     after.validate(content);
+    const auto order = pendingGatewayExchange(after);
+    require(order.has_value(), "Gateway purchase is missing its pending order");
     using std::swap;
     static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
                   std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<SessionMailState>);
@@ -217,7 +221,6 @@ void GameSession::commitGatewayPurchase(SessionGatewayPurchase &purchase, const 
     _state->messages.swap(after.messages);
     _state->mail.swap(after.mail);
     _state->randomSeed = after.randomSeed;
-    const auto *order = pendingGatewayExchange(*_state);
     HE_DEBUG(1, Debug::Component::World, "Gateway order accepted definition=%s previous-balance=%d balance=%d",
              legacyResourceText(order->definition).c_str(), after.account.balance, _state->account.balance);
 }
