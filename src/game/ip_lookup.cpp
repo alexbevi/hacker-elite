@@ -6,6 +6,7 @@
 #include "debug/log.h"
 #include <algorithm>
 #include <array>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -122,7 +123,6 @@ struct TaskWork {
 };
 
 constexpr auto probeTarget = "hacker-elite:tools.ip-probe";
-constexpr std::string_view probeCatalog = "hacker-elite:ip-probe.report.";
 struct ProbePolicy {
     std::int64_t delay, cooldown, detail;
 };
@@ -147,25 +147,73 @@ ProbePolicy probePolicy(const ContentSet &content, int version) {
             "Invalid IP Probe policy");
     return result;
 }
-SessionText reportText(std::string_view key, MessageArguments args = {}) {
-    return {probeTarget, std::string(probeCatalog) + std::string(key), std::move(args)};
-}
-MailResponse probeReport(const ContentSet &content, const SessionComputer &computer,
-                         std::span<const SecuritySystemState> systems, std::int64_t detail) {
-    std::string rows;
-    for (const auto &system : systems) {
-        MessageArguments args{{"type", content.lookup(probeTarget, "en", securitySystemNameId(system.type)).message.text}};
-        if (detail >= 2) args.emplace("level", std::int64_t(system.level));
-        if (detail >= 3) {
-            args.emplace("enabled", std::string(system.enabled ? "yes" : "no"));
-            args.emplace("bypassed", std::string(system.bypassed ? "yes" : "no"));
-        }
-        if (!rows.empty()) rows += '\n';
-        rows += formatSessionText(content, "en", reportText("row-" + std::to_string(detail), std::move(args)));
-    }
-    if (rows.empty()) rows = formatSessionText(content, "en", reportText("empty"));
-    return {"IP_Probe", reportText("from"), reportText("subject"),
-            reportText("body", {{"address", computer.address}, {"name", computer.name}, {"rows", std::move(rows)}})};
+constexpr auto probeReportTarget = "hacker-elite:tools.ip-probe-report";
+
+MailResponse probeReport(const ContentSet &content, const SessionComputer &computer, std::int64_t detail,
+                         std::size_t inboxSize, const std::function<const SecuritySystemState &(std::size_t)> &effectiveDevice) {
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto selected = content.behavior(probeReportTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto compose = exports.find("compose");
+    require(selected.requirements.contains("ip-probe-report-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && compose != exports.end() && compose->second.result == Nil &&
+                compose->second.arguments == std::vector{Integer, Integer, String, String},
+            "Invalid IP Probe report contract");
+
+    const auto &systems = computer.security.systems;
+    bool composing = false;
+    const auto active = [&] { require(composing, "IP Probe report is outside composition"); };
+    const auto slot = [&](const ScriptValue &value) {
+        active();
+        const auto index = std::get<std::int64_t>(value);
+        require(index >= 1 && static_cast<std::uint64_t>(index) <= systems.size(), "Invalid IP Probe device slot");
+        return static_cast<std::size_t>(index - 1);
+    };
+    MessageArguments arguments;
+    const auto add = [&](const ScriptValue &key, MessageArgument value) -> ScriptValue {
+        active();
+        const auto &name = std::get<std::string>(key);
+        require(mailReplyArgument(name) && arguments.size() < 32 &&
+                    arguments.emplace(name, std::move(value)).second,
+                "Invalid IP Probe message argument");
+        return {};
+    };
+    std::vector<MailResponse> replies;
+    auto hosts = mailReplyHosts({&content, probeReportTarget, active,
+        [&]() -> auto & { return replies; },
+        [&] { return inboxSize; }});
+    hosts.insert(hosts.end(), {
+        {"device_name", {Integer}, String, [&](Args args) {
+            return content.lookup(probeReportTarget, "en", securitySystemNameId(systems[slot(args[0])].type)).message.text;
+        }},
+        {"device_level", {Integer}, Integer, [&](Args args) -> ScriptValue {
+            return std::int64_t(systems[slot(args[0])].level);
+        }},
+        {"device_enabled", {Integer}, Boolean, [&](Args args) -> ScriptValue {
+            return effectiveDevice(slot(args[0])).enabled;
+        }},
+        {"device_bypassed", {Integer}, Boolean, [&](Args args) -> ScriptValue {
+            return effectiveDevice(slot(args[0])).bypassed;
+        }},
+        {"string_arg", {String, String}, Nil, [&](Args args) {
+            return add(args[0], std::get<std::string>(args[1]));
+        }},
+        {"integer_arg", {String, Integer}, Nil, [&](Args args) {
+            return add(args[0], std::get<std::int64_t>(args[1]));
+        }},
+        {"format", {String}, String, [&](Args args) {
+            active();
+            return content.format(probeReportTarget, "en", std::get<std::string>(args[0]),
+                                  std::exchange(arguments, {})).message.text;
+        }},
+    });
+    const auto rule = content.activate(probeReportTarget, std::move(hosts));
+    const std::array<ScriptValue, 4> args{detail, std::int64_t(systems.size()), computer.address, computer.name};
+    composing = true;
+    rule->invoke("compose", args);
+    require(replies.size() == 1 && arguments.empty(), "IP Probe requires one complete report");
+    return std::move(replies.front());
 }
 } // namespace
 class GameSession::IpLookupTask final : public Task {
@@ -240,6 +288,7 @@ class GameSession::IpLookupTask final : public Task {
         const auto observedText = view->text();
         std::string probed;
         std::optional<SecurityComputer> effective;
+        bool sampledDevices = false;
         const auto liveSystems = [&](std::string_view address) -> std::optional<SecurityComputer> {
             const auto &live = *_session._state;
             if (!live.connected || live.route.empty() || live.computerAddressAt(live.route.back()) != address)
@@ -259,20 +308,25 @@ class GameSession::IpLookupTask final : public Task {
                 const auto *computer = found ? after.computerAt(address) : nullptr;
                 change.caption = computer ? IpLookupCaption::Preserve : IpLookupCaption::NotFound;
                 if (computer) {
-                    auto systems = computer->security.systems;
                     probed = computer->address;
-                    if (_probe->detail >= 3) effective = liveSystems(probed);
-                    if (effective) {
-                        require(effective->systems.size() == systems.size(), "IP Probe cannot map current devices");
-                        for (std::size_t i = 0; i < systems.size(); ++i) {
-                            require(effective->systems[i].type == systems[i].type &&
-                                        effective->systems[i].level == systems[i].level,
-                                    "IP Probe cannot map current device identity");
-                            systems[i].enabled = effective->systems[i].enabled;
-                            systems[i].bypassed = effective->systems[i].bypassed;
+                    const auto &systems = computer->security.systems;
+                    const auto effectiveDevice = [&](std::size_t index) -> const SecuritySystemState & {
+                        if (!sampledDevices) {
+                            effective = liveSystems(probed);
+                            if (effective) {
+                                require(effective->systems.size() == systems.size(), "IP Probe cannot map current devices");
+                                for (std::size_t i = 0; i < systems.size(); ++i) {
+                                    require(effective->systems[i].type == systems[i].type &&
+                                                effective->systems[i].level == systems[i].level,
+                                            "IP Probe cannot map current device identity");
+                                }
+                            }
+                            sampledDevices = true;
                         }
-                    }
-                    appendActorNotice(after, PlayerActor{}, probeReport(_content, *computer, systems, _probe->detail));
+                        return effective ? effective->systems[index] : systems[index];
+                    };
+                    auto report = probeReport(_content, *computer, _probe->detail, after.messages.size(), effectiveDevice);
+                    appendActorNotice(after, PlayerActor{}, std::move(report));
                 }
             } else if (found) {
                 change.name = host->name;
@@ -293,7 +347,7 @@ class GameSession::IpLookupTask final : public Task {
             require(!committed && current() && _serial == serial && _timing == original &&
                         _view.lock() == view && view->active() && caption->current() &&
                         view->text() == observedText && _session._state->sameWorld(before) &&
-                        (probed.empty() || _probe->detail < 3 || liveSystems(probed) == effective),
+                        (!sampledDevices || liveSystems(probed) == effective),
                     "IP Lookup preparation is stale");
             if (_probe) {
                 if (!probed.empty()) {

@@ -35,6 +35,29 @@ def fixtures(root, base):
     (folder/'scripts/probe.lua').write_text('return {delay=function() return 2 end, '
         'cooldown=function() return 0 end, detail=function() return 1 end}')
 
+    folder = root / 'probe-report-custom'
+    pack = gameplay_pack(folder)
+    pack['id'] = 'org.example.probe-report-custom'
+    pack['dependencies'] = {'hacker-elite': model['version']}
+    pack['requires'].append('ip-probe-report-v1')
+    rule = copy.deepcopy(model['behaviors']['tools.ip-probe-report'])
+    rule['script'] = 'scripts/report.lua'
+    pack['behaviors'] = {'report': rule}
+    pack['replacements'] = {'hacker-elite:tools.ip-probe-report': 'report'}
+    write_json(folder/'manifest.json', pack)
+    (folder/'scripts/report.lua').write_text("""
+return {compose = function(detail, count, address, name)
+    local prefix = "hacker-elite:ip-probe.report."
+    assert(count == 1)
+    host.reply("IP_Probe", prefix .. "from", "org.example.probe-report-custom:sample.text", prefix .. "body")
+    host.text("body", "address", address)
+    host.text("body", "name", name)
+    host.text("body", "rows", host.device_name(1))
+    if detail == 3 then error("ip-lookup-private-marker") end
+    return nil
+end}
+""")
+
     folder = root / 'lookup-custom'
     pack = gameplay_pack(folder)
     pack['id'] = 'org.example.lookup-custom'

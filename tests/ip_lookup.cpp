@@ -160,6 +160,30 @@ void customProbe(const ContentSet &content, const fs::path &root) {
     session.updateTasks([] { return 3100U; });
     require(session.ipLookup(task)->phase == IpLookupPhase::Input, "Selected probe cooldown fell back to default");
 }
+void customProbeReport(const ContentSet &content, const fs::path &root, bool failReport) {
+    scenario = failReport ? "probe-report-failure" : "probe-report-custom-provider";
+    Test::LogTaskFixture fixture(content, root / scenario, Test::LogTaskDomain::Computer, "IP_Probe");
+    auto &session = fixture.session;
+    const auto task = fixture.launch(failReport ? 3 : 2);
+    auto view = std::make_shared<View>(content, Test::companyInternal);
+    session.attachIpLookup(task, view);
+    const auto before = *session.state();
+    session.goIpLookup(task, 0);
+    const auto resolve = [&] { session.updateTasks([] { return 1000U; }); };
+    if (failReport) {
+        rejects(resolve);
+        require(!session.ipLookup(task) && session.state()->sameWorld(before) && view->value == Test::companyInternal,
+                "Failed report provider published a draft or changed the field");
+        return;
+    }
+    resolve();
+    require(session.state()->messages.size() == before.messages.size() + 1,
+            "Selected report provider did not publish exactly one message");
+    const auto &report = session.state()->messages.back();
+    require(formatSessionText(content, "en", report.subject) == "Original text" &&
+                formatSessionText(content, "en", report.body) == "Fixture Internal (10.20.30.41)\n\nMonitor",
+            "Selected report provider did not own catalog selection and composition");
+}
 void customLookup(const ContentSet &content, const fs::path &root, bool failCompletion) {
     scenario = failCompletion ? "lookup-completion-failure" : "lookup-custom-provider";
     Test::LogTaskFixture fixture(content, root / scenario, Test::LogTaskDomain::Computer, "IP_Lookup");
@@ -218,6 +242,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     probeCases(content, root);
     const auto selected = ContentSet::load({base, root / "no-offers", root / "probe-custom"}, &icu);
     customProbe(selected, root);
+    const auto reports = ContentSet::load({base, root / "no-offers", root / "probe-report-custom"}, &icu);
+    customProbeReport(reports, root, false);
+    customProbeReport(reports, root, true);
     const auto lookup = ContentSet::load({base, root / "no-offers", root / "lookup-custom"}, &icu);
     customLookup(lookup, root, false);
     customLookup(lookup, root, true);

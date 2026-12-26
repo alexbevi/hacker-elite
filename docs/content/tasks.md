@@ -73,7 +73,22 @@ completion restores the entry prompt. The report is saved with ordinary mail.
 The selected `tools.ip-probe` rule provides `delay`, `cooldown` and `detail`
 through `ip-probe-v1`. Each takes the installed version as an integer and returns
 an integer. The [shared phase rule](tutorial.md#ip-addressing-phase-rule) uses
-the delay and cooldown. C++ owns address lookup and checked inbox publication.
+the delay and cooldown. The report provider uses the detail level.
+
+`tools.ip-probe-report` requires `ip-probe-report-v1` and a null state schema.
+Its `compose(detail, count, address, name)` export receives two integers and
+two strings and returns nil. The device bindings use one-based slots in stored
+order. `device_name` and `device_level` read the computer's device facts.
+`device_enabled` and `device_bypassed` use the checked live snapshot when the
+computer is connected and the saved facts otherwise.
+
+The provider adds named row arguments through `string_arg` and `integer_arg`.
+`format(key)` consumes those arguments and formats an authorized catalog key.
+The provider stages one report through `reply` and sets its message arguments
+through the shared mail bindings. C++ resolves the address, validates the
+candidate and publishes the inbox update with the task result. Saved reports
+from the timing provider continue to use their original catalog authority.
+
 The [shared Lua window](tutorial.md#lookup-and-probe-view) supplies the Probe
 controls and captions. [Native evidence](../evidence/world-link-policy.md#ip-probe-reports).
 

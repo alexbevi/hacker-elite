@@ -160,3 +160,9 @@ independently. `Message::Send` (`0x08163620`) stamps the current world date
 and delivers immediately to the Player. The result phase resets the field
 on the first visible admitted Tick strictly later than five wall-clock
 seconds after completion. This is static evidence from the game binary.
+
+The [standalone report rule](../content/tasks.md#ip-probe) composes the
+version-specific rows and Player message from the checked device snapshot.
+The desktop scenario checks effective enabled and bypassed flags in the same
+report. The task contract checks replacement composition and rollback after a
+provider fails after staging a draft.

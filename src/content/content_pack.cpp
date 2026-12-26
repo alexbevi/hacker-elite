@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v661";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v662";
 
 namespace {
 
@@ -156,6 +156,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "file-defrag-v1",
     "ip-addressing-flow-v1",
     "ip-probe-v1",
+    "ip-probe-report-v1",
     "bank-loan-borrowing-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v1",
@@ -888,6 +889,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         "bank-transfer-access-v1",
         "ip-addressing-flow-v1",
         "ip-probe-v1",
+        "ip-probe-report-v1",
         "file-defrag-v1",
         "security-device-toggle-v1",
     });

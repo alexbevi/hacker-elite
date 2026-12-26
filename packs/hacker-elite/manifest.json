@@ -17,6 +17,7 @@
     "file-defrag-v1",
     "ip-addressing-flow-v1",
     "ip-probe-v1",
+    "ip-probe-report-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v2",
     "bank-loan-terms-v1",
@@ -540,6 +541,14 @@
         "cooldown": {"function": "cooldown", "arguments": ["integer"], "result": "integer"},
         "detail": {"function": "detail", "arguments": ["integer"], "result": "integer"}
       }
+    },
+    "tools.ip-probe-report": {
+      "script": "src/game/software/ip_probe_report.lua",
+      "state_schema": null,
+      "exports": {
+        "compose": {"function": "compose", "arguments": ["integer", "integer", "string", "string"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 768}
     },
     "files.defrag": {
       "script": "src/defrag.lua",

@@ -282,11 +282,14 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_integer_flag", {String, Integer, Boolean}, Nil, expect},
         {"expect_string", {String, String}, Nil, expect},
         {"expect_strings", {String, String, String}, Nil, expect},
+        {"expect_three_strings", {String, String, String, String}, Nil, expect},
+        {"expect_four_strings", {String, String, String, String, String}, Nil, expect},
         {"expect_string_integer", {String, String, Integer}, Nil, expect},
         {"expect_string_two_integers", {String, String, Integer, Integer}, Nil, expect},
         {"expect_terms", {String, Integer, Integer, Boolean, Boolean}, Nil, expect},
         {"stub_flag", {String, String, Boolean}, Nil, stub},
         {"stub_integer", {String, String, Integer}, Nil, stub},
+        {"stub_string", {String, String, String}, Nil, stub},
     };
     std::optional<ScriptExtendedMath> math;
     std::unique_ptr<BehaviorInstance> rule;

@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move IP Probe report composition into Lua.**
-Preserve version-specific device disclosure, effective flags for the connected
-computer, and checked inbox publication across the normal CPU tick.
+**Move IP Lookup and IP Probe launch selection into the pack.**
+Use the installed program and version to select the launch rule. Keep native
+task construction behind a checked operation and exercise the ordinary
+software launcher with a pack replacement.
 
 ## Desktop and core simulation priorities
 
