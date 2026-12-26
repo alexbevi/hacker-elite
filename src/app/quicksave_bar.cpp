@@ -29,7 +29,7 @@ struct QuicksaveBar::Display {
     std::optional<Request> pending;
 
     Display(const ContentSet &content, const QuicksaveSlots &snapshot)
-        : form(content, "quicksaves", "slots", "Quicksave widget"), slots(snapshot) {}
+        : form(content, operation, "slots", "Quicksave widget"), slots(snapshot) {}
 };
 
 QuicksaveBar::QuicksaveBar(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -38,18 +38,29 @@ QuicksaveBar::QuicksaveBar(SDL_Renderer &renderer, const CatalogLoginData &share
 QuicksaveBar::~QuicksaveBar() = default;
 
 void QuicksaveBar::setSlots(const QuicksaveSlots &slots) {
-    replace(*_shared.content, slots, SDL_GetTicks());
+    const auto &content = _display ? _display->form.content : *_shared.content;
+    replace(content, slots, SDL_GetTicks());
+}
+
+std::span<const std::shared_ptr<Button>> QuicksaveBar::registrations() const {
+    if (!_display) return {};
+    return _display->view->registrations();
 }
 
 void QuicksaveBar::reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage) {
-    if (!_display) return reloadPage();
+    if (!_display) {
+        if (reloadPage) reloadPage();
+        return;
+    }
+    if (!_display->action.empty() || _display->pending)
+        throw std::runtime_error("Quicksave widget has a pending action");
     replace(content, _display->slots, now, reloadPage);
 }
 
 void QuicksaveBar::replace(const ContentSet &content, const QuicksaveSlots &slots, std::uint32_t now,
                            const std::function<void()> &reloadPage) {
-    using Controls = std::span<const std::shared_ptr<Button>>;
-    ButtonManager::Replacement replacement(_buttons, _display ? Controls(_display->view->registrations()) : Controls{});
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(_buttons, registrations());
     auto next = std::make_shared<Display>(content, slots);
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
@@ -69,7 +80,9 @@ void QuicksaveBar::replace(const ContentSet &content, const QuicksaveSlots &slot
     next->view->compose(next->form.page, "", model, now);
     if (reloadPage) reloadPage();
     _display = std::move(next);
-    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    const auto layer = _placement == Placement::Desktop ? Replacement::Placement::PreviousLayer
+                                                        : Replacement::Placement::Front;
+    replacement.commit(Replacement::Interaction::Retain, layer);
 }
 
 std::optional<unsigned> QuicksaveBar::takeRequest() {

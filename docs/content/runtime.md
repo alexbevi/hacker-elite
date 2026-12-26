@@ -1198,7 +1198,12 @@ and the saved report share this view. Connection Lost has no recovery slots.
   together using the captured headers. Failure leaves both views active
   with their original controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
 
-On the desktop, return the current state from both dialog events.
+On the desktop, [Ctrl+Shift+Alt+F5](#development-reload) replaces the widget
+using the displayed slot headers and keeps its control layer. Later header
+refreshes use the accepted view. Reload is available with the widget hidden by
+Lua. A successful reload discards a mouse release held over a retired slot.
+
+Return the current state from both desktop dialog events.
 
 | Event | Allowed response |
 | --- | --- |
@@ -1657,7 +1662,8 @@ a modal closes and leaves an unrelated held gesture alone.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
 Press **Ctrl+Shift+F5** to reload the [CPU HUD](#hud-cpu) or **Ctrl+Alt+F5**
-to reload the [HUD toolbar](#hud-toolbar).
+to reload the [HUD toolbar](#hud-toolbar). Press **Ctrl+Shift+Alt+F5** to reload
+the [desktop quicksave widget](#quicksave-widget).
 
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,

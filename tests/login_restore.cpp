@@ -4,6 +4,7 @@
 #include "app/frontend.h"
 #include "debug/log.h"
 #include "initial_loading_fixture.h"
+#include "desktop_input.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "game/game_date_text.h"
@@ -336,6 +337,76 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Invalid save confirmation reached storage");
             std::cout << "Confirmation reference=" << messages.errorReference() << '\n';
         }
+        {
+            auto shared = sharedData();
+            const auto pack = root / "reload-slots";
+            shared->developmentPacks = {base, pack};
+            const auto profile = put(*shared, "ReloadSlots", true, true, true);
+            const auto &storage = *shared->sessions;
+            Frontend frontend(*window, *renderer, *shared, 0);
+            proceed(frontend, profile.registration.name, 100);
+            desktopClick(frontend, "hud_quicksave 0", 101);
+            desktopClick(frontend, "msgbox_choice 0", 102);
+            const auto before = storage.quicksaves(profile);
+            const auto normal = snapshot(root / "active");
+            const auto source = Detail::readFile(root / "quicksave_reload.lua", maxScriptSourceBytes);
+            std::uint32_t now = 102;
+            using enum ScriptKind;
+            using Test::Scenario::Args;
+            using Test::Scenario::text;
+            Test::Scenario::Snapshots<std::shared_ptr<Button>> controls;
+            const auto control = [&](Args a) {
+                return frontend.desktop()->buttons().get(text(a[0]));
+            };
+            ScriptProgram reload(std::string(source.begin(), source.end()), "quicksave_reload.lua", {
+                {"edit", {String}, Nil, [&](Args a) -> ScriptValue {
+                    fs::copy_file(pack / (Test::Scenario::leaf(text(a[0])) + ".json"), pack / "manifest.json",
+                                  fs::copy_options::overwrite_existing);
+                    return {};
+                }},
+                {"reload", {}, Nil, [&](Args) -> ScriptValue {
+                    SDL_Event event{};
+                    event.type = SDL_EVENT_KEY_DOWN;
+                    event.key.windowID = SDL_GetWindowID(window.get());
+                    event.key.key = SDLK_F5;
+                    event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT | SDL_KMOD_ALT;
+                    frontend.event(event, ++now);
+                    return {};
+                }},
+                {"click", {String}, Nil, [&](Args a) -> ScriptValue {
+                    desktopClick(frontend, text(a[0]), ++now);
+                    return {};
+                }},
+                {"down", {String}, Nil, [&](Args a) -> ScriptValue {
+                    const auto button = control(a);
+                    require(bool(button), "Missing quicksave control");
+                    SDL_Event event{};
+                    event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+                    event.button.windowID = SDL_GetWindowID(window.get());
+                    event.button.button = SDL_BUTTON_LEFT;
+                    check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + 7, button->bounds.y + 7,
+                                                        &event.button.x, &event.button.y));
+                    frontend.event(event, ++now);
+                    return {};
+                }},
+                {"control", {String}, Integer, [&](Args a) { return controls.capture(control(a)); }},
+                {"exists", {String}, Boolean, [&](Args a) { return bool(control(a)); }},
+                {"tooltip", {String}, String, [&](Args a) {
+                    const auto button = control(a);
+                    require(bool(button), "Missing quicksave tooltip");
+                    return button->tooltip;
+                }},
+                {"modal", {}, Boolean, [&](Args) { return frontend.desktop()->messages().visible(); }},
+                {"dismiss", {}, Nil, [&](Args) -> ScriptValue { frontend.desktop()->messages().close(); return {}; }},
+                {"unchanged", {}, Boolean, [&](Args) { return storage.quicksaves(profile) == before; }},
+            });
+            std::get<std::monostate>(reload.invoke("run"));
+            const auto after = storage.quicksaves(profile);
+            require(after[0] == before[0] && after[1] && after[1]->date == frontend.session()->date &&
+                        snapshot(root / "active") == normal,
+                    "Quicksave reload changed the normal record or wrote the wrong slot");
+        }
+        removeAgent("ReloadSlots");
         removeAgent("OtherSlots");
         removeAgent("Quicksaves");
         fs::remove_all(root / "active" / "saves");

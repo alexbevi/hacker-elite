@@ -3,10 +3,12 @@
 #include "app/catalog_login_options.h"
 #include "ui/message_box.h"
 #include <functional>
+#include <span>
 
 namespace HackerElite {
 class QuicksaveBar {
 public:
+    static constexpr std::string_view operation = "quicksaves";
     enum class Placement { Desktop, Recovery };
     enum class Operation { Load, Save, Delete };
     struct Request {
@@ -29,7 +31,9 @@ public:
     QuicksaveBar(const QuicksaveBar &) = delete;
     QuicksaveBar &operator=(const QuicksaveBar &) = delete;
     void setSlots(const QuicksaveSlots &slots);
-    void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage);
+    bool composed() const { return bool(_display); }
+    std::span<const std::shared_ptr<Button>> registrations() const;
+    void reload(const ContentSet &content, std::uint32_t now, const std::function<void()> &reloadPage = {});
     std::optional<unsigned> takeRequest();
     void select(unsigned slot, const std::optional<QuicksaveInfo> &info, std::uint32_t now);
     std::optional<Request> takeOperation();

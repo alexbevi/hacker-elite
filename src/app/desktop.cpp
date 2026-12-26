@@ -2166,13 +2166,15 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
     const bool control = (event.key.mod & SDL_KMOD_CTRL) != 0;
     const bool alt = (event.key.mod & SDL_KMOD_ALT) != 0;
-    const bool cpu = shift && control;
-    const bool header = shift && !cpu;
+    const bool quicksaves = shift && control && alt;
+    const bool cpu = shift && control && !alt;
+    const bool header = shift && !control;
     const bool toolbar = !shift && control && alt;
     const bool notices = !shift && alt && !toolbar;
     const bool compact = !shift && control && !alt;
     if (compact && (_expandedActive || _layout)) return false;
-    const bool independent = header || notices || compact || cpu || toolbar;
+    if (quicksaves && !_quicksaves.composed()) return false;
+    const bool independent = header || notices || compact || cpu || toolbar || quicksaves;
     auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
     auto *analysis = independent ? nullptr : analysisPane();
@@ -2183,10 +2185,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const bool launcher = !independent && _software && _software->visible();
     const bool local = status || analysis || finance || memory || notification || mail || launcher;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
-    if (_expandedActive && !local && !notices && !cpu && !toolbar && !map) return false;
+    if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const auto ownsPress = [&] {
+            if (quicksaves) return std::ranges::any_of(_quicksaves.registrations(), pressed);
             if (cpu) return std::ranges::any_of(_cpu->registrations(), pressed);
             if (toolbar) return std::ranges::any_of(_toolbar->registrations(), pressed);
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
@@ -2217,7 +2220,9 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (cpu) {
+        if (quicksaves) {
+            reload(_quicksaves, QuicksaveBar::operation);
+        } else if (cpu) {
             auto &accepted = _viewSources[std::string(HudCpu::operation)];
             auto candidate = reloadViews();
             auto *tasks = _session->tasks();

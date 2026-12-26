@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua quicksave widget during desktop play.**
-Preserve the visible slots and their relative play times across a layout edit.
-Check that failed edits leave the accepted widget usable and that a held
-release cannot trigger a save or restore through a replacement control.
+**Register queued hardware deliveries through the pack event registry.**
+Preserve saved warning and installation payloads and deadlines. Check dispatch
+across restore, including an installation deferred because the inbox is full.
 
 ## Desktop and core simulation priorities
 

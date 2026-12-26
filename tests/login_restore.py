@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,27 @@ def fixtures(root, base):
     ], locale="fr")
 
 
+def quicksave_reload_fixture(root, base):
+    tests = Path(__file__).parent
+    shutil.copyfile(tests / "lua/scenarios/quicksave_reload.lua", root / "quicksave_reload.lua")
+    pack = root / "reload-slots"
+    shutil.copytree(tests / "fixtures/view-packs/moved-slots", pack)
+    manifest = json.loads((pack / "manifest.json").read_text())
+    view = manifest["views"]["moved-slots"]
+    path = Path(view["script"])
+    original = (base / path).read_text(encoding="utf-8")
+    layout = original.replace('prefix = "hud_quicksave ", x = 632', 'prefix = "edited_slot ", x = 635')
+    rejected = layout.replace('for i = 1, count do slot(i, layout, recovery) end',
+                              'for i = 1, count do slot(i, layout, recovery) end\n'
+                              '    host.shape("outside", "button", 1024, 3, 15, 15, "", "")')
+    hidden = layout.replace("if not recovery or has_save(count) then", "if recovery and has_save(count) then")
+    for name, source in [("replacement", layout), ("hidden", hidden), ("invalid", rejected)]:
+        variant = path.with_name(name + ".lua")
+        (pack / variant).write_text(source, encoding="utf-8")
+        view["script"] = variant.as_posix()
+        write_json(pack / (name + ".json"), manifest)
+
+
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite login restore ") as temp:
@@ -41,6 +63,7 @@ if __name__ == "__main__":
         fixtures(root, Path(base))
         if "--quicksaves" in sys.argv[4:]:
             shutil.copytree(Path(__file__).parent / "fixtures/view-packs/moved-slots", root / "restore-moved-slots")
+            quicksave_reload_fixture(root, Path(base))
         result = subprocess.run(
             [
                 contract,
