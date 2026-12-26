@@ -53,8 +53,8 @@ connection or its counters. The [pack launch rule](../content/software.md#instal
 selects the observer after the live installed-file check.
 
 The [pack view](../content/security.md#trace-tracker-view) declares the passive
-display, buttons, entrance and cue. TraceTrackerWindow interpolates movement,
-prepares glyphs, bitmaps and sound, and clips rendering. Destruction hides the
+display, gradient, buttons, entrance and cue. The shared task panel and canvas
+interpolate movement, prepare glyphs, bitmaps and sound, and clip rendering. Destruction hides the
 view. CPU-row Show recreates it with the native title and entrance movement,
 retaining task timers and mute. Status templates live under trace-tracker.ui
 with named integer percentage/seconds/estimate arguments. English uses native captions; localized

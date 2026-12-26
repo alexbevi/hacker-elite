@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Trace Tracker rendering onto shared task-window primitives.**
-Keep observer state and checked effects attached to the task. Let the pack
-declare its gradient, caption and controls through reusable drawing and input
-bindings, then remove its dedicated window class.
+**Move Voice Analyser drawing onto shared task-window primitives.**
+Use the common canvas for its controls and captions. Expose the waveform as
+sample data and keep the existing playback, reveal, and cancellation checks.
 
 ## Desktop and core simulation priorities
 

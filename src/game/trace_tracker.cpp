@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/trace_tracker.h"
 #include "game/game_session.h"
+#include "game/task_panel_presentation.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -106,6 +107,15 @@ TraceTrackerUpdate TraceTrackerRule::observe(const TraceTrackerState &accepted, 
     require(!beep || (accepted.audio && input.active), "Inactive or muted Trace Tracker requested a beep");
     return {candidate.state, beep};
 }
+TaskPanelStatus TraceTrackerState::panelStatus() const {
+    MessageArguments args;
+    if (caption == TraceTrackerCaption::Percentage) args.emplace("percentage", std::int64_t(value));
+    if (caption == TraceTrackerCaption::Seconds || caption == TraceTrackerCaption::Estimate)
+        args.emplace("seconds", std::int64_t(value));
+    if (caption == TraceTrackerCaption::Estimate) args.emplace("estimate", std::int64_t(estimate));
+    return {traceTrackerPhases.at(static_cast<std::size_t>(caption)), std::move(args)};
+}
+
 float TraceTrackerState::highlight(const TaskClock &clock, bool active) const {
     if (!active) return 0;
     if (_interval <= 99) return .8f;
@@ -128,7 +138,7 @@ class GameSession::TraceTrackerTask final : public Task {
                registry->record(_handle).has_value();
     }
     const TraceTrackerState &state() const { return _state; }
-    void attach(std::shared_ptr<TraceTrackerPresentation> view) {
+    void attach(std::shared_ptr<TaskPanelPresentation> view) {
         require(current() && _serial != UINT64_MAX, "Trace Tracker view is stale");
         _view = std::move(view);
         _state.recreate();
@@ -153,7 +163,7 @@ class GameSession::TraceTrackerTask final : public Task {
         const auto serial = _serial;
         const auto input = observation();
         auto next = _rule.observe(_state, input, _version, *_session._taskDispatchClock);
-        auto commit = view->prepare(next);
+        auto commit = view->prepare(next.state.panelStatus(), next.beep);
         require(commit && current() && view->active() && serial == _serial && input == observation(),
                 "Trace Tracker presentation changed during preparation");
         _state = next.state;
@@ -169,7 +179,7 @@ class GameSession::TraceTrackerTask final : public Task {
     TaskHandle _handle;
     TraceTrackerRule _rule;
     TraceTrackerState _state;
-    std::weak_ptr<TraceTrackerPresentation> _view;
+    std::weak_ptr<TaskPanelPresentation> _view;
     bool _cancelled = false;
 };
 TaskHandle GameSession::addTraceTrackerTask(const ContentSet &content, const FileData &program) {
@@ -185,7 +195,7 @@ const TraceTrackerState *GameSession::traceTracker(TaskHandle handle) const {
     const auto *task = entry ? dynamic_cast<const TraceTrackerTask *>(entry->task.get()) : nullptr;
     return task ? &task->state() : nullptr;
 }
-void GameSession::attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view) {
+void GameSession::attachTraceTracker(TaskHandle handle, std::shared_ptr<TaskPanelPresentation> view) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<TraceTrackerTask *>(entry->task.get()) : nullptr;
     require(task, "Trace Tracker handle is stale or foreign");

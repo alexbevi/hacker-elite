@@ -53,7 +53,7 @@ end}
     trace_view = "trace-tracker-window"
     trace = (base / manifest["views"][trace_view]["script"]).read_text(encoding="utf-8")
     custom_trace = (trace.replace("909, 753, 500", "869, 740, 550")
-                    .replace('100, 0, "close"', '100, 0, "dismiss"')
+                    .replace('13, 13, 85, "close"', '13, 13, 85, "dismiss"')
                     .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"'))
     pack["requires"].append("views-v1")
     pack["views"] = {"trace": {"script": "layout.lua", "replaces": "hacker-elite:" + trace_view}}

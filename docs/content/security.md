@@ -1738,21 +1738,13 @@ keys, tooltip keys, images, and cue. The task-window router selects it on launch
 or when reopening a hidden tracker. The default view moves over 500 ms and
 requests `sounds/tracebleep.wav` at 25% gain.
 
-- `open()` returns the initial view state. `compose(state, instance)` declares
-  `display`, `close`, and `audio` with the
-  [task control binding](file-tools.md#voice-analyser-view). Offsets apply at
-  the destination. Leave labels empty and the display action empty.
-- `host.entrance(x, y, milliseconds)` sets the destination anchor and duration.
-  `host.sprites(role, normal, hover, pressed)` declares TIFF variants for
-  `close`, `audio-on`, and `audio-off`. The audio indicator uses the normal
-  on variant and the pressed off variant. `host.caption(phase, key)` declares
-  `title` and each of the eight status phases above.
-- `host.beep(path, gain)` selects a WAV under `sounds/` and a gain percentage.
-  The task owns when to beep. Its checked publication steps also govern cues
-  selected by replacement views.
-- `handle(state, action)` can request `close` or `toggle-audio` with an empty
-  command argument. The presenter checks ownership and applies the operation
-  to the current task.
+The view uses the [task panel](runtime.md#task-panels) bindings. It draws a
+passive caption over a two-color gradient, with separate Close and Audio
+controls. The observation supplies the gradient's dynamic channels and the
+mute state selects the artwork. The view can request `close` or
+`toggle-audio`. It maps `title` and the eight status phases above to catalog
+keys. The earlier Trace Tracker-specific composition calls have been replaced
+by the shared canvas API.
 
 With the pointer over the Tracker, [development reload](runtime.md#development-reload)
 applies the new layout, captions, and actions to the live task. The current

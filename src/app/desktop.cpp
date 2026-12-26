@@ -3,6 +3,7 @@
 #include "app/agent_directory_window.h"
 #include "app/ip_lookup_window.h"
 #include "app/revelation_tracker_window.h"
+#include "app/task_panel.h"
 #include "app/view_audio.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
@@ -3969,11 +3970,39 @@ void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<TraceTrackerWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, *_session, task, _taskSounds, now, _shared->localized,
-        _taskClock ? _taskClock : TaskClock([this] { return _now; }), std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+    const auto tracing = [this] {
+        const auto *security = _session->security();
+        return security && security->progress.tracing;
+    };
+    TaskPanel::Driver driver{
+        traceTrackerPhases,
+        [this, task](bool opening) {
+            const auto *live = _session->traceTracker(task);
+            if (!live) throw std::runtime_error("Trace Tracker task is not current");
+            auto status = *live;
+            if (opening) status.recreate();
+            return status.panelStatus();
+        },
+        [this, task](auto view) { _session->attachTraceTracker(task, std::move(view)); },
+        tracing,
+        [this, task, tracing, clock = _taskClock ? _taskClock : TaskClock([this] { return _now; })] {
+            const auto *state = _session->traceTracker(task);
+            return std::pair{state->highlight(clock, tracing()), state->audio};
+        },
+        [this, task](std::string_view name) {
+            if (name == "toggle-audio") return _session->toggleTraceTrackerAudio(task);
+            if (name != "close") throw std::runtime_error("Unknown Trace Tracker command");
+            try {
+                _session->tasks()->remove(task, TaskRetirement::Closed);
+            } catch (...) {
+                if (!_session->tasks()->active()) _session->tasks()->cancel();
+                throw;
+            }
+        },
+    };
+    _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, task,
+        _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
+        std::move(driver)));
 }
 void Desktop::presentSecurityBypass(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
@@ -4201,7 +4230,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
     serviceTaskWindows<IpLookupWindow>("ip-lookup", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [now](auto &view) { view.update(now); });
     serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
-    serviceTaskWindows<TraceTrackerWindow>("trace-tracker", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<TaskPanel>("task-panel", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<DecypherWindow>("decypher", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<ProgressToolWindow>("security-disable", [this, now](auto &view) { view.update(now, _messages.visible()); });
     serviceTaskWindows<PasswordBreakerWindow>("password-breaker", [this](auto &view) { view.update(_messages.visible()); });

@@ -3,22 +3,38 @@
 local text = "hacker-elite:trace-tracker.ui."
 local phases = {"traced", "none", "begun", "progress", "imminent", "percentage", "seconds", "estimate"}
 local actions = {close = "close", audio = "toggle-audio"}
+local caption_arguments = {
+  percentage = {"percentage", ""},
+  seconds = {"seconds", ""},
+  estimate = {"seconds", "estimate"},
+}
 
 local function compose(_, instance)
-  host.control("display", "tracetracker_display " .. instance, 25, 300, 100, 13, 0, 0, "", "", text .. "title")
-  host.control("close", "tracetracker_close " .. instance, 125, 300, 13, 13, 100, 0, "close", "",
-    text .. "close.tooltip")
-  host.control("audio", "tracetracker_audio " .. instance, 5, 300, 20, 13, -20, 0, "audio", "",
-    text .. "audio.tooltip")
-  host.entrance(909, 753, 500)
-  host.sprites("close", "close.tif", "close_h.tif", "close_c.tif")
-  host.sprites("audio-on", "software/audioon.tif", "software/audioon_h.tif", "software/audioon_c.tif")
-  host.sprites("audio-off", "software/audiooff.tif", "software/audiooff_h.tif", "software/audiooff_c.tif")
-  host.caption("title", text .. "title")
+  local x, y, duration = 909, 753, 500
+  host.region("tracetracker_display " .. instance, x, y, 100, 13, "", text .. "title")
+  host.signal_gradient(-1.0, -1.0, 0.4, -1.0, -1.0, 0.7, 0.5)
+  host.live_caption(217)
+  host.slide(25, 300, duration)
+
+  host.image("tracetracker_close " .. instance, "close.tif", "close_h.tif", "close_c.tif",
+    x + 100, y, 13, 13, 85, "close", text .. "close.tooltip")
+  host.blend_image()
+  host.slide(125, 300, duration)
+
+  local audio_on, audio_off = "software/audioon.tif", "software/audiooff_c.tif"
+  host.image("tracetracker_audio " .. instance, audio_on, audio_on, audio_off,
+    x - 20, y, 20, 13, 85, "audio", text .. "audio.tooltip")
+  host.blend_image()
+  host.image_switch()
+  host.slide(5, 300, duration)
+
+  host.caption_phase("title", text .. "title", "", "")
   for _, phase in ipairs(phases) do
-    host.caption(phase, text .. "status." .. phase)
+    local arguments = caption_arguments[phase]
+    host.caption_phase(phase, text .. "status." .. phase, arguments and arguments[1] or "",
+      arguments and arguments[2] or "")
   end
-  host.beep("sounds/tracebleep.wav", 25)
+  host.cue("tracebleep.wav", 25)
   return "window"
 end
 

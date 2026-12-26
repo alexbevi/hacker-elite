@@ -38,7 +38,6 @@
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
-#include "ui/trace_tracker_window.h"
 #include "ui/gateway_device_window.h"
 #include "ui/security_bypass_window.h"
 #include "ui/voice_analyser_window.h"

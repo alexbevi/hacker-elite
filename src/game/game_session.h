@@ -617,7 +617,7 @@ public:
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
-    void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
+    void attachTraceTracker(TaskHandle handle, std::shared_ptr<TaskPanelPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
     bool hasDefragTask(TaskHandle task) const;
     void attachDefrag(TaskHandle task, std::shared_ptr<class FileToolPresentation> view);

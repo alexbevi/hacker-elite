@@ -31,7 +31,8 @@ enum class RemoteTextStyle {
     GridCell,
     PanelText,
     InsetLarge,
-    InsetMedium
+    InsetMedium,
+    CenteredCaption
 };
 struct RemoteText {
     std::string text;

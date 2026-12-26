@@ -347,6 +347,27 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             _items.back().imageMode = ImageDrawMode::Blend;
             return {};
         }},
+        {"image_switch", {}, Nil, [this](Args) -> ScriptValue {
+            if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
+            _items.back().imageSwitch = true;
+            return {};
+        }},
+        {"signal_gradient", {Number, Number, Number, Number, Number, Number, Number}, Nil,
+         [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().region || _items.back().signalGradient)
+                throw std::runtime_error("Signal gradient requires a region");
+            const auto channel = [&](std::size_t i) {
+                const auto value = std::get<double>(a[i]);
+                if (!(value >= 0 && value <= 1) && !(i < 6 && value == -1))
+                    throw std::runtime_error("Signal gradient channel is out of range");
+                return static_cast<float>(value);
+            };
+            const float alpha = channel(6);
+            _items.back().signalGradient = std::array{
+                SDL_FColor{channel(0), channel(1), channel(2), alpha},
+                SDL_FColor{channel(3), channel(4), channel(5), alpha}};
+            return {};
+        }},
         {"image_label", {String}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
             _items.back().control->caption = lookup(string(a[0])).message.text;
@@ -579,15 +600,18 @@ void ViewCanvas::border(SDL_Rect bounds, Rgb color, std::uint8_t opacity) {
 
 void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
     const auto color = [](Rgb c) { return SDL_FColor{c.r / 255.f, c.g / 255.f, c.b / 255.f, 1}; };
-    const auto a = color(colors[0]), b = color(colors[1]);
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    cornerGradient(bounds, color(colors[0]), color(colors[1]));
+    border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
+}
+
+void ViewCanvas::cornerGradient(SDL_Rect bounds, SDL_FColor a, SDL_FColor b) {
     const float x = bounds.x, y = bounds.y, right = x + bounds.w, bottom = y + bounds.h;
     const std::array<SDL_Vertex, 4> vertices{{
         {{x, y}, a, {}}, {{right, y}, b, {}}, {{x, bottom}, b, {}}, {{right, bottom}, a, {}}
     }};
     constexpr std::array<int, 6> indices{0, 1, 2, 1, 3, 2};
-    check(SDL_SetRenderClipRect(&_renderer, nullptr));
     check(SDL_RenderGeometry(&_renderer, nullptr, vertices.data(), 4, indices.data(), 6));
-    border({bounds.x, bounds.y, bounds.w - 1, bounds.h - 1}, colors[2]);
 }
 
 std::size_t ViewCanvas::bindCaption() {
@@ -597,11 +621,27 @@ std::size_t ViewCanvas::bindCaption() {
     return _items.size() - 1;
 }
 
+std::size_t ViewCanvas::bindCenteredCaption(int normalOpacity) {
+    if (_items.empty() || !_items.back().region || _items.back().text)
+        throw std::runtime_error("Centered caption requires a new region");
+    _items.back().text.emplace();
+    _items.back().normalTextOpacity = static_cast<std::uint8_t>(normalOpacity);
+    return _items.size() - 1;
+}
+
 ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value,
                                                 RemoteTextStyle style) const {
     const auto &item = _items.at(index);
     return {index, prepareRemoteText(_shared.data, _shared.assets.fonts, value, style,
                                      item.destination, !_localized), value.message.text};
+}
+
+ViewCanvas::Caption ViewCanvas::prepareCenteredCaption(std::size_t index, const CatalogSelection &value) {
+    auto caption = prepareCaption(index, value, RemoteTextStyle::CenteredCaption);
+    caption.label.ink = Rgb{255, 255, 255};
+    const auto bounds = caption.label.bounds;
+    _painter.draw(positioned(caption.label, {0, 0, bounds.w, bounds.h}), 0);
+    return caption;
 }
 
 void ViewCanvas::publishCaption(Caption value) noexcept {
@@ -680,6 +720,19 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
             } else {
                 _painter.draw(_indicator->labels[index]);
             }
+        } else if (item.signalGradient) {
+            const auto signal = [level = std::clamp(_level, 0.f, 1.f)](SDL_FColor color) {
+                if (color.r < 0) color.r = level;
+                if (color.g < 0) color.g = level;
+                if (color.b < 0) color.b = level;
+                return color;
+            };
+            SDL_BlendMode blend;
+            check(SDL_GetRenderDrawBlendMode(&_renderer, &blend));
+            check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
+            check(SDL_SetRenderClipRect(&_renderer, &bounds));
+            cornerGradient(bounds, signal((*item.signalGradient)[0]), signal((*item.signalGradient)[1]));
+            check(SDL_SetRenderDrawBlendMode(&_renderer, blend));
         } else if (item.gradient) {
             gradient(bounds, *item.gradient);
         } else if (item.fill) {
@@ -689,7 +742,9 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
             auto appearance = state;
-            if (_selected && item.pressedWhen == _selected)
+            if (item.imageSwitch)
+                appearance = _enabled ? ButtonState::Normal : ButtonState::Pressed;
+            else if (_selected && item.pressedWhen == _selected)
                 appearance = item.invertPress && state == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
             const auto *texture = item.images[static_cast<unsigned>(appearance)];
             if (item.scaled)
@@ -710,7 +765,7 @@ void ViewCanvas::render(bool complete, bool highlightIdle) {
         if (item.link) clear(bounds);
         const auto &text = !complete && item.shown ? *item.shown : *item.text;
         const bool inset = text.style == Style::InsetLarge || text.style == Style::InsetMedium;
-        const auto opacity = inset ? 217 : 255;
+        const auto opacity = inset ? 217 : state == ButtonState::Normal ? item.normalTextOpacity : 255;
         if (item.duration && !complete) _painter.draw(positioned(text, bounds), opacity);
         else _painter.draw(text, opacity);
         if (inset && state != ButtonState::Normal) {

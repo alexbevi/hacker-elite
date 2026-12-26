@@ -52,9 +52,9 @@ def variants(root, base, test_machine=False):
         trace_manifest = json.loads((pack / "manifest.json").read_text())
         active = (base / model["views"][target]["script"]).read_text()
         moved = (active.replace("909, 753, 500", "869, 740, 600")
-                 .replace('100, 0, "close"', '100, 0, "dismiss"')
+                 .replace('13, 13, 85, "close"', '13, 13, 85, "dismiss"')
                  .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"')
-                 .replace("sounds/tracebleep.wav", "sounds/trace-reload.wav"))
+                 .replace("tracebleep.wav", "trace-reload.wav"))
         rejected = moved.replace('"close.tif"', '"missing-tracker-reload.tif"')
         for name, script in (("original", active), ("moved", moved), ("rejected", rejected)):
             trace_manifest["views"]["window"]["script"] = f"{name}.lua"

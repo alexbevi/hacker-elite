@@ -28,12 +28,15 @@ public:
         std::string text;
     };
     std::size_t bindCaption();
+    std::size_t bindCenteredCaption(int normalOpacity);
     Caption prepareCaption(std::size_t index, const CatalogSelection &value,
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
+    Caption prepareCenteredCaption(std::size_t index, const CatalogSelection &value);
     void publishCaption(Caption value) noexcept;
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }
+    void signals(float level, bool enabled) noexcept { _level = level; _enabled = enabled; }
     void drawFrame();
     void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false);
     void update(std::uint32_t now, bool animateButtons = true);
@@ -56,6 +59,9 @@ private:
         bool invertPress = false, settled = false;
         bool sprite = false, scaled = false, hidden = false, hoverBorder = false;
         std::optional<std::array<Rgb, 3>> gradient;
+        std::optional<std::array<SDL_FColor, 2>> signalGradient;
+        bool imageSwitch = false;
+        std::uint8_t normalTextOpacity = 255;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
         SDL_Point origin{};
@@ -90,6 +96,7 @@ private:
     void fill(SDL_Rect bounds, Rgb color);
     void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
     void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors);
+    void cornerGradient(SDL_Rect bounds, SDL_FColor first, SDL_FColor second);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete, bool highlightIdle);
     SDL_Renderer &_renderer;
@@ -102,6 +109,8 @@ private:
     Bind _bind;
     bool _localized;
     std::optional<int> _selected;
+    float _level = 0;
+    bool _enabled = false;
     Images _images;
     std::unique_ptr<ImageTexture> _diagram;
     std::vector<std::unique_ptr<ImageTexture>> _generatedImages;

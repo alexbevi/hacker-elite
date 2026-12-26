@@ -6,6 +6,8 @@
 namespace HackerElite {
 class BehaviorInstance;
 class ContentSet;
+struct TaskPanelStatus;
+class TaskPanelPresentation;
 inline constexpr std::array<std::string_view, 9> traceTrackerPhases{
     "title", "traced", "none", "begun", "progress", "imminent", "percentage", "seconds", "estimate"};
 enum class TraceTrackerCaption { Title, Traced, None, Begun, Progress, Imminent, Percentage, Seconds, Estimate };
@@ -25,6 +27,7 @@ class TraceTrackerState {
         caption = TraceTrackerCaption::Title;
         value = estimate = 0;
     }
+    TaskPanelStatus panelStatus() const;
     float highlight(const TaskClock &clock, bool active) const;
 
   private:
@@ -51,16 +54,5 @@ class TraceTrackerRule {
     Sample &sample();
     Sample *_sample = nullptr;
     std::unique_ptr<BehaviorInstance> _rule;
-};
-class TraceTrackerCommit {
-  public:
-    virtual ~TraceTrackerCommit() = default;
-    virtual void publish() noexcept = 0;
-};
-class TraceTrackerPresentation {
-  public:
-    virtual ~TraceTrackerPresentation() = default;
-    virtual bool active() const noexcept = 0;
-    virtual std::unique_ptr<TraceTrackerCommit> prepare(const TraceTrackerUpdate &update) = 0;
 };
 } // namespace HackerElite

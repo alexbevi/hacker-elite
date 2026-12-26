@@ -1790,6 +1790,23 @@ frames. Native updates interpolate and clip without calling Lua per frame.
 A new page retires previous controls and animations. State and UI operations
 are transient and absent from saved world records.
 
+### Task panels
+
+A task panel uses the canvas operations above and displays a running task's
+status. `open()` returns its view state. `compose(state, instance)` declares
+controls and returns `window`. The instance identifies the task and can suffix
+control IDs. `handle(state, action)` maps a released control to the checked
+commands available for that task. The live task owns the signals and timing.
+
+| Operation | Result |
+| --- | --- |
+| `signal_gradient(r1, g1, b1, r2, g2, b2, alpha)` | Fill the preceding region with two triangles, using the first color at its top left and bottom right. Channels and alpha use floating-point values from 0.0 to 1.0. Set a color channel to -1.0 to use the task's current level. |
+| `image_switch()` | Use the preceding image's normal variant when the task signal is on and its pressed variant when off. |
+| `live_caption(normal_opacity)` | Draw a clipped, centered line in the preceding region. The idle opacity is 0–255. Hover and press use full opacity. |
+| `caption_phase(phase, key, argument1, argument2)` | Map a supplied status phase to a catalog key. Declare up to two named integer arguments, using an empty string for each unused slot. |
+| `cue(path, gain)` | Select a WAV relative to `sounds/` and set its gain in percent. The task decides when to request it. |
+
+
 ### List views
 
 The [list canvas](../../src/app/view_list.cpp) adds a scrolling collection and

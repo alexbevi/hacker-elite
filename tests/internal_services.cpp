@@ -732,6 +732,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 std::abs(int(green) - blended(140, background.g)) <= 1 &&
                                 std::abs(int(blue) - blended(100, background.b)) <= 1,
                             "Muted audio icon did not use its native clicked/off image and alpha");
+                    const auto displayBlue = [&](int x) {
+                        Uint8 r, g, b, a;
+                        check(SDL_ReadSurfacePixel(pixels.get(), x * pixels->w / 1024, 754 * pixels->h / 768,
+                                                   &r, &g, &b, &a));
+                        return int(b);
+                    };
+                    require(displayBlue(1006) - displayBlue(911) >= 25,
+                            "Tracker display lost its opposed translucent gradient");
                 }
             }
             click("tracetracker_close " + suffix);
