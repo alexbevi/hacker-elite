@@ -109,6 +109,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
 Desktop::~Desktop() {
     _taskWindows.clear();
     _software.reset();
+    _toolbar.reset();
     _dialler.reset();
     _layout.reset();
     _localPane.reset();
@@ -2164,12 +2165,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     if (action != ViewReload::Action::Reload || _messages.visible()) return false;
     const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
     const bool control = (event.key.mod & SDL_KMOD_CTRL) != 0;
+    const bool alt = (event.key.mod & SDL_KMOD_ALT) != 0;
     const bool cpu = shift && control;
     const bool header = shift && !cpu;
-    const bool notices = !shift && (event.key.mod & SDL_KMOD_ALT) != 0;
-    const bool compact = !shift && !notices && control;
+    const bool toolbar = !shift && control && alt;
+    const bool notices = !shift && alt && !toolbar;
+    const bool compact = !shift && control && !alt;
     if (compact && (_expandedActive || _layout)) return false;
-    const bool independent = header || notices || compact || cpu;
+    const bool independent = header || notices || compact || cpu || toolbar;
     auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
     auto *finance = independent ? nullptr : financePane();
@@ -2179,11 +2182,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const bool launcher = !independent && _software && _software->visible();
     const bool local = status || finance || memory || notification || mail || launcher;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
-    if (_expandedActive && !local && !notices && !cpu && !map) return false;
+    if (_expandedActive && !local && !notices && !cpu && !toolbar && !map) return false;
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const auto ownsPress = [&] {
             if (cpu) return std::ranges::any_of(_cpu->registrations(), pressed);
+            if (toolbar) return std::ranges::any_of(_toolbar->registrations(), pressed);
             if (header) return std::ranges::any_of(_header->registrations(), pressed);
             if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
             if (compact) return std::ranges::any_of(_map->registrations(), pressed);
@@ -2218,6 +2222,13 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto *tasks = _session->tasks();
             if (!tasks || !tasks->active()) throw std::runtime_error("CPU HUD requires an active task registry");
             _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
+            accepted = std::move(candidate);
+        } else if (toolbar) {
+            auto &accepted = _viewSources[std::string(HudToolbar::operation)];
+            auto candidate = reloadViews();
+            const auto &world = *_session->state();
+            _toolbar->reload(*_renderer, ViewSource(*_shared, *candidate), _now, ownsConnectionAnalysis(world),
+                             ownsLanView(world), _session->lanPursuit().hudHighlighted);
             accepted = std::move(candidate);
         } else if (header) {
             auto &accepted = _viewSources[std::string(HudHeader::operation)];

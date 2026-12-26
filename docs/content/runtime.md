@@ -1167,6 +1167,10 @@ selection changes. Neither `none` nor `software` highlights an icon.
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 
+[Development reload](#development-reload) prepares all three parts together,
+preserves the selected pane and installed upgrades, and places each part at its
+previous control layer. Replaced controls appear at their settled positions.
+
 ### Quicksave widget
 
 The `quicksaves` operation selects [hacker-elite:quicksaves](../../packs/hacker-elite/src/ui/widgets/quicksaves.lua)
@@ -1644,7 +1648,8 @@ discards a held release from the retired header. Reload is available after
 a modal closes and leaves an unrelated held gesture alone.
 Press **Alt+F5** to reload the [HUD notification strips](#hud-notifications)
 or **Ctrl+F5** to reload the visible [compact map](#compact-map).
-Press **Ctrl+Shift+F5** to reload the [CPU HUD](#hud-cpu).
+Press **Ctrl+Shift+F5** to reload the [CPU HUD](#hud-cpu) or **Ctrl+Alt+F5**
+to reload the [HUD toolbar](#hud-toolbar).
 
 Desktop retains the accepted selection per screen until the next successful
 reload or the end of that Desktop. Other screens, mounted retail resources,

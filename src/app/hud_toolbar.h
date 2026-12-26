@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "content/content_set.h"
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "ui/message_box.h"
 
 namespace HackerElite {
@@ -9,6 +8,7 @@ enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Softwa
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
+    static constexpr std::string_view operation = "hud.toolbar";
     // The desktop owns shared controls/dialogs and selected content. Preparation
     // changes no session; the consumer opens a destination before acknowledging it.
     HudToolbar(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -36,6 +36,12 @@ public:
     void cancel();
 
 private:
+    friend class Desktop;
+    HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
+               int screenHeight, std::uint32_t now, ScriptCancellation cancellation);
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    void reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now, bool analysisOwned, bool lanOwned,
+                bool lanHighlighted);
     struct State;
     std::shared_ptr<State> _state;
 };

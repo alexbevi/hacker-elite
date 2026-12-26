@@ -178,6 +178,9 @@ struct DesktopInput {
                 if (key.starts_with("Ctrl+Shift+")) {
                     event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT;
                     key.erase(0, 11);
+                } else if (key.starts_with("Ctrl+Alt+")) {
+                    event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_ALT;
+                    key.erase(0, 9);
                 } else if (key.starts_with("Shift+")) {
                     event.key.mod = SDL_KMOD_SHIFT;
                     key.erase(0, 6);

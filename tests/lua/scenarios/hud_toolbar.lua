@@ -1,0 +1,56 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local finance, analysis, lan = "hud_finance", "hud_analyser", "hud_lanview"
+local pane = "finance_title"
+local pack, key = "toolbar-reload", "Ctrl+Alt+F5"
+
+local function owned()
+  host.mouse("okbutton 0 0 127.0.0.1", false)
+  host.advance(700)
+  host.mouse(finance, false)
+  local title = host.control(pane)
+  local old_finance, old_analysis, old_lan = host.control(finance), host.control(analysis), host.control(lan)
+
+  local anchor = "toolbar-layer-anchor"
+  host.reserve(anchor)
+  host.raise(lan)
+  assert(host.layer(finance) < host.layer(anchor) and host.layer(anchor) < host.layer(lan))
+
+  host.select_manifest(pack, "invalid")
+  host.key(key, false)
+  assert(host.modal() and host.diagnostic() ~= "")
+  assert(host.control(pane) == title and host.control(finance) == old_finance)
+  assert(host.control(analysis) == old_analysis and host.control(lan) == old_lan)
+  assert(not host.exists("shortcut") and not host.exists("inspect"))
+  host.dismiss()
+
+  host.select_manifest(pack, "replacement")
+  host.mouse(finance, true)
+  host.key(key, false)
+  assert(host.diagnostic() == "" and host.control(pane) == title)
+  assert(not host.exists(finance) and not host.exists(analysis) and not host.exists(lan))
+  assert(host.exists("inspect") and host.exists("inspect_lan"))
+  assert(host.layer("shortcut") < host.layer(anchor) and host.layer(anchor) < host.layer("inspect_lan"))
+  local x, y = host.bounds("shortcut", "x"), host.bounds("shortcut", "y")
+  assert(x == 141 and host.rgb(x + 1, y + 1) == 0x00dc00)
+  host.mouse("shortcut", false)
+  host.activate_retired(old_finance)
+  assert(host.control(pane) == title and not host.exists("analysis_close"))
+
+  host.mouse("shortcut", false)
+  assert(host.exists("analysis_close") and not host.exists(pane) and not host.modal(), host.diagnostic())
+  return nil
+end
+
+local function unowned()
+  host.mouse("okbutton 0 0 127.0.0.1", false)
+  host.advance(700)
+  host.select_manifest(pack, "replacement")
+  host.key(key, false)
+  assert(host.diagnostic() == "" and host.exists("shortcut"))
+  assert(not host.exists("inspect") and not host.exists("inspect_lan"))
+  host.mouse("shortcut", false)
+  assert(host.exists(pane) and not host.modal())
+  return nil
+end
+
+return { owned = owned, unowned = unowned }

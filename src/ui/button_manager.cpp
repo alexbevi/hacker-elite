@@ -79,6 +79,20 @@ void ButtonManager::Replacement::attach(std::span<const std::shared_ptr<Button>>
         _manager->_buttons.push_back(control);
     }
 }
+void ButtonManager::Replacement::placeLayers(std::span<const Layer> layers) {
+    auto &controls = _manager->_buttons;
+    std::vector<std::shared_ptr<Button>> ordered;
+    ordered.reserve(controls.size());
+    for (const auto &old : _previous) {
+        const auto layer = std::ranges::find(layers, old, &Layer::previous);
+        if (layer != layers.end())
+            ordered.insert(ordered.end(), layer->controls.begin(), layer->controls.end());
+        if (std::ranges::find(controls, old) != controls.end()) ordered.push_back(old);
+    }
+    for (const auto &control : controls)
+        if (std::ranges::find(ordered, control) == ordered.end()) ordered.push_back(control);
+    controls.swap(ordered);
+}
 void ButtonManager::Replacement::commit(Interaction interaction, Placement placement) noexcept {
     if (placement == Placement::PreviousLayer) {
         auto &controls = _manager->_buttons;

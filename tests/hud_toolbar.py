@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,12 @@ def fixtures(root, base):
             (root / f"graphics/hud/{name}{suffix}.tif").write_bytes(
                 tiff(size, size, 3, bytes(color) * size * size)
             )
+    analyser = root / "graphics/analyser"
+    analyser.mkdir(exist_ok=True)
+    for name, size in [("localhost", 40), ("remotehost", 40), ("secure", 32), ("nonsecure", 32), ("unknown", 32)]:
+        image = tiff(size, size, 3, bytes((30, 60, 90)) * size * size)
+        for suffix in ("",) if name == "unknown" else ("", "_h", "_c"):
+            (analyser / f"{name}{suffix}.tif").write_bytes(image)
     for name, entries, locale in [
         ("french", {"hud.toolbar.hardware.label": "Matériel",
                     "hud.toolbar.hardware.tooltip": "Voir le matériel"}, "fr"),
@@ -71,6 +78,24 @@ def fixtures(root, base):
         )
 
 
+def reload_fixture(root):
+    tests = Path(__file__).parent
+    shutil.copyfile(tests / "lua/scenarios/hud_toolbar.lua", root / "hud_toolbar.lua")
+    pack = root / "toolbar-reload"
+    shutil.copytree(tests / "fixtures/view-packs/compact-toolbar", pack)
+    active = pack / "manifest.json"
+    manifest = json.loads(active.read_text())
+    script_path = Path(manifest["views"]["compact-toolbar"]["script"])
+    script = pack / script_path
+    edited = script.read_text().replace("340 or 300", "340 or 141").replace("height - 30", "height - 42")
+    script.write_text(edited)
+    rejected = script_path.with_name("rejected.lua")
+    (pack / rejected).write_text(edited.replace("370, height - 42", "1024, height - 42"))
+    shutil.copyfile(active, pack / "replacement.json")
+    manifest["views"]["compact-toolbar"]["script"] = rejected.as_posix()
+    write_json(pack / "invalid.json", manifest)
+
+
 def app_checks(app, root, data, base):
     profiles = root / "active"
     preferences = root / "toolbar-app-preferences"
@@ -94,6 +119,7 @@ if __name__ == "__main__":
     contract, data, base = [str(Path(x).resolve()) for x in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite toolbar ") as temp:
         fixtures(Path(temp), Path(base))
+        reload_fixture(Path(temp))
         shutil.copytree(Path(__file__).parent / "fixtures/view-packs/compact-toolbar", Path(temp) / "toolbar-compact")
         invalid = shutil.copytree(Path(temp) / "toolbar-compact", Path(temp) / "toolbar-bad-lan")
         script = invalid / "src/ui/widgets/hud_toolbar.lua"

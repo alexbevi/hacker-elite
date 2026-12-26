@@ -72,6 +72,11 @@ public:
         Replacement &operator=(const Replacement &) = delete;
         // Attach control identities; register their editable roles with makeEditable().
         void attach(std::span<const std::shared_ptr<Button>> controls);
+        struct Layer {
+            std::shared_ptr<Button> previous;
+            std::span<const std::shared_ptr<Button>> controls;
+        };
+        void placeLayers(std::span<const Layer> layers);
         // PreviousLayer inserts the new controls where the first detached control was.
         void commit(Interaction interaction = Interaction::Reset, Placement placement = Placement::Front) noexcept;
     private:

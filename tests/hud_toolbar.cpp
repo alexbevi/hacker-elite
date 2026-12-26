@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/hud_toolbar.h"
+#include "inspection_scenario.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
 #include "app/catalog_login_options.h"
 #include "resources/detail.h"
 #include "app/hud_header.h"
@@ -348,6 +351,52 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         t.update(4999, false);
         require(!t.animating() && buttons.get("hud_sendmail")->bounds.x == 168,
                 "Disabled animations failed to snap before start");
+    }
+    const Test::InspectionScenario scenario(*renderer, *window, root, "hud_toolbar.lua");
+    for (const bool upgrades : {true, false}) {
+        auto shared = sharedData();
+        shared->developmentPacks = {base, root / "toolbar-reload"};
+        const auto home = root / (upgrades ? "owned-toolbar" : "unowned-toolbar");
+        fs::create_directory(home);
+        OnboardingProfiles profiles(home);
+        OnboardingProfile profile{{"Toolbar", "toolbar-private-key"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(*shared->content)};
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+                "Cannot create toolbar reload checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const SessionStorage storage(home);
+        auto opening = prepareSession(storage, *shared->content, profile, [&](ScriptCancellation token) {
+            return createSession(*shared->content, profile,
+                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
+                                 std::move(token));
+        });
+        GameSession session;
+        session.publish(opening, *shared->content);
+        auto &world = *session.state();
+        world.bootComplete = true;
+        world.speed = 1;
+        world.route = {"127.0.0.1"};
+        world.connected = false;
+        if (upgrades) world.gateway.upgrades = {"HUD_ConnectionAnalysis", "HUD_LANView"};
+        world.validate(*shared->content);
+        Desktop desktop(*renderer, *shared, session, world, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario(upgrades ? "owned" : "unowned", desktop, *shared, 0, {
+            {"raise", {String}, Nil, [&](Args a) -> ScriptValue {
+                desktop.buttons().bringToFront(Test::Scenario::text(a[0]));
+                return {};
+            }},
+            {"layer", {String}, Integer, [&](Args a) {
+                const auto controls = desktop.buttons().drawing();
+                const auto found = std::ranges::find_if(controls, [&](const auto &item) {
+                    return item.button->id() == Test::Scenario::text(a[0]);
+                });
+                require(found != controls.end(), "Missing toolbar layer control");
+                return std::int64_t(found - controls.begin());
+            }},
+        });
     }
     require(snapshot(root / "active") == original, "Toolbar changed profile/session storage");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())

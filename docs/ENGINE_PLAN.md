@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua HUD toolbar during desktop play.**
-Keep the selected pane and installed upgrade controls while replacing the layout.
-Verify that a rejected edit leaves the toolbar usable and a held release cannot
-navigate through a replacement control.
+**Register recurring NPC mission dispatch through the pack event registry.**
+Keep the saved cadence and ordering of follow-up events. Compare the selected
+actor, event payloads and RNG state before and after reopening a due event.
 
 ## Desktop and core simulation priorities
 

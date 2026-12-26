@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/view_canvas.h"
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace HackerElite {
@@ -39,13 +40,14 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     std::optional<HudAction> request;
     std::optional<std::string> error;
     Destination selected = destinations[0];
+    int height;
     std::uint32_t now;
     bool updated = false, failed = false;
 
-    State(const CatalogLoginData &shared, ButtonManager &manager, MessageBox &dialogs,
+    State(const ContentSet &content, ButtonManager &manager, MessageBox &dialogs, int screenHeight,
           std::uint32_t start, ScriptCancellation token)
-        : form(*shared.content, "hud.toolbar", "", "HUD toolbar"), buttons(manager), messages(dialogs),
-          cancellation(std::move(token)), now(start) {}
+        : form(content, operation, "", "HUD toolbar"), buttons(manager), messages(dialogs),
+          cancellation(std::move(token)), height(screenHeight), now(start) {}
 
     bool stopped() const { return !bar || (cancellation && cancellation->load()); }
 
@@ -57,10 +59,17 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         return view && !view->registrations().empty() && buttons.contains(view->registrations().front());
     }
 
-    std::unique_ptr<ViewCanvas> compose(SDL_Renderer &renderer, const CatalogLoginData &shared, int height,
-                                        const std::string &part) {
+    using Controls = std::span<const std::shared_ptr<Button>>;
+    std::array<Controls, 3> attachedParts() const {
+        if (stopped()) return {};
+        return {bar->registrations(),
+                installed(HudUpgrade::ConnectionAnalysis) ? Controls(analysis->registrations()) : Controls{},
+                installed(HudUpgrade::LanView) ? Controls(lanView->registrations()) : Controls{}};
+    }
+
+    std::unique_ptr<ViewCanvas> compose(SDL_Renderer &renderer, ViewSource source, const std::string &part) {
         using enum ScriptKind;
-        auto view = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, form.content), buttons, messages,
+        auto view = std::make_unique<ViewCanvas>(renderer, std::move(source), buttons, messages,
             form.target, now, [weak = weak_from_this()](const auto &button, std::string action) {
                 button->on(PointerAction::Up, [weak, action = std::move(action)](Button &) {
                     if (auto state = weak.lock()) state->activate(action);
@@ -114,13 +123,51 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
 
 HudToolbar::HudToolbar(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, int height, std::uint32_t now, ScriptCancellation cancellation)
-    : _state(std::make_shared<State>(shared, buttons, messages, now, std::move(cancellation))) {
-    _state->bar = _state->compose(renderer, shared, height, "base");
-    _state->analysis = _state->compose(renderer, shared, height, "connection-analysis");
-    _state->lanView = _state->compose(renderer, shared, height, "lan-view");
-    if (_state->stopped()) throw std::runtime_error("Toolbar preparation cancelled");
+    : HudToolbar(renderer, ViewSource(shared, *shared.content), buttons, messages, height, now,
+                 std::move(cancellation)) {
     removeUpgrade(HudUpgrade::ConnectionAnalysis);
     removeUpgrade(HudUpgrade::LanView);
+}
+
+HudToolbar::HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                       MessageBox &messages, int height, std::uint32_t now, ScriptCancellation cancellation)
+    : _state(std::make_shared<State>(source.content, buttons, messages, height, now, std::move(cancellation))) {
+    _state->bar = _state->compose(renderer, source, "base");
+    _state->analysis = _state->compose(renderer, source, "connection-analysis");
+    _state->lanView = _state->compose(renderer, source, "lan-view");
+    if (_state->stopped()) throw std::runtime_error("Toolbar preparation cancelled");
+}
+
+std::vector<std::shared_ptr<Button>> HudToolbar::registrations() const {
+    std::vector<std::shared_ptr<Button>> controls;
+    for (const auto part : _state->attachedParts())
+        controls.insert(controls.end(), part.begin(), part.end());
+    return controls;
+}
+
+void HudToolbar::reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now, bool analysisOwned,
+                        bool lanOwned, bool lanHighlighted) {
+    auto &state = *_state;
+    if (state.stopped() || state.request || state.lanRequested)
+        throw std::runtime_error("Toolbar cannot reload with an inactive view or pending action");
+    using Replacement = ButtonManager::Replacement;
+    const auto previous = state.attachedParts();
+    Replacement replacement(state.buttons, registrations());
+    HudToolbar next(renderer, std::move(source), state.buttons, state.messages, state.height, now, state.cancellation);
+    if (!analysisOwned) next.removeUpgrade(HudUpgrade::ConnectionAnalysis);
+    if (!lanOwned) next.removeUpgrade(HudUpgrade::LanView);
+    next.setSelection(state.selected.action);
+    next.update(now, false);
+    next.draw();
+    next.drawLanView(lanHighlighted);
+
+    const auto prepared = next._state->attachedParts();
+    std::array<Replacement::Layer, 3> layers;
+    for (std::size_t i = 0; i < layers.size(); ++i)
+        layers[i] = {previous[i].empty() ? nullptr : previous[i].front(), prepared[i]};
+    replacement.placeLayers(layers);
+    _state.swap(next._state);
+    replacement.commit(Replacement::Interaction::Retain);
 }
 
 HudToolbar::~HudToolbar() { cancel(); }
