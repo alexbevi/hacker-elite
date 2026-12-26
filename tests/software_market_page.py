@@ -87,6 +87,26 @@ end}
 """)
 
 
+def analysis_reload_fixture(root, repository):
+    pack = root / "analysis-reload"
+    shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", pack)
+    manifest = json.loads((pack / "manifest.json").read_text())
+    view = next(iter(manifest["views"].values()))
+    path = Path(view["script"])
+    script = (pack / path).read_text()
+    script = script.replace('host.node("first", "ignore")', 'host.node("first", "choose")')
+    script = script.replace('"first", "device", 740, 260', '"first", "device", 772, 329')
+    for name, edited in [
+        ("replacement", script),
+        ("invalid", script.replace("analyser/unknown.tif", "analyser/missing-reload-icon.tif")),
+        ("revised", script.replace("compact_close", "reloaded_close")),
+    ]:
+        variant = path.with_name(name + ".lua")
+        (pack / variant).write_text(edited, encoding="utf-8")
+        view["script"] = variant.as_posix()
+        write_json(pack / (name + ".json"), manifest)
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
@@ -104,6 +124,7 @@ if __name__ == "__main__":
         variants(root, base)
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
+        analysis_reload_fixture(root, repository)
         shop = root / "shop"
         shutil.copytree(repository / "tests/fixtures/view-packs/shop", shop)
         manifest = json.loads((shop / "manifest.json").read_text())

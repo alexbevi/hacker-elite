@@ -13,8 +13,11 @@ class GameSession;
 
 class ConnectionAnalysisPane final : public PanePresentation {
 public:
-    ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                           MessageBox &messages, GameSession &session, std::uint32_t now);
+    static constexpr std::string_view operation = "pane.connection-analysis";
+    ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
+                           ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now);
+    std::unique_ptr<ConnectionAnalysisPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
+                                                        const ContentSet &views, std::uint32_t now) const;
 
     struct TargetRequest {
         std::string endpoint;
@@ -31,9 +34,11 @@ public:
     bool animating() const override { return _diagram.animating(); }
 
 private:
+    ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
+                           ButtonManager &buttons, MessageBox &messages, std::uint32_t now);
     void activate(const std::string &action, const Button &button);
     void compose(bool initial);
-    bool acceptsDevices() const { return _available && _systems.size() <= _capacity; }
+    bool acceptsDevices() const { return _scan.available && _scan.systems.size() <= _capacity; }
 
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
@@ -44,11 +49,15 @@ private:
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
     std::optional<TargetRequest> _targetRequest;
-    std::vector<SecuritySystemState> _systems;
-    std::string _target, _name, _phase, _next;
-    std::uint32_t _started = 0, _delay = 0, _now = 0;
-    int _monitor = 0, _flagged = -1;
+    struct Scan {
+        std::vector<SecuritySystemState> systems;
+        std::string target, name, phase, next;
+        std::uint32_t started = 0, delay = 0;
+        int monitor = 0, flagged = -1;
+        bool available = false, deadlineRetained = false;
+    } _scan;
+    std::uint32_t _now;
     std::size_t _capacity = 0;
-    bool _available = false, _close = false;
+    bool _close = false;
 };
 }

@@ -625,6 +625,8 @@ Use `software-launcher-contract` for [launcher reload](../tests/lua/scenarios/so
 with a pending dwell, rejected version menu and held release.
 Use `hud-toolbar-contract` for [toolbar reload](../tests/lua/scenarios/hud_toolbar.lua)
 with a selected pane, both upgrade layers, a rejected section and held input.
+`software-market-page-contract` exercises [Connection Analysis reload](../tests/lua/scenarios/connection_analysis.lua)
+across a pending scan, a rejected edit and a task with an active target.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

@@ -2175,12 +2175,13 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     const bool independent = header || notices || compact || cpu || toolbar;
     auto *status = independent ? nullptr : inspectionPane();
     if (status && !status->isStatus()) status = nullptr;
+    auto *analysis = independent ? nullptr : analysisPane();
     auto *finance = independent ? nullptr : financePane();
     auto *memory = independent ? nullptr : memoryPane();
     auto *notification = independent ? nullptr : notificationPane();
     auto *mail = independent ? nullptr : composer();
     const bool launcher = !independent && _software && _software->visible();
-    const bool local = status || finance || memory || notification || mail || launcher;
+    const bool local = status || analysis || finance || memory || notification || mail || launcher;
     auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
     if (_expandedActive && !local && !notices && !cpu && !toolbar && !map) return false;
     if (_reload.pointerDown()) {
@@ -2259,6 +2260,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             accepted = std::move(candidate);
         } else if (status) {
             reload(*status, InspectionPane::statusOperation);
+        } else if (analysis) {
+            reloadPane(*analysis, ConnectionAnalysisPane::operation);
         } else if (finance) {
             reloadPane(*finance, FinancePane::operation);
         } else if (memory) {
@@ -2632,12 +2635,16 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         ButtonManager::Replacement replacement(_buttons, controls);
         ActiveLocalPane next;
         switch (pane) {
-        case HudAction::ConnectionAnalysis:
+        case HudAction::ConnectionAnalysis: {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now));
+            const auto *selected = selectedView(ConnectionAnalysisPane::operation);
+            const auto &views = selected ? *selected : *_shared->content;
+            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, views, _buttons, _messages,
+                                                                  *_session, _now));
             next.draw();
             break;
+        }
         case HudAction::Status:
             next.install(prepareInspection(sessionHudStatus(*_session->state())));
             break;

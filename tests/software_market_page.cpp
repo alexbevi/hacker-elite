@@ -48,10 +48,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     Test::InspectionScenario diagram(*renderer, *window, root, "connection_analysis.lua");
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "dictionary"}) {
+          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
-        const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis";
+        const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis" ||
+                              test == "analysis-reload";
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -70,6 +71,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         for (auto &value : arguments)
             argv.push_back(value.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+        if (test == "analysis-reload") shared->developmentPacks = {base, root / test};
         OnboardingProfile profile{{"Agent", "market-page-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -331,6 +333,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (auto error = desktop.takeError()) throw std::runtime_error(*error);
             };
             inspect("purchase");
+            if (test == "analysis-reload") {
+                inspect("reload");
+                require(diskSnapshot(home) == disk, "Analysis reload wrote storage implicitly");
+                continue;
+            }
             if (test == "alternate-analysis") {
                 inspect("replacement");
                 continue;

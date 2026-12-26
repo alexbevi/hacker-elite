@@ -5,10 +5,17 @@
 
 namespace HackerElite {
 ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
-                                               ButtonManager &buttons, MessageBox &messages,
+                                               const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
                                                GameSession &session, std::uint32_t now)
+    : ConnectionAnalysisPane(renderer, shared, views, buttons, messages, now) {
+    update(session, now);
+}
+
+ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
+                                               const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
+                                               std::uint32_t now)
     : _shared(shared), _buttons(buttons), _messages(messages),
-      _form(std::make_shared<GameEntry::Form>(*shared.content, "pane.connection-analysis", "", "Connection Analysis")),
+      _form(std::make_shared<GameEntry::Form>(views, operation, "", "Connection Analysis")),
       _frame(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target, now,
              [this](const auto &button, std::string action) {
                  button->on(PointerAction::Up, [this, live = std::weak_ptr(_form), action](Button &control) {
@@ -16,8 +23,21 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
                          activate(action, control);
                  });
              }),
-      _diagram(_frame) {
-    update(session, now);
+      _diagram(_frame), _now(now) {}
+
+std::unique_ptr<ConnectionAnalysisPane> ConnectionAnalysisPane::prepareReload(
+    SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views, std::uint32_t now) const {
+    if (_close || _targetRequest) throw std::runtime_error("Connection Analysis has a pending action");
+    auto next = std::unique_ptr<ConnectionAnalysisPane>(
+        new ConnectionAnalysisPane(renderer, shared, views, _buttons, _messages, now));
+    next->_scan = _scan;
+    if (_scan.phase == _form->page) next->_scan.phase = next->_form->page;
+    next->compose(true);
+    if (_scan.delay && !next->_scan.delay)
+        throw std::runtime_error("Replacement Connection Analysis has no transition for the active scan");
+    next->_scan.delay = _scan.delay;
+    next->_scan.deadlineRetained = true;
+    return next;
 }
 
 void ConnectionAnalysisPane::activate(const std::string &action, const Button &button) {
@@ -27,8 +47,8 @@ void ConnectionAnalysisPane::activate(const std::string &action, const Button &b
         if (!command) return;
         if (!command->argument.empty()) throw std::runtime_error("Unexpected diagram argument");
         if (command->name == "close") _close = true;
-        else if (command->name == "target" && row > 0 && std::size_t(row) <= _systems.size() && acceptsDevices())
-            _targetRequest = TargetRequest{_target, std::size_t(row - 1), button.bounds};
+        else if (command->name == "target" && row > 0 && std::size_t(row) <= _scan.systems.size() && acceptsDevices())
+            _targetRequest = TargetRequest{_scan.target, std::size_t(row - 1), button.bounds};
         else throw std::runtime_error("Invalid diagram command");
     } catch (const std::exception &error) {
         _error = error.what();
@@ -43,27 +63,30 @@ void ConnectionAnalysisPane::update(GameSession &session, std::uint32_t now) {
     const auto *binding = target.empty() ? nullptr : session.security();
     const int monitor = binding ? binding->progress.monitor : 0;
     const int flagged = binding ? binding->progress.flagged : -1;
-    const bool initial = _phase.empty();
+    const bool initial = _scan.phase.empty();
     const bool available = security && security->systems.size() <= _capacity;
-    const bool changed = initial || _target != target || acceptsDevices() != available;
-    const bool due = _delay && now - _started >= _delay;
-    if (!changed && !due && _monitor == monitor && _flagged == flagged) return;
-    _monitor = monitor;
-    _flagged = flagged;
+    const bool changed = initial || _scan.target != target || acceptsDevices() != available;
+    const bool due = _scan.delay && now - _scan.started >= _scan.delay;
+    if (!changed && !due && _scan.monitor == monitor && _scan.flagged == flagged) return;
+    _scan.monitor = monitor;
+    _scan.flagged = flagged;
     if (changed || due) {
-        _started = now;
-        _phase = changed ? _form->page : _next;
-        _target = target;
-        _available = security != nullptr;
-        _systems.clear();
-        if (security) _systems = security->systems;
+        _scan.started = now;
+        _scan.deadlineRetained = false;
+        _scan.phase = changed ? _form->page : _scan.next;
+        _scan.target = target;
+        _scan.available = security != nullptr;
+        _scan.systems.clear();
+        if (security) _scan.systems = security->systems;
         const auto *computer = state.computerAt(target);
         const auto *host = state.findHost(target);
-        _name = _target;
-        if (computer && !computer->name.empty()) _name = computer->name;
-        else if (host) _name = formatSessionText(*_shared.content, _shared.locale, host->name);
+        _scan.name = _scan.target;
+        if (computer && !computer->name.empty()) _scan.name = computer->name;
+        else if (host) _scan.name = formatSessionText(*_shared.content, _shared.locale, host->name);
     }
+    const auto delay = _scan.delay;
     compose(initial);
+    if (_scan.deadlineRetained) _scan.delay = delay;
 }
 
 void ConnectionAnalysisPane::compose(bool initial) {
@@ -78,22 +101,22 @@ void ConnectionAnalysisPane::compose(bool initial) {
             return {};
         }});
     }
-    _delay = 0;
+    _scan.delay = 0;
     host.push_back({"after", {Integer, String}, Nil, [this](auto a) -> ScriptValue {
-        if (_delay) throw std::runtime_error("Duplicate diagram timer");
-        _delay = number(a[0], 1, 3600000);
-        _next = string(a[1]);
-        if (_next.empty() || _next.size() > 256) throw std::runtime_error("Invalid diagram phase");
+        if (_scan.delay) throw std::runtime_error("Duplicate diagram timer");
+        _scan.delay = number(a[0], 1, 3600000);
+        _scan.next = string(a[1]);
+        if (_scan.next.empty() || _scan.next.size() > 256) throw std::runtime_error("Invalid diagram phase");
         return {};
     }});
     const auto device = [&](auto a) -> const SecuritySystemState & {
-        return _systems.at(number(a[0], 1, int(_systems.size())) - 1);
+        return _scan.systems.at(number(a[0], 1, int(_scan.systems.size())) - 1);
     };
     host.push_back({"device_type", {Integer}, Integer, [&](auto a) { return std::int64_t(device(a).type); }});
     host.push_back({"enabled", {Integer}, Boolean, [&](auto a) { return device(a).enabled; }});
     host.push_back({"bypassed", {Integer}, Boolean, [&](auto a) { return device(a).bypassed; }});
-    const std::array<ScriptValue, 9> args{_phase, initial, std::int64_t(_started), !_target.empty(), _name,
-        _available, std::int64_t(_systems.size()), std::int64_t(_monitor), std::int64_t(_flagged)};
+    const std::array<ScriptValue, 9> args{_scan.phase, initial, std::int64_t(_scan.started), !_scan.target.empty(), _scan.name,
+        _scan.available, std::int64_t(_scan.systems.size()), std::int64_t(_scan.monitor), std::int64_t(_scan.flagged)};
     if (_form->content.invokeView(_form->target, "compose", args, std::move(host)) != "diagram" || !_capacity)
         throw std::runtime_error("Expected a diagram with device capacity");
 }

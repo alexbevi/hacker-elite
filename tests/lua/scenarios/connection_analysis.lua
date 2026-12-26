@@ -160,6 +160,59 @@ local function replacement()
   return nil
 end
 
+local function reload()
+  local pack, first, second = "analysis-reload", "first", "second"
+  assert(host.buy("proxy-bypass", 5))
+  local selected = bypass("Proxy_Bypass")
+  host.set_speed(0)
+  click(toolbar)
+  click(toolbar)
+  assert(host.selected() == selected and host.caption(proxy) == "Scanning...")
+  local started = host.millis()
+  local deadline = started + 4000 - started % 1000
+  local old_title, old_proxy = host.control(title), host.control(proxy)
+
+  host.select_manifest(pack, "invalid")
+  host.key("F5", false)
+  assert(host.modal() and host.diagnostic() ~= "")
+  assert(host.control(title) == old_title and host.control(proxy) == old_proxy)
+  assert(not host.exists("compact_close") and host.selected() == selected)
+  host.dismiss()
+
+  host.select_manifest(pack, "replacement")
+  local x, y = host.bounds(proxy, "x"), host.bounds(proxy, "y")
+  host.mouse(proxy, true)
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.exists("compact_close") and not host.exists(title))
+  assert(host.bounds(first, "x") == x and host.bounds(first, "y") == y)
+  host.mouse(first, false)
+  host.activate_retired(old_proxy)
+  assert(host.selected() == selected and not host.bypassed(0))
+
+  host.tick(deadline - host.millis() - 1)
+  assert(host.bounds(second, "w") == 0)
+  host.tick(1)
+  assert(host.bounds(second, "w") == 32)
+
+  host.select_manifest(pack, "revised")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.exists("reloaded_close") and not host.exists("compact_close"))
+  assert(host.bounds(second, "w") == 32 and host.selected() == selected and host.connected())
+  host.set_speed(1)
+  click(first)
+  assert(host.selected() == 0 and host.bypassed(0))
+
+  host.select_manifest(pack, "replacement")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.exists("compact_close"))
+  assert(host.bypassed(0) and host.phase("Proxy_Bypass") == "active")
+  host.select_manifest(pack, "invalid")
+  click("compact_close")
+  click(toolbar)
+  assert(host.exists("compact_close") and host.bounds(second, "w") == 0)
+  return nil
+end
+
 local function select_proxy()
   assert(not host.file_access() and not host.log_access())
   assert(host.buy("proxy-bypass", 5))
@@ -259,5 +312,5 @@ end
 
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices, report = report,
-  disconnect = disconnect, restored = restored, replacement = replacement, custom = custom
+  disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

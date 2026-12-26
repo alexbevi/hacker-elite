@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the Lua Connection Analysis pane during desktop play.**
-Recompose the current scan with the same connection, scan deadline and target
-selection. Verify that a rejected edit leaves the pane usable and a held
-release cannot target a replacement control.
+**Register queued campaign scenes through the pack event registry.**
+Preserve the saved scene payload and queue order. Verify dispatch across
+restore and retention of a pending scene when its provider is unavailable.
 
 ## Desktop and core simulation priorities
 

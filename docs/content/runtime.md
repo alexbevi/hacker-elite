@@ -751,6 +751,13 @@ regions, captions and tips. Retained controls keep their identity.
 [selected task](software.md#security-bypass-tasks). The [replacement](../../tests/fixtures/view-packs/alternate-analysis/src/ui/panes/connection_analysis.lua)
 changes the deadline and maps two controls to the same device.
 
+[Development reload](#development-reload) keeps the live endpoint, sampled
+devices, and the current scan deadline. The new view declares its frame with
+`initial` set and receives the current phase. An opening phase uses the new
+view's `open()` result. Keep names stable for phases already reached during
+a scan. For a pending deadline, supply `host.after` in the replacement
+composition to choose the next phase. Its delay applies on subsequent scans.
+
 ### Notification documents
 
 Mail and mission views return a nonempty state from `open()` and `"form"`
@@ -1635,8 +1642,9 @@ recomposes the active directory without replaying entry. Desktop prepares the in
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
-With [Status](#status-pane), [Finance](#finance-pane), [Memory](#memory-pane),
-a [notification document](#notification-documents) or [Send Mail](#mail-composer)
+With [Status](#status-pane), [Connection Analysis](#connection-analysis-pane),
+[Finance](#finance-pane), [Memory](#memory-pane), a
+[notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals. An open [software launcher](#software-launcher)
 takes precedence over the pane or map. With neither a launcher nor a reloadable
