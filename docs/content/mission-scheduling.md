@@ -102,6 +102,7 @@ registry must declare these bindings.
 | `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 | `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
 | `npc-dispatch` | [`hacker-elite:missions.npc-dispatch`](npc.md#npc-mission-dispatch-candidates) |
+| `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
 The session rebuilds the registry on restore. Pending records keep their

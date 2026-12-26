@@ -190,6 +190,7 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
     void dispatchInterest(const WorldEvent &event);
+    void dispatchPlotScene(const WorldEvent &event);
     void dispatchOfferExpiry(const WorldEvent &event);
     void dispatchMembershipFee(const WorldEvent &event);
     void dispatchNpcMission(const WorldEvent &event);
@@ -239,6 +240,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
+        Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -305,10 +307,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         (this->*handler->second)(event);
     } else if (event.pack) {
         dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
-    } else if (event.kind == WorldEventKind::PlotScene) {
-        const auto hosts = _after.hosts.size();
-        _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source, _security._cancellation));
-        _effects.generated = _effects.generated || _after.hosts.size() > hosts;
     } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
         attemptNpcMission(event);
     } else if (event.kind == WorldEventKind::BankRobbery) {
@@ -336,6 +334,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else {
         throw std::runtime_error("Unknown scheduled world event");
     }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &event) {
+    const auto hosts = _after.hosts.size();
+    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source,
+                                     _security._cancellation));
+    _effects.generated = _effects.generated || _after.hosts.size() > hosts;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {

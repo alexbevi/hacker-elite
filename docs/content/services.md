@@ -139,7 +139,7 @@ ordinary menu items. All entries use the same permission and open the shared
 report with the latest published row definitions. The authenticated main
 menu refreshes when the entry count changes.
 
-The [campaign scene](../../packs/hacker-elite/src/plot_scene.lua) publishes
+The [campaign scene](../../packs/hacker-elite/src/game/campaign/plot_scene.lua) publishes
 Faith first and Revelation second. The [game entry](runtime.md#game-entry)
 routes the authorized operation to the report and requests
 `host.snapshot("campaign.versions")`. The [host](../../src/app/remote_rows.cpp)

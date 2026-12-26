@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise selected clock policy and prepared-session clock ownership."""
 
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +12,14 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def fixtures(root):
+def fixtures(root, base):
+    without_scenes = root / "without-scenes"
+    shutil.copytree(base, without_scenes)
+    manifest_path = without_scenes / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    del manifest["behaviors"]["world.plot-scene"]
+    write_json(manifest_path, manifest)
+
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
     (root / admission.name).write_bytes(admission.read_bytes())
 
@@ -89,7 +98,7 @@ def fixtures(root):
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix="hacker élite session clock ") as temp:
-        fixtures(Path(temp))
+        fixtures(Path(temp), Path(base))
         result = subprocess.run(
             [contract, data, base, temp],
             cwd=temp,

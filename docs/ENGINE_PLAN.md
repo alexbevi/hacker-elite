@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register queued campaign scenes through the pack event registry.**
-Preserve the saved scene payload and queue order. Verify dispatch across
-restore and retention of a pending scene when its provider is unavailable.
+**Reload the Lua quicksave widget during desktop play.**
+Preserve the visible slots and their relative play times across a layout edit.
+Check that failed edits leave the accepted widget usable and that a held
+release cannot trigger a save or restore through a replacement control.
 
 ## Desktop and core simulation priorities
 

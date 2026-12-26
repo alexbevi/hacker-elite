@@ -3441,21 +3441,21 @@
       "state_schema": null
     },
     "world.plot-scene-admission": {
-      "script": "src/plot_scene.lua",
+      "script": "src/game/campaign/plot_scene.lua",
       "exports": {
         "admits": {"function": "admits", "arguments": ["integer", "integer"], "result": "boolean"}
       },
       "state_schema": null
     },
     "world.plot-site-visit": {
-      "script": "src/plot_scene.lua",
+      "script": "src/game/campaign/plot_scene.lua",
       "exports": {
         "visits": {"function": "visits", "arguments": ["string"], "result": "boolean"}
       },
       "state_schema": null
     },
     "world.plot-scene": {
-      "script": "src/plot_scene.lua",
+      "script": "src/game/campaign/plot_scene.lua",
       "exports": {
         "run": {"function": "run", "arguments": ["integer", "integer", "integer"], "result": "nil"}
       },

@@ -294,6 +294,24 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(defaultQueue.pendingPlots == std::vector{PlotSceneEvent{deadline + 890, 3, 9, 1}} &&
                     defaultQueue.events == expectedEvents && snapshot(sceneHome) == savedFiles,
                 "The default selection lost the admitted scene or failed to retain the unrelated deadline");
+        if (std::string_view(variant) == "scene") {
+            const auto withoutScenes = ContentSet::load({root / "without-scenes"}, &data);
+            auto dormant = prepareSession(sceneStorage, withoutScenes, sceneProfile, {});
+            const std::vector retained{PlotSceneEvent{deadline + 1, 1, 1, 2},
+                                       PlotSceneEvent{deadline + 890, 3, 9, 1}};
+            std::erase_if(expectedEvents, [](const auto &event) { return event.plot.has_value(); });
+            require(dormant.state()->worldSchedule->events == expectedEvents &&
+                        dormant.state()->worldSchedule->pendingPlots == retained &&
+                        dormant.state()->worldSchedule->nextSequence == state.worldSchedule->nextSequence,
+                    "Restoring without the scene provider lost a saved scene or reordered ordinary events");
+            GameSession waiting;
+            waiting.publish(dormant, withoutScenes);
+            auto update = waiting.prepareWorldUpdate();
+            waiting.commitSecurity(update);
+            require(waiting.state()->worldSchedule->pendingPlots == retained &&
+                        waiting.state()->plotPhase == state.plotPhase && snapshot(sceneHome) == savedFiles,
+                    "A due scene executed or was lost while its provider was unavailable");
+        }
         running.publish(resumed, selected);
         const auto beforeScene = *running.state();
         if (std::string_view(variant) == "scene-error") {

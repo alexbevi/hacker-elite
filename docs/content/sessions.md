@@ -232,9 +232,11 @@ When a provider declares multiple scene versions, its highest supported
 version determines the cumulative host surface and phase behavior. Optional
 features still require their own declarations.
 
-The selected stateless `run(date, act, scene) -> nil` receives the current
-world date and the scheduled IDs. It runs in the scheduler's strictly due
-prefix. New deadlines go before the first queued event with a later date.
+The [pack event registry](mission-scheduling.md#handler-registration) dispatches
+admitted scenes through the selected stateless `run(date, act, scene) -> nil`.
+It receives the current world date and scheduled IDs in the scheduler's strictly
+due prefix. With no scene provider, pending scenes keep their date and sequence
+outside the runnable queue. New deadlines go before the first queued event with a later date.
 The fast clock can move an existing deadline forward without moving its
 row. A later insertion keeps that row ahead of the events it was already
 blocking, even if the new event becomes the head.
