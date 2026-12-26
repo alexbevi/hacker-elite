@@ -1307,9 +1307,10 @@ now presents captured lost-login outcomes through the same checked transaction.
 ### Scheduled security resets
 
 WorldSchedule retains each pending `security-reset` event with its own date
-and insertion sequence. Body 19 adds this tag to the existing queue shape.
-Body 18 rejects it. Bodies 1..18 decode structurally without rules or writes,
-leaving a missing reset phase unprepared.
+and insertion sequence. Opening converts legacy typed reset entries from body
+19 onward to [stateless pack events](sessions.md#stateless-pack-events) in place.
+Bodies 1..18 decode structurally without rules or writes, leaving a missing
+reset phase unprepared.
 
 [Opening registration](mission-scheduling.md#opening-registration) queries the
 selected `next_deadline` when no reset is queued. New worlds pass `initial=true`
@@ -1318,11 +1319,12 @@ and the default uses the current date. Missing restored phases pass
 ones, survive provider changes. Opening preserves existing sequences, banks and
 RNG. A missing phase is eligible for preparation on restore.
 
-The [pack registry](mission-scheduling.md#handler-registration) binds
-`security-reset` to `hacker-elite:world.security-reset`. World admission processes
+The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+runs as `hacker-elite:events.security-reset` and applies the selected
+`hacker-elite:world.security-reset` sweep. World admission processes
 mail before the strictly due event prefix in saved order. Each reset sees the
 current candidate facts and RNG, including changes from earlier sweeps in the
-same batch. It inserts its own successor with
+same batch. Lua requests its successor using the selected
 `next_deadline(event.date, false)`. Cadence uses the event's saved date, including
 a fast-clock shift at the head. Equal deadlines follow insertion order. The
 two-pass bound leaves overdue successors queued for later admission.

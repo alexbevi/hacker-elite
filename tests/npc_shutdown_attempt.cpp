@@ -261,7 +261,7 @@ void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const
         const auto content=custom?ContentSet::load({base,root/"recovery-news"},&icu):ContentSet::load({base},&icu);
         const auto stem=std::string("recovery-")+name;
         const auto recover=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+            auto &state=*game.state();const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::SecurityReset,worldEventKind);
             require(event!=state.worldSchedule->events.end(),"Recovery cadence missing");state.date=event->date+1;state.worldNextUpdate=state.date-2;
             auto change=game.prepareWorldUpdate();game.commitSecurity(change);game.save(SessionStorage(home),content);
         };
@@ -277,7 +277,7 @@ void recovery(const IcuData &icu,const fs::path &base,const fs::path &root,const
             auto attempt=f.game.prepareWorldUpdate();f.game.commitSecurity(attempt);
             require(!target(*f.game.state()).running&&f.game.state()->news->empty(),"NPC attempt did not earn a pending offline recovery");
             auto &events=f.game.state()->worldSchedule->events;
-            std::erase_if(events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+            std::erase_if(events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});
             f.game.state()->worldSchedule->insert(WorldEventKind::SecurityReset,f.game.state()->date+5);
             f.game.save(SessionStorage(f.home),content);
             if(std::string_view(mode)=="continuous") {

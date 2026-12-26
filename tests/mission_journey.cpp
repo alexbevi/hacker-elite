@@ -1724,7 +1724,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
 }
 WorldEvent initializedResetEvent(const SessionState &state) {
     const auto &events=state.worldSchedule->events;
-    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,worldEventKind);
     require(found!=events.end(),"Initialized journey lost its reset event");return *found;
 }
 Json initializedContinuation(GameSession &session,const ContentSet &content) {
@@ -1936,7 +1936,7 @@ void resetJourney(Tour &t,const fs::path &home,bool custom,bool restart,const st
     const auto password=[&]{return session.state()->findComputer(address)->accounts()[0].password;};
     const auto event=[&] {
         const auto &events=session.state()->worldSchedule->events;
-        const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+        const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,worldEventKind);
         require(found!=events.end(),"Reset journey lost its saved event");return *found;
     };
     if(restart) {
@@ -2635,7 +2635,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         fs::copy(home, root / (scenario + "-" + std::string(phase) + "-profiles"), fs::copy_options::recursive);
     };
     const auto due = [&](WorldEventKind kind) {
-        const auto event = std::ranges::find(state.worldSchedule->events, kind, &WorldEvent::kind);
+        const auto event = std::ranges::find(state.worldSchedule->events, kind, worldEventKind);
         require(event != state.worldSchedule->events.end(), "Missing trace-user scheduled boundary");
         const auto sequence = event->sequence; const auto notified = event->date; state.date = notified + 1; state.worldNextUpdate = state.date - 1;
         t.frame(1001);
@@ -2715,7 +2715,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     Json result{{"paid", theftState(state, content)}};
     for (unsigned i = 0; i < 2; ++i) {
         const auto notified = due(WorldEventKind::SecurityReset);
-        const auto next = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
+        const auto next = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, worldEventKind);
         require(next->date == notified + (custom ? 1800 : 28800) && state.progress->livesRuined == 1,
                 "Saved trace recurrence changed its selected period or repeated identification");
         result["boundaries"].push_back(theftState(state, content));
@@ -2769,7 +2769,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     const auto culprit = state.findPerson(traceCulpritId)->name;
     const auto status = [&] { return state.actorFacts(PersonActor{traceCulpritId})->status; };
     const auto next = [&](WorldEventKind kind) {
-        const auto event = std::ranges::find(state.worldSchedule->events, kind, &WorldEvent::kind);
+        const auto event = std::ranges::find(state.worldSchedule->events, kind, worldEventKind);
         require(event != state.worldSchedule->events.end(), "Missing Remove User boundary " + std::string(worldEventKindName(kind)));
         return *event;
     };
@@ -3050,7 +3050,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const auto culprit = state.findPerson(traceCulpritId)->name;
     const auto status = [&](PersonId id) { return state.actorFacts(PersonActor{id})->status; };
     const auto next = [&](WorldEventKind kind) {
-        const auto event = std::ranges::find(state.worldSchedule->events, kind, &WorldEvent::kind);
+        const auto event = std::ranges::find(state.worldSchedule->events, kind, worldEventKind);
         require(event != state.worldSchedule->events.end(), "Missing framing boundary " + std::string(worldEventKindName(kind)));
         return *event;
     };
@@ -3384,7 +3384,7 @@ void completeIsolatedMissionSchedule(SessionState &state, const ContentSet &cont
     state.worldSchedule = prepareWorldSchedule(content, state, false).worldSchedule;
     auto &events = state.worldSchedule->events;
     for (auto &event : events) {
-        if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::SecurityReset)
+        if (event.kind != WorldEventKind::MissionGeneration && worldEventKind(event) != WorldEventKind::SecurityReset)
             event.date = *state.loanInterestNext;
     }
     std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -4482,7 +4482,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
     const auto capture=std::getenv("HE_MISSION_CAPTURE");
     Tour t{*renderer,*shared,session,capture?fs::path(capture)/scenario/std::string(mode):fs::path{},false};auto &state=*session.state();
     const auto due=[&](WorldEventKind kind) {
-        const auto event=std::ranges::find(state.worldSchedule->events,kind,&WorldEvent::kind);
+        const auto event=std::ranges::find(state.worldSchedule->events,kind,worldEventKind);
         require(event!=state.worldSchedule->events.end(),"Remove-computer schedule lost an event");return event->date;
     };
     std::unique_ptr<SessionStorage> replay;
@@ -5131,7 +5131,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install initialized fixture tools");
         for (const auto &host:state.hosts)
             if (host.listed && std::ranges::find(state.links,host.address)==state.links.end()) state.links.push_back(host.address);
-        for (auto &event:state.worldSchedule->events) if (event.kind!=WorldEventKind::SecurityReset) {
+        for (auto &event:state.worldSchedule->events) if (worldEventKind(event)!=WorldEventKind::SecurityReset) {
             event.date=state.date+100*28800;if(event.kind==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
         }
         std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});

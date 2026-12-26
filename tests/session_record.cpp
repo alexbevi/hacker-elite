@@ -1660,8 +1660,15 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     auto body18 = body; body18["version"] = 18; legacyRatings(body18); stripCriminalStorage(body18); body18["state"].erase("initialized_world");
     require(decodeSessionRecord(wireFrame(body18),state.profile,content).worldSchedule == state.worldSchedule,
             "Body-18 structural decode seeded a reset event");
+    const auto insertLegacyReset = [](WorldSchedule &queue, std::uint32_t date) {
+        const auto sequence = queue.nextSequence;
+        queue.insert(WorldEventKind::SecurityReset, date);
+        auto &event = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
+        event.kind = WorldEventKind::SecurityReset;
+        event.pack.reset();
+    };
     auto resetState = state;
-    resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
+    insertLegacyReset(*resetState.worldSchedule, *state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
     require(resetBody["version"] == 62 &&
@@ -1671,7 +1678,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             "Body-19 reset kind or queue order did not round trip");
     auto oldReset = resetBody; oldReset["version"] = 18; legacyRatings(oldReset); stripCriminalStorage(oldReset); oldReset["state"].erase("initialized_world"); reject(oldReset);
     const auto secondReset = *resetState.loanInterestNext + 8 * 86400 + 1;
-    resetState.worldSchedule->insert(WorldEventKind::SecurityReset, secondReset);
+    insertLegacyReset(*resetState.worldSchedule, secondReset);
     const auto pairedResets = encodeSessionRecord(resetState, content);
     require(decodeSessionRecord(pairedResets, state.profile, content).worldSchedule == resetState.worldSchedule,
             "Separate reset checks did not round trip");
@@ -1697,7 +1704,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(Json::parse(shiftedLegacy.begin() + 8, shiftedLegacy.end() - 4)["version"] == 62 &&
                 decodeSessionRecord(shiftedLegacy, state.profile, content).worldSchedule == shiftedQueue,
             "A shifted head already supported by the old record used a new version");
-    shiftedQueue.insert(WorldEventKind::SecurityReset, tie);
+    insertLegacyReset(shiftedQueue, tie);
     const auto insertedBytes = encodeSessionRecord(shifted, content);
     const auto insertedBody = Json::parse(insertedBytes.begin() + 8, insertedBytes.end() - 4);
     require(insertedBody["version"] == 138 &&

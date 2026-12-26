@@ -506,7 +506,8 @@ void verifyOpeningSchedule(const SessionState &state) {
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 1,
          .pack = PackEvent{"hacker-elite", "company-growth", "", true}},
         {WorldEventKind::MissionGeneration, start, 2},
-        {WorldEventKind::SecurityReset, start, 3},
+        {.kind = WorldEventKind::Pack, .date = start, .sequence = 3,
+                 .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
         {.kind = WorldEventKind::Pack, .date = start, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
         {WorldEventKind::NpcMissionDispatch, start, 6},
@@ -1568,7 +1569,7 @@ void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resource
                                        const SessionMission &mission, std::string_view address, const SessionDraft &claim) {
     isolateComputerActivity(checkpoint);
     auto &schedule = *checkpoint.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::SecurityReset; });
+    std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::SecurityReset; });
     const auto due = checkpoint.date;
     schedule.insert(WorldEventKind::SecurityReset, due);
 
@@ -1601,7 +1602,7 @@ void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resource
                     return story.type == 3 && story.date == due + 1 && story.data1 == address && story.data2 == " ";
                 }) == 1, "The ShinyHammer security sweep did not publish one deletion report for Arunmor");
         require(std::ranges::any_of(world.worldSchedule->events, [&](const auto &event) {
-                    return event.kind == WorldEventKind::SecurityReset && event.date == due + 480 * 60;
+                    return worldEventKind(event) == WorldEventKind::SecurityReset && event.date == due + 480 * 60;
                 }), "The ShinyHammer security sweep did not reschedule from the saved deadline");
         if (!queuedBeforeSweep) {
             auto queued = game.prepareMailSend(claim, "en");
@@ -5434,7 +5435,7 @@ void verifyAct2LaunchOrdinaryNotifications(const ContentSet &content, const Reso
     const auto target = site->address;
     const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
         const auto &successor = campaignEvent(published, {3, 1});
-        const auto reset = std::ranges::find(published.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
+        const auto reset = std::ranges::find(published.worldSchedule->events, WorldEventKind::SecurityReset, worldEventKind);
         require(reset != published.worldSchedule->events.end(), "The launch lost the security sweep successor");
         const bool recovered = successor.sequence < reset->sequence;
         const auto *computer = published.findComputer(target);
@@ -5479,7 +5480,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     const auto route = std::vector<std::string>{"127.0.0.1", relay->address, target};
     // Keep recovery on a later tick so this fixture can observe the immediate launch.
     for (auto &event : world.worldSchedule->events)
-        if (event.kind == WorldEventKind::SecurityReset && event.date <= deadline.date)
+        if (worldEventKind(event) == WorldEventKind::SecurityReset && event.date <= deadline.date)
             event.date = deadline.date + 86400;
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};

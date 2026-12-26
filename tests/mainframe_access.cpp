@@ -650,7 +650,7 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     constexpr auto kind = WorldEventKind::SecurityReset;
     auto &queue = *state.worldSchedule;
     const auto due = state.date;
-    std::erase_if(queue.events, [](const auto &event) { return event.kind == kind; });
+    std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == kind; });
     for (auto &event : queue.events)
         event.date = std::max(event.date, due + 60);
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });

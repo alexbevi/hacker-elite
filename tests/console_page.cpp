@@ -918,7 +918,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             candidate.worldNextUpdate = cutoff - 1;
             auto &schedule = *candidate.worldSchedule;
             std::erase_if(schedule.events, [](const auto &event) {
-                return event.plot || event.kind == WorldEventKind::SecurityReset;
+                return event.plot || worldEventKind(event) == WorldEventKind::SecurityReset;
             });
             if (raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
             schedule.insert(WorldEventKind::SecurityReset, cutoff);
@@ -959,7 +959,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                         restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
                         state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
                     "The tied raid and restart did not both publish or preserve the infection date");
-            const auto reset = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
+            const auto reset = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, worldEventKind);
             require(reset != state.worldSchedule->events.end() && reset->date == cutoff + 8 * 3600,
                     "The security successor lost the tied event's original deadline");
             const auto expectedReports = raidFirst ? std::vector{state.date + 3 * 3600} : std::vector<std::uint32_t>{};
@@ -1958,7 +1958,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         }},
         {"schedule_reset", {}, Nil, [&](Args) -> ScriptValue {
             auto &queue = *state.worldSchedule;
-            std::erase_if(queue.events, [](const auto &event) { return event.kind == WorldEventKind::SecurityReset; });
+            std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::SecurityReset; });
             queue.insert(WorldEventKind::SecurityReset, state.date);
             state.worldNextUpdate = state.date - 1;
             return {};

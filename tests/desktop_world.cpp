@@ -727,7 +727,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
     constexpr auto kind = WorldEventKind::SecurityReset;
     const auto deadline = state.date;
     auto &queue = *state.worldSchedule;
-    std::erase_if(queue.events, [](const auto &event) { return event.kind == kind; });
+    std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == kind; });
     queue.insert(kind, deadline);
     state.worldNextUpdate = deadline - 1;
     desktop.update(++now);

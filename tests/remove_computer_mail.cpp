@@ -148,7 +148,7 @@ struct Fixture {
             auto &bank = *std::ranges::find(state.hosts, target.address, &SessionHost::address)->files;
             bank.format();
             auto &schedule = *state.worldSchedule;
-            std::erase_if(schedule.events, [](const WorldEvent &event) { return event.kind == WorldEventKind::SecurityReset; });
+            std::erase_if(schedule.events, [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::SecurityReset; });
             schedule.insert(WorldEventKind::SecurityReset, state.date - 1);
         }
         state.generation=0;

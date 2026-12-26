@@ -95,7 +95,6 @@ registry must declare these bindings.
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
-| `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 | `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
 | `npc-dispatch` | [`hacker-elite:missions.npc-dispatch`](npc.md#npc-mission-dispatch-candidates) |
 | `npc-attempt` | [`hacker-elite:missions.npc-attempt`](npc.md#npc-file-attempts-and-bounce-evidence) |
@@ -113,7 +112,8 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [membership fees](financial-world.md#monthly-membership-fee),
 [company growth](world.md#monthly-company-growth), [offer expiry](#offer-ageing-and-expiry),
 [daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch)
-and [recent-hack checks](security.md#scheduled-recent-hack-updates).
+[recent-hack checks](security.md#scheduled-recent-hack-updates)
+and [security resets](security.md#scheduled-security-resets).
 These events dispatch through their pack handlers.
 
 ### Dispatch

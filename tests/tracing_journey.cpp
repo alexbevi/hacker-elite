@@ -118,7 +118,7 @@ struct Tour {
     }
     std::uint64_t next(WorldEventKind kind) const {
         const auto &events = session.state()->worldSchedule->events;
-        const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+        const auto event = std::ranges::find(events, kind, worldEventKind);
         require(event != events.end(), "Trace journey lost its scheduled event"); return event->sequence;
     }
     void due(WorldEventKind kind) {

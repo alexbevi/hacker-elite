@@ -214,7 +214,6 @@ private:
     void resolveGatewaySeizure(const WorldEvent &event);
     void dispatchMissionGeneration(const WorldEvent &event);
     void applyMissionDueCheck();
-    void dispatchSecurityReset(const WorldEvent &event);
 
     SessionSecurity &_security;
     SessionState &_after;
@@ -266,6 +265,15 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return recentHackDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
+        {WorldEventKind::SecurityReset, securityResetTarget,
+            [](ScheduledDispatch &dispatch) {
+                (void)dispatch._security.prepareReset(dispatch._after, std::nullopt, {}, &dispatch._breaches,
+                                                      &dispatch._schedule, &dispatch._source.read);
+                dispatch._effects.reset = true;
+            },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return dispatch._security._reset.nextDeadline(date);
+            }},
     };
     return events;
 }
@@ -290,7 +298,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
         Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
         Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
@@ -453,12 +460,6 @@ void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &e
 void SessionSecurity::ScheduledDispatch::dispatchPersonLegal(const WorldEvent &event) {
     _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
     _effects.legal = true;
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchSecurityReset(const WorldEvent &event) {
-    (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
-    _schedule.insert(event.kind, _security._reset.nextDeadline(event.date));
-    _effects.reset = true;
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchInterest(const WorldEvent &event) {

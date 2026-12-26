@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move periodic security resets onto saved pack events.**
-Preserve known deadlines, equal-date order and RNG. Verify that each successor
-and its bank, access and trace changes publish together through a saved
-continuation with the default or replacement rule.
+**Move recurring mission generation onto saved pack events.**
+Preserve known deadlines, RNG order and its ties with security resets.
+Verify that generated mission and population changes publish with their
+successor before and after restoring with a replacement rule.
 
 ## Desktop and core simulation priorities
 

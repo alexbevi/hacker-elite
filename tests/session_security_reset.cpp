@@ -125,7 +125,7 @@ void expectedReset(SessionState &state,const Json &expected,bool social=false) {
 }
 const WorldEvent &resetEvent(const SessionState &state) {
     const auto &events=state.worldSchedule->events;
-    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,worldEventKind);
     require(found!=events.end(),"Reset event is absent");return *found;
 }
 void resetCalendar(SessionState &state,std::uint32_t first) {
@@ -1107,10 +1107,18 @@ void checkPairedResets(const ContentSet &content, const fs::path &root, const Js
         auto queue = *initial.worldSchedule;
 
         const SessionStorage storage(fixture.home);
-        const auto reopen = [&] {
+        const auto reopen = [&](bool legacy = false) {
+            const auto expected = *session.state();
+            if (legacy) {
+                for (auto &event : session.state()->worldSchedule->events) {
+                    if (worldEventKind(event) != kind) continue;
+                    event.kind = kind;
+                    event.pack.reset();
+                }
+            }
             fixture.save();
             auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader(root));
-            require(opening.state()->sameWorld(*session.state()), "Paired reset state changed across reload");
+            require(opening.state()->sameWorld(expected), "Paired reset state changed across reload");
             session.publish(opening, content);
         };
         const auto advance = [&](std::uint32_t now) -> const SessionState & {
@@ -1130,7 +1138,7 @@ void checkPairedResets(const ContentSet &content, const fs::path &root, const Js
                     "Paired resets lost a successor or rotated the restored target twice");
         };
 
-        reopen();
+        reopen(true);
         const auto &equal = advance(due);
         require(equal.worldSchedule == queue && computer(equal) == before && equal.randomSeed == seed,
                 "Paired resets ran at equality");
@@ -1164,7 +1172,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             if(legacy) {
                 require(!after.gateway.instanceId&&!after.gateway.proximity&&!after.gateway.definitionValue&&
                     !after.progress&&!after.news,"Body-18 decode fabricated later gateway, progress or news facts");
-                require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;}),
+                require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
                 const auto expiry = std::ranges::find(after.worldSchedule->events, WorldEventKind::OfferExpiry,
                                                       &WorldEvent::kind);
@@ -1201,7 +1209,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         require(initial.randomSeed==seed.randomSeed&&initial.companyWorld==seed.companyWorld&&
                     resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
         if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
-            {WorldEventKind::MissionGeneration,seed.date,1},{WorldEventKind::SecurityReset,seed.date,2},
+            {WorldEventKind::MissionGeneration,seed.date,1},{.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+                 .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 3,
              .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
             {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 5,
@@ -1209,7 +1218,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             {WorldEventKind::LoanInterest,seed.date,6},
             {.kind = WorldEventKind::Pack, .date = nextMonth(seed), .sequence = 4,
              .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},"Native supported opening order differs");
-        auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+        auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});
         const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);
         require(resetEvent(added).date==missing.date+(custom?9:28800)&&resetEvent(added).sequence==sequence&&
                     added.randomSeed==missing.randomSeed&&added.companyWorld==missing.companyWorld,
@@ -1239,7 +1248,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             for(auto &system:computer(expectedWorld).security.systems)system.enabled=true;
             expectedWorld.randomSeed=value.at("seed").get<std::uint32_t>();expectedWorld.worldNextUpdate=deadline+5;
             const auto oldSequence=expectedWorld.worldSchedule->nextSequence;
-            std::erase_if(expectedWorld.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+            std::erase_if(expectedWorld.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});
             expectedWorld.worldSchedule->insert(WorldEventKind::SecurityReset,deadline+period);
             require(resetEvent(change.state()).sequence==oldSequence&&encodeSessionRecord(change.state(),chosen)==encodeSessionRecord(expectedWorld,chosen),
                     "Periodic publication changed unrelated records, queue order or sequence");
@@ -1252,7 +1261,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
     }
     {
         Fixture f(content,root/"periodic-legacy-saved",root,{.disabled=true});auto &state=*f.session.state();
-        resetCalendar(state,state.date+100);std::erase_if(state.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});f.save();
+        resetCalendar(state,state.date+100);std::erase_if(state.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::SecurityReset;});f.save();
     }
     for(const auto name:{"default","recurring"}) {
         const bool custom=std::string_view(name)=="recurring";const auto chosen=custom?selected("recurring"):ContentSet::load({base},&data);
