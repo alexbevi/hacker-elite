@@ -147,8 +147,11 @@ lifecycle and the private checks from live acceptance.
 
 ## Defrag
 
-Launch the installed Defrag tool, then start compaction. The task uses the
-local gateway's Memory bank. It keeps files in memory order and consolidates
+Launch the installed Defrag tool, then start compaction.
+`hacker-elite:defrag-window` selects the
+[Lua layout](../../packs/hacker-elite/src/ui/tasks/defrag.lua) through the
+[shared file tool window bindings](#file-tool-window-bindings). The task uses
+the local gateway's Memory bank. It keeps files in memory order and consolidates
 free slots after them. The existing file IDs, contents, capacity and format
 history carry through the operation.
 
@@ -648,14 +651,15 @@ independently of the task's current phase.
 
 ### File tool window bindings
 
-File Copier and File Deleter share the same view contract. On open, the adapter
-invokes `open()` and passes its result to `compose(state)`. Composition returns
-`"window"` and declares each control and sprite role once.
+File Copier, File Deleter, and Defrag share the window contract. On open, the
+adapter invokes `open()` and passes its result to `compose(state)`. Composition
+returns `"window"` and declares each control role once.
 
 | Host | Contract |
 | --- | --- |
-| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `select`, `close`, or the empty string. |
-| `sprite(role, path)` | Select a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover`, or `close-pressed`. Sprites scale to their control rectangles. |
+| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Copier and Deleter use `select`. Defrag uses `start`. |
+| `sprite(role, path)` | Copier and Deleter each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover`, and `close-pressed`. Sprites scale to their control rectangles. |
+| `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
 The title anchors movement. C++ moves the controls together, computes the
@@ -668,9 +672,10 @@ The adapter picks phase captions from each tool's catalog family.
 Reference English stays unclipped. Localized captions clip horizontally at
 the authored progress edge and reveal whole graphemes with the native timing.
 
-In [development mode](runtime.md#development-reload), point at either window
-and press **F5**. The replacement keeps the window origin, movement, caption
-reveal, and the same task and source. Its progress width uses the new layout's
+In [development mode](runtime.md#development-reload), point at a file tool
+window and press **F5**. The replacement keeps the window origin, movement,
+caption reveal and the same task. A copy or deletion keeps its source.
+Defrag keeps the active private scan and its work counters. Its progress width uses the new layout's
 extent. Failed layout or art preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout for later openings.

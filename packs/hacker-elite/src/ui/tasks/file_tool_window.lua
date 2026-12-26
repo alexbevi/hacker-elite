@@ -7,10 +7,12 @@ end
 local function create(icon, controls)
     local function compose()
         controls()
-        host.sprite("icon", icon)
-        host.sprite("close", "close.tif")
-        host.sprite("close-hover", "close_h.tif")
-        host.sprite("close-pressed", "close_c.tif")
+        if icon then
+            host.sprite("icon", icon)
+            host.sprite("close", "close.tif")
+            host.sprite("close-hover", "close_h.tif")
+            host.sprite("close-pressed", "close_c.tif")
+        end
         return "window"
     end
     return {open = empty, compose = compose, handle = empty}

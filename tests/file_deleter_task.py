@@ -15,6 +15,24 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
+def view_pack(root, base_version, name, target, messages=None):
+    folder = root / name
+    folder.mkdir()
+    write_json(folder / 'manifest.json', {
+        'format_version': 1, 'id': name, 'version': '1.0.0',
+        'title': name, 'default_locale': 'en' if messages else None,
+        'catalogs': {'en': 'en.json'} if messages else {},
+        'script_api': 1, 'lua': '5.5', 'requires': ['catalogs-v1', 'views-v1'],
+        'dependencies': {'hacker-elite': base_version},
+        'views': {'window': {'script': 'layout.lua', 'replaces': 'hacker-elite:' + target}},
+        'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
+                       'source': 'Original test fixture'},
+    })
+    if messages:
+        write_json(folder / 'en.json', {'format_version': 1, 'locale': 'en', 'messages': messages})
+    return folder
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite deletion task ') as directory:
@@ -24,17 +42,7 @@ if __name__ == '__main__':
             (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         (root/'graphics/software/del.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
         model = json.loads((base/'manifest.json').read_text())
-        folder = root / 'deleter-window'
-        folder.mkdir()
-        write_json(folder / 'manifest.json', {
-            'format_version': 1, 'id': 'deleter-window', 'version': '1.0.0',
-            'title': 'File Deleter window fixture', 'default_locale': None, 'catalogs': {},
-            'script_api': 1, 'lua': '5.5', 'requires': ['catalogs-v1', 'views-v1'],
-            'dependencies': {'hacker-elite': model['version']},
-            'views': {'window': {'script': 'layout.lua', 'replaces': 'hacker-elite:file-deleter-window'}},
-            'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
-                           'source': 'Original test fixture'},
-        })
+        folder = view_pack(root, model['version'], 'deleter-window', 'file-deleter-window')
         (folder / 'layout.lua').write_text('''local function empty() return "" end
 local function compose()
     host.control("title", 205, 430, 20, 15, "select")
@@ -52,6 +60,21 @@ end
 return {open = empty, compose = compose, handle = empty}
 ''')
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/file_deleter.lua', root / 'file_deleter.lua')
+        folder = view_pack(root, model['version'], 'defrag-window', 'defrag-window',
+                           {'ready': 'Begin pass', 'stop': 'Stop pass'})
+        (folder / 'layout.lua').write_text('''local function empty() return "" end
+local function compose()
+    host.control("title", 225, 450, 80, 16, "")
+    host.control("border", 320, 450, 90, 15, "start")
+    host.control("progress", 320, 452, 90, 13, "")
+    host.control("close", 425, 450, 75, 16, "close")
+    host.label("title", "defrag-window:ready")
+    host.label("close", "defrag-window:stop")
+    return "window"
+end
+return {open = empty, compose = compose, handle = empty}
+''')
+        shutil.copyfile(Path(__file__).parent / 'lua/scenarios/defrag.lua', root / 'defrag.lua')
         default = behavior_script(base, 'tasks.file-deleter').read_text()
         for name in ['custom','provider-error']:
             folder = root/name

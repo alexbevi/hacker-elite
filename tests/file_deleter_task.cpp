@@ -59,6 +59,7 @@ struct Fixture {
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom") args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
+        if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen deletion checkpoint");
@@ -300,8 +301,12 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             !f.remote().atMemory(0) && f.remote().atMemory(8) &&
             desktop.buttons().get("fileserverscreen_file 0")->caption.starts_with("Free space"),"Remote deletion did not publish its File Server rows");
     }
-    for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom"}) {
+    const Test::InspectionScenario defrag(*renderer, *window, root, "defrag.lua");
+    for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
+                                   "defrag-window-full", "defrag-window-close"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
+        const bool replacement = name.starts_with("defrag-window-");
+        if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
         auto &session = f.session;
         auto &gateway = session.state()->gateway;
         gateway.memory = 9;
@@ -344,7 +349,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         const auto suffix = std::to_string(task.instance);
         const auto progress = "defrag_progress " + suffix;
         const auto close = "defrag_close " + suffix;
-        click("defrag_title " + suffix);
+        if (replacement) now = defrag("start", desktop, *f.shared, now);
+        else click("defrag_title " + suffix);
         require(gateway.files == original, "Starting compaction changed live files");
         if (name == "defrag-stale") {
             require(gateway.files.insert({"New file", 1, 1}, 0).has_value(), "Cannot mutate compaction fixture");
@@ -354,12 +360,16 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Stale compaction overwrote newer file edits");
             continue;
         }
-        if (name == "defrag-close") {
-            for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < 8; ++i)
+        const int partialWidth = replacement ? 6 : 8;
+        if (replacement || name == "defrag-close") {
+            for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < partialWidth; ++i)
                 advance(100);
-            require(desktop.buttons().get(progress)->bounds.w >= 8 &&
-                        desktop.buttons().get(progress)->bounds.w < 14 && gateway.files == original,
+            const auto width = desktop.buttons().get(progress)->bounds.w;
+            require(width >= partialWidth && width <= partialWidth + 5 && gateway.files == original,
                     "Compaction published in-transit files or missed the partial scan");
+            if (replacement) now = defrag("reload", desktop, *f.shared, now);
+        }
+        if (name.ends_with("-close")) {
             session.save(*f.shared->sessions, *f.shared->content);
             const auto inProgress = f.shared->sessions->load(f.profile, *f.shared->content);
             require(inProgress && inProgress->state.gateway.files == original,
@@ -373,12 +383,17 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 advance(100);
             }
             require(desktop.buttons().get(progress)->caption == "Complete", "Compaction did not finish");
+            if (replacement) {
+                require(desktop.buttons().get(progress)->bounds.w == 90,
+                        "Defrag did not fill the replacement progress extent");
+                now = defrag("memory", desktop, *f.shared, now);
+            }
             click(close);
         }
         require(!session.hasDefragTask(task) && gateway.files.entries() == original.entries() &&
                     gateway.files.nextId() == original.nextId() && gateway.files.formatted() == original.formatted(),
                 "Compaction changed file IDs, metadata, format or lifetime");
-        const bool full = name == "defrag-full";
+        const bool full = name.ends_with("-full");
         require(gateway.files.atMemory(0) && gateway.files.atMemory(0)->id == *first &&
                     gateway.files.atMemory(full ? 2 : 4) && gateway.files.atMemory(full ? 2 : 4)->id == *second &&
                     gateway.files.atMemory(full ? 4 : 7) && gateway.files.atMemory(full ? 4 : 7)->id == *tool &&

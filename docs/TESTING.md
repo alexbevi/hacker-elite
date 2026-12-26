@@ -637,7 +637,9 @@ with a retained modem snapshot, a rejected edit, held input and a fresh Gateway 
 during source movement and a download, with rejected artwork, a held release and
 checked storage after reload.
 `file-deleter-task-contract` exercises a [replacement Deleter window](../tests/lua/scenarios/file_deleter.lua)
-through Memory selection, progress, F5 and cancellation.
+through Memory selection, progress, F5 and cancellation. The same contract
+exercises [Defrag's replacement window](../tests/lua/scenarios/defrag.lua)
+through start, F5, early close and completed Memory publication.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

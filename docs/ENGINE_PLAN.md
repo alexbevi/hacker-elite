@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Gateway Defrag task window into Lua.**
-Reuse the shared file tool adapter for the start and close controls. Verify
-that a replacement view preserves scan progress and checked Memory publication.
+**Register queued NPC mission attempts through the pack event registry.**
+Preserve the captured actor and deadline across restore. Verify that the
+selected attempt publishes its outcome once and rejects failed candidates atomically.
 
 ## Desktop and core simulation priorities
 
