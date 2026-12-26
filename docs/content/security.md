@@ -459,8 +459,10 @@ save/reload/UI acceptance or live seizure execution is established here.
 
 ## Pending seizure execution and ordinary endings
 
-SessionSecurity dispatches saved warning/seizure payloads in the existing strictly
-due, insertion-stable, at-most-two-pass scheduler. Warning requires known current
+The [pack event registry](mission-scheduling.md#handler-registration) binds
+`gateway-seizure-warning` and `gateway-seizure` to `hacker-elite:world.gateway-seizure`.
+The scheduler preserves dates and insertion order across restore, and invokes
+the selected export only when its event is strictly due. Warning requires known current
 proximity and applies the selected increment with signed-int32 wrapping. It does
 not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER
 or a member of the saved actor cohort before invoking selected resolve. Unknown
@@ -507,12 +509,6 @@ Return, even while the caption is still typing. Lua selects a duration of
 Return opens Login. A later load opens the frozen obituary through its existing
 read-only route. [Presentation and native mapping](../evidence/obituary-ui.md),
 [focused publication/UI check](../../tests/seizure_ending.py).
-
-This enables execution of existing pending warnings, fatal seizures and escapes.
-Caught-hack admission, gateway ID advance and other legal outcomes remain
-unfinished. Escape uses world-mail-v9/rating_delta. Provider count and exports
-are unchanged; current save and execution identities are in the
-[runtime inventory](../runtime-inventory.md).
 
 ## Obituary calculation candidates
 

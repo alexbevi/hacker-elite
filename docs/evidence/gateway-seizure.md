@@ -265,7 +265,8 @@ provider state or runtime-contract change.
 
 Selected [world.gateway-seizure policy](../content/security.md#gateway-seizure-candidates)
 owns the unconditional warning increment and non-Player/equal-ID/changed-ID
-outcomes in gateway_seizure.lua. Its v2 contract retains only warning/resolve.
+outcomes. The [pack registry](../content/mission-scheduling.md#handler-registration)
+routes both saved event kinds to the selected rule.
 [world.caught-legal](../content/security.md#caught-legal-request-candidates) now owns
 the complete independent 180/178-minute and 5/4-minute requests for Player/NPCs.
 C++ validates scoped facts, numeric bounds and private results. The default

@@ -6,7 +6,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "hacker-elite:world.gateway-seizure";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid gateway-seizure contract or candidate");
 }
@@ -17,7 +16,7 @@ std::int32_t integer(const ScriptValue &value) {
 }
 GatewaySeizureRule::GatewaySeizureRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(behavior); _provider = selected.provider;
+    const auto selected = content.behavior(gatewaySeizureTarget); _provider = selected.provider;
     require(selected.requirements.contains("gateway-seizure-v2") && !selected.declaration.stateSchema &&
         selected.declaration.exports.size() == 2);
     for (const auto &[name, args, kind] : std::array{
@@ -56,7 +55,7 @@ ScriptValue GatewaySeizureRule::invoke(std::string_view operation, std::span<con
                                      std::vector<ScriptHostFunction> hosts) {
     require(!_running && checkActive());
     try {
-        auto instance = _content->activate(behavior, std::move(hosts), _cancellation);
+        auto instance = _content->activate(gatewaySeizureTarget, std::move(hosts), _cancellation);
         _running = true;
         auto value = instance->invoke(operation, arguments, _cancellation);
         _running = false; require(checkActive()); return value;

@@ -52,30 +52,59 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         seed.companyWorld->companies.front().administrator="";
         seed.gateway.instanceId=7; seed.gateway.proximity=INT32_MAX; seed.gateway.definitionValue=15000;
         seed.progress=SessionProgress{3,4,5}; seed.bootComplete=true; seed.speed=1;
-        SessionStorage storage(home); storage.save(seed,rules);
-        auto opening=prepareSession(storage,rules,profile,{});
-        GameSession game; game.publish(opening,rules);
-        auto &state=*game.state();
-        state.worldSchedule->events.clear();state.worldSchedule->missionDueEnabled=false; state.loanInterestNext=state.date+1000;
-        state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
+        seed.worldSchedule.emplace();
+        seed.worldSchedule->missionDueEnabled = false;
+        seed.loanInterestNext = seed.date + 1000;
+        seed.worldSchedule->insert(WorldEventKind::LoanInterest,*seed.loanInterestNext);
         const auto payload=[&](std::string name,std::int32_t id) {
-            return GatewaySeizureEventData{std::move(name),id,state.missions.front().description};
+            return GatewaySeizureEventData{std::move(name),id,seed.missions.front().description};
         };
-        auto warning=payload("Unresolved warning target",INT32_MIN); warning.wrappedDate=state.date+1;
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,state.date-2,warning);
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-2,payload(state.population->people.front().name,7));
+        auto warning=payload("Unresolved warning target",INT32_MIN); warning.wrappedDate=seed.date+1;
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,seed.date-2,warning);
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-2,payload(seed.population->people.front().name,7));
         const auto id=scenario==Scenario::Forced?8:7;
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,payload("PLAYER",id));
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,state.date-1,warning);
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-1,payload("PLAYER",id));
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,seed.date-1,warning);
         auto last=payload("PLAYER",id);
         last.reason={"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.from",{}};
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,last);
-        state.worldNextUpdate=0;
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-1,last);
+        warning.wrappedDate = seed.date + 60;
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning, seed.date, warning);
+        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure, *warning.wrappedDate, last);
+        seed.worldNextUpdate = 0;
+        const auto seizureEvents = [](const WorldSchedule &queue) {
+            auto events = queue.events;
+            std::erase_if(events, [](const auto &event) { return !event.seizure; });
+            return events;
+        };
+        const auto savedEvents = seizureEvents(*seed.worldSchedule);
+        SessionStorage storage(home);
+        storage.save(seed, rules);
+        const auto disk = files(home);
+        auto opening = prepareSession(storage, rules, profile, {});
+        require(seizureEvents(*opening.state()->worldSchedule) == savedEvents && files(home) == disk,
+                "Restore changed the seizure queue or wrote the profile");
+        GameSession game;
+        game.publish(opening, rules);
+        auto &state = *game.state();
+        auto keptEvents = savedEvents;
+        std::erase_if(keptEvents, [&](const auto &event) { return event.date < state.date; });
         auto before=encodeSessionRecord(state,rules);
-        const auto disk=files(home);
         if (failed) {
             rejects([&]{game.prepareWorldUpdate();});
             require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Late rule failure published earlier warning or ending");
+            auto restored = prepareSession(storage, content, profile, {});
+            require(seizureEvents(*restored.state()->worldSchedule) == savedEvents,
+                    "Rejected resolution lost its saved warning or seizure");
+            GameSession retry;
+            retry.publish(restored, content);
+            auto terminal = retry.prepareWorldUpdate();
+            retry.completeTerminal(terminal, storage, content);
+            const auto saved = storage.load(profile, content);
+            const auto proximity = std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX) + 4u);
+            require(saved && saved->state.obituary && saved->state.gateway.proximity == proximity &&
+                        seizureEvents(*saved->state.worldSchedule) == keptEvents,
+                    "Retried resolution did not save the due effects and retained events together");
             return;
         }
         if (!declined) {
@@ -91,6 +120,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX)+std::uint32_t(declined?-6:4));
         require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");
+        require(seizureEvents(*change.state().worldSchedule) == keptEvents,
+                "Dispatch consumed exact-date or future seizure events");
         if (declined) {
             require(!change.state().obituary,"Custom refusal fell back to fatal policy");
             game.commitSecurity(change);

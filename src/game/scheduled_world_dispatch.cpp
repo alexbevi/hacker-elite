@@ -248,6 +248,8 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::GatewayExchange, gatewayExchangeTarget, &ScheduledDispatch::dispatchGatewayExchange},
         Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
+        Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
+        Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -319,10 +321,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (event.legal) {
         _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
         _effects.legal = true;
-    } else if (event.kind == WorldEventKind::GatewaySeizureWarning) {
-        warnGatewaySeizure(event);
-    } else if (event.kind == WorldEventKind::GatewaySeizure) {
-        resolveGatewaySeizure(event);
     } else if (event.kind == WorldEventKind::MissionDeadline) {
         const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
         if (mission != _after.missions.end()) {
@@ -445,7 +443,7 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent 
     if (outcome.kind == GatewaySeizureKind::Escaped)
         _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
     if (outcome.kind == GatewaySeizureKind::Disavowed) {
-        SessionText reason{"hacker-elite:world.gateway-seizure",
+        SessionText reason{std::string(gatewaySeizureTarget),
             "hacker-elite:seizure.disavowed.reason",
             {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
              {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};

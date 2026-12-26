@@ -8,6 +8,7 @@
 #include <vector>
 
 namespace HackerElite {
+inline constexpr std::string_view gatewaySeizureTarget = "hacker-elite:world.gateway-seizure";
 struct GatewaySeizureFacts {
     // Resolve requires the caller to resolve the named person first. Warning
     // observes the captured name without a person lookup or ID guard.

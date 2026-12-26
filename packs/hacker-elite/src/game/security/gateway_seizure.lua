@@ -1,11 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function warning(proximity)
+
+local function warning()
     return 2
 end
+
 local function resolve()
     if not host.is_player() then host.outcome("none", 0, 0)
     elseif host.current_id() == host.captured_id() then host.outcome("disavow", 0, 0)
     else host.outcome("escape", -30, 150) end
     return nil
 end
-return {warning=warning, resolve=resolve}
+
+return {warning = warning, resolve = resolve}

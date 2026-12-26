@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register Gateway seizure warnings and resolutions through the pack event registry.**
-Preserve the warning and resolution order across restore. Verify terminal
-publication and rollback when the selected resolution fails.
+**Reload the File Copier window during an active download.**
+Preserve the task handle, source, work counters and window movement across F5.
+Verify that rejected artwork leaves the current controls usable and a held
+release cannot activate a replacement action.
 
 ## Desktop and core simulation priorities
 

@@ -2354,7 +2354,7 @@
       }
     },
     "world.gateway-seizure": {
-      "script": "src/gateway_seizure.lua",
+      "script": "src/game/security/gateway_seizure.lua",
       "state_schema": null,
       "exports": {
         "warning": {
