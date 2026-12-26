@@ -15,7 +15,7 @@ class TraceTrackerWindow : public TaskWindow {
     TraceTrackerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                        const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
                        TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
-                       TaskClock clock = {});
+                       TaskClock clock = {}, std::string target = "hacker-elite:trace-tracker-window");
     ~TraceTrackerWindow() override;
     TraceTrackerWindow(const TraceTrackerWindow &) = delete;
     TraceTrackerWindow &operator=(const TraceTrackerWindow &) = delete;

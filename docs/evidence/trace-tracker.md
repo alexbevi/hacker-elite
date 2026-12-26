@@ -53,9 +53,11 @@ selects the observer after the live installed-file check. Its default admits
 versions 1–4 and declines unknown versions. The C++ task uses those four
 observation modes.
 
-TraceTrackerWindow owns passive display, buttons, movement, glyph/bitmap caches,
-render clipping and sound preparation. Destruction hides the view; CPU-row Show
-recreates it with the native title and entrance movement, retaining task timers
+The [pack view](../content/security.md#trace-tracker-view) declares the passive
+display, buttons, entrance and cue. TraceTrackerWindow interpolates movement,
+prepares glyphs, bitmaps and sound, and clips rendering. Destruction hides the
+view. CPU-row Show recreates it with the native title and entrance movement,
+retaining task timers
 and mute. Status templates live under trace-tracker.ui with named integer
 percentage/seconds/estimate arguments. English uses native captions; localized
 single lines are shaped whole and clipped to the native display rather than

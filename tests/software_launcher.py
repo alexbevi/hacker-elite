@@ -37,7 +37,6 @@ def fixtures(root, base):
     rule["script"] = "scripts/launch.lua"
     pack["behaviors"] = {"launch": rule}
     pack["replacements"] = {"hacker-elite:" + launch_target: "launch"}
-    write_json(folder / "manifest.json", pack)
     (folder / "scripts/launch.lua").write_text("""
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)
@@ -50,6 +49,16 @@ return {select = function(title, version)
   return "unavailable"
 end}
 """, encoding="utf-8")
+
+    trace_view = "trace-tracker-window"
+    trace = (base / manifest["views"][trace_view]["script"]).read_text(encoding="utf-8")
+    custom_trace = (trace.replace("909, 753, 500", "869, 740, 550")
+                    .replace('100, 0, "close"', '100, 0, "dismiss"')
+                    .replace('local actions = {close = "close"', 'local actions = {dismiss = "close"'))
+    pack["requires"].append("views-v1")
+    pack["views"] = {"trace": {"script": "layout.lua", "replaces": "hacker-elite:" + trace_view}}
+    write_json(folder / "manifest.json", pack)
+    (folder / "layout.lua").write_text(custom_trace, encoding="utf-8")
 
     lookup_view = "ip-lookup-window"
     lookup = (base / manifest["views"][lookup_view]["script"]).read_text(encoding="utf-8")

@@ -3967,11 +3967,11 @@ void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
+void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, _taskSounds, now, _shared->localized,
-        _taskClock ? _taskClock : TaskClock([this] { return _now; })));
+        _taskClock ? _taskClock : TaskClock([this] { return _now; }), std::move(target)));
 }
 void Desktop::presentSecurityBypass(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
@@ -4052,7 +4052,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("revelation-tracker", [&](std::string target) { presentRevelationTracker(handle, now, std::move(target)); },
                 Layout::Script);
     else if (_session->traceTracker(handle))
-        present("trace-tracker", [&](std::string) { presentTraceTracker(handle, now); });
+        present("trace-tracker", [&](std::string target) { presentTraceTracker(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->gatewayDevice(handle))
         present("gateway.device", [&](std::string) { presentGatewayDevice(handle); });
     else if (_session->securityBypass(handle))

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/voice_analyser_window.h"
-#include "app/view_arguments.h"
+#include "ui/task_view_layout.h"
 #include "content/view_action.h"
 #include "ui/render_state.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
-#include "ui/view_image.h"
 #include <algorithm>
 #include <cmath>
 
@@ -23,69 +22,25 @@ constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "wav
 constexpr std::array<std::string_view, 9> phases{"awaiting-voice", "awaiting-data", "recording", "analysing",
     "analysed", "playing", "played", "downloading", "downloaded"};
 
-std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
-    const auto found = std::ranges::find(names, name);
-    if (found == names.end()) throw std::runtime_error("Unknown Voice Analyser window role or phase");
-    return static_cast<std::size_t>(found - names.begin());
-}
+constexpr std::array<std::string_view, 2> spriteRoles{"close", "play"};
 
 struct VoiceLayout {
-    struct Control {
-        SDL_Rect bounds{};
-        SDL_Point offset{};
-        std::string id, action, label, tooltip;
-        std::array<std::string, 3> sprites;
-    };
-    std::array<Control, 5> controls;
-    std::array<std::string, 9> captions;
+    std::array<TaskView::Control, roles.size()> controls;
+    std::array<TaskView::SpriteSet, spriteRoles.size()> sprites;
+    std::array<std::string, phases.size()> captions;
 };
 
 VoiceLayout compose(const ContentSet &content, std::string_view target, std::string_view state, TaskHandle handle) {
-    using enum ScriptKind;
-    using namespace ViewArguments;
     VoiceLayout layout;
     const std::array<ScriptValue, 2> args{std::string(state), std::to_string(handle.instance)};
     const auto result = content.invokeView(target, "compose", args, {
-        {"control", {String, String, Integer, Integer, Integer, Integer, Integer, Integer, String, String, String},
-            Nil, [&](auto values) -> ScriptValue {
-                auto &control = layout.controls[indexOf(roles, string(values[0]))];
-                const auto &id = string(values[1]);
-                if (!control.id.empty() || id.empty() || id.size() > 128 || id.find(char(0)) != id.npos)
-                    throw std::runtime_error("Invalid or duplicate Voice Analyser control");
-                control.id = id;
-                control.bounds = region(values.subspan(2, 4));
-                control.offset = {number(values[6], -1023, 1023), number(values[7], -767, 767)};
-                control.action = string(values[8]);
-                control.label = string(values[9]);
-                control.tooltip = string(values[10]);
-                if (control.action.size() > 64)
-                    throw std::runtime_error("Voice Analyser action is too long");
-                return {};
-            }},
-        {"sprites", {String, String, String, String}, Nil, [&](auto values) -> ScriptValue {
-            const auto role = indexOf(roles, string(values[0]));
-            auto &sprites = layout.controls[role].sprites;
-            if ((role != 1 && role != 4) || !sprites.front().empty())
-                throw std::runtime_error("Invalid or duplicate Voice Analyser sprites");
-            for (std::size_t i = 0; i < sprites.size(); ++i) {
-                const auto &name = string(values[i + 1]);
-                if (!viewAssetName(name) || !name.ends_with(".tif"))
-                    throw std::runtime_error("Invalid Voice Analyser sprite");
-                sprites[i] = name;
-            }
-            return {};
-        }},
-        {"caption", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            auto &key = layout.captions[indexOf(phases, string(values[0]))];
-            if (!key.empty() || string(values[1]).empty())
-                throw std::runtime_error("Invalid or duplicate Voice Analyser caption");
-            key = string(values[1]);
-            return {};
-        }},
+        TaskView::controlBinding(roles, layout.controls),
+        TaskView::spriteBinding(spriteRoles, layout.sprites),
+        TaskView::captionBinding(phases, layout.captions),
     });
     const auto missing = [](const auto &key) { return key.empty(); };
     if (result != "window" || layout.controls[0].label.empty() ||
-        layout.controls[1].sprites.front().empty() || layout.controls[4].sprites.front().empty() ||
+        layout.sprites[0].front().empty() || layout.sprites[1].front().empty() ||
         std::ranges::any_of(layout.captions, missing) ||
         std::ranges::any_of(layout.controls, [&](const auto &control) { return missing(control.id); }))
         throw std::runtime_error("Incomplete Voice Analyser layout");
@@ -257,9 +212,9 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         std::size_t bytes = 0;
         for (std::size_t i = 0; i < 3; ++i) {
             next.close[i] = std::make_unique<ImageTexture>(renderer,
-                loadViewImage(resources, next.layout.controls[1].sprites[i], 85, i * 2, bytes));
+                loadViewImage(resources, next.layout.sprites[0][i], 85, i * 2, bytes));
             next.play[i] = std::make_unique<ImageTexture>(renderer,
-                loadViewImage(resources, next.layout.controls[4].sprites[i], 85, i * 2 + 1, bytes));
+                loadViewImage(resources, next.layout.sprites[1][i], 85, i * 2 + 1, bytes));
             backgrounds.button(titleBox, static_cast<ButtonState>(i));
         }
         paint(next.title, titleBox, true, 0);

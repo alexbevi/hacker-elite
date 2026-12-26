@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local layouts = {
+  ["trace-tracker"] = "hacker-elite:trace-tracker-window",
   ["voice-analyser"] = "hacker-elite:voice-analyser-window",
   ["ip-lookup"] = "hacker-elite:ip-lookup-window",
   ["file-copier"] = "hacker-elite:file-copier-window",

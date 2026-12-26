@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Trace Tracker window composition into the pack.**
-Preserve entrance motion, passive display, mute, and checked beep publication
-while Lua chooses the control layout and actions.
+**Reload the Trace Tracker view during development.**
+Replace the live layout and actions atomically while retaining the attached
+observer, its caption, mute, and beep phase.
 
 ## Desktop and core simulation priorities
 

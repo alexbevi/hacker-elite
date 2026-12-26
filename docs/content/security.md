@@ -1688,10 +1688,10 @@ CPU policy supplies work. Pause and zero allocation stop observation; hiding or
 closing the observer cannot stop shared tracing. View recreation retains timers
 and mute, starts with the native title and repeats the entrance movement.
 Save retains live tasks; restore drops the tracker and transient trace, retaining
-purchased software. TraceTrackerWindow owns controls, glyph/bitmap preparation,
-500-ms movement, clipping and quarter-gain tracebleep.wav requests. A failed
-preparation publishes neither caption state nor a beep; dispatch retires a
-failed task through the existing registry contract.
+purchased software. The C++ presenter prepares glyphs and bitmaps, interpolates
+positions, clips the display and stages cues. A failed preparation publishes
+neither caption state nor a beep. Dispatch retires a failed task through the
+existing registry contract.
 
 The trace-tracker.ui catalog family contains title, task.title, close.tooltip,
 audio.tooltip and status.traced/none/begun/progress/imminent/percentage/seconds/
@@ -1709,6 +1709,29 @@ survive save/reload while transient tasks/tracing drop; actual target credential
 remain usable. [The acceptance record](../evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
 defines controlled clock/input scope and the remaining mutable-account/log,
 physical/listening and full-chapter limits. It adds no API or persistence change.
+
+#### Trace Tracker view
+
+The `hacker-elite:trace-tracker-window` view chooses the control layout, caption
+keys, tooltip keys, images, and cue. The task-window router selects it on launch
+or when reopening a hidden tracker. The default view moves over 500 ms and
+requests `sounds/tracebleep.wav` at 25% gain.
+
+- `open()` returns the initial view state. `compose(state, instance)` declares
+  `display`, `close`, and `audio` with the
+  [task control binding](file-tools.md#voice-analyser-view). Offsets apply at
+  the destination. Leave labels empty and the display action empty.
+- `host.entrance(x, y, milliseconds)` sets the destination anchor and duration.
+  `host.sprites(role, normal, hover, pressed)` declares TIFF variants for
+  `close`, `audio-on`, and `audio-off`. The audio indicator uses the normal
+  on variant and the pressed off variant. `host.caption(phase, key)` declares
+  `title` and each of the eight status phases above.
+- `host.beep(path, gain)` selects a WAV under `sounds/` and a gain percentage.
+  The task owns when to beep. Its checked publication steps also govern cues
+  selected by replacement views.
+- `handle(state, action)` can request `close` or `toggle-audio` with an empty
+  command argument. The presenter checks ownership and applies the operation
+  to the current task.
 
 ## Selected console operations
 

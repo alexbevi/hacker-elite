@@ -625,7 +625,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto suffix = " " + std::to_string(task.instance);
         desktop.update(2600);
         const auto body = desktop.buttons().get("tracetracker_display" + suffix);
-        require(bool(body), "Pack Trace Tracker did not open its display");
+        require(body && body->bounds.x == 869 && body->bounds.y == 740,
+                "Pack Trace Tracker did not settle at the replacement view destination");
         click(desktop, "tracetracker_audio" + suffix, 2601);
         desktop.update(2602);
         click(desktop, "svb_priority 0", 2603);
