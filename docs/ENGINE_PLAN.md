@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Reload the File Copier window during an active download.**
-Preserve the task handle, source, work counters and window movement across F5.
-Verify that rejected artwork leaves the current controls usable and a held
-release cannot activate a replacement action.
+**Register queued person legal outcomes through the pack event registry.**
+Preserve warning and resolution order across restore. Verify that a rejected
+provider discards the entire update, including earlier news and actor changes.
 
 ## Desktop and core simulation priorities
 

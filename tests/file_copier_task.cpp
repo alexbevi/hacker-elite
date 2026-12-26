@@ -482,8 +482,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     s.fileCopier(task)->phase == FileCopierPhase::Destination && s.tasks()->selected() == task,
                 "Failed Memory caption preflight published the bank or consumed a ready copy");
     }
-    {
-        auto layout = fixture(root / "copier-layout");
+    for (const bool reload : {false, true}) {
+        auto layout = fixture(reload ? fs::path{} : root / "copier-layout");
+        if (reload) layout->shared->developmentPacks = {base, root / "copier-live-layout"};
         auto &session = layout->session;
         const auto task = layout->launch();
         session.tasks()->deselect();
@@ -492,7 +493,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         changed.update(0);
         const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
         using enum ScriptKind;
-        scenario("replacement", changed, *layout->shared, 0, {
+        const auto time = scenario(reload ? "reload" : "replacement", changed, *layout->shared, 0, {
+            {"progress", {}, Integer, [&](auto) -> ScriptValue {
+                const auto *work = session.fileCopier(task);
+                require(work && work->phase == FileCopierPhase::Downloading, "Copier lost its download phase");
+                return std::int64_t(work->completed);
+            }},
+            {"progress_width", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                const auto *work = session.fileCopier(task);
+                require(work && work->phase == FileCopierPhase::Downloading, "Copier lost its download phase");
+                return std::int64_t(fileTaskProgressWidth(work->required, work->completed, int(std::get<std::int64_t>(args[0]))));
+            }},
             {"selected", {}, Boolean, [&](auto) { return session.tasks()->selected() == task; }},
             {"bind_source", {}, Nil, [&](auto) -> ScriptValue {
                 require(session.tasks()->selected() == task, "Layout did not select the copier");
@@ -522,6 +533,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }},
         });
         require(!session.fileCopier(task) && !changed.takeError(), "Replacement close did not retire the task cleanly");
+        if (reload) {
+            const auto pack = root / "copier-live-layout";
+            fs::copy_file(pack / "invalid.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+            const auto next = layout->launch();
+            changed.update(time + 1);
+            changed.buttons().activate("svb_priority 0");
+            changed.event(event, time + 2);
+            const auto bar = changed.buttons().get("filecopier_progress " + std::to_string(next.instance));
+            const auto error = changed.takeError();
+            if (error) throw std::runtime_error("Reopened copier: " + *error);
+            require(bar && bar->bounds.w == 90 && bar->caption == "Select source",
+                    "Reopened copier lost the accepted layout");
+        }
     }
     {
         auto invalid = fixture(root / "copier-bad-layout");

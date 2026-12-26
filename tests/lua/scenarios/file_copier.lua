@@ -36,4 +36,57 @@ local function replacement()
     return nil
 end
 
-return {replacement = replacement}
+local function reload()
+    local title, progress, close = "filecopier_title 1", "filecopier_progress 1", "filecopier_close 1"
+    local pack, border = "copier-live-layout", "filecopier_border 1"
+    local hud = host.control("hud_memory")
+    host.mouse(progress, false)
+    host.bind_source()
+    host.tick(100)
+    host.tick(250)
+    assert(host.caption(progress) == "Downloading..." and host.progress() > 0)
+    local prior = host.control(progress)
+    local work = host.progress()
+
+    host.select_manifest(pack, "invalid")
+    host.move(progress)
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), "missing-copier-close.tif"))
+    assert(host.control(progress) == prior and host.progress() == work)
+    host.dismiss()
+
+    host.select_manifest(pack, "replacement")
+    local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5
+    host.down_at(px, py)
+    assert(host.pressed(border) or host.pressed(progress))
+    local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+    work = host.progress()
+    host.key("F5", false)
+    assert(host.diagnostic() == "" and host.control(progress) ~= prior)
+    assert(host.control("hud_memory") == hud and host.progress() == work)
+    assert(host.bounds(title, "x") == x and host.bounds(title, "y") == y)
+    assert(host.bounds(progress, "x") == x + 50 and host.bounds(progress, "y") == y + 2)
+    assert(host.caption(progress) == "Downloading..." and host.bounds(progress, "w") == host.progress_width(90))
+    local close_x, close_y = host.bounds(close, "x"), host.bounds(close, "y")
+    assert(px >= close_x and px < close_x + 16 and py >= close_y and py < close_y + 13)
+    host.release_at(px, py)
+    host.activate_retired(prior)
+    host.tick(0)
+    assert(not host.selected() and host.exists(close))
+
+    host.tick(650)
+    assert(host.bounds(title, "x") == 15 and host.bounds(title, "y") == 140)
+    assert(host.progress() > work)
+    host.complete_download()
+    host.tick(1000)
+    assert(host.caption(progress) == "Select memory slot" and host.bounds(progress, "w") == 90)
+    host.store()
+    host.tick(1000)
+    host.tick(1000)
+    assert(host.caption(progress) == "Select source" and host.bounds(progress, "w") == 90)
+    host.mouse(close, false)
+    assert(not host.exists(title) and host.diagnostic() == "")
+    return nil
+end
+
+return {replacement = replacement, reload = reload}

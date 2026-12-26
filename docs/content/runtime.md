@@ -1657,7 +1657,9 @@ With [Status](#status-pane), [Hardware](#hardware-pane),
 [Finance](#finance-pane), [Memory](#memory-pane), a
 [notification document](#notification-documents) or [Send Mail](#mail-composer)
 open, **F5** reloads that pane and preserves the underlying page or expanded map.
-Status restarts its caption reveals. **F5** gives the [software launcher](#software-launcher)
+Status restarts its caption reveals. With the pointer over a
+[File Copier window](file-tools.md#file-copier-window), **F5** reloads that
+window. Elsewhere **F5** gives the [software launcher](#software-launcher)
 first priority, then the [Gateway layout](#gateway-layout), the open pane and
 the [expanded map](#expanded-map).
 

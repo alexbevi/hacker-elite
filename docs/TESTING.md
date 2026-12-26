@@ -633,6 +633,9 @@ with saved headers, a rejected layout, held input and a later storage refresh.
 with an equipment snapshot, a rejected edit, held input and the compact map handoff.
 `hardware-contract` exercises [Hardware pane reload](../tests/lua/scenarios/hardware.lua)
 with a retained modem snapshot, a rejected edit, held input and a fresh Gateway overlay.
+`file-copier-task-contract` exercises [File Copier reload](../tests/lua/scenarios/file_copier.lua)
+during source movement and a download, with rejected artwork, a held release and
+checked storage after reload.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

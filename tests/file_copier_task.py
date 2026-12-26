@@ -79,6 +79,24 @@ def layout_packs(root, base):
             }},
         })
 
+    live = root / "copier-live-layout"
+    live.mkdir()
+    manifest = json.loads((root / "copier-layout/manifest.json").read_text())
+    manifest["id"] = "copier-live-layout"
+    view = manifest["views"]["copier"]
+    source = source.replace("275, 422, 90, 14", "295, 422, 90, 14")
+    source = source.replace("380, 421, 13, 13", "265, 421, 16, 13")
+    for name, script in (
+        ("replacement", source),
+        ("invalid", source.replace("close_c.tif", "missing-copier-close.tif")),
+    ):
+        view["script"] = name + ".lua"
+        (live / view["script"]).write_text(script, encoding="utf-8")
+        write_json(live / (name + ".json"), manifest)
+    view["script"] = "replacement.lua"
+    del view["replaces"]
+    write_json(live / "manifest.json", manifest)
+
 
 if __name__ == "__main__":
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])

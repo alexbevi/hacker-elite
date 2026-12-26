@@ -69,7 +69,7 @@ struct CopierLayout {
 };
 
 CopierLayout prepareCopierLayout(const ContentSet &content) {
-    constexpr std::string_view target = "hacker-elite:file-copier-window";
+    constexpr auto target = FileToolWindow::copierView;
     using enum ScriptKind;
     using namespace ViewArguments;
     CopierLayout layout;
@@ -120,6 +120,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     const ContentSet &content;
     std::string locale;
     const FontSet &fonts;
+    const Resources &resources;
     ButtonManager &buttons;
     FileToolState values;
     FileToolWindowOptions options;
@@ -127,6 +128,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     bool reference, alive = true, closeRequested = false, pickupRequested = false;
     std::array<std::shared_ptr<Button>, 4> controls;
     int progressExtent = 120;
+    std::optional<FileCopierState> copierProgress;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     TextRenderer legacy, shaped;
@@ -138,9 +140,10 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<LoginInput> input;
     int editedType = 0;
     bool openEditor = false, submitEdit = false;
-    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, ButtonManager &b,
-          FileToolState initial, std::uint32_t time, bool local)
-        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), values(std::move(initial)),
+    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
+          const Resources &assets, ButtonManager &b, FileToolState initial, std::uint32_t time, bool local)
+        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), resources(assets), buttons(b),
+          values(std::move(initial)),
           now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
@@ -250,9 +253,16 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (value.legacy) {
             value.shaped.reset();
             fonts.get(FontRole::Small).layoutLegacy(value.text);
-        } else
-            value.shaped = prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
-                                           {0, 0, progressExtent, 13}, FontRole::Small);
+        } else {
+            value.shaped = shape(value, progressExtent);
+        }
+    }
+    TextBox shape(const Caption &value, int extent) const {
+        return prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
+                               {0, 0, extent, 13}, FontRole::Small);
+    }
+    static int copierWidth(const std::optional<FileCopierState> &progress, int extent) {
+        return progress ? fileTaskProgressWidth(progress->required, progress->completed, extent) : extent;
     }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255) {
         const RestoreClip clip(&renderer);
@@ -311,24 +321,25 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
         if (!active()) throw std::runtime_error("File Copier view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
-        int width = controls[2]->bounds.w;
+        auto progress = copierProgress;
         if (!change.retired) {
             const bool changed = change.before.phase != change.after.phase;
             if (changed && change.after.phase == FileCopierPhase::Downloading)
                 *next = prepareCaption("status.downloading", true);
             if ((change.kind == FileCopierChangeKind::Work && change.before.phase == FileCopierPhase::Downloading) ||
                 (changed && change.after.phase == FileCopierPhase::Destination)) {
-                width = fileTaskProgressWidth(change.after.required, change.after.completed, progressExtent);
+                progress = change.after;
             }
             if (changed && change.after.phase == FileCopierPhase::Destination)
                 *next = prepareCaption("status.destination");
             if ((changed && change.after.phase == FileCopierPhase::Source) ||
                 change.action == FileCopierAction::ClearSource) {
-                width = progressExtent;
+                progress.reset();
                 *next = prepareCaption("status.source");
             }
         }
-        return prepareWindow(std::move(next), width, change.sourcePosition, change.pickup, change.retired);
+        return prepareWindow(std::move(next), copierWidth(progress, progressExtent),
+                             change.sourcePosition, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileDeleterChange &change) override {
         if (!active()) throw std::runtime_error("File Deleter view is inactive");
@@ -459,8 +470,90 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!active() || !options.publishFileBank) throw std::runtime_error("File bank view is inactive");
         options.publishFileBank(address, preview, publish);
     }
+    bool owns(const Button &button) const {
+        return active() && std::ranges::any_of(controls, [&](const auto &control) { return control.get() == &button; });
+    }
+
+    struct Chrome {
+        std::array<std::shared_ptr<Button>, 4> controls;
+        std::unique_ptr<ImageTexture> icon;
+        std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
+        int extent = 120;
+    };
+    Chrome prepareChrome(const CopierLayout *copier, std::optional<SDL_Point> origin = {}) {
+        Chrome next;
+        const auto tool = profile(values.kind);
+        const std::string prefix(tool.controls);
+        const int y = tool.y;
+        const std::array boxes{SDL_Rect{isDefrag() ? 205 : 265, y, isDefrag() ? 80 : 20, 15},
+                               SDL_Rect{285, y, 120, 15}, SDL_Rect{285, y, 120, 13},
+                               SDL_Rect{405, y, isDefrag() ? 65 : 13, 13}};
+        const auto weak = weak_from_this();
+        for (unsigned i = 0; i < 4; ++i) {
+            auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
+            if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
+            auto bounds = copier ? copier->controls[i].bounds : boxes[i];
+            if (origin && copier) {
+                bounds.x = origin->x + (bounds.x - copier->controls[0].bounds.x);
+                bounds.y = origin->y + (bounds.y - copier->controls[0].bounds.y);
+            }
+            next.controls[i] = buttons.add(std::move(id), bounds);
+            if (i == 2) next.extent = bounds.w;
+            for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+                next.controls[i]->on(action, {});
+            const bool nativeInteractive = isDefrag() ? i == 0 || i == 3 : i != 0;
+            if (copier ? !copier->controls[i].action : !nativeInteractive) continue;
+            const bool close = copier ? copier->controls[i].action == FileToolAction::Close : i == 3;
+            next.controls[i]->on(PointerAction::Up, [weak, close](Button &button) {
+                if (auto owner = weak.lock(); owner && owner->owns(button)) {
+                    if (close) owner->closeRequested = true;
+                    else owner->pickupRequested = true;
+                }
+            });
+            next.controls[i]->on(PointerAction::Move, [weak](Button &b) {
+                if (auto owner = weak.lock(); owner && owner->owns(b))
+                    owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
+            });
+            next.controls[i]->on(PointerAction::Down, [weak](Button &b) {
+                if (auto owner = weak.lock(); owner && owner->owns(b)) owner->buttons.press(owner->buttons.get(b.id()));
+            });
+        }
+        const auto image = [&](std::string name) {
+            return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
+        };
+        if (copier) {
+            std::size_t bytes = 0;
+            const auto sprite = [&](std::size_t index) {
+                return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, copier->sprites[index], 100, index, bytes));
+            };
+            next.icon = sprite(0);
+            next.close = {sprite(1), sprite(2), sprite(3)};
+        } else if (!isDefrag()) {
+            next.icon = image("software/" + std::string(tool.icon) + ".tif");
+            next.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
+        }
+        const auto &border = next.controls[1]->bounds;
+        next.borders = {
+            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
+            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
+            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
+        for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
+            next.controls[i]->tooltip = i==0 && (values.kind==FileToolKind::LogDeleter || values.kind==FileToolKind::LogUndeleter) ?
+                selected(key,{{"version",double(values.version)}}).message.text : selected(key).message.text;
+            TextBuffer validated(data, next.controls[i]->tooltip);
+        }
+        return next;
+    }
+    void installChrome(Chrome next) noexcept {
+        controls = std::move(next.controls);
+        icon = std::move(next.icon);
+        close = std::move(next.close);
+        borders = std::move(next.borders);
+        progressExtent = next.extent;
+    }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
-        std::optional<FileTargetPosition> position, bool pickup, bool retired) {
+        std::optional<FileTargetPosition> position, bool pickup, bool retired,
+        std::optional<FileCopierState> progress = {}) {
         auto motion = movement;
         if (position) {
             const auto to = *position;
@@ -478,8 +571,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
-            [self = shared_from_this(), next, width, motion, retired]() mutable {
-                self->controls[2]->bounds.w = width;
+            [self = shared_from_this(), next, width, extent = progressExtent, progress, motion, retired]() mutable {
+                self->controls[2]->bounds.w = self->progressExtent == extent
+                    ? width : copierWidth(progress, self->progressExtent);
+                self->copierProgress = progress;
                 self->movement = motion;
                 if (*next) self->caption = std::move(*next);
                 if (retired) self->retire();
@@ -489,8 +584,8 @@ struct FileToolWindow::State final : FileToolPresentation,
 FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, const Resources &resources,
                                    ButtonManager &buttons, FileToolState state, std::uint32_t now,
-                                   bool localized, FileToolWindowOptions options)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, std::move(state), now,
+                                   bool localized, FileToolWindowOptions options, const ContentSet *layout)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons, std::move(state), now,
                                     localized)) {
     auto &s = *_state;
     s.options = std::move(options);
@@ -499,62 +594,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     if (!s.options.execute || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
-    const auto tool = profile(s.values.kind);
-    const std::string prefix(tool.controls);
-    const auto copier = s.isCopier() ? std::optional(prepareCopierLayout(content)) : std::nullopt;
-    const int y = tool.y;
-    const std::array boxes{SDL_Rect{s.isDefrag() ? 205 : 265, y, s.isDefrag() ? 80 : 20, 15},
-                           SDL_Rect{285, y, 120, 15}, SDL_Rect{285, y, 120, 13},
-                           SDL_Rect{405, y, s.isDefrag() ? 65 : 13, 13}};
-    if (copier) s.progressExtent = copier->controls[2].bounds.w;
-    const std::weak_ptr<State> weak = _state;
-    for (unsigned i = 0; i < 4; ++i) {
-        auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(s.values.interaction.identity.task.instance);
-        if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
-        s.controls[i] = buttons.add(std::move(id), copier ? copier->controls[i].bounds : boxes[i]);
-        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-            s.controls[i]->on(action, {});
-        const bool nativeInteractive = s.isDefrag() ? i == 0 || i == 3 : i != 0;
-        if (copier ? !copier->controls[i].action : !nativeInteractive) continue;
-        const bool close = copier ? copier->controls[i].action == FileToolAction::Close : i == 3;
-        s.controls[i]->on(PointerAction::Up, [weak, close](Button &) {
-            if (auto owner = weak.lock(); owner && owner->active()) {
-                if (close) owner->closeRequested = true;
-                else owner->pickupRequested = true;
-            }
-        });
-        s.controls[i]->on(PointerAction::Move, [weak](Button &b) {
-            if (auto owner = weak.lock(); owner && owner->active())
-                owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
-        });
-        s.controls[i]->on(PointerAction::Down, [weak](Button &b) {
-            if (auto owner = weak.lock(); owner && owner->active()) owner->buttons.press(owner->buttons.get(b.id()));
-        });
-    }
-    const auto image = [&](std::string name) {
-        return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
-    };
-    if (copier) {
-        std::size_t bytes = 0;
-        const auto sprite = [&](std::size_t index) {
-            return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, copier->sprites[index], 100, index, bytes));
-        };
-        s.icon = sprite(0);
-        s.close = {sprite(1), sprite(2), sprite(3)};
-    } else if (!s.isDefrag()) {
-        s.icon = image("software/" + std::string(tool.icon) + ".tif");
-        s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
-    }
-    const auto &border = s.controls[1]->bounds;
-    s.borders = {
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
-    for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
-        s.controls[i]->tooltip = i==0 && (s.values.kind==FileToolKind::LogDeleter || s.values.kind==FileToolKind::LogUndeleter) ?
-            s.selected(key,{{"version",double(s.values.version)}}).message.text : s.selected(key).message.text;
-        TextBuffer validated(data, s.controls[i]->tooltip);
-    }
+    const auto copier = s.isCopier() ? std::optional(prepareCopierLayout(layout ? *layout : content)) : std::nullopt;
+    s.installChrome(s.prepareChrome(copier ? &*copier : nullptr));
     if (s.isDefrag()) {
         s.startCaption = s.prepareCaption("start", true);
         s.closeCaption = s.prepareCaption("close", true);
@@ -587,6 +628,29 @@ void FileToolWindow::synchronize(std::optional<FileToolInteraction> state) noexc
         _state->retire();
 }
 bool FileToolWindow::active() const { return _state->active(); }
+bool FileToolWindow::ownsCopierControl(const std::shared_ptr<Button> &button) const {
+    return button && _state->isCopier() && _state->owns(*button);
+}
+void FileToolWindow::reload(const ContentSet &content, std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.isCopier() || !s.active() || s.closeRequested || s.pickupRequested)
+        throw std::runtime_error("File Copier reload is inactive");
+
+    const auto layout = prepareCopierLayout(content);
+    const auto bounds = s.controls[0]->bounds;
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(s.buttons, s.controls);
+    auto next = s.prepareChrome(&layout, SDL_Point{bounds.x, bounds.y});
+    next.controls[2]->bounds.w = State::copierWidth(s.copierProgress, next.extent);
+    next.controls[2]->caption = s.caption->text;
+    std::optional<TextBox> shaped;
+    if (!s.caption->legacy) shaped = s.shape(*s.caption, next.extent);
+
+    s.installChrome(std::move(next));
+    s.caption->shaped = std::move(shaped);
+    s.now = now;
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+}
 bool FileToolWindow::animating() const {
     return active() && (_state->movement || _state->caption->reveal->active() ||
                         (_state->input && _state->input->animating()));

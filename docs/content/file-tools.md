@@ -662,6 +662,13 @@ the authored progress edge and reveal whole graphemes with the native timing.
 Recreation starts with Select source and a full progress width independently
 of the task's current phase. [Native geometry and timing](../evidence/file-copier.md#presentation-mapping-for-t9b2)
 
+In [development mode](runtime.md#development-reload), point at the open File
+Copier and press **F5**. The replacement uses the current window origin and
+continues its movement, caption reveal, and download with the same task and
+source. Its progress width uses the new layout's extent. A failed layout or
+art load keeps the accepted controls. A successful reload discards the held
+release and keeps the accepted layout for subsequent Copier openings.
+
 
 ## File-mission acceptance
 

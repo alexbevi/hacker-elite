@@ -23,7 +23,8 @@ class FileToolWindow : public TaskWindow {
     // The Desktop owns the task lifetime and supplies published state. Destruction hides the window.
     FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Resources &resources, ButtonManager &buttons, FileToolState state,
-                     std::uint32_t now, bool localized, FileToolWindowOptions options);
+                     std::uint32_t now, bool localized, FileToolWindowOptions options, const ContentSet *layout = nullptr);
+    static constexpr std::string_view copierView = "hacker-elite:file-copier-window";
     ~FileToolWindow() override;
     FileToolWindow(const FileToolWindow &) = delete;
     FileToolWindow &operator=(const FileToolWindow &) = delete;
@@ -31,6 +32,8 @@ class FileToolWindow : public TaskWindow {
     std::shared_ptr<FileToolPresentation> presentation() const;
     void synchronize(std::optional<FileToolInteraction> state) noexcept;
     bool active() const override;
+    bool ownsCopierControl(const std::shared_ptr<Button> &button) const;
+    void reload(const ContentSet &content, std::uint32_t now);
     bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event);
