@@ -134,8 +134,20 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, firstDeadline, investigator);
     initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, secondDeadline, investigator);
     initial.generation = 0;
-    storage.save(initial, content);
+    auto legacy = initial;
+    for (auto &event : legacy.worldSchedule->events) {
+        if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) continue;
+        event.agent = std::string(npcAttemptInvestigator(event));
+        event.kind = WorldEventKind::NpcMissionAttempt;
+        event.pack.reset();
+    }
+    storage.save(legacy, content);
     auto opening = prepareSession(storage, content, p, {}, {}, nullptr, reader);
+    auto retained = opening.state()->worldSchedule->events | std::views::filter([&](const auto &event) {
+        return event.sequence < initial.worldSchedule->nextSequence;
+    });
+    require(std::ranges::equal(retained, initial.worldSchedule->events),
+            "Opening changed saved attempt identities or execution order");
     GameSession game;
     game.publish(opening, content);
     auto expectedQueue = *game.state()->worldSchedule;
@@ -220,14 +232,14 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
             initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, initial.date,
                                           initial.population->people[1].name);
         std::ranges::copy_if(initial.worldSchedule->events, std::back_inserter(savedAttempts),
-            [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt; });
+            [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionAttempt; });
     }
     initial.generation=0;storage.save(initial,content);
     auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &state=*game.state();state.loanInterestNext=state.date+100000;
     // Leave recurring phases present so restore does not have to add them.
     for (auto &event : state.worldSchedule->events)
-        if (event.kind != WorldEventKind::NpcMissionAttempt) event.date = *state.loanInterestNext;
+        if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) event.date = *state.loanInterestNext;
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });
@@ -259,7 +271,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if (options.tied) {
         const auto waiting = game.prepareWorldUpdate();
         const auto &after = waiting.state();
-        const auto schedulesAttempt = [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt; };
+        const auto schedulesAttempt = [](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionAttempt; };
         require(savedAttempts.size() == 3 &&
                     std::ranges::equal(savedAttempts, after.worldSchedule->events | std::views::filter(schedulesAttempt)) &&
                     after.npcWorld->people[1].missions == state.npcWorld->people[1].missions,
@@ -277,7 +289,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     require(expected.npcWorld->people[1].missions.size()==unsigned(options.retained),"Selected NPC head consumption changed");
     if (options.tied) {
         require(std::ranges::none_of(expected.worldSchedule->events, [](const auto &event) {
-                    return event.kind == WorldEventKind::NpcMissionAttempt;
+                    return worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
                 }) && expected.findHost(target)->recentHacks.recent == state.findHost(target)->recentHacks.recent + 1 &&
                     expected.randomSeed == state.randomSeed,
                 "Tied attempts did not consume both heads and the empty attempt exactly once");

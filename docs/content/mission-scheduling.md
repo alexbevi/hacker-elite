@@ -94,7 +94,6 @@ registry must declare these bindings.
 | Saved event kind | Selected behavior |
 | --- | --- |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
-| `npc-attempt` | [`hacker-elite:missions.npc-attempt`](npc.md#npc-file-attempts-and-bounce-evidence) |
 | `plot-scene` | [`hacker-elite:world.plot-scene`](sessions.md#campaign-scene-queue) |
 | `hardware-warning`, `hardware-install` | [`hacker-elite:hardware.market`](services.md#selected-hardware-market) |
 | `gateway-exchange` | [`hacker-elite:gateway.exchange`](services.md#gateway-exchanges) |
@@ -112,7 +111,8 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [recent-hack checks](security.md#scheduled-recent-hack-updates),
 [security resets](security.md#scheduled-security-resets)
 [mission generation](#dispatch), [loan interest](banking.md#live-loan-interest)
-and [NPC mission dispatch](npc.md#checked-npc-uptake).
+[NPC mission dispatch](npc.md#checked-npc-uptake) and
+[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence).
 These events dispatch through their pack handlers.
 
 ### Dispatch

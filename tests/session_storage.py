@@ -1619,10 +1619,12 @@ if __name__ == "__main__":
             assert wire["state"]["missions"][-1]["fine"]["due_date"] == 2**32-1
             assert npc["people"][0]["missions"][0]["fine"]["amount"] == 2**31-1
             events = wire["state"]["world_schedule"]["events"]
-            attempts = [e for e in events if e["kind"] == "npc-attempt"]
+            attempts = [e for e in events if e.get("pack", {}).get("name") == "npc-attempt"]
             assert attempts == [
-                {"kind": "npc-attempt", "agent": "Saved owner é", "date": wire["state"]["date"] + 20, "sequence": 3},
-                {"kind": "npc-attempt", "agent": "Saved owner é", "date": wire["state"]["date"] + 20, "sequence": 4}]
+                {"kind": "pack-stateless", "date": wire["state"]["date"] + 20, "sequence": sequence,
+                 "pack": {"owner": "hacker-elite", "name": "npc-attempt", "payload": "Saved owner é"}}
+                for sequence in (3, 4)
+            ]
             read_before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir() if p.is_file()}
             observed = subprocess.run([str(STORAGE), "--load", str(root), "Agent", str(DATA), str(BASE)],
                 capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)

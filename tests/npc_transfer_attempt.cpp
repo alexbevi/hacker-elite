@@ -202,7 +202,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
                 assigned.missionBoard->nextMissionId == beforeUptake.missionBoard->nextMissionId &&
                 assigned.financial == beforeUptake.financial && assigned.account == beforeUptake.account,
             "Expiry or dispatch lost the cursor or changed accounts before settlement");
-    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, &WorldEvent::kind);
+    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, worldEventKind);
     if (order == GeneratedOfferOrder::ExpiryFirst) {
         require(queue(assigned).missions.empty() && event == assigned.worldSchedule->events.end(),
                 "Expiry-first sent the retired offer to an NPC");
@@ -220,14 +220,14 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         return;
     }
     require(queue(assigned).missions == std::vector{offer.mission} &&
-                event != assigned.worldSchedule->events.end() && event->agent == assigned.findPerson(actor)->name,
+                event != assigned.worldSchedule->events.end() && npcAttemptInvestigator(*event) == assigned.findPerson(actor)->name,
             "Generated transfer lost its identity, objective or named attempt");
     const auto attemptDate = event->date;
     if (tied) {
         require(attemptDate == dueDate + 3600 || attemptDate == dueDate + 7200,
                 "Uptake-first scheduled the attempt at the wrong deadline");
         (void)expected.detachDue(dueDate + 1);
-        expected.insert(attempt, attemptDate, event->agent);
+        expected.insert(attempt, attemptDate, std::string(npcAttemptInvestigator(*event)));
         expected.insert(uptake, dueDate + 28800);
         expected.insert(expiry, dueDate + 7 * day);
         require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");
@@ -386,7 +386,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         const auto step=[&](GameSession &game,const fs::path &home) {
             auto &state=*game.state();auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
             require(event!=state.worldSchedule->events.end(),"NPC uptake deadline missing");state.date=event->date+3;state.worldNextUpdate=0;
-            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
+            auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);
             require(event!=state.worldSchedule->events.end(),"NPC uptake omitted bank attempt");state.date=event->date+3;state.worldNextUpdate=0;
             auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
         };

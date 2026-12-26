@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move named NPC mission attempts onto saved pack events.**
-Preserve the captured investigator name, deadline and insertion sequence.
-Resolve the live queue head when each event runs. Verify follow-up events,
-ordered consequences and rollback across restore.
+**Move authored assignment deadlines onto saved pack events.**
+Preserve the saved mission identity, deadline and insertion sequence.
+Verify that payment, cancellation and expiry resolve the same assignment
+and publish their effects with the updated queue across restore.
 
 ## Desktop and core simulation priorities
 

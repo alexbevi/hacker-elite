@@ -3251,7 +3251,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         const auto attempt = due(WorldEventKind::NpcMissionAttempt);
         const auto arrest = next(WorldEventKind::Arrest);
         const auto warning = next(WorldEventKind::ArrestWarning);
-        require(attempt.agent == state.findPerson(investigatorId)->name &&
+        require(npcAttemptInvestigator(attempt) == state.findPerson(investigatorId)->name &&
                     arrest.legal->name == framed && arrest.legal->address == target &&
                     arrest.date == state.date + 180 * 60 && warning.date == arrest.date - 120 &&
                     arrestCount() == 0 && status(framedId) == 0 && status(traceCulpritId) == 0 &&
@@ -3957,7 +3957,7 @@ CareerNpcAssignment awaitCareerNpcAssignment(Tour &t, Matches matches) {
     }, "The recurring dispatcher did not assign the expected NPC job");
     const auto &name = state.findPerson(assignment->investigator)->name;
     require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
-        return event.kind == WorldEventKind::NpcMissionAttempt && event.agent == name && event.date > state.date;
+        return worldEventKind(event) == WorldEventKind::NpcMissionAttempt && npcAttemptInvestigator(event) == name && event.date > state.date;
     }), "The recurring NPC assignment has no attempt scheduled");
     return *assignment;
 }
@@ -4083,8 +4083,8 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     require(investigator->missions.front().id == id, "The priority investigation is not the investigator's first job");
     const auto name = state.findPerson(investigator->person)->name;
     require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
-        return event.sequence >= firstAttemptEvent && event.kind == WorldEventKind::NpcMissionAttempt &&
-               event.agent == name && event.date > state.date;
+        return event.sequence >= firstAttemptEvent && worldEventKind(event) == WorldEventKind::NpcMissionAttempt &&
+               npcAttemptInvestigator(event) == name && event.date > state.date;
     }), "NPC uptake did not schedule the investigator's attempt");
 
     const auto *accounts = state.findFinancialBank(bank);

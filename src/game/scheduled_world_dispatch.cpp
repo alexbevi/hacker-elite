@@ -194,13 +194,13 @@ private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
-    struct RecurringEvent {
+    struct PackEventAdapter {
         WorldEventKind kind;
         std::string_view rule;
         void (*apply)(ScheduledDispatch &, const WorldEvent &);
-        std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t);
+        std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t) = nullptr;
     };
-    static std::span<const RecurringEvent> recurringEvents();
+    static std::span<const PackEventAdapter> packEventAdapters();
     void dispatchPlotScene(const WorldEvent &event);
     void dispatchHardware(const WorldEvent &event);
     void dispatchGatewayExchange(const WorldEvent &event);
@@ -208,7 +208,7 @@ private:
     void dispatchPersonLegal(const WorldEvent &event);
     void dispatchMissionDeadline(const WorldEvent &event);
     void applyNpcMission(const WorldEvent &event);
-    void attemptNpcMission(const WorldEvent &event);
+    void applyNpcMissionAttempt(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
     void applyMissionGeneration();
@@ -224,9 +224,9 @@ private:
     const CompanyWorldSource &_source;
 };
 
-std::span<const SessionSecurity::ScheduledDispatch::RecurringEvent>
-SessionSecurity::ScheduledDispatch::recurringEvents() {
-    static constexpr RecurringEvent events[]{
+std::span<const SessionSecurity::ScheduledDispatch::PackEventAdapter>
+SessionSecurity::ScheduledDispatch::packEventAdapters() {
+    static constexpr PackEventAdapter events[]{
         {WorldEventKind::MembershipFee, membershipFeeTarget,
             [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 dispatch._after = prepareMembershipFee(*dispatch._security._content, dispatch._after,
@@ -291,6 +291,8 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
             [](ScheduledDispatch &dispatch, std::uint32_t) {
                 return dispatch._effects.npcDispatches.back().nextDate;
             }},
+        {WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget,
+            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
     };
     return events;
 }
@@ -314,7 +316,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::NpcMissionAttempt, npcMissionAttemptTarget, &ScheduledDispatch::attemptNpcMission},
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
@@ -330,15 +331,15 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     ScheduledHandlers handlers;
     bool preparing = false;
     std::set<WorldEventKind> legacyRegistrations;
-    const auto recurring = ScheduledDispatch::recurringEvents();
+    const auto packEvents = ScheduledDispatch::packEventAdapters();
     auto rule = content.activate(target, {{"register_handler", {String, String}, Nil, [&](auto args) -> ScriptValue {
         if (!preparing) throw std::runtime_error("World event handler registration is inactive");
         const auto &kind = std::get<std::string>(args[0]);
         const auto &requested = std::get<std::string>(args[1]);
-        const auto migrated = std::ranges::find(recurring, kind, [](const auto &entry) {
+        const auto migrated = std::ranges::find(packEvents, kind, [](const auto &entry) {
             return worldEventKindName(entry.kind);
         });
-        if (migrated != recurring.end() && requested == migrated->rule) {
+        if (migrated != packEvents.end() && requested == migrated->rule) {
             if (!legacyRegistrations.insert(migrated->kind).second)
                 throw std::runtime_error("Duplicate world event handler");
             return {};
@@ -405,22 +406,22 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (event.pack) {
         std::vector<ScriptHostFunction> actions;
         bool applied = false;
-        const auto recurring = recurringEvents();
+        const auto packEvents = packEventAdapters();
         const auto kind = worldEventKind(event);
-        const auto entry = std::ranges::find(recurring, kind, &RecurringEvent::kind);
-        if (entry != recurring.end()) {
+        const auto entry = std::ranges::find(packEvents, kind, &PackEventAdapter::kind);
+        if (entry != packEvents.end()) {
             using enum ScriptKind;
-            actions = {
-                {"apply", {}, Nil, [&](auto) -> ScriptValue {
-                    if (std::exchange(applied, true)) throw std::runtime_error("Duplicate recurring event effect");
-                    entry->apply(*this, event);
-                    return {};
-                }},
-                {"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
+            actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
+                if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+                entry->apply(*this, event);
+                return {};
+            }});
+            if (entry->deadline) {
+                actions.push_back({"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
                     if (!applied) throw std::runtime_error("Recurring deadline requires the event effect");
                     return std::int64_t(entry->deadline(*this, event.date));
-                }},
-            };
+                }});
+            }
         }
         const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                                  _security._cancellation, std::move(actions));
@@ -494,9 +495,9 @@ void SessionSecurity::ScheduledDispatch::applyNpcMission(const WorldEvent &event
     _effects.npcDispatches.push_back(std::move(dispatched.observation));
 }
 
-void SessionSecurity::ScheduledDispatch::attemptNpcMission(const WorldEvent &event) {
-    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, *event.agent, _source.read,
-                                            _disconnectPlayer, _security._cancellation, _source);
+void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent &event) {
+    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, npcAttemptInvestigator(event),
+                                            _source.read, _disconnectPlayer, _security._cancellation, _source);
     _after = std::move(attempt.state);
     _effects.generated = _effects.generated ||
         (attempt.observation.connection && attempt.observation.connection->computersAdded);

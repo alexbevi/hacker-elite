@@ -186,7 +186,7 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
             !pending.state()->worldSchedule->events.empty()&&disk(home)==files,
             "Opening published status early or bypassed selected initialization");
         require(std::ranges::count(pending.state()->worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind)==1 &&
-            std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::NpcMissionAttempt;}),
+            std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionAttempt;}),
             "Opening did not initialize exactly one uptake phase without attempting a mission");
         fs::create_directory(home/"Agent.state0");rejects([&]{session.publish(pending,custom);});
         require(!session.state()&&pending.state()&&disk(home)==files,"Failed NPC publication consumed preparation");

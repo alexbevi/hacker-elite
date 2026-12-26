@@ -524,7 +524,7 @@ void SessionState::validate(const ContentSet &content) const {
                 require(npcWorld.has_value());
             } else if (kind == WorldEventKind::NpcMissionAttempt) {
                 require(npcWorld.has_value() && population.has_value());
-                const auto person = std::ranges::find(population->people, *event.agent, &SessionPerson::name);
+                const auto person = std::ranges::find(population->people, npcAttemptInvestigator(event), &SessionPerson::name);
                 require(person != population->people.end() && std::ranges::any_of(npcWorld->people,
                         [&](const auto &entry) { return entry.person == person->id; }));
             }

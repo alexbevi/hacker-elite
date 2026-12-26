@@ -200,6 +200,10 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
         throw ScriptError(error.reason,"NPC mission attempt failed: connection/"+error.stage+" provider="+error.provider);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason,std::string("NPC mission attempt failed: ")+stage+" provider="+(provider.empty()?"none":provider));
-    } catch (...) { throw std::runtime_error(std::string("NPC mission attempt failed: ")+stage+" provider="+(provider.empty()?"none":provider)); }
+    } catch (...) {
+        throw ScriptError(ScriptFailure::Runtime,
+                          std::string("NPC mission attempt failed: ") + stage + " provider=" +
+                              (provider.empty() ? "none" : provider));
+    }
 }
 }

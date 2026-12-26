@@ -169,8 +169,8 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         require(assigned.codes == expectedCodes, "Uptake lost a birth code or changed the ordered mission grants");
         require(expected.findHost(Test::npcTraceTarget)->display==unsigned(!options.custom)&&
             expected.findHost(Test::companyPublic)->display==unsigned(!options.custom),"NPC grants lost shared location visibility");
-        const auto event=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
-        require(event!=expected.worldSchedule->events.end()&&event->date==attemptDate&&event->agent==expected.findPerson(f.investigator)->name,
+        const auto event=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);
+        require(event!=expected.worldSchedule->events.end()&&event->date==attemptDate&&npcAttemptInvestigator(*event)==expected.findPerson(f.investigator)->name,
             "Attempt event captured the wrong owner or notification-relative date");
     }
     const auto recurring=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
@@ -467,8 +467,8 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
             expected.insert(expiry, due + 7 * day);
             expected.insert(uptake, due + 28800);
         } else {
-            const auto event = std::ranges::find(after.worldSchedule->events, attempt, &WorldEvent::kind);
-            require(event != after.worldSchedule->events.end() && event->agent == investigator &&
+            const auto event = std::ranges::find(after.worldSchedule->events, attempt, worldEventKind);
+            require(event != after.worldSchedule->events.end() && npcAttemptInvestigator(*event) == investigator &&
                         (event->date == due + 3600 || event->date == due + 7200),
                     "Uptake did not schedule a named attempt relative to its notification");
             attemptDate = event->date;
@@ -520,10 +520,10 @@ void recordUptake(const ContentSet &content, const Resources::Reader &reader, co
                 npcAccount(state).logs.entries().size() == logsBefore + 1,
             "Record uptake changed the offer facts or applied the wrong advance");
     const auto &events = state.worldSchedule->events;
-    const auto attempt = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
-    require(attempt != events.end() && attempt->agent == investigatorName &&
+    const auto attempt = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, worldEventKind);
+    require(attempt != events.end() && npcAttemptInvestigator(*attempt) == investigatorName &&
                 (attempt->date == fixture.notified + 3600 || attempt->date == fixture.notified + 7200) &&
-                std::ranges::count(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind) == 1,
+                std::ranges::count(events, WorldEventKind::NpcMissionAttempt, worldEventKind) == 1,
             "Record uptake did not schedule one named attempt from its notification");
 
     const SessionStorage storage(home);
@@ -602,17 +602,17 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
     const auto before = atAge;
     const auto &assigned = advance(secondDeadline + 1);
     const auto &events = assigned.worldSchedule->events;
-    const auto named = std::ranges::find(events, attempt, &WorldEvent::kind);
+    const auto named = std::ranges::find(events, attempt, worldEventKind);
     require(assigned.missionBoard->offers.empty() && assigned.missions == before.missions &&
                 queue(assigned, investigator).missions == std::vector{mission} &&
                 queue(assigned, investigator).links == std::vector<std::string>{mission.target, Test::companyPublic} &&
                 assigned.financial == before.financial && assigned.account == before.account &&
                 assigned.findComputer(mission.target)->records == bank &&
                 assigned.worldSchedule->firstDeadline(dispatch) == secondDeadline + 8 * hour &&
-                named != events.end() && named->agent == name &&
+                named != events.end() && npcAttemptInvestigator(*named) == name &&
                 named->date >= secondDeadline + hour && named->date <= secondDeadline + 4 * hour &&
                 (named->date - secondDeadline) % hour == 0 &&
-                std::ranges::count(events, attempt, &WorldEvent::kind) == 1,
+                std::ranges::count(events, attempt, worldEventKind) == 1,
             "Generated record uptake lost the objective, link, or named attempt, or published a payment");
     const auto attemptDate = named->date;
     reopen();
@@ -693,7 +693,7 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
         require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800 &&
                     std::ranges::count(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, worldEventKind) == 1 &&
                     std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
-                        return event.kind == WorldEventKind::NpcMissionAttempt;
+                        return worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
                     }),
                 "Retry did not schedule exactly one NPC successor without an attempt");
         return;

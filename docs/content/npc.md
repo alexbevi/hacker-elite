@@ -631,11 +631,11 @@ Body 56 adds stored type-8 shutdown missions with a computer location
 in raw data; [the storage contract](sessions.md#saved-shutdown-missions) defines
 the version gate independently of live Player admission.
 
-The canonical world queue stores `npc-dispatch` as a stateless pack event
-and `npc-attempt` as a typed event. Each dispatch has its own date and insertion
-sequence and requires known NPC facts. Opening converts legacy typed dispatch
-rows in place. An attempt also requires `agent`, a canonical population name with captured
-NPC facts. The name is nonempty, valid UTF-8, NUL-free and at most 127 bytes. Other kinds reject that payload. Attempts store no mission ID. Repeated
+The canonical world queue stores `npc-dispatch` and `npc-attempt` as stateless
+pack events. Each has its own date and insertion sequence and requires known
+NPC facts. Opening converts legacy typed rows in place. A named attempt carries
+the canonical population name in its payload. Legacy rows stored that name
+as `agent`. The name is nonempty, valid UTF-8, NUL-free and at most 127 bytes. Attempts store no mission ID. Repeated
 attempts for one person and attempts with an empty current queue are valid.
 Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
 unchanged. Bodies 1..27 reject the new domain and tags.
@@ -778,9 +778,10 @@ remaining queue separately, allowing legal requests while other due events are
 detached for the same batch. It recombines the schedule before full validation.
 This preserves loan-interest and fine-check invariants without inventing events.
 
-The pack event registry binds saved `npc-attempt` events to the selected attempt
-behavior. The checked adapter preserves the saved actor, the strict due boundary
-and the dispatcher’s two-pass queue ordering. It publishes evidence, ratings,
+The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_event.lua)
+runs as `hacker-elite:events.npc-attempt`. It applies the selected attempt rule
+to the saved investigator’s live queue head. The shared dispatcher preserves
+the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
 RNG and queue removal together after complete-world guards. Existing person,
 mailbox, host and record owners keep their addresses. Stale, discarded and failed

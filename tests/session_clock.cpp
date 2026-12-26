@@ -170,6 +170,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (auto &event : full.events) {
             const auto kind = worldEventKind(event);
             if (!usesStatelessPackEvent(kind)) continue;
+            if (kind == WorldEventKind::NpcMissionAttempt)
+                event.agent = std::string(npcAttemptInvestigator(event));
             event.kind = kind;
             event.pack.reset();
         }
@@ -198,8 +200,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         npcClock.update(state, 151);
         require(state.date == 112 && state.worldSchedule->events[0].date == 111 &&
                     state.worldSchedule->events[1].date == 110 &&
-                    state.worldSchedule->events[0].agent == "Saved investigator é" &&
-                    state.worldSchedule->events[1].agent == "Saved investigator é",
+                    npcAttemptInvestigator(state.worldSchedule->events[0]) == "Saved investigator é" &&
+                    npcAttemptInvestigator(state.worldSchedule->events[1]) == "Saved investigator é",
                 "Fast clock sorted tied NPC attempts or dropped the captured identity");
         state.worldSchedule->validate();
         const auto before = *state.worldSchedule;

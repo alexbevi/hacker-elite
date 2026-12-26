@@ -75,13 +75,13 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     tick(eligibleDate + 1);
     const auto &assigned = *game.state();
     const auto &events = assigned.worldSchedule->events;
-    const auto pending = std::ranges::find(events, attempt, &WorldEvent::kind);
+    const auto pending = std::ranges::find(events, attempt, worldEventKind);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
                 assigned.missionBoard->nextMissionId == checkpoint.missionBoard->nextMissionId &&
                 queue(assigned).links == expectedLinks && assigned.missions == checkpoint.missions &&
                 assigned.account == checkpoint.account && assigned.financial == checkpoint.financial &&
                 pending != events.end() &&
-                pending->agent == assigned.findPerson(investigator)->name && pending->date > assigned.date,
+                npcAttemptInvestigator(*pending) == assigned.findPerson(investigator)->name && pending->date > assigned.date,
             "Generated offer uptake lost the assignment or its scheduled investigator");
     const auto attemptDate = pending->date;
 

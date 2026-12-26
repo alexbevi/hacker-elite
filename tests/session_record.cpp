@@ -111,7 +111,10 @@ void legacyRatings(Json &body) {
 void useLegacyScheduleRows(SessionState &state) {
     for (auto &event : state.worldSchedule->events) {
         const auto kind = worldEventKind(event);
-        if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch) continue;
+        if (kind == WorldEventKind::NpcMissionAttempt)
+            event.agent = std::string(npcAttemptInvestigator(event));
+        else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch)
+            continue;
         event.kind = kind;
         event.pack.reset();
     }

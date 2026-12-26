@@ -89,6 +89,8 @@ int main(int argc, char *argv[]) {
                 for (auto &event : state.worldSchedule->events) {
                     const auto kind = worldEventKind(event);
                     if (!usesStatelessPackEvent(kind)) continue;
+                    if (kind == WorldEventKind::NpcMissionAttempt)
+                        event.agent = std::string(npcAttemptInvestigator(event));
                     event.kind = kind;
                     event.pack.reset();
                 }

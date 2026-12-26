@@ -1944,8 +1944,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     };
     const auto event = [&]() {
         const auto &events = game.state()->worldSchedule->events;
-        const auto found = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
-        require(found != events.end() && found->agent == "Speaker", "Named LAN investigation attempt missing");
+        const auto found = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, worldEventKind);
+        require(found != events.end() && npcAttemptInvestigator(*found) == "Speaker", "Named LAN investigation attempt missing");
         return *found;
     };
     const auto verifyQueue = [&]() {
@@ -2195,7 +2195,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(missions.size() == 1 && missions.front().id == formerId,
                 "The due attempt consumed the former head instead of the new LAN investigation");
         const auto &events = game.state()->worldSchedule->events;
-        require(std::ranges::count(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind) == 1 &&
+        require(std::ranges::count(events, WorldEventKind::NpcMissionAttempt, worldEventKind) == 1 &&
                     event().sequence == *dueAttempt + 1,
                 "The due attempt removed or replaced the catch's later deadline");
     } else {

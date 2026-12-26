@@ -18,10 +18,11 @@ constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
+    WorldEventKind::NpcMissionAttempt,
 };
 
-PackEvent statelessEvent(WorldEventKind kind) {
-    return {std::string(baseOwner), std::string(worldEventKindName(kind)), {}, true};
+PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
+    return {std::string(baseOwner), std::string(worldEventKindName(kind)), std::move(payload), true};
 }
 
 bool usesReservedSlot(WorldEventKind kind) {
@@ -55,7 +56,12 @@ void validateEvent(const WorldEvent &event) {
     case WorldEventKind::Pack:
         require(!event.agent && !event.seizure && !event.legal);
         require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-        validateText(event.pack->payload, PackRecord::maxTextBytes);
+        if (worldEventKind(event) == WorldEventKind::NpcMissionAttempt) {
+            require(!event.pack->payload.empty());
+            validateText(event.pack->payload, 127);
+        } else {
+            validateText(event.pack->payload, PackRecord::maxTextBytes);
+        }
         break;
     case WorldEventKind::MissionDeadline:
         require(*event.mission && !event.agent && !event.seizure && !event.legal);
@@ -123,6 +129,13 @@ WorldEventKind worldEventKind(const WorldEvent &event) {
         if (match != statelessKinds.end()) return *match;
     }
     return event.kind;
+}
+
+std::string_view npcAttemptInvestigator(const WorldEvent &event) {
+    if (worldEventKind(event) != WorldEventKind::NpcMissionAttempt) return {};
+    if (event.pack) return event.pack->payload;
+    if (event.agent) return *event.agent;
+    return {};
 }
 
 std::string_view worldEventKindName(WorldEventKind kind) {
@@ -204,8 +217,8 @@ void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange or
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     if (usesStatelessPackEvent(kind)) {
-        require(!agent);
-        insertStatelessPackEvent(kind, date);
+        require(agent.has_value() == (kind == WorldEventKind::NpcMissionAttempt));
+        insertPack(date, statelessEvent(kind, agent ? std::move(*agent) : std::string{}));
     } else {
         insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
     }
@@ -225,7 +238,8 @@ void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
 void WorldSchedule::migrateLegacyPackEvents() {
     for (auto &event : events) {
         if (!usesStatelessPackEvent(event.kind)) continue;
-        event.pack = statelessEvent(event.kind);
+        event.pack = statelessEvent(event.kind, event.agent.value_or(std::string{}));
+        event.agent.reset();
         event.kind = WorldEventKind::Pack;
     }
 }

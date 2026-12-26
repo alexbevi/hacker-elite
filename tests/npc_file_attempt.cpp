@@ -229,13 +229,13 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     expectedCodes.insert(expectedCodes.end(), offer.mission.codes.begin(), offer.mission.codes.end());
     auto &assigned = tick(cutoff + 1);
     const auto &events = assigned.worldSchedule->events;
-    const auto named = std::ranges::find(events, attempt, &WorldEvent::kind);
+    const auto named = std::ranges::find(events, attempt, worldEventKind);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
                 queue(assigned).links == expectedLinks && queue(assigned).codes == expectedCodes &&
                 assigned.missions == before.missions &&
                 assigned.financial == before.financial && assigned.account == before.account &&
-                named != events.end() && named->agent == assigned.findPerson(investigator)->name &&
-                named->date > assigned.date && std::ranges::count(events, attempt, &WorldEvent::kind) == 1,
+                named != events.end() && npcAttemptInvestigator(*named) == assigned.findPerson(investigator)->name &&
+                named->date > assigned.date && std::ranges::count(events, attempt, worldEventKind) == 1,
             "ALL-file uptake lost the objective, access grant or named attempt, or paid an advance");
     const auto attemptDate = named->date;
     const auto files = *assigned.findHost(offer.mission.target)->files;
@@ -554,7 +554,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             auto &state=*game.state();auto due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionDispatch,worldEventKind);
             require(due!=state.worldSchedule->events.end(),"Uptake phase missing");state.date=due->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);
-            due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
+            due=std::ranges::find(state.worldSchedule->events,WorldEventKind::NpcMissionAttempt,worldEventKind);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");
             state.date=due->date+3;state.worldNextUpdate=0;auto attempt=game.prepareWorldUpdate();game.commitSecurity(attempt);game.save(SessionStorage(home),content);
         };
         const auto expected=root/(std::string(name)+"-continuous.bin");

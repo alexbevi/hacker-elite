@@ -245,11 +245,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (uptake) {
             const auto &events = state.worldSchedule->events;
             const auto attempt =
-                std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
+                std::ranges::find(events, WorldEventKind::NpcMissionAttempt, worldEventKind);
             const auto next =
                 std::ranges::find(events, WorldEventKind::NpcMissionDispatch, worldEventKind);
             require(attempt != events.end() && next != events.end() &&
-                        attempt->agent == state.findPerson(investigator)->name &&
+                        npcAttemptInvestigator(*attempt) == state.findPerson(investigator)->name &&
                         next->date - attempt->date == 7 * 3600 &&
                         std::ranges::find(state.npcWorld->people, PersonId(9), &SessionNpcPerson::person)
                             ->missions.empty(),

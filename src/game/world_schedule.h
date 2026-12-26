@@ -84,6 +84,7 @@ struct WorldEvent {
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+std::string_view npcAttemptInvestigator(const WorldEvent &event);
 bool usesStatelessPackEvent(WorldEventKind kind);
 struct PlotSceneEvent {
     std::uint32_t date;
