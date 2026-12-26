@@ -84,6 +84,10 @@ struct WorldEvent {
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+constexpr bool isHardwareEvent(WorldEventKind kind) {
+    return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
+}
+HardwareOrder hardwareEventOrder(const WorldEvent &event);
 std::size_t packPayloadLimit(WorldEventKind kind);
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);

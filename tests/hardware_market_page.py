@@ -64,6 +64,7 @@ def fixture(root, base):
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
+        "install": base_manifest["behaviors"]["events.hardware-install"],
         "devices": base_manifest["behaviors"]["gateway.devices"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
     }
@@ -71,6 +72,7 @@ def fixture(root, base):
         declaration["script"] = f"scripts/{name}.lua"
     manifest["replacements"] = {
         "hacker-elite:hardware.market": "market",
+        "hacker-elite:events.hardware-install": "install",
         "hacker-elite:gateway.devices": "devices",
         "hacker-elite:tasks.faith": "faith",
     }
@@ -84,6 +86,13 @@ def fixture(root, base):
         "    return nil\nend\n\nlocal function order",
     )
     behavior_script(custom, "market").write_text(script)
+    install = behavior_script(base, "events.hardware-install").read_text()
+    behavior_script(custom, "install").write_text(
+        install.replace("dispatch()", "dispatch(_, deadline, now)").replace(
+            "  host.apply()",
+            '  host.apply()\n  if now == deadline + 2 then error("Installation interrupted") end',
+        )
+    )
     device_script = behavior_script(base, "gateway.devices").read_text()
     behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")

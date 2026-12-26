@@ -61,7 +61,9 @@ Json textJson(const SessionText &value);
 SessionText text(const Json &value, unsigned version, bool leaf = false);
 Json exchangeJson(const GatewayExchange &order);
 GatewayExchange exchangeValue(const Json &value, unsigned version);
-GatewayExchange decodeGatewayExchangePayload(std::string_view payload);
+Json hardwareJson(const HardwareOrder &order);
+HardwareOrder hardwareValue(const Json &value, unsigned version);
+Json packPayloadValue(std::string_view payload);
 
 Json scheduleJson(const WorldSchedule &schedule);
 WorldSchedule scheduleValue(const Json &value, unsigned version);

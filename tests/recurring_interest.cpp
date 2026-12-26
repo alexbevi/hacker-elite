@@ -514,7 +514,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             auto repeat = *migrated.worldSchedule;
             rejects([&] { repeat.insertStatelessPackEvent(MembershipFee, due); });
             require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
-            repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, &WorldEvent::kind));
+            repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, worldEventKind));
             repeat.insertStatelessPackEvent(MembershipFee, due);
             repeat.validate();
         }

@@ -48,8 +48,6 @@ end
 
 local function handlers()
   host.expect_strings("register_handler", "plot-scene", "hacker-elite:world.plot-scene")
-  host.expect_strings("register_handler", "hardware-warning", "hacker-elite:hardware.market")
-  host.expect_strings("register_handler", "hardware-install", "hacker-elite:hardware.market")
   host.expect_strings("register_handler", "bank-robbery", "hacker-elite:bank.robbery-outcome")
   host.expect_strings("register_handler", "gateway-seizure-warning", "hacker-elite:world.gateway-seizure")
   host.expect_strings("register_handler", "gateway-seizure", "hacker-elite:world.gateway-seizure")

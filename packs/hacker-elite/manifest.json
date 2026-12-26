@@ -1892,7 +1892,23 @@
       "state_schema": null
     },
     "events.gateway-exchange": {
-      "script": "src/game/hardware/gateway_delivery_event.lua",
+      "script": "src/game/hardware/delivery_event.lua",
+      "exports": {
+        "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "events.hardware-warning": {
+      "script": "src/game/hardware/delivery_event.lua",
+      "exports": {
+        "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "events.hardware-install": {
+      "script": "src/game/hardware/delivery_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

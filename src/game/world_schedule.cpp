@@ -21,6 +21,7 @@ constexpr std::array statelessKinds{
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
+    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -52,8 +53,7 @@ void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
     require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
     require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
-    require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
-            event.hardware.has_value());
+    require(isHardwareEvent(event.kind) == event.hardware.has_value());
     switch (event.kind) {
     case WorldEventKind::Pack: {
         require(!event.agent && !event.seizure && !event.legal);
@@ -65,8 +65,9 @@ void validateEvent(const WorldEvent &event) {
         } else if (kind == WorldEventKind::MissionDeadline) {
             require(missionDeadlineAssignment(event).has_value());
         } else if (kind == WorldEventKind::GatewayExchange) {
-            require(event.pack->payload.size() <= packPayloadLimit(kind));
             (void)gatewayExchangeOrder(event);
+        } else if (isHardwareEvent(kind)) {
+            hardwareEventOrder(event).validate();
         } else {
             validateText(event.pack->payload, packPayloadLimit(kind));
         }
@@ -144,9 +145,20 @@ std::size_t packPayloadLimit(WorldEventKind kind) {
     return kind == WorldEventKind::GatewayExchange ? 32768 : PackRecord::maxTextBytes;
 }
 
+HardwareOrder hardwareEventOrder(const WorldEvent &event) {
+    if (event.hardware) return *event.hardware;
+    const auto &payload = event.pack.value().payload;
+    require(payload.size() <= packPayloadLimit(worldEventKind(event)));
+    return SessionRecordCodec::hardwareValue(SessionRecordCodec::packPayloadValue(payload),
+                                             SessionRecordCodec::statelessEventRecordVersion);
+}
+
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event) {
     if (event.exchange) return *event.exchange;
-    return SessionRecordCodec::decodeGatewayExchangePayload(event.pack.value().payload);
+    const auto &payload = event.pack.value().payload;
+    require(payload.size() <= packPayloadLimit(WorldEventKind::GatewayExchange));
+    return SessionRecordCodec::exchangeValue(SessionRecordCodec::packPayloadValue(payload),
+                                             SessionRecordCodec::statelessEventRecordVersion);
 }
 
 std::string_view npcAttemptInvestigator(const WorldEvent &event) {
@@ -273,10 +285,13 @@ void WorldSchedule::migrateLegacyPackEvents() {
         auto payload = event.agent.value_or(std::string{});
         if (event.exchange)
             payload = SessionRecordCodec::exchangeJson(*event.exchange).dump();
+        else if (event.hardware)
+            payload = SessionRecordCodec::hardwareJson(*event.hardware).dump();
         else if (event.mission)
             payload = std::to_string(*event.mission);
         event.pack = statelessEvent(event.kind, std::move(payload));
         event.exchange.reset();
+        event.hardware.reset();
         event.mission.reset();
         event.agent.reset();
         event.kind = WorldEventKind::Pack;
@@ -290,8 +305,8 @@ void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData d
     insert(WorldEvent{WorldEventKind::BankRobbery, date, nextSequence, {}, {}, {}, std::move(data)});
 }
 void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order) {
-    require(kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall);
-    insert(WorldEvent{kind, date, nextSequence, {}, {}, {}, {}, order});
+    require(isHardwareEvent(kind));
+    insertPack(date, statelessEvent(kind, SessionRecordCodec::hardwareJson(order).dump()));
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);

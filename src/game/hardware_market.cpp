@@ -148,8 +148,8 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
 
 void deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                      const Resources::Reader &resources, ScriptCancellation cancellation) {
-    const auto &order = event.hardware.value();
-    const bool warning = event.kind == WorldEventKind::HardwareWarning;
+    const auto order = hardwareEventOrder(event);
+    const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
     const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway);
     bool running = false;
     struct Delivery {

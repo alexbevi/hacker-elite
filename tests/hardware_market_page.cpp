@@ -22,12 +22,12 @@ std::string utf8(const std::filesystem::path &path) {
 std::vector<WorldEvent> hardwareEvents(const SessionState &state) {
     std::vector<WorldEvent> found;
     for (const auto &event : state.worldSchedule->events)
-        if (event.hardware) found.push_back(event);
+        if (isHardwareEvent(worldEventKind(event))) found.push_back(event);
     return found;
 }
 void deferOtherEvents(SessionState &state, std::uint32_t until) {
     for (auto &event : state.worldSchedule->events) {
-        if (event.hardware) continue;
+        if (isHardwareEvent(worldEventKind(event))) continue;
         event.date = until;
         if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = until;
     }
@@ -809,9 +809,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         pending = hardwareEvents(state);
         const auto count = pending.size() / 2;
         for (std::size_t i = 0; i < count; ++i) {
-            require(pending[i].kind == WorldEventKind::HardwareWarning && pending[i].date == date + warningDelay &&
-                        pending[i + count].kind == WorldEventKind::HardwareInstall && pending[i + count].date == date + installDelay &&
-                        pending[i].hardware == pending[i + count].hardware,
+            const auto &warning = pending[i];
+            const auto &install = pending[i + count];
+            require(warning.pack && install.pack &&
+                        worldEventKind(warning) == WorldEventKind::HardwareWarning && warning.date == date + warningDelay &&
+                        worldEventKind(install) == WorldEventKind::HardwareInstall && install.date == date + installDelay &&
+                        hardwareEventOrder(warning) == hardwareEventOrder(install),
                     "Captured warning, delivery or purchase values differ from the contract");
         }
         click("hardware_market_menu");
@@ -819,6 +822,24 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                 "Leaving the market retained its controls");
         require(!desktop.takeError(), "Hardware market reported a controller error");
         session.save(*shared->sessions, content);
+        if (!custom) {
+            const auto packed = shared->sessions->load(profile, content);
+            require(packed && hardwareEvents(packed->state) == pending,
+                    "Saved hardware pack events changed order or payload");
+            auto legacy = packed->state;
+            for (auto &event : legacy.worldSchedule->events) {
+                const auto kind = worldEventKind(event);
+                if (!isHardwareEvent(kind)) continue;
+                event.hardware = hardwareEventOrder(event);
+                event.kind = kind;
+                event.pack.reset();
+            }
+            shared->sessions->save(legacy, content);
+            const auto selected = shared->sessions->load(profile, content);
+            require(selected && selected->state.generation == legacy.generation &&
+                        selected->state.worldSchedule == legacy.worldSchedule,
+                    "Storage did not select the legacy hardware order fixture");
+        }
     }
     const auto count = pending.size() / 2;
     std::size_t messagesBeforeFill = 0;
@@ -875,22 +896,29 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         if (custom) {
             require(mailCount == 256 && hardwareEvents(state) == std::vector{pending.back()},
                     "Restore changed the full inbox or its paid installation");
-            state.date = date + installDelay + 1;
-            state.worldNextUpdate = 0;
-            const auto blocked = encodeSessionRecord(state, content);
-            bool refused = false;
-            try {
-                (void)session.prepareWorldUpdate();
-            } catch (const std::runtime_error &) {
-                refused = true;
-            }
-            require(refused && encodeSessionRecord(state, content) == blocked,
-                    "A blocked installation changed the paid order, hardware or inbox");
+            const auto requireRollback = [&](std::uint32_t time) {
+                state.date = time;
+                state.worldNextUpdate = 0;
+                const auto before = encodeSessionRecord(state, content);
+                const auto saved = shared->sessions->load(profile, content);
+                bool refused = false;
+                try {
+                    (void)session.prepareWorldUpdate();
+                } catch (const std::runtime_error &) {
+                    refused = true;
+                }
+                const auto unchanged = shared->sessions->load(profile, content);
+                require(refused && encodeSessionRecord(state, content) == before &&
+                            saved && unchanged && saved->record == unchanged->record,
+                        "A rejected installation changed the paid order, hardware, inbox or saved profile");
+            };
+            requireRollback(date + installDelay + 1);
             require(session.deleteInboxMessage(session.revision(), mailCount - 1, state.messages.back().id),
                     "Could not free an inbox slot for the pending installation");
             mailCount = state.messages.size();
+            requireRollback(date + installDelay + 2);
         }
-        sweep(date + installDelay + 1);
+        sweep(date + installDelay + (custom ? 3 : 1));
         require(hardwareEvents(state).empty() && state.gateway.cpus == std::vector<std::uint32_t>{60} &&
                     state.gateway.proximity == 0 && state.messages.size() == mailCount + count,
                 "Delivery did not replace the CPU, retire events and restore proximity");

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware preparation and installation onto saved pack events.**
-Preserve each paid order and the order of warning and installation callbacks
-across restore. Verify that dispatch publishes the hardware, notices and queue
-together and retains the order on failure.
+**Move pending bank robbery outcomes onto saved pack events.**
+Preserve the captured request, attempt date, dispatch deadline and insertion
+sequence through restore. Verify that the selected outcome publishes the
+account, mail and queue effects together and retains the attempt on failure.
 
 ## Desktop and core simulation priorities
 

@@ -95,6 +95,8 @@ int main(int argc, char *argv[]) {
                         event.mission = missionDeadlineAssignment(event);
                     if (kind == WorldEventKind::GatewayExchange)
                         event.exchange = gatewayExchangeOrder(event);
+                    if (isHardwareEvent(kind))
+                        event.hardware = hardwareEventOrder(event);
                     event.kind = kind;
                     event.pack.reset();
                 }

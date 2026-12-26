@@ -331,12 +331,12 @@ fits. Successful memory growth retains file IDs, placements and the next ID.
 Modem installation replaces bandwidth after the order-time check. Capacity comes
 from the retained resource mount and the gateway's exact definition name.
 
-[Body 64](sessions.md#saves-and-compatibility) captures the order price, kind and
-amount in both queue stages. Reopening does not reprice or reschedule old orders.
-Both stages dispatch through the
-[pack event registry](mission-scheduling.md#handler-registration). The selected
-provider supplies delivery outcomes and C++ publishes checked effects in
-one world transaction. If the install notice cannot fit in the inbox, the
+Both stages carry the captured order price, category and amount. They dispatch
+through the [stateless pack events](sessions.md#stateless-pack-events)
+`hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
+Opening converts typed hardware events in place, preserving both deadlines
+and insertion sequences. The selected market provider supplies the outcome.
+Each event consumes its queue entry with the checked effects in one world transaction. If the install notice cannot fit in the inbox, the
 paid order stays queued. Deleting a message allows the next update to retry.
 Invalid, failing or cancelled providers abort preparation.
 `hardware.market.*` English keys own item, credit, status and mail text.

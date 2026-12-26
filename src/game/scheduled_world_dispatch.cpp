@@ -199,10 +199,10 @@ private:
         std::string_view rule;
         void (*apply)(ScheduledDispatch &, const WorldEvent &);
         std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t) = nullptr;
+        bool mustConsume = false;
     };
     static std::span<const PackEventAdapter> packEventAdapters();
     void dispatchPlotScene(const WorldEvent &event);
-    void dispatchHardware(const WorldEvent &event);
     void dispatchBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void applyMissionDeadline(const WorldEvent &event);
@@ -225,6 +225,10 @@ private:
 
 std::span<const SessionSecurity::ScheduledDispatch::PackEventAdapter>
 SessionSecurity::ScheduledDispatch::packEventAdapters() {
+    static constexpr auto hardwareDelivery = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
+        auto &security = dispatch._security;
+        deliverHardware(*security._content, dispatch._after, event, security._resources, security._cancellation);
+    };
     static constexpr PackEventAdapter events[]{
         {WorldEventKind::MembershipFee, membershipFeeTarget,
             [](ScheduledDispatch &dispatch, const WorldEvent &) {
@@ -294,10 +298,14 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
         {WorldEventKind::MissionDeadline, missionDeadlineTarget,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyMissionDeadline(event); }},
-        {WorldEventKind::GatewayExchange, gatewayExchangeTarget,
-            [](ScheduledDispatch &dispatch, const WorldEvent &event) {
+        {.kind = WorldEventKind::GatewayExchange, .rule = gatewayExchangeTarget,
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
                 deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
-            }},
+            }, .mustConsume = true},
+        {.kind = WorldEventKind::HardwareWarning, .rule = hardwareMarketTarget,
+            .apply = hardwareDelivery, .mustConsume = true},
+        {.kind = WorldEventKind::HardwareInstall, .rule = hardwareMarketTarget,
+            .apply = hardwareDelivery, .mustConsume = true},
     };
     return events;
 }
@@ -321,8 +329,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     };
     constexpr std::array available{
         Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
-        Adapter{WorldEventKind::HardwareWarning, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
-        Adapter{WorldEventKind::HardwareInstall, hardwareMarketTarget, &ScheduledDispatch::dispatchHardware},
         Adapter{WorldEventKind::BankRobbery, bankRobberyOutcomeTarget, &ScheduledDispatch::dispatchBankRobbery},
         Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
         Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
@@ -428,8 +434,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                                  _security._cancellation, std::move(actions));
-        if (kind == WorldEventKind::GatewayExchange && (!applied || successor))
-            throw std::runtime_error("Gateway exchange must stage delivery once");
+        if (entry != packEvents.end() && entry->mustConsume && (!applied || successor))
+            throw std::runtime_error("Paid delivery must apply once and consume its event");
         if (applied && kind == WorldEventKind::NpcMissionDispatch)
             _effects.npcDispatches.back().nextDate = successor.value_or(0);
     } else {
@@ -466,10 +472,6 @@ void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &eve
     _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source,
                                      _security._cancellation));
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
-}
-
-void SessionSecurity::ScheduledDispatch::dispatchHardware(const WorldEvent &event) {
-    deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchBankRobbery(const WorldEvent &event) {

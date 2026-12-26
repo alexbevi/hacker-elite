@@ -2696,10 +2696,10 @@ declared target across provider changes. The behavior exports
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. Gateway deliveries consume
-their event when they stage the ready order. Their payload is a bounded JSON
-string up to 32 KiB to fit the full purchased definition. Other event
-payloads retain the 1 KiB limit. World effects and the successor publish together
+later deadline and a new insertion sequence. Paid hardware and gateway
+deliveries consume their event when their checked effect applies. Gateway
+delivery payloads have a 32 KiB JSON limit to fit the purchased definition.
+Other event payloads retain the 1 KiB limit. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
@@ -2966,7 +2966,8 @@ node and active screen are transient.
 Body 64 adds `hardware-warning` and `hardware-install` world events with a required
 `hardware` object containing category, amount and paid price. The event date and
 sequence retain each stage's position. Older bodies reject these event kinds.
-Decoding does not deliver or reprice orders. See the
+Opening migrates the typed rows to pack events with the same order, date and
+sequence. Decoding does not deliver or reprice orders. See the
 [hardware upgrades contract](services.md#hardware-upgrades).
 Body 62 preserves [frame-user objectives](#saved-frame-user-objectives).
 Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).
