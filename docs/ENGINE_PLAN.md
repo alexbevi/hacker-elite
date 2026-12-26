@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the pack's phone wake time when the desktop would otherwise be idle.**
-Pass the next requested wake through the desktop to the SDL wait. Preserve
-input-first dispatch, deadline equality, and earlier wakeups for animation,
-audio and worker results. Verify that an idle call advances without a redraw
-on every frame before its deadline.
+**Move desktop task deselection on pointer release into Lua.**
+Pass the normalized release and session context to desktop input policy.
+Preserve the native window check and the order of task deselection relative
+to captured pointer delivery. Verify paused and running desktop behavior and
+that a replacement policy can retain the selection.
 
 ## Desktop and core simulation priorities
 

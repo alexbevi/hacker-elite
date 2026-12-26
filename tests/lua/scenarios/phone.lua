@@ -45,13 +45,16 @@ local function timeline(seed, answered, rings, speech)
     host.update(0)
     assert(host.sounds() == "" and host.recording() == "absent")
     host.start()
+    assert(host.wake_delay() == 1000 and not host.animating() and not host.redraw_requested())
     local now = 1000.0
     observe(now)
     assert(host.sounds() == "" and host.recording() == "other")
+    assert(host.wake_delay() == 1 and not host.redraw_requested())
     local function cue(delta, sound, phase)
         now = now + delta
         observe(now)
         assert(host.sounds() == sound and host.phase() == phase, sound)
+        assert(host.redraw_requested() and not host.redraw_requested())
         host.update(0)
         assert(host.sounds() == "")
     end
@@ -75,6 +78,7 @@ local function timeline(seed, answered, rings, speech)
     end
     cue(2501, pickup, "complete")
     assert(host.recording() == "hung-up" and not host.animating() and host.caption(transcript) == expected)
+    assert(host.wake_delay() == -1)
     observe(now + 100000)
     assert(host.sounds() == "")
     local image = answered and "answered" or "unanswered"
@@ -87,7 +91,7 @@ local function resume_call()
     host.start()
     host.time(100000.0)
     host.hidden_update()
-    assert(host.sounds() == "")
+    assert(host.sounds() == "" and not host.redraw_requested())
     host.update(0)
     assert(host.sounds() == ring and host.phase() == "ringing")
     local old = host.control(transcript)
@@ -143,6 +147,7 @@ local function calls(name)
         host.time(310.0)
         host.update(1500)
         assert(host.modal() and not host.animating() and host.sounds() == "")
+        assert(host.wake_delay() == -1 and host.redraw_requested() and not host.redraw_requested())
         assert(host.caption("short_call") == "\nRinging..." and host.phase() == "connecting")
         assert(host.close())
     else
@@ -210,6 +215,19 @@ local function bounced()
     capture("default-map-desktop")
 end
 
+local function idle_call()
+    host.pause()
+    host.tick(1000)
+    assert(not host.redraw_on_timeout() and not host.redraw_requested())
+    local delay = host.wake_delay()
+    assert(delay >= 1 and delay <= 1000)
+    assert(host.caption(transcript) == " ")
+    host.wait(delay + 1)
+    host.tick(1)
+    assert(host.redraw_requested() and not host.redraw_requested())
+    assert(host.caption(transcript) == " \nRinging..." and host.sound_events(ring) == "play")
+end
+
 local function desktop(name)
     click("okbutton 0 0 127.0.0.1")
     host.advance(1100)
@@ -239,7 +257,10 @@ local function desktop(name)
     end
     click("worldmap_connect")
     assert(not host.connected() and not host.exists(title) and not host.exists("short_call"))
-    if name == "default" then bounced() end
+    if name == "default" then
+        bounced()
+        idle_call()
+    end
     return nil
 end
 

@@ -134,7 +134,9 @@ next one-based index or nil to wait. Each update checks at most one cue, and
 the bundled view advances strictly after the deadline. The engine supplies
 monotonic milliseconds, skips checks before the wake time, and publishes
 caption, phase and sound together. A timing error stops the call's cues
-at the last published step.
+at the last published step. The desktop includes the next cue's wake time in
+the SDL wait. On an otherwise idle desktop, an update requests a frame only when
+the cue or its error dialog is published.
 
 Hiding the page preserves its absolute deadline. F5 recomposes at the current
 position with the same draws, deadline and queued sounds. Both timing functions

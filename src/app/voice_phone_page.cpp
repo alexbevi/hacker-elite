@@ -6,6 +6,8 @@
 #include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <limits>
 #include <utility>
 
 namespace HackerElite {
@@ -51,6 +53,7 @@ struct VoicePhonePage::State {
     std::vector<SoundCommand> sounds;
     std::size_t position = 0;
     bool started = false;
+    bool redrawRequested = false;
     double deadline = -1;
     State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
           const SessionState &snapshot, std::uint32_t seed, Clock timer)
@@ -205,11 +208,13 @@ void VoicePhonePage::update(std::uint32_t now) {
         display.view.publishCaption(std::move(step.caption));
         s.deadline = deadline;
         s.position = cursor - 1;
+        s.redrawRequested = true;
     } catch (const std::exception &) {
         display.timing.reset();
         const auto &catalogs = s.shared.content->catalogs();
         display.view.showError(catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.title"),
                                catalogs.lookup(s.shared.locale, "hacker-elite:ui.action.failed.body"), now);
+        s.redrawRequested = true;
     }
 }
 void VoicePhonePage::draw() {
@@ -219,7 +224,16 @@ void VoicePhonePage::draw() {
     s.display->view.draw();
 }
 bool VoicePhonePage::animating() const {
-    return _state->current() && ((_state->display->timing && _state->deadline >= 0) || _state->display->view.animating());
+    return _state->current() && _state->display->view.animating();
+}
+std::optional<int> VoicePhonePage::nextWakeDelay() const {
+    const auto &s = *_state;
+    if (!s.current() || !s.display->timing || s.deadline < 0) return {};
+    const auto delay = std::ceil(s.deadline - s.clock());
+    return static_cast<int>(std::clamp(delay, 1.0, double(std::numeric_limits<int>::max())));
+}
+bool VoicePhonePage::takeRedrawRequest() {
+    return std::exchange(_state->redrawRequested, false) && _state->current();
 }
 VoicePhonePage::Phase VoicePhonePage::phase() const {
     return _state->display->steps[_state->position].phase;

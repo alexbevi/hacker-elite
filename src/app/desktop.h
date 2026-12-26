@@ -85,6 +85,8 @@ public:
     void draw();
     bool animating() const;
     bool needsRedrawOnTimeout() const;
+    std::optional<int> nextWakeDelay() const;
+    bool takeRedrawRequest();
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();

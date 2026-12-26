@@ -179,6 +179,8 @@ void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &
         }},
         {"answered", {}, Boolean, [&](Args) { return call().facts().answered; }},
         {"animating", {}, Boolean, [&](Args) { return call().animating(); }},
+        {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(call().nextWakeDelay().value_or(-1)); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return call().takeRedrawRequest(); }},
         {"phase", {}, String, [&](Args) {
             constexpr std::array names{"ringing", "connecting", "speaking", "hung-up", "complete"};
             return std::string(names.at(static_cast<unsigned>(call().phase())));
@@ -275,6 +277,17 @@ void desktopCall(SDL_Renderer &renderer, SDL_Window &window, const CatalogLoginD
             return std::ranges::find(links, text(a[0])) - links.begin();
         }},
         {"connected", {}, Boolean, [&](Args) { return session.state()->connected; }},
+        {"pause", {}, Nil, [&](Args) -> ScriptValue {
+            session.state()->speed = 0;
+            return {};
+        }},
+        {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(desktop.nextWakeDelay().value_or(-1)); }},
+        {"redraw_on_timeout", {}, Boolean, [&](Args) { return desktop.needsRedrawOnTimeout(); }},
+        {"redraw_requested", {}, Boolean, [&](Args) { return desktop.takeRedrawRequest(); }},
+        {"wait", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            SDL_Delay(static_cast<std::uint32_t>(number(a[0])));
+            return {};
+        }},
         {"authorized", {}, Boolean, [&](Args) { return bool(session.remotePrincipal()); }},
         {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(*session.state(), *shared.content)); }},
         {"route", {}, String, [&](Args) {

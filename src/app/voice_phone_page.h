@@ -26,6 +26,8 @@ class VoicePhonePage final : public PanePresentation {
     void update(std::uint32_t now = static_cast<std::uint32_t>(SDL_GetTicks()));
     void draw() override;
     bool animating() const override;
+    std::optional<int> nextWakeDelay() const;
+    bool takeRedrawRequest();
     Phase phase() const;
     TutorialRemotePage tutorialObservation() const;
     std::optional<VoicePhoneObservation> observation() const;

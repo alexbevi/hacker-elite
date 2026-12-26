@@ -195,7 +195,11 @@ int runApp(int argc, char *argv[]) {
                 if (running) received = SDL_PollEvent(&event);
             }
         });
-        if (running && frontend) update.run([&] { frontend->update(static_cast<std::uint32_t>(SDL_GetTicks())); });
+        if (running && frontend) {
+            update.run([&] { frontend->update(static_cast<std::uint32_t>(SDL_GetTicks())); });
+            if (auto *desktop = frontend->desktop(); desktop && desktop->takeRedrawRequest())
+                redraw = true;
+        }
     }
 
     return smokeTest && frontend && frontend->failed() ? 1 : 0;

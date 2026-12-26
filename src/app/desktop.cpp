@@ -3672,7 +3672,17 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::needsRedrawOnTimeout() const {
-    return !live() || _session->state()->connected || inspectionPane() || !_taskWindows.empty() || animating();
+    return !live() || (_session->state()->connected && !_remotePage.get<VoicePhonePage>()) ||
+           inspectionPane() || !_taskWindows.empty() || animating();
+}
+std::optional<int> Desktop::nextWakeDelay() const {
+    if (const auto *phone = _remotePage.get<VoicePhonePage>(); live() && phone)
+        return phone->nextWakeDelay();
+    return {};
+}
+bool Desktop::takeRedrawRequest() {
+    auto *phone = _remotePage.get<VoicePhonePage>();
+    return live() && phone && phone->takeRedrawRequest();
 }
 bool Desktop::animating() const {
     return live() &&

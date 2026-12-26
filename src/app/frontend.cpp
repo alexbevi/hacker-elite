@@ -1300,12 +1300,18 @@ void Frontend::requestClose(std::uint32_t now) {
     }
 }
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
+    std::optional<int> timeout;
     if (autosavePending() || animating() || _music.active() ||
         (_opening && _opening->runningInMenus() && _opening->state()->speed))
-        return 16;
-    if (_session.autosaveRunning())
-        return static_cast<int>(1000 - now % 1000);
-    return {};
+        timeout = 16;
+    else if (_session.autosaveRunning())
+        timeout = static_cast<int>(1000 - now % 1000);
+
+    if (_desktop) {
+        if (const auto delay = _desktop->nextWakeDelay())
+            return std::min(*delay, timeout.value_or(*delay));
+    }
+    return timeout;
 }
 
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {

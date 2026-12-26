@@ -29,7 +29,7 @@ public:
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
     bool animating() const;
-    // UI, audio and pending saves wake at 16ms. Idle autosave wakes on whole seconds.
+    // Take the earliest UI deadline, service poll or idle autosave check.
     std::optional<int> waitTimeout(std::uint32_t now) const;
     bool autosavePending() const { return _autosave.valid(); }
     // Platform and selected Exit requests share checked save-before-close.
