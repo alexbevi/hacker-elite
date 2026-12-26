@@ -265,7 +265,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::SecurityReset, seeded.date, 2},
-                {WorldEventKind::MissionDueCheck, seeded.date, 3},
+                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 3,
+                 .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
                 expectedExpiry(seeded.date, 5), {WorldEventKind::LoanInterest, seeded.date, 6},
                 {WorldEventKind::RecentHackCheck, recent, 4}},
             "Opening event order differs from types 2/3/4/5/8/9");
@@ -277,7 +278,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
                 {WorldEventKind::SecurityReset, older.date + 28800, 3},
-                {WorldEventKind::MissionDueCheck, older.date + day, 4},
+                {.kind = WorldEventKind::Pack, .date = older.date + day, .sequence = 4,
+                 .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
                 expectedExpiry(older.date + week, 6),
                 {WorldEventKind::RecentHackCheck, recent, 5}} &&
                 upgraded.randomSeed == older.randomSeed &&

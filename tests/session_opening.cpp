@@ -188,7 +188,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         for (const auto name : {"Agent.usr", "Agent.tmp"}) fs::copy_file(newRoot/name, dueRoot/name);
         auto state = negativeValue; state.generation = 0;
         require(state.worldSchedule.has_value(), "Missing prepared queue fixture");
-        std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::MissionDueCheck;});
+        std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::MissionDueCheck;});
         state.worldSchedule->missionDueEnabled = enabled;
         if (enabled) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, 1);
         const SessionStorage dueStorage(dueRoot);
@@ -199,8 +199,9 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
         require(opened.state()->worldSchedule->missionDueEnabled == enabled,
             "Opening changed a known daily phase");
-        if(enabled)require(std::ranges::find(opened.state()->worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date==1,
-            "Opening advanced or executed a known daily cursor");
+        require(opened.state()->worldSchedule->firstDeadline(WorldEventKind::MissionDueCheck) ==
+                    (enabled ? std::optional<std::uint32_t>{1} : std::nullopt),
+            "Opening changed the pending cursor for a known daily phase");
         require(bytes(dueRoot/"Agent.state0") == original0 && bytes(dueRoot/"Agent.state1") == original1 &&
                 fs::last_write_time(dueRoot/"Agent.state1") == modified && dueStorage.load(profile, content)->state.sameWorld(state),
             "Daily phase opening changed slots or captured cursor");

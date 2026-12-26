@@ -4626,7 +4626,7 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
             require(workspace.insert(file->data).has_value(),"Cannot retain fine software");
         require(workspace.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install fine Password Breaker");
         state.gateway.files=std::move(workspace);
-        for(auto &event:state.worldSchedule->events)if(event.kind!=WorldEventKind::MissionDueCheck)event.date=state.date+1000000;
+        for(auto &event:state.worldSchedule->events)if(worldEventKind(event)!=WorldEventKind::MissionDueCheck)event.date=state.date+1000000;
         state.loanInterestNext=state.date+1000000;
         std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});
         const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){return c.security.type==2&&c.security.action==5&&c.company!="Uplink";});
@@ -4830,9 +4830,9 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
     t.click("email_close");
     Json result{{unpaidResult ? "unpaid" : "paid", theftState(state, *shared->content)}};
     for(unsigned boundary=0;boundary<2;++boundary) {
-        const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date;
+        const auto previous=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind)->date;
         state.date=previous+1;t.now+=2000;t.clockRuns=true;t.frame(1001);t.clockRuns=false;
-        require(std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date==previous+86400,
+        require(std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind)->date==previous+86400,
             "Fine continuation lost its daily cadence");
         if (unpaidResult)
             require(state.missions == missionsBeforeConfirmation,

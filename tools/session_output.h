@@ -171,7 +171,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             Json phase{{"enabled", *state.worldSchedule->missionDueEnabled}, {"event", nullptr}};
             auto checks = Json::array();
             for (const auto &event : state.worldSchedule->events)
-                if (event.kind == WorldEventKind::MissionDueCheck)
+                if (worldEventKind(event) == WorldEventKind::MissionDueCheck)
                     checks.push_back({{"date", event.date}, {"sequence", event.sequence}});
             if (!checks.empty()) phase["event"] = checks.front();
             if (checks.size() > 1) phase["events"] = std::move(checks);

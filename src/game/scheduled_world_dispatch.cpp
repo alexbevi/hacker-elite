@@ -213,7 +213,7 @@ private:
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
     void dispatchMissionGeneration(const WorldEvent &event);
-    void dispatchMissionDueCheck(const WorldEvent &event);
+    void applyMissionDueCheck();
     void dispatchRecentHackCheck(const WorldEvent &event);
     void dispatchSecurityReset(const WorldEvent &event);
 
@@ -255,6 +255,11 @@ SessionSecurity::ScheduledDispatch::recurringEvents() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._expiry.nextDeadline(date);
             }},
+        {WorldEventKind::MissionDueCheck, fineExpiryTarget,
+            [](ScheduledDispatch &dispatch) { dispatch.applyMissionDueCheck(); },
+            [](ScheduledDispatch &dispatch, std::uint32_t date) {
+                return fineExpiryDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
+            }},
     };
     return events;
 }
@@ -279,7 +284,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
     constexpr std::array available{
         Adapter{WorldEventKind::LoanInterest, loanInterestTarget, &ScheduledDispatch::dispatchInterest},
         Adapter{WorldEventKind::MissionDeadline, missionDeadlineTarget, &ScheduledDispatch::dispatchMissionDeadline},
-        Adapter{WorldEventKind::MissionDueCheck, fineExpiryTarget, &ScheduledDispatch::dispatchMissionDueCheck},
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
@@ -533,7 +537,7 @@ void SessionSecurity::ScheduledDispatch::dispatchMissionGeneration(const WorldEv
     _schedule.insert(event.kind, _security._generation.nextDeadline(event.date));
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchMissionDueCheck(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::applyMissionDueCheck() {
     std::vector<std::uint32_t> missionIds;
     missionIds.reserve(_after.missions.size());
     for (const auto &mission : _after.missions)
@@ -544,9 +548,6 @@ void SessionSecurity::ScheduledDispatch::dispatchMissionDueCheck(const WorldEven
         if (std::ranges::find(_after.missions, id, &SessionMission::id) == _after.missions.end())
             _effects.expiredFines.push_back(id);
     _effects.fineRequests += _schedule.events.size() - pendingCount;
-    const auto next = fineExpiryDeadline(*_security._content, event.date, false, _security._cancellation);
-    if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
-    _schedule.insert(event.kind, next);
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {

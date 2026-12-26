@@ -95,7 +95,6 @@ registry must declare these bindings.
 | --- | --- |
 | `loan-interest` | [`hacker-elite:bank.loan-interest`](banking.md#loan-interest-candidates) |
 | `mission-deadline` | [`hacker-elite:missions.deadline`](#authored-assignment-deadlines) |
-| `mission-due-check` | [`hacker-elite:missions.fine-expiry`](fines-and-investigations.md#known-daily-phase-dispatch) |
 | `recent-hack-check` | [`hacker-elite:world.recent-hacks`](security.md#scheduled-recent-hack-updates) |
 | `security-reset` | [`hacker-elite:world.security-reset`](security.md#scheduled-security-resets) |
 | `mission-generation` | [`hacker-elite:missions.generate`](mission-generation.md#initial-ordinary-mission-generation) |
@@ -113,7 +112,8 @@ The session rebuilds the registry on restore. Pending records keep their
 kind, date and insertion sequence, which determines dispatch order among
 equal deadlines. Legacy registries can still declare the retired bindings for
 [membership fees](financial-world.md#monthly-membership-fee),
-[company growth](world.md#monthly-company-growth) and [offer expiry](#offer-ageing-and-expiry).
+[company growth](world.md#monthly-company-growth), [offer expiry](#offer-ageing-and-expiry)
+and [daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch).
 These events dispatch through their pack handlers.
 
 ### Dispatch

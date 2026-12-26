@@ -18,7 +18,7 @@ Json describe(const SessionState &state) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
-        Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        Json item{{"kind", worldEventKindName(worldEventKind(event))}, {"date", event.date}, {"sequence", event.sequence}};
         if (event.seizure) item["amount"] = std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"));
         events.push_back(std::move(item));
     }
@@ -80,9 +80,15 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
         }
         initial.validate(content);
         if (paired) {
+            auto expected = initial;
+            for (auto &event : schedule.events) {
+                if (worldEventKind(event) != WorldEventKind::MissionDueCheck) continue;
+                event.kind = WorldEventKind::MissionDueCheck;
+                event.pack.reset();
+            }
             session.save(storage, content);
             auto restored = prepareSession(storage, content, profile, {});
-            require(restored.state()->sameWorld(initial), "Opening changed the paired daily deadlines");
+            require(restored.state()->sameWorld(expected), "Opening changed the paired daily deadlines or sequence");
             session.publish(restored, content);
         }
         auto &state = *session.state();

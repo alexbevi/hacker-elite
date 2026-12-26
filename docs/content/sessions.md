@@ -2493,7 +2493,9 @@ Read-only CLI output includes `mission_due` only for a known phase, with `enable
 and nullable `event`. Enabled output uses the first pending check in queue
 order, with its raw date and sequence. When multiple checks are pending,
 `events` lists all of them in queue order. Disabled output has a null
-`event`. Live opening preserves known phases and their deadlines. Selected
+`event`. Live opening preserves known phases and converts typed rows to
+[stateless pack events](#stateless-pack-events) in place. Subsequent saves
+write the converted events. Selected
 [initialization](fines-and-investigations.md#daily-phase-initialization-and-diagnostics) prepares
 only unknown history, with explicit new/restored policy. The
 [dispatcher](fines-and-investigations.md#known-daily-phase-dispatch) executes saved enabled events

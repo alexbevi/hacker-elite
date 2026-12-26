@@ -16,6 +16,7 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
+    WorldEventKind::MissionDueCheck,
 };
 
 PackEvent statelessEvent(WorldEventKind kind) {

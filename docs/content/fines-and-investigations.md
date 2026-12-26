@@ -296,9 +296,11 @@ rollback, resource failures, logging equality and saved continuation.
 
 ### Known daily phase dispatch
 
-The [pack registry](mission-scheduling.md#handler-registration) binds
-`mission-due-check` to the selected `hacker-elite:missions.fine-expiry` rule.
-SessionSecurity executes saved enabled checks after recipient/mail preparation.
+The [stateless pack event](sessions.md#stateless-pack-events) `mission-due-check`
+uses the [shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
+to apply the selected `hacker-elite:missions.fine-expiry` rule and request a
+successor after recipient and mail preparation. Its behavior ID is
+`hacker-elite:events.mission-due-check`.
 It preserves strict event-date comparison, the detached due-prefix order and at
 most two scheduler passes. Each callback composes all selected fine removals and
 legal requests, then asks
@@ -323,8 +325,9 @@ success cue. Rendered and audible acceptance remains separate from these checks.
 
 Opening retains known phase dates and enabled/disabled history without running
 expiry. The initialization policy below prepares only unknown history. Assigned
-Player fines may reopen; fine offers and NPC queues retain their opening gates. This
-executes the saved mechanism without adding a Lua host, feature or schema.
+Player fines may reopen. Fine offers and NPC queues retain their opening gates.
+Legacy typed checks convert in place to stateless pack events, retaining every
+deadline and sequence. A known disabled phase has no pending check.
 [Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
 cadence, processing-time legal dates, adjacent removals, confirmation before due
 checks, strict equality, two-pass catch-up, equal-date insertion, late child and

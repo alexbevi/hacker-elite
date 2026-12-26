@@ -1894,9 +1894,16 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
     };
+    const auto insertLegacyDue = [](WorldSchedule &queue, std::uint32_t date) {
+        const auto sequence = queue.nextSequence;
+        queue.insert(WorldEventKind::MissionDueCheck, date);
+        auto &row = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
+        row.kind = WorldEventKind::MissionDueCheck;
+        row.pack.reset();
+    };
     for (const auto date : {1u, state.date - 1, state.date, state.date + 1, UINT32_MAX}) {
         auto enabled = state; enabled.worldSchedule->missionDueEnabled = true;
-        enabled.worldSchedule->insert(WorldEventKind::MissionDueCheck, date);
+        insertLegacyDue(*enabled.worldSchedule, date);
         const auto bytes = encodeSessionRecord(enabled, content);
         const auto restored = decodeSessionRecord(bytes, state.profile, content);
         require(restored.sameWorld(enabled) && encodeSessionRecord(restored, content) == bytes,
@@ -1913,7 +1920,7 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
         for (const auto key : {"agent", "seizure", "legal"}) {
             bad = body; bad["state"]["world_schedule"]["events"][index][key] = nullptr; reject(bad);
         }
-        auto changed = enabled; changed.worldSchedule->insert(WorldEventKind::MissionDueCheck, date);
+        auto changed = enabled; insertLegacyDue(*changed.worldSchedule, date);
         const auto paired = encodeSessionRecord(changed, content);
         require(decodeSessionRecord(paired, state.profile, content).sameWorld(changed),
                 "Enabled phase lost one of its same-date checks");

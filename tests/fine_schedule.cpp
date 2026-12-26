@@ -46,12 +46,12 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
                 known.worldSchedule->missionDueEnabled=enabled;if(enabled)known.worldSchedule->insert(WorldEventKind::MissionDueCheck,seed.date+77);
                 const auto kept=prepareWorldSchedule(content,known,fresh);
                 require(kept.worldSchedule->missionDueEnabled==enabled,"Known phase activated a broken initializer");
-                if(enabled)require(std::ranges::find(kept.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind)->date==seed.date+77,"Known deadline was reseeded");
+                if(enabled)require(std::ranges::find(kept.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind)->date==seed.date+77,"Known deadline was reseeded");
             }
             continue;
         }
         auto after=prepareWorldSchedule(content,seed,fresh);
-        const auto event=std::ranges::find(after.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
+        const auto event=std::ranges::find(after.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind);
         if(options.disabled)require(after.worldSchedule->missionDueEnabled==false&&event==after.worldSchedule->events.end(),"Disabled phase was seeded");
         else {
             require(after.worldSchedule->missionDueEnabled==true&&event!=after.worldSchedule->events.end()&&
@@ -61,7 +61,7 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
                     WorldEventKind::MissionDueCheck,WorldEventKind::NpcMissionDispatch,
                     WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
                     WorldEventKind::RecentHackCheck};
-                std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(e.kind);
+                std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(worldEventKind(e));
                 require(actual==expected,"Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
             }
         }
@@ -70,7 +70,7 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
         const auto bytes=encodeSessionRecord(after,content);
         require(decodeSessionRecord(bytes,after.profile,content).sameWorld(after),"Fine phase did not round trip");
         auto unknown=after,known=after;unknown.worldSchedule->missionDueEnabled.reset();known.worldSchedule->missionDueEnabled=false;
-        std::erase_if(unknown.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::MissionDueCheck;});known.worldSchedule->events=unknown.worldSchedule->events;
+        std::erase_if(unknown.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::MissionDueCheck;});known.worldSchedule->events=unknown.worldSchedule->events;
         require(!unknown.sameWorld(known),"Fine phase escaped complete-world equality");
     }
 }
@@ -100,7 +100,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     auto seed=fixture(content);seed.generation=0;SessionStorage storage(home);storage.save(seed,content);
     GameSession game;open(game,content,home);auto &state=*game.state();
     for(auto &event:state.worldSchedule->events) {
-        event.date=state.date+(event.kind==WorldEventKind::MissionDueCheck?0:400000);
+        event.date=state.date+(worldEventKind(event)==WorldEventKind::MissionDueCheck?0:400000);
         if(event.kind==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
     }
     std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date==b.date?a.sequence<b.sequence:a.date<b.date;});
@@ -129,7 +129,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     require(state.sameWorld(expected)&&state.missions.size()==1,"Due batch did not remove adjacent fines");
     auto isolated=state;isolated.missions=before.missions;isolated.worldSchedule=before.worldSchedule;isolated.worldNextUpdate=before.worldNextUpdate;
     require(isolated.sameWorld(before),"Expiry applied generic ratings, mail, money, evidence or RNG");
-    const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
+    const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind);
     require(event!=state.worldSchedule->events.end()&&event->date==start+(custom?123:86400),"Daily cadence used processing time");
     require(state.worldSchedule->events.size()==before.worldSchedule->events.size()+4,"Daily callback lost legal requests or successor");
     // Escape exercises captured gateway IDs without entering terminal UI.
@@ -142,7 +142,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     require(!state.obituary&&state.worldSchedule->events.size()==before.worldSchedule->events.size(),
             "Fine requests did not execute as captured escapes");
     run(game,start+3*86400+1);
-    const auto next=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,&WorldEvent::kind);
+    const auto next=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionDueCheck,worldEventKind);
     require(next!=state.worldSchedule->events.end()&&next->date==start+3*86400,"Daily callback bypassed the two-pass catch-up limit");
     const auto final=encodeSessionRecord(state,content);std::ofstream file(root/"expected.bin",std::ios::binary);file.write(reinterpret_cast<const char*>(final.data()),final.size());
 }

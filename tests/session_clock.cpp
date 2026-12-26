@@ -214,7 +214,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         }
         auto inserted = before;
         inserted.insert(WorldEventKind::MissionDueCheck, 110);
-        const WorldEvent newTie{WorldEventKind::MissionDueCheck, 110, before.nextSequence};
+        const WorldEvent newTie{.kind = WorldEventKind::Pack, .date = 110, .sequence = before.nextSequence,
+                 .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}};
         inserted.validate();
         require(inserted.events == std::vector{newTie, before.events[0], before.events[1]},
                 "A new event did not stop at the first later date or moved an existing row");

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the daily mission due check onto saved pack events.**
-Retain the known disabled phase and any pending deadline. Verify fine expiry,
-grace periods and the presence or absence of each successor after reopening
-with the default and replacement rules.
+**Move the recent-hack check onto saved pack events.**
+Preserve each pending deadline and its order relative to the other world events.
+Verify the monthly boundary, delayed updates and saved continuation under the
+default and replacement rules.
 
 ## Desktop and core simulation priorities
 
