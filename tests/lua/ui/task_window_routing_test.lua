@@ -1,0 +1,33 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  host.test("route", "hacker-elite:entry", "")
+  host.test("windows", "hacker-elite:task-window-routing", "")
+  return nil
+end
+
+local function route()
+  assert(host.lookup("desktop.task-window") == "hacker-elite:task-window-routing")
+  assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+  return nil
+end
+
+local function expect(capability, phase, visible, action, target)
+  assert(host.handle(capability, phase, visible) == capability)
+  assert(host.command() == action and host.argument() == target)
+end
+
+local function windows()
+  expect("file-copier", "launch", false, "show", "hacker-elite:file-copier-window")
+  expect("defrag", "reopen", false, "show", "hacker-elite:defrag-window")
+  expect("agent-directory", "reopen", true, "raise", "")
+  expect("revelation-tracker", "launch", false, "show", "hacker-elite:revelation-tracker-window")
+  expect("file-deleter", "reopen", true, "", "")
+  expect("voice-analyser", "reopen", true, "raise", "")
+  expect("trace-tracker", "reopen", true, "", "")
+  expect("log-modifier", "launch", false, "show", "")
+  expect("tutorial", "reopen", false, "show", "")
+  return nil
+end
+
+return {cases = cases, route = route, windows = windows}

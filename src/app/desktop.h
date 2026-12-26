@@ -325,7 +325,7 @@ private:
     TutorialObservation tutorialObservation() const;
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
-    void installTask(TaskHandle handle, std::uint32_t now);
+    void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
     void presentPasswordBreaker(TaskHandle task);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
@@ -335,11 +335,11 @@ private:
     void serviceGatewayDevices();
     void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now);
-    void presentAgentDirectory(TaskHandle task, std::uint32_t now);
-    void presentRevelationTracker(TaskHandle task, std::uint32_t now);
+    void presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target);
+    void presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProgressTool(TaskHandle task, std::uint32_t now);
-    void presentFileTool(FileToolState state, std::uint32_t now);
+    void presentFileTool(FileToolState state, std::uint32_t now, std::string target);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     enum class TaskWindowEntry { Launch, Reopen };

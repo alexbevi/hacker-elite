@@ -1108,6 +1108,33 @@ puts missions first, silences mail and changes selected clicks.
 It retains their identities, selection and pending cues. Existing rows play
 no new arrival cues and the open document stays usable.
 
+### Desktop task-window routing
+
+Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
+when it has a live task with a supported presenter. The route takes no data
+source or parent menu. An empty entry result delegates to the selected
+[`hacker-elite:task-window-routing`](../../packs/hacker-elite/src/app/task_windows.lua)
+view, so existing entry replacements can keep their other routes.
+
+The router receives `handle(capability, phase, visible)` and returns
+`capability`. The phase is `launch` from Software or `reopen` from the CPU
+panel or an attached Desktop. `visible` indicates that this task already
+has a presentation. The router can leave it as is by returning without a
+command.
+
+| Command | Preconditions and effect |
+| --- | --- |
+| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory` and `revelation-tracker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
+| `host.command("raise", "")` | Requires an existing window. Changes its stacking order without recreating its controls or task. |
+
+Native presenters expose `voice-analyser`, `ip-lookup`, `trace-tracker`,
+`gateway.device`, `security-bypass`, `progress-tool`, `decypher`,
+`password-breaker`, `tutorial`, `decrypter`, `log-deleter`,
+`log-undeleter` and `log-modifier`. The capability describes the admitted
+task. It grants no additional gameplay actions. A rejected launch removes
+the candidate task and its controls, preserves the previous selection, and
+discards its staged sound. A rejected reopen keeps the live task.
+
 ### Software launcher
 
 `hud.software` selects [hacker-elite:software-launcher](../../packs/hacker-elite/src/ui/widgets/software_launcher.lua).

@@ -150,6 +150,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     const Resources &resources;
     ButtonManager &buttons;
     FileToolState values;
+    std::string layoutTarget;
     FileToolWindowOptions options;
     std::uint32_t now;
     bool reference, alive = true;
@@ -342,7 +343,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         return next;
     }
     void moveTo(SDL_Point position) noexcept {
-        if (!FileToolWindow::layoutView(values.kind).empty()) {
+        if (!layoutTarget.empty()) {
             for (std::size_t i = 0; i < controls.size(); ++i) {
                 controls[i]->bounds.x = position.x + movementOffsets[i].x;
                 controls[i]->bounds.y = position.y + movementOffsets[i].y;
@@ -618,7 +619,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto motion = movement;
         if (position) {
             const auto to = *position;
-            const bool usesLayout = !FileToolWindow::layoutView(values.kind).empty();
+            const bool usesLayout = !layoutTarget.empty();
             const int xMargin = usesLayout ? 1024 : 153;
             const int yMargin = usesLayout ? 768 : 15;
             if (to.x < INT32_MIN + xMargin || to.x > INT32_MAX - xMargin ||
@@ -646,11 +647,13 @@ struct FileToolWindow::State final : FileToolPresentation,
 FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, const Resources &resources,
                                    ButtonManager &buttons, FileToolState state, std::uint32_t now,
-                                   bool localized, FileToolWindowOptions options, const ContentSet *layout)
+                                   bool localized, FileToolWindowOptions options, std::string layoutTarget,
+                                   const ContentSet *layout)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons, std::move(state), now,
                                     localized)) {
     auto &s = *_state;
     s.options = std::move(options);
+    s.layoutTarget = std::move(layoutTarget);
     const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
     if (!s.options.execute || !publisherReady)
@@ -689,15 +692,7 @@ void FileToolWindow::synchronize(std::optional<FileToolInteraction> state) noexc
         _state->retire();
 }
 bool FileToolWindow::active() const { return _state->active(); }
-std::string_view FileToolWindow::layoutView(FileToolKind kind) {
-    switch (kind) {
-    case FileToolKind::Copier: return "hacker-elite:file-copier-window";
-    case FileToolKind::Deleter: return "hacker-elite:file-deleter-window";
-    case FileToolKind::Defrag: return "hacker-elite:defrag-window";
-    default: return {};
-    }
-}
-std::string_view FileToolWindow::layoutView() const { return layoutView(_state->values.kind); }
+std::string_view FileToolWindow::layoutView() const { return _state->layoutTarget; }
 bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     return button && !layoutView().empty() && _state->owns(*button);
 }

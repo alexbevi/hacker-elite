@@ -3802,11 +3802,14 @@ void Desktop::runTutorial(std::uint32_t now) {
     }
 }
 void Desktop::startTutorial(std::uint32_t now) {
-    installTask(_session->startTutorial(*_shared->content, _shared->locale), now);
+    const auto *tasks = _session->tasks();
+    const auto previous = tasks ? tasks->selected() : TaskHandle{};
+    installTask(_session->startTutorial(*_shared->content, _shared->locale), now, previous);
 }
 bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now) {
-    if (!live())
-        throw std::runtime_error("Software launch requires a live Desktop");
+    auto *tasks = _session->tasks();
+    if (!live() || !tasks)
+        throw std::runtime_error("Software launch requires a live Desktop and task registry");
     try {
         const bool revelation = selection.title == "Revelation";
         for (const auto &cue : selection.cues) _sounds.stage(cue);
@@ -3815,6 +3818,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
             !_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
             _gatewayDefinitions.load(*_shared->resources);
         const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;
+        const auto previous = tasks->selected();
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
                                                            _shared->locale, &_gatewayDefinitions, launchTime,
                                                            _shared->resources->reader());
@@ -3822,8 +3826,8 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
             _sounds.discardStaged();
             return false;
         }
-        installTask(*handle, now);
-        if (_session->securityBypass(*handle)) _session->tasks()->select(*handle);
+        installTask(*handle, now, previous);
+        if (_session->securityBypass(*handle)) tasks->select(*handle);
         _sounds.publish();
         return true;
     } catch (...) {
@@ -3831,7 +3835,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
         throw;
     }
 }
-void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
+void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
@@ -3844,6 +3848,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         if (tasks.active()) {
             try {
                 tasks.remove(handle, TaskRetirement::Failed);
+                if (tasks.contains(previous)) tasks.select(previous);
                 _cpu->synchronize(tasks.snapshot(), now);
             }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
@@ -3856,7 +3861,7 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
 }
-void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
+void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target) {
     FileToolWindowOptions options;
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
@@ -3885,9 +3890,10 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
             else remote();
         };
     }
+    const auto *layout = selectedView(target);
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, state, now, _shared->localized, std::move(options), selectedView(FileToolWindow::layoutView(state.kind)));
+        _buttons, state, now, _shared->localized, std::move(options), std::move(target), layout);
     attachFileToolPresentation(*_session, state, window->presentation());
     _taskWindows.add(std::move(window));
 }
@@ -3948,13 +3954,15 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now,
         _shared->localized, publish));
 }
-void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now) {
+void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
+        std::move(target)));
 }
-void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
+void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
+        std::move(target)));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _taskWindows.add(std::make_unique<TraceTrackerWindow>(
@@ -3982,55 +3990,77 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     presentTaskWindow(handle, now, TaskWindowEntry::Reopen);
 }
 void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry) {
-    enum class ExistingWindow { KeepOrder, Raise };
+    enum class Layout { Native, Script };
     const bool reopening = entry == TaskWindowEntry::Reopen;
-    const auto present = [&](std::string_view component, auto &&create, ExistingWindow existing = ExistingWindow::KeepOrder) {
-        if (reopening && _taskWindows.find(handle)) {
-            if (existing == ExistingWindow::Raise)
-                _taskWindows.raiseToFront(handle);
-            return;
-        }
-        if (!reopening) {
-            create();
-            return;
-        }
+    auto *tasks = _session->tasks();
+    if (!tasks || !tasks->contains(handle) || !tasks->active()) return;
+
+    const auto present = [&](std::string_view capability, auto &&create, Layout layout = Layout::Native) {
         try {
-            create();
+            const auto &content = *_shared->content;
+            const auto route = GameEntry::lookup(content, "desktop.task-window");
+            if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
+                throw std::runtime_error("Task window routing cannot request a data source or parent");
+            std::string_view router = route.target;
+            if (router.empty()) router = "hacker-elite:task-window-routing";
+            const bool visible = _taskWindows.find(handle) != nullptr;
+            const std::array<ScriptValue, 3> args{std::string(capability), reopening ? "reopen" : "launch", visible};
+            auto choice = handleView(content, router, args);
+            if (choice.state != capability) throw std::runtime_error("Unexpected task window route state");
+            if (!choice.command) return;
+
+            auto &[action, target] = *choice.command;
+            if (action == "raise" && visible && target.empty()) {
+                _taskWindows.raiseToFront(handle);
+                return;
+            }
+            const bool compatibleLayout = layout == Layout::Script ? !target.empty() : target.empty();
+            if (action != "show" || visible || !compatibleLayout)
+                throw std::runtime_error("Incompatible task window route");
+            create(std::move(target));
         } catch (const std::exception &error) {
-            record(component, error.what());
+            if (!reopening) throw;
+            record(capability, error.what());
             _taskFailure = true;
         }
     };
 
     if (auto fileTool = sessionFileTool(*_session, handle)) {
-        present("file-tool", [&] { presentFileTool(std::move(*fileTool), now); });
-        return;
+        const auto show = [&](std::string target) { presentFileTool(std::move(*fileTool), now, std::move(target)); };
+        switch (fileTool->kind) {
+        case FileToolKind::Copier: return present("file-copier", show, Layout::Script);
+        case FileToolKind::Deleter: return present("file-deleter", show, Layout::Script);
+        case FileToolKind::Defrag: return present("defrag", show, Layout::Script);
+        case FileToolKind::Decrypter: return present("decrypter", show);
+        case FileToolKind::LogDeleter: return present("log-deleter", show);
+        case FileToolKind::LogUndeleter: return present("log-undeleter", show);
+        case FileToolKind::LogModifier: return present("log-modifier", show);
+        }
     }
-    if (reopening && !_session->tasks()->active())
-        return;
-
     if (_session->voiceAnalyser(handle))
-        present("voice-analyser", [&] { presentVoiceAnalyser(handle, now); }, ExistingWindow::Raise);
+        present("voice-analyser", [&](std::string) { presentVoiceAnalyser(handle, now); });
     else if (_session->ipLookup(handle))
-        present("ip-lookup", [&] { presentIpLookup(handle, now); }, ExistingWindow::Raise);
+        present("ip-lookup", [&](std::string) { presentIpLookup(handle, now); });
     else if (_session->agentDirectory(handle))
-        present("agent-directory", [&] { presentAgentDirectory(handle, now); }, ExistingWindow::Raise);
+        present("agent-directory", [&](std::string target) { presentAgentDirectory(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->revelationTracker(handle))
-        present("revelation-tracker", [&] { presentRevelationTracker(handle, now); }, ExistingWindow::Raise);
+        present("revelation-tracker", [&](std::string target) { presentRevelationTracker(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->traceTracker(handle))
-        present("trace-tracker", [&] { presentTraceTracker(handle, now); });
+        present("trace-tracker", [&](std::string) { presentTraceTracker(handle, now); });
     else if (_session->gatewayDevice(handle))
-        present("gateway.device", [&] { presentGatewayDevice(handle); }, ExistingWindow::Raise);
+        present("gateway.device", [&](std::string) { presentGatewayDevice(handle); });
     else if (_session->securityBypass(handle))
-        present("security-bypass", [&] { presentSecurityBypass(handle); }, ExistingWindow::Raise);
+        present("security-bypass", [&](std::string) { presentSecurityBypass(handle); });
     else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))
-        present("security-disable", [&] { presentProgressTool(handle, now); });
+        present("progress-tool", [&](std::string) { presentProgressTool(handle, now); });
     else if (_session->decypher(handle))
-        present("decypher", [&] { presentDecypher(handle, now); });
+        present("decypher", [&](std::string) { presentDecypher(handle, now); });
     else if (_session->passwordBreaker(handle))
-        present("password-breaker", [&] { presentPasswordBreaker(handle); });
+        present("password-breaker", [&](std::string) { presentPasswordBreaker(handle); });
     else if (_session->tutorial(handle))
-        present("tutorial", [&] {
+        present("tutorial", [&](std::string) {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
             presentTutorial(handle, now, observation);
         });

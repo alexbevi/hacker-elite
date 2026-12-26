@@ -8,18 +8,15 @@
 #include <utility>
 
 namespace HackerElite {
-namespace {
-constexpr auto target = "hacker-elite:revelation-tracker-window";
-}
 
 RevelationTrackerWindow::RevelationTrackerWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                                  MessageBox &messages, GameSession &session, TaskHandle task,
-                                                 std::uint32_t now)
-    : _source(std::move(source)), _session(session), _buttons(buttons), _task(task) {
+                                                 std::uint32_t now, std::string target)
+    : _source(std::move(source)), _session(session), _buttons(buttons), _task(task), _target(std::move(target)) {
     using enum ScriptKind;
     if (!active()) throw std::logic_error("Revelation Tracker requires a live task");
     const std::array<ScriptValue, 1> args{std::int64_t(now)};
-    _state = _source.content.invokeView(target, "open", args, {
+    _state = _source.content.invokeView(_target, "open", args, {
         {"wake_at", {Integer}, Nil, [&](auto values) -> ScriptValue {
             const auto date = std::get<std::int64_t>(values[0]);
             if (_wake || date < 0 || date > UINT32_MAX || std::uint32_t(date) - now >= 0x80000000u)
@@ -33,14 +30,14 @@ RevelationTrackerWindow::RevelationTrackerWindow(SDL_Renderer &renderer, ViewSou
 }
 
 CatalogSelection RevelationTrackerWindow::caption(std::string_view key, const MessageArguments &arguments) const {
-    return _source.content.viewText(target, _source.locale, key, arguments);
+    return _source.content.viewText(_target, _source.locale, key, arguments);
 }
 
 void RevelationTrackerWindow::compose(SDL_Renderer &renderer, MessageBox &messages, std::uint32_t now) {
     using enum ScriptKind;
     using namespace ViewArguments;
     ButtonManager::Replacement replacement(_buttons, {});
-    _canvas = std::make_unique<ViewCanvas>(renderer, _source, _buttons, messages, target, now,
+    _canvas = std::make_unique<ViewCanvas>(renderer, _source, _buttons, messages, _target, now,
         [action = std::weak_ptr(_action)](const auto &button, std::string name) {
             button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
                 if (auto pending = action.lock()) *pending = name;
@@ -60,7 +57,7 @@ void RevelationTrackerWindow::compose(SDL_Renderer &renderer, MessageBox &messag
             return {};
         }});
     const std::array<ScriptValue, 2> args{_state, std::to_string(_task.instance)};
-    if (_source.content.invokeView(target, "compose", args, std::move(hosts)) != "window" || !_document)
+    if (_source.content.invokeView(_target, "compose", args, std::move(hosts)) != "window" || !_document)
         throw std::runtime_error("Incomplete Revelation Tracker layout");
     raise();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -79,7 +76,7 @@ void RevelationTrackerWindow::publishReport(const std::optional<std::vector<Reve
     const std::array<ScriptValue, 4> args{_state, "report", sites.has_value(), std::int64_t(count)};
     ScriptLimits limits;
     limits.hostCalls = 3 * maxWorldHosts + 8;
-    auto state = _source.content.invokeView(target, "handle", args, {
+    auto state = _source.content.invokeView(_target, "handle", args, {
         {"version", {Integer}, Number, [&](auto values) -> ScriptValue { return double(site(values[0]).version); }},
         {"dated", {Integer}, Boolean, [&](auto values) -> ScriptValue { return site(values[0]).date.has_value(); }},
         {"format", {String, Integer}, String, [&](auto values) -> ScriptValue {
@@ -119,7 +116,7 @@ void RevelationTrackerWindow::update(std::uint32_t now) {
     if (auto action = std::exchange(*_action, {})) {
         std::optional<Engine::ViewCommand> command;
         const std::array<ScriptValue, 2> args{_state, std::move(*action)};
-        auto state = _source.content.invokeView(target, "handle", args, {Engine::commandBinding(command)});
+        auto state = _source.content.invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
             if (!command->argument.empty()) throw std::runtime_error("Unexpected Revelation Tracker command argument");
             if (command->name == "close") {

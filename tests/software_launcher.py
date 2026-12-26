@@ -40,6 +40,29 @@ def fixtures(root, base):
     ):
         folder = view_pack(root, manifest["version"], name, target, messages)
         (folder / "layout.lua").write_text(script, encoding="utf-8")
+
+    router = "task-window-routing"
+    router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
+    prefix = 'local function handle(capability, phase, visible)\n'
+    deferred = '''  if capability == "revelation-tracker" and phase == "launch" then return capability end
+'''
+    invalid = '''  if capability == "revelation-tracker" then
+    host.command("show", "")
+    return capability
+  end
+'''
+    for name, script, override in (
+        ("software-tracker-route", router_source.replace(prefix, prefix + deferred)
+         .replace('"hacker-elite:revelation-tracker-window"', '"software-tracker-route:tracker"'), True),
+        ("software-tracker-invalid-route", router_source.replace(prefix, prefix + invalid), False),
+    ):
+        folder = view_pack(root, manifest["version"], name, router, {"clear": message("Network clear")} if override else None)
+        (folder / "layout.lua").write_text(script, encoding="utf-8")
+        if override:
+            route_pack = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+            route_pack["views"]["tracker"] = {"script": "tracker.lua"}
+            write_json(folder / "manifest.json", route_pack)
+            (folder / "tracker.lua").write_text(custom.replace("software-tracker-view:", name + ":"), encoding="utf-8")
     shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
     reload_pack = root / "software-reload"
     shutil.copytree(base, reload_pack)

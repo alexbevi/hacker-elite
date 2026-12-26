@@ -218,6 +218,7 @@ local function route_for(operation)
 end
 
 local function open(operation)
+    if operation == "desktop.task-window" then return "hacker-elite:task-window-routing" end
     local route = route_for(operation)
     if not route then return "" end
     if route.collection then host.collection(route.collection) end

@@ -480,7 +480,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated File Copier launch lost its run cue");
         } else cue(desktop, 0);
     }
-    for (const std::string_view variant : {"", "tracker-view", "tracker-error"}) {
+    for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route", "tracker-invalid-route"}) {
         auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
@@ -504,6 +504,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                       shared->resources->reader());
         session.publish(opening, *shared->content);
         auto &model = *session.state();
+        std::optional<TaskHandle> previous;
+        if (variant == "tracker-invalid-route") {
+            require(model.gateway.files.insert({"Defrag", 2, 1, 0, 0, 1.f, 1}, 7).has_value(),
+                    "Cannot install the prior task");
+            previous = session.runInstalledSoftware("Defrag", 1.f, *shared->content, shared->locale);
+            require(previous.has_value(), "Cannot start the prior task");
+        }
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         settle(desktop);
@@ -514,15 +521,23 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "The saved Revelation Tracker was not available through Software");
         click(desktop, "hud_software 0", 2003);
         const auto task = session.tasks()->first("Revelation_Tracker");
-        if (variant == "tracker-error") {
+        if (variant == "tracker-error" || variant == "tracker-invalid-route") {
             require(!task && desktop.takeError() &&
                         std::ranges::none_of(desktop.buttons().drawing(), [](const auto &row) {
                             return row.button->id().find("revelation_tracker_") != std::string::npos;
-                        }) && !desktop.buttons().get("svb_priority 0"),
-                    "Rejected Tracker view left task or scroll controls installed");
+                        }),
+                    "Rejected Tracker launch left task or scroll controls installed");
+            if (previous) {
+                require(session.tasks()->selected() == *previous && session.tasks()->contains(*previous) &&
+                            desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("svb_priority 1"),
+                        "Rejected route disturbed the prior task or its CPU row");
+            } else {
+                require(!desktop.buttons().get("svb_priority 0"), "Rejected view left a CPU row");
+            }
             continue;
         }
-        const bool custom = variant == "tracker-view";
+        const bool routed = variant == "tracker-route";
+        const bool custom = variant == "tracker-view" || routed;
         const auto ready = custom ? 7000u : 6000u;
         std::uint32_t clock = 2003;
         Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, clock, {}};
@@ -538,6 +553,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "The saved executable did not publish its Tracker task");
         const auto suffix = " " + std::to_string(task.instance);
         const auto body = "revelation_tracker_list" + suffix + " box";
+        if (routed) {
+            require(!desktop.buttons().get(body), "A deferred route opened a Tracker during launch");
+            desktop.update(2600);
+            click(desktop, "svb_priority 0", 2601);
+            const auto opened = desktop.buttons().get(body);
+            require(opened && session.tasks()->first("Revelation_Tracker") == task && !desktop.takeError(),
+                    "CPU reopen did not install the selected window for the same task");
+            click(desktop, "svb_priority 0", 2602);
+            require(desktop.buttons().get(body) == opened && !desktop.takeError(),
+                    "CPU reopen replaced the existing Tracker controls");
+        }
         verifyView("listening");
         model.speed = 0;
         const auto before = encodeSessionRecord(model, *shared->content);

@@ -12,7 +12,8 @@ class GameSession;
 class RevelationTrackerWindow : public TaskWindow {
 public:
     RevelationTrackerWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
-                            MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now);
+                            MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
+                            std::string target);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
@@ -30,6 +31,7 @@ private:
     GameSession &_session;
     ButtonManager &_buttons;
     TaskHandle _task;
+    std::string _target;
     std::string _state;
     std::optional<std::uint32_t> _wake;
     std::shared_ptr<std::optional<std::string>> _action = std::make_shared<std::optional<std::string>>();

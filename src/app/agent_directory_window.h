@@ -10,7 +10,8 @@ class GameSession;
 class AgentDirectoryWindow : public TaskWindow {
 public:
     AgentDirectoryWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
-                         MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now);
+                         MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
+                         std::string target);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
@@ -32,6 +33,7 @@ private:
     MessageBox &_messages;
     GameSession &_session;
     TaskHandle _task;
+    std::string _target;
     Page _page;
 };
 } // namespace HackerElite

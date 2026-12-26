@@ -1,0 +1,33 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local layouts = {
+  ["file-copier"] = "hacker-elite:file-copier-window",
+  ["file-deleter"] = "hacker-elite:file-deleter-window",
+  defrag = "hacker-elite:defrag-window",
+  ["agent-directory"] = "hacker-elite:agent-directory-window",
+  ["revelation-tracker"] = "hacker-elite:revelation-tracker-window",
+}
+
+local raise_on_reopen = {
+  ["voice-analyser"] = true,
+  ["ip-lookup"] = true,
+  ["agent-directory"] = true,
+  ["revelation-tracker"] = true,
+  ["gateway.device"] = true,
+  ["security-bypass"] = true,
+}
+
+local function handle(capability, phase, visible)
+  if not visible then
+    host.command("show", layouts[capability] or "")
+  elseif phase == "reopen" and raise_on_reopen[capability] then
+    host.command("raise", "")
+  end
+  return capability
+end
+
+local function empty()
+  return ""
+end
+
+return {open = empty, compose = empty, handle = handle}

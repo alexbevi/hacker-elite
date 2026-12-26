@@ -23,8 +23,8 @@ class FileToolWindow : public TaskWindow {
     // The Desktop owns the task lifetime and supplies published state. Destruction hides the window.
     FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Resources &resources, ButtonManager &buttons, FileToolState state,
-                     std::uint32_t now, bool localized, FileToolWindowOptions options, const ContentSet *layout = nullptr);
-    static std::string_view layoutView(FileToolKind kind);
+                     std::uint32_t now, bool localized, FileToolWindowOptions options, std::string layoutTarget,
+                     const ContentSet *layout);
     std::string_view layoutView() const;
     ~FileToolWindow() override;
     FileToolWindow(const FileToolWindow &) = delete;

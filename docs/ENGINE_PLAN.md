@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop task windows through the Lua game entry.**
-Preserve task identities, CPU controls and reopen behavior. Verify a replacement
-routing decision and rollback of a rejected launch.
+**Reload the Agent Directory and Revelation Tracker views in place.**
+Keep the directory page, Tracker deadline and task identities during a valid
+reload. Preserve the active view when a replacement fails.
 
 ## Desktop and core simulation priorities
 
