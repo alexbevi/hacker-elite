@@ -1331,7 +1331,7 @@
       "state_schema": null
     },
     "world.lan-pursuit": {
-      "script": "src/npc_mission_dispatch.lua",
+      "script": "src/game/missions/npc_mission_dispatch.lua",
       "state_schema": null,
       "exports": {
         "advance": {
@@ -2255,7 +2255,7 @@
       "state_schema": null
     },
     "missions.npc-dispatch": {
-      "script": "src/npc_mission_dispatch.lua",
+      "script": "src/game/missions/npc_mission_dispatch.lua",
       "state_schema": null,
       "exports": {
         "choose_agent": {

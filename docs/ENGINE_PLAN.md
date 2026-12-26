@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register recurring NPC mission dispatch through the pack event registry.**
-Keep the saved cadence and ordering of follow-up events. Compare the selected
-actor, event payloads and RNG state before and after reopening a due event.
+**Reload the Lua Connection Analysis pane during desktop play.**
+Recompose the current scan with the same connection, scan deadline and target
+selection. Verify that a rejected edit leaves the pane usable and a held
+release cannot target a replacement control.
 
 ## Desktop and core simulation priorities
 

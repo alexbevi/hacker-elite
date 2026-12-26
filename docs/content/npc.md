@@ -648,8 +648,9 @@ creation and mission transfer/payment/grants now compose in
 [checked uptake](#checked-npc-uptake). Saved trace, ALL-file, bank-transfer and
 shutdown execution are described below. Opening prepares a missing uptake
 phase when NPC facts are known, through the selected deadline export. Known
-phases remain unchanged. Due uptake and its named attempts use the same checked
-world command as security, mail and offer expiry. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
+phases remain unchanged. Due uptake resolves through the
+[pack event registry](mission-scheduling.md#handler-registration). Uptake and
+its named attempts publish through the checked world command. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
 define the recovered source mapping. Body 28 is unchanged by selected preparation;
 the initialization export and scoped hosts are part of the script runtime contract.
 

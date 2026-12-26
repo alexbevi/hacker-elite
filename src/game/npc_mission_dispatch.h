@@ -8,6 +8,8 @@
 #include <span>
 
 namespace HackerElite {
+inline constexpr std::string_view npcMissionDispatchTarget = "hacker-elite:missions.npc-dispatch";
+
 struct NpcInvestigator {
     std::string name;
     bool targetable;

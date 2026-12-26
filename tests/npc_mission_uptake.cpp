@@ -279,8 +279,19 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
                 if (dispatched < offers.size())
                     attemptDates.push_back(notifications[dispatched] + priorityDelay(expected));
             }
+            const bool paired = dispatches == 2;
+            if (paired) f.game.save(storage, content);
             auto change = f.game.prepareWorldUpdate();
             require(change.state().randomSeed == expected.state(), "Paired NPC dispatch consumed the wrong draws");
+            if (paired) {
+                auto opening = prepareSession(storage, content, f.profile, {}, {}, nullptr, reader);
+                require(opening.state()->sameWorld(live), "Reopening changed the due NPC dispatch queue");
+                GameSession resumed;
+                resumed.publish(opening, content);
+                auto replayed = resumed.prepareWorldUpdate();
+                require(replayed.state().sameWorld(change.state()),
+                        "NPC dispatch changed the selected actors, follow-up events or RNG after reopening");
+            }
             f.game.commitSecurity(change);
             return *f.game.state();
         };

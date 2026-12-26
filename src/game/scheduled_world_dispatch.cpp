@@ -238,6 +238,7 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         Adapter{WorldEventKind::RecentHackCheck, recentHackTarget, &ScheduledDispatch::dispatchRecentHackCheck},
         Adapter{WorldEventKind::SecurityReset, securityResetTarget, &ScheduledDispatch::dispatchSecurityReset},
         Adapter{WorldEventKind::MissionGeneration, missionGenerationTarget, &ScheduledDispatch::dispatchMissionGeneration},
+        Adapter{WorldEventKind::NpcMissionDispatch, npcMissionDispatchTarget, &ScheduledDispatch::dispatchNpcMission},
     };
     ScheduledHandlers handlers;
     bool preparing = false;
@@ -308,8 +309,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto hosts = _after.hosts.size();
         _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source, _security._cancellation));
         _effects.generated = _effects.generated || _after.hosts.size() > hosts;
-    } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
-        dispatchNpcMission(event);
     } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
         attemptNpcMission(event);
     } else if (event.kind == WorldEventKind::BankRobbery) {

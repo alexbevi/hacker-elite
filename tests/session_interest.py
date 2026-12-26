@@ -56,6 +56,7 @@ def fixtures(root, base):
         ("recent-hack-check", "world.recent-hacks"),
         ("security-reset", "world.security-reset"),
         ("mission-generation", "missions.generate"),
+        ("npc-dispatch", "missions.npc-dispatch"),
     ]
     bindings = [f'host.register_handler("{kind}", "hacker-elite:{target}")' for kind, target in handlers]
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
