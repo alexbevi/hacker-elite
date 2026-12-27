@@ -125,7 +125,7 @@ struct Desktop::GatewayForm final : PanePresentation {
 struct Desktop::PackPane final : LocalPane {
     Desktop &desktop;
     ViewForm form;
-    bool closing = false;
+    std::optional<Command> pending;
 
     PackPane(Desktop &d, const ContentSet &content, std::string operation, std::uint32_t now)
         : desktop(d),
@@ -135,13 +135,16 @@ struct Desktop::PackPane final : LocalPane {
                [this](ViewForm::Event event) { activate(event); }) {}
 
     void activate(const ViewForm::Event &event) {
-        if (closing || !desktop.live() || desktop._messages.visible()) return;
+        if (pending || !desktop.live() || desktop._messages.visible()) return;
         try {
-            const auto command = form.navigate(event, desktop._now);
+            auto command = form.navigate(event, desktop._now);
             if (!command) return;
-            if (command->name != "close" || !command->argument.empty())
+            if (command->name == "close" && command->argument.empty())
+                pending = Close{};
+            else if (command->name == "pack.action")
+                pending = PackAction{form.provider(), std::move(command->argument)};
+            else
                 throw std::runtime_error("Invalid local form command");
-            closing = true;
         } catch (const std::exception &error) {
             fail(error);
         }
@@ -166,8 +169,8 @@ struct Desktop::PackPane final : LocalPane {
     }
 
     std::optional<Command> takeCommand() override {
-        if (!desktop._messages.visible() && std::exchange(closing, false)) return Close{};
-        return {};
+        if (desktop._messages.visible()) return {};
+        return std::exchange(pending, {});
     }
     std::optional<std::string> takeError() override { return {}; }
     std::string_view diagnosticSource() const override { return "desktop.local-form"; }
@@ -426,11 +429,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     }
     if (command.name == "pack.action") {
         failure = FailureRoute::Desktop;
-        const auto &provider = gateway->form.provider();
-        auto prepared = prepareSessionCommand(*_session,
-            RunPackAction{provider.substr(0, provider.find(':')), command.argument, *_shared->content});
-        prepared.commit(*_session);
-        _worldUpdates.discard();
+        runViewPackAction(gateway->form.provider(), command.argument);
         return;
     }
     if (command.name == "tutorial" && command.argument == LinkSource::saved) {
@@ -3321,6 +3320,13 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
     if (const auto action = _remotePage.take(&HighSecurityPage::takeRequest))
         request(*action, now);
 }
+void Desktop::runViewPackAction(std::string_view provider, std::string name) {
+    const auto owner = provider.substr(0, provider.find(':'));
+    auto prepared = prepareSessionCommand(*_session,
+        RunPackAction{std::string(owner), std::move(name), *_shared->content});
+    prepared.commit(*_session);
+    _worldUpdates.discard();
+}
 void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
     auto *pane = _localPane.get(phase);
     if (!pane) return;
@@ -3345,7 +3351,15 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
             abandonMission(action.entry);
         else if constexpr (std::is_same_v<Command, MailReplyRequest>)
             request(LocalNavigation{std::move(action)}, now);
-        else
+        else if constexpr (std::is_same_v<Command, LocalPane::PackAction>) {
+            if (!live() || _navigationFailed || _messages.visible()) return;
+            try {
+                runViewPackAction(action.provider, std::move(action.name));
+            } catch (const std::exception &error) {
+                record(pane->diagnosticSource(), error.what());
+                _viewFailure = true;
+            }
+        } else
             request(std::move(action), now);
     }, *command);
 }

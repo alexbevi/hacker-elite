@@ -2849,8 +2849,11 @@ handler, payload and date rules as an opening seeder. The action owns a
 private queue until the host verifies the live session, date, queue and
 gameplay selection. The accepted queue uses the ordinary save format.
 
-[Gateway forms](runtime.md#pack-actions-from-gateway-forms) can request
-actions from their selected view provider.
+[Gateway forms](runtime.md#pack-actions-from-gateway-forms) and
+[registered local panes](runtime.md#independently-registered-desktop-forms)
+can request actions from their selected view provider. The
+[local pane replay](../../tests/lua/scenarios/local_pack_action.lua) checks
+provider selection, rejection, and notice delivery after a process restart.
 
 ## Saves and compatibility
 

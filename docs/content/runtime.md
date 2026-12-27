@@ -2138,6 +2138,13 @@ current state. A rejected command or failed composition keeps the previous
 controls. F5 reloads the same registered view from `open()` and keeps the
 underlying desktop. The form must still be registered in the candidate pack.
 
+A local form can issue `host.command("pack.action", local_action_name)`
+and return its current state. Desktop takes the request from the active
+pane and resolves the [action](sessions.md#pack-actions) in the selected
+view provider's pack. Modal dialogs defer a pending action and replacing the
+pane drops it. An accepted action publishes its queue through the live
+session transaction. A failed action leaves the pane and queue intact.
+
 ### Private view modules
 
 Declare shared presentation code in the provider pack. For example, several

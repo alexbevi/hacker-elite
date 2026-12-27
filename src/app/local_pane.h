@@ -21,8 +21,9 @@ public:
     struct Close {};
     struct ShowGatewayLayout {};
     struct AbandonMission { NotificationIdentity entry; };
+    struct PackAction { std::string provider, name; };
     using Command = std::variant<Close, ShowGatewayLayout, FinanceAccountAction, SessionDraft,
-                                 MailReplyRequest, AbandonMission>;
+                                 MailReplyRequest, AbandonMission, PackAction>;
     enum class Phase { Shell, BeforeLayout, AfterLayout };
     virtual Phase commandPhase() const { return Phase::AfterLayout; }
     virtual std::optional<Command> takeCommand() = 0;

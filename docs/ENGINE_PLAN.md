@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Run a pack gameplay action from a registered local pane.**
-Resolve the action in the selected view provider and publish it through the
-checked session command path. Replay a pane action that queues a consequence,
-save and restore, then check delivery and rejection of an undeclared action.
+**Open a registered form from a pack-defined toolbar button.**
+Allow the toolbar view to declare an action that opens its registered form.
+Verify that the new button has its own selection and the existing toolbar
+buttons retain their behavior.
 
 ## Desktop and core simulation priorities
 

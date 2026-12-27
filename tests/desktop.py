@@ -155,6 +155,80 @@ return {open = function() return "summary" end, compose = compose, handle = hand
     write_json(pack / "unregistered.json", manifest)
 
 
+def local_action_fixture(root):
+    from view_fixture import view_pack
+
+    pack = view_pack(root, "0.1.0", "pane-action-rules", "desktop-pane-form", {
+        "request": message("Request report"),
+        "unknown": message("Unknown action"),
+        "rollback": message("Reject report"),
+        "foreign": message("Foreign action"),
+        "notice.from": message("Reports desk"),
+        "notice.subject": message("Requested report"),
+        "notice.body": message("The requested report is ready."),
+    })
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["requires"] += ["behaviors-v1", "pack-session-actions-v1", "pack-event-notice-v1"]
+    manifest["dependencies"]["local-form"] = "1.0.0"
+    manifest["views"]["window"]["replaces"] = "local-form:details"
+    manifest["replacements"] = {}
+    manifest["behaviors"] = {
+        f"actions.{name}": {
+            "script": "src/game/actions.lua",
+            "state_schema": None,
+            "exports": {"run": {"function": name, "arguments": ["integer"], "result": "nil"}},
+        }
+        for name in ("request", "rollback")
+    }
+    manifest["behaviors"]["events.report"] = {
+        "script": "src/game/report.lua",
+        "state_schema": None,
+        "exports": {
+            "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+            "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"},
+        },
+    }
+    write_json(manifest_path, manifest)
+
+    (pack / "layout.lua").write_text("""
+local function compose()
+    for index, action in ipairs({"request", "unknown", "rollback", "foreign"}) do
+        host.text("report_" .. action, "pane-action-rules:" .. action, "button",
+            720, 180 + 26 * index, 180, 24, action, "")
+    end
+    return "form"
+end
+local function handle(state, action)
+    if action == "foreign" then action = "local-form:request" end
+    host.command("pack.action", action)
+    return state
+end
+return {open = function() return "report" end, compose = compose, handle = handle}
+""", encoding="utf-8")
+    (pack / "src/game").mkdir(parents=True)
+    (pack / "src/game/actions.lua").write_text("""
+local function request(now)
+    host.schedule("report", "", now + 1)
+    return nil
+end
+local function rollback(now)
+    request(now)
+    error("Report rejected after scheduling")
+end
+return {request = request, rollback = rollback}
+""", encoding="utf-8")
+    (pack / "src/game/report.lua").write_text("""
+local function dispatch(_, deadline, now)
+    assert(now > deadline)
+    local prefix = "pane-action-rules:notice."
+    host.deliver_notice(prefix .. "from", prefix .. "subject", prefix .. "body")
+    return nil
+end
+return {accepts = function(payload) return payload == "" end, dispatch = dispatch}
+""", encoding="utf-8")
+
+
 def shell_request_fixtures(root):
     from view_fixture import view_pack
 
@@ -269,6 +343,10 @@ if __name__ == "__main__":
             if "--gateway" not in sys.argv:
                 shell_request_fixtures(Path(temp))
                 local_form_fixture(Path(temp))
+                local_action_fixture(Path(temp))
+                action = [*args, temp, tests / "lua/scenarios/local_pack_action.lua"]
+                subprocess.run(action, cwd=temp, check=True, timeout=120)
+                subprocess.run([*action, "--resume", "local_pack_action"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")

@@ -366,6 +366,7 @@ private:
     void consume(std::uint32_t now);
     void consumeRemoteRequests(std::uint32_t now);
     void consumeLocalPane(LocalPane::Phase phase, std::uint32_t now);
+    void runViewPackAction(std::string_view provider, std::string name);
     template <typename Page>
     void consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
