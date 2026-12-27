@@ -55,14 +55,19 @@ returns no ordinary offer for kinds 0, 6 and 9. Breaches, completed jobs,
 transfers and LAN catches have separate type-6 investigation paths.
 Generation v7 and earlier reject at load.
 
-[prepareInitialMissionOffers](../../src/game/mission_generation.cpp) activates the
-selected provider on a copied, validated world and RNG. `prepareSession` invokes
-it only for a newly created, disconnected session with known company facts,
-after company, mail and board preparation, before the opening is saved or published. The
-existing board initializer declares the bank; this provider owns world-aware
-initial offers. Restoring any record never replays initial generation, including
-when its saved board is empty or its company facts need preparation. Tools
-without a company source may still create an unknown world and empty board.
+New sessions run the selected stateless
+`hacker-elite:session.opening-missions.prepare(can_generate_offers: boolean) -> nil`
+with `opening-missions-v1`. After company and mail preparation, the bundled
+script calls `prepare_board()` and, when company facts are known,
+`generate_initial_offers()`. That host invokes the caller's before-offers
+observer if supplied, with the prepared board. It then runs the selected mission
+generator on the private world and RNG before company officials are assigned. Missing, repeated
+or out-of-order steps reject the candidate. Tools with an unknown company
+world prepare the board alone.
+
+Restoring a save bypasses the opening flow. Board preparation may fill an
+unknown board. Saved boards and their offers keep their captured state,
+including an empty board.
 The [saved schedule](mission-scheduling.md#scheduled-world-events) supplies later
 attempts without replaying startup.
 

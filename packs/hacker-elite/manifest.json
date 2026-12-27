@@ -19,6 +19,7 @@
     "opening-schedule-flow-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
+    "opening-missions-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",
@@ -499,6 +500,13 @@
     },
     "session.opening-actors": {
       "script": "src/game/world/opening_actors.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.opening-missions": {
+      "script": "src/game/missions/opening_missions.lua",
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}

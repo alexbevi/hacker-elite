@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move initial mission-board and offer preparation into Lua.**
-Let Lua request the board and initial offers before ordinary company officials
-are assigned. Preserve the opening mission draw order, the before-offers
-observation point and the restored-board path.
+**Move the order of new-session phases into a Lua entry point.**
+Compose actor preparation, initial missions, later world births, scheduling and
+finalization through the existing checked operations. Preserve each dependency,
+the private candidate and the separate restore path.
 
 ## Desktop and core simulation priorities
 

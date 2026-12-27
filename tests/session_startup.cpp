@@ -9828,7 +9828,15 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
     const auto home = root / "opening-phase-flows";
     require(fs::create_directory(home), "Could not create late world fixture directory");
     const SessionStorage storage(home);
-    const auto opening = prepareUnregisteredOpening(storage, reordered, shared.defconMap, SessionRandom(12345), reader, 100);
+    unsigned offerObservations = 0;
+    const auto opening = prepareUnregisteredOpening(storage, reordered, shared.defconMap, SessionRandom(12345), reader, 100,
+        [&](const SessionState &candidate) {
+            ++offerObservations;
+            require(candidate.companyWorld && candidate.mail && candidate.missionBoard && candidate.missionBoard->offers.empty() &&
+                        candidate.missionBoard->nextMissionId == 1,
+                    "Initial offer observer must see the prepared board before generation");
+        });
+    require(offerObservations == 1, "Initial offer preparation must notify its observer once");
     const auto &world = *opening.state()->companyWorld;
     const auto arc = std::ranges::find(world.companies, "ARC", &SessionCompany::name);
     const auto authored = std::ranges::find(world.companies, "Copper Lab", &SessionCompany::name);
@@ -9850,10 +9858,12 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
     const auto duplicate = root / "boot-fixtures/late-world-duplicate";
     const auto earlyCampaign = root / "boot-fixtures/opening-schedule-too-early";
     const auto earlyHistory = root / "boot-fixtures/opening-history-too-early";
+    const auto earlyOffers = root / "boot-fixtures/opening-offers-too-early";
     for (const auto &[pack, message] : std::array{
              std::pair{duplicate, "Late world opening step is unavailable"},
              std::pair{earlyCampaign, "Opening schedule step is unavailable"},
-             std::pair{earlyHistory, "Opening actors step is unavailable"}}) {
+             std::pair{earlyHistory, "Opening actors step is unavailable"},
+             std::pair{earlyOffers, "Opening missions step is unavailable"}}) {
         const auto invalid = ContentSet::load({base, pack}, &shared.data);
         verifyRejected([&] {
             (void)prepareUnregisteredOpening(storage, invalid, shared.defconMap, SessionRandom(12345), reader, 100);
@@ -9875,7 +9885,8 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
         }, {}, &source, reader);
     }, "Opening finalization step is unavailable");
 
-    const auto unusedFlows = ContentSet::load({base, duplicate, earlyCampaign, earlyHistory, earlyRegistration}, &shared.data);
+    const auto unusedFlows = ContentSet::load(
+        {base, duplicate, earlyCampaign, earlyHistory, earlyOffers, earlyRegistration}, &shared.data);
     const auto restored = prepareSession(*shared.sessions, unusedFlows, saved.profile, {}, {}, nullptr, reader);
     require(restored.state()->sameWorld(saved), "Restore reran an opening phase or changed captured facts");
 }

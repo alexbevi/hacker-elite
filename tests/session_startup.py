@@ -51,6 +51,8 @@ def fixtures(root, base):
          "return {finish = function(checkpoint) assert(checkpoint); host.warm_up(); host.register_player(); return nil end}"),
         ("opening-history-too-early", "session.opening-actors", "opening-actors-v1", "prepare",
          "return {prepare = function() host.prepare_connections(); return nil end}"),
+        ("opening-offers-too-early", "session.opening-missions", "opening-missions-v1", "prepare",
+         "return {prepare = function() host.generate_initial_offers(); return nil end}"),
     ):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)

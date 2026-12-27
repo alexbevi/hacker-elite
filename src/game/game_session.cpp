@@ -214,6 +214,40 @@ void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorW
     state = history->takeState();
 }
 
+void prepareOpeningMissions(const ContentSet &content, SessionState &state, const CompanyWorldSource *source,
+                            const Resources::Reader &resources, const InitialOfferObserver &beforeInitialOffers,
+                            const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-missions";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("opening-missions-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid opening missions contract");
+
+    constexpr unsigned board = 1u << 0, offers = 1u << 1;
+    const bool canGenerate = state.companyWorld.has_value();
+    OpeningSteps steps("Opening missions", board | (canGenerate ? offers : 0), cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("prepare_board", board, 0, [&] {
+            state = prepareMissionBoard(content, state, cancellation);
+        }),
+        steps.bind("generate_initial_offers", offers, board, [&] {
+            std::optional<Image> mask;
+            const CompanyWorldSource generationSource{[&] {
+                if (!mask) mask = loadSessionMask(resources, state.profile.gateway.defcon);
+                return *mask;
+            }, [&](std::string_view key) { return resources.read(key); }};
+            if (beforeInitialOffers) beforeInitialOffers(state);
+            state = prepareInitialMissionOffers(content, state, cancellation, source ? source : &generationSource);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{canGenerate};
+    steps.invoke(*rule, "prepare", args);
+}
+
 void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
                              const Resources::Reader &resources, const ScriptCancellation &cancellation) {
     constexpr auto target = "hacker-elite:session.late-world-opening";
@@ -736,15 +770,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
     const auto gatewayRestore = restoreGateway(content, *state, origin, cancellation);
-    *state = prepareMissionBoard(content, *state, cancellation);
-    if (origin == SessionOrigin::Created && state->companyWorld) {
-        std::optional<Image> mask;
-        const CompanyWorldSource generationSource{[&] {
-            if (!mask) mask = loadSessionMask(runtimeResources, state->profile.gateway.defcon);
-            return *mask;
-        }, [read = runtimeResources](std::string_view key) { return read.read(key); }};
-        if (beforeInitialOffers) beforeInitialOffers(*state);
-        *state = prepareInitialMissionOffers(content, *state, cancellation, worldSource ? worldSource : &generationSource);
+    if (origin == SessionOrigin::Created) {
+        prepareOpeningMissions(content, *state, worldSource, runtimeResources, beforeInitialOffers, cancellation);
+    } else {
+        *state = prepareMissionBoard(content, *state, cancellation);
     }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     const bool newPlot = origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted();
