@@ -30,6 +30,28 @@ def fixture(root, base):
     })
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/gateway_confirmation.lua",
                     confirmation / "layout.lua")
+    reload_pack = view_pack(root, model["version"], "device-reload", "motion-sensor-window")
+    reload_manifest = json.loads((reload_pack / "manifest.json").read_text(encoding="utf-8"))
+    motion = (base / model["views"]["motion-sensor-window"]["script"]).read_text(encoding="utf-8")
+    (reload_pack / "layout.lua").write_text(
+        motion.replace("280, 20, 40", "300, 20, 40").replace("0xff4d4d", "0x4080c0"),
+        encoding="utf-8")
+    confirm_target = "gateway-confirmation-window"
+    confirm = (base / model["views"][confirm_target]["script"]).read_text(encoding="utf-8")
+    moved = (confirm.replace("compose(_, instance)", "compose(state, instance)")
+             .replace("40, 20, 107", '(state == "armed" and 65 or 55), 20, 107')
+             .replace('if event == "cancel" then', 'if event == "cancel" and state == "armed" then'))
+    for name, source in (
+        ("moved", moved),
+        ("bad", moved.replace('  host.caption_reveal("armed", title, key .. "confirm", 50)\n', "")),
+    ):
+        reload_manifest["views"]["confirmation"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:" + confirm_target,
+        }
+        write_json(reload_pack / (name + ".json"), reload_manifest)
+        (reload_pack / (name + ".lua")).write_text(source, encoding="utf-8")
+    shutil.copyfile(reload_pack / "moved.json", reload_pack / "manifest.json")
+
     feedback = view_pack(root, model["version"], "campaign-feedback", "campaign-task-feedback", {
         "title": message("Purge utility"),
         "absent": message("No active release."),

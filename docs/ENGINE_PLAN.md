@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to Gateway device windows.**
-Reload the open Motion Sensor or Gateway Nuke window without restarting its
-task or resetting its observation or countdown. Verify that the accepted view
-remains usable after a rejected candidate.
+**Extend live reload to the in-game bypass task window.**
+Reload the current view without altering task selection, pause state or
+placement. Verify that a candidate can change the controls and that a
+rejected candidate leaves the accepted controls usable.
 
 ## Desktop and core simulation priorities
 

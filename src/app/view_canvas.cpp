@@ -751,19 +751,23 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
     item.control->caption = std::move(value.text);
 }
 
-void ViewCanvas::startCaptionReveal(std::string_view name, std::uint32_t now) {
+void ViewCanvas::startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now) {
     const auto found = _captionReveals.find(name);
     if (found == _captionReveals.end()) throw std::runtime_error("Unknown caption reveal");
     auto [index, label, duration] = found->second;
     auto &item = _items[index];
     auto next = prepareCaption(index, label, item.text->style);
     CaptionReveal timer(_shared.data);
-    timer.start(next.text, now, duration);
+    timer.start(next.text, started, duration);
 
     if (!item.shown) item.shown = std::move(item.text);
     item.text = std::move(next.label);
     item.source = std::move(label);
     item.caption = std::move(timer);
+    if (started != now) {
+        item.caption->update(now);
+        if (!item.caption->text().empty()) showPrefix(item);
+    }
 }
 
 void ViewCanvas::pressWhen(int value, bool invertPress) {

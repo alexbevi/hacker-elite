@@ -4159,9 +4159,10 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target)));
+        *_session, task, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {

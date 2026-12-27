@@ -35,7 +35,7 @@ public:
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
     void publishCaption(Caption value) noexcept;
-    void startCaptionReveal(std::string_view name, std::uint32_t now);
+    void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }

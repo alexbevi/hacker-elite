@@ -44,7 +44,7 @@ struct WorkCounter final : Task {
 };
 
 void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                              GameSession &session, const std::filesystem::path &root, bool custom) {
+                              GameSession &session, const std::filesystem::path &root, bool custom, bool reload = false) {
     using namespace Test::Scenario;
     auto &state = *session.state();
     const auto &gateway = state.gateway;
@@ -170,8 +170,12 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
             return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state);
         }},
     };
-    const auto now = scenario("play", desktop, shared, 1000, bindings);
-    scenario("campaign_programs", desktop, shared, now, bindings);
+    if (reload) {
+        scenario("reload_devices", desktop, shared, 1000, bindings);
+    } else {
+        const auto now = scenario("play", desktop, shared, 1000, bindings);
+        scenario("campaign_programs", desktop, shared, now, bindings);
+    }
 }
 
 void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared,
@@ -849,6 +853,13 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     "Could not stage the installed drivers for the replacement rule check");
         }
         session.save(*shared->sessions, content);
+    }
+    if (!custom) {
+        GameSession reloaded;
+        restore(reloaded);
+        shared->developmentPacks = {base, root / "device-reload"};
+        installedProgramsJourney(window, renderer, *shared, reloaded, root, false, true);
+        shared->developmentPacks.clear();
     }
     GameSession devices;
     restore(devices);
