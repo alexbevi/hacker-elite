@@ -605,7 +605,10 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         ButtonManager buttons;
         auto view = std::make_unique<DecypherWindow>(
             renderer, f.shared->data, *f.shared->content, "en", f.shared->assets->fonts, *f.shared->resources,
-            buttons, f.session, h, 0, false, [] { return std::shared_ptr<DecypherGrid>{}; });
+            buttons, f.session, h, 0, false, [] { return std::shared_ptr<DecypherGrid>{}; },
+            [&](const ContentSet &, TaskWindowAction action) {
+                return action == TaskWindowAction::Close && f.session.tasks()->remove(h, TaskRetirement::Closed);
+            });
         const auto suffix = " " + std::to_string(h.instance);
         const auto title = buttons.get("decypher_title" + suffix),
                    progress = buttons.get("decypher_progress" + suffix);

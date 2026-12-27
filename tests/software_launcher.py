@@ -162,7 +162,7 @@ end}
     connection_fixtures(root, base)
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
-    for name in ("go", "dec", "log"):
+    for name in ("go", "dec", "log", "lan"):
         (lookup_art / (name + ".tif")).write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
     for suffix in ("", "_h", "_c"):
         (lookup_art / ("play" + suffix + ".tif")).write_bytes(tiff(15, 15, 3, bytes((80, 160, 30)) * 225))

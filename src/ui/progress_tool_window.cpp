@@ -53,6 +53,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     struct Movement { SDL_Point from, to; std::uint32_t start; };
     std::optional<Movement> movement;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
+    TaskWindowActionHandler routeAction;
     std::array<std::shared_ptr<Button>, 4> controls;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
@@ -191,10 +192,13 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
     TaskHandle task, std::uint32_t now, bool localized,
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-    std::vector<SoundCommand> *sounds)
+    TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized)) {
-    auto &s = *_state; s.world = std::move(publishWorld); s.sounds = sounds;
-    if (s.isLanTool() ? !session.lanDiscovery(task) : !session.securityDisable(task) || !s.world)
+    auto &s = *_state;
+    s.world = std::move(publishWorld);
+    s.routeAction = std::move(routeAction);
+    s.sounds = sounds;
+    if (!s.routeAction || (s.isLanTool() ? !session.lanDiscovery(task) : !session.securityDisable(task) || !s.world))
         throw std::runtime_error("Progress tool is not current");
     ButtonManager::Replacement replacement(buttons, {});
     constexpr std::array names{"title ", "border ", "progress ", "close "};
@@ -249,11 +253,14 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     s.advanceMovement();
     const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
     if (blocked) return;
+    if (close && s.routeAction(s.content, TaskWindowAction::Close)) {
+        s.retire();
+        return;
+    }
+    if (go && s.targetsLanNode()) s.routeAction(s.content, TaskWindowAction::Select);
     try {
-        if (close) { s.session.tasks()->remove(s.handle, TaskRetirement::Closed); s.retire(); return; }
-        if (go) {
-            if (s.targetsLanNode()) s.session.tasks()->select(s.handle);
-            else if (s.lanScan) s.session.goLanScan(s.handle);
+        if (go && !s.targetsLanNode()) {
+            if (s.lanScan) s.session.goLanScan(s.handle);
             else s.session.goSecurityDisable(s.handle);
         }
         (void)s.caption->reveal.update(now);

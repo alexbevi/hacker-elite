@@ -317,7 +317,10 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     bool closeRequested = false;
     auto recreated = std::make_unique<VoiceAnalyserWindow>(
         renderer, shared, buttons, messages, f.game, h, audio, static_cast<std::uint32_t>(now),
-        [&](const ContentSet &, TaskWindowAction action) { closeRequested = action == TaskWindowAction::Close; },
+        [&](const ContentSet &, TaskWindowAction action) {
+            closeRequested = action == TaskWindowAction::Close;
+            return false;
+        },
         [] { return std::optional<VoicePhoneObservation>{}; }, [&] { return now; });
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Recreated window retained ready phase");
     require(f.game.voiceAnalyser(h)->followMouse,"Recreation reset the retained follow-mouse flag");

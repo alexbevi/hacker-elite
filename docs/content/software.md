@@ -385,12 +385,12 @@ page or renderer. The task owns no raw grid pointer across calls. Completion
 does not imply authentication: Proceed still asks the selected authentication
 rule about the actual locked cells, and the parent owns final aggregation/score.
 
-DecypherWindow and Desktop own launcher/CPU integration, the native four controls,
-selection/following, independent per-control movement, clipping and caption
-shaping. The base catalog IDs are decypher.ui.icon.tooltip,
-decypher.ui.status.target, decypher.ui.status.working,
-decypher.ui.progress.tooltip and decypher.ui.close.tooltip. Catalog replacement
-uses ordinary translation contributions; no Lua UX behavior or host is exposed.
+The [desktop task router](runtime.md#desktop-task-window-routing) accepts or
+ignores focus and close requests. DecypherWindow and Desktop own launcher/CPU
+integration, the four native controls, following, independent per-control
+movement, clipping and caption shaping. The base catalog IDs are
+decypher.ui.icon.tooltip, decypher.ui.status.target, decypher.ui.status.working,
+decypher.ui.progress.tooltip and decypher.ui.close.tooltip.
 Cell/work/window state is transient. Reopening restores disconnected, with no
 task, cells or grant, while canonical challenge levels and the score retain
 their existing save contract.

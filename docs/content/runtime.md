@@ -1130,11 +1130,11 @@ view, so existing entry replacements can keep their other routes.
 
 The router receives `handle(capability, phase, visible)` and returns
 `capability`. The phase is `launch` from Software or `reopen` from the CPU
-panel or an attached Desktop. Revelation Tracker and the file-tool windows
-submit `focus` where they have a selection control. These windows, Trace Tracker,
-Voice Analyser, IP Lookup and Probe, and Agent Directory submit `close`. The
-file-tool windows include Copier, Deleter, Defrag, Decrypter and the three log
-tools. Each action uses the requesting window's accepted selection. For windows
+panel or an attached Desktop. Revelation Tracker, Decypher, the file-tool windows
+and the LAN-node progress tools submit `focus` where they have a selection
+control. These windows and the other progress tools, Trace Tracker, Voice
+Analyser, IP Lookup and Probe, and Agent Directory submit `close`. Each action
+uses the requesting window's accepted selection. For windows
 with F5 support, reloading can change the action policy while other tasks stay open. `visible` indicates that this task already has a presentation.
 Return without a command to leave it as is.
 

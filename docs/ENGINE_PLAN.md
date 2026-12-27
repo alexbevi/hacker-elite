@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route progress-tool and Decypher window actions through Lua.**
+**Route Password Breaker and Dictionary Hacker window actions through Lua.**
 Extend the [task router](content/runtime.md#desktop-task-window-routing) to
-the native progress-tool and Decypher presenters. Keep target selection and
-retirement under checked session operations. Verify close and focus while
-another task is present and preserve the pending work when a request is ignored.
+their shared presenter. Preserve checked task selection and cancellation.
+Verify that ignoring close keeps pending work and that accepting close
+releases only the requested task's controls.
 
 ## Desktop and core simulation priorities
 

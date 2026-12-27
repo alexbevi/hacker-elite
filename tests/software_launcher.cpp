@@ -3,6 +3,7 @@
 #include "inspection_scenario.h"
 #include "company_world_fixture.h"
 #include "game/game_date.h"
+#include "game/initialized_computers.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -113,7 +114,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         return shared;
     };
     unsigned serial = 0;
-    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session, bool initializeGateway = false) {
         OnboardingProfile profile{{"Software" + std::to_string(++serial), "software-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -122,9 +123,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Cannot create software checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared.content, profile,
-                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
-                                 std::move(token));
+            auto state = createSession(*shared.content, profile,
+                                       Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                       SessionRandom(12345), token);
+            if (initializeGateway) {
+                Test::addCompanyWorld(state);
+                state = prepareInitializedComputers(*shared.content, state,
+                    [](auto) { return std::vector<std::uint8_t>{'a', '\n'}; }, true, token);
+                auto &computers = state.companyWorld->computers;
+                const auto gateway = std::ranges::find(computers, "127.0.0.1", &SessionComputer::address);
+                require(gateway != computers.end(), "Initialized task fixture lacks a gateway");
+                gateway->security.systems = {{1, 1}};
+            }
+            return state;
         });
         session.publish(opening, *shared.content);
         auto &model = *session.state();
@@ -137,7 +148,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.links = {model.account.bank, "234.773.0.666"};
         model.validate(*shared.content);
         // Settle the initial world sweep before checking UI-only state changes.
-        auto sweep = session.prepareSecurity(SecurityEvent::Update);
+        auto sweep = initializeGateway ? session.prepareWorldUpdate() : session.prepareSecurity(SecurityEvent::Update);
         session.commitSecurity(sweep);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now,
@@ -642,7 +653,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     for (const bool keepOpen : {false, true}) {
         auto shared = sharedData(keepOpen ? "task-keep-open" : "");
         GameSession session;
-        prepare(*shared, session);
+        prepare(*shared, session, true);
         auto &model = *session.state();
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
@@ -656,6 +667,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             return *handle;
         };
         const auto survivor = launch("Revelation_Tracker", 1, 7);
+        model.gateway.upgrades.emplace_back("HUD_LANView");
         std::uint32_t now = 1502;
         const auto show = [&](std::string_view row) {
             desktop.update(now++);
@@ -672,6 +684,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const char *close;
             float version;
             std::string_view focus{};
+            std::string_view start{};
         };
         for (const auto &tool : std::array{
                  Tool{"IP_Lookup", "iplookup_close", 1},
@@ -684,6 +697,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                  Tool{"Log_Deleter", "logdeleter_close", 1, "logdeleter_border"},
                  Tool{"Log_UnDeleter", "logundeleter_close", 1, "logundeleter_border"},
                  Tool{"Log_Modifier", "logmodifier_close", 1, "logmodifier_border"},
+                 Tool{"Decypher", "decypher_close", 1, "decypher_border"},
+                 Tool{"LAN_Probe", "lanprobe_close", 3, "lanprobe_border"},
+                 Tool{"Proxy_Disable", "proxydisable_close", 1, {}, "proxydisable_title"},
              }) {
             const auto task = launch(tool.title, tool.version, 10);
             if (!tool.focus.empty()) session.tasks()->select(survivor);
@@ -703,6 +719,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 });
                 session.tasks()->select(survivor);
             }
+            if (!tool.start.empty()) {
+                desktop.buttons().activate(std::string(tool.start) + " " + std::to_string(task.instance));
+                desktop.update(++now);
+                const auto *pending = session.securityDisable(task);
+                const auto startupError = desktop.takeError();
+                require(pending && pending->phase == SecurityDisablePhase::Analyze && !startupError,
+                        ("The progress tool did not start before Close: " + startupError.value_or("missing work")).c_str());
+            }
             now = windows("close", desktop, *shared, now, {
                 {"close_id", {}, ScriptKind::String, [&](auto) { return close; }},
                 {"survivor_id", {}, ScriptKind::String, [&](auto) { return survivorControl; }},
@@ -710,7 +734,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 {"survivor_present", {}, ScriptKind::Boolean, [&](auto) { return session.tasks()->contains(survivor); }},
                 {"keep_open", {}, ScriptKind::Boolean, [&](auto) { return keepOpen; }},
             });
-            if (keepOpen) session.tasks()->remove(task, TaskRetirement::Closed);
+            if (keepOpen) {
+                if (!tool.start.empty()) {
+                    const auto *pending = session.securityDisable(task);
+                    require(pending && pending->phase == SecurityDisablePhase::Analyze,
+                            "Ignored Close discarded the progress tool's pending work");
+                }
+                session.tasks()->remove(task, TaskRetirement::Closed);
+            }
             model.gateway.files.erase(model.gateway.files.atMemory(10)->id);
         }
     }

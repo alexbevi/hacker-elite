@@ -9,7 +9,7 @@ namespace HackerElite {
 class Button;
 class ContentSet;
 enum class TaskWindowAction { Select, Close };
-using TaskWindowActionHandler = std::function<void(const ContentSet &, TaskWindowAction)>;
+using TaskWindowActionHandler = std::function<bool(const ContentSet &, TaskWindowAction)>;
 
 class TaskWindow {
 public:

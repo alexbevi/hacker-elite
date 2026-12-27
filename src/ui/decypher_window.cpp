@@ -57,6 +57,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     std::uint32_t now;
     bool reference, alive = true, selectRequested = false, closeRequested = false;
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
+    TaskWindowActionHandler routeAction;
     std::array<std::shared_ptr<Button>, 4> controls;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
@@ -65,10 +66,10 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     std::optional<std::array<Movement, 4>> movement;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
           ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local,
-          std::function<std::shared_ptr<DecypherGrid>()> resolve)
+          std::function<std::shared_ptr<DecypherGrid>()> resolve, TaskWindowActionHandler route)
         : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
           revision(s.revision()), now(time), reference(!local && locale == "en"),
-          resolveGrid(std::move(resolve)), legacy(r, f.get(FontRole::Small)),
+          resolveGrid(std::move(resolve)), routeAction(std::move(route)), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
     bool active() const noexcept override {
@@ -195,11 +196,12 @@ DecypherWindow::DecypherWindow(SDL_Renderer &renderer, const IcuData &data, cons
                                std::string locale, const FontSet &fonts, const Resources &resources,
                                ButtonManager &buttons, GameSession &session, TaskHandle task,
                                std::uint32_t now, bool localized,
-                               std::function<std::shared_ptr<DecypherGrid>()> resolveGrid)
+                               std::function<std::shared_ptr<DecypherGrid>()> resolveGrid,
+                               TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session,
-                                     task, now, localized, std::move(resolveGrid))) {
+                                     task, now, localized, std::move(resolveGrid), std::move(routeAction))) {
     auto &s = *_state;
-    if (!session.decypher(task) || !s.resolveGrid)
+    if (!session.decypher(task) || !s.resolveGrid || !s.routeAction)
         throw std::runtime_error("Decypher task or context is unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     constexpr std::array names{"title ", "border ", "progress ", "close "};
@@ -269,19 +271,19 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
         s.retire();
         return;
     }
+    const bool close = std::exchange(s.closeRequested, false);
+    const bool select = std::exchange(s.selectRequested, false);
+    const bool canRoute = !blocked && s.serial != UINT64_MAX;
+    if (canRoute && close && s.routeAction(s.content, TaskWindowAction::Close)) {
+        s.retire();
+        return;
+    }
+    const bool selected = canRoute && select && s.routeAction(s.content, TaskWindowAction::Select);
     try {
         if (s.serial == UINT64_MAX)
             throw std::runtime_error("Decypher window revision exhausted");
         ++s.serial;
-        const bool close = std::exchange(s.closeRequested, false),
-                   select = std::exchange(s.selectRequested, false);
-        if (!blocked && close) {
-            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
-            s.retire();
-            return;
-        }
-        if (!blocked && select) {
-            s.session.tasks()->select(s.handle);
+        if (selected) {
             s.movement.reset();
             raise();
         }
