@@ -254,6 +254,7 @@ local function download(observer, development, capture)
     local expected = source_log()
     if development then
         local before = host.record()
+        host.hover(first)
         reload("routing")
         assert(host.bounds("block 0", "x") == 34 and not host.exists(first))
         assert(host.selected() == copier and host.record() == before)

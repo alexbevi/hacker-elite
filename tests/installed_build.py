@@ -116,8 +116,6 @@ assert (base_pack / "src/ui/screens/public_server_membership.lua").is_file()
 member_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_membership.py"
 subprocess.run([sys.executable, str(member_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
 contract_dir = Path(os.environ["GITHUB_WORKSPACE"]) / "build" / os.environ["BUILD_PRESET"]
-if os.name == "nt":
-    contract_dir /= os.environ.get("BUILD_CONFIG", "Debug")
 launch_contract = contract_dir / ("default-launch-contract.exe" if os.name == "nt" else "default-launch-contract")
 launch_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "default_launch.py"
 subprocess.run([sys.executable, str(launch_checks), str(executable), str(launch_contract), str(base_pack)], check=True, timeout=120)

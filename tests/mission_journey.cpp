@@ -3002,8 +3002,11 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address)->targetable = !financial;
         if (financial) prepareFramingBank(initial, investigatorId);
         auto &events = initial.worldSchedule->events;
-        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch})
-            events.erase(std::ranges::find(events, kind, &WorldEvent::kind));
+        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch}) {
+            const auto event = std::ranges::find(events, kind, worldEventKind);
+            require(event != events.end(), "Missing framing fixture event");
+            events.erase(event);
+        }
         initial.worldSchedule->insert(WorldEventKind::MissionGeneration, initial.date + 1);
         // Non-priority investigations qualify after seven days.
         initial.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, initial.date + 7 * 86400 + 120);

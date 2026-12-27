@@ -9,6 +9,7 @@
 #include "game/terminal_session.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include <algorithm>
 #include <iostream>
 #include <map>
 

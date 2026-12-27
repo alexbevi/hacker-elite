@@ -118,10 +118,10 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(len(restored["missions"]), 1)
 
     def test_new_game_appends_authored_offers_once(self):
-        from mission_expiry import timed_pack
+        from mission_board import mission_pack
 
         pack = self.root / "survey-pack"
-        timed_pack(pack)
+        mission_pack(pack, "timed")
         self.invoke(packs=[BASE, pack])
         path = self.profiles / "Agent.state0"
         saved = json.loads(path.read_bytes()[8:-4])
