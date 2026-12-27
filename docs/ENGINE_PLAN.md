@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly membership fee event dispatch into Lua.**
-Let the pack handler choose when to run collection and request a successor.
-Use checked fee operations and preserve the saved event key, paired receipts,
-overdrafts and tied ordering under default and replacement handlers.
+**Move recent-hack counter iteration and recurrence into Lua.**
+Expose checked reads and writes for canonical hosts. Let the pack choose
+which counters to update and when to requeue the event. Verify calendar
+rollovers and tied saved events with default and replacement rules.
 
 ## Desktop and core simulation priorities
 

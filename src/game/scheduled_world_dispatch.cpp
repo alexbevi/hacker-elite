@@ -35,6 +35,45 @@ namespace {
 constexpr std::string_view missionDeadlineTarget = "hacker-elite:missions.deadline";
 constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
+struct RecurringEventOperations {
+    std::string_view originalName;
+    const char *feature;
+    const char *effectName;
+    const char *deadlineName;
+    bool &applied;
+    std::function<void()> apply;
+    std::function<std::uint32_t(std::uint32_t)> deadline;
+};
+
+void addRecurringEventBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                               const ResolvedBehavior &handler, RecurringEventOperations operations) {
+    const bool legacy = event.pack->owner == "hacker-elite" && event.pack->name == operations.originalName;
+    if (!legacy && !handler.requirements.contains(operations.feature)) return;
+
+    using enum ScriptKind;
+    const auto effect = [&applied = operations.applied, apply = std::move(operations.apply)](auto) -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        apply();
+        return {};
+    };
+    const auto next = [deadline = std::move(operations.deadline)](std::int64_t date) -> ScriptValue {
+        if (date <= 0 || date > UINT32_MAX) throw std::runtime_error("Invalid recurring event date");
+        return std::int64_t(deadline(static_cast<std::uint32_t>(date)));
+    };
+    actions.push_back({operations.effectName, {}, Nil, effect});
+    actions.push_back({operations.deadlineName, {Integer}, Integer, [next](auto args) -> ScriptValue {
+        return next(std::get<std::int64_t>(args[0]));
+    }});
+    if (legacy) {
+        actions.push_back({"apply", {}, Nil, effect});
+        actions.push_back({"next_deadline", {}, Integer,
+            [next, &applied = operations.applied, date = event.date](auto) -> ScriptValue {
+                if (!applied) throw std::runtime_error("Recurring deadline requires the event effect");
+                return next(date);
+            }});
+    }
+}
+
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
     const auto selected = content.behavior(recentHackTarget);
@@ -232,14 +271,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::MembershipFee,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) {
-                dispatch._after = prepareMembershipFee(*dispatch._security._content, dispatch._after,
-                                                       dispatch._security._cancellation);
-            },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return membershipFeeDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
-            }},
         {WorldEventKind::OfferExpiry,
             [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 auto expiry = dispatch._security._expiry.expire(dispatch._after);
@@ -362,7 +393,20 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
 
     std::vector<ScriptHostFunction> actions;
     bool growthApplied = false;
-    addCompanyGrowthEventBindings(actions, *_security._content, _after, event, growthApplied, _security._cancellation);
+    bool feeApplied = false;
+    if (event.pack->stateless) {
+        const auto &content = *_security._content;
+        const auto cancellation = _security._cancellation;
+        const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);
+        addRecurringEventBindings(actions, event, handler,
+            {"company-growth", "company-growth-v1", "grow_companies", "company_growth_deadline", growthApplied,
+             [this, &content, cancellation] { applyMonthlyCompanyGrowth(content, _after, cancellation); },
+             [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }});
+        addRecurringEventBindings(actions, event, handler,
+            {"membership-fee", "membership-fee-v1", "collect_membership_fee", "membership_fee_deadline", feeApplied,
+             [this, &content, cancellation] { _after = prepareMembershipFee(content, _after, cancellation); },
+             [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }});
+    }
     bool applied = false;
     const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);

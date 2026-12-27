@@ -758,6 +758,16 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     std::ranges::count(loaded.worldSchedule->events, CompanyGrowth, worldEventKind) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
+    verifyReplacement("fee-handler-legacy", [&](const SessionState &loaded) {
+        require(loaded.sameWorld(restored), "The legacy handler diverged on the tied membership fee");
+    });
+    verifyReplacement("fee-handler-defer", [&](const SessionState &loaded) {
+        checkGrowth(loaded, expected);
+        require(loaded.account.balance == balance && loaded.messages.size() == messages &&
+                    scheduledEvent(loaded, MembershipFee).date == events[1].date + 45 &&
+                    scheduledEvent(loaded, MembershipFee).sequence == events[1].sequence,
+                "The replacement handler could not defer collection while both tied growth events ran");
+    });
     fixture.save();
     fixture.restart();
 }

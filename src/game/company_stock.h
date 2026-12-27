@@ -16,7 +16,4 @@ std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t dat
                                     ScriptCancellation cancellation = {});
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate,
                                ScriptCancellation cancellation = {});
-void addCompanyGrowthEventBindings(std::vector<ScriptHostFunction> &actions, const ContentSet &content,
-                                  SessionState &candidate, const WorldEvent &event, bool &applied,
-                                  ScriptCancellation cancellation);
 }

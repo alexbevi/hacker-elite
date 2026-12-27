@@ -1898,7 +1898,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 500000, "host_calls": 32768}
     },
     "events.membership-fee": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/world/membership_fee_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

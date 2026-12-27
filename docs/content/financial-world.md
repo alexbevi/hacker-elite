@@ -578,16 +578,20 @@ account-name check and Agent bank codes.
 ### Monthly membership fee
 
 The [stateless pack event](sessions.md#stateless-pack-events) `membership-fee`
-dispatches through `hacker-elite:events.membership-fee`. Its Lua handler
-collects the fee and requests the successor through the selected
-`hacker-elite:world.membership-fee` behavior. The fee behavior requires
+dispatches through [its Lua handler](../../packs/hacker-elite/src/game/world/membership_fee_event.lua).
+The handler can call `host.collect_membership_fee()` once and query
+`host.membership_fee_deadline(date)` independently. Both operations use the
+selected `hacker-elite:world.membership-fee` behavior. Other stateless
+handlers can request these operations with `membership-fee-v1`. Replacements
+of the original handler can still use `host.apply()` followed by
+`host.next_deadline()`. The fee behavior requires
 `membership-fee-v1` and declares no provider state.
 `next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
 the following month at 01:01:01 and advances each recurrence by one 30-day
 calendar month. The current date-only opening seeds from its resulting date.
 
-`collect(actor_count) -> nil` runs once per due event. `host.rank(index)`
+`collect(actor_count) -> nil` runs when the handler requests collection. `host.rank(index)`
 reads the signed Uplink rating at a one-based index in the reconstructed name
 tree order. The default sends a 300-credit notice to each actor with a positive
 rating and debits the actor if `host.has_account(index)` is true.
@@ -614,8 +618,8 @@ and NPC notices enter the saved recipient queue.
 Opening seeds a missing fee event once the actor cohort, ratings, NPC account
 lists and inboxes are known. Earlier records with incomplete facts retain their
 unknown history. A known event retains its date and sequence through opening.
-Each due event charges separately, including events with the same date.
-Each advances its own deadline and can create its own overdraft fine.
+By default, each due event collects separately, including events with the same
+date. Each advances its own deadline and can create its own overdraft fine.
 The first pending membership fee uses the reserved slot. Additional fees
 use ordinary queue capacity.
 If a selected charge cannot be applied, the world update discards the entire
