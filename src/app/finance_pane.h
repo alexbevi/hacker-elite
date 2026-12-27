@@ -4,21 +4,13 @@
 #include "app/view_list.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 #include <utility>
 
 namespace HackerElite {
-struct FinanceAccountAction {
-    enum class Kind { Select, Dial };
-    Kind kind;
-    FinancialAccountReference account;
-};
-
-class FinancePane final : public PanePresentation {
+class FinancePane final : public LocalPane {
 public:
     static constexpr std::string_view collection = "player-accounts";
-    struct Close {};
-    using Request = std::variant<FinanceAccountAction, Close>;
     FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                 ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
                 std::string_view route, ScriptCancellation cancellation = {});
@@ -29,9 +21,11 @@ public:
     void draw() override;
     bool animating() const override { return _view.animating(); }
     std::vector<std::shared_ptr<Button>> registrations() const override { return _view.registrations(); }
-    const std::optional<PlaySound> &closeSound() const { return _closeSound; }
-    std::optional<Request> takeRequest();
-    std::optional<std::string> takeError() { return std::exchange(_error, {}); }
+    const std::optional<PlaySound> &closeSound() const override { return _closeSound; }
+    Phase commandPhase() const override { return Phase::BeforeLayout; }
+    std::optional<Command> takeCommand() override;
+    std::optional<std::string> takeError() override { return std::exchange(_error, {}); }
+    std::string_view diagnosticSource() const override { return "desktop.finance"; }
 
 private:
     friend class Desktop;
@@ -54,7 +48,7 @@ private:
     std::optional<std::uint32_t> _delay;
     std::vector<FinancialAccountReference> _accounts;
     std::vector<std::int32_t> _balances;
-    std::optional<Request> _request;
+    std::optional<Command> _request;
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
     bool _failed = false;

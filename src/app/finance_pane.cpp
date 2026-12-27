@@ -156,7 +156,7 @@ void FinancePane::draw() {
         _view.draw(selectedRow(*_session.state(), _accounts));
 }
 
-std::optional<FinancePane::Request> FinancePane::takeRequest() {
+std::optional<LocalPane::Command> FinancePane::takeCommand() {
     return live() ? std::exchange(_request, {}) : std::nullopt;
 }
 } // namespace HackerElite

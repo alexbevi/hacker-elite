@@ -6,11 +6,11 @@
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/mail_prefill.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 #include <utility>
 
 namespace HackerElite {
-class NotificationPane final : public PanePresentation {
+class NotificationPane final : public LocalPane {
 public:
     NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      ButtonManager &buttons, MessageBox &messages, GameSession &session, NotificationIdentity entry,
@@ -27,12 +27,14 @@ public:
     bool takeCloseRequest() { return live() && std::exchange(_close, false); }
     std::optional<MailReplyRequest> takeReplyRequest();
     bool animating() const override { return live() && !_failed && _view->animating(); }
-    std::optional<std::string> takeError() { return std::exchange(_error, {}); }
+    std::optional<Command> takeCommand() override;
+    std::string_view diagnosticSource() const override { return isMission() ? "desktop.mission" : "desktop.mail"; }
+    std::optional<std::string> takeError() override { return std::exchange(_error, {}); }
     bool current() const;
     bool isMission() const { return _entry.kind == NotificationKind::Mission; }
     std::optional<NotificationIdentity> takeAbandonRequest();
     NotificationIdentity entry() const { return _entry; }
-    const auto &closeSound() const { return _closeSound; }
+    const std::optional<PlaySound> &closeSound() const override { return _closeSound; }
     std::vector<std::shared_ptr<Button>> registrations() const override;
     void cancel();
 

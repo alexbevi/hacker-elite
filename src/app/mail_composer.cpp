@@ -729,6 +729,13 @@ bool MailComposer::animating() const {
             std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
             (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
 }
+std::optional<LocalPane::Command> MailComposer::takeCommand() {
+    if (_state->messages->visible()) return {};
+    if (auto draft = takeSendRequest()) return std::move(*draft);
+    if (takeCloseRequest()) return Close{};
+    return {};
+}
+
 std::optional<SessionDraft> MailComposer::takeSendRequest() {
     auto request = std::exchange(_state->sendRequest, {});
     return _state->live() && !_state->failed ? std::move(request) : std::nullopt;

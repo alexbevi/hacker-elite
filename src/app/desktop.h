@@ -364,6 +364,7 @@ private:
     void closeLayout();
     void consume(std::uint32_t now);
     void consumeRemoteRequests(std::uint32_t now);
+    void consumeLocalPane(LocalPane::Phase phase, std::uint32_t now);
     template <typename Page>
     void consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
@@ -548,24 +549,19 @@ private:
     class ActiveLocalPane {
     public:
         template <typename Pane>
-        Pane *get() const {
-            const auto *pane = std::get_if<std::unique_ptr<Pane>>(&_pane);
-            return pane ? pane->get() : nullptr;
+        Pane *get() const { return dynamic_cast<Pane *>(_pane.get()); }
+        LocalPane *get(LocalPane::Phase phase) const {
+            return _pane && _pane->commandPhase() == phase ? _pane.get() : nullptr;
         }
-        template <typename Pane>
-        void install(Pane pane) {
-            _pane.emplace<Pane>(std::move(pane));
-        }
+        void install(std::unique_ptr<LocalPane> pane) { _pane = std::move(pane); }
         const std::optional<PlaySound> &closeSound(const std::optional<PlaySound> &fallback) const;
-        void reset();
+        void reset() { _pane.reset(); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         void draw();
         bool animating() const;
 
     private:
-        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, std::unique_ptr<FinancePane>,
-                     std::unique_ptr<MemoryPane>, std::unique_ptr<InspectionPane>, std::unique_ptr<MailComposer>,
-                     std::unique_ptr<NotificationPane>> _pane;
+        std::unique_ptr<LocalPane> _pane;
     };
     FinancePane *financePane() const { return _localPane.get<FinancePane>(); }
     InspectionPane *inspectionPane() const { return _localPane.get<InspectionPane>(); }

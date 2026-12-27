@@ -3,7 +3,7 @@
 
 #include "audio/sound_command.h"
 #include "game/session_hud_state.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 #include <functional>
 #include <optional>
 #include <string_view>
@@ -20,7 +20,7 @@ class ViewForm;
 struct SessionGateway;
 struct GatewayDefinition;
 
-class InspectionPane final : public PanePresentation {
+class InspectionPane final : public LocalPane {
 public:
     enum class Display { Pane, Layout };
     // Capture display facts without retaining the file bank or borrowing from the live session.
@@ -47,10 +47,12 @@ public:
     void raise();
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
-    const std::optional<PlaySound> &closeSound() const { return _closeSound; }
+    const std::optional<PlaySound> &closeSound() const override { return _closeSound; }
     bool isStatus() const { return _status.has_value(); }
     std::optional<Action> takeRequest();
-    std::optional<std::string> takeError();
+    std::optional<Command> takeCommand() override;
+    std::optional<std::string> takeError() override;
+    std::string_view diagnosticSource() const override { return isStatus() ? "desktop.status" : "desktop.hardware"; }
     void cancel();
 
 private:

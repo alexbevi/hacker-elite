@@ -316,6 +316,14 @@ std::optional<MailReplyRequest> NotificationPane::takeReplyRequest() {
     return MailReplyRequest{_entry, std::move(*fields)};
 }
 
+std::optional<LocalPane::Command> NotificationPane::takeCommand() {
+    if (_messages.visible()) return {};
+    if (auto entry = takeAbandonRequest()) return AbandonMission{*entry};
+    if (auto reply = takeReplyRequest()) return std::move(*reply);
+    if (takeCloseRequest()) return Close{};
+    return {};
+}
+
 std::vector<std::shared_ptr<Button>> NotificationPane::registrations() const {
     return _view ? _view->registrations() : std::vector<std::shared_ptr<Button>>{};
 }

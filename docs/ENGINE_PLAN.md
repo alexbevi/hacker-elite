@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route local pane commands through their active owner.**
-Replace the Desktop polling branches for local pane commands with a shared
-command boundary. Keep draft commits and notification identity checks native.
-Verify that a retired pane cannot submit a command after another pane opens.
+**Open a pack-defined local pane through the generic form.**
+Allow a pane route to select a registered form without a specialized
+snapshot or collection. Use the active pane command boundary for close.
+Exercise a replacement layout and its close action with pack edits alone.
 
 ## Desktop and core simulation priorities
 

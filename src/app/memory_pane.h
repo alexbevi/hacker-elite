@@ -4,7 +4,7 @@
 #include "app/view_list.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 #include <utility>
 
 namespace HackerElite {
@@ -12,7 +12,7 @@ struct MemoryViewState {
     int offset = 0, hoveredGroup = 0;
 };
 
-class MemoryPane final : public PanePresentation {
+class MemoryPane final : public LocalPane {
 public:
     static constexpr std::string_view collection = "gateway-files";
     static constexpr std::string_view operation = "pane.memory";
@@ -27,8 +27,13 @@ public:
     void event(const SDL_Event &event);
     void draw() override;
     bool takeCloseRequest() { return live() && std::exchange(_requested, false); }
-    std::optional<std::string> takeError() { return std::exchange(_error, {}); }
-    const std::optional<PlaySound> &closeSound() const { return _closeSound; }
+    std::optional<Command> takeCommand() override {
+        if (takeCloseRequest()) return Close{};
+        return {};
+    }
+    std::optional<std::string> takeError() override { return std::exchange(_error, {}); }
+    std::string_view diagnosticSource() const override { return "desktop.memory"; }
+    const std::optional<PlaySound> &closeSound() const override { return _closeSound; }
     void cancel();
 
 private:

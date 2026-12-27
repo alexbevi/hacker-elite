@@ -5,13 +5,13 @@
 #include "app/view_diagram.h"
 #include "audio/sound_command.h"
 #include "game/world_security.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 #include <utility>
 
 namespace HackerElite {
 class GameSession;
 
-class ConnectionAnalysisPane final : public PanePresentation {
+class ConnectionAnalysisPane final : public LocalPane {
 public:
     static constexpr std::string_view collection = "connection-systems";
     static constexpr std::string_view operation = "pane.connection-analysis";
@@ -29,9 +29,14 @@ public:
         SDL_Rect bounds;
     };
     std::optional<TargetRequest> takeTargetRequest() { return std::exchange(_targetRequest, {}); }
-    std::optional<std::string> takeError() { return std::exchange(_error, {}); }
-    bool takeCloseRequest() { return std::exchange(_close, false); }
-    const auto &closeSound() const { return _closeSound; }
+    Phase commandPhase() const override { return Phase::Shell; }
+    std::optional<Command> takeCommand() override {
+        if (std::exchange(_close, false)) return Close{};
+        return {};
+    }
+    std::optional<std::string> takeError() override { return std::exchange(_error, {}); }
+    std::string_view diagnosticSource() const override { return "desktop.connection-analysis"; }
+    const std::optional<PlaySound> &closeSound() const override { return _closeSound; }
     void update(GameSession &session, std::uint32_t now);
     void draw() override { _diagram.draw(_now); }
     std::vector<std::shared_ptr<Button>> registrations() const override { return _frame.registrations(); }

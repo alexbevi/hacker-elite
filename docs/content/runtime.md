@@ -780,6 +780,19 @@ can keep the local pane open when opening an overlay. The editor stays above the
 map and underneath the gateway layout. Its controls retain their identity
 and Tab order across both handoffs.
 
+### Local pane commands
+
+The active [local pane](../../src/app/local_pane.h) owns pending commands
+from its view. Desktop takes a typed command from the current owner when its
+delivery point runs. Connection Analysis remains in the shell request
+order. Finance is served before the gateway layout. The other local panes
+are served after it.
+
+A pane replacement drops the previous owner's pending commands. Reply and
+abandonment still validate the captured notification, and draft publication
+still uses the checked session transaction. Modal delivery preserves each
+owner's existing behavior.
+
 ### Desktop shell requests
 
 [The shell request view](../../packs/hacker-elite/src/app/desktop_shell_requests.lua)

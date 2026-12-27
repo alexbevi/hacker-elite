@@ -2788,20 +2788,14 @@ void Desktop::updateDialler(std::uint32_t now) {
         _dialMode = DialMode::Map;
     }
 }
-void Desktop::ActiveLocalPane::reset() { _pane.emplace<std::monostate>(); }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveLocalPane::registrations() const {
-    if (const auto *pane = presentation<const PanePresentation>(_pane))
-        return pane->registrations();
+    if (_pane) return _pane->registrations();
     return {};
 }
 void Desktop::ActiveLocalPane::draw() {
-    if (auto *pane = presentation<PanePresentation>(_pane))
-        pane->draw();
+    if (_pane) _pane->draw();
 }
-bool Desktop::ActiveLocalPane::animating() const {
-    const auto *pane = presentation<const PanePresentation>(_pane);
-    return pane && pane->animating();
-}
+bool Desktop::ActiveLocalPane::animating() const { return _pane && _pane->animating(); }
 void Desktop::retireLocal() {
     if (auto *compose = composer())
         compose->storeState();
@@ -2810,12 +2804,7 @@ void Desktop::retireLocal() {
     _localPane.reset();
 }
 const std::optional<PlaySound> &Desktop::ActiveLocalPane::closeSound(const std::optional<PlaySound> &fallback) const {
-    return std::visit([&](const auto &pane) -> const std::optional<PlaySound> & {
-        if constexpr (std::is_same_v<std::decay_t<decltype(pane)>, std::monostate>)
-            return fallback;
-        else
-            return pane->closeSound();
-    }, _pane);
+    return _pane ? _pane->closeSound() : fallback;
 }
 
 void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &failure) {
@@ -3273,6 +3262,34 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
     if (const auto action = _remotePage.take(&HighSecurityPage::takeRequest))
         request(*action, now);
 }
+void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
+    auto *pane = _localPane.get(phase);
+    if (!pane) return;
+    if (auto error = pane->takeError()) {
+        record(pane->diagnosticSource(), *error);
+        if (phase == LocalPane::Phase::Shell) {
+            _viewFailure = true;
+            return;
+        }
+    }
+    auto command = pane->takeCommand();
+    if (!command) return;
+
+    std::visit([&]<typename Command>(Command &action) {
+        if constexpr (std::is_same_v<Command, LocalPane::Close>)
+            request(LocalNavigation{LocalAction::Close}, now);
+        else if constexpr (std::is_same_v<Command, LocalPane::ShowGatewayLayout>)
+            request(LocalNavigation{LocalAction::Layout}, now);
+        else if constexpr (std::is_same_v<Command, SessionDraft>)
+            sendMail(std::move(action));
+        else if constexpr (std::is_same_v<Command, LocalPane::AbandonMission>)
+            abandonMission(action.entry);
+        else if constexpr (std::is_same_v<Command, MailReplyRequest>)
+            request(LocalNavigation{std::move(action)}, now);
+        else
+            request(std::move(action), now);
+    }, *command);
+}
 void Desktop::consume(std::uint32_t now) {
     consumeRemoteRequests(now);
     if (_software)
@@ -3305,58 +3322,14 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = account->takeRequest())
             request(*action, now);
     }
-    if (auto *finance = financePane()) {
-        if (auto error = finance->takeError())
-            record("desktop.finance", *error);
-        if (auto action = finance->takeRequest()) {
-            if (auto *account = std::get_if<FinanceAccountAction>(&*action))
-                request(std::move(*account), now);
-            else
-                request(LocalNavigation{LocalAction::Close}, now);
-        }
-    }
+    consumeLocalPane(LocalPane::Phase::BeforeLayout, now);
     if (_layout) {
         if (auto error = _layout->takeError())
             record("desktop.gateway-layout", *error);
         if (_layout->takeRequest() == InspectionPane::Action::Close)
             request(LocalNavigation{LocalAction::CloseLayout}, now);
     }
-    if (auto *compose = composer()) {
-        if (auto error = compose->takeError()) record("desktop.compose", *error);
-        if (!_messages.visible()) {
-            if (auto draft = compose->takeSendRequest())
-                sendMail(std::move(*draft));
-            else if (compose->takeCloseRequest())
-                request(LocalNavigation{LocalAction::Close}, now);
-        }
-    }
-    if (auto *pane = notificationPane()) {
-        if (auto error = pane->takeError())
-            record(pane->isMission() ? "desktop.mission" : "desktop.mail", *error);
-        if (!_messages.visible()) {
-            if (auto entry = pane->takeAbandonRequest()) abandonMission(*entry);
-            else if (auto reply = pane->takeReplyRequest())
-                request(LocalNavigation{std::move(*reply)}, now);
-            else if (pane->takeCloseRequest())
-                request(LocalNavigation{LocalAction::Close}, now);
-        }
-    }
-    if (auto *memory = memoryPane()) {
-        if (auto error = memory->takeError())
-            record("desktop.memory", *error);
-        if (memory->takeCloseRequest())
-            request(LocalNavigation{LocalAction::Close}, now);
-    }
-    if (auto *pane = inspectionPane()) {
-        if (auto error = pane->takeError())
-            record(pane->isStatus() ? "desktop.status" : "desktop.hardware", *error);
-        if (auto action = pane->takeRequest()) {
-            if (*action == InspectionPane::Action::Close)
-                request(LocalNavigation{LocalAction::Close}, now);
-            else
-                request(LocalNavigation{LocalAction::Layout}, now);
-        }
-    }
+    consumeLocalPane(LocalPane::Phase::AfterLayout, now);
     if (auto *links = linksPage()) {
         if (auto link = links->takeRequest())
             request(std::move(*link), now);
@@ -3696,15 +3669,7 @@ void Desktop::prepareShellRequests(const ContentSet &content) {
             }
         }},
         {"connection-analysis", [](Desktop &d, std::uint32_t now) {
-            auto *analysis = d.analysisPane();
-            if (!analysis)
-                return;
-            if (auto error = analysis->takeError()) {
-                d.record("desktop.connection-analysis", *error);
-                d._viewFailure = true;
-            } else if (analysis->takeCloseRequest()) {
-                d.request(LocalNavigation{LocalAction::Close}, now);
-            }
+            d.consumeLocalPane(LocalPane::Phase::Shell, now);
         }},
         {"notifications", [](Desktop &d, std::uint32_t now) {
             const auto notification = d._notifications->takeRequest();

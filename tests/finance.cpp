@@ -600,7 +600,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto replacement = buttons.add("finance_title", {0, 0, 1, 1});
             const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("finance_account 0");
-            require(messages.visible() && pane.takeError() && !pane.takeRequest() &&
+            require(messages.visible() && pane.takeError() && !pane.takeCommand() &&
                         buttons.get("finance_account 0")->caption == accepted &&
                         encodeSessionRecord(*session.state(), *shared->content) == encoded,
                     "Registration loss published an account intent or changed accepted state");
@@ -621,7 +621,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         {
             FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance");
             buttons.activate("finance_account 0");
-            require(!pane.takeRequest(), "Finance action crossed a shared modal");
+            require(!pane.takeCommand(), "Finance action crossed a shared modal");
         }
         require(buttons.get("msgbox_title") == modal && buttons.contains(foreign),
                 "Finance retirement closed a foreign dialog");
@@ -633,7 +633,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             cancelled->store(true);
             pane.update(100000);
             buttons.activate("finance_account 0");
-            require(row->caption == "Logging on..." && !messages.visible() && !pane.takeRequest(),
+            require(row->caption == "Logging on..." && !messages.visible() && !pane.takeCommand(),
                     "Cancelled finance owner delivered a late poll/action");
         }
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,

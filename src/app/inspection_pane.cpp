@@ -197,6 +197,13 @@ std::vector<std::shared_ptr<Button>> InspectionPane::registrations() const {
 std::optional<InspectionPane::Action> InspectionPane::takeRequest() {
     return _view && _current() ? std::exchange(_request, {}) : std::nullopt;
 }
+std::optional<LocalPane::Command> InspectionPane::takeCommand() {
+    const auto action = takeRequest();
+    if (!action) return {};
+    if (*action == Action::Close) return Close{};
+    return ShowGatewayLayout{};
+}
+
 std::optional<std::string> InspectionPane::takeError() { return std::exchange(_error, {}); }
 
 void InspectionPane::cancel() {

@@ -7,10 +7,10 @@
 #include "ui/scroll_text.h"
 #include "ui/message_box.h"
 #include "ui/mail_prefill.h"
-#include "ui/pane_presentation.h"
+#include "app/local_pane.h"
 
 namespace HackerElite {
-class MailComposer final : public PanePresentation {
+class MailComposer final : public LocalPane {
 public:
     static constexpr std::string_view snapshot = "mail-draft";
     static constexpr std::string_view operation = "pane.composer";
@@ -34,14 +34,16 @@ public:
     bool animating() const override;
     void storeState();
     SessionDraft draft() const;
-    std::optional<SessionDraft> takeSendRequest();
     bool takeCloseRequest();
-    const std::optional<PlaySound> &closeSound() const;
-    std::optional<std::string> takeError();
+    std::optional<Command> takeCommand() override;
+    const std::optional<PlaySound> &closeSound() const override;
+    std::optional<std::string> takeError() override;
+    std::string_view diagnosticSource() const override { return "desktop.compose"; }
     std::vector<std::shared_ptr<Button>> registrations() const override;
     void cancel();
 
 private:
+    std::optional<SessionDraft> takeSendRequest();
     struct State;
     std::shared_ptr<State> _state;
 };
