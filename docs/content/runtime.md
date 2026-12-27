@@ -834,6 +834,15 @@ Read `host.field_text(name)` through the captured entry's text producers and
 the selected replacement. Views that omit `host.named_fields()` still
 receive the original positional arguments.
 
+Call `host.compose_reply()` once in `open()` to compose draft text on Reply.
+After the reader requests the checked `reply` command, the host invokes
+`compose(state, "reply")`. That call can read the captured entry with
+`host.field_text(name)` and format authorized strings with `host.string_arg`
+and `host.format`. Submit the subject and body once with
+`host.reply_text(subject, body)` and return `"reply"`. The host supplies the
+recipient and any mission claim. Invalid or missing text leaves the reader
+and current draft in place.
+
 - `host.value(i, "link", 0)` resolves the one-based link's host name
   through its text producer. The limit is 256 links.
 - After `host.document(id, x, y, width, height, up, track, down)`, call
@@ -877,9 +886,10 @@ receive six extra arguments in order: `from`, `subject`, `body`, `attachment`,
 
 - The [document interface](#notification-documents) also exposes up to 256
   codes through `host.value(i, field, 0)` with fields `address`, `host` and `code`.
-- `host.reply_template(subjectKey, bodyKey, argument, value)` declares the
-  subject and formatted body to resolve on Reply. The adapter supplies the
-  [stored recipient](mail.md#raw-sender-facts) independently of the displayed From.
+- The adapter supplies the [stored recipient](mail.md#raw-sender-facts)
+  independently of the displayed From. The default Lua reply quotes the
+  captured subject. Legacy views can declare
+  `host.reply_template(subjectKey, bodyKey, argument, value)` during layout.
 
 `handle(state, action, current, knownSender)` can ignore the action or issue
 `close`, `delete`, `reply` or `missing-sender`. The default keeps the reader
@@ -942,9 +952,10 @@ It uses the [document interface](#notification-documents). Read `employer`,
 links. Legacy views receive four extra arguments in order: `employer`,
 `payment`, `description`, `details`.
 
-- `host.claim_template(subjectKey, bodyKey, argument)` supplies the reply
-  framing. On Reply the adapter reads the current contact and resolves the
-  description once for the body argument and the draft's mission claim.
+- The adapter uses the current contact as recipient and the current mission
+  ID and description for the claim. The default Lua reply quotes the captured
+  description. Legacy views can declare
+  `host.claim_template(subjectKey, bodyKey, argument)` during layout.
 - `host.alternate_caption(key)` prepares a second label for the preceding
   button. Issue `alternate` once to publish it without replacing the controls.
   The fourth argument of `handle(state, action, current, alternateShown)`

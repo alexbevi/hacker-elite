@@ -281,6 +281,12 @@ local function reload()
   assert(host.contains(host.caption("selected_text"), host.display_from()))
   assert(host.identity(1) == first and host.identity(2) == second)
   assert(host.count() == 2)
+  click("selected_reply")
+  host.advance(1000)
+  assert(host.exists(composer) and not host.exists("selected_text"))
+  assert(host.caption("sendmail_to") == host.sender())
+  assert(host.caption("sendmail_subject") == "Selected reply")
+  assert(host.caption("sendmail_body box") == host.display_from())
   return nil
 end
 

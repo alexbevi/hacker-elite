@@ -2,6 +2,7 @@
 #include "app/hud_notifications.h"
 #include "app/game_entry.h"
 #include "app/view_audio.h"
+#include "app/view_text.h"
 #include "ui/restore_clip.h"
 #include "ui/view_image.h"
 #include "content/content_set.h"
@@ -166,10 +167,9 @@ struct HudNotifications::State {
     std::string composeTooltip(const HudNotificationState &model, NotificationIdentity entry) const {
         using enum ScriptKind;
         using ViewArguments::string;
-        MessageArguments arguments;
         const std::array<ScriptValue, 4> args{form.page, std::int64_t(width), std::int64_t(height),
                                                std::string(name(entry.kind))};
-        auto result = form.content.invokeView(form.target, "compose", args, {
+        return composeViewText(form, locale, args, {
             {"value", {String}, String, [&](auto values) -> ScriptValue {
                 const auto &field = string(values[0]);
                 if (entry.kind == NotificationKind::Message) {
@@ -180,22 +180,8 @@ struct HudNotifications::State {
                     return formatSessionText(form.content, locale, model.missions.at(entry.index).description);
                 }
                 throw std::runtime_error("Unknown notification tooltip field");
-            }},
-            {"string_arg", {String, String}, Nil, [&](auto values) -> ScriptValue {
-                const auto &key = string(values[0]);
-                if (key.empty() || key.size() > 64 || arguments.size() >= 16 ||
-                    !arguments.emplace(key, string(values[1])).second)
-                    throw std::runtime_error("Invalid or duplicate notification tooltip argument");
-                return {};
-            }},
-            {"format", {String}, String, [&](auto values) -> ScriptValue {
-                auto text = form.content.viewText(form.target, locale, string(values[0]), arguments).message.text;
-                arguments.clear();
-                return text;
             }}
         });
-        if (!arguments.empty()) throw std::runtime_error("Unused notification tooltip arguments");
-        return result;
     }
     std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
         const auto &strip = stripFor(entry.kind);

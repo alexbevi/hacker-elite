@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/notification_pane.h"
 #include "app/view_audio.h"
+#include "app/view_text.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 
@@ -14,6 +15,10 @@ NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginDat
     std::vector<ScriptHostFunction> openBindings{
         {"named_fields", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
             if (std::exchange(_namedFields, true)) throw std::runtime_error("Duplicate notification field declaration");
+            return {};
+        }},
+        {"compose_reply", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (std::exchange(_composeReply, true)) throw std::runtime_error("Duplicate reply composition declaration");
             return {};
         }}
     };
@@ -77,18 +82,33 @@ std::string NotificationPane::hostName(const std::string &address) const {
     return text(host->name);
 }
 
+ScriptHostFunction NotificationPane::fieldText(const SessionMission &mission) const {
+    return {"field_text", {ScriptKind::String}, ScriptKind::String, [this, &mission](auto a) -> ScriptValue {
+        const auto &field = ViewArguments::string(a[0]);
+        if (field == "employer") return text(mission.employer);
+        if (field == "description") return text(mission.description);
+        if (field == "details") return text(mission.details);
+        throw std::runtime_error("Unknown mission text field");
+    }};
+}
+
+ScriptHostFunction NotificationPane::fieldText(const SessionMessage &message) const {
+    return {"field_text", {ScriptKind::String}, ScriptKind::String, [this, &message](auto a) -> ScriptValue {
+        const auto &field = ViewArguments::string(a[0]);
+        if (field == "from") return text(message.from);
+        if (field == "subject") return text(message.subject);
+        if (field == "body") return text(message.body);
+        if (field == "attachment") return message.attachment ? message.attachment->title : std::string{};
+        throw std::runtime_error("Unknown message text field");
+    }};
+}
+
 void NotificationPane::compose(const SessionMission &mission) {
     using enum ScriptKind;
     using namespace ViewArguments;
     ViewList::Model model{int(mission.links.size()), false, false, {}, {}};
     if (_namedFields) {
-        model.bindings.push_back({"field_text", {String}, String, [&](auto a) -> ScriptValue {
-            const auto &field = string(a[0]);
-            if (field == "employer") return text(mission.employer);
-            if (field == "description") return text(mission.description);
-            if (field == "details") return text(mission.details);
-            throw std::runtime_error("Unknown mission text field");
-        }});
+        model.bindings.push_back(fieldText(mission));
         model.number = [&](int index, std::string_view field) -> std::int64_t {
             if (!index && field == "payment") return mission.payment;
             throw std::runtime_error("Unknown mission number field");
@@ -120,14 +140,7 @@ void NotificationPane::compose(const SessionMessage &message) {
     _sender = message.sender;
     ViewList::Model model{int(std::max(message.links.size(), message.codes.size())), false, false, {}, {}};
     if (_namedFields) {
-        model.bindings.push_back({"field_text", {String}, String, [&](auto a) -> ScriptValue {
-            const auto &field = string(a[0]);
-            if (field == "from") return text(message.from);
-            if (field == "subject") return text(message.subject);
-            if (field == "body") return text(message.body);
-            if (field == "attachment") return message.attachment ? message.attachment->title : std::string{};
-            throw std::runtime_error("Unknown message text field");
-        }});
+        model.bindings.push_back(fieldText(message));
     } else {
         model.extra = {text(message.from), text(message.subject), text(message.body),
                        message.attachment ? message.attachment->title : std::string{},
@@ -149,7 +162,7 @@ void NotificationPane::compose(const SessionMessage &message) {
         return hostName(address);
     };
     model.bindings.push_back({"reply_template", {String, String, String, String}, Nil, [&](auto a) -> ScriptValue {
-        if (_reply) throw std::runtime_error("Duplicate reply template");
+        if (_reply || _composeReply) throw std::runtime_error("Duplicate reply composition");
         _reply = Reply{string(a[0]), string(a[1]), string(a[2]), string(a[3])};
         return {};
     }});
@@ -174,23 +187,43 @@ void NotificationPane::compose(ViewList::Model &model) {
     _view->compose(_form->page, "", model, _now);
 }
 
+void NotificationPane::composeReply(MailPrefill &fields, ScriptHostFunction readField) const {
+    using enum ScriptKind;
+    bool submitted = false;
+    const std::array<ScriptValue, 2> args{_form->page, std::string("reply")};
+    auto result = composeViewText(*_form, _shared.locale, args, {
+        std::move(readField),
+        {"reply_text", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            if (std::exchange(submitted, true)) throw std::runtime_error("Duplicate reply text");
+            fields.subject = ViewArguments::string(values[0]);
+            fields.body = ViewArguments::string(values[1]);
+            return {};
+        }}
+    });
+    if (!submitted || result != "reply") throw std::runtime_error("Incomplete reply composition");
+}
+
 void NotificationPane::reply() {
-    if (!current() || !_reply) throw std::runtime_error("Invalid notification reply");
+    if (!current() || (!_reply && !_composeReply)) throw std::runtime_error("Invalid notification reply");
     const auto &content = _form->content;
+    const auto &state = *_session.state();
+    const auto *mission = isMission() ? &state.missions.at(_entry.index) : nullptr;
     MailPrefill fields;
-    auto value = _reply->value;
-    if (isMission()) {
-        const auto &mission = _session.state()->missions.at(_entry.index);
-        fields.to = mission.contact;
-        value = text(mission.description);
-        fields.claims.push_back({mission.id, value});
+    if (mission) {
+        fields.to = mission->contact;
+        fields.claims.push_back({mission->id, text(mission->description)});
     } else {
         if (_sender.empty()) throw std::runtime_error("Invalid mail sender");
         fields.to = _sender;
     }
-    fields.subject = content.viewText(_form->target, _shared.locale, _reply->subject).message.text;
-    fields.body = content.viewText(_form->target, _shared.locale, _reply->body,
-                                   {{_reply->argument, value}}).message.text;
+    if (_composeReply) {
+        composeReply(fields, mission ? fieldText(*mission) : fieldText(state.messages.at(_entry.index)));
+    } else {
+        const auto &value = mission ? fields.claims.front().description : _reply->value;
+        fields.subject = content.viewText(_form->target, _shared.locale, _reply->subject).message.text;
+        fields.body = content.viewText(_form->target, _shared.locale, _reply->body,
+                                       {{_reply->argument, value}}).message.text;
+    }
     for (const auto *field : {&fields.to, &fields.subject, &fields.body}) {
         if (field->size() > 65536) throw std::runtime_error("Mail reply exceeds its text limit");
         TextBuffer checked(_shared.data, *field);

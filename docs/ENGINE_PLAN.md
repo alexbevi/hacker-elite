@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua compose reply text from the captured notification.**
-Give the selected reader the same named field interface during reply
-composition. Keep recipient identity, validated mission claims and
-transactional composer handoff in C++.
+**Expose the checked loan-interest effect to declared stateless handlers.**
+Let a selected handler opt in to collecting interest through its declared
+capability. Preserve the original event, deadline rules and duplicate-effect
+checks. Exercise a replacement handler across save and restore.
 
 ## Desktop and core simulation priorities
 

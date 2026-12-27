@@ -107,28 +107,41 @@ return {
 """)
 
 
-def reader_field_fixture(root, name, *, field, wrong_field, key, argument):
+def reader_field_fixture(root, name, *, field, wrong_field, key, argument, reply_field):
     pack = root / name
     replacement = json.loads((pack / "replacement.json").read_text())
     script = """
 return {
     open = function()
         host.named_fields()
+        host.compose_reply()
         return "single-field"
     end,
-    compose = function(_, _, _, _, _, _, ...)
+    compose = function(_, phase, _, _, _, _, ...)
+        if phase == "reply" then
+            if reply_field then host.reply_text("Selected reply", host.field_text(reply_field)) end
+            return "reply"
+        end
         assert(select("#", ...) == 0, "Named reader received positional text")
         host.string_arg(argument, host.field_text(field))
         host.text("selected_text", host.format(template), "clipped-row", 730, 230, 274, 45, "", "")
+        host.text("selected_reply", "hacker-elite:desktop.mail.reply", "button", 730, 280, 100, 20, "reply", "")
         return "form"
     end,
-    handle = function() return "" end,
+    handle = function(state, action)
+        if action ~= "reply" then return "" end
+        host.command("reply", "")
+        return state
+    end,
 }
 """
-    for variant, requested in (("named-field", field), ("wrong-field", wrong_field)):
+    for variant, requested, source in (("named-field", field, reply_field), ("wrong-field", wrong_field, reply_field),
+                                       ("incomplete-reply", field, None)):
         manifest = copy.deepcopy(replacement)
         path = f"{variant}.lua"
-        values = f"local field, argument, template = {json.dumps(requested)}, {json.dumps(argument)}, {json.dumps(key)}\n"
+        reply_value = json.dumps(source) if source else "nil"
+        values = (f"local field, argument, template, reply_field = {json.dumps(requested)}, "
+                  f"{json.dumps(argument)}, {json.dumps(key)}, {reply_value}\n")
         (pack / path).write_text(values + script, encoding="utf-8")
         manifest["views"][name]["script"] = path
         write_json(pack / f"{variant}.json", manifest)

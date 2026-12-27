@@ -121,6 +121,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 if (key == "sender") return state.messages.back().sender;
                 if (key == "company") return state.companyWorld.value().companies.at(0).name;
                 const auto &mission = state.missions.at(0);
+                if (key == "employer") return resolve(mission.employer);
                 if (key == "description") return resolve(mission.description);
                 if (key == "details") return resolve(mission.details);
                 if (key == "contact") return mission.contact;

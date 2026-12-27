@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
   host.test("route", "hacker-elite:entry", "")
+  host.test("compose_reply", "hacker-elite:mission-details", "")
   host.test("default", "hacker-elite:mission-details", "")
   host.test("replacement", "hacker-elite:mission-details", "alternate-mission")
   return nil
@@ -21,6 +22,7 @@ end
 
 local function default()
   host.expect_call("named_fields")
+  host.expect_call("compose_reply")
   local state = host.open_with_hosts()
   assert(state == "details")
   expect("abandon", true, false, "alternate", state)
@@ -36,6 +38,16 @@ local function default()
   return nil
 end
 
+local function compose_reply()
+  host.stub_string("field_text", "description", "Captured text")
+  host.stub_string("format", "hacker-elite:desktop.mission.reply.subject", "Subject")
+  host.stub_string("format", "hacker-elite:desktop.mission.reply.body", "Body")
+  host.expect_strings("string_arg", "description", "Captured text")
+  host.expect_strings("reply_text", "Subject", "Body")
+  assert(host.step_text("compose", "details", "reply") == "reply")
+  return nil
+end
+
 local function replacement()
   expect("abandon", true, true, "")
   expect("claim", true, false, "reply")
@@ -44,4 +56,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, default = default, replacement = replacement }
+return { cases = cases, route = route, default = default, compose_reply = compose_reply, replacement = replacement }

@@ -303,11 +303,26 @@ local function reload_confirmation()
   assert(host.control("summary") == reader and host.record() == original)
   host.dismiss()
 
+  host.select_manifest("alternate-mission", "incomplete-reply")
+  host.key("F5", false)
+  local before_reply = host.control("selected_text")
+  click("selected_reply")
+  assert(host.modal() and host.contains(host.diagnostic(), "Incomplete reply composition"))
+  assert(host.control("selected_text") == before_reply and not host.exists(composer))
+  assert(host.record() == original)
+  host.dismiss()
+
   host.select_manifest("alternate-mission", "named-field")
   host.key("F5", false)
   assert(not host.modal() and not host.exists("summary"))
   assert(host.caption("selected_text") == host.field("description"))
   assert(host.record() == original)
+  click("selected_reply")
+  host.tick(2000)
+  assert(host.exists(composer) and not host.exists("selected_text"))
+  check_claim()
+  assert(host.draft("subject") == "Selected reply" and host.draft("body") == host.field("employer"))
+  assert(host.evaluate(host.draft("body")) == "unmatched")
   return nil
 end
 

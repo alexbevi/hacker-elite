@@ -41,15 +41,21 @@ end
 
 local function open()
   host.named_fields()
+  host.compose_reply()
   return "reading"
 end
 
-local function compose()
+local function compose(_, phase)
+  if phase == "reply" then
+    local subject = host.format(key .. "reply.subject")
+    host.reply_text(subject, format("reply.body", host.field_text("subject")))
+    return "reply"
+  end
+
   local subject = host.field_text("subject")
   local links = host.number(0, "links")
   local codes = host.number(0, "codes")
   pane.frame()
-  host.reply_template(key .. "reply.subject", key .. "reply.body", "value", subject)
   pane.header("from", format("sender", host.field_text("from")), 210, 30)
   host.text_arg("value", host.date(host.number(0, "date"), "hacker-elite:calendar.short"))
   pane.header("date", host.format(key .. "date"), 245, 15)

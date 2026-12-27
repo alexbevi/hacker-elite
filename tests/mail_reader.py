@@ -133,7 +133,7 @@ def fixtures(root, base):
     write_json(unregistered / "manifest.json", manifest)
     reload_fixture(root, "alternate-mail")
     reader_field_fixture(root, "alternate-mail", field="subject", wrong_field="details",
-                         key="hacker-elite:desktop.mail.subject", argument="value")
+                         key="hacker-elite:desktop.mail.subject", argument="value", reply_field="from")
     pack = root / "alternate-mail"
     manifest_path = pack / "replacement.json"
     manifest = json.loads(manifest_path.read_text())

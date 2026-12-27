@@ -23,7 +23,7 @@ def mission_fixtures(root, base):
     shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     reload_fixture(root, "alternate-mission")
     reader_field_fixture(root, "alternate-mission", field="description", wrong_field="subject",
-                         key="hacker-elite:desktop.mission.description", argument="description")
+                         key="hacker-elite:desktop.mission.description", argument="description", reply_field="employer")
     version = json.loads((base / "manifest.json").read_text())["version"]
     reader = view_pack(root, version, "mission-reader-form", "notification-reader-form")
     (reader / "layout.lua").write_text('''local function empty() return "" end

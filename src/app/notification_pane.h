@@ -44,6 +44,9 @@ private:
     bool registered() const;
     std::string text(const SessionText &value) const;
     std::string hostName(const std::string &address) const;
+    ScriptHostFunction fieldText(const SessionMessage &message) const;
+    ScriptHostFunction fieldText(const SessionMission &mission) const;
+    void composeReply(MailPrefill &fields, ScriptHostFunction readField) const;
     void compose(ViewList::Model &model);
     void compose(const SessionMessage &message);
     void compose(const SessionMission &mission);
@@ -60,7 +63,7 @@ private:
     std::uint64_t _revision;
     std::uint32_t _now;
     std::string _agent, _sender;
-    bool _namedFields = false;
+    bool _namedFields = false, _composeReply = false;
     std::shared_ptr<GameEntry::Form> _form;
     std::unique_ptr<ViewList> _view;
     std::optional<PlaySound> _closeSound;

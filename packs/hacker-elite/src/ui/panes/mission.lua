@@ -4,12 +4,19 @@ local pane = (...).document.new("mission_", key, "local-row")
 
 local function open()
   host.named_fields()
+  host.compose_reply()
   return "details"
 end
 
-local function compose(_, _, _, links)
+local function compose(_, phase, _, links)
+  if phase == "reply" then
+    local subject = host.format(key .. "reply.subject")
+    host.string_arg("description", host.field_text("description"))
+    host.reply_text(subject, host.format(key .. "reply.body"))
+    return "reply"
+  end
+
   pane.frame()
-  host.claim_template(key .. "reply.subject", key .. "reply.body", "description")
   host.string_arg("employer", host.field_text("employer"))
   pane.header("employer", host.format(key .. "employer"), 210, 15)
   host.integer_arg("payment", host.number(0, "payment"))
