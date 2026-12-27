@@ -422,12 +422,18 @@ this owner.
 
 ### Opening actor-history ownership
 
-Normal opening moves its private world into ActorHistoryPreparation. Ratings,
-connections and incoming queues run in that order against one owned candidate,
-with complete validation before and after the group. Per-actor work retains scoped
-write checks and isolated VMs. Failure discards the unpublished candidate.
-Standalone domain preparation still copies its caller's world and validates both
-boundaries. Other opening domains retain their own preparation owners.
+A new session runs the stateless
+`hacker-elite:session.opening-actors.prepare(needs_npc_facts: boolean) -> nil`
+with `opening-actors-v1`. The bundled flow calls `prepare_npc_facts()` when
+there is a population without NPC facts, then `index_actors()`. It requests
+`prepare_ratings()`, `prepare_connections()` and `prepare_incoming_mail()`
+in that order. History steps require the actor index and run once each. All
+steps share the private world and its RNG. Failure discards the candidate.
+
+Restoring an existing save bypasses the new-world flow. Opening fills only
+the missing facts permitted by the selected rules. Both paths own one
+private history candidate and validate it before and after the group.
+Standalone domain preparation copies its caller's world.
 
 The three providers may declare the optional `preserve_history() -> boolean`
 export under `actor-history-preservation-v1`. The base declarations mark it

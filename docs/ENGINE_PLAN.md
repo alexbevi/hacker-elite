@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move new-world actor preparation into the Lua session sequence.**
-Let Lua request NPC facts, actor indexing, and the initial ratings, connection
-and mail state on the private candidate. Preserve the bundled order and RNG
-handoff, and retain lazy repair on restore.
+**Move initial mission-board and offer preparation into Lua.**
+Let Lua request the board and initial offers before ordinary company officials
+are assigned. Preserve the opening mission draw order, the before-offers
+observation point and the restored-board path.
 
 ## Desktop and core simulation priorities
 

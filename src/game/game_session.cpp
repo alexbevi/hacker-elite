@@ -180,6 +180,40 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     return state;
 }
 
+void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorWorldContext context,
+                          bool seedAgentBankCodes, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-actors";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("opening-actors-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid opening actors contract");
+
+    constexpr unsigned npc = 1u << 0, index = 1u << 1, ratings = 1u << 2, connections = 1u << 3, incoming = 1u << 4;
+    const bool needsNpcFacts = !state.npcWorld && state.population.has_value();
+    const unsigned npcStep = needsNpcFacts ? npc : 0;
+    std::optional<ActorHistoryPreparation> history;
+    OpeningSteps steps("Opening actors", npcStep | index | ratings | connections | incoming, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("prepare_npc_facts", npc, 0, [&] {
+            state = prepareNpcWorld(content, state, cancellation, seedAgentBankCodes);
+        }),
+        steps.bind("index_actors", index, npcStep, [&] {
+            state = prepareActorWorld(content, state, cancellation, context);
+            history.emplace(content, std::move(state), cancellation);
+        }),
+        steps.bind("prepare_ratings", ratings, index, [&] { history->prepareRatings(); }),
+        steps.bind("prepare_connections", connections, index, [&] { history->prepareConnections(); }),
+        steps.bind("prepare_incoming_mail", incoming, index, [&] { history->prepareIncomingMail(); }),
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{needsNpcFacts};
+    steps.invoke(*rule, "prepare", args);
+    state = history->takeState();
+}
+
 void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
                              const Resources::Reader &resources, const ScriptCancellation &cancellation) {
     constexpr auto target = "hacker-elite:session.late-world-opening";
@@ -682,15 +716,20 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
-    if (!state->npcWorld && state->population)
-        *state = prepareNpcWorld(content, *state, cancellation, registeredRank.has_value() && newMailboxes);
-    *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
     const auto actorStarted = std::chrono::steady_clock::now();
-    ActorHistoryPreparation history(content, std::move(*state), cancellation);
-    history.prepareRatings();
-    history.prepareConnections();
-    history.prepareIncomingMail();
-    *state = history.takeState();
+    if (origin == SessionOrigin::Created) {
+        prepareOpeningActors(content, *state, {.newMailboxes = newMailboxes},
+                             registeredRank.has_value() && newMailboxes, cancellation);
+    } else {
+        if (!state->npcWorld && state->population)
+            *state = prepareNpcWorld(content, *state, cancellation);
+        *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
+        ActorHistoryPreparation history(content, std::move(*state), cancellation);
+        history.prepareRatings();
+        history.prepareConnections();
+        history.prepareIncomingMail();
+        *state = history.takeState();
+    }
     const auto actorElapsed = std::chrono::steady_clock::now() - actorStarted;
     validateIncomingMailGameplay(*state);
     *state = prepareHighSecurityFacts(content, *state, cancellation);
@@ -733,7 +772,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     state->validate(content);
     reserveWorldOwners(*state);
     const auto runtimeStarted = std::chrono::steady_clock::now();
-    HE_DEBUG(2, Debug::Component::World, "Session candidate prepared elapsed-us=%lld actor-history-us=%lld",
+    HE_DEBUG(2, Debug::Component::World, "Session candidate prepared elapsed-us=%lld actor-preparation-us=%lld",
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(runtimeStarted - started).count()),
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(actorElapsed).count()));
     auto clock = std::make_unique<SessionClock>(content, cancellation);
