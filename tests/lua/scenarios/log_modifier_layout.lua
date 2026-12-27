@@ -69,4 +69,19 @@ local function working()
   return nil
 end
 
-return {reload = reload, working = working}
+local function retained()
+  local suffix = " " .. host.instance()
+  local progress = "logmodifier_progress" .. suffix
+  local close = "logmodifier_close" .. suffix
+  local control = host.control(progress)
+  for _ = 1, 2 do
+    host.tick(100)
+    assert(host.control(progress) == control and host.caption(progress) == "Finished")
+  end
+  host.mouse(close, true)
+  host.mouse(close, false)
+  host.tick(1)
+  return nil
+end
+
+return {reload = reload, working = working, retained = retained}

@@ -417,6 +417,7 @@ the rule.
 | --- | --- |
 | `commit(number version, integer log_type) -> integer` | Return zero to decline an existing visible row or a positive signed-32 CPU cost. The default returns 50 for both versions. C++ captures the physical slot and submitted fields before work begins. |
 | `advance(integer remaining, integer units, boolean present, boolean connected) -> string` | Return idle to retain pending work, working to spend positive units below the remaining cost, or apply to produce a paired edit. Apply and working require a visible row and live connection. Lost-slot and disconnected end work for the corresponding missing fact after positive CPU allocation. Cancelled ends work without an edit. These result names are lowercase protocol values. |
+| `retire(integer units) -> boolean` | Optional. On a later visible CPU update, decide whether to remove a finished task. Returning false keeps the finished panel and its Close action available. The default rule and older replacements that omit this export retire on that update. |
 
 The default checks zero allocation, lost row, disconnection and elapsed work
 in that order. A valid apply updates only type, source and Data1 of the
@@ -437,7 +438,9 @@ Before applying an edit, C++ verifies the captured pair, connection and access
 epoch and preflights the status caption and visible Logs or statement. A replaced
 row or lost authority ends pending work. The [desktop task router](runtime.md#desktop-task-window-routing)
 decides whether Close cancels the task and discards its draft. A hidden task
-pauses. After completion, the next visible CPU update removes the task.
+pauses. After completion, the task asks the selected rule whether to retire on
+each visible CPU update. A retained finished task has no further bank work.
+The registry removes a task on approval or checked Close.
 
 Raw banks retain their existing format. A current or additional Player
 statement can edit a catalog-backed row, initially showing its English recipe

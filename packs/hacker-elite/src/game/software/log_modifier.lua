@@ -11,4 +11,8 @@ local function advance(remaining, units, present, connected)
     return "apply"
 end
 
-return {commit=commit, advance=advance}
+local function retire(units)
+    return true
+end
+
+return {commit=commit, advance=advance, retire=retire}

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier's finished-task retirement decision into Lua.**
-Let the selected rule decide whether the task retires on the next visible
-update after completion. Preserve the default finished frame and keep handle
-validation, cancellation and removal in the task registry. Check a replacement
-decision through live task publication.
+**Run Log Modifier's admission and work assertions in Lua.**
+Exercise the selected rule's costs, ordered guards and CPU unit boundaries in
+the Lua gameplay runner. Keep exact paired-copy, UTF-8, statement, lookup and
+live retirement coverage at the native boundaries.
 
 ## Desktop and core simulation priorities
 

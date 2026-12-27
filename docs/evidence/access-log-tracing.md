@@ -623,6 +623,10 @@ storage bounds. The Desktop closes the form when Commit is admitted and retains
 the work indicator. The live task requires the captured access epoch and a
 matching row throughout work to avoid editing a different row after compaction
 or reconnecting. The native path checks the index and Player connection.
+Reinspection at revision `1792877132011:0c9fe5fc:47` confirmed that the visible
+phase-4 branch removes the expanded interface and retires the task on a later
+Tick. The [default pack rule](../content/logs.md#selected-log-modifier) requests
+that retirement.
 The existing world/page publication guard covers both copies of the edit.
 The [pack view](../content/logs.md#log-modifier-view) declares the editor's type
 cycle. Read-only reinspection of NextTypeClick at revision

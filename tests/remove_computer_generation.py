@@ -23,6 +23,9 @@ def pack(root, base, name, rules):
         manifest['requires'].append(feature);manifest['behaviors'][key]=declaration
         manifest['replacements']['hacker-elite:'+target]=key
         (folder/declaration['script']).write_text(source)
+    if any(operation.get('optional') for rule in manifest['behaviors'].values()
+           for operation in rule['exports'].values()):
+        manifest['requires'].append('optional-exports-v1')
     write_json(folder/'manifest.json',manifest)
 
 

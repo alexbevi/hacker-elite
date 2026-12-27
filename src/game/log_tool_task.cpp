@@ -541,7 +541,8 @@ class GameSession::LogModifierTask final : public Task {
         if (!current() || !view || !view->active())
             return;
         if (_state.phase == LogModifierPhase::Finished) {
-            _registry.lock()->remove(_handle, TaskRetirement::Finished);
+            if (_rule.shouldRetire(units))
+                _registry.lock()->remove(_handle, TaskRetirement::Finished);
             return;
         }
         if (_state.phase != LogModifierPhase::Working)

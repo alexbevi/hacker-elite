@@ -3788,6 +3788,12 @@
             "boolean"
           ],
           "result": "string"
+        },
+        "retire": {
+          "function": "retire",
+          "arguments": ["integer"],
+          "result": "boolean",
+          "optional": true
         }
       },
       "state_schema": null,

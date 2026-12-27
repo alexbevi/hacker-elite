@@ -139,7 +139,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-deleter-layout", "logs-undeleter-layout",
                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
-                                "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor", "logs-modifier-layout",
+                                "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
+                                "logs-modifier-layout", "logs-modifier-retained",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -236,7 +237,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (logModifier && (caseName.ends_with("-custom") || caseName.ends_with("-bad-caption") ||
-                            caseName == "logs-modifier-keep-editor"))
+                            caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
             caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
@@ -1343,7 +1344,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (stale)
                     computer.logs->setSuspicious(18, 0);
                 const auto beforeWork = *computer.logs;
-                for (int n = 0; n < 100 && session.logModifier(handle); ++n)
+                for (int n = 0; n < 100 && session.logModifier(handle) &&
+                     session.logModifier(handle)->phase != LogModifierPhase::Finished; ++n)
                     desktop.update(now += 100);
                 if (stale) {
                     require(*computer.logs == beforeWork && !get("logmodifier_progress " + suffix),
@@ -1356,6 +1358,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             "Failed caption published a bank change or retained the task");
                     require(desktop.messages().visible(), "Desktop did not surface the task failure");
                     continue;
+                }
+                require(session.logModifier(handle) &&
+                            session.logModifier(handle)->phase == LogModifierPhase::Finished,
+                        "Modifier did not keep the finished frame after publishing work");
+                if (caseName == "logs-modifier-retained") {
+                    const auto accepted = *computer.logs;
+                    inspectModifier("retained");
+                    require(*computer.logs == accepted, "Retained work changed the accepted log pair");
+                } else {
+                    desktop.update(now += 100);
+                    require(!session.logModifier(handle), "Modifier remained registered after the next visible update");
                 }
                 auto amended = original.entries();
                 auto &pair = amended.back();

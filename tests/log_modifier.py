@@ -10,13 +10,18 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
-def replacement(directory, base, edit):
+def replacement(directory, base, edit, *, legacy=False):
     source = behavior_script(base, 'tasks.log-modifier').read_text()
     manifest = gameplay_pack(directory)
     model = json.loads((base / 'manifest.json').read_text())
     behavior = model['behaviors']['tasks.log-modifier']
     behavior['script'] = 'scripts/flow.lua'
     manifest['requires'].append('log-modifier-v1')
+    if legacy:
+        behavior['exports'].pop('retire')
+        source = source.replace(', retire=retire', '')
+    else:
+        manifest['requires'].append('optional-exports-v1')
     manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['behaviors'] = {'modifier': behavior}
     manifest['replacements'] = {'hacker-elite:tasks.log-modifier': 'modifier'}

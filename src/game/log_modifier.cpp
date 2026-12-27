@@ -42,8 +42,10 @@ LogModifierRule::LogModifierRule(const ContentSet &content, ScriptCancellation c
         return entry != selected.declaration.exports.end() && entry->second.arguments == arguments &&
                entry->second.result == result;
     };
+    _hasRetire = selected.declaration.exports.contains("retire");
     require(selected.requirements.contains("log-modifier-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2 &&
+            selected.declaration.exports.size() == (_hasRetire ? 3 : 2) &&
+            (!_hasRetire || matches("retire", {ScriptKind::Integer}, ScriptKind::Boolean)) &&
             matches("commit", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Integer) &&
             matches("advance", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean},
                     ScriptKind::String));
@@ -71,12 +73,8 @@ std::optional<LogModificationWork> LogModifierRule::commit(const AccessLogBank &
         if (cost == 0)
             return {};
         return LogModificationWork{slot, std::move(draft), static_cast<std::int32_t>(cost)};
-    } catch (const ScriptError &error) {
-        _failed = true;
-        throw ScriptError(error.reason, "Log Modifier commit failed: " + _provider);
     } catch (...) {
-        _failed = true;
-        throw std::runtime_error("Log Modifier commit failed: " + _provider);
+        fail("commit");
     }
 }
 
@@ -116,12 +114,32 @@ LogModificationResult LogModifierRule::advance(const AccessLogBank &bank, const 
             break;
         }
         return {outcome, 0, {}};
-    } catch (const ScriptError &error) {
-        _failed = true;
-        throw ScriptError(error.reason, "Log Modifier advance failed: " + _provider);
     } catch (...) {
-        _failed = true;
-        throw std::runtime_error("Log Modifier advance failed: " + _provider);
+        fail("advance");
+    }
+}
+
+bool LogModifierRule::shouldRetire(std::int32_t units) {
+    require(units >= 0 && !_failed && (!_cancellation || !_cancellation->load()));
+    if (!_hasRetire)
+        return true;
+    try {
+        const std::array<ScriptValue, 1> args{std::int64_t(units)};
+        return std::get<bool>(invoke("retire", args));
+    } catch (...) {
+        fail("retire");
+    }
+}
+
+void LogModifierRule::fail(std::string_view operation) {
+    _failed = true;
+    const auto message = "Log Modifier " + std::string(operation) + " failed: " + _provider;
+    try {
+        throw;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, message);
+    } catch (...) {
+        throw std::runtime_error(message);
     }
 }
 } // namespace HackerElite
