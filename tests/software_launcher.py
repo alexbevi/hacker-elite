@@ -295,6 +295,17 @@ end}
             write_json(folder / "manifest.json", route_pack)
             (folder / "tracker.lua").write_text(custom.replace("software-tracker-view:", name + ":"), encoding="utf-8")
     shutil.copytree(tests / "fixtures/view-packs/quick-launch", root / "software-quick")
+    routing = view_pack(root, manifest["version"], "software-reload-routing", "desktop-reload")
+    (routing / "layout.lua").write_text('''local function empty() return "" end
+    return {
+      open = empty,
+      compose = empty,
+      handle = function(shift)
+        if shift then return "task" end
+        return "header"
+      end,
+    }
+    ''', encoding="utf-8")
     reload_pack = root / "software-reload"
     shutil.copytree(base, reload_pack)
     launcher = reload_pack / "src/ui/widgets/software_launcher.lua"

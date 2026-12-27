@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop reload targets in Lua.**
-Move the F5 precedence for task windows, the launcher, Gateway, panes and
-the active page to the pack. Preserve the live session and accepted view
-when candidate preparation fails.
+**Select desktop entry views in Lua.**
+Move the choice of initial view for a booted, restored or upgraded gateway
+to the pack. Preserve session publication and the guarded entry handoff.
 
 ## Desktop and core simulation priorities
 

@@ -347,10 +347,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
-    {
-        auto shared = sharedData();
+    for (const bool replacement : {false, true}) {
+        auto shared = sharedData(replacement ? "reload-routing" : "");
         const auto pack = root / "software-reload";
         shared->developmentPacks = {pack};
+        if (replacement) shared->developmentPacks.push_back(root / "software-reload-routing");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -363,7 +364,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         using enum ScriptKind;
         using Test::Scenario::Args;
-        scenario("reload", desktop, *shared, 1001, {
+        scenario(replacement ? "reload_routing" : "reload", desktop, *shared, 1001, {
             {"edit", {String}, Nil, [&](Args a) -> ScriptValue {
                 const auto source = root / (Test::Scenario::leaf(Test::Scenario::text(a[0])) + ".lua");
                 fs::copy_file(source, pack / "src/ui/widgets/software_launcher.lua",

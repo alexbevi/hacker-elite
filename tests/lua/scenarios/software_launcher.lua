@@ -258,5 +258,23 @@ local function reload()
   return nil
 end
 
+local function reload_routing()
+  settle()
+  browse()
+  local old_header = host.control("hud_location")
+  local category = host.control(files)
+  host.key("F5", false)
+  local header = host.control("hud_location")
+  assert(header ~= old_header and host.control(files) == category and not host.modal())
+
+  host.key("Shift+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Selected desktop reload target is unavailable"))
+  assert(host.control("hud_location") == header and host.control(files) == category)
+  host.dismiss()
+  host.key("F5", false)
+  assert(not host.modal() and host.control("hud_location") ~= header and host.control(files) == category)
+  return nil
+end
+
 return { grouping = grouping, deadline = deadline, stale = stale, rescan = rescan, siblings = siblings,
-         full = full, replacement = replacement, rollback = rollback, missing = missing, reload = reload }
+         full = full, replacement = replacement, rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }

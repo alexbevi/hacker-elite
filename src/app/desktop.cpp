@@ -2218,51 +2218,77 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         return true;
     }
     if (action != ViewReload::Action::Reload || _messages.visible()) return false;
-    const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-    const bool control = (event.key.mod & SDL_KMOD_CTRL) != 0;
-    const bool alt = (event.key.mod & SDL_KMOD_ALT) != 0;
-    const bool quicksaves = shift && control && alt;
-    const bool cpu = shift && control && !alt;
-    const bool header = shift && !control;
-    const bool toolbar = !shift && control && alt;
-    const bool notices = !shift && alt && !toolbar;
-    const bool compact = !shift && control && !alt;
-    if (compact && (_expandedActive || _layout)) return false;
-    if (quicksaves && !_quicksaves.composed()) return false;
-    const bool independent = header || notices || compact || cpu || toolbar || quicksaves;
-    auto *inspection = _layout ? _layout.get() : inspectionPane();
-    if (independent) inspection = nullptr;
-    auto *analysis = independent ? nullptr : analysisPane();
-    auto *finance = independent ? nullptr : financePane();
-    auto *memory = independent ? nullptr : memoryPane();
-    auto *notification = independent ? nullptr : notificationPane();
-    auto *mail = independent ? nullptr : composer();
-    const bool launcher = !independent && _software && _software->visible();
+    auto *inspection = inspectionPane();
+    auto *analysis = analysisPane();
+    auto *finance = financePane();
+    auto *memory = memoryPane();
+    auto *notification = notificationPane();
+    auto *mail = composer();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
-    if (const auto pointer = _buttons.pointerPosition(); !independent && pointer) {
+    if (const auto pointer = _buttons.pointerPosition()) {
         taskControl = _buttons.findAt(*pointer);
         auto windows = _taskWindows.ofType<ReloadableTaskWindow>();
         const auto found = std::ranges::find_if(windows, [&](const auto *view) { return view->ownsLayoutControl(taskControl); });
         if (found != windows.end()) taskWindow = *found;
     }
-    const bool local = inspection || analysis || finance || memory || notification || mail || launcher || taskWindow;
-    auto *map = !independent && _expandedActive && !local ? _expanded.get() : nullptr;
-    if (_expandedActive && !local && !notices && !cpu && !toolbar && !quicksaves && !map) return false;
+
+    const std::array<std::pair<std::string_view, bool>, 13> candidates{{
+        {"quicksaves", _quicksaves.composed()},
+        {"cpu", bool(_cpu)},
+        {"header", !_expandedActive && bool(_header)},
+        {"toolbar", bool(_toolbar)},
+        {"notices", bool(_notifications)},
+        {"compact-map", !_expandedActive && !_layout && bool(_map)},
+        {"task", taskWindow != nullptr},
+        {"launcher", _software && _software->visible()},
+        {"gateway", bool(_layout)},
+        {"inspection", inspection != nullptr},
+        {"pane", analysis || finance || memory || notification || mail},
+        {"expanded-map", _expandedActive && bool(_expanded)},
+        {"page", !_expandedActive},
+    }};
+    const auto reportReloadFailure = [&](const std::exception &error) {
+        record("desktop.reload", error.what());
+        const auto &catalogs = _shared->content->catalogs();
+        _messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                            catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), _now);
+    };
+
+    std::string selected;
+    try {
+        std::vector<ScriptValue> args{
+            (event.key.mod & SDL_KMOD_SHIFT) != 0,
+            (event.key.mod & SDL_KMOD_CTRL) != 0,
+            (event.key.mod & SDL_KMOD_ALT) != 0,
+        };
+        for (const auto &[id, available] : candidates)
+            if (available) args.emplace_back(std::string(id));
+        selected = _shared->content->invokeView("hacker-elite:desktop-reload", "handle", args, {});
+        if (selected.empty()) return false;
+        if (std::ranges::none_of(candidates, [&](const auto &candidate) {
+                return candidate.second && candidate.first == selected;
+            })) throw std::runtime_error("Selected desktop reload target is unavailable");
+    } catch (const std::exception &error) {
+        reportReloadFailure(error);
+        return true;
+    }
+
     if (_reload.pointerDown()) {
         const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
         const auto ownsPress = [&] {
-            if (quicksaves) return std::ranges::any_of(_quicksaves.registrations(), pressed);
-            if (cpu) return std::ranges::any_of(_cpu->registrations(), pressed);
-            if (toolbar) return std::ranges::any_of(_toolbar->registrations(), pressed);
-            if (header) return std::ranges::any_of(_header->registrations(), pressed);
-            if (notices) return std::ranges::any_of(_notifications->registrations(), pressed);
-            if (compact) return std::ranges::any_of(_map->registrations(), pressed);
-            if (taskWindow) return pressed(taskControl);
-            if (launcher) return std::ranges::any_of(_software->registrations(), pressed);
-            if (inspection) return std::ranges::any_of(inspection->registrations(), pressed);
-            if (local) return std::ranges::any_of(_localPane.registrations(), pressed);
-            if (map) return std::ranges::any_of(map->registrations(), pressed);
+            if (selected == "quicksaves") return std::ranges::any_of(_quicksaves.registrations(), pressed);
+            if (selected == "cpu") return std::ranges::any_of(_cpu->registrations(), pressed);
+            if (selected == "toolbar") return std::ranges::any_of(_toolbar->registrations(), pressed);
+            if (selected == "header") return std::ranges::any_of(_header->registrations(), pressed);
+            if (selected == "notices") return std::ranges::any_of(_notifications->registrations(), pressed);
+            if (selected == "compact-map") return std::ranges::any_of(_map->registrations(), pressed);
+            if (selected == "task") return pressed(taskControl);
+            if (selected == "launcher") return std::ranges::any_of(_software->registrations(), pressed);
+            if (selected == "gateway") return std::ranges::any_of(_layout->registrations(), pressed);
+            if (selected == "inspection") return std::ranges::any_of(inspection->registrations(), pressed);
+            if (selected == "pane") return std::ranges::any_of(_localPane.registrations(), pressed);
+            if (selected == "expanded-map") return std::ranges::any_of(_expanded->registrations(), pressed);
             return std::ranges::any_of(_remotePage.registrations(), pressed);
         };
         if (!ownsPress()) return false;
@@ -2285,28 +2311,28 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (quicksaves) {
+        if (selected == "quicksaves") {
             reload(_quicksaves, QuicksaveBar::operation);
-        } else if (cpu) {
+        } else if (selected == "cpu") {
             auto &accepted = _viewSources[std::string(HudCpu::operation)];
             auto candidate = reloadViews();
             auto *tasks = _session->tasks();
             if (!tasks || !tasks->active()) throw std::runtime_error("CPU HUD requires an active task registry");
             _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
             accepted = std::move(candidate);
-        } else if (toolbar) {
+        } else if (selected == "toolbar") {
             auto &accepted = _viewSources[std::string(HudToolbar::operation)];
             auto candidate = reloadViews();
             const auto &world = *_session->state();
             _toolbar->reload(*_renderer, ViewSource(*_shared, *candidate), _now, ownsConnectionAnalysis(world),
                              ownsLanView(world), _session->lanPursuit().hudHighlighted);
             accepted = std::move(candidate);
-        } else if (header) {
+        } else if (selected == "header") {
             auto &accepted = _viewSources[std::string(HudHeader::operation)];
             auto candidate = reloadViews();
             _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
             accepted = std::move(candidate);
-        } else if (notices) {
+        } else if (selected == "notices") {
             auto &accepted = _viewSources[std::string(HudNotifications::operation)];
             auto candidate = reloadViews();
             using Replacement = ButtonManager::Replacement;
@@ -2318,41 +2344,41 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             _notifications = std::move(next);
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
             accepted = std::move(candidate);
-        } else if (compact) {
+        } else if (selected == "compact-map") {
             auto &accepted = _viewSources[std::string(CompactMap::operation)];
             auto candidate = reloadViews();
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
             accepted = std::move(candidate);
-        } else if (taskWindow) {
+        } else if (selected == "task") {
             auto &accepted = _viewSources[std::string(taskWindow->layoutView())];
             auto candidate = reloadViews();
             taskWindow->reload(candidate, _now);
             accepted = std::move(candidate);
-        } else if (launcher) {
+        } else if (selected == "launcher") {
             auto &accepted = _viewSources[std::string(SoftwareLauncher::operation)];
             auto candidate = reloadViews();
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
-        } else if (inspection) {
+        } else if (selected == "gateway") {
+            reload(*_layout, _layout->operation());
+        } else if (selected == "inspection") {
             reload(*inspection, inspection->operation());
-        } else if (analysis) {
-            reloadPane(*analysis, ConnectionAnalysisPane::operation);
-        } else if (finance) {
-            reloadPane(*finance, FinancePane::operation);
-        } else if (memory) {
-            reloadPane(*memory, MemoryPane::operation);
-        } else if (notification) {
-            reloadPane(*notification, NotificationPane::operation(notification->entry()));
-        } else if (mail) {
-            auto &accepted = _viewSources[std::string(MailComposer::operation)];
-            auto candidate = reloadViews();
-            mail->reload(*_shared, *candidate, _now);
-            accepted = std::move(candidate);
-            mail->synchronizeInput();
-        } else if (map) {
+        } else if (selected == "pane") {
+            if (analysis) reloadPane(*analysis, ConnectionAnalysisPane::operation);
+            else if (finance) reloadPane(*finance, FinancePane::operation);
+            else if (memory) reloadPane(*memory, MemoryPane::operation);
+            else if (notification) reloadPane(*notification, NotificationPane::operation(notification->entry()));
+            else {
+                auto &accepted = _viewSources[std::string(MailComposer::operation)];
+                auto candidate = reloadViews();
+                mail->reload(*_shared, *candidate, _now);
+                accepted = std::move(candidate);
+                mail->synchronizeInput();
+            }
+        } else if (selected == "expanded-map") {
             auto &accepted = _viewSources[std::string(ExpandedMap::operation)];
             auto candidate = reloadViews();
-            map->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
+            _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
             accepted = std::move(candidate);
         } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
@@ -2397,10 +2423,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else return false;
         _reload.published();
     } catch (const std::exception &error) {
-        record("desktop.reload", error.what());
-        const auto &catalogs = _shared->content->catalogs();
-        _messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                            catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), _now);
+        reportReloadFailure(error);
     }
     return true;
 }

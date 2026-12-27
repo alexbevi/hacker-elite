@@ -1832,8 +1832,17 @@ to enable F5 in [Login Options](#login-options), [timed endings](#timed-endings)
 [phone calls](authentication.md#voice-phone-calls), Help, News, the software and hardware markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
-The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
-pack roots again and requires the running session's gameplay fingerprint.
+The shortcut runs on the SDL thread between input events. The running
+[reload policy](../../packs/hacker-elite/src/app/desktop_reload.lua) receives
+`handle(shift, control, alt, ...)` with the available target IDs. It returns one
+offered ID or an empty string to leave the view alone. IDs cover `quicksaves`,
+`cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
+`launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, and the active
+`page`. The host checks that the selected view owns any held press before
+reloading it. Relaunch to change the policy itself.
+
+Desktop resolves the enabled pack roots again for the selected view and
+requires the running session's gameplay fingerprint.
 Views normally restart at `open`. [Console](security.md#console-view)
 recomposes the active directory without replaying entry. Desktop prepares the initial composition, text, images and
 controls before retiring old callbacks. It discards a release from a retired

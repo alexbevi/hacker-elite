@@ -12,6 +12,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -179,6 +180,13 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
         {"frontend_plan", {String}, String, callUpdate},
+        {"reload_target", {Boolean, Boolean, Boolean, String}, String, [&](Args args) {
+            std::vector<ScriptValue> offered(args.begin(), args.begin() + 3);
+            std::istringstream candidates(std::get<std::string>(args[3]));
+            for (std::string candidate; candidates >> candidate;)
+                offered.emplace_back(std::move(candidate));
+            return content.invokeView(test.target, "handle", offered, {});
+        }},
         {"frontend_route", {String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
         {"expect_service", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
