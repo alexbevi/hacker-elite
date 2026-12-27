@@ -364,7 +364,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {999999, 256}, 0, token);
+            MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {999999, 256}, 0,
+                            "hacker-elite:memory-pane", token);
             pane.draw();
             buttons.remove("memory_title");
             const auto replacement = buttons.add("memory_title", {0, 0, 1, 1});
@@ -432,7 +433,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {}, 0);
+        MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {}, 0,
+                        "hacker-elite:memory-pane");
         buttons.activate("memory_title");
         buttons.activate("memory_title");
         require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");

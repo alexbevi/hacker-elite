@@ -1,15 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("default", "hacker-elite:memory-pane", "")
   host.test("replacement", "hacker-elite:memory-pane", "alternate-memory")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("pane.memory") == "hacker-elite:memory-pane")
-  assert(host.collection() == "gateway-files" and host.snapshot() == "")
-  assert(host.event("pane.memory", "action", "release", 0, 0, false) == "release")
   return nil
 end
 
@@ -30,4 +22,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, default = default, replacement = replacement }
+return { cases = cases, default = default, replacement = replacement }

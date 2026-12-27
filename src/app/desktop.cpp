@@ -2961,7 +2961,12 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         if (reply && route.snapshot != MailComposer::snapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
-        if (registeredForm) {
+        if (registeredForm == MemoryPane::snapshot) {
+            const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
+            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                      state, _now, operation, ScriptCancellation{},
+                                                      std::move(toolbarSource)));
+        } else if (registeredForm) {
             const auto source = [&]() -> LocalFormPane::Source {
                 if (*registeredForm == LocalFormPane::hardwareSnapshot)
                     return gatewaySource(LocalFormPane::Display::Pane);
@@ -2972,10 +2977,6 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                 throw std::runtime_error("Unsupported local form snapshot");
             };
             next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
-        } else if (route.collection == MemoryPane::collection) {
-            const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
-            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                      state, _now, ScriptCancellation{}, operation));
         } else if (route.collection == FinancePane::collection) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation));

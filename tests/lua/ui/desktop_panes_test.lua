@@ -26,10 +26,12 @@ local function expect(action, current, overlay, launcher, command, argument)
 end
 
 local hardware = "hacker-elite:hardware-pane"
+local memory = "hacker-elite:memory-pane"
 local status = "hacker-elite:status-pane"
 
 local function navigation()
     expect(hardware, "finance", "compact", false, "show", hardware)
+    expect(memory, "finance", "compact", false, "show", memory)
     expect(status, "finance", "compact", false, "show", status)
     expect("finance", "message", "compact", false, "show", "finance")
     expect("connection-analysis", status, "expanded", false, "show", "connection-analysis")
@@ -37,8 +39,8 @@ local function navigation()
     expect("close", "mission", "compact", true, "close")
     expect("mission", "message", "compact", true, "notification")
     expect("reply", "mission", "compact", false, "reply")
-    expect("software", "memory", "compact", false, "launcher", "show")
-    expect("software", "memory", "compact", true, "launcher", "hide")
+    expect("software", memory, "compact", false, "launcher", "show")
+    expect("software", memory, "compact", true, "launcher", "hide")
     expect("unknown", "none", "compact", false, "")
     return nil
 end
@@ -63,10 +65,11 @@ local function replacement()
 end
 
 local function pane_forms()
-    for _, name in ipairs({ "memory", "finance", "connection-analysis" }) do
+    for _, name in ipairs({ "finance", "connection-analysis" }) do
         assert(host.step_text("handle", name, "show") == "pane." .. name)
     end
     assert(host.step_text("handle", hardware, "show") == hardware)
+    assert(host.step_text("handle", memory, "show") == memory)
     assert(host.step_text("handle", status, "show") == status)
     assert(host.step_text("handle", "send-mail", "show") == "pane.composer")
     assert(host.step_text("handle", "send-mail", "reply") == "pane.composer")

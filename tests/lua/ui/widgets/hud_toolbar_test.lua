@@ -20,16 +20,18 @@ local function navigate(state, action, upgraded, selected, expected)
   assert(host.command() == "navigate" and host.argument() == expected)
 end
 
+local memory = "hacker-elite:memory-pane"
+
 local function panes()
   local state = host.open()
-  for _, pane in ipairs({ "memory", "finance", "send-mail" }) do
+  for _, pane in ipairs({ "finance", "send-mail" }) do
     navigate(state, pane, false, "none", pane)
     navigate(state, pane, false, pane, "none")
   end
-  assert(host.resolve(state, "connection-analysis", false, "memory") == "" and host.command() == "")
-  navigate(state, "connection-analysis", true, "memory", "connection-analysis")
+  assert(host.resolve(state, "connection-analysis", false, memory) == "" and host.command() == "")
+  navigate(state, "connection-analysis", true, memory, "connection-analysis")
   navigate(state, "connection-analysis", true, "connection-analysis", "none")
-  for _, action in ipairs({ "hardware", "status" }) do
+  for _, action in ipairs({ "hardware", "memory", "status" }) do
     local form = "hacker-elite:" .. action .. "-pane"
     navigate(state, action, true, "connection-analysis", form)
     navigate(state, action, false, form, "none")
@@ -40,15 +42,15 @@ end
 
 local function launcher()
   local state = host.open()
-  navigate(state, "software", false, "memory", "software")
+  navigate(state, "software", false, memory, "software")
   navigate(state, "software", true, "connection-analysis", "software")
   return nil
 end
 
 local function lan_view()
   local state = host.open()
-  assert(host.route(state, "lan-view", true, "memory", false) == "" and host.command() == "")
-  assert(host.route(state, "lan-view", false, "memory", true) == state)
+  assert(host.route(state, "lan-view", true, memory, false) == "" and host.command() == "")
+  assert(host.route(state, "lan-view", false, memory, true) == state)
   assert(host.command() == "toggle-lan" and host.argument() == "")
   return nil
 end

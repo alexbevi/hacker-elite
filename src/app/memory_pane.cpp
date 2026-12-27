@@ -2,14 +2,17 @@
 #include "app/memory_pane.h"
 #include "app/view_audio.h"
 #include <algorithm>
+#include <array>
 
 namespace HackerElite {
 MemoryPane::MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                        ButtonManager &buttons, MessageBox &messages, GameSession &session, MemoryViewState initial,
-                       std::uint32_t now, ScriptCancellation cancellation, std::string_view route)
+                       std::uint32_t now, std::string_view route, ScriptCancellation cancellation,
+                       std::shared_ptr<const ContentSet> retainedContent)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now), _hovered(initial.hoveredGroup),
-      _form(std::make_shared<GameEntry::Form>(content, route, collection, "Memory")),
+      _retainedContent(std::move(retainedContent)),
+      _form(std::make_shared<GameEntry::Form>(content, route, GameEntry::Form::Direct::Desktop, snapshot)),
       _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int value) {
                 if (form.lock()) activate(action, value);
@@ -24,7 +27,7 @@ std::unique_ptr<MemoryPane> MemoryPane::prepareReload(SDL_Renderer &renderer, co
                                                      const ContentSet &content, std::uint32_t now) const {
     if (!live()) throw std::runtime_error("Memory reload is inactive");
     return std::make_unique<MemoryPane>(renderer, shared, content, _buttons, _messages, _session, viewState(), now,
-                                        _cancellation, _form->operation);
+                                        _form->operation, _cancellation);
 }
 
 bool MemoryPane::live() const {
@@ -112,7 +115,8 @@ void MemoryPane::activate(const std::string &action, int value) {
     if (!live() || _failed || _requested || _messages.visible()) return;
     try {
         if (!registered()) throw std::runtime_error("Memory registrations changed");
-        const auto command = _form->dispatch({"action", action}, false, false, std::int64_t(value)).command;
+        const std::array<ScriptValue, 4> args{_form->page, action, false, std::int64_t(value)};
+        const auto command = _form->submit(args).command;
         if (!command) return;
         if (!command->argument.empty()) throw std::runtime_error("Unexpected Memory argument");
         if (command->name == "close") _requested = true;

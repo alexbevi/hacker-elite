@@ -301,7 +301,6 @@ one data source for the authorized operation.
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | `host.collection("connection-systems")` |
 | `pane.composer` | [Mail composer](#mail-composer) | `host.snapshot("mail-draft")` |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
-| `pane.memory` | [Memory pane](#memory-pane) | `host.collection("gateway-files")` |
 | `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
@@ -1004,7 +1003,10 @@ pause. See [native behavior and limits](../evidence/mission-details.md).
 
 ### Memory pane
 
-`pane.memory` selects [hacker-elite:memory-pane](../../packs/hacker-elite/src/ui/panes/memory.lua).
+The bundled toolbar selects [hacker-elite:memory-pane](../../packs/hacker-elite/src/ui/panes/memory.lua).
+Its form registration requests the `gateway-files` snapshot. The Memory
+adapter binds the file-bank rows and delivers list actions directly to the
+selected form.
 Return a nonempty state from `open()` and `"list"` from
 `compose(state, address, initial, capacity, _, _, requested_offset)`.
 On entry create a fixed [list](#list-views) of up to 64 controls. Optionally add
@@ -1628,7 +1630,7 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. Pane names are `memory`, `finance`, `send-mail`
+input. Pane names are `finance`, `send-mail`
 and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each built-in request
@@ -2149,19 +2151,21 @@ and development reload paths as Gateway forms. Registering a form is a
 presentation edit and does not contribute to gameplay identity.
 
 A [desktop pane route](#desktop-pane-routing) can select a registered form by
-its qualified view ID. The form opens over the current desktop and
-composes with an empty address. Its `handle(state, action)` receives actions
-from its own controls. Return a new state of up to 256 bytes to recompose in
-place. To close the pane, issue `host.command("close", "")` and return the
-current state. A rejected command or failed composition keeps the previous
-controls. F5 reloads the same registered view from `open()` and keeps the
-underlying desktop. The form must still be registered with the same snapshot in the candidate pack.
+its qualified view ID. A form without a snapshot composes with an empty
+address. Its `handle(state, action)` receives actions from its controls.
+Return a new state of up to 256 bytes to recompose in place. To close the pane,
+issue `host.command("close", "")` and return the current state. A rejected
+command or failed composition keeps the previous controls. F5 reloads the
+same registration from `open()` and keeps the underlying desktop. The
+candidate must still declare the same snapshot.
 
 A registered local form can declare `desktop_snapshot` to select a supported
 read-only projection. The registration belongs to the original view target.
-A replacement for that target receives the same bindings. The local projections are [`agent-status`](#status-pane) for ratings and
-completed objectives and [`gateway-hardware`](#hardware-pane) for installed
-equipment. Both support a compose-time close cue. The host rejects an
+A replacement for that target receives the same bindings. The local
+projections are [`agent-status`](#status-pane) for ratings and completed
+objectives, [`gateway-hardware`](#hardware-pane) for installed
+equipment, and [`gateway-files`](#memory-pane) for Memory's file-bank list.
+These projections support a compose-time close cue. The host rejects an
 unavailable snapshot before publication.
 
 A local form without a snapshot can issue `host.command("pack.action", local_action_name)`

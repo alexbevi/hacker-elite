@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Memory toolbar destination onto the registered form path.**
-Expose the gateway file collection through the registered Memory form.
-Preserve scroll position, file hover state and checked file commands.
+**Move the Finance toolbar destination onto the registered form path.**
+Expose the account rows through the registered Finance form.
+Preserve balance refresh timing, account selection and checked bank commands.
 
 ## Desktop and core simulation priorities
 

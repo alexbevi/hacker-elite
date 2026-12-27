@@ -1,13 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function handle(state, action, launcher, current, overlay)
     local status = "hacker-elite:status-pane"
+    local memory = "hacker-elite:memory-pane"
     if action == "hacker-elite:hardware-pane" then
         if current == status then return "" end
         host.command("show", status)
-    elseif action == "memory" then
+    elseif action == memory then
         host.command("show", "send-mail")
     elseif action == "message" then
-        host.command("show", "memory")
+        host.command("show", memory)
     elseif action == "mission" then
         host.command("layout", overlay == "expanded" and "retire" or "keep")
     elseif action == "close-layout" then

@@ -14,11 +14,11 @@ struct MemoryViewState {
 
 class MemoryPane final : public LocalPane {
 public:
-    static constexpr std::string_view collection = "gateway-files";
-    static constexpr std::string_view operation = "pane.memory";
+    static constexpr std::string_view snapshot = "gateway-files";
     MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                ButtonManager &buttons, MessageBox &messages, GameSession &session, MemoryViewState initial,
-               std::uint32_t now, ScriptCancellation cancellation = {}, std::string_view route = operation);
+               std::uint32_t now, std::string_view route, ScriptCancellation cancellation = {},
+               std::shared_ptr<const ContentSet> retainedContent = {});
     std::unique_ptr<MemoryPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                               const ContentSet &content, std::uint32_t now) const;
     std::string_view routeName() const { return _form->operation; }
@@ -61,6 +61,7 @@ private:
     bool _requested = false, _failed = false;
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
+    std::shared_ptr<const ContentSet> _retainedContent;
     std::shared_ptr<GameEntry::Form> _form;
     std::unique_ptr<ViewList> _view;
 };

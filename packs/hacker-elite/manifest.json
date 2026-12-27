@@ -344,7 +344,7 @@
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"]},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
-    "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},
+    "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window"] },
     "log-modifier-window": { "script": "src/ui/tasks/log_modifier.lua", "imports": ["file_tool_window"] },

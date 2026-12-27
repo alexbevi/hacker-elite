@@ -2,7 +2,7 @@
 local toolbar = {}
 toolbar.panes = {
   { name = "hardware", destination = "hacker-elite:hardware-pane" },
-  { name = "memory" },
+  { name = "memory", destination = "hacker-elite:memory-pane" },
   { name = "status", destination = "hacker-elite:status-pane" },
   { name = "finance" },
   { name = "send-mail", operation = "pane.composer", id = "sendmail", image = "newmail" },

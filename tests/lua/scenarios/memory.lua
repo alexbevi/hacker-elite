@@ -120,6 +120,15 @@ local function reload_manifest(name)
 end
 
 local function reload()
+  host.key("Ctrl+Alt+F5", false)
+  click("hud_memory")
+  click("hud_memory")
+  local memory = host.control(title)
+  local toolbar = host.control("hud_memory")
+  host.key("Ctrl+Alt+F5", false)
+  assert(not host.modal() and host.control("hud_memory") ~= toolbar)
+  assert(host.control(title) == memory)
+
   click("hud_software")
   host.tick(600)
   host.move("hud_swmenu 1")

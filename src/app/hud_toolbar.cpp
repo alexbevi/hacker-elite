@@ -14,7 +14,7 @@ struct Destination {
     std::string_view name;
 };
 constexpr Destination destinations[]{
-    {HudAction::None, "none"}, {HudAction::Memory, "memory"},
+    {HudAction::None, "none"},
     {HudAction::Finance, "finance"}, {HudAction::SendMail, "send-mail"},
     {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
 

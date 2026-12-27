@@ -143,7 +143,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("hud_memory")->bounds.x == 87, "Late rebase restarted accepted animation");
         for (const auto &[id, action] :
              std::array<std::pair<const char *, HudToolbar::Request>, 5>{{
-                 {"hud_hardware", HudToolbar::PackPane{"hacker-elite:hardware-pane"}}, {"hud_memory", HudAction::Memory},
+                 {"hud_hardware", HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
+                 {"hud_memory", HudToolbar::PackPane{"hacker-elite:memory-pane"}},
                  {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
                  {"hud_finance", HudAction::Finance}, {"hud_sendmail", HudAction::SendMail}}}) {
             toolbar.setSelection(HudAction::None);
@@ -185,7 +186,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
                 "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
-        toolbar.setSelection(HudAction::Memory);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:memory-pane"});
         require(!buttons.get("hud_lanview"), "LAN View appeared before attachment");
         toolbar.installUpgrade(HudUpgrade::LanView, 1401);
         const auto lan = buttons.get("hud_lanview");
@@ -193,7 +194,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(lan && SDL_RectsEqual(&lan->bounds, &lanBounds) && lan->caption == "LAN",
                 "Default LAN View control differs");
         click(toolbar, buttons, "hud_lanview");
-        require(toolbar.takeLanViewRequest() && !toolbar.takeRequest() && toolbar.selection() == "memory",
+        require(toolbar.takeLanViewRequest() && !toolbar.takeRequest() && toolbar.selection() == "hacker-elite:memory-pane",
                 "LAN View toggle changed the local pane");
         click(toolbar, buttons, "hud_lanview");
         toolbar.removeUpgrade(HudUpgrade::LanView);
