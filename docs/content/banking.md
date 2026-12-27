@@ -14,18 +14,22 @@ its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
 call handles one admitted event, including an empty captured account list.
 The [stateless pack event](sessions.md#stateless-pack-events) `loan-interest`
 uses its [Lua handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua).
-The selected stateless handler may call `host.charge_loan_interest()` once
-per event by declaring `bank-loan-interest-v3`. The effect stages the
-selected rule's charges and returns its proposed successor from that
-event's saved deadline. The handler decides whether to collect and can
-request a later deadline with `host.reschedule(date)`. A pack's own event
-retains its owner, name and payload. Collecting on that event leaves the
-built-in monthly event and its first pending deadline intact.
+A stateless handler declaring `bank-loan-interest-staged-v1` and
+`bank-loan-interest-v3` may call `host.prepare_loan_interest()` once per event.
+It evaluates the selected rule at the event's saved deadline, returning the
+proposed successor without changing loans or the inbox. The handler calls
+`host.settle_loan_interest()` once to apply the charges and ordered notices.
+C++ rechecks the captured accounts before applying them. Unsettled preparation
+rejects the event. The charges, notices and any `host.reschedule(date)` request
+publish together.
 
+A pack's own event retains its owner, name and payload. Collecting on that
+event leaves the built-in monthly event and its first pending deadline intact.
 The completed queue requires at least one pending built-in interest event.
-Existing handlers for that event may still use `host.apply()` followed by
-`host.next_deadline()` and retain the original bindings without declaring the
-capability.
+Handlers declaring only `bank-loan-interest-v3` retain
+`host.charge_loan_interest()`, which prepares and settles in one call.
+Existing handlers for the built-in event can still use `host.apply()` and
+`host.next_deadline()` without declaring either capability.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

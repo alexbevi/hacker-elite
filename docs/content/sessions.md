@@ -2796,9 +2796,9 @@ through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
 
-Stateless handlers with the selected provider's `bank-loan-interest-v3`
-capability can use the checked [loan-interest effect](banking.md#loan-interest-candidates).
-The effect uses the active event's deadline and leaves other queue entries intact.
+Stateless handlers can use [loan-interest preparation and settlement](banking.md#loan-interest-candidates)
+through the selected provider's declared capabilities. Settlement uses the
+active event's deadline and leaves other queue entries intact.
 
 #### Event inbox notices
 

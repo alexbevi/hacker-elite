@@ -5,7 +5,8 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  local successor = host.charge_loan_interest()
+  local successor = host.prepare_loan_interest()
+  host.settle_loan_interest()
   host.reschedule(successor)
   return nil
 end

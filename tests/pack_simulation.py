@@ -335,7 +335,7 @@ def interest_events(root):
         assert(next_deadline == deadline + 2592000)
     """
 
-    def replacement(name, extra="", *, authorized=True):
+    def replacement(name, extra="", *, authorized=True, staged=False, settle=True):
         folder = root / name
         folder.mkdir()
         variant = json.loads(manifest_file.read_text())
@@ -343,16 +343,20 @@ def interest_events(root):
         variant["requires"].remove("pack-opening-events-v1")
         if not authorized:
             variant["requires"].remove("bank-loan-interest-v3")
+        if staged:
+            variant["requires"].append("bank-loan-interest-staged-v1")
         del variant["behaviors"]["opening-events"]
         variant["dependencies"][owner] = manifest["version"]
         variant["replacements"] = {f"{owner}:events.pulse": "events.pulse"}
         (folder / "manifest.json").write_text(json.dumps(variant))
+        prepare = effect.replace("charge_loan_interest", "prepare_loan_interest") if staged else effect
         (folder / "pulse.lua").write_text(f"""
             return {{
               accepts = function(payload) return payload == "repeat" end,
               dispatch = function(_, deadline, now)
                 assert(now > deadline)
-                {effect}
+                {prepare}
+                {"host.settle_loan_interest()" if staged and settle else ""}
                 {extra}
                 host.reschedule(deadline + 180)
                 return nil
@@ -362,6 +366,11 @@ def interest_events(root):
         return folder
 
     selected = replacement("selected-interest")
+    staged = replacement("staged-interest", staged=True)
+    unsettled = replacement("unsettled-interest", staged=True, settle=False)
+    duplicate_stage = replacement("duplicate-interest-stage", "host.prepare_loan_interest()", staged=True, settle=False)
+    duplicate_settle = replacement("duplicate-interest-settlement", "host.settle_loan_interest()", staged=True)
+    failed_after_settle = replacement("failed-interest-settlement", 'error("after settlement")', staged=True)
     denied = replacement("undeclared-interest", authorized=False)
     duplicate = replacement("duplicate-interest", "host.charge_loan_interest()")
 
@@ -380,11 +389,11 @@ def interest_events(root):
     run(home, "equal", pack, selected)
     before = latest(home)["state"]
     assert before["account"]["loan"] == 3000 and event(before, owner, "pulse") == custom
-    for rejected in (denied, duplicate):
+    for rejected in (denied, duplicate, unsettled, duplicate_stage, duplicate_settle, failed_after_settle):
         run(home, "reject", pack, rejected)
 
-    for loan in (3050, 3151):
-        run(home, "advance", pack, selected)
+    for loan, provider in ((3050, selected), (3151, staged)):
+        run(home, "advance", pack, provider)
         state = latest(home)["state"]
         successor = event(state, owner, "pulse")
         assert state["account"]["loan"] == loan and state["account"]["balance"] == before["account"]["balance"]

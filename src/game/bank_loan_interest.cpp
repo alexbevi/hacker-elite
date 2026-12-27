@@ -31,6 +31,24 @@ void contract(const ContentSet &content) {
             evaluate->second.arguments == std::vector{ScriptKind::Integer} &&
             evaluate->second.result == ScriptKind::Nil);
 }
+LoanInterestInput captureAccounts(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts) {
+    LoanInterestInput input{deadline, {}};
+    // The native opening event runs before the Player's bank registration.
+    if (accounts == LoanInterestAccounts::BeforeRegistration) return input;
+
+    const auto references = state.financial && state.financial->playerAccounts ? *state.financial->playerAccounts
+        : std::vector<FinancialAccountReference>{{state.account.bank, state.account.number}};
+    for (const auto &reference : references) {
+        const bool current = reference.bank == state.account.bank && reference.number == state.account.number;
+        const auto summary = current ? std::optional<FinancialAccountSummary>{} : state.financialAccount(reference);
+        const auto *bank = state.findHost(reference.bank);
+        if (!bank || (!current && !summary)) throw std::runtime_error("Interest account bank is missing");
+        const auto *computer = state.findComputer(reference.bank);
+        input.accounts.push_back({current ? state.account.loan : summary->loan, reference.bank, reference.number,
+                                  bank->name, computer ? std::optional(computer->name) : std::nullopt});
+    }
+    return input;
+}
 } // namespace
 SessionState prepareLoanInterestSchedule(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation) {
@@ -196,35 +214,27 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                          return {};
                      }});
 }
-LoanInterestEventResult BankLoanInterest::prepareEvent(const SessionState &state, std::uint32_t deadline,
-                                                       LoanInterestAccounts accounts) {
+BankLoanInterest::Settlement BankLoanInterest::stageEvent(const SessionState &state, std::uint32_t deadline,
+                                                           LoanInterestAccounts accounts) {
     state.validate(*_content);
     require(!state.worldSchedule && deadline && state.mail && checkActive());
-    auto after = state;
     try {
-        LoanInterestInput input{deadline, {}};
-        std::vector<FinancialAccountReference> references;
-        // Standalone storage prepares the account early, but the native
-        // opening interest event runs before the Player's bank registration.
-        if (accounts == LoanInterestAccounts::Registered) {
-            if (after.financial && after.financial->playerAccounts)
-                references = *after.financial->playerAccounts;
-            else
-                references.push_back({after.account.bank, after.account.number});
-        }
-        for (const auto &reference : references) {
-            const bool current = reference.bank == after.account.bank && reference.number == after.account.number;
-            const auto summary = current ? std::optional<FinancialAccountSummary>{} : after.financialAccount(reference);
-            const auto *bank = after.findHost(reference.bank);
-            if (!bank || (!current && !summary)) throw std::runtime_error("Interest account bank is missing");
-            const auto *computer = after.findComputer(reference.bank);
-            input.accounts.push_back({current ? after.account.loan : summary->loan,
-                                      reference.bank, reference.number, bank->name,
-                                      computer ? std::optional(computer->name) : std::nullopt});
-        }
+        auto input = captureAccounts(state, deadline, accounts);
         auto result = evaluate(input);
+        return Settlement(std::move(input), std::move(result), accounts);
+    } catch (...) {
+        fail();
+        throw;
+    }
+}
+
+void BankLoanInterest::settleEvent(SessionState &after, Settlement settlement) {
+    try {
+        require(!after.worldSchedule && after.mail && checkActive());
+        const auto &input = settlement._input;
+        require(captureAccounts(after, input.deadline, settlement._accounts).accounts == input.accounts);
         std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
-        for (auto &charge : result.charges) {
+        for (auto &charge : settlement._evaluation.charges) {
             const auto &captured = input.accounts[charge.account];
             if (charge.sender.empty()) {
                 charge.sender = captured.computerName ? *captured.computerName
@@ -253,12 +263,12 @@ LoanInterestEventResult BankLoanInterest::prepareEvent(const SessionState &state
         }
         after.validate(*_content);
         require(checkActive());
-        return {std::move(after), result.nextDeadline};
     } catch (...) {
         fail();
         throw;
     }
 }
+
 void BankLoanInterest::active() const { require(_input && _pending); }
 const LoanInterestAccount &BankLoanInterest::account(std::int64_t index) const {
     active();

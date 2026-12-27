@@ -1,12 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.test("charge_and_reschedule", "hacker-elite:events.loan-interest", "")
+  host.test("prepare_settle_and_reschedule", "hacker-elite:events.loan-interest", "")
   return nil
 end
 
-local function charge_and_reschedule()
-  host.expect_count("charge_loan_interest", 3192100)
+local function prepare_settle_and_reschedule()
+  host.expect_count("prepare_loan_interest", 3192100)
+  host.expect_call("settle_loan_interest")
   host.expect_integer("reschedule", 3192100)
   host.dispatch("", 100, 110)
   assert(host.accepts(""))
@@ -14,4 +15,4 @@ local function charge_and_reschedule()
   return nil
 end
 
-return { cases = cases, charge_and_reschedule = charge_and_reschedule }
+return { cases = cases, prepare_settle_and_reschedule = prepare_settle_and_reschedule }

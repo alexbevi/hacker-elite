@@ -365,7 +365,8 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchDue(std::span<const WorldEvent> due);
     void evaluate(const WorldEvent &event);
-    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available,
+    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
+                                 std::optional<BankLoanInterest::Settlement> &pending,
                                  std::optional<std::uint32_t> &nextDeadline);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied,
                                      std::optional<HardwareDeliveryText> &warningText, bool &installStaged);
@@ -441,19 +442,36 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     return std::move(_effects);
 }
 
-void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, bool available,
-                                                                std::optional<std::uint32_t> &nextDeadline) {
+void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
+    std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
+    std::optional<BankLoanInterest::Settlement> &pending, std::optional<std::uint32_t> &nextDeadline) {
     const bool legacy = worldEventKind(event) == WorldEventKind::LoanInterest;
     if (!legacy && !available) return;
 
     using enum ScriptKind;
-    const auto charge = [this, &nextDeadline, deadline = event.date](auto) -> ScriptValue {
-        if (nextDeadline) throw std::runtime_error("Duplicate pack event effect");
-        auto result = _security._interest.prepareEvent(_after, deadline, _interestAccounts);
-        _after = std::move(result.state);
-        nextDeadline = result.nextDeadline;
-        return std::int64_t(result.nextDeadline);
+    const auto prepare = [this, &pending, &nextDeadline, deadline = event.date](auto) -> ScriptValue {
+        if (pending || nextDeadline) throw std::runtime_error("Duplicate pack event effect");
+        pending.emplace(_security._interest.stageEvent(_after, deadline, _interestAccounts));
+        return std::int64_t(pending->nextDeadline());
+    };
+    const auto settle = [this, &pending, &nextDeadline](auto) -> ScriptValue {
+        if (!pending) throw std::runtime_error("Loan interest requires one staged settlement");
+        const auto next = pending->nextDeadline();
+        _security._interest.settleEvent(_after, std::move(*pending));
+        pending.reset();
+        nextDeadline = next;
+        return {};
+    };
+    if (staged) {
+        actions.push_back({"prepare_loan_interest", {}, Integer, prepare});
+        actions.push_back({"settle_loan_interest", {}, Nil, settle});
+        return;
+    }
+
+    const auto charge = [prepare, settle](auto args) -> ScriptValue {
+        auto next = prepare(args);
+        settle(args);
+        return next;
     };
     actions.push_back({"charge_loan_interest", {}, Integer, charge});
     if (legacy) {
@@ -645,6 +663,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool growthApplied = false;
     bool feeApplied = false;
     bool recentHacksApplied = false;
+    std::optional<BankLoanInterest::Settlement> pendingInterest;
     std::optional<std::uint32_t> interestDeadline;
     bool offerExpiryApplied = false;
     bool generationApplied = false;
@@ -660,7 +679,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const auto target = event.pack->owner + ":events." + event.pack->name;
         const auto handler = content.behavior(target);
         addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
-                                interestDeadline);
+                                handler.requirements.contains("bank-loan-interest-staged-v1"),
+                                pendingInterest, interestDeadline);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -784,6 +804,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
     notice.finish();
     _effects.companyGrowth |= growthApplied;
     const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||

@@ -3,6 +3,7 @@
 #include "game/bank_loan_terms.h"
 #include "game/session_state.h"
 #include "scripts/extended_math.h"
+#include <utility>
 
 namespace HackerElite {
 inline constexpr std::string_view loanInterestTarget = "hacker-elite:bank.loan-interest";
@@ -16,6 +17,7 @@ struct LoanInterestAccount {
     std::int32_t account;
     SessionText bank;
     std::optional<std::string> computerName{};
+    bool operator==(const LoanInterestAccount &) const = default;
 };
 struct LoanInterestInput {
     std::uint32_t deadline;
@@ -34,11 +36,6 @@ struct LoanInterestEvaluation {
     bool operator==(const LoanInterestEvaluation &) const = default;
 };
 enum class LoanInterestAccounts { Registered, BeforeRegistration };
-struct LoanInterestEventResult {
-    SessionState state;
-    std::uint32_t nextDeadline;
-};
-
 // Evaluates one admitted event, without publishing state or checking whether it
 // is due. ContentSet and the selected terms owner must outlive this rule.
 class BankLoanInterest {
@@ -47,9 +44,25 @@ public:
     BankLoanInterest(const BankLoanInterest &) = delete;
     BankLoanInterest &operator=(const BankLoanInterest &) = delete;
     LoanInterestEvaluation evaluate(const LoanInterestInput &input);
-    // The dispatcher detaches the event queue and owns the accepted deadline.
-    LoanInterestEventResult prepareEvent(const SessionState &state, std::uint32_t deadline,
-                                         LoanInterestAccounts accounts = LoanInterestAccounts::Registered);
+
+    class Settlement {
+    public:
+        Settlement(Settlement &&) = default;
+        Settlement(const Settlement &) = delete;
+        std::uint32_t nextDeadline() const { return _evaluation.nextDeadline; }
+
+    private:
+        friend class BankLoanInterest;
+        Settlement(LoanInterestInput input, LoanInterestEvaluation evaluation, LoanInterestAccounts accounts)
+            : _input(std::move(input)), _evaluation(std::move(evaluation)), _accounts(accounts) {}
+        LoanInterestInput _input;
+        LoanInterestEvaluation _evaluation;
+        LoanInterestAccounts _accounts;
+    };
+
+    Settlement stageEvent(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts);
+    // Apply only to the event's private world candidate after rechecking its accounts.
+    void settleEvent(SessionState &candidate, Settlement settlement);
     bool checkActive();
     void cancel() noexcept { fail(); }
 

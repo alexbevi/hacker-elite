@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recurring loan-interest settlement onto the shared Lua event transaction.**
-Keep account validation, the ordered notices and the resulting deadline in
-one candidate. Verify the same debit, notice and successor across save and
-restart before retiring superseded native dispatch.
+**Move monthly membership fees onto the shared Lua event candidate.**
+Use checked debit and notice operations on the event's private candidate. Verify
+ordered receipts, balances, notices and the next deadline across save and
+restart, including rollback if any recipient fails.
 
 ## Desktop and core simulation priorities
 
