@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening world sweep order into Lua.**
-Give the pack checked operations for computer activity, recipient mail and
-scheduled events. Preserve their order, clock, RNG and warm-up results.
-Keep opening publication and rollback native.
+**Move disconnected world sweep order into Lua.**
+Reuse the phase boundaries established for opening. Preserve the live
+clock gate, mail before due events, the fast path for idle updates, and
+checked publication on both the SDL thread and the world worker.
 
 ## Desktop and core simulation priorities
 

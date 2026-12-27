@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "active_caught_fixture.h"
 #include "game/session_creation.h"
+#include "game/session_security.h"
 #include "profiles/onboarding_identity.h"
 #include "loan_interest_fixture.h"
 #include "player_financial_fixture.h"
@@ -589,6 +590,37 @@ void lightweightFailures(const ContentSet &content, const fs::path &root) {
     rejects([&] { (void)f.session.updateWorld(); });
     require(f.encoded() == original, "Failed idle rule published state");
 }
+void openingSweep(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "opening-sweep");
+    fixture.due();
+    auto seed = *fixture.session.state();
+    seed.generation = 0;
+    seed.bootComplete = false;
+    seed.companyWorld.emplace();
+    queueMission(seed, content);
+    const auto firstMessage = seed.messages.size();
+    const auto swept = [&](const ContentSet &selected) {
+        auto candidate = seed;
+        SessionSecurity security(selected, candidate, {});
+        security.advanceOpening(candidate, {});
+        require(candidate.worldNextUpdate == seed.date + 2, "Opening sweep did not advance the world cursor");
+        require(candidate.account.loan == 3050, "Opening sweep omitted due interest");
+        require(candidate.mail->pending.empty() && candidate.messages.size() > firstMessage + 1,
+                "Opening sweep omitted the queued mission reply or its notices");
+        return candidate.messages[firstMessage].subject.key;
+    };
+    require(swept(content) != "hacker-elite:loan-interest.subject", "Default opening delivered interest before mail");
+    const auto reversed = ContentSet::load({base, root / "opening-events-first"}, &data);
+    require(swept(reversed) == "hacker-elite:loan-interest.subject", "Selected opening sweep did not control order");
+
+    for (const auto name : {"opening-failed", "opening-duplicate", "opening-omitted"}) {
+        const auto broken = ContentSet::load({base, root / name}, &data);
+        auto candidate = seed;
+        SessionSecurity security(broken, candidate, {});
+        rejects([&] { security.advanceOpening(candidate, {}); });
+        require(candidate.sameWorld(seed), "Failed opening sweep published its cursor or effects");
+    }
+}
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
     Test::captureCaughtTestMachine(f.session,content,SessionStorage(f.home));
@@ -633,6 +665,7 @@ int main(int argc, char *argv[]) {
         failures(data, content, base, root);
         staleWorldFields(content, root);
         mailOrder(content, root);
+        openingSweep(data, content, base, root);
         fs::create_directory(root / "frame-default");
         lightweightUpdates(content, root / "frame-default");
         const auto gate = ContentSet::load({base, root / "idle-gate"}, &data);

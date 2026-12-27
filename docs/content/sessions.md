@@ -76,9 +76,15 @@ After the first sweep, the default warm-up uses the calendar draws to
 advance time. Retail can also add an elapsed second before a later
 sweep. That second can change where scheduled offers sort relative to
 a starter. [Clock and board comparison](../evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks).
-The [computer sweep](world.md#computer-activity), recipient mail,
-scheduler and starter constructors share one candidate and session RNG
-stream. Gameplay callbacks for the warm-up use the opening's world source for
+The selected [`hacker-elite:world.opening-sweep`](../../packs/hacker-elite/src/game/world/opening_sweep.lua)
+provider runs once per admitted warm-up or menu tick. Its `sweep()` export
+must call `host.computer_activity()` and `host.dispatch_due_events()` once
+each. It can check `host.has_recipient_mail()` and call
+`host.deliver_recipient_mail()` once when mail is present. The default runs
+the [computer sweep](world.md#computer-activity), checks and delivers
+recipient mail, then dispatches events. The sweep and starter constructors
+share one candidate and session RNG stream.
+Gameplay callbacks for the warm-up use the opening's world source for
 placement and data files, including births from due events. The mounted
 placement mask scales in bottom-up order before conversion to top-left map
 coordinates. [Mask evidence](../evidence/session-start-date.md#placement-mask-filtering)

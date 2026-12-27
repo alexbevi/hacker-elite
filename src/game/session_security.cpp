@@ -27,8 +27,10 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <exception>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -619,11 +621,56 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
 }
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
                                    LoanInterestAccounts interestAccounts) {
+    using enum ScriptKind;
+    bool running = false;
+    bool activityApplied = false;
+    bool mailApplied = false;
+    bool scheduleApplied = false;
+    std::exception_ptr childFailure;
+    const auto active = [&] {
+        if (!running) throw std::runtime_error("Opening sweep is inactive");
+    };
+    const auto once = [&](bool &applied, auto action) {
+        return [&active, &applied, &childFailure, action](auto) -> ScriptValue {
+            active();
+            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate opening sweep operation");
+            try {
+                action();
+            } catch (...) {
+                childFailure = std::current_exception();
+                throw;
+            }
+            return {};
+        };
+    };
+    auto rule = _content->activate("hacker-elite:world.opening-sweep", {
+        {"computer_activity", {}, Nil, once(activityApplied, [&] {
+            applyComputerActivity(*_content, state, _cancellation, &source);
+        })},
+        {"has_recipient_mail", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return hasRecipientMail(state);
+        }},
+        {"deliver_recipient_mail", {}, Nil, once(mailApplied, [&] {
+            if (!hasRecipientMail(state)) throw std::runtime_error("Opening sweep has no recipient mail");
+            state = prepareRecipients(state, source.read).state;
+        })},
+        {"dispatch_due_events", {}, Nil, once(scheduleApplied, [&] {
+            std::vector<SecurityBreachObservation> breaches;
+            (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
+        })},
+    }, _cancellation);
+
     state.worldNextUpdate = next;
-    applyComputerActivity(*_content, state, _cancellation, &source);
-    if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
-    std::vector<SecurityBreachObservation> breaches;
-    (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
+    running = true;
+    try {
+        rule->invoke("sweep", {}, _cancellation);
+    } catch (...) {
+        if (childFailure) std::rethrow_exception(childFailure);
+        throw;
+    }
+    if (childFailure) std::rethrow_exception(childFailure);
+    if (!activityApplied || !scheduleApplied) throw std::runtime_error("Opening sweep omitted a required operation");
 }
 void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
