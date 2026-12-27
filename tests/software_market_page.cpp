@@ -48,11 +48,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     Test::InspectionScenario diagram(*renderer, *window, root, "connection_analysis.lua");
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary"}) {
+          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
+          "bypass-window-default", "bypass-window-replacement"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
+        const bool bypassWindows = test.starts_with("bypass-window-");
         const bool analysis = test == "analysis" || test == "bypass-custom" || test == "alternate-analysis" ||
-                              test == "analysis-reload";
+                              test == "analysis-reload" || bypassWindows;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -65,7 +67,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
-            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis")
+            test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
+            test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -289,6 +292,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 }},
                 {"task", {String}, Integer, [&](auto a) { return std::int64_t(task(a).instance); }},
                 {"selected", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->selected().instance); }},
+                {"stacked_above", {String, String}, Boolean, [&](auto a) {
+                    const auto drawing = desktop.buttons().drawing();
+                    const auto position = [&](std::string_view id) {
+                        return std::ranges::find_if(drawing, [id](const auto &row) { return row.button->id() == id; });
+                    };
+                    const auto upper = position(text(a[0])), lower = position(text(a[1]));
+                    return upper != drawing.end() && lower != drawing.end() && upper > lower;
+                }},
+                {"custom_window_policy", {}, Boolean, [&](auto) { return test == "bypass-window-replacement"; }},
                 {"phase", {String}, String, [&](auto a) -> std::string {
                     const auto *state = session.securityBypass(task(a));
                     if (!state) return "";
@@ -345,6 +357,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             inspect("scan");
             if (test == "bypass-custom") {
                 inspect("custom");
+                continue;
+            }
+            if (bypassWindows) {
+                inspect("window_policy");
+                require(diskSnapshot(home) == disk, "Task window routing wrote storage implicitly");
                 continue;
             }
             inspect("upgrades");

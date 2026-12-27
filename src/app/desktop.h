@@ -342,6 +342,8 @@ private:
     void presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     TaskWindowActionHandler taskWindowActions(TaskHandle task, std::string_view capability);
+    bool applyTaskWindowAction(const ContentSet &content, TaskHandle task, std::string_view capability,
+                               TaskWindowAction action);
     void showTask(TaskHandle handle, std::uint32_t now);
     enum class TaskWindowEntry { Launch, Reopen };
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);

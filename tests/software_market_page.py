@@ -14,6 +14,7 @@ from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
 from software_market_fixture import market_pack
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def variants(root, base):
@@ -122,6 +123,21 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite market page ") as directory:
         root = Path(directory)
         variants(root, base)
+        model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+        router = "task-window-routing"
+        routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
+        prefix = "local function handle(capability, phase, visible)\n"
+        custom = """  if capability == "security-bypass" and visible then
+    if phase == "focus" then
+      host.command("raise", "")
+      return capability
+    elseif phase == "close" then
+      return capability
+    end
+  end
+"""
+        route_pack = view_pack(root, model["version"], "bypass-window-replacement", router)
+        (route_pack / "layout.lua").write_text(routes.replace(prefix, prefix + custom), encoding="utf-8")
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
         analysis_reload_fixture(root, repository)

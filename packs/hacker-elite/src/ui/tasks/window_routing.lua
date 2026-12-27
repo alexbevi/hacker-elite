@@ -20,11 +20,13 @@ local raise_on_reopen = {
   ["security-bypass"] = true,
 }
 
+local focus = {["security-bypass"] = "select-and-raise"}
+
 local function handle(capability, phase, visible)
-  if phase == "focus" or phase == "close" then
-    if visible then
-      host.command(phase == "focus" and "select" or "close", "")
-    end
+  if phase == "focus" and visible then
+    host.command(focus[capability] or "select", "")
+  elseif phase == "close" and visible then
+    host.command("close", "")
   elseif phase == "launch" or phase == "reopen" then
     if not visible then
       host.command("show", layouts[capability] or "")

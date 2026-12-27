@@ -1131,19 +1131,20 @@ view, so existing entry replacements can keep their other routes.
 The router receives `handle(capability, phase, visible)` and returns
 `capability`. The phase is `launch` from Software or `reopen` from the CPU
 panel or an attached Desktop. Revelation Tracker, Decypher, the file-tool windows,
-the LAN-node progress tools, and the shared Password Breaker and Dictionary
-Hacker window submit `focus` where they have a selection control. These windows
-and the other progress tools, Trace Tracker, Voice Analyser, IP Lookup and Probe,
-and Agent Directory submit `close`. Each action
-uses the requesting window's accepted selection. For windows
-with F5 support, reloading can change the action policy while other tasks stay open. `visible` indicates that this task already has a presentation.
-Return without a command to leave it as is.
+the LAN-node progress tools, Security Bypass, and the shared Password Breaker
+and Dictionary Hacker window submit `focus` where they have a selection control.
+These windows and the other progress tools, Trace Tracker, Voice Analyser,
+IP Lookup and Probe, and Agent Directory submit `close`. Each action uses the
+requesting window's accepted selection. For windows with F5 support, reloading
+can change the action policy while other tasks stay open. `visible` indicates
+that this task already has a presentation. Return without a command to leave it as is.
 
 | Command | Preconditions and effect |
 | --- | --- |
 | `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup`, `voice-analyser` and `trace-tracker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
-| `host.command("raise", "")` | Requires an existing window. Changes its stacking order without recreating its controls or task. |
+| `host.command("raise", "")` | Accepts a `reopen` request for an existing window or a Security Bypass `focus` request. Raises the window without changing the selected task. |
 | `host.command("select", "")` | Accepts a `focus` request for the current window and selects its task. |
+| `host.command("select-and-raise", "")` | Accepts a Security Bypass `focus` request, selects its task and raises the window. |
 | `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |
 
 Native presenters expose `gateway.device`, `security-bypass`, `progress-tool`, `decypher`,

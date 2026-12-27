@@ -197,10 +197,11 @@ saved gateway upgrades, and each map reads the current trace when it draws.
 Software → Bypassers launches installed Monitor, Proxy and Firewall Bypass
 versions when the gateway owns `HUD_ConnectionAnalysis`. Launch selects the
 task. Clicking a device in Connection Analysis consumes the selection and sends
-the current host and device ordinal to that task. Click the task's main icon
-to select it again. A matching target moves the task panel to the device.
-Pause releases the device temporarily. Close retires the task. Disconnect
-releases bypasses on the old connection and retires their bound tasks.
+the current host and device ordinal to that task. A matching target moves the
+task panel to the device. The [desktop task router](runtime.md#desktop-task-window-routing)
+handles clicks on the main icon and Close. By default the icon selects and
+raises the task window, and Close retires it. Pause releases the device temporarily.
+Disconnect releases bypasses on the old connection and retires their bound tasks.
 
 `hacker-elite:tasks.security-bypass` declares `security-bypass-v1` and a
 stateless `target(kind, device, level, version)` export with integer kind,
@@ -214,8 +215,8 @@ A bypass changes the transient flag used by existing file, log and monitor
 rules. It leaves the saved device's enabled flag and level intact. Release
 and pause restore enforcement. Retargeting a matching device first releases
 the previous one. Connection Analysis reads the effective status on its normal
-scan interval. The bypass and its task are omitted from saves. No save schema
-or VM binding changes. [Native bypass evidence](../evidence/software-market.md#bypass-tasks)
+scan interval. The bypass and its task are omitted from saves.
+[Native bypass evidence](../evidence/software-market.md#bypass-tasks)
 
 Charges retain software.market producer authority for their catalog descriptions.
 The [paired account-log contract](financial-world.md#player-account-storage) owns

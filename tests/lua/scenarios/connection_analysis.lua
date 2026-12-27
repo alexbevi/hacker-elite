@@ -265,6 +265,39 @@ local function devices()
   return nil
 end
 
+local function window_policy()
+  assert(host.buy("proxy-bypass", 5))
+  local first = bypass("Proxy_Bypass")
+  click(proxy)
+  assert(host.phase("Proxy_Bypass") == "active")
+
+  assert(host.buy("firewall-bypass", 5))
+  local second = bypass("Firewall_Bypass")
+  local first_main = "sbypass_main " .. first
+  local second_main = "sbypass_main " .. second
+  local second_control = host.control(second_main)
+  assert(host.stacked_above(second_main, first_main))
+
+  host.activate(first_main)
+  host.tick(0)
+  assert(host.stacked_above(first_main, second_main))
+  local custom = host.custom_window_policy()
+  assert(host.selected() == (custom and second or first))
+
+  local close = "sbypass_close " .. first
+  local first_control = host.control(first_main)
+  host.activate(close)
+  host.tick(0)
+  if custom then
+    assert(host.control(first_main) == first_control and host.phase("Proxy_Bypass") == "active")
+  else
+    assert(not host.exists(first_main) and host.phase("Proxy_Bypass") == "")
+  end
+  assert(host.control(second_main) == second_control and host.phase("Firewall_Bypass") == "idle")
+  assert(host.diagnostic() == "")
+  return nil
+end
+
 local function report()
   host.disable(2)
   assert(host.buy("ip-probe", 3))
@@ -311,6 +344,7 @@ local function restored()
 end
 
 return {
-  purchase = purchase, scan = scan, upgrades = upgrades, devices = devices, report = report,
+  purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
+  report = report, window_policy = window_policy,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

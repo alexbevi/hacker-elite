@@ -33,14 +33,27 @@ ViewAction taskWindowRoute(const ContentSet &content, std::string_view capabilit
     return choice;
 }
 
-bool allowsTaskWindowAction(const ContentSet &content, std::string_view capability, TaskWindowAction action) {
+enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
+
+std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
+                                                   TaskWindowAction action) {
+    using enum TaskWindowCommand;
     const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
-    const auto expected = action == TaskWindowAction::Select ? "select" : "close";
     const auto choice = taskWindowRoute(content, capability, phase, true);
-    if (!choice.command) return false;
-    if (choice.command->name != expected || !choice.command->argument.empty())
-        throw std::runtime_error("Incompatible task window action");
-    return true;
+    if (!choice.command) return std::nullopt;
+
+    const auto &[name, argument] = *choice.command;
+    if (argument.empty()) {
+        if (action == TaskWindowAction::Close && name == "close") return Close;
+        if (action == TaskWindowAction::Select) {
+            if (name == "select") return Select;
+            if (capability == "security-bypass") {
+                if (name == "raise") return Raise;
+                if (name == "select-and-raise") return SelectAndRaise;
+            }
+        }
+    }
+    throw std::runtime_error("Incompatible task window action");
 }
 
 constexpr auto owner = "Desktop navigation";
@@ -3912,7 +3925,9 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;
     options.allowAction = [this, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
-        return live() && allowsTaskWindowAction(content, capability, action);
+        if (!live()) return false;
+        const auto expected = action == TaskWindowAction::Select ? TaskWindowCommand::Select : TaskWindowCommand::Close;
+        return taskWindowCommand(content, capability, action) == expected;
     };
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
@@ -3969,21 +3984,28 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
 }
 TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task, std::string_view capability) {
     return [this, task, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
-        auto *tasks = _session->tasks();
-        if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
-            return false;
-        if (!allowsTaskWindowAction(content, capability, action)) return false;
-        if (action == TaskWindowAction::Select) {
-            tasks->select(task);
-            return true;
-        }
+        return applyTaskWindowAction(content, task, capability, action);
+    };
+}
+bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, std::string_view capability,
+                                    TaskWindowAction action) {
+    auto *tasks = _session->tasks();
+    if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
+        return false;
+    const auto command = taskWindowCommand(content, capability, action);
+    if (!command) return false;
+    using enum TaskWindowCommand;
+    if (*command == Close) {
         try {
             return tasks->remove(task, TaskRetirement::Closed);
         } catch (...) {
             if (!tasks->active()) tasks->cancel();
             throw;
         }
-    };
+    }
+    if (*command == Select || *command == SelectAndRaise) tasks->select(task);
+    if (*command == Raise || *command == SelectAndRaise) _taskWindows.raiseToFront(task);
+    return true;
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
@@ -4243,14 +4265,13 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
                 using Request = SecurityBypassWindow::Request;
                 switch (*request) {
                 case Request::Select:
-                    _session->tasks()->select(view->task());
-                    _taskWindows.raiseToFront(view->task());
+                    applyTaskWindowAction(*_shared->content, view->task(), "security-bypass", TaskWindowAction::Select);
                     break;
                 case Request::Pause:
                     _session->toggleSecurityBypass(view->task());
                     break;
                 case Request::Close:
-                    _session->tasks()->remove(view->task(), TaskRetirement::Closed);
+                    applyTaskWindowAction(*_shared->content, view->task(), "security-bypass", TaskWindowAction::Close);
                     break;
                 }
             }

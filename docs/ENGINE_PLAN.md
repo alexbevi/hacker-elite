@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Security Bypass window focus and close through Lua.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) to decide
-whether to select, raise, or close the Security Bypass window. Keep the session's
-target and progress operations checked. Verify that a denied close preserves
-the live task and that an accepted close leaves another task running.
+**Route Gateway device window dismissal through Lua.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) for the
+window's close request. Keep device operations under checked session
+publication. Verify that an ignored dismissal preserves the window and that
+an accepted dismissal retires the requested task without activating the device.
 
 ## Desktop and core simulation priorities
 
