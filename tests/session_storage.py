@@ -1614,7 +1614,7 @@ if __name__ == "__main__":
                 [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=90
             )
             wire = json.loads((root / "Agent.state1").read_bytes()[8:-4])
-            assert wire["version"] == 148
+            assert wire["version"] == 149
             people = wire["state"]["population"]["people"]
             assert people[0]["connection"] == {"trace": 255, "cursor": -(2**31),
                 "route": ["10.20.30.41", "10.20.30.40", "10.20.30.41"]}
@@ -1733,7 +1733,7 @@ if __name__ == "__main__":
             saved_slot = json.loads(saved_theft.stdout)["storage"]["slot"]
             new_theft = json.loads((theft_root/f"Agent.state{saved_slot}").read_bytes()[8:-4])
             expected_theft = copy.deepcopy(theft_state);expected_theft["generation"] = 5
-            assert new_theft["version"] == 148 and new_theft["state"] == expected_theft
+            assert new_theft["version"] == theft_body["version"] and new_theft["state"] == expected_theft
             live_root = root / "unsupported-fine-opening"
             live_root.mkdir()
             fixture.checkpoint(live_root, [BASE])

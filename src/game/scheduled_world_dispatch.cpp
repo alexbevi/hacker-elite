@@ -310,6 +310,12 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         {.kind = WorldEventKind::PlotScene, .rule = plotSceneTarget,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyPlotScene(event); },
             .mustConsume = true},
+        {.kind = WorldEventKind::GatewaySeizureWarning, .rule = gatewaySeizureTarget,
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); },
+            .mustConsume = true},
+        {.kind = WorldEventKind::GatewaySeizure, .rule = gatewaySeizureTarget,
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.resolveGatewaySeizure(event); },
+            .mustConsume = true},
         {.kind = WorldEventKind::BankRobbery, .rule = bankRobberyOutcomeTarget,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); },
             .mustConsume = true},
@@ -335,8 +341,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         ScheduledHandler invoke;
     };
     constexpr std::array available{
-        Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
-        Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
         Adapter{WorldEventKind::ArrestWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
         Adapter{WorldEventKind::Arrest, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
         Adapter{WorldEventKind::ShotByFedsWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},

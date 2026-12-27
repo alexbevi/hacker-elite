@@ -680,8 +680,8 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
             desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),"Passive trace did not publish world and disconnected UI together");
         unsigned seizures=0,warnings=0;
         for(const auto &event:state.worldSchedule->events) {
-            if(event.kind==WorldEventKind::GatewaySeizure) {++seizures;require(event.seizure->gatewayId==17,"Passive seizure lost gateway identity");}
-            if(event.kind==WorldEventKind::GatewaySeizureWarning)++warnings;
+            if(worldEventKind(event)==WorldEventKind::GatewaySeizure) {++seizures;require(event.seizure->gatewayId==17,"Passive seizure lost gateway identity");}
+            if(worldEventKind(event)==WorldEventKind::GatewaySeizureWarning)++warnings;
         }
         const auto count=std::string_view(name)=="npc-active-full" || std::string_view(name)=="npc-active-collision" ? 2u : 1u;
         require(seizures==count && warnings==count,"Caught action lost its delayed consequences");

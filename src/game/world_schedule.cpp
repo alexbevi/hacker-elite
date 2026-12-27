@@ -16,12 +16,14 @@ namespace {
 constexpr std::size_t maxOtherEvents = 256;
 constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
+constexpr std::string_view seizurePayload = "v1";
 constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
+    WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -58,12 +60,20 @@ void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
     require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require(isHardwareEvent(event.kind) == event.hardware.has_value());
+    const auto kind = worldEventKind(event);
+    require(isGatewaySeizureEvent(kind) == event.seizure.has_value());
+    if (event.seizure) {
+        require(!event.seizure->name.empty());
+        validateText(event.seizure->name, 127);
+        require(!event.seizure->wrappedDate || (kind == WorldEventKind::GatewaySeizureWarning && *event.seizure->wrappedDate));
+    }
     switch (event.kind) {
     case WorldEventKind::Pack: {
-        require(!event.agent && !event.seizure && !event.legal);
+        require(!event.agent && !event.legal);
         require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-        const auto kind = worldEventKind(event);
-        if (kind == WorldEventKind::NpcMissionAttempt) {
+        if (isGatewaySeizureEvent(kind)) {
+            require(event.pack->payload == seizurePayload);
+        } else if (kind == WorldEventKind::NpcMissionAttempt) {
             require(!event.pack->payload.empty());
             validateText(event.pack->payload, 127);
         } else if (kind == WorldEventKind::MissionDeadline) {
@@ -118,9 +128,7 @@ void validateEvent(const WorldEvent &event) {
         break;
     case WorldEventKind::GatewaySeizure:
     case WorldEventKind::GatewaySeizureWarning:
-        require(!event.agent && !event.legal && event.seizure && !event.seizure->name.empty());
-        validateText(event.seizure->name, 127);
-        require(!event.seizure->wrappedDate || (event.kind == WorldEventKind::GatewaySeizureWarning && *event.seizure->wrappedDate));
+        require(!event.agent && !event.legal);
         break;
     case WorldEventKind::Arrest:
     case WorldEventKind::ArrestWarning:
@@ -301,7 +309,9 @@ void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optiona
     }
 }
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
-    insert(WorldEvent{kind, date, nextSequence, {}, std::move(data)});
+    require(isGatewaySeizureEvent(kind));
+    insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
+                      .seizure = std::move(data), .pack = statelessEvent(kind, std::string(seizurePayload))});
 }
 void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data) {
     insert(WorldEvent{kind, date, nextSequence, {}, {}, std::move(data)});
@@ -326,6 +336,8 @@ void WorldSchedule::migrateLegacyPackEvents() {
             payload = SessionRecordCodec::robberyJson(*event.robbery).dump();
         else if (event.legacyPlot)
             payload = SessionRecordCodec::plotSceneJson(*event.legacyPlot).dump();
+        else if (event.seizure)
+            payload = seizurePayload;
         event.pack = statelessEvent(event.kind, std::move(payload));
         event.exchange.reset();
         event.hardware.reset();

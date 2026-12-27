@@ -460,10 +460,11 @@ save/reload/UI acceptance or live seizure execution is established here.
 
 ## Pending seizure execution and ordinary endings
 
-The [pack event registry](mission-scheduling.md#handler-registration) binds
-`gateway-seizure-warning` and `gateway-seizure` to `hacker-elite:world.gateway-seizure`.
-The scheduler preserves dates and insertion order across restore, and invokes
-the selected export only when its event is strictly due. Warning requires known current
+The [stateless pack events](sessions.md#stateless-pack-events)
+`hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`
+request one invocation of the selected `hacker-elite:world.gateway-seizure`
+export when strictly due. Opening converts typed rows while preserving dates,
+insertion order and the captured seizure data. Warning requires known current
 proximity and applies the selected increment with signed-int32 wrapping. It does
 not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER
 or a member of the saved actor cohort before invoking selected resolve. Unknown

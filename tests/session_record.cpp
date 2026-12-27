@@ -113,7 +113,8 @@ void useLegacyScheduleRows(SessionState &state) {
         const auto kind = worldEventKind(event);
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
-        else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch)
+        else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&
+                 !isGatewaySeizureEvent(kind))
             continue;
         event.kind = kind;
         event.pack.reset();
@@ -3012,6 +3013,32 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     bad = body; bad["state"]["world_schedule"]["events"][1]["seizure"]["wrapped_date"] = state.date; reject(bad);
     bad = body; bad["state"]["world_schedule"]["events"][3]["seizure"] = body["state"]["world_schedule"]["events"][1]["seizure"]; reject(bad);
     bad = body; bad["version"] = 35; legacyRatings(bad); bad["state"].erase("obituary"); bad["state"]["gateway"].erase("proximity"); reject(bad);
+
+    auto packed = decodeSessionRecord(encoded, state.profile, content);
+    packed.worldSchedule->migrateLegacyPackEvents();
+    auto &packedWarning = packed.worldSchedule->events.front();
+    require(packedWarning.pack && worldEventKind(packedWarning) == WorldEventKind::GatewaySeizureWarning &&
+                packedWarning.seizure == events.front().seizure && packedWarning.sequence == events.front().sequence &&
+                packedWarning.date == events.front().date,
+            "Migration lost the captured warning or its queue identity");
+    packedWarning.seizure->reason = {"hacker-elite:world.gateway-seizure", "hacker-elite:seizure.disavowed.reason",
+        {{"date", std::string("Fixture date")}, {"reason", std::string(4096, 'x')}}};
+    const auto packedBytes = encodeSessionRecord(packed, content);
+    const auto packedBody = Json::parse(packedBytes.begin() + 8, packedBytes.end() - 4);
+    require(packedBody["version"] == 149 && decodeSessionRecord(packedBytes, state.profile, content).sameWorld(packed),
+            "The saved pack event lost its structured seizure reason");
+    bad = packedBody;
+    bad["version"] = 148;
+    reject(bad);
+    bad = packedBody;
+    bad["state"]["world_schedule"]["events"][0].erase("seizure");
+    reject(bad);
+    bad = packedBody;
+    bad["state"]["world_schedule"]["events"][0]["pack"]["payload"] = "";
+    reject(bad);
+    bad = packedBody;
+    bad["state"]["world_schedule"]["events"][3]["seizure"] = packedBody["state"]["world_schedule"]["events"][0]["seizure"];
+    reject(bad);
 }
 void personNameRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;

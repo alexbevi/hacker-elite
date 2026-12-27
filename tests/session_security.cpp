@@ -272,7 +272,7 @@ void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
         rejects([&] { s.prepareWorldUpdate(); }, "Scheduled world event evaluation failed");
         require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
             "Unsupported seizure execution published earlier due work or consumed saved evidence");
-        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return worldEventKind(event) == kind; });
         s.state()->gateway.proximity = proximity;
     }
 }

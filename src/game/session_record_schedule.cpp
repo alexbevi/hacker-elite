@@ -119,13 +119,19 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             if (kind == "pack" || kind == "pack-stateless") {
                 const bool stateless = kind == "pack-stateless";
                 require(version >= (stateless ? statelessEventRecordVersion : packRecordVersion));
-                fields(item, {"kind", "date", "sequence", "pack"});
                 const auto &pack = item.at("pack");
                 fields(pack, {"owner", "name", "payload"});
                 require(item.at("sequence").is_number_unsigned());
                 WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
                 event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
-                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(worldEventKind(event)));
+                const auto packedKind = worldEventKind(event);
+                const bool seizure = isGatewaySeizureEvent(packedKind);
+                fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr);
+                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(packedKind));
+                if (seizure) {
+                    require(version >= attachedEventRecordVersion);
+                    event.seizure = seizureValue(item.at("seizure"), version, packedKind == WorldEventKind::GatewaySeizureWarning);
+                }
                 return event;
             }
             const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
@@ -217,6 +223,8 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (!value)
         return baseRecordVersion;
     const auto &schedule = *value;
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.seizure; }))
+        return attachedEventRecordVersion;
     if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.pack->stateless; }))
         return statelessEventRecordVersion;
     if (!schedule.records.empty()) return packRecordVersion;

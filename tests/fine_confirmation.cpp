@@ -166,9 +166,9 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
         require(worldEventKind(daily) == WorldEventKind::MissionDueCheck && daily.date == expiry + 86400,
                 "Confirmation changed the daily check recurrence");
         if (!paid) {
-            require(events[0].kind == WorldEventKind::GatewaySeizureWarning &&
+            require(worldEventKind(events[0]) == WorldEventKind::GatewaySeizureWarning &&
                         events[0].date == before.date + 178 * 60 &&
-                        events[1].kind == WorldEventKind::GatewaySeizure &&
+                        worldEventKind(events[1]) == WorldEventKind::GatewaySeizure &&
                         events[1].date == before.date + 180 * 60,
                     "Unpaid confirmation did not leave the warning and seizure in order");
         }

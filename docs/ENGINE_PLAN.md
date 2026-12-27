@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway seizure warnings and outcomes onto saved pack events.**
-Preserve the captured gateway identity, warning and resolution deadlines,
-and insertion sequences. Verify that failed resolution leaves the queue,
-live gateway and saved state intact.
+**Move person-legal warnings and outcomes onto saved pack events.**
+Preserve the named person, captured reason and optional arrest address
+with the deadline and insertion sequence. Verify that failed callbacks
+retain the pending action across save and restore.
 
 ## Desktop and core simulation priorities
 

@@ -2703,7 +2703,10 @@ later deadline and a new insertion sequence. Hardware deliveries, gateway
 deliveries, bank robbery outcomes and campaign scenes consume their event
 with the checked effect. Gateway delivery payloads have a 32 KiB JSON limit to fit the purchased
 definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
-Other event payloads retain the 1 KiB limit. World effects and the successor publish together
+Other event payloads retain the 1 KiB limit. Body 149 stores gateway seizure
+warnings and resolutions with a `v1` payload and a structured `seizure` field.
+The field retains the full captured reason and identifiers within the
+session record limits. Lua receives the payload marker. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
@@ -2743,7 +2746,7 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 148. [Body 148](#stateless-pack-events)
+Structural conversion accepts bodies 1 through 149. [Body 148](#stateless-pack-events)
 adds stateless pack events. [Body 147](#pack-simulation) adds pack records and
 scheduled events. Body 146 can store a
 `definition_snapshot` in the pending order, the Ready transfer or the installed

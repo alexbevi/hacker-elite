@@ -58,7 +58,9 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     require(expected.npcWorld->people[1].missions==before.npcWorld->people[1].missions,"Active catch consumed an NPC queue");
     const auto convictions=*expected.findComputer("criminal")->records.first("Name","Agent")->field("Convictions");
     require(convictions==(scenario.action>=4?"Unauthorised systems access\n":"None"),"Active prefix lost the criminal-record branch");
-    const auto countKind=[&](WorldEventKind kind){return std::ranges::count(expected.worldSchedule->events,kind,&WorldEvent::kind);};
+    const auto countKind = [&](WorldEventKind kind) {
+        return std::ranges::count(expected.worldSchedule->events, kind, worldEventKind);
+    };
     const auto requests=int(bool(scenario.action&8))+int(bool(scenario.action&16));
     require(countKind(WorldEventKind::GatewaySeizure)==requests && countKind(WorldEventKind::GatewaySeizureWarning)==requests,
         "Active catch lost independent legal bits");

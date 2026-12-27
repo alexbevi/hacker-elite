@@ -1,8 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function prepare()
-  host.register_handler("gateway-seizure-warning", "hacker-elite:world.gateway-seizure")
-  host.register_handler("gateway-seizure", "hacker-elite:world.gateway-seizure")
   host.register_handler("arrest-warning", "hacker-elite:world.person-legal")
   host.register_handler("arrest", "hacker-elite:world.person-legal")
   host.register_handler("shot-by-feds-warning", "hacker-elite:world.person-legal")

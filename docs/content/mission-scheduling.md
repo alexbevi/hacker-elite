@@ -93,7 +93,6 @@ registry must declare these bindings.
 
 | Saved event kind | Selected behavior |
 | --- | --- |
-| `gateway-seizure-warning`, `gateway-seizure` | [`hacker-elite:world.gateway-seizure`](security.md#pending-seizure-execution-and-ordinary-endings) |
 | `arrest-warning`, `arrest`, `shot-by-feds-warning`, `shot-by-feds` | [`hacker-elite:world.person-legal`](security.md#pending-person-legal-publication) |
 
 Unknown, incompatible, duplicate or missing bindings reject the candidate.
@@ -111,8 +110,9 @@ equal deadlines. Legacy registries can still declare the retired bindings for
 [authored assignment deadlines](#authored-assignment-deadlines),
 [gateway exchanges](services.md#gateway-exchanges),
 [hardware orders](services.md#selected-hardware-market),
-[bank robbery outcomes](financial-world.md#live-bank-robbery-dispatch) and
-[campaign scenes](sessions.md#campaign-scene-queue).
+[bank robbery outcomes](financial-world.md#live-bank-robbery-dispatch),
+[campaign scenes](sessions.md#campaign-scene-queue) and
+[gateway seizure warnings and outcomes](security.md#pending-seizure-execution-and-ordinary-endings).
 These events dispatch through their pack handlers.
 
 ### Dispatch

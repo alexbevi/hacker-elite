@@ -85,6 +85,9 @@ struct WorldEvent {
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+constexpr bool isGatewaySeizureEvent(WorldEventKind kind) {
+    return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
+}
 PackEvent plotScenePackEvent(PlotScene scene);
 constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;

@@ -78,6 +78,13 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             return events;
         };
         const auto savedEvents = seizureEvents(*seed.worldSchedule);
+        if (failed) {
+            for (auto &event : seed.worldSchedule->events) {
+                if (!event.seizure) continue;
+                event.kind = worldEventKind(event);
+                event.pack.reset();
+            }
+        }
         SessionStorage storage(home);
         storage.save(seed, rules);
         const auto disk = files(home);
