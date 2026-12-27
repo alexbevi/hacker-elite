@@ -36,8 +36,7 @@ const SessionPersonFinancial *financialPerson(const SessionState &state, PersonI
 
 void debitPerson(SessionState &state, PersonId person, std::int32_t debit, std::string receipt) {
     const auto *financial = financialPerson(state, person);
-    require(financial);
-    if (!financial->currentAccount) return;
+    require(financial && financial->currentAccount);
     const auto &reference = financial->accounts.at(*financial->currentAccount);
     auto &banks = state.financial->banks;
     auto bank = std::ranges::find(banks, reference.bank, &SessionFinancialBank::host);
@@ -80,7 +79,11 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
     require(state.actorWorld && state.financial && state.mail);
     const auto &actors = state.actorWorld->order;
     const auto order = namePreorder(actors.size(), [&](std::size_t index) { return state.actorFacts(actors[index])->name; });
-    std::vector<bool> charged(actors.size());
+    struct Settlement {
+        bool debited = false;
+        bool notified = false;
+    };
+    std::vector<Settlement> settled(actors.size());
     auto after = state;
     bool invoking = false;
     const auto index = [&](const ScriptValue &input) {
@@ -88,6 +91,39 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
         require(invoking && value > 0 && std::uint64_t(value) <= order.size());
         return order[value - 1];
     };
+    const auto hasAccount = [&](std::size_t i) {
+        if (std::holds_alternative<PlayerActor>(actors[i])) return !after.pendingPlayerBank;
+        if (const auto *person = std::get_if<PersonActor>(&actors[i])) {
+            const auto *financial = financialPerson(after, person->person);
+            require(financial);
+            return financial->currentAccount.has_value();
+        }
+        return false;
+    };
+    const auto feeAmount = [&](const ScriptValue &input) {
+        const auto amount = std::get<std::int64_t>(input);
+        require(amount > 0 && amount <= INT32_MAX);
+        return static_cast<std::int32_t>(amount);
+    };
+    const auto message = [](const ScriptValue &key) {
+        return SessionText{std::string(membershipFeeTarget), std::get<std::string>(key), {}};
+    };
+    const auto debit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
+        require(!settled[i].debited && hasAccount(i));
+        settled[i].debited = true;
+        if (std::holds_alternative<PlayerActor>(actors[i]))
+            after = preparePlayerBalanceChange(content, after, -fee, receipt, cancellation);
+        else
+            debitPerson(after, std::get<PersonActor>(actors[i]).person, -fee, std::move(rawReceipt));
+    };
+    const auto notify = [&](std::size_t i, std::int32_t fee, std::span<const ScriptValue> text) {
+        require(!settled[i].notified);
+        settled[i].notified = true;
+        auto body = message(text[2]);
+        body.arguments.emplace("fee", std::int64_t(fee));
+        appendActorNotice(after, actors[i], {std::string(sender), message(text[0]), message(text[1]), std::move(body)});
+    };
+
     using enum ScriptKind;
     auto rule = activate(content, {
         {"rank", {Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -95,26 +131,28 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
             require(rank.has_value());
             return std::int64_t(*rank);
         }},
+        {"has_account", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return hasAccount(index(args[0]));
+        }},
+        {"debit", {Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto i = index(args[0]);
+            const auto fee = feeAmount(args[1]);
+            const auto receipt = message(args[2]);
+            debit(i, fee, receipt, content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key));
+            return {};
+        }},
+        {"notice", {Integer, Integer, String, String, String}, Nil, [&](auto args) -> ScriptValue {
+            notify(index(args[0]), feeAmount(args[1]), args.subspan(2));
+            return {};
+        }},
         {"charge", {Integer, Integer, String, String, String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto i = index(args[0]);
-            const auto fee = std::get<std::int64_t>(args[1]);
-            require(!charged[i] && fee > 0 && fee <= INT32_MAX);
-            charged[i] = true;
-            const auto &actor = actors[i];
-            const auto debit = -static_cast<std::int32_t>(fee);
-            const auto text = [&](std::size_t key) -> SessionText {
-                return {std::string(membershipFeeTarget), std::get<std::string>(args[key]), {}};
-            };
-            const auto receipt = text(2);
-            auto originalReceipt = content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key);
-            if (std::holds_alternative<PlayerActor>(actor)) {
-                if (!after.pendingPlayerBank)
-                    after = preparePlayerBalanceChange(content, after, debit, receipt, cancellation);
-            } else if (const auto *person = std::get_if<PersonActor>(&actor))
-                debitPerson(after, person->person, debit, std::move(originalReceipt));
-            auto body = text(5);
-            body.arguments.emplace("fee", fee);
-            appendActorNotice(after, actor, {std::string(sender), text(3), text(4), std::move(body)});
+            require(!settled[i].debited && !settled[i].notified);
+            const auto fee = feeAmount(args[1]);
+            const auto receipt = message(args[2]);
+            auto rawReceipt = content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key);
+            if (hasAccount(i)) debit(i, fee, receipt, std::move(rawReceipt));
+            notify(i, fee, args.subspan(3));
             return {};
         }}
     }, cancellation);

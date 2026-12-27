@@ -13,7 +13,8 @@ end
 local function collect(count)
   for actor = 1, count do
     if host.rank(actor) > 0 then
-      host.charge(actor, fee, text .. "receipt", text .. "sender", text .. "subject", text .. "body")
+      if host.has_account(actor) then host.debit(actor, fee, text .. "receipt") end
+      host.notice(actor, fee, text .. "sender", text .. "subject", text .. "body")
     end
   end
   return nil

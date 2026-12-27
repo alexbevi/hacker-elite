@@ -616,6 +616,25 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                         events[0].date == due + period && events[1].date == due + period &&
                         std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
                     "Tied fees lost a successor or changed unrelated pending events");
+
+            const auto saved = disk(insolvent.home);
+            Fixture compatibility(*shared, {base, root / "membership-compat"}, insolvent.home, false);
+            auto &compatible = *compatibility.session->state();
+            compatible.date = due + 1;
+            compatible.worldNextUpdate = due;
+            compatibility.world();
+            require(compatible.sameWorld(restored) && disk(insolvent.home) == saved,
+                    "The legacy combined charge diverged on the saved tied fees");
+
+            Fixture duplicate(*shared, {base, root / "membership-split-error"}, insolvent.home, false);
+            auto &rejected = *duplicate.session->state();
+            rejected.date = due + 1;
+            rejected.worldNextUpdate = due;
+            const auto beforeDuplicate = duplicate.encoded();
+            rejects([&] { (void)duplicate.session->prepareWorldUpdate(); });
+            require(duplicate.encoded() == beforeDuplicate && disk(insolvent.home) == saved,
+                    "A duplicate notice published a debit, notice or successor");
+
             insolvent.save();
             insolvent.restart();
         } else {

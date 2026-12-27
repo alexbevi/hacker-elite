@@ -27,19 +27,19 @@ def replacement(root, model, source):
     (root / behavior["script"]).write_text(source, encoding="utf-8")
 
 
-def fee_rule(finish):
+def fee_rule(finish, amount=125, cadence=19):
     return f"""
 local month = 30 * 86400
 local text = "hacker-elite:membership-fee."
 return {{
   next_deadline = function(date, initial)
     if initial then return date - date % month + month + 3661 end
-    return date + month + 19
+    return date + month + {cadence}
   end,
   collect = function(count)
     for actor = 1, count do
       if host.rank(actor) > 0 then
-        host.charge(actor, 125, text .. "receipt", text .. "sender", text .. "subject", text .. "body")
+        host.charge(actor, {amount}, text .. "receipt", text .. "sender", text .. "subject", text .. "body")
       end
     end
     {finish}
@@ -57,6 +57,10 @@ if __name__ == "__main__":
         scroll_images(root)
         model = json.loads((base / "manifest.json").read_text())
         replacement(root / "membership-custom", model, fee_rule("return nil"))
+        replacement(root / "membership-compat", model, fee_rule("return nil", amount=300, cadence=0))
+        default = (base / model["behaviors"]["world.membership-fee"]["script"]).read_text(encoding="utf-8")
+        notice = 'host.notice(actor, fee, text .. "sender", text .. "subject", text .. "body")'
+        replacement(root / "membership-split-error", model, default.replace(notice, notice + "\n      " + notice))
         replacement(root / "membership-error", model, fee_rule('error("private membership fixture failure")'))
         catalog = json.loads((base / "locales/en.json").read_text())["messages"]
         translations = {

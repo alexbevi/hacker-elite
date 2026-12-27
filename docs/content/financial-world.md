@@ -589,10 +589,17 @@ calendar month. The current date-only opening seeds from its resulting date.
 
 `collect(actor_count) -> nil` runs once per due event. `host.rank(index)`
 reads the signed Uplink rating at a one-based index in the reconstructed name
-tree order. `host.charge(index, fee, receipt, sender, subject, body)` accepts one
-positive signed-32 fee per actor and qualified catalog IDs. The receipt is a
-plain catalog entry. Body accepts an integer argument named `fee`. The default charges actors with a positive rating
-300 credits. It has no RNG host.
+tree order. The default sends a 300-credit notice to each actor with a positive
+rating and debits the actor if `host.has_account(index)` is true.
+
+The handler can request one `host.debit(index, fee, receipt)` and one
+`host.notice(index, fee, sender, subject, body)` for each actor. A debit
+requires an account. Both operations require a positive signed-32 fee and
+qualified catalog IDs. The receipt is plain text and the body accepts an
+integer argument named `fee`. Existing providers can still use
+`host.charge(index, fee, receipt, sender, subject, body)` to request the
+checked debit when an account exists and deliver the notice. The fee rule
+has no RNG host.
 
 The Player debit uses the selected balance-change and overdraft path. A person
 with an account receives a signed wrapping debit on their selected account,

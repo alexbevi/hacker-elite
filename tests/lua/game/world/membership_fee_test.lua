@@ -17,8 +17,11 @@ local function positive_ranks()
   for index, rank in ipairs({0, 1, -1, 16}) do
     host.stub_index_integer("rank", index, rank)
   end
-  host.expect_charge("charge", 2, 300, receipt, sender, subject, body)
-  host.expect_charge("charge", 4, 300, receipt, sender, subject, body)
+  host.stub_index_flag("has_account", 2, true)
+  host.stub_index_flag("has_account", 4, false)
+  host.expect_two_integers_string("debit", 2, 300, receipt)
+  host.expect_two_integers_three_strings("notice", 2, 300, sender, subject, body)
+  host.expect_two_integers_three_strings("notice", 4, 300, sender, subject, body)
   host.collect(4)
   return nil
 end

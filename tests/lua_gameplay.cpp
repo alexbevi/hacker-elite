@@ -269,7 +269,8 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
             return {};
         }},
         {"expect_log", {String, Integer, String, String, Integer, Integer}, Nil, expect},
-        {"expect_charge", {String, Integer, Integer, String, String, String, String}, Nil, expect},
+        {"expect_two_integers_string", {String, Integer, Integer, String}, Nil, expect},
+        {"expect_two_integers_three_strings", {String, Integer, Integer, String, String, String}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
         {"stub_index_string", {String, Integer, String}, Nil, stub},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},

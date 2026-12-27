@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly membership fee settlement policy into Lua.**
-Keep financial mutation and mail publication behind checked host operations.
-Let the pack choose which eligible actors receive a debit and a notice. Verify
-paired receipts, fines and event ordering for tied deadlines restored from an
-older save.
+**Move monthly company growth scheduling eligibility into Lua.**
+Expose the existing world facts needed to seed the recurring growth event.
+Let the pack decide when to register it, and verify that opening with
+incomplete saved facts and replaying tied company growth and fee events
+preserve the current ordering and state.
 
 ## Desktop and core simulation priorities
 
