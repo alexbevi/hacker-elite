@@ -18,7 +18,7 @@ from view_fixture import entry_fixture, reload_fixture, view_pack
 
 
 def variants(root, base, test_machine=False):
-    manifest,_=translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
+    entry_failure, _ = translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
     bad,_=translation_fixture(root / "logs-deleter-bad-caption", namespace="hacker-elite", locale="en",
         messages={"log-deleter.ui.status.finished":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.finished"])
@@ -195,8 +195,8 @@ def variants(root, base, test_machine=False):
     recovery["behaviors"]={"recovery":rule};recovery["replacements"]={"hacker-elite:tasks.log-undeleter":"recovery"}
     write_json(root/"logs-undeleter-custom/manifest.json",recovery)
     (root/"logs-undeleter-custom/scripts/recovery.lua").write_text(behavior_script(base, "tasks.log-undeleter").read_text().replace("slot,60,0","slot,2,0"))
-    manifest["dependencies"]={"hacker-elite":model["version"]}
-    write_json(root / "logs-entry-failure/manifest.json",manifest)
+    entry_failure["dependencies"] = {"hacker-elite": model["version"]}
+    write_json(root / "logs-entry-failure/manifest.json", entry_failure)
     feature = next(item for item in model["requires"] if item.startswith("world-authentication-"))
     declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
     declaration["script"] = "scripts/flow.lua"
