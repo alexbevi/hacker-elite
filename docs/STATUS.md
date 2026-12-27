@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Split fixed services from company creation in the Lua opening flow](ENGINE_PLAN.md#next-checkpoint).
+- [Move initial gateway preparation into the Lua opening flow](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

@@ -582,13 +582,16 @@ adds InterNIC followed by Uplink's public access server. The bank, Internal
 Services and Test Machine links arrive during [registration and delivery](sessions.md#opening-player-registration).
 Runtime v322 added the service bindings.
 
-The scoped `open_companies() -> nil` host is available during that population
-invocation. Call it once after the record database phase and before banks and
-people. It runs the selected initialized-computer provider, then appends the
-ordinary companies using the selected `world.companies` initializer. The
-initializer's placement checks see the fixed locations. Its write hosts can
-modify only new companies and computers. The RNG resumes in the population
-rule at the end of company generation. Full warm-up can also carry the
+The population provider can declare `opening-fixed-services-v1` to receive
+`open_fixed_services() -> nil`. Call it once after the record database phase.
+It runs the selected initialized-computer provider and records any selected
+opening public connection. Then call `open_companies() -> nil` once before
+banks and people. It appends ordinary companies using the selected
+`world.companies` initializer, with the fixed locations visible to placement
+checks. Its write hosts modify only new companies and computers. The same
+candidate RNG continues across the two steps and back into the population rule.
+Older phased providers use the combined `open_companies()` operation.
+Full warm-up can also carry the
 remaining name tokens from the company phase into bank creation.
 [Opening company name pools](financial-world.md#opening-company-name-pools)
 The first save publishes the complete world. With `fixed-world-opening-v1` alone the initialized provider runs once

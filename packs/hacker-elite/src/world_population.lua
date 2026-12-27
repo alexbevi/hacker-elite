@@ -165,6 +165,7 @@ local function initialize(registered_name)
     host.account(academic, "readonly", password_word(passwords), 4)
     host.academic(academic)
 
+    if host.open_fixed_services then host.open_fixed_services() end
     if host.open_companies then host.open_companies() end
     local has_opening_banks = host.open_financial_world and host.open_financial_world()
     local function generate_person(agent)

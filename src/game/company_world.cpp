@@ -484,6 +484,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
     const bool openingFinancialHost = !factory && people && selected.requirements.contains("financial-opening-v1");
     const bool openingRecordHosts = !factory && people && selected.requirements.contains("record-opening-v1");
+    const bool separateFixedServices = openingPeople && selected.requirements.contains("opening-fixed-services-v1");
     const bool earlyFinancial = openingFinancialHost && inputs.initial && !state.financial &&
         content.behavior(financialWorldTarget).requirements.contains("financial-opening-v1");
     std::optional<CompanyNamingPools> companyNames;
@@ -566,6 +567,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     ScriptExtendedMath math;
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     bool openingRecordsDeclared = false;
+    bool fixedServicesOpened = false;
     bool companiesOpened = false;
     bool authoredOfficials = false;
     std::array<std::size_t, 2> openingRecordCounts{};
@@ -1196,22 +1198,41 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 }});
         }
         if (openingPeople) {
+            const auto openFixedServices = [&] {
+                require(!fixedServicesOpened && openingRecordsDeclared && candidate.population->people.empty(),
+                        "Opening fixed services require the record phase and must precede people");
+                candidate.randomSeed = random.state();
+                try {
+                    if (earlyGateway) {
+                        const auto phase = inputs.openingNames ? FixedComputerOpeningPhase::WarmupServices :
+                                                                 FixedComputerOpeningPhase::Services;
+                        candidate = prepareFixedComputerOpening(content, candidate, openingSource, phase, cancellation);
+                    } else {
+                        candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
+                    }
+                    if (inputs.openPublicRoute)
+                        AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                random = SessionRandom(candidate.randomSeed);
+                fixedServicesOpened = true;
+            };
+            if (separateFixedServices) {
+                declarations.push_back({"open_fixed_services", {}, ScriptKind::Nil,
+                    [&, openFixedServices](std::span<const ScriptValue>) -> ScriptValue {
+                        writing();
+                        openFixedServices();
+                        return {};
+                    }});
+            }
             declarations.push_back({"open_companies", {}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue>) -> ScriptValue {
+                [&, openFixedServices](std::span<const ScriptValue>) -> ScriptValue {
                     writing();
-                    require(!companiesOpened && openingRecordsDeclared && candidate.population->people.empty(),
-                            "Opening companies require the fixed-service phase and must precede people");
+                    require(!companiesOpened && candidate.population->people.empty(),
+                            "Opening companies must be prepared once before people");
+                    if (!separateFixedServices) openFixedServices();
+                    require(fixedServicesOpened, "Opening companies require the fixed-service phase");
                     candidate.randomSeed = random.state();
                     try {
-                        if (earlyGateway) {
-                            const auto phase = inputs.openingNames ? FixedComputerOpeningPhase::WarmupServices :
-                                                              FixedComputerOpeningPhase::Services;
-                            candidate = prepareFixedComputerOpening(content, candidate, openingSource, phase, cancellation);
-                        }
-                        else
-                            candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        if (inputs.openPublicRoute)
-                            AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
                         const auto phase = inputs.openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
                         candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
                             {.openingNames = sharedNames}).state;

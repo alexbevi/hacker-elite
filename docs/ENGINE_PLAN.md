@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Split fixed services from company creation in the Lua opening flow.**
-Expose fixed-service preparation as a checked step separate from
-ordinary company generation. Preserve the bundled service, connection
-and company order, including the RNG draws on each side of the handoff.
+**Move initial gateway preparation into the Lua opening flow.**
+Let the phased population script request the Player company's gateway
+before it creates Government and the record databases. Preserve their
+bundled order and the earlier provider contract.
 
 ## Desktop and core simulation priorities
 
