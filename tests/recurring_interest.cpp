@@ -814,8 +814,20 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                 "New session did not queue growth before generation");
         auto older = state;
         std::erase_if(older.worldSchedule->events, [](const auto &event) { return worldEventKind(event) == CompanyGrowth; });
-        older.companyWorld->companies.front().stock.reset();
-        require(prepareWorldSchedule(*fixture.content, older, false).sameWorld(older),
+        auto incomplete = older;
+        incomplete.companyWorld->companies.front().stock.reset();
+        if (name == "default") {
+            const auto selected = ContentSet::load({base, root / "growth-seed-override"}, &shared->data);
+            require(prepareWorldSchedule(selected, older, false).sameWorld(older),
+                    "The growth provider could not decline seeding with complete histories");
+            require(prepareWorldSchedule(selected, state, false).sameWorld(state),
+                    "The growth provider changed an existing saved event during opening");
+            const auto snapshot = encodeSessionRecord(incomplete, selected);
+            rejects([&] { (void)prepareWorldSchedule(selected, incomplete, false); });
+            require(encodeSessionRecord(incomplete, selected) == snapshot,
+                    "An invalid growth seed changed the original state");
+        }
+        require(prepareWorldSchedule(*fixture.content, incomplete, false).sameWorld(incomplete),
                 "Loading an unknown past quote history inferred its state or activated growth");
         require(deadline == expected.at(0).at("deadline").get<std::uint32_t>(), "Restored growth phase seeded the wrong date");
         for (auto &event : state.worldSchedule->events)

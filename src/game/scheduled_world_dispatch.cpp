@@ -124,7 +124,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (std::ranges::find(queue.events, kind, worldEventKind) == queue.events.end())
             available.emplace(worldEventKindName(kind), Registration{kind, std::move(deadline)});
     };
-    if (companyGrowthFactsKnown(state))
+    if (!queue.firstDeadline(Kind::CompanyGrowth) && companyGrowthSeedAllowed(content, state, cancellation))
         offer(Kind::CompanyGrowth, [&] { return companyGrowthDeadline(content, state.date, newWorld, cancellation); });
     if (state.companyWorld) {
         offer(Kind::MissionGeneration, [&] {

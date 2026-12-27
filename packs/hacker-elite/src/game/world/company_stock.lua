@@ -53,4 +53,8 @@ local function next_deadline(date, initial)
     return date - (date % month // day) * day + month
 end
 
-return {grow = grow, advance = advance, next_deadline = next_deadline}
+local function seed_allowed(company_count, history_count)
+    return company_count > 0 and history_count == company_count
+end
+
+return {grow = grow, advance = advance, next_deadline = next_deadline, seed_allowed = seed_allowed}

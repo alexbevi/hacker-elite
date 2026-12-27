@@ -19,11 +19,15 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
     const auto selected = content.behavior(companyGrowthTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
+    const auto seed = exports.find("seed_allowed");
     require(selected.requirements.contains("company-growth-v1") && !selected.declaration.stateSchema &&
-        exports.size() == 2 && exports.contains("next_deadline") && exports.contains("advance") &&
+        exports.size() == (seed == exports.end() ? 2u : 3u) &&
+        exports.contains("next_deadline") && exports.contains("advance") &&
         exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
         exports.at("next_deadline").result == Integer &&
         exports.at("advance").arguments == std::vector{Integer} && exports.at("advance").result == Integer);
+    require(seed == exports.end() ||
+        (seed->second.arguments == std::vector{Integer, Integer} && seed->second.result == Boolean));
     return content.activate(companyGrowthTarget, std::move(hosts), cancellation);
 }
 }
@@ -84,6 +88,25 @@ void growCompanyStock(const ContentSet &content, SessionCompany &company, std::u
 bool companyGrowthFactsKnown(const SessionState &state) {
     return state.companyWorld && !state.companyWorld->companies.empty() &&
         std::ranges::all_of(state.companyWorld->companies, [](const auto &company) { return company.stock.has_value(); });
+}
+
+bool companyGrowthSeedAllowed(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
+    if (!content.behavior(companyGrowthTarget).declaration.exports.contains("seed_allowed"))
+        return companyGrowthFactsKnown(state);
+
+    std::int64_t companies = 0;
+    std::int64_t histories = 0;
+    if (state.companyWorld) {
+        companies = static_cast<std::int64_t>(state.companyWorld->companies.size());
+        histories = std::ranges::count_if(state.companyWorld->companies, [](const auto &company) {
+            return company.stock.has_value();
+        });
+    }
+    auto rule = activateGrowth(content, {}, cancellation);
+    const std::array<ScriptValue, 2> args{companies, histories};
+    const auto allowed = std::get<bool>(rule->invoke("seed_allowed", args, cancellation));
+    require(!allowed || (companies > 0 && histories == companies));
+    return allowed;
 }
 
 std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,

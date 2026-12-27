@@ -73,13 +73,20 @@ def reference(custom, *, tied=False):
     return result
 
 
-def growth_pack(root, model, script):
+def growth_pack(root, model, script, *, legacy=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("company-growth-v1")
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["behaviors"] = {
         "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
     }
+    if legacy:
+        exports = manifest["behaviors"]["growth"]["exports"]
+        manifest["behaviors"]["growth"]["exports"] = {
+            name: operation for name, operation in exports.items() if name != "seed_allowed"
+        }
+    else:
+        manifest["requires"].append("optional-exports-v1")
     manifest["replacements"] = {"hacker-elite:world.company-growth": "growth"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
@@ -99,14 +106,18 @@ if __name__ == "__main__":
 end"""
         growth_pack(root / "growth-custom", model, """return {
 next_deadline = """ + cadence + """,
-advance = function(growth) host.grow_company(180); return growth + 5 end}""")
+advance = function(growth) host.grow_company(180); return growth + 5 end}""", legacy=True)
         growth_pack(root / "growth-error", model, """return {
 next_deadline = """ + cadence + """,
 advance = function(growth)
     host.grow_company(30)
     if growth < 0 then error("private company growth fixture failure") end
     return growth
-end}""")
+end}""", legacy=True)
+        growth_pack(root / "growth-seed-override", model, """return {
+next_deadline = function() error("deadline should not be requested") end,
+advance = function() error("growth should not run during opening") end,
+seed_allowed = function(companies, histories) return companies ~= histories end}""")
         write_json(root / "growth.json", {
             "default": reference(False), "custom": reference(True), "tied": reference(False, tied=True)[1],
         })

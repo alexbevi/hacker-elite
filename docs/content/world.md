@@ -345,8 +345,14 @@ to apply growth and request a successor from the selected
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
 world with known history and no event starts on day one of the next month
-at the same time of day, the same cadence used for recurrence. A restored
-world with any unknown company history leaves the event unseeded.
+at the same time of day, the same cadence used for recurrence.
+
+When the queue lacks a growth event, `seed_allowed(company_count, history_count) -> boolean`
+decides whether to offer its registration. The default requires a nonempty set
+of companies and a known stock history for every one. A replacement can decline
+registration. C++ rejects a request to seed growth without complete histories
+and checks the same invariant for saved events. Providers without this optional
+export retain the original eligibility rule.
 
 C++ visits the reconstructed company name tree root first, then left, then
 right. It calls `advance(growth) -> integer` for each company using one

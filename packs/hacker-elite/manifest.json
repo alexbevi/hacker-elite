@@ -1889,6 +1889,7 @@
     "world.company-growth": {
       "script": "src/game/world/company_stock.lua",
       "exports": {
+        "seed_allowed": {"function": "seed_allowed", "arguments": ["integer", "integer"], "result": "boolean", "optional": true},
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "advance": {"function": "advance", "arguments": ["integer"], "result": "integer"}
       },

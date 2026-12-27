@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth scheduling eligibility into Lua.**
-Expose the existing world facts needed to seed the recurring growth event.
-Let the pack decide when to register it, and verify that opening with
-incomplete saved facts and replaying tied company growth and fee events
-preserve the current ordering and state.
+**Move monthly company growth iteration into Lua.**
+Expose the ordered company facts and checked update operations. Let the pack
+coordinate growth across companies and verify draw order, rollback and tied
+event replay from a saved queue.
 
 ## Desktop and core simulation priorities
 

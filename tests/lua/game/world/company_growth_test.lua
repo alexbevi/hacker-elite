@@ -4,7 +4,16 @@ local target = "hacker-elite:world.company-growth"
 
 local function cases()
   host.test("cadence", target, "")
+  host.test("seed_eligibility", target, "")
   host.test("signed_rate_after_stock", target, "")
+  return nil
+end
+
+local function seed_eligibility()
+  assert(not host.seed_allowed(0, 0))
+  assert(not host.seed_allowed(3, 0))
+  assert(not host.seed_allowed(3, 2))
+  assert(host.seed_allowed(3, 3))
   return nil
 end
 
@@ -27,4 +36,9 @@ local function signed_rate_after_stock()
   return nil
 end
 
-return { cases = cases, cadence = cadence, signed_rate_after_stock = signed_rate_after_stock }
+return {
+  cases = cases,
+  cadence = cadence,
+  seed_eligibility = seed_eligibility,
+  signed_rate_after_stock = signed_rate_after_stock,
+}
