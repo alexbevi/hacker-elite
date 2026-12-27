@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the selected Lua form when opening Finance from the desktop.**
-Pass the operation selected by the desktop pane policy to the Finance adapter
-and use that operation for live reload. Exercise a pack-defined Finance form
-with checked account actions and verify an unsuccessful reload preserves the
-live pane.
+**Move the Andromeda bulletin through the shared remote view path.**
+Let Lua route the public welcome, index and announcements. Remove the
+Andromeda-specific branches from the native service controller while retaining
+checked endpoint identity, access logging and disconnect behavior. Verify the
+default bulletin and a pack-defined route across reconnect and restore.
 
 ## Desktop and core simulation priorities
 

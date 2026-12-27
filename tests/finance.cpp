@@ -53,6 +53,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                       "--fallback", utf8(font)};
         if (variant == "reload")
             args.insert(args.end(), {"--pack", utf8(root / "alternate-finance"), "--dev-pack", utf8(base)});
+        if (variant == "selected")
+            args.insert(args.end(), {"--pack", utf8(root / "finance-world"), "--pack", utf8(root / "finance-selected"),
+                                     "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -71,7 +74,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 variant == "connection-denied")
                 packs.push_back(root / ("finance-" + std::string(variant)));
             shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
-        } else if (!variant.empty() && variant != "reload")
+        } else if (!variant.empty() && variant != "reload" && variant != "selected")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("finance-" + std::string(variant))}, &shared->data));
         return shared;
@@ -167,7 +170,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(bool(b), "Finance row is absent");
         return b->caption;
     };
-    for (const auto variant : {"capacity", "preview", "connection-denied", "projected", "localized", "world", "total", "rebind",
+    for (const auto variant : {"capacity", "preview", "connection-denied", "projected", "localized", "world", "total", "rebind", "selected",
                                "permission-error", "permission-denied"}) {
         auto shared = sharedData(variant, std::string_view(variant) == "localized" ? "fr" : "en");
         GameSession session;
@@ -225,6 +228,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &model = *session.state();
         require(model.financial->playerAccounts == references,
                 "Opening reordered additional Player accounts");
+        if (std::string_view(variant) == "selected") {
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            open(desktop);
+            play("selected_form", desktop, *shared, model, 1001);
+            require(model.account.bank == last.bank && model.account.number == last.number &&
+                        model.account.balance == 700 && !session.remotePrincipal(),
+                    "Selected Finance form lost the checked account action");
+            continue;
+        }
         if (std::string_view(variant) == "capacity") {
             Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
             open(desktop);
@@ -581,7 +593,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance");
             pane.update(1002);
             const auto accepted = buttons.get("finance_account 0")->caption;
             buttons.remove("finance_title");
@@ -607,7 +619,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance");
             buttons.activate("finance_account 0");
             require(!pane.takeRequest(), "Finance action crossed a shared modal");
         }
@@ -616,7 +628,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         auto cancelled = std::make_shared<std::atomic_bool>(false);
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, cancelled);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance", cancelled);
             const auto row = buttons.get("finance_account 0");
             cancelled->store(true);
             pane.update(100000);

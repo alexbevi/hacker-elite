@@ -206,6 +206,36 @@ local function reload()
   return nil
 end
 
+local function selected_form()
+  local chosen, reloaded = "selected_finance_title", "reloaded_finance_title"
+  assert(host.exists(chosen) and not host.exists(title))
+  tick(1)
+  local original_account, original_bank = host.account(), host.bank()
+  local remote, old = host.control("linksscreen_link 0"), host.control(chosen)
+
+  local function choose_manifest(name)
+    host.select_manifest("finance-selected", name)
+    host.key("F5", false)
+  end
+  choose_manifest("invalid")
+  local error = host.diagnostic()
+  assert(host.modal() and host.contains(error, "Rejected Finance balance refresh"), error)
+  assert(host.control(chosen) == old and not host.exists("partial_finance"))
+  assert(host.account() == original_account and host.bank() == original_bank)
+  host.dismiss()
+
+  choose_manifest("reloaded")
+  assert(host.diagnostic() == "" and host.exists(reloaded))
+  assert(not host.exists(chosen) and not host.exists(title))
+  assert(host.control("linksscreen_link 0") == remote)
+  assert(host.account() == original_account and host.bank() == original_bank)
+  click("finance_account 2")
+  tick(1)
+  assert(host.account() == -17 and host.bank() ~= original_bank)
+  assert(not host.exists(dial) and not host.connected())
+  return nil
+end
+
 local function capacity()
   local last = "finance_account 255"
   local control = host.control(last)
@@ -230,7 +260,7 @@ local function rejected()
 end
 
 return {
-  rejected = rejected, capacity = capacity,
+  rejected = rejected, capacity = capacity, selected_form = selected_form,
   poll = poll, transitions = transitions, retained = retained, replacement = replacement, reload = reload,
   linked = function() return accounts(3750) end,
   custom_total = function() return accounts(7777) end,

@@ -42,6 +42,7 @@ return {
 }
 """)
     manifest = json.loads((base / "manifest.json").read_text())
+    selected_form_fixture(root, base, manifest, failure)
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))["messages"]
     cases = [
         ("translation", {"desktop.finance.title": "Compte e\u0301",
@@ -129,6 +130,57 @@ return {
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/finance.lua").write_text(
             "return {start=function() end,advance=function(now) end,activate=function(action) end}", encoding="utf-8")
+
+def selected_form_fixture(root, base, model, failure):
+    folder = root / "finance-selected"
+    shutil.copytree(root / "finance-alternate", folder)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    manifest["id"] = "finance-selected"
+    entry = dict(model["entry"], replaces="hacker-elite:entry")
+    finance = model["views"]["finance-pane"]
+    imports = entry["imports"] + finance["imports"]
+    manifest["view_modules"] = {name: model["view_modules"][name] for name in imports}
+    for module in manifest["view_modules"].values():
+        destination = folder / module["script"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module["script"], destination)
+    manifest["views"] = {
+        "entry": entry,
+        "pane-form": {"script": "src/app/pane_form.lua", "replaces": "hacker-elite:desktop-pane-form"},
+        "finance": finance,
+    }
+    entry_path = folder / entry["script"]
+    entry_path.parent.mkdir(parents=True, exist_ok=True)
+    entry_source = (base / entry["script"]).read_text()
+    stock_route = '["pane.finance"] = form("hacker-elite:finance-pane", "none"),'
+    assert entry_source.count(stock_route) == 1
+    entry_path.write_text(entry_source.replace(
+        stock_route, stock_route + '\n    ["fixture.finance"] = form("finance-selected:finance", "none"),'
+    ))
+    (entry_path.parent / "pane_form.lua").write_text("""
+return {
+    open = function() return "" end,
+    compose = function() return "" end,
+    handle = function(pane, reason)
+        assert(pane == "finance" and reason == "show")
+        return "fixture.finance"
+    end,
+}
+""")
+    view_path = folder / finance["script"]
+    source = (base / finance["script"]).read_text()
+    view_path.write_text(source.replace("finance_title", "selected_finance_title"))
+    write_json(folder / "manifest.json", manifest)
+    for name, script in (
+        ("reloaded", source.replace("finance_title", "reloaded_finance_title")),
+        ("invalid", failure.read_text()),
+    ):
+        candidate = copy.deepcopy(manifest)
+        path = Path(finance["script"]).with_name(name + ".lua")
+        (folder / path).write_text(script)
+        candidate["views"]["finance"]["script"] = path.as_posix()
+        write_json(folder / (name + ".json"), candidate)
+
 
 def app_checks(app, root, data, base):
     profiles = root / "active"

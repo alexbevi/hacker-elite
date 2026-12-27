@@ -17,7 +17,7 @@ int selectedRow(const SessionState &model, const std::vector<FinancialAccountRef
 
 FinancePane::FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                          ButtonManager &buttons, MessageBox &messages, const GameSession &session,
-                         std::uint32_t now, ScriptCancellation cancellation, std::string_view route)
+                         std::uint32_t now, std::string_view route, ScriptCancellation cancellation)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now),
       _form(std::make_shared<GameEntry::Form>(content, route, "", "Finance")),
@@ -35,7 +35,7 @@ std::unique_ptr<FinancePane> FinancePane::prepareReload(SDL_Renderer &renderer, 
                                                         const ContentSet &content, std::uint32_t now) const {
     if (!live()) throw std::runtime_error("Finance reload is inactive");
     auto next = std::make_unique<FinancePane>(renderer, shared, content, _buttons, _messages, _session, now,
-                                              _cancellation, _form->operation);
+                                              _form->operation, _cancellation);
     if (!_balances.empty()) next->compose(*_session.state(), false, false);
     return next;
 }

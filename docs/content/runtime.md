@@ -955,7 +955,10 @@ target and continues through the same checked publication. See the
 
 ### Finance pane
 
-`pane.finance` selects [hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua).
+The [desktop pane policy](#desktop-pane-routing) selects the Finance operation.
+The bundled `pane.finance` operation resolves to
+[hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua).
+Finance opens and reloads through the selected operation.
 The form receives `compose(state, address, initial, count, _, _, now, previous_count)`.
 Accounts follow saved Player order. The initial call can declare the
 [close sound](#status-pane), frame and loading rows. On later calls

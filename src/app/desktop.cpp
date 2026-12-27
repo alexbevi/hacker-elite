@@ -2890,7 +2890,7 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
             break;
         case HudAction::Finance:
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now,
-                                                      ScriptCancellation{}, operation));
+                                                      operation));
             break;
         case HudAction::SendMail:
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,

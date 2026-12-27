@@ -18,10 +18,9 @@ class FinancePane final : public PanePresentation {
 public:
     struct Close {};
     using Request = std::variant<FinanceAccountAction, Close>;
-    static constexpr std::string_view operation = "pane.finance";
     FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                 ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
-                ScriptCancellation cancellation = {}, std::string_view route = operation);
+                std::string_view route, ScriptCancellation cancellation = {});
     std::string_view routeName() const { return _form->operation; }
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
