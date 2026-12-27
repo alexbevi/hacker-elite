@@ -15,8 +15,9 @@ struct StoreSessionDraft { SessionDraft draft; };
 struct SendSessionMail { SessionDraft draft; std::string locale; };
 struct AbandonSessionMission { std::uint32_t id; };
 struct RequestSessionDocument { std::string id; };
+struct RunPackAction { std::string owner, name; const ContentSet &content; };
 using SessionCommand = std::variant<SetSessionSpeed, UpdateSessionWorld, StoreSessionDraft, SendSessionMail,
-                                    AbandonSessionMission, RequestSessionDocument, FileToolCommand>;
+                                    AbandonSessionMission, RequestSessionDocument, RunPackAction, FileToolCommand>;
 
 // A pending result belongs to one session revision. Its preview is borrowed
 // until commit or destruction. Destroying the result rejects the proposal.
@@ -39,7 +40,9 @@ class PreparedSessionCommand {
     friend PreparedSessionCommand prepareSessionCommand(GameSession &, SessionCommand);
     struct SpeedChange { unsigned before, after; };
     struct DraftChange { SessionDraft before, after; };
-    using Change = std::variant<std::monostate, SpeedChange, DraftChange, SessionSecurityChange, SessionMailSend, FileToolCommand>;
+    struct ScheduleChange { WorldSchedule before, after; std::uint32_t date; const ContentSet &content; };
+    using Change = std::variant<std::monostate, SpeedChange, DraftChange, ScheduleChange,
+                                SessionSecurityChange, SessionMailSend, FileToolCommand>;
     PreparedSessionCommand() = default;
     PreparedSessionCommand(GameSession &session, Change change);
     void requireCurrent(const GameSession &session) const;

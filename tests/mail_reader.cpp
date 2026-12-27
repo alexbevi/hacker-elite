@@ -195,6 +195,39 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         inspect("restore_pack_notice", *shared, restored);
     }
     {
+        const auto shared = load("event-action");
+        auto &storage = *shared->sessions;
+        const auto &content = *shared->content;
+        GameSession session;
+        prepare(*shared, session);
+        const auto profile = session.state()->profile;
+        const auto before = *session.state()->worldSchedule;
+        auto stale = prepareSessionCommand(session, RunPackAction{"notice-fixture", "request", content});
+        require(session.state()->worldSchedule == before, "Preparing a pack action changed the live queue");
+
+        inspect("request_pack_notice", *shared, session);
+        const auto event = std::ranges::find_if(session.state()->worldSchedule->events, [](const auto &entry) {
+            return entry.pack && entry.pack->owner == "notice-fixture" && entry.pack->name == "notice";
+        });
+        require(event != session.state()->worldSchedule->events.end() &&
+                    event->date == session.state()->date + 60 && event->sequence == before.nextSequence,
+                "The Lua control did not queue its own event");
+        const auto queued = *session.state()->worldSchedule;
+        bool rejected = false;
+        try {
+            stale.commit(session);
+        } catch (const std::logic_error &) {
+            rejected = true;
+        }
+        require(rejected && session.state()->worldSchedule == queued, "A stale pack action replaced the live queue");
+        session.save(storage, content);
+        session.reset();
+        auto opening = prepareSession(storage, content, profile, {});
+        session.publish(opening, content);
+        require(session.state()->worldSchedule == queued, "Restore changed the queued action event");
+        inspect("dispatch_requested_notice", *shared, session);
+    }
+    {
         auto shared = load();
         shared->assets->theme.load(
             "NAME: Mail buttons\nAUTHOR: Tests\nCOMMENT: Distinct state colors\n"

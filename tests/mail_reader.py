@@ -18,17 +18,26 @@ from gameplay_pack_fixture import gameplay_pack
 from view_fixture import reload_fixture
 
 
-def event_notice_pack(root, base, variant, body_key, after_notice=""):
+def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_action=False):
     folder = root / f"mail-{variant}"
     pack = gameplay_pack(folder)
     pack["id"] = "notice-fixture"
     pack["dependencies"] = {"hacker-elite": json.loads((base / "manifest.json").read_text())["version"]}
-    pack["requires"] += ["pack-opening-events-v1", "pack-event-notice-v1"]
+    entry = "run" if view_action else "seed"
+    target = "actions.request" if view_action else "opening-events"
+    pack["requires"].append("pack-event-notice-v1")
+    if view_action:
+        pack["requires"] += ["views-v1", "pack-session-actions-v1"]
+        pack["views"] = {
+            "survey": {"script": "scripts/survey.lua", "replaces": "hacker-elite:gateway-login"},
+        }
+    else:
+        pack["requires"].append("pack-opening-events-v1")
     pack["behaviors"] = {
-        "opening-events": {
+        target: {
             "script": "scripts/flow.lua",
             "state_schema": None,
-            "exports": {"seed": {"function": "seed", "arguments": ["integer"], "result": "nil"}},
+            "exports": {entry: {"function": entry, "arguments": ["integer"], "result": "nil"}},
         },
         "events.notice": {
             "script": "scripts/notice.lua",
@@ -46,13 +55,14 @@ def event_notice_pack(root, base, variant, body_key, after_notice=""):
             "notice.from": message("Survey desk"),
             "notice.subject": message("Survey reminder"),
             "notice.body": message("The new survey is ready."),
+            "survey.request": message("Request survey"),
         },
     })
-    (folder / "scripts/flow.lua").write_text("""
-        return {seed = function(now)
+    (folder / "scripts/flow.lua").write_text(f"""
+        return {{{entry} = function(now)
           host.schedule("notice", "", now + 60)
           return nil
-        end}
+        end}}
     """, encoding="utf-8")
     (folder / "scripts/notice.lua").write_text(f"""
         return {{
@@ -65,6 +75,20 @@ def event_notice_pack(root, base, variant, body_key, after_notice=""):
           end
         }}
     """, encoding="utf-8")
+    if view_action:
+        (folder / "scripts/survey.lua").write_text("""
+            local function compose()
+              host.text("request_survey", "notice-fixture:survey.request", "button", 170, 200, 180, 24, "request", "")
+              host.text("foreign_request", "notice-fixture:survey.request", "button", 170, 230, 180, 24, "foreign", "")
+              return "form"
+            end
+            local function handle(state, action)
+              if action == "request" then host.command("pack.action", action) end
+              if action == "foreign" then host.command("pack.action", "hacker-elite:request") end
+              return state
+            end
+            return { open = function() return "survey" end, compose = compose, handle = handle }
+        """, encoding="utf-8")
 
 
 def fixtures(root, base):
@@ -73,6 +97,7 @@ def fixtures(root, base):
     event_notice_pack(root, base, "event-notice-error", "notice-fixture:notice.body",
                       'host.reschedule(deadline + 180); error("discard notice and successor")')
     event_notice_pack(root, base, "event-notice-foreign", "undeclared:notice.body")
+    event_notice_pack(root, base, "event-action", "notice-fixture:notice.body", view_action=True)
     reload_fixture(root, "alternate-mail")
     pack = root / "alternate-mail"
     manifest_path = pack / "replacement.json"

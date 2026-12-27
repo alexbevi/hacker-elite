@@ -285,10 +285,32 @@ local function restore_pack_notice()
   return read_pack_notice()
 end
 
+local function request_pack_notice()
+  assert(host.count() == 1 and host.caption("request_survey") == "Request survey")
+  click("foreign_request")
+  assert(host.modal() and host.unchanged())
+  assert(host.diagnostic() ~= "")
+  host.dismiss()
+  click("request_survey")
+  assert(host.count() == 1 and not host.modal())
+  return nil
+end
+
+local function dispatch_requested_notice()
+  assert(host.count() == 1 and not host.exists("hud_message 1"))
+  host.step_game_date(60)
+  host.tick(1)
+  assert(host.count() == 1)
+  host.step_game_date(1)
+  host.tick(1)
+  return read_pack_notice()
+end
+
 return {
   reader = reader, stale = stale, scroll = scroll, many_codes = many_codes,
   modal = modal, unavailable = unavailable,
   failure = failure, translation = translation, failed_reply = failed_reply,
   stale_reply = stale_reply, replacement = replacement, reload = reload,
-  dispatch_pack_notice = dispatch_pack_notice, restore_pack_notice = restore_pack_notice
+  dispatch_pack_notice = dispatch_pack_notice, restore_pack_notice = restore_pack_notice,
+  request_pack_notice = request_pack_notice, dispatch_requested_notice = dispatch_requested_notice
 }

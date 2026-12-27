@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_command.h"
 #include "game/game_session.h"
+#include "game/pack_simulation.h"
 #include "debug/log.h"
 
 #include <utility>
@@ -36,6 +37,15 @@ void PreparedSessionCommand::commit(GameSession &session) {
         if (session.state()->draft != draft->before)
             throw std::logic_error("Session draft changed before publication");
         session.state()->draft = std::move(draft->after);
+    } else if (const auto *schedule = std::get_if<ScheduleChange>(&_change)) {
+        auto &live = *session.state();
+        if (!live.bootComplete || live.obituary || live.date != schedule->date ||
+            live.worldSchedule != schedule->before || !session.usesGameplay(schedule->content))
+            throw std::logic_error("Pack action inputs changed before publication");
+        auto candidate = live;
+        candidate.worldSchedule = schedule->after;
+        (void)encodeSessionRecord(candidate, schedule->content);
+        live.worldSchedule.swap(candidate.worldSchedule);
     } else if (auto *world = std::get_if<SessionSecurityChange>(&_change)) {
         session.commitSecurity(*world);
     } else if (auto *tool = std::get_if<FileToolCommand>(&_change)) {
@@ -116,6 +126,16 @@ PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionComman
         return {session, session.prepareMissionAbandonment(mission->id)};
     if (auto *tool = std::get_if<FileToolCommand>(&command))
         return {session, std::move(*tool)};
+    if (const auto *action = std::get_if<RunPackAction>(&command)) {
+        const auto *state = session.state();
+        if (!state || !state->bootComplete || state->obituary || !state->worldSchedule ||
+            !session.usesGameplay(action->content))
+            throw std::logic_error("Pack action requires an active session with matching gameplay");
+        PreparedSessionCommand::ScheduleChange change{
+            *state->worldSchedule, *state->worldSchedule, state->date, action->content};
+        runPackAction(action->content, change.after, change.date, action->owner, action->name);
+        return {session, std::move(change)};
+    }
     const auto &document = std::get<RequestSessionDocument>(command);
     return {session, session.prepareDocumentMail(document.id)};
 }

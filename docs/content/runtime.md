@@ -1966,6 +1966,7 @@ Saved terminal sessions use the [report route](#saved-report).
 
 ### Gateway dialogs
 
+
 The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop_entry.lua)
 receives `handle(reason)` with `booted`, `restored`, `gateway-exchanged`,
 or `gateway-recovered`. It returns a registered form operation with no data
@@ -1995,6 +1996,15 @@ The first frame must succeed before boot or restore is published. A failed
 transition keeps the previous controls, reports an error and stops navigation.
 F5 restarts only the current form. The [test pack](../../tests/fixtures/view-packs/prompt/manifest.json)
 adds a dialog between Setup and Links without changing C++.
+
+#### Pack actions from Gateway forms
+
+A disconnected Gateway form can issue
+`host.command("pack.action", local_action_name)` from its input handler.
+The host resolves the [gameplay action](sessions.md#pack-actions) in the
+selected view provider's pack. The argument contains only the local name.
+The view can keep its current page while the action prepares and publishes
+its event. A rejected action leaves the saved queue and live world intact.
 
 ### Private view modules
 

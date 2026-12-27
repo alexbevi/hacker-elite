@@ -2826,6 +2826,18 @@ one-shot event has fired or a pack was added to an existing world.
 The [restart check](../../tests/pack_simulation.py) covers two independent
 owners, equal deadlines, a successor and failed opening requests.
 
+#### Pack actions
+
+A pack declaring `pack-session-actions-v1` may provide stateless
+`actions.<name>` behaviors with an export `run(now) -> nil`. A checked
+action may use `host.schedule(name, payload, date)` with the same owner,
+handler, payload and date rules as an opening seeder. The action owns a
+private queue until the host verifies the live session, date, queue and
+gameplay selection. The accepted queue uses the ordinary save format.
+
+[Gateway forms](runtime.md#pack-actions-from-gateway-forms) can request
+actions from their selected view provider.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on

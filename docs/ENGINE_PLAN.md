@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Connect a Lua view action to a pack-defined event.**
-Let a pack view request its own checked game action and schedule a consequence.
-Verify that the event survives restart and its notice appears in the inbox
-using only pack edits.
+**Open an independently declared desktop form from Lua.**
+Let a pack register a new form and select it from an existing navigation
+action. Verify that input, close, and a checked pack action work through the
+same form host without replacing the entire entry map.
 
 ## Desktop and core simulation priorities
 

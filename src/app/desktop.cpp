@@ -337,6 +337,15 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     }
     if (state.connected)
         throw std::runtime_error("Gateway dialogs and tutorial launch require a disconnected session");
+    if (command.name == "pack.action") {
+        failure = FailureRoute::Desktop;
+        const auto &provider = gateway->form.provider();
+        auto prepared = prepareSessionCommand(*_session,
+            RunPackAction{provider.substr(0, provider.find(':')), command.argument, *_shared->content});
+        prepared.commit(*_session);
+        _worldUpdates.discard();
+        return;
+    }
     if (command.name == "tutorial" && command.argument == LinkSource::saved) {
         installLinks(true);
         return;

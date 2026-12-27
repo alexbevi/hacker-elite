@@ -8,6 +8,8 @@
 namespace HackerElite {
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            ScriptCancellation cancellation);
+void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+                   std::string_view owner, std::string_view name);
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation);
 std::optional<std::uint32_t> dispatchPackEvent(

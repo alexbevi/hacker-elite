@@ -236,6 +236,10 @@ std::optional<ViewCommand> ViewForm::navigate(const Event &event, std::uint32_t 
     return result.command;
 }
 
+const std::string &ViewForm::provider() const {
+    return content().views().at(_display->form.target);
+}
+
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }
