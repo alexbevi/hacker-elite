@@ -3,7 +3,6 @@
 #include "game/session_world_updates.h"
 #include "app/catalog_login_options.h"
 #include "app/quicksave_bar.h"
-#include "app/connection_analysis_pane.h"
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
 #include "game/game_session.h"
@@ -571,7 +570,10 @@ private:
         return pane && pane->isFinance() ? pane : nullptr;
     }
     LocalFormPane *localFormPane() const { return _localPane.get<LocalFormPane>(); }
-    ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
+    LocalFormPane *analysisPane() const {
+        auto *pane = localFormPane();
+        return pane && pane->isConnectionAnalysis() ? pane : nullptr;
+    }
     LocalFormPane *memoryPane() const {
         auto *pane = localFormPane();
         return pane && pane->isMemory() ? pane : nullptr;

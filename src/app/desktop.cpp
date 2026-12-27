@@ -2419,7 +2419,6 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
     const bool inspection = formPane && formPane->isInspection();
-    auto *analysis = analysisPane();
     auto *notification = notificationPane();
     auto *mail = composer();
     ReloadableTaskWindow *taskWindow = nullptr;
@@ -2442,7 +2441,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection},
-        {"pane", analysis || notification || mail || (formPane && !inspection)},
+        {"pane", notification || mail || (formPane && !inspection)},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2562,8 +2561,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (selected == "inspection") {
             reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
-            if (analysis) reloadPane(*analysis, analysis->routeName());
-            else if (notification) reloadPane(*notification, notification->routeName());
+            if (notification) reloadPane(*notification, notification->routeName());
             else if (formPane) reload(*formPane, formPane->operation());
             else {
                 auto &accepted = _viewSources[std::string(mail->routeName())];
@@ -2963,14 +2961,13 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                                                         draft, _now, operation, ScriptCancellation{}, reply,
                                                         std::move(toolbarSource)));
             next.draw();
-        } else if (snapshot == ConnectionAnalysisPane::snapshot) {
-            if (!ownsConnectionAnalysis(*_session->state()))
-                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
-                                                                   *_session, _now, operation, std::move(toolbarSource)));
-            next.draw();
         } else {
             const auto source = [&]() -> LocalFormPane::Source {
+                if (snapshot == LocalFormPane::connectionSnapshot) {
+                    if (!ownsConnectionAnalysis(*_session->state()))
+                        throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+                    return LocalFormPane::Connection{*_session};
+                }
                 if (snapshot == LocalFormPane::filesSnapshot) {
                     const auto current = memoryPane();
                     return LocalFormPane::Files{*_session, current ? current->memoryViewState() : _memoryState};
@@ -3805,7 +3802,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
             if (_layout && _layout->animating()) _layout->update(now);
             if (auto *analysis = analysisPane()) {
                 try {
-                    analysis->update(*_session, now);
+                    analysis->update(now);
                 } catch (const std::exception &error) {
                     _localPane.reset();
                     _toolbar->setSelection(HudToolbar::ClosePane{});
@@ -3903,7 +3900,8 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() && !pane->isFinance() && !pane->isMemory()) {
+    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() &&
+        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);

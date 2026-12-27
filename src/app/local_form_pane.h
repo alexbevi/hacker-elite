@@ -47,8 +47,12 @@ public:
         GameSession &session;
         MemoryViewState initial;
     };
-    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files>;
+    struct Connection {
+        GameSession &session;
+    };
+    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files, Connection>;
     using IsCurrent = std::function<bool()>;
+    static constexpr std::string_view connectionSnapshot = "connection-systems";
     static constexpr std::string_view filesSnapshot = "gateway-files";
     static constexpr std::string_view accountsSnapshot = "player-accounts";
     static constexpr std::string_view statusSnapshot = "agent-status";
@@ -73,9 +77,19 @@ public:
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     const std::optional<PlaySound> &closeSound() const override;
+    struct TargetRequest {
+        std::string endpoint;
+        std::size_t ordinal;
+        SDL_Rect bounds;
+    };
+    std::optional<TargetRequest> takeTargetRequest();
+    bool isConnectionAnalysis() const { return _connection != nullptr; }
     bool isMemory() const { return _files != nullptr; }
     bool isFinance() const { return _accounts != nullptr; }
-    Phase commandPhase() const override { return isFinance() ? Phase::BeforeLayout : Phase::AfterLayout; }
+    Phase commandPhase() const override {
+        if (isConnectionAnalysis()) return Phase::Shell;
+        return isFinance() ? Phase::BeforeLayout : Phase::AfterLayout;
+    }
     bool isStatus() const { return _registeredForm && _registeredForm->status.has_value(); }
     bool isInspection() const { return isStatus() || _hardware != nullptr; }
     std::optional<Command> takeCommand() override;
@@ -87,9 +101,11 @@ private:
     struct HardwareSnapshot;
     struct AccountTable;
     struct FileTable;
+    struct ConnectionScan;
     std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                       std::optional<PlaySound> &cue, std::uint32_t now,
-                                      AccountTable *accounts = nullptr, const FileTable *files = nullptr);
+                                      AccountTable *accounts = nullptr, const FileTable *files = nullptr,
+                                      ConnectionScan *connection = nullptr);
     void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});
     void targetFile(int row);
     std::optional<HudStatusRatings> ratings() const;
@@ -106,6 +122,8 @@ private:
     std::unique_ptr<const HardwareSnapshot> _hardware;
     std::unique_ptr<AccountTable> _accounts;
     std::unique_ptr<FileTable> _files;
+    std::unique_ptr<ConnectionScan> _connection;
+    std::optional<TargetRequest> _targetRequest;
     std::shared_ptr<const ContentSet> _retainedContent;
     IsCurrent _current;
     std::uint32_t _now;

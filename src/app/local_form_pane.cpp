@@ -190,6 +190,95 @@ struct LocalFormPane::FileTable {
     int initialOffset;
 };
 
+struct LocalFormPane::ConnectionScan {
+    explicit ConnectionScan(GameSession &session) : session(session) {}
+
+    bool acceptsDevices() const { return available && systems.size() <= capacity; }
+
+    void update(ViewForm &view, const CatalogLoginData &shared, std::uint32_t now, std::optional<PlaySound> &cue) {
+        const auto &state = *session.state();
+        const auto endpoint = state.connected && !state.route.empty() ? std::string_view(state.route.back()) : std::string_view{};
+        const auto *security = endpoint.empty() ? nullptr : session.securityComputer();
+        const auto *binding = endpoint.empty() ? nullptr : session.security();
+        const int nextMonitor = binding ? binding->progress.monitor : 0;
+        const int nextFlagged = binding ? binding->progress.flagged : -1;
+        const bool initial = phase.empty();
+        const bool changed = initial || target != endpoint || acceptsDevices() != (security && security->systems.size() <= capacity);
+        const bool due = delay && now - started >= delay;
+        if (!changed && !due && monitor == nextMonitor && flagged == nextFlagged) return;
+        monitor = nextMonitor;
+        flagged = nextFlagged;
+        if (changed || due) {
+            started = now;
+            deadlineRetained = false;
+            phase = changed ? view.page() : next;
+            target = endpoint;
+            available = security != nullptr;
+            systems.clear();
+            if (security) systems = security->systems;
+            const auto *computer = state.computerAt(endpoint);
+            const auto *host = state.findHost(endpoint);
+            name = target;
+            if (computer && !computer->name.empty()) name = computer->name;
+            else if (host) name = formatSessionText(*shared.content, shared.locale, host->name);
+        }
+        const auto deadline = delay;
+        compose(view, initial, cue);
+        if (deadlineRetained) delay = deadline;
+    }
+
+    void reload(ViewForm &view, const ViewForm &previous, std::optional<PlaySound> &cue) {
+        if (phase == previous.page()) phase = view.page();
+        const auto deadline = delay;
+        capacity = 0;
+        compose(view, true, cue);
+        if (deadline && !delay)
+            throw std::runtime_error("Replacement Connection Analysis has no transition for the active scan");
+        delay = deadline;
+        deadlineRetained = true;
+    }
+
+    void compose(ViewForm &view, bool initial, std::optional<PlaySound> &cue) {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        std::vector<ScriptHostFunction> hosts;
+        if (initial) {
+            hosts.push_back(ViewAudio::cue("close_sound", cue));
+            hosts.push_back({"capacity", {Integer}, Nil, [this](auto args) -> ScriptValue {
+                if (capacity) throw std::runtime_error("Duplicate diagram capacity");
+                capacity = number(args[0], 1, 64);
+                return {};
+            }});
+        }
+        delay = 0;
+        hosts.push_back({"after", {Integer, String}, Nil, [this](auto args) -> ScriptValue {
+            if (delay) throw std::runtime_error("Duplicate diagram timer");
+            delay = number(args[0], 1, 3600000);
+            next = string(args[1]);
+            if (next.empty() || next.size() > 256) throw std::runtime_error("Invalid diagram phase");
+            return {};
+        }});
+        const auto device = [&](auto args) -> const SecuritySystemState & {
+            return systems.at(number(args[0], 1, int(systems.size())) - 1);
+        };
+        hosts.push_back({"device_type", {Integer}, Integer, [&](auto a) { return std::int64_t(device(a).type); }});
+        hosts.push_back({"enabled", {Integer}, Boolean, [&](auto a) { return device(a).enabled; }});
+        hosts.push_back({"bypassed", {Integer}, Boolean, [&](auto a) { return device(a).bypassed; }});
+        const std::array<ScriptValue, 9> args{phase, initial, std::int64_t(started), !target.empty(), name, available,
+            std::int64_t(systems.size()), std::int64_t(monitor), std::int64_t(flagged)};
+        view.composeDiagram(args, initial, std::move(hosts));
+        if (!capacity) throw std::runtime_error("Expected a diagram with device capacity");
+    }
+
+    GameSession &session;
+    std::vector<SecuritySystemState> systems;
+    std::string target, name, phase, next;
+    std::uint32_t started = 0, delay = 0;
+    int monitor = 0, flagged = -1;
+    std::size_t capacity = 0;
+    bool available = false, deadlineRetained = false;
+};
+
 LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
                                std::uint32_t now, std::string_view operation,
@@ -204,9 +293,11 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _accounts = std::make_unique<AccountTable>(accounts->session);
     else if (const auto *files = std::get_if<Files>(&source))
         _files = std::make_unique<FileTable>(*files);
+    else if (const auto *connection = std::get_if<Connection>(&source))
+        _connection = std::make_unique<ConnectionScan>(connection->session);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
-    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get());
+    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get());
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -219,12 +310,13 @@ std::optional<HudStatusRatings> LocalFormPane::ratings() const {
 
 std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now,
-                                                  AccountTable *accounts, const FileTable *files) {
+                                                  AccountTable *accounts, const FileTable *files,
+                                                  ConnectionScan *connection) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
     model.desktopForm = true;
-    model.localNavigation = !isInspection() && !accounts && !files;
+    model.localNavigation = !isInspection() && !accounts && !files && !connection;
     model.requireControls = !_hardware || _hardware->display == Display::Pane;
     if (isInspection() || accounts || files) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
@@ -244,6 +336,15 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
         return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
             [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial));
     };
+    if (connection) {
+        model.snapshot = connectionSnapshot;
+        model.diagramForm = true;
+        auto next = make({});
+        if (_view) connection->reload(*next, *_view, cue);
+        else connection->update(*next, _shared, now, cue);
+        next->drawDiagram(now);
+        return next;
+    }
     if (files) {
         model.snapshot = filesSnapshot;
         return make(files->rows(files->bank, files->initialOffset));
@@ -265,7 +366,7 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
     try {
         const auto row = event.row;
         auto command = [&] {
-            if (_accounts || _files) {
+            if (_accounts || _files || _connection) {
                 const bool current = _accounts && row && _accounts->selectedRow(*_accounts->session.state()) == row;
                 return _view->handle(event, {current, std::int64_t(row)}).command;
             }
@@ -284,6 +385,12 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
             else if (command->name == "highlight") _files->hovered = _view->highlightRow(row);
             else if (command->name == "target") targetFile(row);
             else throw std::runtime_error("Invalid Memory command");
+        } else if (_connection) {
+            if (!command->argument.empty()) throw std::runtime_error("Unexpected diagram argument");
+            if (command->name != "target" || row <= 0 || std::size_t(row) > _connection->systems.size() ||
+                !_connection->acceptsDevices())
+                throw std::runtime_error("Invalid diagram command");
+            _targetRequest = TargetRequest{_connection->target, std::size_t(row - 1), event.bounds};
         } else if (!isInspection() && !_accounts && !_files && command->name == "pack.action")
             _request = PackAction{_view->provider(), std::move(command->argument)};
         else if (_hardware && _hardware->display == Display::Pane &&
@@ -292,7 +399,8 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         else
             throw std::runtime_error(isInspection() ? "Invalid inspection command" : "Invalid local form command");
     } catch (const std::exception &why) {
-        failure(why, isInspection() || isFinance() || isMemory());
+        if (_connection) _error = why.what();
+        else failure(why, isInspection() || isFinance() || isMemory());
     }
 }
 
@@ -365,13 +473,15 @@ void LocalFormPane::event(const SDL_Event &event) {
 }
 
 void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
-    if (!registered() || !_current() || _request) throw std::runtime_error("Local form reload is inactive");
+    if (!registered() || !_current() || _request || _targetRequest)
+        throw std::runtime_error("Local form reload is inactive");
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
     auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
     auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}) : nullptr;
-    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get());
+    auto connection = _connection ? std::make_unique<ConnectionScan>(*_connection) : nullptr;
+    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get(), connection.get());
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
@@ -379,6 +489,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     _view = std::move(next);
     _accounts = std::move(accounts);
     _files = std::move(files);
+    _connection = std::move(connection);
     _closeSound = std::move(cue);
     _now = now;
     _failed = false;
@@ -400,6 +511,11 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     if (!_view) return;
     if (!_current()) return cancel();
     if (_failed) return;
+    if (_connection) {
+        if (!registered()) throw std::runtime_error("Diagram registrations changed");
+        _connection->update(*_view, _shared, now, _closeSound);
+        return;
+    }
     try {
         if (!registered()) throw std::runtime_error("Local form registrations changed");
         if (_files) {
@@ -427,7 +543,8 @@ void LocalFormPane::raise() {
 
 void LocalFormPane::draw() {
     if (!registered() || !_current()) return;
-    if (_files) _view->draw(_files->hovered);
+    if (_connection) _view->drawDiagram(_now);
+    else if (_files) _view->draw(_files->hovered);
     else _view->draw(_accounts ? _accounts->selectedRow(*_accounts->session.state()) : 0);
 }
 
@@ -442,19 +559,29 @@ std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
-    return isInspection() || isFinance() || isMemory() ? _closeSound : _registeredForm->closeSound;
+    return isInspection() || isFinance() || isMemory() || isConnectionAnalysis() ? _closeSound : _registeredForm->closeSound;
 }
 
 std::string_view LocalFormPane::diagnosticSource() const {
     if (isFinance()) return "desktop.finance";
     if (isMemory()) return "desktop.memory";
+    if (isConnectionAnalysis()) return "desktop.connection-analysis";
     if (!isInspection()) return "desktop.local-form";
     return isStatus() ? "desktop.status" : "desktop.hardware";
 }
 
 std::optional<std::string> LocalFormPane::takeError() { return std::exchange(_error, {}); }
 
+std::optional<LocalFormPane::TargetRequest> LocalFormPane::takeTargetRequest() {
+    if (!_connection || !_current() || !registered()) {
+        _targetRequest.reset();
+        return {};
+    }
+    return std::exchange(_targetRequest, {});
+}
+
 void LocalFormPane::cancel() {
+    _targetRequest.reset();
     _view.reset();
     if (auto dialog = _dialog.lock(); dialog && _buttons.contains(dialog)) _messages.close();
     _dialog.reset();

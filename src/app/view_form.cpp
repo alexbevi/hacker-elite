@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_form.h"
 #include "app/view_arguments.h"
+#include "app/view_diagram.h"
 #include <algorithm>
 #include <ctime>
 
@@ -9,6 +10,8 @@ struct ViewForm::Display {
     GameEntry::Form form;
     std::string placeholder;
     std::unique_ptr<ViewList> view;
+    std::unique_ptr<ViewCanvas> canvas;
+    std::unique_ptr<ViewDiagram> diagram;
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
 
@@ -75,6 +78,17 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     const auto start = _model.localNavigation ? now : _model.start;
     auto next = page.empty() ? std::make_shared<Display>(content, _model)
                              : std::make_shared<Display>(_display->form, std::move(page));
+    if (_model.diagramForm) {
+        next->canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, content), _buttons, _messages,
+            next->form.target, start, [this, owner = std::weak_ptr(next)](const auto &button, std::string action) {
+                button->on(PointerAction::Up, [this, owner, action = std::move(action)](Button &control) {
+                    if (auto display = owner.lock(); display && _buttons.get(control.id()).get() == &control)
+                        _dispatch({{"action", action}, false, {}, display->diagram->row(control), control.bounds});
+                });
+            });
+        next->diagram = std::make_unique<ViewDiagram>(*next->canvas);
+        return next;
+    }
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int row) {
             if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
@@ -257,6 +271,20 @@ void ViewForm::refresh(const ViewList::Model &values, std::uint32_t now) {
     _display->view->compose(_display->form.page, _model.address, values, now);
 }
 
+void ViewForm::composeDiagram(std::span<const ScriptValue> args, bool initial,
+                             std::vector<ScriptHostFunction> bindings) {
+    auto hosts = _display->diagram->bindings(initial);
+    for (auto &binding : bindings)
+        hosts.push_back(std::move(binding));
+    const auto &form = _display->form;
+    if (form.content.invokeView(form.target, "compose", args, std::move(hosts)) != "diagram")
+        throw std::runtime_error("Expected a diagram view");
+    if (_model.requireControls && registrations().empty()) throw std::runtime_error("Empty diagram");
+}
+
+void ViewForm::drawDiagram(std::uint32_t now) { _display->diagram->draw(now); }
+const std::string &ViewForm::page() const { return _display->form.page; }
+
 void ViewForm::listEvent(const SDL_Event &event) { _display->view->event(event); }
 int ViewForm::listOffset() const { return _display->view->offset(); }
 SDL_Rect ViewForm::rowBounds(int row) const { return _display->view->slotBounds(row); }
@@ -271,12 +299,15 @@ void ViewForm::update(std::uint32_t now, bool animateButtons) {
     _display->view->update(now, animateButtons);
 }
 bool ViewForm::animating() const {
+    if (_display->diagram) return _display->diagram->animating();
     return _display->view->animating() || (input() && input()->animating());
 }
 TutorialRemotePage ViewForm::observation() const { return _display->form.observation; }
 const ContentSet &ViewForm::content() const { return _display->form.content; }
 const std::string &ViewForm::placeholder() const { return _display->placeholder; }
 const std::shared_ptr<Button> &ViewForm::field(const std::string &role) const { return _display->fields.at(role); }
-const std::vector<std::shared_ptr<Button>> &ViewForm::registrations() const { return _display->view->registrations(); }
+const std::vector<std::shared_ptr<Button>> &ViewForm::registrations() const {
+    return _display->canvas ? _display->canvas->registrations() : _display->view->registrations();
+}
 LoginInput *ViewForm::input() const { return _display->input.get(); }
 } // namespace HackerElite

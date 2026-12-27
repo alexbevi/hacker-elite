@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Connection Analysis onto the shared desktop form.**
-Keep scan timing and presentation in Lua. Verify target identity, interruption,
-reload during an active scan, and tool selection before removing the dedicated
-controller.
+**Move notification readers onto the shared desktop form.**
+Keep mail and mission entries tied to their captured identities. Use the shared
+document controls for scrolling and reveal, and verify reply, delete and
+abandon requests through reload and stale-entry rejection.
 
 ## Desktop and core simulation priorities
 

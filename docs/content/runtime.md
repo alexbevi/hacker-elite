@@ -808,7 +808,8 @@ and uses the default order for recovery.
 
 The toolbar's upgrade section selects
 [hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua)
-with the registered `connection-systems` snapshot.
+with the registered `connection-systems` snapshot. The shared desktop form
+owns its diagram controls, action delivery, reload and retirement.
 Return an initial phase from `open()` and `"diagram"` from
 `compose(phase, initial, started_ms, connected, name, available, count, monitor, flagged)`.
 The presentation clock runs during pause. A new endpoint or change in

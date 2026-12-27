@@ -31,12 +31,14 @@ public:
         std::string diagram{};
         bool desktopForm = false;
         std::string snapshot{};
+        bool diagramForm = false;
     };
     struct Event {
         Engine::Input input;
         bool repeated = false;
         std::weak_ptr<Button> hover{};
         int row = 0;
+        SDL_Rect bounds{};
     };
     struct Result {
         bool handled = false;
@@ -59,6 +61,9 @@ public:
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void refresh(const ViewList::Model &values, std::uint32_t now);
+    void composeDiagram(std::span<const ScriptValue> args, bool initial, std::vector<ScriptHostFunction> bindings);
+    void drawDiagram(std::uint32_t now);
+    const std::string &page() const;
     void listEvent(const SDL_Event &event);
     int listOffset() const;
     SDL_Rect rowBounds(int row) const;
