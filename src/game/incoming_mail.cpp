@@ -37,6 +37,18 @@ void importGrants(SessionState &state, std::vector<std::string> &links, std::vec
     }
     for (const auto &code : grants.codes) (void)rememberAccessCode(codes, code);
 }
+
+void appendPlayerMail(SessionState &after, MailResponse mail, MailGrants grants, std::optional<FileData> attachment) {
+    if (!after.mail) throw std::runtime_error("Player notice delivery requires initialized mail");
+    if (after.messages.size() == 256 || after.mail->nextMessageId == UINT32_MAX)
+        throw std::runtime_error("Player inbox is full or its identities are exhausted");
+    importGrants(after, after.links, after.codes, grants);
+    after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", std::move(mail.from),
+        std::move(mail.subject), std::move(mail.body), std::move(grants.links), std::move(grants.codes),
+        std::move(mail.sender), std::move(attachment)});
+    if (const auto &file = after.messages.back().attachment)
+        (void)after.gateway.files.insert(*file);
+}
 }
 IncomingMailRule::IncomingMailRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
@@ -84,20 +96,17 @@ SessionState prepareActorNotice(const ContentSet &content, const SessionState &s
     stopped(cancellation);
     return after;
 }
+
+void appendPlayerNotice(SessionState &after, SessionText from, SessionText subject, SessionText body) {
+    appendPlayerMail(after, {{}, std::move(from), std::move(subject), std::move(body)}, {}, {});
+}
+
 void appendActorNotice(SessionState &after, const SessionActorReference &recipient,
                        MailResponse notice, MailGrants grants, std::optional<FileData> attachment) {
     if (notice.sender.empty() || notice.sender == "PLAYER")
         throw std::runtime_error("Notice delivery requires a non-Player sender");
     if (std::holds_alternative<PlayerActor>(recipient)) {
-        if (!after.mail) throw std::runtime_error("Player notice delivery requires initialized mail");
-        if (after.messages.size() == 256 || after.mail->nextMessageId == UINT32_MAX)
-            throw std::runtime_error("Player inbox is full or its identities are exhausted");
-        importGrants(after, after.links, after.codes, grants);
-        after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", std::move(notice.from),
-            std::move(notice.subject), std::move(notice.body), std::move(grants.links), std::move(grants.codes),
-            std::move(notice.sender), std::move(attachment)});
-        if (const auto &file = after.messages.back().attachment)
-            (void)after.gateway.files.insert(*file);
+        appendPlayerMail(after, std::move(notice), std::move(grants), std::move(attachment));
         return;
     }
     if (attachment) throw std::runtime_error("Notice attachments require a Player recipient");

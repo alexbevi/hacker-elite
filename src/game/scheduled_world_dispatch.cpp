@@ -14,6 +14,7 @@
 #include "game/gateway_exchange.h"
 #include "game/gateway_seizure.h"
 #include "game/hardware_market.h"
+#include "game/incoming_mail.h"
 #include "game/membership_fee.h"
 #include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
@@ -554,7 +555,18 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
-        const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);
+        const auto target = event.pack->owner + ":events." + event.pack->name;
+        const auto handler = content.behavior(target);
+        if (handler.requirements.contains("pack-event-notice-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"deliver_notice", {String, String, String}, Nil,
+                [this, target](auto args) -> ScriptValue {
+                    appendPlayerNotice(_after, {target, std::get<std::string>(args[0]), {}},
+                                       {target, std::get<std::string>(args[1]), {}},
+                                       {target, std::get<std::string>(args[2]), {}});
+                    return {};
+                }});
+        }
         addRecurringEventBindings(actions, event,
             {"company-growth", handler.requirements.contains("company-growth-v1"),
              "grow_companies", "company_growth_deadline", growthApplied,

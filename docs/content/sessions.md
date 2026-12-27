@@ -2796,6 +2796,19 @@ through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
 
+#### Event inbox notices
+
+Stateless handlers declaring `pack-event-notice-v1` can call
+`host.deliver_notice(from_key, subject_key, body_key)` during dispatch.
+Provide qualified catalog keys that format without arguments. The host
+stamps the event's behavior as the text producer and checks its catalog
+authority. The Player receives a notice with no reply address, grants or
+attachment. A full inbox, invalid text or failed handler rejects the
+candidate, including the event removal and any successor.
+
+The [mail reader scenario](../../tests/lua/scenarios/mail_reader.lua)
+opens a pack notice from the ordinary inbox after dispatch and restore.
+
 #### Opening stateless events
 
 A pack declaring `pack-opening-events-v1` may export `seed(now) -> nil`

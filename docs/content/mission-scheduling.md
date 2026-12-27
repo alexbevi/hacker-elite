@@ -114,6 +114,7 @@ their own events during new-world preparation.
 
 The selected pack supplies handlers through the
 [stateless event contract](sessions.md#stateless-pack-events).
+These handlers can deliver [catalog-backed inbox notices](sessions.md#event-inbox-notices).
 An event's saved owner and name select its `events.<name>` behavior through
 the active content selection. The engine attaches checked operations for
 built-in event payloads and publishes their effects with the updated queue.

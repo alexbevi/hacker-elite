@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Deliver a pack-authored inbox notice from a stateless event.**
-Give pack handlers a checked notice operation using their catalog text.
-Verify that a queued event survives restart and its notice appears once
-in the existing mail UI without an event-specific C++ adapter.
+**Connect a Lua view action to a pack-defined event.**
+Let a pack view request its own checked game action and schedule a consequence.
+Verify that the event survives restart and its notice appears in the inbox
+using only pack edits.
 
 ## Desktop and core simulation priorities
 

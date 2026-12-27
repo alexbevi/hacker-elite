@@ -96,6 +96,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.start(0);
         Test::Scenario::Snapshots<std::vector<std::uint8_t>> regions;
         scenario(name, desktop, shared, 0, {
+            {"step_game_date", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                model.date += number(a[0]);
+                model.worldNextUpdate = model.date - 1;
+                return {};
+            }},
             {"set_speed", {Integer}, Nil, [&](auto a) -> ScriptValue {
                 model.speed = number(a[0]);
                 return {};
@@ -140,6 +145,55 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(snapshot(root / "active") == files, "Reader wrote to profile storage");
         if (auto error = desktop.takeError()) throw std::runtime_error(*error);
     };
+    {
+        const auto shared = load("event-notice");
+        auto &storage = *shared->sessions;
+        const auto &content = *shared->content;
+        GameSession created;
+        prepare(*shared, created);
+        const auto profile = created.state()->profile;
+        const auto &events = created.state()->worldSchedule->events;
+        const auto pending = std::ranges::find_if(events, [](const auto &event) {
+            return event.pack && event.pack->owner == "notice-fixture";
+        });
+        require(pending != events.end(), "The pack did not seed its notice");
+        const auto deadline = pending->date;
+        created.save(storage, content);
+        created.reset();
+        const auto saved = snapshot(root / "active");
+        for (const auto variant : {"event-notice-error", "event-notice-foreign"}) {
+            const auto badContent = ContentSet::load({base, root / ("mail-" + std::string(variant))}, &shared->data);
+            auto opening = prepareSession(storage, badContent, profile, {});
+            GameSession attempt;
+            attempt.publish(opening, badContent);
+            attempt.state()->date = deadline + 1;
+            attempt.state()->worldNextUpdate = deadline;
+            const auto before = encodeSessionRecord(*attempt.state(), badContent);
+            bool rejected = false;
+            try {
+                (void)attempt.prepareWorldUpdate();
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected && encodeSessionRecord(*attempt.state(), badContent) == before &&
+                        snapshot(root / "active") == saved, "Rejected notice changed the inbox, queue or save");
+        }
+
+        auto opening = prepareSession(storage, content, profile, {});
+        GameSession restored;
+        restored.publish(opening, content);
+        restored.state()->date = deadline;
+        restored.state()->worldNextUpdate = deadline - 1;
+        inspect("dispatch_pack_notice", *shared, restored);
+        require(std::ranges::none_of(restored.state()->worldSchedule->events, [](const auto &event) {
+            return event.pack && event.pack->owner == "notice-fixture";
+        }), "Delivered one-shot notice stayed queued");
+        restored.save(storage, content);
+        restored.reset();
+        auto delivered = prepareSession(storage, content, profile, {});
+        restored.publish(delivered, content);
+        inspect("restore_pack_notice", *shared, restored);
+    }
     {
         auto shared = load();
         shared->assets->theme.load(

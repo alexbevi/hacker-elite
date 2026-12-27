@@ -11,15 +11,68 @@ import tempfile
 from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
-from catalog_fixture import replace_text, write_json
+from catalog_fixture import message, replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from view_fixture import reload_fixture
 
 
+def event_notice_pack(root, base, variant, body_key, after_notice=""):
+    folder = root / f"mail-{variant}"
+    pack = gameplay_pack(folder)
+    pack["id"] = "notice-fixture"
+    pack["dependencies"] = {"hacker-elite": json.loads((base / "manifest.json").read_text())["version"]}
+    pack["requires"] += ["pack-opening-events-v1", "pack-event-notice-v1"]
+    pack["behaviors"] = {
+        "opening-events": {
+            "script": "scripts/flow.lua",
+            "state_schema": None,
+            "exports": {"seed": {"function": "seed", "arguments": ["integer"], "result": "nil"}},
+        },
+        "events.notice": {
+            "script": "scripts/notice.lua",
+            "state_schema": None,
+            "exports": {
+                "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+                "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"},
+            },
+        },
+    }
+    write_json(folder / "manifest.json", pack)
+    write_json(folder / "locales/en.json", {
+        "format_version": 1, "locale": "en",
+        "messages": {
+            "notice.from": message("Survey desk"),
+            "notice.subject": message("Survey reminder"),
+            "notice.body": message("The new survey is ready."),
+        },
+    })
+    (folder / "scripts/flow.lua").write_text("""
+        return {seed = function(now)
+          host.schedule("notice", "", now + 60)
+          return nil
+        end}
+    """, encoding="utf-8")
+    (folder / "scripts/notice.lua").write_text(f"""
+        return {{
+          accepts = function(payload) return payload == "" end,
+          dispatch = function(_, deadline, now)
+            assert(now > deadline)
+            host.deliver_notice("notice-fixture:notice.from", "notice-fixture:notice.subject", "{body_key}")
+            {after_notice}
+            return nil
+          end
+        }}
+    """, encoding="utf-8")
+
+
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    event_notice_pack(root, base, "event-notice", "notice-fixture:notice.body")
+    event_notice_pack(root, base, "event-notice-error", "notice-fixture:notice.body",
+                      'host.reschedule(deadline + 180); error("discard notice and successor")')
+    event_notice_pack(root, base, "event-notice-foreign", "undeclared:notice.body")
     reload_fixture(root, "alternate-mail")
     pack = root / "alternate-mail"
     manifest_path = pack / "replacement.json"

@@ -257,9 +257,38 @@ local function reload()
   return nil
 end
 
+local function read_pack_notice()
+  assert(host.count() == 2 and not host.exists("hud_message 2"))
+  click("hud_message 1")
+  host.advance(1000)
+  assert(host.caption("email_from") == "From : Survey desk")
+  assert(host.caption("email_subject") == "Subject : Survey reminder")
+  assert(host.contains(host.caption(body), "The new survey is ready."))
+  click(reply)
+  assert(host.modal() and not host.exists(composer))
+  assert(host.contains(host.diagnostic(), "no stored sender identity"))
+  return nil
+end
+
+local function dispatch_pack_notice()
+  start()
+  assert(host.count() == 1 and not host.exists("hud_message 1"))
+  host.step_game_date(1)
+  host.tick(1)
+  return read_pack_notice()
+end
+
+local function restore_pack_notice()
+  start()
+  host.step_game_date(180)
+  host.tick(1)
+  return read_pack_notice()
+end
+
 return {
   reader = reader, stale = stale, scroll = scroll, many_codes = many_codes,
   modal = modal, unavailable = unavailable,
   failure = failure, translation = translation, failed_reply = failed_reply,
-  stale_reply = stale_reply, replacement = replacement, reload = reload
+  stale_reply = stale_reply, replacement = replacement, reload = reload,
+  dispatch_pack_notice = dispatch_pack_notice, restore_pack_notice = restore_pack_notice
 }
