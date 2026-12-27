@@ -1120,6 +1120,24 @@ keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
 A rejected policy leaves the selection in place and reports a view error.
 A view pack can replace the policy through normal view selection.
 
+### Frontend input routing
+
+The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)
+view receives `handle(event, screen)`. The event is `close-request` for
+platform quit or this window's close request, `close-shortcut` for the first
+F12 press on this window, `repeated-close-shortcut` for held F12, or `event`
+for other input. The screen is the current input owner. The default closes
+on either close request, ignores held F12, and returns the current screen
+for ordinary input.
+
+A view may return the current screen, `"ignore"`, or `"close"` when the
+request allows closing. The frontend enforces platform close and accepts
+only the current owner as a delivery target. It passes the original SDL
+event to that owner's existing focus, capture and command handlers. Lua sees
+no raw input or credentials. An invalid result retires the input view and
+routes that event once through native recovery. All accepted close requests
+use the checked save-before-close operation.
+
 ### Frontend update order
 
 The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend_update.lua)

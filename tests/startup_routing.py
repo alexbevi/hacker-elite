@@ -27,6 +27,18 @@ def fixtures(root, base):
         encoding="utf-8",
     )
 
+    for name, source in [
+        ("startup-input-shortcut", """return { handle = function(event, screen)
+            if event == "close-request" or event == "close-shortcut" or event == "repeated-close-shortcut" then
+                return "ignore"
+            end
+            return screen
+        end }"""),
+        ("startup-bad-input", 'return { handle = function() return "desktop" end }'),
+    ]:
+        pack = view_pack(root, "0.1.0", name, "frontend-input")
+        (pack / "layout.lua").write_text(source, encoding="utf-8")
+
     broken_feedback = root / "bad-feedback-base"
     shutil.copytree(base, broken_feedback)
     catalog_path = broken_feedback / "locales/en.json"

@@ -63,15 +63,23 @@ public:
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
-    enum class UpdateScreen { Terminal, Desktop, Boot, Menu, Login, Connection, Public, Loading };
+    enum class Screen { Terminal, Desktop, Boot, Menu, Login, Connection, Public, Loading };
+    enum class InputKind { Event, CloseRequest, CloseShortcut, RepeatedShortcut };
+    enum class InputRoute { Close, Deliver, Ignore };
     enum class UpdatePhase { Startup, Clock, Screen, Music, Autosave, Preferences };
     using UpdateOrder = std::array<UpdatePhase, 6>;
     static constexpr UpdateOrder recoveryUpdateOrder{
         UpdatePhase::Startup, UpdatePhase::Clock, UpdatePhase::Screen,
         UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
     };
-    UpdateScreen activeUpdateScreen() const;
-    void selectUpdateOrder(UpdateScreen screen, std::uint32_t now);
+    static std::string_view screenName(Screen screen);
+    Screen activeInputScreen() const;
+    InputRoute selectInputRoute(InputKind kind, Screen screen);
+    void reportInputFailure();
+    void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
+    void deliverLoginInput(const SDL_Event &event, std::uint32_t now);
+    Screen activeUpdateScreen() const;
+    void selectUpdateOrder(Screen screen, std::uint32_t now);
     void reportUpdateFailure(std::uint32_t now);
     void updateClock(std::uint32_t now);
     void updateScreen(std::uint32_t now);
@@ -195,8 +203,9 @@ private:
     std::unique_ptr<LoadingSequenceView> _loadingView;
     ViewCanvas::Images _menuImages;
     std::unique_ptr<PublicServerForm> _publicScreen;
+    std::unique_ptr<ScriptProgram> _inputView;
     std::unique_ptr<ScriptProgram> _updateView;
-    std::optional<UpdateScreen> _plannedScreen;
+    std::optional<Screen> _plannedScreen;
     UpdateOrder _updateOrder = recoveryUpdateOrder;
     bool _close = false, _failed = false;
 };

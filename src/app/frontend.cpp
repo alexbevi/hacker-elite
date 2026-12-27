@@ -107,6 +107,13 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
     try {
+        _inputView = shared.content->activateView("hacker-elite:frontend-input");
+        static const std::array<std::string, 1> exports{"handle"};
+        _inputView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportInputFailure();
+    }
+    try {
         _updateView = shared.content->activateView("hacker-elite:frontend-update");
         static const std::array<std::string, 1> exports{"update"};
         _updateView->requireExports(exports);
@@ -1322,53 +1329,129 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
     return timeout;
 }
 
+std::string_view Frontend::screenName(Screen screen) {
+    static constexpr std::array<std::string_view, 8> names{
+        "terminal", "desktop", "boot", "menu", "login", "connection", "public", "loading",
+    };
+    return names[static_cast<std::size_t>(screen)];
+}
+
+Frontend::Screen Frontend::activeInputScreen() const {
+    if (_menu) return Screen::Menu;
+    if (_terminal) return Screen::Terminal;
+    if (_desktop) return Screen::Desktop;
+    if (_boot) return Screen::Boot;
+    if (_connection) return Screen::Connection;
+    if (_publicScreen) return Screen::Public;
+    if (_loading) return Screen::Loading;
+    return Screen::Login;
+}
+
+void Frontend::reportInputFailure() {
+    _inputView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend input policy failed; using native recovery routing\n", stderr);
+}
+
+Frontend::InputRoute Frontend::selectInputRoute(InputKind kind, Screen screen) {
+    using enum InputKind;
+    using enum InputRoute;
+    if (_inputView) {
+        static constexpr std::array<std::string_view, 4> kinds{
+            "event", "close-request", "close-shortcut", "repeated-close-shortcut",
+        };
+        try {
+            const auto owner = screenName(screen);
+            const std::array<ScriptValue, 2> args{
+                std::string(kinds[static_cast<std::size_t>(kind)]), std::string(owner),
+            };
+            const auto route = std::get<std::string>(_inputView->invoke("handle", args));
+            if (route == "close" && (kind == CloseRequest || kind == CloseShortcut)) return Close;
+            if (kind != CloseRequest && route == "ignore") return Ignore;
+            if (kind != CloseRequest && route == owner) return Deliver;
+            throw std::runtime_error("Invalid frontend input destination");
+        } catch (const std::exception &) {
+            reportInputFailure();
+        }
+    }
+    switch (kind) {
+    case CloseRequest:
+    case CloseShortcut: return Close;
+    case RepeatedShortcut: return Ignore;
+    case Event: return Deliver;
+    }
+    throw std::logic_error("Unknown frontend input kind");
+}
+
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
-    if (_close)
-        return;
+    if (_close) return;
+    const auto window = SDL_GetWindowID(_window);
+    auto kind = InputKind::Event;
     if (event.type == SDL_EVENT_QUIT ||
-        (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(_window))) {
+        (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == window)) {
+        kind = InputKind::CloseRequest;
+    } else if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window && event.key.key == SDLK_F12) {
+        kind = event.key.repeat ? InputKind::RepeatedShortcut : InputKind::CloseShortcut;
+    }
+
+    const auto screen = activeInputScreen();
+    switch (selectInputRoute(kind, screen)) {
+    case InputRoute::Close:
         requestClose(now);
-        return;
+        break;
+    case InputRoute::Deliver:
+        deliverInput(screen, event, now);
+        break;
+    case InputRoute::Ignore:
+        break;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(_window) &&
-        event.key.key == SDLK_F12) {
-        if (!event.key.repeat) requestClose(now);
-        return;
-    }
+}
+
+void Frontend::deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
         if (!_close && _audioPreferencesReady) _click.play();
     });
-    if (_menu) {
+    switch (screen) {
+    case Screen::Menu:
         if (developmentInput(*_menu, event, now)) return;
         if (options()) consumeOptions(event, now);
         else if (_menu->navigate(event, {"login"}, now) == "login") enterLogin(now);
-        return;
-    }
-    if (_terminal) {
+        break;
+    case Screen::Terminal: {
         if (developmentInput(*_terminal, event, now)) return;
         const auto destination = obituary() ? _terminal->navigate(event, {"login", "credits"}, now)
                                             : _terminal->navigate(event, {"login"}, now);
         consumeTerminal(now, destination);
-        return;
+        break;
     }
-    if (_desktop) {
+    case Screen::Desktop:
         _desktop->event(event, now);
         consumeDesktop(now);
-        return;
-    }
-    if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
-    if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
-    if (_publicScreen) {
+        break;
+    case Screen::Boot:
+        _boot->event(*_renderer, event);
+        consumeBoot(now);
+        break;
+    case Screen::Connection:
+        _connection->event(*_renderer, event);
+        consumeConnection(now);
+        break;
+    case Screen::Public:
         if (developmentInput(*_publicScreen, event, now)) return;
         _publicScreen->event(event);
         consumePublicScreen(now);
-        return;
-    }
-    if (_loading) {
+        break;
+    case Screen::Loading:
         _loading->event(*_renderer, event);
         if (_loading->takeReturnRequest()) leaveSequence(*_loading, SequenceExit::Return, now);
-        return;
+        break;
+    case Screen::Login:
+        deliverLoginInput(event, now);
+        break;
     }
+}
+
+void Frontend::deliverLoginInput(const SDL_Event &event, std::uint32_t now) {
     _login->input.event(event);
     if (_login->roster.takeError()) {
         _failed = true; std::fputs("Hacker Elite: Roster unavailable\n", stderr);
@@ -1412,8 +1495,8 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_desktop) serviceSounds(_desktop->takeSoundCommands());
 }
-Frontend::UpdateScreen Frontend::activeUpdateScreen() const {
-    using enum UpdateScreen;
+Frontend::Screen Frontend::activeUpdateScreen() const {
+    using enum Screen;
     if (_terminal) return Terminal;
     if (_desktop) return Desktop;
     if (_boot) return Boot;
@@ -1440,16 +1523,13 @@ void Frontend::reportUpdateFailure(std::uint32_t now) {
     }
 }
 
-void Frontend::selectUpdateOrder(UpdateScreen screen, std::uint32_t now) {
+void Frontend::selectUpdateOrder(Screen screen, std::uint32_t now) {
     if (!_updateView || screen == _plannedScreen) return;
     static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
         "startup", "clock", "screen", "music", "autosave", "preferences",
     };
-    static constexpr std::array<std::string_view, 8> screens{
-        "terminal", "desktop", "boot", "menu", "login", "connection", "public", "loading",
-    };
     try {
-        const std::array<ScriptValue, 1> args{std::string(screens[static_cast<std::size_t>(screen)])};
+        const std::array<ScriptValue, 1> args{std::string(screenName(screen))};
         const auto result = std::get<std::string>(_updateView->invoke("update", args));
         std::string_view remaining(result);
         std::array<bool, names.size()> used{};
@@ -1487,33 +1567,33 @@ void Frontend::updateClock(std::uint32_t now) {
 
 void Frontend::updateScreen(std::uint32_t now) {
     switch (activeUpdateScreen()) {
-    case UpdateScreen::Terminal:
+    case Screen::Terminal:
         _terminal->update(now);
         consumeTerminal(now);
         break;
-    case UpdateScreen::Desktop:
+    case Screen::Desktop:
         _desktop->update(now);
         consumeDesktop(now);
         break;
-    case UpdateScreen::Boot:
+    case Screen::Boot:
         _boot->update(now);
         consumeBoot(now);
         break;
-    case UpdateScreen::Menu:
+    case Screen::Menu:
         _menu->update(now);
         break;
-    case UpdateScreen::Login:
+    case Screen::Login:
         _login->update(now);
         break;
-    case UpdateScreen::Connection:
+    case Screen::Connection:
         _connection->update(now);
         consumeConnection(now);
         break;
-    case UpdateScreen::Public:
+    case Screen::Public:
         _publicScreen->update(now, _optionsPreferences.buttonAnimation);
         consumePublicScreen(now);
         break;
-    case UpdateScreen::Loading:
+    case Screen::Loading:
         _loading->update(now);
         serviceSounds(_loading->takeSoundCommands());
         if (_loading->takeError()) {

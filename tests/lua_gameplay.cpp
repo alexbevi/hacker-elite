@@ -122,12 +122,13 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         cues.verify();
         return result;
     };
-    const auto callUpdate = [&](Args args) {
+    const auto callRetainedView = [&](std::string_view entry, Args args) {
         auto program = content.activateView(test.target, cues.bindings());
-        auto result = std::get<std::string>(program->invoke("update", args));
+        auto result = std::get<std::string>(program->invoke(entry, args));
         cues.verify();
         return result;
     };
+    const auto callUpdate = [&](Args args) { return callRetainedView("update", args); };
     const auto handle = [&](Args args) {
         action = handleView(content, test.target, args);
         return action.state;
@@ -178,6 +179,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
         {"frontend_plan", {String}, String, callUpdate},
+        {"frontend_route", {String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
         {"expect_service", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};

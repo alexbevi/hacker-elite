@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend input routing into Lua.**
-Start with active-screen delivery and global close handling. Preserve
-window filtering, capture, focus, command publication and retirement.
-Keep SDL event normalization and emergency recovery native.
+**Move public-server onboarding transitions into Lua.**
+Let the pack route submitted registration, gateway selection and connection
+requests. Keep candidate preparation, checkpoint writes and screen retirement
+native. Verify recovery after a failed transition.
 
 ## Desktop and core simulation priorities
 

@@ -271,6 +271,7 @@
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
     "desktop-input": {"script": "src/app/desktop_input.lua"},
     "frontend-update": {"script": "src/app/frontend_update.lua"},
+    "frontend-input": {"script": "src/app/frontend_input.lua"},
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},

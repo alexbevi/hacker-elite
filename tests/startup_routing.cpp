@@ -176,6 +176,44 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.login() && f.shared->preferences->firstTime() == true,
                 "Startup retry did not pass a fresh roster observation to the entry");
     }
+    for (const bool replacement : {false, true}) {
+        auto f = fixture(true, replacement ? "input-shortcut" : "");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.login() && !frontend.failed(), "Input fixture did not start at Login");
+        SDL_Event close{};
+        close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        close.window.windowID = SDL_GetWindowID(window.get()) + 1;
+        frontend.event(close, 100);
+        require(!frontend.closeRequested(), "Another window's close request reached the frontend");
+
+        SDL_Event shortcut{};
+        shortcut.type = SDL_EVENT_KEY_DOWN;
+        shortcut.key.windowID = SDL_GetWindowID(window.get());
+        shortcut.key.key = SDLK_F12;
+        shortcut.key.repeat = true;
+        frontend.event(shortcut, 101);
+        require(!frontend.closeRequested(), "Repeated F12 closed the frontend");
+        shortcut.key.repeat = false;
+        frontend.event(shortcut, 102);
+        require(frontend.closeRequested() != replacement && !frontend.failed(),
+                "Selected frontend input rule did not control the close shortcut");
+        close.window.windowID = SDL_GetWindowID(window.get());
+        frontend.event(close, 103);
+        require(frontend.closeRequested() && frontend.failed() == replacement,
+                "A replacement intercepted the required platform close request");
+    }
+    {
+        auto f = fixture(false, "bad-input");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.loading() && !frontend.failed(), "Invalid route fixture did not start at Loading");
+        click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
+        require(frontend.failed() && frontend.login() && !frontend.closeRequested(),
+                "An invalid input destination lost the original event or targeted an inactive screen");
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        frontend.event(quit, 101);
+        require(frontend.closeRequested(), "Native input recovery lost application quit");
+    }
     {
         auto f = fixture(false, "bad-update");
         Frontend frontend(*window, *renderer, *f.shared, 0);
