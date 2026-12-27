@@ -78,6 +78,18 @@ def variants(root, base, test_machine=False):
     shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/password_panel.lua", root / "password_panel.lua")
     if test_machine:
+        for name, invalid in [("authentication-cue", False), ("authentication-bad-cue", True)]:
+            audio = view_pack(root, model["version"], name, "authentication-audio")
+            invalid_cue = 'host.play("fixture-login.wav", 101)' if invalid else ""
+            (audio / "layout.lua").write_text(f'''local function empty() return "" end
+            local function handle(method, site)
+              assert(method == "userid" and site == "test", "Expected the Test Machine UserID cue")
+              host.play("fixture-login.wav", 40)
+              {invalid_cue}
+              return ""
+            end
+            return {{open = empty, compose = empty, handle = handle}}
+            ''', encoding="utf-8")
         observer = "software.trace-tracker"
         original = (base / model["behaviors"][observer]["script"]).read_text()
         for name, script in (

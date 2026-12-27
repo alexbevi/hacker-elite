@@ -196,6 +196,7 @@ private:
     void handleAction(BankAction action, FailureRoute &failure);
     void handleAction(const FinanceAccountAction &action, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
+    void stageAuthenticationCue(std::string_view method, std::string_view site);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
     void preparePasswordSubmission(std::string_view attempt);

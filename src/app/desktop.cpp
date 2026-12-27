@@ -618,6 +618,14 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     }
     throw std::logic_error("Unsupported public service navigation");
 }
+void Desktop::stageAuthenticationCue(std::string_view method, std::string_view site) {
+    const std::array<ScriptValue, 2> args{std::string(method), std::string(site)};
+    const auto result = _shared->content->invokeView("hacker-elite:authentication-audio", "handle", args,
+                                                    {ViewAudio::play(_sounds)});
+    if (!result.empty())
+        throw std::runtime_error("Authentication audio must return an empty string");
+}
+
 void Desktop::preparePasswordSubmission(std::string_view attempt) {
     auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     if (!passwordScreen || !passwordScreen->current())
@@ -626,33 +634,32 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     if (!authentication)
         return;
 
-    const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
+    const auto &state = *_session->state();
+    const auto &address = state.route.back();
+    const auto site = dialSite(address);
+    const auto kind = publicServiceKind(state, address);
+    stageAuthenticationCue("password", site.key);
     if (const auto *node = _session->lanPasswordNode()) {
         if (node->kind == LanNodeKind::LogServer) {
-            _sounds.stage(PlaySound{"sounds/login.wav", .25f});
             installLogs(_now, &*authentication);
             return;
         }
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         prepareNavigationPublication();
         if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node status requires its accepted password");
         _session->commitAuthentication(*authentication);
         resumeLanAfterAuthentication();
         return;
-    } else if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
+    } else if (site.kind == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
         auto change = _session->prepareHighSecurityReturn(passwordScreen->presentation(), std::move(*authentication));
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     } else if (kind && *kind != PublicServiceKind::Andromeda && PublicServicePage::hasTopicIndex(*kind)) {
         PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installPublicService(_now, {.topic = std::move(access), .transition = &*authentication});
     } else {
         auto access = serviceAdministrationAccess(&*authentication);
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
                                     .administration = std::move(access), .transition = &*authentication});
     }
@@ -814,35 +821,35 @@ void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
 }
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto *menu = computer();
+    const auto site = dialSite(_session->state()->route.back());
+    const bool challenge = site.kind == Destination::Criminal || site.kind == Destination::Mainframe;
     auto authentication = _session->prepareAuthentication(credentials.name, credentials.password,
-        destination() == Destination::Criminal || destination() == Destination::Mainframe ? menu->presentation() : nullptr);
+        challenge ? menu->presentation() : nullptr);
     if (!authentication) {
         prepareNavigationPublication();
         menu->invalidCredentials(_now);
         return;
     }
 
-    if (destination() == Destination::FileServer) {
-        if (!_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
-            throw std::runtime_error("File server admission was denied");
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+    if (site.kind == Destination::FileServer && !_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
+        throw std::runtime_error("File server admission was denied");
+    stageAuthenticationCue("userid", site.key);
+
+    if (site.kind == Destination::FileServer) {
         installFiles(_now, &*authentication);
         return;
     }
-    if (destination() == Destination::BankPublic) {
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+    if (site.kind == Destination::BankPublic) {
         installCustomerBank(_now, &*authentication);
         return;
     }
 
-    if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
+    if (challenge) {
         auto change = _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication));
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     }
 
-    _sounds.stage(PlaySound{"sounds/login.wav", .25f});
     installComputerMenu(RemoteMenu::Main, {&*authentication});
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice) {

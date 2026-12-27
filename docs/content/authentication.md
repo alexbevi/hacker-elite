@@ -2509,8 +2509,16 @@ at 50 ms each, without an authentication call or forced focus. Proceed/Return
 submits the current visible fields, bounded to 127/63 bytes without splitting
 graphemes. It does not finish pending prefill. A denied login reveals the
 failure caption at the same pace. An accepted grant and its destination
-publish together after all fallible presentation work. The login cue
-publishes only on success.
+publish together after all fallible presentation work.
+
+The [authentication audio policy](../../packs/hacker-elite/src/app/authentication_audio.lua)
+receives `handle(method, site)` for a prepared UserID or Password grant.
+The method is `userid` or `password`. The policy receives the site's route key
+without the submitted values or grant details. It returns an empty string
+and can request `host.play(file, percent)` with a canonical relative WAV
+name under `sounds/` and a gain from 0 to 100. The default plays `login.wav`
+at 25 percent. Denied attempts skip the policy. A failed cue request or
+destination discards the staged sounds and leaves the grant unpublished.
 
 ### Internal Services presentation
 

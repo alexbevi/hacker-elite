@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select authentication outcome cues in Lua.**
-Move the login cue and its gain to the pack. Preserve the checked grant and
-publish cues only after its destination is accepted.
+**Select UserID success destinations in Lua.**
+Let the pack choose the landing after a checked UserID grant. Preserve
+permission checks, staged logs and grant publication on successful view preparation.
 
 ## Desktop and core simulation priorities
 

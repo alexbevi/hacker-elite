@@ -5,6 +5,7 @@ local body = "messagescreen_message"
 local close_error = "messagescreen_click 0 127.0.0.1"
 local account, code = "useridscreen_name", "useridscreen_code"
 local cue = "sounds/login.wav"
+local replacement_cue = "sounds/fixture-login.wav"
 local files = "menuscreentext 0 4 " .. address
 local logs = "menuscreentext 1 3 " .. address
 local close = "fileserverscreen_click 2 " .. address
@@ -38,7 +39,9 @@ local function cases(synthetic)
         add("form-failure")
         add("menu-reload", "", "shortcuts")
     end
-    for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure"}) do add(name, name) end
+    for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure",
+                            "authentication-cue", "authentication-bad-cue"}) do add(name, name) end
+    host.scenario("authentication-cue-view-failure", "en", "authentication-cue", "menu-failure", "", 12345, false)
     for _, name in ipairs({"map", "malformed-code", "admin-code", "multiple-codes", "no-known-code"}) do add(name) end
     return nil
 end
@@ -275,7 +278,7 @@ local function input(user, password)
     host.text_input(password)
 end
 
-local function credentials(name)
+local function credentials(name, feedback)
     if name == "default" then
         local text = "a"
         for _ = 1, 6 do text = text .. text end
@@ -287,7 +290,7 @@ local function credentials(name)
     key("Return")
     host.advance(1500)
     assert(host.principal() == "" and host.caption("useridscreen_message") ~= "")
-    assert(not host.tracing() and host.sounds(cue, -1) == 0)
+    assert(not host.tracing() and host.sounds(feedback, -1) == 0)
     if name == "multiple-codes" then
         assert(not host.exists(code .. " 2"))
         click(code .. " 1")
@@ -357,17 +360,21 @@ local function run(name)
     assert(host.sound_events(cue) == "cache")
     welcome(name)
     local world, field = host.record(), host.control(account)
-    credentials(name)
+    local replacement = name:sub(1, #"authentication-") == "authentication-"
+    local feedback = replacement and replacement_cue or cue
+    credentials(name, feedback)
     click("useridscreen_proceed")
-    if name == "menu-failure" or name == "permission-error" then
+    if name == "menu-failure" or name == "permission-error" or name == "authentication-bad-cue" or
+        name == "authentication-cue-view-failure" then
         assert(host.principal() == "" and host.control(account) == field and host.modal())
-        assert(not host.exists("menuscreen_subtitle") and not host.tracing() and host.sounds(cue, -1) == 0)
+        assert(not host.exists("menuscreen_subtitle") and not host.tracing() and host.sounds(feedback, -1) == 0)
         assert(host.record() == world and host.disk() == disk)
         return nil
     end
     local custom = name == "custom"
     assert(host.principal() == (custom and "tester" or "admin") and host.fact("security") == (custom and 7 or 1))
-    assert(not host.exists(account) and host.tracing() == (not custom) and host.sounds(cue, 25) == 1)
+    assert(not host.exists(account) and host.tracing() == (not custom))
+    assert(host.sounds(feedback, replacement and 40 or 25) == 1)
     if name == "form-failure" then assert(host.disk() == disk and host.diagnostic() == "") end
     local epoch = host.fact("access")
     arrivals()
