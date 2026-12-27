@@ -72,17 +72,24 @@ Providers declaring `world-schedule-facts-v1` use `host.missing(kind)` to
 check whether a recognized event is absent from the queue and has yet to be
 requested. It does not test eligibility. `host.fact(name)` supplies the
 boolean inputs `company-world`, `npc-world`, `membership-data`,
-`fine-phase-unknown` and `growth-seed-allowed`. Either saved setting of the
+`fine-phase-unknown`, `growth-seed-allowed` and `new-world`. Either saved setting of the
 mission due phase makes `fine-phase-unknown` false. The growth fact uses the
 selected [company growth rule](world.md#monthly-company-growth).
 Older providers keep `host.available(kind)`, which combines absence with
 the original eligibility checks.
 
-`host.register(kind)` requests a missing event. The host rejects unknown or
-repeated requests, missing state required by the deadline operation and
-attempts to reset a known fine phase. Once the rule returns, the host resolves
-the requested deadlines in order on a private candidate. Cancellation, a
-failed provider or a queue without interest discards the candidate.
+Providers declaring `world-schedule-deadlines-v1` also get `host.date()`
+and `host.deadline(kind, initial)`. The latter queries the selected cadence
+rule for a missing event at the opening date with the supplied phase flag.
+Submit the chosen date with `host.register(kind, date)`. Use a positive
+32-bit unsigned date, or zero for `mission-due-check` to persist a disabled
+phase. The `loan-interest` date must match its prepared deadline.
+
+Older providers use `host.register(kind)` and the host resolves their dates
+after the rule returns. Both interfaces reject unknown or repeated events,
+missing state required by a deadline operation and attempts to reset a known
+fine phase. Registration order determines insertion order on the private queue.
+Cancellation, a failed provider or a queue without interest discards the candidate.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

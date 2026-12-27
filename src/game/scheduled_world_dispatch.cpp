@@ -198,7 +198,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto &queue = *result.worldSchedule;
     queue.migrateLegacyPackEvents();
     using Kind = WorldEventKind;
-    using Deadline = std::function<std::optional<std::uint32_t>()>;
+    using Deadline = std::function<std::optional<std::uint32_t>(bool)>;
     struct Registration {
         Kind kind;
         bool hasInputs;
@@ -217,24 +217,24 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     const std::array registrations{
         Registration{Kind::CompanyGrowth, companyGrowthFactsKnown(state),
-                     [&] { return companyGrowthDeadline(content, state.date, newWorld, cancellation); }},
-        Registration{Kind::MissionGeneration, companyWorld, [&] {
-            return MissionGeneration(content, cancellation).nextDeadline(state.date, newWorld);
+                     [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); }},
+        Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
+            return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }},
         Registration{Kind::RecentHackCheck, companyWorld,
-                     [&] { return recentHackDeadline(content, state.date, true, cancellation); }},
+                     [&](bool initial) { return recentHackDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::SecurityReset, true,
-                     [&] { return SecurityResetRule(content, cancellation).nextDeadline(state.date, newWorld); }},
+                     [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); }},
         Registration{Kind::MissionDueCheck, !finePhaseKnown,
-                     [&] { return fineExpiryInitialDeadline(content, state.date, newWorld, cancellation); }},
-        Registration{Kind::NpcMissionDispatch, npcWorld, [&] {
-            return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, newWorld);
+                     [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); }},
+        Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
+            return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }},
         Registration{Kind::MembershipFee, membershipData,
-                     [&] { return membershipFeeDeadline(content, state.date, true, cancellation); }},
+                     [&](bool initial) { return membershipFeeDeadline(content, state.date, initial, cancellation); }},
         Registration{Kind::OfferExpiry, true,
-                     [&] { return MissionExpiry(content, cancellation).nextDeadline(state.date, newWorld); }},
-        Registration{Kind::LoanInterest, true, [&] { return *state.loanInterestNext; }},
+                     [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); }},
+        Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; }},
     };
 
     constexpr std::string_view target = "hacker-elite:world.schedule";
@@ -246,6 +246,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         throw std::runtime_error("Invalid world schedule rule");
     using enum ScriptKind;
     const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
+    const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
     if (!selectsFromFacts) (void)growthSeedAllowed();
     std::map<std::string_view, const Registration *> missing;
     for (const auto &registration : registrations) {
@@ -261,22 +262,51 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         {"npc-world", npcWorld},
         {"membership-data", membershipData},
         {"fine-phase-unknown", !finePhaseKnown},
+        {"new-world", newWorld},
     };
-    std::vector<const Registration *> requests;
+    struct Request {
+        const Registration *registration;
+        std::uint32_t date;
+    };
+    std::vector<Request> requests;
     bool preparing = false;
     const auto verifyPhase = [&] {
         if (!preparing) throw std::runtime_error("World schedule is inactive");
     };
+    const auto requestedRegistration = [&](const ScriptValue &name) -> const Registration & {
+        verifyPhase();
+        const auto entry = missing.find(std::get<std::string>(name));
+        if (entry == missing.end() || !canRegister(*entry->second))
+            throw std::runtime_error("Unavailable world event registration");
+        return *entry->second;
+    };
+    const auto registerArgs = selectsDeadlines ? std::vector{String, Integer} : std::vector{String};
     std::vector<ScriptHostFunction> hosts{
-        {"register", {String}, Nil, [&](auto args) -> ScriptValue {
-            verifyPhase();
-            auto request = missing.extract(std::get<std::string>(args[0]));
-            if (request.empty() || !canRegister(*request.mapped()))
-                throw std::runtime_error("Unavailable world event registration");
-            requests.push_back(request.mapped());
+        {"register", registerArgs, Nil, [&](auto args) -> ScriptValue {
+            const auto &registration = requestedRegistration(args[0]);
+            std::uint32_t date = 0;
+            if (selectsDeadlines) {
+                const auto chosen = std::get<std::int64_t>(args[1]);
+                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && registration.kind != Kind::MissionDueCheck) ||
+                    (registration.kind == Kind::LoanInterest && chosen != *state.loanInterestNext))
+                    throw std::runtime_error("Invalid opening world event deadline");
+                date = static_cast<std::uint32_t>(chosen);
+            }
+            missing.erase(std::get<std::string>(args[0]));
+            requests.push_back({&registration, date});
             return {};
         }},
     };
+    if (selectsDeadlines) {
+        hosts.push_back({"deadline", {String, Boolean}, Integer, [&](auto args) -> ScriptValue {
+            const auto &registration = requestedRegistration(args[0]);
+            return std::int64_t(registration.seed(std::get<bool>(args[1])).value_or(0));
+        }});
+        hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
+            verifyPhase();
+            return std::int64_t(state.date);
+        }});
+    }
     if (selectsFromFacts) {
         hosts.push_back({"missing", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifyPhase();
@@ -300,11 +330,15 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto rule = content.activate(target, std::move(hosts), cancellation);
     preparing = true;
     rule->invoke("prepare", {}, cancellation);
-    for (const auto *request : requests) {
-        const auto &[kind, hasInputs, seed] = *request;
-        const auto deadline = seed();
-        if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
-        if (deadline) queue.insert(kind, *deadline);
+    for (const auto &[registration, requestedDate] : requests) {
+        const auto kind = registration->kind;
+        auto date = requestedDate;
+        if (!selectsDeadlines) {
+            const bool initial = newWorld || kind == Kind::RecentHackCheck || kind == Kind::MembershipFee;
+            date = registration->seed(initial).value_or(0);
+        }
+        if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = date != 0;
+        if (date) queue.insert(kind, date);
     }
     selectPlotSceneDispatch(content, queue);
     preparePackSimulations(content, queue, state.date, cancellation);

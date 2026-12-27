@@ -111,10 +111,18 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     require(factOpening.worldSchedule == opened.worldSchedule &&
                 prepareWorldSchedule(factBased, factOpening, false).worldSchedule == opened.worldSchedule,
             "Fact-based registration changed equal-date order or restored deadlines");
+    const auto chosen = ContentSet::load({base, root / "chosen-opening-date"}, &data);
+    const auto chosenOpening = prepareWorldSchedule(chosen, seed, true);
+    auto expected = *opened.worldSchedule;
+    expected.events.back().date += 90;
+    expected.missionDueEnabled = false;
+    require(chosenOpening.worldSchedule == expected &&
+                prepareWorldSchedule(chosen, chosenOpening, false).worldSchedule == expected,
+            "Lua opening dates or the disabled fine phase did not survive restore");
     const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);
     rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",
-                            "missing-company-input"}) {
+                            "missing-company-input", "retimed-opening-interest", "overflowed-opening-date"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }

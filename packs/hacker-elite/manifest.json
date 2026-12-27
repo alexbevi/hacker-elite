@@ -18,6 +18,7 @@
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
     "world-schedule-facts-v1",
+    "world-schedule-deadlines-v1",
     "opening-finalization-v1",
     "opening-actors-v1",
     "opening-missions-v1",

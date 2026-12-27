@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recurring opening deadline composition into Lua.**
-Let the selected schedule request deadlines through checked operations and
-register them on the private queue. Preserve existing save deadlines,
-native tie order and the legacy schedule provider contract.
+**Let Lua seed pack-defined stateless events at world opening.**
+Use declared handlers, checked payloads and explicit dates. Verify that a
+replacement can add an event without a C++ registration and that restoring
+an existing schedule preserves the event's deadline and insertion identity.
 
 ## Desktop and core simulation priorities
 

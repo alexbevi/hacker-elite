@@ -19,13 +19,12 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
-    def registration_packs(target, feature, scripts):
+    def registration_packs(target, features, scripts):
         for name, body in scripts.items():
             directory = root / name
             pack = gameplay_pack(directory)
             pack["id"] = f"org.example.{name}"
-            if feature:
-                pack["requires"].append(feature)
+            pack["requires"].extend(features)
             pack["dependencies"] = {"hacker-elite": manifest["version"]}
             declaration = copy.deepcopy(manifest["behaviors"][target])
             declaration["script"] = "scripts/flow.lua"
@@ -37,7 +36,7 @@ def fixtures(root, base):
             )
 
     register = 'host.register("loan-interest")'
-    registration_packs("world.schedule", None, {
+    registration_packs("world.schedule", (), {
         "interest-first": 'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
         'if host.available(kind) then host.register(kind) end end',
         "duplicate-event": f"{register}; {register}",
@@ -46,15 +45,25 @@ def fixtures(root, base):
         "always-register": register,
         "failed-registration": f'{register}; error("failed after registration")',
     })
-    registration_packs("world.schedule", "world-schedule-facts-v1", {
+    registration_packs("world.schedule", ("world-schedule-facts-v1",), {
         "facts-interest-first": 'assert(not host.fact("company-world")); '
         'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
         'if host.missing(kind) then host.register(kind) end end',
         "missing-company-input": f'{register}; assert(host.missing("mission-generation")); '
         'host.register("mission-generation")',
     })
+    prepared_interest = 'host.deadline("loan-interest", host.fact("new-world"))'
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1"), {
+        "chosen-opening-date": 'if host.missing("loan-interest") then '
+        f'host.register("loan-interest", {prepared_interest}) end; '
+        'if host.missing("offer-expiry") then host.register("offer-expiry", host.date() + 90) end; '
+        'if host.fact("fine-phase-unknown") then host.register("mission-due-check", 0) end',
+        "retimed-opening-interest": f'host.register("loan-interest", {prepared_interest} + 1)',
+        "overflowed-opening-date": f'host.register("loan-interest", {prepared_interest}); '
+        'host.register("offer-expiry", 4294967296)',
+    })
 
-    registration_packs("world.event-handlers", "world-event-handlers-v1", {
+    registration_packs("world.event-handlers", ("world-event-handlers-v1",), {
         "retired-registry": 'error("obsolete event registry should not execute")',
     })
 

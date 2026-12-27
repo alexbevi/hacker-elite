@@ -20,15 +20,21 @@ local function set_missing(missing)
   end
 end
 
+local function expect_event(kind, initial, deadline)
+  host.expect_string_flag_integer("deadline", kind, initial, deadline)
+  host.expect_string_integer("register", kind, deadline)
+end
+
 local function opening()
   set_missing(true)
+  host.stub_flag("fact", "new-world", true)
   host.stub_flag("fact", "growth-seed-allowed", true)
   host.stub_flag("fact", "company-world", true)
   host.stub_flag("fact", "npc-world", true)
   host.stub_flag("fact", "membership-data", true)
   host.stub_flag("fact", "fine-phase-unknown", true)
-  for _, kind in ipairs(opening_order) do
-    host.expect_string("register", kind)
+  for index, kind in ipairs(opening_order) do
+    expect_event(kind, true, 1200 + index)
   end
   host.prepare()
   return nil
@@ -37,19 +43,22 @@ end
 local function partial()
   set_missing(true)
   host.stub_flag("missing", "loan-interest", false)
+  host.stub_flag("fact", "new-world", false)
   host.stub_flag("fact", "growth-seed-allowed", false)
   host.stub_flag("fact", "company-world", false)
   host.stub_flag("fact", "npc-world", false)
-  host.stub_flag("fact", "membership-data", false)
+  host.stub_flag("fact", "membership-data", true)
   host.stub_flag("fact", "fine-phase-unknown", false)
-  host.expect_string("register", "security-reset")
-  host.expect_string("register", "offer-expiry")
+  expect_event("security-reset", false, 2000)
+  expect_event("membership-fee", true, 4000)
+  expect_event("offer-expiry", false, 3000)
   host.prepare()
   return nil
 end
 
 local function restored()
   set_missing(false)
+  host.stub_flag("fact", "new-world", false)
   host.prepare()
   return nil
 end
