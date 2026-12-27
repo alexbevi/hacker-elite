@@ -1938,7 +1938,7 @@
       "state_schema": null
     },
     "events.security-reset": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/world/security_reset_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

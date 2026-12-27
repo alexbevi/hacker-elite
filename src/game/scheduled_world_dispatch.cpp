@@ -317,15 +317,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::SecurityReset,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) {
-                (void)dispatch._security.prepareReset(dispatch._after, std::nullopt, {}, &dispatch._breaches,
-                                                      &dispatch._schedule, &dispatch._source.read);
-                dispatch._effects.reset = true;
-            },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return dispatch._security._reset.nextDeadline(date);
-            }},
         {WorldEventKind::NpcMissionDispatch,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMission(event); },
             [](ScheduledDispatch &dispatch, std::uint32_t) {
@@ -436,6 +427,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool offerExpiryApplied = false;
     bool generationApplied = false;
     bool fineExpiryApplied = false;
+    bool resetApplied = false;
     if (event.pack->stateless) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
@@ -475,6 +467,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
              [this] { applyMissionDueCheck(); },
              [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }});
+        addRecurringEventBindings(actions, event,
+            {"security-reset", handler.requirements.contains("security-reset-v3"),
+             "sweep_security", "security_reset_deadline", resetApplied,
+             [this] {
+                 (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
+                 _effects.reset = true;
+             },
+             [this](auto date) { return _security._reset.nextDeadline(date); }});
     }
     bool applied = false;
     const auto packEvents = packEventAdapters();

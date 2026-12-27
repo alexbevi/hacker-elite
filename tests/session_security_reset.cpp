@@ -1105,7 +1105,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Late rollover used the saved date for the counter branch");
 }
 
-void checkPairedResets(const ContentSet &content, const fs::path &root, const Json &expectedReset) {
+void checkPairedResets(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
+                       const Json &expectedReset) {
     constexpr auto kind = WorldEventKind::SecurityReset;
     constexpr std::uint32_t period = 28800;
     for (const auto gap : {0u, 1u}) {
@@ -1167,7 +1168,39 @@ void checkPairedResets(const ContentSet &content, const fs::path &root, const Js
             queue.insert(kind, due + period);
         }
         queue.insert(kind, due + gap + period);
-        checkReset(advance(due + gap + 1));
+        const auto &reference = advance(due + gap + 1);
+        checkReset(reference);
+        if (!gap) {
+            const auto checkpoint = storage.load(fixture.profile, content);
+            require(checkpoint.has_value(), "Tied reset checkpoint is missing");
+            auto deferredQueue = queue;
+            for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
+            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error"}) {
+                const auto selected = ContentSet::load({base, root / provider}, &data);
+                auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
+                GameSession replay;
+                replay.publish(opened, selected);
+                auto &state = *replay.state();
+                state.date = due + 1;
+                state.worldNextUpdate = due;
+                if (provider == "reset-handler-error") {
+                    const auto snapshot = encodeSessionRecord(state, selected);
+                    rejects([&] { (void)replay.prepareWorldUpdate(); });
+                    require(encodeSessionRecord(state, selected) == snapshot, "Invalid reset successor published the sweep");
+                } else {
+                    auto change = replay.prepareWorldUpdate();
+                    replay.commitSecurity(change);
+                    if (provider == "reset-handler-legacy") {
+                        require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
+                    } else {
+                        require(state.worldSchedule == deferredQueue && computer(state) == before && state.randomSeed == seed,
+                                "Deferring both resets changed the computer, RNG or queue order");
+                    }
+                }
+                const auto saved = storage.load(fixture.profile, content);
+                require(saved && saved->record == checkpoint->record, "Replacement reset handler wrote the checkpoint");
+            }
+        }
         reopen();
     }
 }
@@ -1300,7 +1333,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});
         require(f.record()==original,"Failed sweep/cadence/later recipient published partial bank/RNG/queue state");
     }
-    checkPairedResets(content, root, expected.at("default")[0]);
+    checkPairedResets(data, content, base, root, expected.at("default")[0]);
     std::cout<<"Initial/missing/known phases, strict gate/order, repeated and paired resets, bounded jumps and rollback passed\n";
 }
 void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {

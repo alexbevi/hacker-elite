@@ -63,6 +63,14 @@ end''')
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
         scripts[name] = ('world.security', 'world-security-v10', source)
     scripts['recurring-new'] = ('world.security-reset', 'security-reset-v3', scripts['recurring'][2].replace('or 9', 'or 17'))
+    for name, body in {
+        'reset-handler-legacy': 'host.apply(); host.reschedule(host.next_deadline())',
+        'reset-handler-defer': 'host.reschedule(host.security_reset_deadline(deadline) + 45)',
+        'reset-handler-error': 'host.sweep_security(); host.reschedule(deadline)',
+    }.items():
+        source = ('return {accepts=function(payload) return payload=="" end,'
+                  f'dispatch=function(_, deadline) {body}; return nil end}}')
+        scripts[name] = ('events.security-reset', 'security-reset-v3', source)
     recent_hacks = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
 update=function(day,recent,current,previous)
     host.counters(math.max(0,recent-39),current,0)

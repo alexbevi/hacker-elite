@@ -1322,12 +1322,16 @@ and the default uses the current date. Missing restored phases pass
 ones, survive provider changes. Opening preserves existing sequences, banks and
 RNG. A missing phase is eligible for preparation on restore.
 
-The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-runs as `hacker-elite:events.security-reset` and applies the selected
-`hacker-elite:world.security-reset` sweep. World admission processes
+The [Lua event handler](../../packs/hacker-elite/src/game/world/security_reset_event.lua)
+runs as `hacker-elite:events.security-reset`. It can call
+`host.sweep_security()` once and query
+`host.security_reset_deadline(date)` independently. Both use the selected
+`hacker-elite:world.security-reset` rule. Other stateless handlers can request
+these operations with `security-reset-v3`. Legacy reset handlers can still
+use `host.apply()` followed by `host.next_deadline()`. World admission processes
 mail before the strictly due event prefix in saved order. Each reset sees the
 current candidate facts and RNG, including changes from earlier sweeps in the
-same batch. Lua requests its successor using the selected
+same batch. The default handler requests its successor using the selected
 `next_deadline(event.date, false)`. Cadence uses the event's saved date, including
 a fast-clock shift at the head. Equal deadlines follow insertion order. The
 two-pass bound leaves overdue successors queued for later admission.

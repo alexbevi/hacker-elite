@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled security-reset dispatch into Lua.**
-Let the pack handler request the selected sweep and choose its next
-deadline. Verify saved ties, credential and mode updates in the synthetic
-world, and rollback when a later callback fails.
+**Move NPC mission-uptake dispatch into Lua.**
+Let the pack handler request the selected uptake attempt and choose the
+successor. Preserve queued attempts, offer transfers, and tied expiry and
+uptake across save and restore.
 
 ## Desktop and core simulation priorities
 
