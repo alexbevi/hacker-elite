@@ -32,6 +32,17 @@ def fixtures(root, base):
     (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
     model = json.loads((base / "manifest.json").read_text())
+    handoff = root / "boot-fixtures/checkpoint-disconnect-only"
+    manifest = gameplay_pack(handoff)
+    manifest["id"] = "checkpoint-disconnect-only"
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("opening-route-handoff-v1")
+    target = "session.opening-route-handoff"
+    manifest["behaviors"] = {"handoff": dict(model["behaviors"][target], script="scripts/flow.lua")}
+    manifest["replacements"] = {f"hacker-elite:{target}": "handoff"}
+    write_json(handoff / "manifest.json", manifest)
+    (handoff / "scripts/flow.lua").write_text(
+        'return {close = function(entry) return entry == "connected-checkpoint" end}', encoding="utf-8")
     for name, register in {
         "registration-rank-first": "host.set_rank(); host.open_account(); host.deliver()",
         "registration-duplicate-delivery": "host.open_account(); host.set_rank(); host.deliver(); host.deliver()",

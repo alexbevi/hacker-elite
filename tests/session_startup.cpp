@@ -9822,7 +9822,7 @@ void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const Ca
 }
 
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
-                                     const Resources::Reader &reader, bool defcon) {
+                                     const Resources::Reader &reader, bool defcon, bool recordDisconnect = true) {
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
     const SessionStorage storage(home);
     constexpr std::uint32_t menuStart = 100;
@@ -9883,10 +9883,17 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     opening.finishOpeningMenus(profile, content);
     const auto beforeSave = *opening.state();
     const auto &afterBoot = beforeSave.findComputer(publicAddress)->logs->entries();
-    require(afterBoot.size() == beforeBoot.size() + 1 && std::ranges::equal(beforeBoot, afterBoot | std::views::take(beforeBoot.size())) &&
-                afterBoot.back().visible == disconnect && afterBoot.back().original == disconnect &&
-                beforeSave.randomSeed == randomSeed && !beforeSave.connected && beforeSave.route == std::vector<std::string>{"127.0.0.1"},
-            "Starting gateway boot did not record exactly one paired public-server disconnect");
+    if (recordDisconnect) {
+        require(afterBoot.size() == beforeBoot.size() + 1 &&
+                    std::ranges::equal(beforeBoot, afterBoot | std::views::take(beforeBoot.size())) &&
+                    afterBoot.back() == AccessLogPair{disconnect, disconnect},
+                "Starting gateway boot did not record exactly one paired public-server disconnect");
+    } else {
+        require(afterBoot == beforeBoot, "Opening handoff ignored the selected menu disconnect policy");
+    }
+    require(beforeSave.randomSeed == randomSeed && !beforeSave.connected &&
+                beforeSave.route == std::vector<std::string>{"127.0.0.1"},
+            "Opening handoff changed RNG or opened a live route");
     opening.finishOpeningMenus(profile, content);
     require(opening.state()->sameWorld(beforeSave), "Retrying the boot handoff changed the prepared disconnect");
     GameSession game;
@@ -10062,7 +10069,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "The first menu sweep did not use its clock advance before registration");
             }
         }
-        if (scope == StartupScope::Full) verifyRegistrationFlow(root, base, *shared);
+        if (scope == StartupScope::Full) {
+            verifyRegistrationFlow(root, base, *shared);
+            for (const bool disconnect : {true, false}) {
+                std::vector<fs::path> packs{base, root / "boot-fixtures/inquiry-at-cutover"};
+                if (!disconnect) packs.push_back(root / "boot-fixtures/checkpoint-disconnect-only");
+                const auto content = ContentSet::load(packs, &shared->data);
+                verifyInquiryBeforeRegistration(root / (disconnect ? "opening-disconnect" : "opening-keep-log"),
+                                                 content, shared->resources->reader(), shared->defconMap, disconnect);
+            }
+        }
         unsigned openingStarts = 0;
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
                           &SessionStorage::save, [&] { ++openingStarts; return SessionRandom(12345); });

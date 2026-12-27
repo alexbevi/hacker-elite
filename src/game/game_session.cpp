@@ -159,6 +159,25 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     if (completed != required) throw std::runtime_error("Opening registration flow omitted required steps");
     return state;
 }
+
+void closeOpeningRoute(const ContentSet &content, SessionState &state, std::string_view entry,
+                       ScriptCancellation cancellation = {}) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-route-handoff";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto close = exports.find("close");
+    if (!selected.requirements.contains("opening-route-handoff-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || close == exports.end() || close->second.result != Boolean ||
+        !std::ranges::equal(close->second.arguments, std::array{String}))
+        throw std::runtime_error("Invalid opening route handoff contract");
+
+    const std::array<ScriptValue, 1> args{std::string(entry)};
+    const auto rule = content.activate(target, {}, cancellation);
+    if (std::get<bool>(rule->invoke("close", args, cancellation)))
+        AccessLogRule(content, std::move(cancellation)).recordOpeningEvent(state, AccessLogEvent::Disconnect);
+}
+
 constexpr std::string_view softwareLaunchRouter = "hacker-elite:software.launch-routing";
 
 std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
@@ -410,7 +429,7 @@ void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const 
         profile.stage != OnboardingProfile::Stage::GatewayConnected || _gameplayFingerprint != content.sha256())
         throw std::logic_error("Opening menus require their connected checkpoint");
     auto candidate = *_state;
-    AccessLogRule(content).recordOpeningEvent(candidate, AccessLogEvent::Disconnect);
+    closeOpeningRoute(content, candidate, "menus");
     candidate.validate(content);
     reserveWorldOwners(candidate);
     auto authentication = std::make_unique<WorldAuthentication>(content, ScriptCancellation{},
@@ -572,7 +591,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (selectedGateway)
             state->hosts.front().location = *selectedGateway;
         if (publicRouteOpened && !state->unregisteredOpening())
-            AccessLogRule(content, cancellation).recordOpeningEvent(*state, AccessLogEvent::Disconnect);
+            closeOpeningRoute(content, *state, "connected-checkpoint", cancellation);
     }
     if (origin == SessionOrigin::Created && !content.missions().empty())
         *state = prepareMissionContributions(content, *state, cancellation);

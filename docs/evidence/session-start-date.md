@@ -5642,8 +5642,8 @@ The pinned Linux boot start, `ScriptLibrary::Script36` at
 `Connection::Reset` at `0x08120a40` before entering boot. Rechecked
 at Ghidra Linux revision `1792877132011:0c9fe5fc:3`.
 
-`SessionOpening::finishOpeningMenus` invokes the selected
-`world.access-logs` disconnect on the private localhost-to-public route.
+The [opening route handoff](../content/sessions.md#session-starting-date-and-world-warm-up)
+requests the selected `world.access-logs` disconnect on the private localhost-to-public route.
 It keeps the session's live connection state local. Boot preparation
 publishes the candidate once and the first save retains it. The startup
 check compares the two copies, date, RNG, retry and reopen.

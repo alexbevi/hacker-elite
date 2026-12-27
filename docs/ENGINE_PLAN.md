@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening route handoff into the pack.**
-Let Lua decide whether to close the opening public route at gateway boot.
-Preserve the bundled disconnect log and its date for live-menu and
-connected-checkpoint startup. Verify that retry does not write it twice.
+**Move the live opening-menu update order into the pack.**
+Let Lua order the session clock and world sweep while the Player is in
+onboarding. Preserve the default clock-before-sweep order and verify the
+first live update at the warm-up boundary and registration cutover.
 
 ## Desktop and core simulation priorities
 

@@ -14,6 +14,7 @@
     "opening-delivery-v1",
     "opening-registration-v1",
     "opening-registration-flow-v1",
+    "opening-route-handoff-v1",
     "session-clock-v2",
     "security-device-toggle-v1",
     "file-defrag-v1",
@@ -462,6 +463,13 @@
       "state_schema": null,
       "exports": {
         "register": {"function": "register", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.opening-route-handoff": {
+      "script": "src/game/world/opening_route_handoff.lua",
+      "state_schema": null,
+      "exports": {
+        "close": {"function": "close", "arguments": ["string"], "result": "boolean"}
       }
     },
     "session.opening-mode": {

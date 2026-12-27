@@ -58,12 +58,16 @@ creation omits the mask draws.
 During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
 records the opening route from localhost to the Uplink public server after
 fixed services and before ordinary company generation. The records enter the
-first warm-up sweep with the opening date. At the handoff to gateway boot,
-the same writer closes the opening route at the current world date. This
-also applies when a connected checkpoint prepares its world at boot without
-the earlier menu frames. A retry reuses the prepared world and its paired
-disconnect. The session itself remains disconnected
-until the desktop opens a live route.
+first warm-up sweep with the opening date. At gateway boot, the stateless
+[`hacker-elite:session.opening-route-handoff`](../../packs/hacker-elite/src/game/world/opening_route_handoff.lua)
+behavior requires `opening-route-handoff-v1` and receives
+`close(entry: string) -> boolean`. The entry is `menus` for an opening that
+ran in the menus or `connected-checkpoint` when a checkpoint prepares and
+opens its route at boot. A true result asks the same writer to record the
+disconnect at the candidate's current date. The default returns true for both
+entries. A replacement can return false to leave the opening logs as they are.
+A retry reuses the completed candidate. The session stays disconnected until
+the desktop opens a live route.
 [Native boot handoff](../evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot).
 
 | Host operation | Contract |
