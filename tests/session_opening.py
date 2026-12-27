@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 import session_storage as fixtures
-from gameplay_pack_fixture import behavior_script
+from catalog_fixture import write_json
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 STORAGE, PROBE, PACK, DATA, BASE = (
     fixtures.STORAGE,
@@ -20,6 +21,31 @@ STORAGE, PROBE, PACK, DATA, BASE = (
     fixtures.BASE,
 )
 records, fixture = fixtures.records, fixtures.fixture
+
+
+def opening_mode_packs(root):
+    base = json.loads((BASE / "manifest.json").read_text())
+    for name, mode in (("date-only-mode", "date-only"), ("unavailable-warmup", "warm-up")):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": base["version"]}
+        pack["requires"].append("session-opening-mode-v1")
+        pack["behaviors"] = {
+            "mode": dict(base["behaviors"]["session.opening-mode"], script="scripts/mode.lua")
+        }
+        pack["replacements"] = {"hacker-elite:session.opening-mode": "mode"}
+        (folder / "scripts/mode.lua").write_text(f'return {{mode = function() return "{mode}" end}}', encoding="utf-8")
+        if mode == "warm-up":
+            pack["requires"].append("session-start-date-v1")
+            pack["behaviors"]["legacy-date"] = {
+                "script": "scripts/date.lua",
+                "exports": {"choose": {"function": "choose", "arguments": [], "result": "integer"}},
+                "state_schema": None,
+            }
+            pack["replacements"]["hacker-elite:session.start-date"] = "legacy-date"
+            (folder / "scripts/date.lua").write_text("return {choose = function() return 1 end}", encoding="utf-8")
+        write_json(folder / "manifest.json", pack)
 
 
 class SessionOpening(unittest.TestCase):
@@ -340,6 +366,7 @@ if __name__ == "__main__":
 
             for path in [live, new]:
                 fixture.checkpoint(path, [BASE])
+            opening_mode_packs(root)
             before = {
                 p: p.read_bytes()
                 for directory in [live, new]

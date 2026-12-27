@@ -45,6 +45,34 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     require(warmUp.state.randomSeed == 1137195572, "Full opening did not consume exactly four mask draws");
     require(std::holds_alternative<SessionRandomState::Linux>(acquireSessionRandom().state().value()),
             "New sessions did not select the Linux draw stream");
+
+    const auto root = liveRoot.parent_path();
+    const auto dateOnly = ContentSet::load({base, root / "date-only-mode"}, &data);
+    const auto unavailable = ContentSet::load({base, root / "unavailable-warmup"}, &data);
+    const auto openingWith = [&](const ContentSet &selection) {
+        return prepareSession(storage, selection, profile, [&](ScriptCancellation cancellation) {
+            return createOpeningSession(selection, profile, mask, SessionRandom(12345), std::move(cancellation));
+        });
+    };
+    require(!supportsOpeningBeforeGatewaySelection(dateOnly), "Date-only mode still opened the unregistered world");
+    const auto dateOnlyOpening = openingWith(dateOnly);
+    const auto direct = prepareSession(storage, dateOnly, profile, [&](ScriptCancellation cancellation) {
+        return createSession(dateOnly, profile, mask, SessionRandom(12345), std::move(cancellation),
+                             SessionCreationFacts::PendingWorld);
+    });
+    require(!dateOnlyOpening.state()->winningCodeMask && !dateOnlyOpening.state()->pendingPlayerBank &&
+                dateOnlyOpening.state()->date == direct.state()->date &&
+                dateOnlyOpening.state()->randomSeed == direct.state()->randomSeed,
+            "Selected date-only opening consumed warm-up draws or deferred registration");
+    bool modeRejected = false;
+    try {
+        (void)openingWith(unavailable);
+    } catch (const std::runtime_error &error) {
+        modeRejected = std::string_view(error.what()).find("Session opening policy selected an unavailable mode") !=
+                       std::string_view::npos;
+    }
+    require(modeRejected && !storage.load(profile, content), "Unavailable warm-up published a new save");
+
     unsigned calls = 0;
     const auto makeNew = [&](ScriptCancellation cancellation) {
         ++calls;

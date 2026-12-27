@@ -378,14 +378,15 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
 bool supportsOpeningBeforeGatewaySelection(const ContentSet &content) {
     const auto initializer = content.behavior(behavior);
     // A replacement initializer can use the selected gateway coordinates during initialization.
-    return initializer.provider == behavior && usesWorldWarmup(content) && defersOpeningRegistration(content) &&
+    return initializer.provider == behavior && defersOpeningRegistration(content) &&
         supportsPhasedWorldOpening(content) && initializer.requirements.contains(orderedFixedLocationsFeature) &&
-        content.behavior(initializedComputersTarget).requirements.contains(orderedFixedLocationsFeature);
+        content.behavior(initializedComputersTarget).requirements.contains(orderedFixedLocationsFeature) &&
+        usesWorldWarmup(content);
 }
 
 NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
                                          const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
-    if (!usesWorldWarmup(content))
+    if (!usesWorldWarmup(content, cancellation))
         return createSession(content, profile, mask, random, std::move(cancellation), SessionCreationFacts::PendingWorld);
     std::uint32_t winningCodeMask = 0;
     for (unsigned shift = 0; shift < 32; shift += 8) {

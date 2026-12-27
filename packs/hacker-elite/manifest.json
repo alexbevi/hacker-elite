@@ -6,6 +6,7 @@
     "behaviors-v1",
     "views-v1",
     "session-start-date-v1",
+    "session-opening-mode-v1",
     "session-world-warm-up-v1",
     "starter-missions-v1",
     "gateway-locations-v1",
@@ -454,6 +455,13 @@
         }
       },
       "state_schema": null
+    },
+    "session.opening-mode": {
+      "script": "src/game/world/opening_mode.lua",
+      "state_schema": null,
+      "exports": {
+        "mode": {"function": "mode", "arguments": ["boolean", "boolean"], "result": "string"}
+      }
     },
     "session.start-date": {
       "script": "src/session_start_date.lua",

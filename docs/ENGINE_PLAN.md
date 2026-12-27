@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening world mode selection into the pack.**
-Let Lua select date-only setup or the registration warm-up for a new
-session. Preserve the default ordering of clock, world and registration
-effects, and verify a replacement through checked session preparation.
+**Move the opening registration sequence into the pack.**
+Let Lua order the checked steps that open the Player account, set the
+registered rank and deliver opening mail and missions. Preserve the
+default registration order and verify that failures discard the candidate.
 
 ## Desktop and core simulation priorities
 

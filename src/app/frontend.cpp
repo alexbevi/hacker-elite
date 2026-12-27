@@ -524,9 +524,9 @@ void Frontend::enterLogin(std::uint32_t now) {
     }
 }
 void Frontend::prepareOpeningMenus(std::uint32_t now) {
-    if (_opening || !_shared->sessions || !_shared->onboarding || !_shared->resources ||
-        !supportsOpeningBeforeGatewaySelection(*_shared->content)) return;
+    if (_opening || !_shared->sessions || !_shared->onboarding || !_shared->resources) return;
     try {
+        if (!supportsOpeningBeforeGatewaySelection(*_shared->content)) return;
         _opening.emplace(prepareUnregisteredOpening(*_shared->sessions, *_shared->content,
             _shared->defconMap, _openingRandom(), frontendResources(*_shared).reader(), now));
     } catch (...) {

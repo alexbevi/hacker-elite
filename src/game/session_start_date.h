@@ -25,7 +25,7 @@ struct OpeningWorldFacts {
     GameDate date;
     std::int32_t playerRank;
 };
-bool usesWorldWarmup(const ContentSet &content);
+bool usesWorldWarmup(const ContentSet &content, ScriptCancellation cancellation = {});
 OpeningWorldFacts openingWorldFacts(const ContentSet &content, ScriptCancellation cancellation);
 void runWorldWarmup(const ContentSet &content, SessionState &state,
                     const std::function<void()> &update,

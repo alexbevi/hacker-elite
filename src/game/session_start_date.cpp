@@ -4,6 +4,7 @@
 #include "game/mission_generation.h"
 
 #include <array>
+#include <algorithm>
 #include <exception>
 #include <limits>
 #include <stdexcept>
@@ -142,9 +143,25 @@ SessionStartDate chooseSessionStartDate(const ContentSet &content, SessionRandom
     return invokeDateRule(content, random, "choose", std::move(cancellation));
 }
 
-bool usesWorldWarmup(const ContentSet &content) {
-    return content.behavior(behavior).requirements.contains(warmupFeature) &&
-        content.behavior(missionGenerationTarget).requirements.contains("starter-missions-v1");
+bool usesWorldWarmup(const ContentSet &content, ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-mode";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto mode = exports.find("mode");
+    if (!selected.requirements.contains("session-opening-mode-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || mode == exports.end() || mode->second.result != String ||
+        !std::ranges::equal(mode->second.arguments, std::array{Boolean, Boolean}))
+        throw std::runtime_error("Invalid session opening mode contract");
+
+    const bool calendar = content.behavior(behavior).requirements.contains(warmupFeature);
+    const bool starter = content.behavior(missionGenerationTarget).requirements.contains("starter-missions-v1");
+    const std::array<ScriptValue, 2> args{calendar, starter};
+    const auto rule = content.activate(target, {}, cancellation);
+    const auto choice = std::get<std::string>(rule->invoke("mode", args, cancellation));
+    if (choice == "date-only") return false;
+    if (choice == "warm-up" && calendar && starter) return true;
+    throw std::runtime_error("Session opening policy selected an unavailable mode");
 }
 
 OpeningWorldFacts openingWorldFacts(const ContentSet &content, ScriptCancellation cancellation) {

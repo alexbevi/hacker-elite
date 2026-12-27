@@ -30,15 +30,24 @@ tools and older replacements. The default adds one day, then draws hours
 in -6..5 and minutes in 0..59 until it reaches 24 March 2010. The default
 scales a 31-bit draw by the size of each range before truncating.
 
-The default also declares `session-world-warm-up-v1` and two optional exports.
+The stateless [opening mode rule](../../packs/hacker-elite/src/game/world/opening_mode.lua)
+`hacker-elite:session.opening-mode` requires `session-opening-mode-v1`.
+Its `mode(calendar_supports_warmup, starter_missions_supported) -> string`
+receives whether the selected date and mission providers support warm-up.
+Return `date-only` to start with the date rule's `choose()` path, or `warm-up`
+when both providers support it. The default selects warm-up when both
+capabilities are present and retains date-only setup for older replacements.
+A selected date-only opening starts after gateway selection. The host rejects
+an unavailable mode before it draws the winning-code mask or initializes
+the world. A saved world bypasses mode selection.
+
+The default date rule declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
 constructing the world and queue. `warm_up(date: integer) -> integer` runs on the
 private world after the initial board attempts, company official assignment and
-[mounted LAN startup](world.md#mounted-lan-definitions). Full-world creation
-uses these exports when the selected date and ordinary generation providers
-declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
-Earlier replacements keep the date-only path. The opening does not fall back
-to another provider if an opted-in rule fails.
+[mounted LAN startup](world.md#mounted-lan-definitions). Warm-up uses these
+exports with a generation provider that declares `starter-missions-v1`.
+A failed warm-up discards the private candidate.
 
 Full new-game creation consumes four 31-bit samples before the initializer.
 Each sample is multiplied by 254, divided by 2³¹ and truncated, then
