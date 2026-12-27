@@ -16,7 +16,7 @@ local function handle(state, action, launcher, current, overlay)
     elseif action == "message" or action == "mission" then
         host.command("notification", "")
     elseif action == "reply" then
-        host.command("reply", "")
+        host.command("reply", toolbar.find("send-mail").destination)
     elseif action == "expand" and overlay == "compact" then
         host.command("expand", "retire")
     elseif action == "layout" and overlay ~= "layout" then

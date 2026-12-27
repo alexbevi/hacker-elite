@@ -5,7 +5,7 @@
 #include <variant>
 
 namespace HackerElite {
-enum class HudAction { None, SendMail, Software, ConnectionAnalysis };
+enum class HudAction { None, Software, ConnectionAnalysis };
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
@@ -29,6 +29,7 @@ public:
     // Before first update, after destination preparation/publication. No allocation.
     void rebaseClock(std::uint32_t now) noexcept;
     Request resolve(std::string_view destination) const;
+    bool bindsForm(std::string_view target) const;
     static HudAction destination(std::string_view name);
     static std::string_view name(HudAction action);
     std::string_view selection() const;

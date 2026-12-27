@@ -81,7 +81,8 @@ void run(Test::MailScenario &fixture) {
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0);
+            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0,
+                                  "hacker-elite:mail-composer");
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             buttons.remove("sendmail_title");
@@ -101,7 +102,8 @@ void run(Test::MailScenario &fixture) {
             buttons.remove(replacement);
         }
         {
-            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0, token);
+            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0,
+                                  "hacker-elite:mail-composer", token);
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             require(SDL_TextInputActive(window), "Composer did not acquire text input");
@@ -132,6 +134,12 @@ void run(Test::MailScenario &fixture) {
         GameSession session;
         fixture.prepare(*shared, session);
         fixture.inspect(name, *shared, session);
+    }
+    {
+        auto shared = fixture.load("compact-toolbar");
+        GameSession session;
+        fixture.prepare(*shared, session);
+        fixture.inspect("reply_without_shortcut", *shared, session);
     }
     for (const auto variant : {"bad-prefill-subject", "bad-prefill-body", "bad-prefill-limit"}) {
         auto shared = fixture.load(variant);

@@ -45,6 +45,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     SDL_Renderer *renderer;
     SDL_Window *window;
     const IcuData *data;
+    std::shared_ptr<const ContentSet> retainedContent;
     GameEntry::Form form;
     std::unique_ptr<ViewCanvas> canvas;
     std::optional<AttachmentLabel> attachment;
@@ -80,9 +81,11 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     Rgb foreground, hover, pressed;
 
     State(SDL_Renderer &r, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &b, MessageBox &m,
-          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token, std::string_view route)
+          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token, std::string_view route,
+          std::shared_ptr<const ContentSet> selected = {})
         : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data),
-          form(content, route, "", "Composer", "form", snapshot), fonts(&shared.assets->fonts),
+          retainedContent(std::move(selected)),
+          form(content, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&shared.assets->fonts),
           theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s), locale(shared.locale),
           agent(s.state()->profile.registration.name), revision(s.revision()), claims(draft.claims),
           reference(!shared.localized && locale == "en"), now(time), cancellation(std::move(token)),
@@ -335,9 +338,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         canvas->draw(true);
     }
 
-    std::optional<ViewCommand> dispatch(const Engine::Input &inputEvent, bool repeated = false) const {
+    std::optional<ViewCommand> dispatch(std::string_view action, bool editing = false) const {
         if (!registered()) throw std::runtime_error("Composer registrations changed");
-        auto command = form.dispatch(inputEvent, bool(addresses), repeated, bool(files), inputEvent.kind == "key").command;
+        const std::array<ScriptValue, 5> args{form.page, std::string(action), bool(addresses), bool(files), editing};
+        auto command = form.submit(args).command;
         if (command && command->name != "clear" && !command->argument.empty())
             throw std::runtime_error("Unexpected composer argument");
         if (!live()) throw std::runtime_error("Composer owner changed");
@@ -347,7 +351,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     void choose(bool contact, const Choice &choice) {
         if (!live() || failed || messages->visible() || sendRequest || requested) return;
         try {
-            const auto command = dispatch({"action", contact ? "selected-contact" : "selected-file"});
+            const auto command = dispatch(contact ? "selected-contact" : "selected-file");
             if (!command) return;
             if (contact && command->name == "address")
                 stageCaption(0, fit(0, choice.value), choice.duration);
@@ -415,7 +419,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     void activate(const std::string &action) {
         if (!live() || failed || messages->visible() || sendRequest || requested) return;
         try {
-            const auto command = dispatch({"action", action});
+            const auto command = dispatch(action);
             if (!command) return;
             const auto &name = command->name;
             if (name == "close") requested = true;
@@ -498,8 +502,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
 };
 MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                            ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                           const SessionDraft &initial, std::uint32_t now, ScriptCancellation cancellation,
-                           const MailPrefill *prefill, std::string_view route) {
+                           const SessionDraft &initial, std::uint32_t now, std::string_view route, ScriptCancellation cancellation,
+                           const MailPrefill *prefill, std::shared_ptr<const ContentSet> retainedContent) {
     if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
     session.state()->validate(content);
@@ -508,7 +512,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &share
     validate(shared.data, initial.subject, byteLimits[1]);
     validate(shared.data, initial.body, byteLimits[2]);
     _state = std::make_shared<State>(renderer, shared, content, buttons, messages, session, initial, now,
-                                     std::move(cancellation), route);
+                                     std::move(cancellation), route, std::move(retainedContent));
     ButtonManager::Replacement transaction(buttons, {});
     _state->compose(shared, initial, prefill);
     transaction.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -598,7 +602,7 @@ bool MailComposer::event(const SDL_Event &event) {
             }
             std::optional<ViewCommand> command;
             try {
-                command = s.dispatch({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+                command = s.dispatch(SDL_GetKeyName(event.key.key), true);
                 if (!command) return false;
                 if (command->name == "next") {
                     s.buttons->highlightNextEditable();

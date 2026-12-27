@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Send Mail toolbar destination onto the registered form path.**
-Keep draft state and the checked Send command behind the composer adapter.
-Route Compose and Reply to the same registered form with distinct entry inputs.
+**Move Connection Analysis onto the registered form path.**
+Let the toolbar's upgrade section bind the registered Analysis form.
+Keep the purchase check on open and retire the pane if the upgrade is removed.
 
 ## Desktop and core simulation priorities
 

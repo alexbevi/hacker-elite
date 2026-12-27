@@ -5,7 +5,7 @@ toolbar.panes = {
   { name = "memory", destination = "hacker-elite:memory-pane" },
   { name = "status", destination = "hacker-elite:status-pane" },
   { name = "finance", destination = "hacker-elite:finance-pane" },
-  { name = "send-mail", operation = "pane.composer", id = "sendmail", image = "newmail" },
+  { name = "send-mail", destination = "hacker-elite:mail-composer", id = "sendmail", image = "newmail" },
   { name = "connection-analysis", id = "analyser", upgrade = true },
 }
 

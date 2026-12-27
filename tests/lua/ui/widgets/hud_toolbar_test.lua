@@ -24,8 +24,8 @@ local memory = "hacker-elite:memory-pane"
 
 local function panes()
   local state = host.open()
-  navigate(state, "send-mail", false, "none", "send-mail")
-  navigate(state, "send-mail", false, "send-mail", "none")
+  navigate(state, "send-mail", false, "none", "hacker-elite:mail-composer")
+  navigate(state, "send-mail", false, "hacker-elite:mail-composer", "none")
   assert(host.resolve(state, "connection-analysis", false, memory) == "" and host.command() == "")
   navigate(state, "connection-analysis", true, memory, "connection-analysis")
   navigate(state, "connection-analysis", true, "connection-analysis", "none")

@@ -3,10 +3,6 @@ local menus = (...).remote_menus
 local landings = (...).remote_landings
 local topics = (...).service_topics
 local startup = (...).startup
-local draft_keys = {
-    Tab = "tab", Backspace = "backspace", Escape = "escape",
-    Return = "return", ["Keypad Enter"] = "return",
-}
 local escape_only = { Escape = "escape" }
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 
@@ -47,12 +43,6 @@ local function form(view, observation, collection, keys)
     }
 end
 
-local function snapshot_form(view, source, keys)
-    local route = form(view, "none", nil, keys)
-    route.snapshot = source
-    return route
-end
-
 local function sequence(view, complete)
     local route = form(view, "none")
     route.exits = { ["return"] = "login", complete = complete }
@@ -86,7 +76,6 @@ local routes = {
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
     ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none", "connection-systems"),
     ["desktop.panes"] = form("hacker-elite:desktop-panes", "none"),
-    ["pane.composer"] = snapshot_form("hacker-elite:mail-composer", "mail-draft", draft_keys),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),

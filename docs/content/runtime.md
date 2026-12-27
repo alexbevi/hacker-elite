@@ -299,7 +299,6 @@ one data source for the authorized operation.
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | `host.collection("connection-systems")` |
-| `pane.composer` | [Mail composer](#mail-composer) | `host.snapshot("mail-draft")` |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
@@ -743,7 +742,7 @@ or `none`. Return
 | Toolbar `none` or view `close` | `close`, `""` | Retire the local pane and clear its selection. |
 | `software` | `launcher`, `show` or `hide` | Toggle the menu independently of the local pane. |
 | `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
-| `reply` | `reply`, `""` | Open the composer with the current reader's prepared fields and claims. |
+| `reply` | `reply`, registered form ID | Open the composer with the current reader's prepared fields and claims. |
 | `expand` or `layout` | `expand` or `layout`, `retire` | Open the overlay and capture the outgoing draft or memory position. |
 | `collapse` or `close-layout` | `compact`, `""` | Restore the compact map and preserve any local pane. |
 
@@ -755,15 +754,18 @@ qualified form ID and `show` or `reply`. It returns a registered game-entry
 operation or the qualified ID of a
 [registered desktop form](#independently-registered-desktop-forms), up to
 257 bytes. The declared snapshot or collection selects the local pane
-adapter and available commands. Toolbar selection
-stays with the button chosen by the pane route. A reply must bind the `mail-draft` snapshot. The
-`connection-systems` collection requires the purchased Connection Analysis
+adapter and available commands. Toolbar selection stays with the button
+chosen by the pane route. Reply requires a captured reader request and a
+form registered for the `mail-draft` snapshot. If its destination has a
+toolbar button, Desktop selects it. The `connection-systems` collection
+requires the purchased Connection Analysis
 upgrade even when the pack routes another button to it. A local form cannot
 request a parent menu.
 
-F5 resolves the captured operation against the edited entry. The open pane
-requires its original source kind. A conflicting request rejects the reload
-and keeps the current controls.
+F5 resolves the captured form ID against its registration, or the captured
+game-entry operation against the edited entry. The open pane requires its
+original source kind. A conflicting request rejects the reload and keeps the
+current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
 receives `handle(kind, overlay)` when opening the `launcher` or
@@ -933,7 +935,10 @@ and close cue. See [native behavior](../evidence/mail-reader.md).
 
 ### Mail composer
 
-`pane.composer` selects [hacker-elite:mail-composer](../../packs/hacker-elite/src/ui/panes/mail_composer.lua).
+Compose and Reply select the registered
+[hacker-elite:mail-composer](../../packs/hacker-elite/src/ui/panes/mail_composer.lua)
+with its `mail-draft` snapshot. Compose restores the saved or active draft.
+Reply supplies the captured fields and claims.
 Return `"form"` from `compose(state, "form", reply, toBytes, subjectBytes, bodyBytes)`.
 The adapter fits reply targets to whole graphemes before reporting byte counts.
 It keeps draft text, claims and the attachment in the session or editor.
@@ -956,8 +961,10 @@ title to its label. Zero creates a passive row. A file selection resolves
 the captured title against the current bank and [copies its data](../evidence/mail-files.md#copied-data-attachment).
 
 `handle(state, action, contactsOpen, filesOpen, editing)` may ignore an
-action or issue one command. Use an empty argument except for `clear`,
-which seeds all three fields. The base view uses one space.
+action or issue one command. When `editing` is true, `action` is the SDL key
+name. The bundled form handles Tab, Backspace, Escape, Return and Keypad Enter.
+Use an empty argument except for `clear`, which seeds all three fields.
+The base view uses one space.
 
 | Input | Commands |
 | --- | --- |
@@ -1631,8 +1638,7 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. The named destinations are `send-mail` and `connection-analysis`.
-Connection Analysis requires the upgrade. Use `none` to close and `software` for the independent launcher.
+input. The `connection-analysis` destination requires the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each built-in request
 before selection changes. Neither `none` nor `software` highlights an icon.
 
@@ -2166,7 +2172,8 @@ A replacement for that target receives the same bindings. The local
 projections are [`agent-status`](#status-pane) for ratings and completed
 objectives, [`gateway-hardware`](#hardware-pane) for installed
 equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list, and
-[`player-accounts`](#finance-pane) for Finance's account rows.
+[`player-accounts`](#finance-pane) for Finance's account rows, and
+[`mail-draft`](#mail-composer) for the editable draft and reply fields.
 These projections support a compose-time close cue. The host rejects an
 unavailable snapshot before publication.
 

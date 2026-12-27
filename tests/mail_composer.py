@@ -20,6 +20,8 @@ from view_fixture import reload_fixture
 def fixtures(root, base):
     desktop_fixtures(root, base)
     reload_fixture(root, "alternate-composer")
+    compact = Path(__file__).parent / "fixtures/view-packs/compact-toolbar"
+    shutil.copytree(compact, root / "composer-compact-toolbar")
     (root / "alternate-composer/src/ui/panes/failed.lua").write_text("""
 return {
   open = function() return "draft" end,

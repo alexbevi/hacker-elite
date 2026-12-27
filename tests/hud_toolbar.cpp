@@ -123,7 +123,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     buttons.get("hud_software")->bounds.w == 53,
                 "Software icon bounds differ");
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::SendMail},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:mail-composer"}},
                 "Newest overlapping toolbar control did not receive input");
         messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100);
@@ -148,7 +148,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                  {"hud_hardware", HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
                  {"hud_memory", HudToolbar::PackPane{"hacker-elite:memory-pane"}},
                  {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
-                 {"hud_finance", HudToolbar::PackPane{"hacker-elite:finance-pane"}}, {"hud_sendmail", HudAction::SendMail}}}) {
+                 {"hud_finance", HudToolbar::PackPane{"hacker-elite:finance-pane"}}, {"hud_sendmail", HudToolbar::PackPane{"hacker-elite:mail-composer"}}}}) {
             toolbar.setSelection(HudAction::None);
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == action && !toolbar.takeRequest(),

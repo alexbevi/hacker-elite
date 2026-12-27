@@ -2859,10 +2859,10 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         prepare();
         failure = FailureRoute::Desktop;
         installNotification(notification->entry, current);
-    } else if (name == "reply" && argument.empty() && reply) {
+    } else if (name == "reply" && reply && argument.find(':') != std::string::npos) {
         prepare();
         failure = FailureRoute::Desktop;
-        installLocal(HudAction::SendMail, &reply->fields);
+        installLocal(HudToolbar::PackPane{argument}, &reply->fields);
     } else if (name == "launcher" && (argument == "show" || argument == "hide")) {
         prepare();
         if (argument == "hide") _software.reset();
@@ -2958,7 +2958,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         if (!registeredForm && route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (!route.parent.empty())
             throw std::runtime_error("Local pane cannot request a data source or parent");
-        if (reply && route.snapshot != MailComposer::snapshot)
+        if (reply && registeredForm != MailComposer::snapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
         if (registeredForm == MemoryPane::snapshot) {
@@ -2969,6 +2969,12 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         } else if (registeredForm == FinancePane::snapshot) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation, ScriptCancellation{}, std::move(toolbarSource)));
+        } else if (registeredForm == MailComposer::snapshot) {
+            const auto draft = composer() ? composer()->draft() : _session->state()->draft;
+            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                        draft, _now, operation, ScriptCancellation{}, reply,
+                                                        std::move(toolbarSource)));
+            next.draw();
         } else if (registeredForm) {
             const auto source = [&]() -> LocalFormPane::Source {
                 if (*registeredForm == LocalFormPane::hardwareSnapshot)
@@ -2986,17 +2992,13 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
                                                                    *_session, _now, operation));
             next.draw();
-        } else if (route.snapshot == MailComposer::snapshot) {
-            const auto draft = composer() ? composer()->draft() : _session->state()->draft;
-            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                        draft, _now, ScriptCancellation{}, reply, operation));
-            next.draw();
         } else {
             throw std::runtime_error("Local pane cannot request a data source or parent");
         }
         retireLocal();
         _localPane = std::move(next);
         replacement.commit();
+        if (reply && !_toolbar->bindsForm(paneName)) pane = HudAction::None;
     }
     _toolbar->setSelection(std::move(pane));
     _notifications->setSelection({});

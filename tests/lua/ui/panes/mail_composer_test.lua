@@ -1,18 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("actions", "hacker-elite:mail-composer", "")
   host.test("pickers", "hacker-elite:mail-composer", "")
   host.test("replacement", "hacker-elite:mail-composer", "alternate-composer")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("pane.composer") == "hacker-elite:mail-composer")
-  assert(host.snapshot() == "mail-draft" and host.collection() == "")
-  assert(host.event("pane.composer", "action", "send", 0, 0, false) == "send")
-  assert(host.event("pane.composer", "key", "Keypad Enter", 0, 0, false) == "return")
-  assert(host.event("pane.composer", "key", "Backspace", 0, 0, true) == "backspace")
   return nil
 end
 
@@ -28,7 +18,8 @@ local function actions()
   expect("close", "close")
   expect("send", "send", true, false)
   expect("send", "", false, false, true)
-  for key, command in pairs({ tab = "next", backspace = "erase", escape = "empty", ["return"] = "newline" }) do
+  for key, command in pairs({ Tab = "next", Backspace = "erase", Escape = "empty",
+    Return = "newline", ["Keypad Enter"] = "newline" }) do
     expect(key, command, false, false, true)
     expect(key, "")
   end
@@ -55,4 +46,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, actions = actions, pickers = pickers, replacement = replacement }
+return { cases = cases, actions = actions, pickers = pickers, replacement = replacement }

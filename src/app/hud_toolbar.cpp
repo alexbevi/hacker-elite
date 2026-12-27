@@ -15,7 +15,6 @@ struct Destination {
 };
 constexpr Destination destinations[]{
     {HudAction::None, "none"},
-    {HudAction::SendMail, "send-mail"},
     {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
 
 } // namespace
@@ -232,6 +231,7 @@ void HudToolbar::rebaseClock(std::uint32_t now) noexcept {
     if (_state->installed(HudUpgrade::ConnectionAnalysis)) _state->analysis->restartSlides(now);
 }
 HudToolbar::Request HudToolbar::resolve(std::string_view target) const { return _state->resolve(target); }
+bool HudToolbar::bindsForm(std::string_view target) const { return _state->packPanes.contains(target); }
 std::string_view HudToolbar::selection() const { return _state->selection(); }
 
 void HudToolbar::setSelection(Request pane) {

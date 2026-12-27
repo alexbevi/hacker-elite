@@ -113,7 +113,7 @@ def local_form_fixture(root):
 local function empty() return "" end
 local function handle(pane)
     if pane == "hacker-elite:hardware-pane" then return "local-form:details" end
-    if pane == "send-mail" then return "pane.composer" end
+    if pane == "hacker-elite:mail-composer" then return pane end
     if pane == "pane-action-rules:report" or pane == "pane-action-rules:history" then return pane end
     error("Unexpected pane")
 end
@@ -265,7 +265,7 @@ local function compose(_, height, part)
     elseif part == "connection-analysis" then
         icon("hud_analyser", "analyser", 195, y, "connection-analysis")
     else
-        icon("hud_sendmail", "newmail", 168, y, "send-mail")
+        icon("hud_sendmail", "newmail", 168, y, "hacker-elite:mail-composer")
         for i, item in ipairs(panes) do
             local action = item == "report" and report or history
             icon("hud_pack_" .. item, "pack-toolbar", offset + 27 * i, y, action)
@@ -277,7 +277,7 @@ end
 local function handle(state, action, analysis, selected, lan)
     if action == "lan-view" and lan then
         host.command("toggle-lan", "")
-    elseif action == "send-mail" or action == report or action == history or
+    elseif action == "hacker-elite:mail-composer" or action == report or action == history or
            (action == "connection-analysis" and analysis) then
         host.command("navigate", action == selected and "none" or action)
     end

@@ -1,7 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local pickers = (...).mail_pickers
 local key = "hacker-elite:desktop.compose."
-local editing = { tab = "next", backspace = "erase", escape = "empty", ["return"] = "newline" }
+local editing = {
+  Tab = "next", Backspace = "erase", Escape = "empty",
+  Return = "newline", ["Keypad Enter"] = "newline",
+}
 
 local function open()
   return "draft"

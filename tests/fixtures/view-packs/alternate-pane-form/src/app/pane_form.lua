@@ -6,7 +6,7 @@ local function handle(pane, reason)
     if pane == "hacker-elite:memory-pane" then return "hacker-elite:finance-pane" end
     if pane == "hacker-elite:status-pane" then return "hacker-elite:hardware-pane" end
     if pane == "hacker-elite:hardware-pane" then return "criminal.challenges" end
-    if pane == "send-mail" then return "pane.composer" end
+    if pane == "hacker-elite:mail-composer" then return pane end
     error("Unexpected pane")
 end
 

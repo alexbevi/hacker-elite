@@ -29,7 +29,7 @@ end
 
 local function handle(state, action, _, files, editing)
   if editing then
-    if action ~= "tab" then return "" end
+    if action ~= "Tab" then return "" end
     host.command("next", "")
   elseif action == "back" then host.command("close", "")
   elseif action == "reset" then host.command("clear", "")

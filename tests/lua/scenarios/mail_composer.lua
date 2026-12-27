@@ -189,6 +189,17 @@ local function retire()
   return nil
 end
 
+local function reply_without_shortcut()
+  reply()
+  assert(host.exists("shortcut") and not host.exists(launch))
+  assert(host.exists(title) and not host.exists("email_title") and not host.modal())
+  host.tick(1200)
+  assert(host.caption(to) == host.message("sender"))
+  click(close)
+  assert(not host.exists(title) and host.saved("to") == host.message("sender"))
+  return nil
+end
+
 local function failed_reply()
   reply()
   assert(host.exists("email_title") and not host.exists(title) and host.unchanged())
@@ -311,5 +322,6 @@ end
 return {
   edit = edit, limits = limits, translated = translated, failed_start = failed_start, failed_clear = failed_clear,
   prefill = prefill, retire = retire, cancel = cancel, failed_reply = failed_reply, translated_reply = translated_reply,
-  empty_reply = empty_reply, long_reply = long_reply, replacement = replacement, reload = reload
+  empty_reply = empty_reply, long_reply = long_reply, replacement = replacement, reload = reload,
+  reply_without_shortcut = reply_without_shortcut
 }

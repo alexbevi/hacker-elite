@@ -6,7 +6,7 @@ local function handle(state, action, launcher, current, overlay)
         if current == status then return "" end
         host.command("show", status)
     elseif action == memory then
-        host.command("show", "send-mail")
+        host.command("show", "hacker-elite:mail-composer")
     elseif action == "message" then
         host.command("show", memory)
     elseif action == "mission" then

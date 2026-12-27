@@ -25,6 +25,7 @@ local function expect(action, current, overlay, launcher, command, argument)
     assert(result == (command == "" and "" or state))
 end
 
+local composer = "hacker-elite:mail-composer"
 local finance = "hacker-elite:finance-pane"
 local hardware = "hacker-elite:hardware-pane"
 local memory = "hacker-elite:memory-pane"
@@ -39,7 +40,7 @@ local function navigation()
     expect("none", finance, "expanded", false, "close")
     expect("close", "mission", "compact", true, "close")
     expect("mission", "message", "compact", true, "notification")
-    expect("reply", "mission", "compact", false, "reply")
+    expect("reply", "mission", "compact", false, "reply", composer)
     expect("software", memory, "compact", false, "launcher", "show")
     expect("software", memory, "compact", true, "launcher", "hide")
     expect("unknown", "none", "compact", false, "")
@@ -47,7 +48,7 @@ local function navigation()
 end
 
 local function overlays()
-    expect("expand", "send-mail", "compact", false, "expand", "retire")
+    expect("expand", composer, "compact", false, "expand", "retire")
     expect("expand", "none", "layout", false, "")
     expect("collapse", hardware, "expanded", false, "compact")
     expect("collapse", "none", "compact", false, "")
@@ -61,7 +62,7 @@ end
 local function replacement()
     expect(hardware, "none", "compact", false, "show", status)
     expect(hardware, status, "compact", false, "")
-    expect("expand", "send-mail", "compact", false, "expand", "keep")
+    expect("expand", composer, "compact", false, "expand", "keep")
     return nil
 end
 
@@ -71,8 +72,8 @@ local function pane_forms()
     assert(host.step_text("handle", hardware, "show") == hardware)
     assert(host.step_text("handle", memory, "show") == memory)
     assert(host.step_text("handle", status, "show") == status)
-    assert(host.step_text("handle", "send-mail", "show") == "pane.composer")
-    assert(host.step_text("handle", "send-mail", "reply") == "pane.composer")
+    assert(host.step_text("handle", composer, "show") == composer)
+    assert(host.step_text("handle", composer, "reply") == composer)
     assert(host.step_text("handle", "unknown", "show") == "")
     return nil
 end
