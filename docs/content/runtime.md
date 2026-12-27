@@ -1722,13 +1722,15 @@ Status restarts its caption reveals. With the pointer over a
 [Revelation Tracker](tasks.md#revelation-tracker-view),
 [Trace Tracker](security.md#trace-tracker-view), the
 [Tutorial](tutorial.md#tutorial-window-view), a Gateway device window,
-[Security Bypass](software.md#security-bypass-tasks), or a
+[Security Bypass](software.md#security-bypass-tasks), IP Lookup or Probe, or a
 [LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
 that window. Progress panels retain task work, the visible progress width,
 and any LAN node placement. The candidate supplies the current phase caption
 and actions. Gateway device reloads preserve the last Motion Sensor reading
 and the active Gateway Nuke confirmation state, including the title reveal's
-original start time.
+original start time. IP Lookup and Probe retain the focused field, its text
+and any pending result reveal. Finish the active text composition before
+reloading either window.
 Elsewhere **F5** gives the [software launcher](#software-launcher)
 first priority, then the [Gateway layout](#gateway-layout), the open pane and
 the [expanded map](#expanded-map).

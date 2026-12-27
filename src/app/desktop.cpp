@@ -4105,9 +4105,11 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
         _remotePage.install(std::move(next)).start();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     };
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<IpLookupWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target), publish, taskWindowActions(task, "ip-lookup")));
+        std::move(target), publish, taskWindowActions(task, "ip-lookup"),
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);

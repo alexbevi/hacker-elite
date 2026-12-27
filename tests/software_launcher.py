@@ -170,6 +170,25 @@ end}
         folder = view_pack(root, manifest["version"], name, lookup_view, messages)
         (folder / "layout.lua").write_text(layout, encoding="utf-8")
 
+    lookup_reload = view_pack(root, manifest["version"], "software-lookup-reload", lookup_view)
+    lookup_manifest = json.loads((lookup_reload / "manifest.json").read_text(encoding="utf-8"))
+    updated = (lookup.replace('id("display")', 'id("address")')
+               .replace('id("go")', 'id("find")')
+               .replace('"go", key .. "go.tooltip"', '"search", key .. "go.tooltip"')
+               .replace('action == "go"', 'action == "search"')
+               .replace("325, 444, 185", "335, 444, 185")
+               .replace("326, 475, 185", "336, 475, 185")
+               .replace("510, 445, 13", "535, 445, 13")
+               .replace("513, 475, 65", "535, 475, 65"))
+    for name, source in (
+        ("moved", updated),
+        ("bad", updated.replace("host.input(id, ", 'host.input(id .. " missing", ')),
+    ):
+        lookup_manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(lookup_reload / (name + ".json"), lookup_manifest)
+        (lookup_reload / (name + ".lua")).write_text(source, encoding="utf-8")
+    shutil.copyfile(lookup_reload / "moved.json", lookup_reload / "manifest.json")
+
     target = "revelation-tracker-window"
     source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
     custom = (source.replace("now + 4000", "now + 5000")

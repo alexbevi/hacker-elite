@@ -80,6 +80,7 @@ public:
                                                std::int64_t millisecondsPerGrapheme, std::uint32_t now);
     // Call after queued input, before the next draw. Typing does not cancel reveal.
     void updateCaptions(std::uint32_t now, bool enabled = true);
+    std::optional<InputFieldReveal> committedReveal(std::string_view id) const;
     // Rejected edits preserve the value/frame. Diagnostics contain no entered text.
     const std::string &lastError() const { return _error; }
 

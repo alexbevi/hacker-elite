@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to the IP Lookup and Probe window.**
-Replace its Lua controls without losing the entered address, query result
-or task selection. Verify a changed action and retention of the active input
-and result when a candidate fails.
+**Extend live reload to the in-game password task windows.**
+Preserve the task and its current results while replacing the Lua layout and
+controls. Verify the active and rejected view paths using synthetic fixtures.
 
 ## Desktop and core simulation priorities
 

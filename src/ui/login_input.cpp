@@ -337,6 +337,19 @@ void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
             advance(_committedCaptions[i]);
 }
 
+std::optional<InputFieldReveal> LoginInput::committedReveal(std::string_view id) const {
+    for (std::size_t i = 0; i < _fields.size() && i < _committedCaptions.size(); ++i) {
+        const auto &field = _fields[i];
+        if (field->button->id() != id) continue;
+        const auto &pending = _committedCaptions[i];
+        if (!pending || pending->cancelled || !pending->writes[i]) return {};
+        const auto &caption = *pending->captions[i];
+        if (!caption.active()) return {};
+        return InputFieldReveal{field->button->id(), std::string(caption.target()), caption.duration(), pending->start};
+    }
+    return {};
+}
+
 void LoginInput::cancelComposition() {
     if (_composition) {
         HE_DEBUG(2, Debug::Component::Input, "Composition cancelled field=%s", _composition->button->id().c_str());

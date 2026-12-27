@@ -38,4 +38,64 @@ local function play()
   return nil
 end
 
-return {play = play}
+local function reload()
+  local suffix = " " .. host.instance()
+  local probe = host.probe()
+  local prefix = probe and "ipprobe_" or "iplookup_"
+  local display = prefix .. "display" .. suffix
+  local address = prefix .. "address" .. suffix
+  local go = prefix .. "find" .. suffix
+  local close = prefix .. "close" .. suffix
+  local result = probe and "No computer at this address" or "IP Not found"
+  local cpu = host.control("svb_priority 0")
+  local retired = host.control(close)
+  click(display)
+  host.key("Escape", false)
+  host.text_input("unlisted")
+  assert(host.caption(display) == "unlisted")
+
+  host.point_at(display)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.same_task() and host.control("svb_priority 0") == cpu)
+  assert(not host.exists(display) and host.bounds(address, "x") == (probe and 336 or 335))
+  assert(host.caption(address) == "unlisted")
+  host.activate_retired(retired)
+  host.tick(1)
+  assert(host.same_task(), "Retired IP window close reached the running task")
+  host.text_input(" fixture")
+  assert(host.caption(address) == "unlisted fixture", "Input focus did not follow the field")
+
+  click(go)
+  for _ = 1, 90 do
+    local visible = host.caption(address)
+    if #visible > 0 and result:sub(1, #visible) == visible then break end
+    host.tick(100)
+  end
+  local partial = host.caption(address)
+  assert(#partial > 0 and #partial < #result and result:sub(1, #partial) == partial,
+         "New query action did not start the result reveal")
+  host.point_at(address)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  local carried = host.caption(address)
+  assert(host.same_task(), "Reload changed the running task or its selection")
+  assert(carried:sub(1, #partial) == partial and result:sub(1, #carried) == carried,
+         ("Reload changed result prefix from %q to %q"):format(partial, carried))
+  host.tick(2000)
+  assert(host.caption(address) == result, "Reloaded result reveal stalled")
+
+  local accepted = host.control(address)
+  host.select_manifest("software-lookup-reload", "bad")
+  host.point_at(address)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Incomplete IP Lookup layout"))
+  assert(host.control(address) == accepted and host.caption(address) == result and host.same_task())
+  host.dismiss()
+  click(close)
+  host.tick(1)
+  assert(not host.exists(address) and not host.exists("svb_priority 0"))
+  return nil
+end
+
+return {play = play, reload = reload}

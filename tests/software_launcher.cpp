@@ -542,6 +542,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!session.tasks()->contains(task) && !desktop.buttons().get("svb_priority 0"),
                 "Closing the Lookup replacement left its task or CPU row");
     }
+    for (const bool probe : {false, true}) {
+        auto shared = sharedData();
+        const auto pack = root / "software-lookup-reload";
+        fs::copy_file(pack / "moved.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+        shared->developmentPacks = {base, pack};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        const std::string title = probe ? "IP_Probe" : "IP_Lookup";
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title, 2, 2, 0, 0, 1.f, 10}, 17}});
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+        const auto task = session.tasks()->first(title);
+        require(task && session.ipLookup(task) && session.ipProbe(task) == probe && !desktop.takeError(),
+                "Reload fixture IP tool did not launch");
+
+        const auto files = snapshot(root / "active");
+        const Test::InspectionScenario lookup(*renderer, *window, root, "ip_lookup_window.lua");
+        using enum ScriptKind;
+        lookup("reload", desktop, *shared, 2003, {
+            {"instance", {}, String, [&](auto) { return std::to_string(task.instance); }},
+            {"same_task", {}, Boolean, [&](auto) {
+                return session.tasks()->first(title) == task && session.tasks()->selected() == task;
+            }},
+            {"probe", {}, Boolean, [&](auto) { return probe; }},
+        });
+        require(!session.tasks()->contains(task) && snapshot(root / "active") == files,
+                "Reloaded IP tool survived Close or wrote profile data");
+    }
     for (const float version : {1.f, 2.f, 3.f}) {
         auto shared = sharedData("task-launch");
         GameSession session;
