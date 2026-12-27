@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <span>
 #include <vector>
 
 namespace HackerElite {
@@ -62,6 +63,27 @@ std::size_t roleIndex(const auto &roles, std::string_view role) {
     return static_cast<std::size_t>(found - roles.begin());
 }
 
+constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
+
+struct BorderColors {
+    ThemeColor low, high;
+};
+constexpr std::array<BorderColors, 3> legacyBorderColors{{
+    {{.2f, .2f, .4f}, {.3f, .3f, .5f}},
+    {{.2f, .2f, .5f}, {.5f, .5f, .6f}},
+    {{.5f, .5f, .6f}, {.7f, .7f, .6f}},
+}};
+constexpr ThemeColor legacyBorderOutline{.3f, .3f, .7f};
+
+ThemeColor borderColor(std::span<const ScriptValue> values) {
+    const auto channel = [](const ScriptValue &value) {
+        const auto component = std::get<double>(value);
+        if (!(component >= 0 && component <= 1)) throw std::runtime_error("File window border color out of range");
+        return static_cast<float>(component);
+    };
+    return {channel(values[0]), channel(values[1]), channel(values[2])};
+}
+
 struct PhaseCaption {
     std::string key;
     int millisPerGrapheme;
@@ -100,6 +122,8 @@ struct FileToolLayout {
     std::array<Sprite, 4> sprites;
     PhaseCaptions captions;
     std::optional<std::uint32_t> moveDuration;
+    std::array<std::optional<BorderColors>, 3> borderColors;
+    std::optional<ThemeColor> borderOutline;
     EditorLayout editor;
 };
 
@@ -163,6 +187,17 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             if (sprite.name.empty()) throw std::runtime_error("File sprite style requires declared artwork");
             sprite.opacity = number(values[1], -1, 100);
             sprite.fit = std::get<bool>(values[2]);
+            return {};
+        }},
+        {"border", {String, Number, Number, Number, Number, Number, Number}, Nil, [&](auto values) -> ScriptValue {
+            auto &palette = layout.borderColors[roleIndex(appearances, string(values[0]))];
+            if (palette) throw std::runtime_error("Duplicate file window border palette");
+            palette = BorderColors{borderColor(values.subspan(1, 3)), borderColor(values.subspan(4, 3))};
+            return {};
+        }},
+        {"border_outline", {Number, Number, Number}, Nil, [&](auto values) -> ScriptValue {
+            if (layout.borderOutline) throw std::runtime_error("Duplicate file window border outline");
+            layout.borderOutline = borderColor(values);
             return {};
         }},
         {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -302,6 +337,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     bool moved = false;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
+    ThemeColor borderOutline{};
     TextRenderer legacy, shaped;
     std::unique_ptr<Caption> caption;
     std::array<std::unique_ptr<Caption>, 2> labels;
@@ -700,6 +736,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<std::shared_ptr<Button>, 4> controls;
         std::unique_ptr<ImageTexture> icon;
         std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
+        ThemeColor borderOutline;
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         int extent = 120;
@@ -752,10 +789,12 @@ struct FileToolWindow::State final : FileToolPresentation,
             next.close = {sprite(1), sprite(2), sprite(3)};
         }
         const auto &border = next.controls[1]->bounds;
-        next.borders = {
-            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
-            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
-            std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
+        for (std::size_t i = 0; i < next.borders.size(); ++i) {
+            const auto colors = layout.borderColors[i].value_or(legacyBorderColors[i]);
+            next.borders[i] = std::make_unique<ImageTexture>(
+                renderer, makeButtonBackground(border.w, border.h, colors.high, colors.low));
+        }
+        next.borderOutline = layout.borderOutline.value_or(legacyBorderOutline);
         constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
         for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
             const auto &control = layout.controls[i];
@@ -776,6 +815,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         icon = std::move(next.icon);
         close = std::move(next.close);
         borders = std::move(next.borders);
+        borderOutline = next.borderOutline;
         progressExtent = next.extent;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
@@ -1024,7 +1064,8 @@ void FileToolWindow::draw() {
     s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
     check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
     if (appearance != ButtonState::Normal) {
-        check(SDL_SetRenderDrawColorFloat(&s.renderer, .3f, .3f, .7f, 1));
+        const auto color = s.borderOutline;
+        check(SDL_SetRenderDrawColorFloat(&s.renderer, color.red, color.green, color.blue, 1));
         const SDL_FRect outline{float(border.x), float(border.y), float(border.w), float(border.h)};
         check(SDL_RenderRect(&s.renderer, &outline));
     }

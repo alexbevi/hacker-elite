@@ -1,5 +1,24 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local function check_palette(border)
+  local x = host.bounds(border, "x") + host.bounds(border, "w") - 3
+  local y = host.bounds(border, "y")
+  for index, state in ipairs({"reset", "hover", "press"}) do
+    host.interact(state, border)
+    local pixel = host.rgb(x, y + 5)
+    local channels = {pixel >> 16, (pixel >> 8) & 255, pixel & 255}
+    for other, value in ipairs(channels) do
+      if other ~= index then
+        assert(channels[index] > value + 40, "Replacement border color did not render in " .. state)
+      end
+    end
+    if index > 1 then
+      assert(host.rgb(x, y) == 0xff00ff, "Replacement outline did not render in " .. state)
+    end
+  end
+  host.interact("reset", border)
+end
+
 local function reload()
   local prefix = host.prefix()
   local suffix = " " .. host.instance()
@@ -20,6 +39,7 @@ local function reload()
   assert(host.bounds(progress, "w") == host.progress_width(150))
   assert(host.tooltip(title) == "Tool panel v1.0")
   assert(host.rgb(x + 4, y + 4) == 0x6267b5)
+  check_palette(prefix .. "border" .. suffix)
   host.tick(250)
   assert(host.bounds(title, "y") ~= target_y, "Reload shortened the active movement")
   host.tick(750)

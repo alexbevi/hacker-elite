@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool border colors into the pack views.**
-Let the shared Lua view declare the colors for normal, hovered and pressed
-borders. Preserve the recovered default palette and corner orientation. Check a
-replacement palette through live reload and keep texture generation in C++.
+**Move the file-tool progress color policy into the pack views.**
+Let the view choose the progress fill for the current work width and hover
+state. Preserve the recovered default colors and negative-width clipping. Reuse
+the accepted style between input or work changes and exercise a replacement
+through live reload.
 
 ## Desktop and core simulation priorities
 

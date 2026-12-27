@@ -239,8 +239,12 @@ and clips it to the viewport before drawing. A zero-work readback checks the
 leftward green region without relying on overflowing SDL geometry. The border
 uses alpha 0.85 and the recovered opposed-corner palettes: normal
 (.2,.2,.4)/(.3,.3,.5), hover (.2,.2,.5)/(.5,.5,.6), pressed
-(.5,.5,.6)/(.7,.7,.6). Only hover/pressed draw the .3,.3,.7 outline. Texture alpha
-uses an 8-bit approximation; native OpenGL raster parity has not been measured.
+(.5,.5,.6)/(.7,.7,.6). Only hover/pressed draw the .3,.3,.7 outline. Read-only
+reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the same choices
+in FileCopier::BorderDraw and LogDeleter::BorderDraw. The
+[shared file-tool view](../content/file-tools.md#file-tool-window-bindings)
+declares these colors. Texture alpha uses an 8-bit approximation. Native OpenGL
+raster parity remains unmeasured.
 
 ### Ownership and supported route
 

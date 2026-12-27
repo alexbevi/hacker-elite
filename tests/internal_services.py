@@ -48,6 +48,13 @@ def variants(root, base, test_machine=False):
         widget.write_text(widget.read_text()
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
             .replace("host.move_duration(1000)", "host.move_duration(200)")
+            .replace('host.border("normal", 0.2, 0.2, 0.4, 0.3, 0.3, 0.5)',
+                     'host.border("normal", 0.45, 0.1, 0.1, 0.95, 0.1, 0.1)')
+            .replace('host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)',
+                     'host.border("hover", 0.1, 0.45, 0.1, 0.1, 0.95, 0.1)')
+            .replace('host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)',
+                     'host.border("pressed", 0.1, 0.1, 0.45, 0.1, 0.1, 0.95)')
+            .replace("host.border_outline(0.3, 0.3, 0.7)", "host.border_outline(1.0, 0.0, 1.0)")
             .replace('ui .. "title"', '"' + tool + '-layout:title"')
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.finished" and "' + tool + '-layout:finished" or ui .. key, phase[2])')

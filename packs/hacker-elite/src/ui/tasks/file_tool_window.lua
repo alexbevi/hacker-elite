@@ -7,6 +7,10 @@ end
 local function create(icon, controls, style)
     local function compose()
         controls()
+        host.border("normal", 0.2, 0.2, 0.4, 0.3, 0.3, 0.5)
+        host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)
+        host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)
+        host.border_outline(0.3, 0.3, 0.7)
         if icon then
             host.move_duration(1000)
             host.sprite("icon", icon)

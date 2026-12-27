@@ -794,12 +794,18 @@ returns `"window"` and declares each control role once.
 | `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Defrag uses `start`. The other views use `select`. |
 | `sprite(role, path)` | Image-based panels each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover` and `close-pressed`. |
 | `sprite_style(role, opacity, fit)` | Optional style after declaring a sprite. Opacity is a percentage or −1 to preserve source alpha. `fit` scales artwork to the control rectangle. Defaults are 100 and true. |
+| `border(state, lowR, lowG, lowB, highR, highG, highB)` | Declare normalized RGB corner colors once per `normal`, `hover` or `pressed` state. Low is the top-left and bottom-right color. |
+| `border_outline(r, g, b)` | Declare the normalized RGB outline for hovered and pressed borders once. |
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter and the log tools declare all their caption phases. Zero displays the full caption immediately. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
+
+Border and outline declarations are optional for existing custom views. Each
+omitted declaration uses the original palette entry. C++ builds the border
+textures from the accepted layout and blends them at the original alpha.
 
 The title anchors movement. The Lua views declare travel time and offsets. C++
 interpolates the controls together while the selected task continues to work.
