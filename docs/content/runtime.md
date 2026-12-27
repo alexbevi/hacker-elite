@@ -1188,6 +1188,24 @@ handled before this order. Events that no early handler accepts continue to
 form and control delivery. An invalid order is reported once and the host
 keeps the prior order.
 
+### Desktop form input
+
+When the early handlers decline, the
+[form input view](../../packs/hacker-elite/src/app/desktop_form_input.lua)
+receives `route(owner, enter, running, modal)` for an available native form.
+Owners are `links`, `computer`, `quotes`, `bank-account`, `registration` and
+`public-editor`. `enter` covers Return and keypad Enter on key down.
+Desktop reuses the result while these inputs match.
+
+Return `form` to deliver to the current form or `controls` to use the shared
+controls. A public editor behind a modal can only use `controls`. While
+paused, its Enter event can use `controls` or `ignore`. The default uses
+`form` whenever available and `ignore` for the paused public editor's Enter.
+If the bank account form declines the event or no form is present, the shared
+controls receive it. Window and focus checks remain with the input owners.
+An invalid route retires the policy and the current event uses the prior
+dispatch rules.
+
 ### Frontend input routing
 
 The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)

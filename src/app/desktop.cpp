@@ -189,6 +189,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareFrameUpdate(content);
     prepareDrawLayers(content);
     prepareEarlyInput(content);
+    prepareFormInput(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -1704,24 +1705,34 @@ Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(con
     const auto handled = get<CriminalRecordPage>() ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
     return page->event(event, now) ? handled : EventResult::Unhandled;
 }
-bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal) {
+bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter) {
+    const auto deliver = [&]<class Page>(FormInput owner, Page &page) {
+        switch (desktop.selectFormDelivery(owner, enter)) {
+        case FormDelivery::Controls: return false;
+        case FormDelivery::Ignore: return true;
+        case FormDelivery::Form: break;
+        }
+        if constexpr (std::is_same_v<Page, BankAccountPage>)
+            return page.event(event);
+        else if constexpr (requires { page.event(event, now); })
+            page.event(event, now);
+        else
+            page.event(event);
+        return true;
+    };
     if (auto *links = get<FilteredList>())
-        links->event(event, now);
-    else if (auto *computer = get<RemoteComputerPage>())
-        computer->event(event, now);
-    else if (auto *quotes = get<StockMarketPage>())
-        quotes->event(event, now);
-    else if (auto *account = get<BankAccountPage>())
-        return account->event(event);
-    else if (auto *registration = get<AccountRegistrationPage>())
-        registration->event(event);
-    else if (auto *page = get<PublicServerForm>(); page && page->input() && !modal) {
-        if (!enter || running)
-            page->event(event);
-    } else {
-        return false;
-    }
-    return true;
+        return deliver(FormInput::Links, *links);
+    if (auto *computer = get<RemoteComputerPage>())
+        return deliver(FormInput::Computer, *computer);
+    if (auto *quotes = get<StockMarketPage>())
+        return deliver(FormInput::Quotes, *quotes);
+    if (auto *account = get<BankAccountPage>())
+        return deliver(FormInput::BankAccount, *account);
+    if (auto *registration = get<AccountRegistrationPage>())
+        return deliver(FormInput::Registration, *registration);
+    if (auto *page = get<PublicServerForm>(); page && page->input())
+        return deliver(FormInput::PublicEditor, *page);
+    return false;
 }
 void Desktop::ActiveRemotePage::draw() {
     if (auto *page = presentation<PanePresentation>(_page))
@@ -3420,7 +3431,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (const auto handler : _earlyInputHandlers)
         if (handler(*this, event, now, enter))
             return;
-    if (!_remotePage.formEvent(event, now, enter, _session->state()->speed > 0, _messages.visible()))
+    if (!_remotePage.formEvent(*this, event, now, enter))
         _buttons.event(*_renderer, event);
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
     if (composer()) composer()->synchronizeInput();
@@ -3522,6 +3533,51 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         record(target, "Invalid Desktop early input order; using recovery order");
         for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
     }
+}
+
+void Desktop::prepareFormInput(const ContentSet &content) {
+    try {
+        _formInputView = content.activateView("hacker-elite:desktop-form-input");
+        static const std::array<std::string, 1> exports{"route"};
+        _formInputView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportFormInputFailure();
+    }
+}
+
+void Desktop::reportFormInputFailure() {
+    _formInputView.reset();
+    _formInputRoute.reset();
+    record("hacker-elite:desktop-form-input", "Invalid Desktop form route; using recovery input");
+}
+
+Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
+    const FormInputContext context{owner, enter, _session->state()->speed > 0, _messages.visible()};
+    const bool modalBlocked = owner == FormInput::PublicEditor && context.modal;
+    const bool pausedEnter = owner == FormInput::PublicEditor && !context.modal && enter && !context.running;
+    if (_formInputView) {
+        if (_formInputRoute && _formInputRoute->first == context) return _formInputRoute->second;
+        static constexpr std::array<std::string_view, 6> names{
+            "links", "computer", "quotes", "bank-account", "registration", "public-editor",
+        };
+        try {
+            const std::array<ScriptValue, 4> args{
+                std::string(names[static_cast<std::size_t>(owner)]), enter, context.running, context.modal,
+            };
+            const auto action = std::get<std::string>(_formInputView->invoke("route", args));
+            auto route = FormDelivery::Controls;
+            if (action == "form" && !modalBlocked && !pausedEnter) route = FormDelivery::Form;
+            else if (action == "ignore" && pausedEnter) route = FormDelivery::Ignore;
+            else if (action != "controls") throw std::runtime_error("Unavailable Desktop form delivery");
+            _formInputRoute.emplace(context, route);
+            return route;
+        } catch (const std::exception &) {
+            reportFormInputFailure();
+        }
+    }
+    if (modalBlocked) return FormDelivery::Controls;
+    if (pausedEnter) return FormDelivery::Ignore;
+    return FormDelivery::Form;
 }
 
 void Desktop::preparePresentationUpdate(const ContentSet &content) {

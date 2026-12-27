@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop's remaining form and control routing into the pack.**
-Let Lua select the current form or shared controls after early handlers
-decline an event. Preserve shared focus, window scoping, paused form
-behavior and the publication of actions triggered by the controls.
+**Move the gateway restore decision into the pack.**
+Let the pack choose when to install a ready exchange or recover a former
+gateway while opening a session. Keep the captured order, candidate
+validation and atomic publication native. Verify restart behavior against
+the [gateway exchange contract](content/services.md#gateway-exchanges).
 
 ## Desktop and core simulation priorities
 

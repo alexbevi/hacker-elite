@@ -158,6 +158,19 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
         });
         const auto world = [&]() -> SessionState & { return *active->state(); };
+        host.push_back({"seed_saved_links", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto count = number(args[0]);
+            require(count > 0 && count < 255, "Invalid saved-links fixture size");
+            auto &state = world();
+            for (int i = 1; i <= count; ++i) {
+                const auto address = "192.0.2." + std::to_string(i);
+                require(!state.findHost(address), "Saved-links fixture address already exists");
+                state.hosts.push_back(SessionHost{.address = address, .name = state.hosts.front().name,
+                                                  .owner = state.hosts.front().owner, .files = {}});
+                state.links.push_back(address);
+            }
+            return {};
+        }});
         const auto board = [&]() -> SessionMissionBoard & { return world().missionBoard.value(); };
         const auto offer = [&](Args a) -> SessionMissionOffer & { return board().offers.at(number(a[0]) - 1); };
         const auto mission = [&](Args a) -> const SessionMission & {

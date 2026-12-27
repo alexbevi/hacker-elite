@@ -126,6 +126,15 @@ def early_input_fixtures(root):
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
 
+def form_input_fixtures(root):
+    from view_fixture import view_pack
+
+    for name, action in (("form-input-controls", "controls"), ("form-input-invalid", "foreign-form")):
+        pack = view_pack(root, "0.1.0", name, "desktop-form-input")
+        (pack / "layout.lua").write_text(
+            f'return {{route = function(owner) assert(owner == "links"); return "{action}" end}}', encoding="utf-8")
+
+
 
 def app_checks(app, root, data, base):
     from navigation_fixture import RETIRED_FEATURES
@@ -187,6 +196,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 early_input_fixtures(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_early_input.lua"],
+                               cwd=temp, check=True, timeout=120)
+                form_input_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_form_input.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")

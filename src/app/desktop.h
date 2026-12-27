@@ -159,6 +159,16 @@ private:
     void prepareFrameUpdate(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
+    void prepareFormInput(const ContentSet &content);
+    enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
+    enum class FormDelivery { Controls, Form, Ignore };
+    struct FormInputContext {
+        FormInput owner;
+        bool enter, running, modal;
+        bool operator==(const FormInputContext &) const = default;
+    };
+    FormDelivery selectFormDelivery(FormInput owner, bool enter);
+    void reportFormInputFailure();
     ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
                                       std::function<void()> action);
     void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
@@ -449,7 +459,7 @@ private:
         void update(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
         EventResult earlyEvent(const SDL_Event &event, std::uint32_t now);
-        bool formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal);
+        bool formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
         void draw();
 
     private:
@@ -564,6 +574,8 @@ private:
     std::vector<DrawLayer> _drawLayers;
     using EarlyInput = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     std::vector<EarlyInput> _earlyInputHandlers;
+    std::unique_ptr<ScriptProgram> _formInputView;
+    std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _serviceUpdate;
