@@ -4,7 +4,6 @@ local function open(operation)
     if operation == "hud.header" then return "hacker-elite:hud-header" end
     if operation == "desktop.panes" then return "hacker-elite:desktop-panes" end
     if operation == "hud.toolbar" then return "hacker-elite:hud-toolbar" end
-    if operation == "map.expanded" then return "hacker-elite:expanded-map" end
     if operation == "hud.notifications" then return "hacker-elite:hud-notifications" end
     if operation == "hud.cpu" then return "hacker-elite:hud-cpu" end
     if operation == "gateway.restore" then return "hacker-elite:gateway-login" end

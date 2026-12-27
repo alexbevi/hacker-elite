@@ -114,7 +114,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                           MessageBox &messages, ScriptCancellation cancellation = {}) {
         return std::make_unique<ExpandedMap>(
             *renderer, shared.data, *shared.content, shared.locale, shared.assets->fonts, shared.assets->theme, buttons,
-            messages, session, *session.state(), *shared.resources, 1024, 7, shared.localized, std::move(cancellation));
+            messages, session, *session.state(), *shared.resources, 1024, 7, "hacker-elite:expanded-map",
+            shared.localized, std::move(cancellation));
     };
     const auto frame = [&](ExpandedMap &map, std::optional<SDL_Rect> clip = {}) {
         check(SDL_SetRenderClipRect(renderer.get(), nullptr));

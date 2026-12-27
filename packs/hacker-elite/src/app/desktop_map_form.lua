@@ -2,7 +2,7 @@
 
 local operations = {
     compact = "hacker-elite:compact-map",
-    expanded = "map.expanded",
+    expanded = "hacker-elite:expanded-map",
 }
 
 local function handle(kind, _)

@@ -196,7 +196,7 @@ end
 
 function check.failed_map() reject("hud_sendmail", small, large) end
 function check.invalid_map_form()
-    reject("hud_sendmail", small, nil, "Expanded map cannot request a data source or parent")
+    reject("hud_sendmail", small, nil, "not registered for this snapshot")
     assert(not host.exists(large))
 end
 function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end

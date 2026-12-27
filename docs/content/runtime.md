@@ -294,7 +294,6 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `login` | [Login screen](#login-screen) | None |
-| `map.expanded` | [Expanded map](#expanded-map) | None |
 | `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
@@ -581,12 +580,11 @@ and [save checks](sessions.md#saved-obituary-presentation).
 [`hacker-elite:desktop-map-form`](../../packs/hacker-elite/src/app/desktop_map_form.lua)
 receives `handle(kind, connection)` during desktop preparation for the
 `compact` map and on the first opening of the `expanded` map. Connection
-is `connected` or `disconnected`. For the compact map, return a qualified
-form ID registered for the `compact-map` snapshot. The default selects
-`hacker-elite:compact-map`. For the expanded map, return a game-entry
-operation with no collection, snapshot or parent. The default is `map.expanded`.
+is `connected` or `disconnected`. Return a qualified form ID registered
+with the corresponding `compact-map` or `expanded-map` snapshot. The bundled
+policy selects `hacker-elite:compact-map` and `hacker-elite:expanded-map`.
 
-Each map retains its selected form ID or operation through collapse, reopening and F5.
+Each map retains its selected form ID through collapse, reopening and F5.
 The host validates route edits and preserves camera position and route
 animation across view changes. Failed expanded-map preparation preserves the
 compact map and local pane, including any editable draft.
@@ -648,8 +646,10 @@ between views. A failed reload leaves the compact controls usable.
 
 ### Expanded map
 
-The `map.expanded` route selects [hacker-elite:expanded-map](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua).
-On first expansion Desktop calls `open()` and `compose(state, width, defcon)`.
+The bundled pack selects the registered
+[hacker-elite:expanded-map](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua)
+with its `expanded-map` snapshot. On first expansion Desktop calls `open()`
+and `compose(state, width, defcon)`.
 Return `"form"` after declaring one surface followed by up to 32 controls.
 Include one status field and one button with connected labels. All IDs must
 be unique. The prefixes `worldmap ` and `worldmaptempcon ` belong to location
@@ -2178,9 +2178,10 @@ equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list,
 [`connection-systems`](#connection-analysis-pane) for the Analysis diagram.
 The independent [Software launcher](#software-launcher) declares
 `installed-software` and [Gateway layout](#gateway-layout) declares
-`gateway-layout`. The [compact map](#compact-map) declares `compact-map`
-for its route presentation. Each adapter validates its expected snapshot before
-publishing the form.
+`gateway-layout`. The [compact map](#compact-map) and
+[expanded map](#expanded-map) declare `compact-map` and `expanded-map` for their
+route and location presentation. Each adapter validates its expected snapshot
+before publishing the form.
 
 A local form without a snapshot can issue `host.command("pack.action", local_action_name)`
 and return its current state. Desktop takes the request from the active

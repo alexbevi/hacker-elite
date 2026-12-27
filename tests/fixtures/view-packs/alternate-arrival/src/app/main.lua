@@ -6,7 +6,6 @@ local routes = {
   ["hud.toolbar"] = "hacker-elite:hud-toolbar",
   ["hud.notifications"] = "hacker-elite:hud-notifications",
   ["hud.cpu"] = "hacker-elite:hud-cpu",
-  ["map.expanded"] = "hacker-elite:expanded-map",
   ["gateway.restore"] = "hacker-elite:gateway-login",
   ["gateway.links"] = "hacker-elite:links",
   ["gateway.connection-failure"] = "hacker-elite:connection-failure",

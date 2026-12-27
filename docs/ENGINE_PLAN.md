@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the expanded map in its pack.**
-Bind its location and route presentation through the selected form.
-Preserve camera state, checked route edits and the handoff to the compact map.
+**Move recurring loan-interest settlement onto the shared Lua event transaction.**
+Keep account validation, the ordered notices and the resulting deadline in
+one candidate. Verify the same debit, notice and successor across save and
+restart before retiring superseded native dispatch.
 
 ## Desktop and core simulation priorities
 

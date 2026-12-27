@@ -1280,7 +1280,7 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
             auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, content, _shared->locale,
                                                       _shared->assets->fonts, _shared->assets->theme, _buttons,
                                                       _messages, *_session, world, *_shared->resources,
-                                                      1024, _now, _shared->localized, ScriptCancellation{}, operation);
+                                                      1024, _now, operation, _shared->localized);
             next->setAnimation(animation);
             next->draw();
             _expanded = std::move(next);

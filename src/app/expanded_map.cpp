@@ -206,7 +206,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
           const SessionState &initial, std::uint32_t uiSeed, bool localized,
           ScriptCancellation token, std::string_view route)
-        : renderer(&output), data(runtime), form(packs, route, "", "Expanded map"),
+        : renderer(&output), data(runtime), form(packs, route, GameEntry::Form::Direct::Desktop, snapshot),
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
@@ -517,8 +517,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 if (found == values.end() || found->local) return;
                 clicked.location = *found;
             }
-            const auto result = form.dispatch({"action", action}, clicked.connected, false, clicked.route.size() > 1,
-                                              !model->savedRoute.empty(), clicked.location && clicked.location->routed);
+            const std::array<ScriptValue, 6> args{form.page, action, clicked.connected, clicked.route.size() > 1,
+                                                  !model->savedRoute.empty(), clicked.location && clicked.location->routed};
+            const auto result = form.submit(args);
             if (!result.command || !current(clicked)) return;
             const auto &command = *result.command;
             const auto &name = command.name;
@@ -932,7 +933,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                          const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                          GameSession &session, const SessionState &initial, const Resources &resources, int width,
-                         std::uint32_t seed, bool force, ScriptCancellation cancellation, std::string_view route) {
+                         std::uint32_t seed, std::string_view route, bool force, ScriptCancellation cancellation) {
     initial.validate(content);
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
                                      session, initial, seed, force, std::move(cancellation), route);

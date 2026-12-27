@@ -69,7 +69,6 @@ local routes = {
     ["login"] = form("hacker-elite:login", "none"),
     ["hud.header"] = form("hacker-elite:hud-header", "none"),
     ["hud.toolbar"] = form("hacker-elite:hud-toolbar", "none"),
-    ["map.expanded"] = form("hacker-elite:expanded-map", "none"),
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
     ["desktop.panes"] = form("hacker-elite:desktop-panes", "none"),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
