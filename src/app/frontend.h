@@ -15,7 +15,6 @@
 #include <functional>
 #include <future>
 #include <map>
-#include <span>
 #include <string_view>
 
 namespace HackerElite {
@@ -113,11 +112,11 @@ private:
     void enterExplanation(std::uint32_t now);
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
-    std::string connectionDecision(std::string_view entry, std::span<const ScriptValue> args);
     void publishConnection(std::uint32_t now);
     void enterSession(const OnboardingProfile &profile, std::uint32_t now);
     void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);
+    void promptBootRetry(std::uint32_t now);
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
     std::unique_ptr<Desktop> prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now);
@@ -192,6 +191,7 @@ private:
     std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<LoadingSequence> _boot;
     std::unique_ptr<LoadingSequenceView> _bootView;
+    std::unique_ptr<ScriptProgram> _bootFlow;
     std::unique_ptr<LoginScreen> _login;
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _menuViews;
     std::unique_ptr<FormScreen> _menu;

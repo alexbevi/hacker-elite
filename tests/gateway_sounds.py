@@ -13,11 +13,31 @@ from pathlib import Path
 
 from effect_voices import wav
 from session_startup import fixtures as startup_fixtures
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     startup_fixtures(root, base)
     shutil.copytree(Path(__file__).parent / "fixtures/view-packs/detour", root / "detour")
+    flow = view_pack(root, "0.1.0", "boot-review", "gateway-boot-flow", {
+        "retry": "Review boot before publishing.",
+    })
+    (flow / "layout.lua").write_text('''local delayed = false
+    return {
+      handle = function(event)
+        if event == "return" then return "return" end
+        if event == "retry" and not delayed then
+          delayed = true
+          return "stay"
+        end
+        return "publish-desktop"
+      end,
+      retry_prompt = function()
+        if delayed then return "unselected:retry" end
+        return "boot-review:retry"
+      end,
+    }
+    ''', encoding="utf-8")
     (root / "sounds").mkdir()
     (root / "sounds/custom.wav").write_bytes(
         wav(struct.pack("<h", 16384) * 66150, bits=16)

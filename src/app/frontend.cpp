@@ -13,12 +13,27 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <span>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view connectionFlowView = "hacker-elite:gateway-connection-flow";
+constexpr std::string_view bootFlowView = "hacker-elite:gateway-boot-flow";
+
+std::string sequenceDecision(const ContentSet &content, std::unique_ptr<ScriptProgram> &program,
+                             std::string_view target, std::string_view entry, std::span<const ScriptValue> args) {
+    try {
+        if (!program) program = content.activateView(target);
+        return std::get<std::string>(program->invoke(entry, args));
+    } catch (...) {
+        program.reset();
+        throw;
+    }
+}
+
 std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values) {
     const auto &options = values.options;
     return {std::int64_t(options.resolution), std::int64_t(options.fontSize), options.buttonAnimation,
@@ -430,6 +445,7 @@ void Frontend::retireOnboarding() {
     _retryDesktop = false;
     _bootView.reset();
     _boot.reset();
+    _bootFlow.reset();
     _opening.reset();
     _restoreProfile.reset();
     _session.reset();
@@ -724,17 +740,6 @@ void Frontend::enterConnection(std::uint32_t now) {
     }
     consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
 }
-std::string Frontend::connectionDecision(std::string_view entry, std::span<const ScriptValue> args) {
-    try {
-        if (!_connectionFlow)
-            _connectionFlow = _shared->content->activateView("hacker-elite:gateway-connection-flow");
-        return std::get<std::string>(_connectionFlow->invoke(entry, args));
-    } catch (...) {
-        _connectionFlow.reset();
-        throw;
-    }
-}
-
 void Frontend::consumeConnection(std::uint32_t now) {
     if (_connection->takeError()) {
         _failed = true;
@@ -760,7 +765,7 @@ void Frontend::consumeConnection(std::uint32_t now) {
         if (selected) checkpoint = "selected";
         if (connected) checkpoint = "connected";
         const std::array<ScriptValue, 2> args{std::string(event), std::move(checkpoint)};
-        action = connectionDecision("handle", args);
+        action = sequenceDecision(*_shared->content, _connectionFlow, connectionFlowView, "handle", args);
         const bool known = action == "stay" ||
             (returning && action == "return") ||
             (!returning && action == "publish" && selected) ||
@@ -807,7 +812,7 @@ void Frontend::publishConnection(std::uint32_t now) {
     std::string reason = "gateway_failed";
     try {
         const std::array<ScriptValue, 2> args{mismatch, static_cast<bool>(result.cleanup)};
-        auto feedback = connectionDecision("failure", args);
+        auto feedback = sequenceDecision(*_shared->content, _connectionFlow, connectionFlowView, "failure", args);
         if (feedback != "gateway_mismatch" && feedback != "cleanup_failed" && feedback != "gateway_failed")
             throw std::runtime_error("Invalid gateway connection failure reason");
         reason = std::move(feedback);
@@ -857,7 +862,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 terminal->verifyCurrent(*_shared->content);
                 _session.reset();
                 _desktop.reset(); _pendingDesktop.reset(); _completion.reset();
-                _bootView.reset(); _boot.reset(); _opening.reset();
+                _bootView.reset(); _boot.reset(); _bootFlow.reset(); _opening.reset();
                 _autosaveNotice.reset(); _exitSaveFailed.reset();
                 _onboardingProfile.swap(preparedProfile); _restoreProfile.reset();
                 _terminal = std::move(report);
@@ -1011,14 +1016,42 @@ void Frontend::consumeBoot(std::uint32_t now) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Boot failed\n");
     }
-    if (_boot->takeReturnRequest()) {
+    const bool returning = _boot->takeReturnRequest();
+    std::string_view event = "return";
+    if (!returning) {
+        serviceSounds(_boot->takeSoundCommands());
+        const bool retry = std::exchange(_retryDesktop, false);
+        if (_boot->takeCompletionRequest()) event = "complete";
+        else if (retry) event = "retry";
+        else return;
+    }
+
+    std::string action;
+    try {
+        const std::array<ScriptValue, 1> args{std::string(event)};
+        action = sequenceDecision(*_shared->content, _bootFlow, bootFlowView, "handle", args);
+        if (action != "stay" && action != (returning ? "return" : "publish-desktop"))
+            throw std::runtime_error("Invalid gateway boot operation");
+    } catch (const std::exception &) {
+        action.clear();
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway boot operation rejected\n", stderr);
+    }
+
+    if (action == "return") {
         leaveSequence(*_boot, SequenceExit::Return, now);
         return;
     }
-    serviceSounds(_boot->takeSoundCommands());
-    const bool retry = std::exchange(_retryDesktop, false);
-    if (_boot->takeCompletionRequest() || retry)
-        enterDesktop(now);
+    if (returning) {
+        if (action.empty()) {
+            const auto &catalogs = _shared->content->catalogs();
+            _boot->messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                      catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+        }
+        return;
+    }
+    if (action == "publish-desktop") enterDesktop(now);
+    else promptBootRetry(now);
     if (_desktop)
         serviceSounds(_desktop->takeSoundCommands());
 }
@@ -1051,6 +1084,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _retryDesktop = false;
         _bootView.reset();
         _boot.reset();
+        _bootFlow.reset();
         persistPreference(StartupTransition::GatewayBooted);
         servicePreferences(now);
         if (result.cleanup)
@@ -1059,17 +1093,33 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Desktop preparation/publication failed: %s\n", why.what());
         const auto failedAt = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
-        _boot->messages.showYesNo(
-            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:session.boot.desktop-failed"),
-            failedAt,
+        promptBootRetry(failedAt);
+    }
+}
+
+void Frontend::promptBootRetry(std::uint32_t now) {
+    const auto &content = *_shared->content;
+    const auto &catalogs = content.catalogs();
+    const auto title = catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title");
+    const auto show = [&](const CatalogSelection &body) {
+        _boot->messages.showYesNo(title, body, now,
             [this] {
                 _boot->messages.close();
                 _retryDesktop = true;
             },
             [this] { _boot->messages.close(); });
+    };
+    try {
+        const auto key = sequenceDecision(content, _bootFlow, bootFlowView, "retry_prompt", {});
+        show(content.viewText(bootFlowView, _shared->locale, key));
+        return;
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway boot retry prompt rejected\n", stderr);
     }
+    show(catalogs.lookup(_shared->locale, "hacker-elite:session.boot.desktop-failed"));
 }
+
 void Frontend::bindTerminalPublication(Desktop &desktop) {
     const auto publish = [this](ViewForm::Model model, const OnboardingProfile *profile,
                                 const Desktop::TerminalAcceptance &accept) {

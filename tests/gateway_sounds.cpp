@@ -280,7 +280,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         returnToMembership(f, *shared, *f.connection(), 2510);
     }
     {
-        auto [shared, profiles] = sharedData();
+        auto [shared, profiles] = sharedData("boot-review");
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         // POSIX rejects the actual first write after boot preparation. Windows
@@ -311,13 +311,21 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         require(f.boot() && !f.desktop() && f.boot()->messages.visible(), "Blocked completion discarded boot");
         voices(f, 0);
         f.update(50000);
+        require(f.boot()->messages.text() == "Review boot before publishing.", "Boot ignored the selected retry prompt");
         voices(f, 0);
         fs::remove(profiles / "Agent.state1");
+        const auto lastCheck = f.boot()->buttons.get("syscheckUOS_13");
         click(f, f.boot()->buttons, "msgbox_yes", 50001);
+        require(f.boot() && !f.desktop() && f.session() && !f.session()->bootComplete &&
+                    f.boot()->messages.visible() && f.boot()->buttons.get("syscheckUOS_13") == lastCheck &&
+                    !fs::exists(profiles / "Agent.state1"),
+                "A held Retry attempted publication or replaced the accepted boot scene");
+        voices(f, 0);
+        click(f, f.boot()->buttons, "msgbox_yes", 50002);
         require(f.desktop() && f.session()->bootComplete, "Completion retry did not enter desktop");
         voices(f, 2);
         f.desktop()->messages().close();
-        click(f, f.desktop()->buttons(), "hud_mainmenu", 50002);
+        click(f, f.desktop()->buttons(), "hud_mainmenu", 50003);
         require(f.login() && !f.session(), "Completed sound flow did not log off");
         require(f.login()->input.replace("userid_name", "Agent") && f.login()->input.replace("userid_code", "ignored"),
                 "Cannot select completed sound flow");
@@ -325,7 +333,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         enter.type = SDL_EVENT_KEY_DOWN;
         enter.key.windowID = SDL_GetWindowID(&window);
         enter.key.key = SDLK_RETURN;
-        f.event(enter, 50003);
+        f.event(enter, 50004);
         require(f.desktop() && !f.boot() && f.session()->bootComplete, "Completed restoration replayed boot");
         voices(f, 2);
     }

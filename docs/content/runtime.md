@@ -1662,8 +1662,16 @@ Replacements receive checkpoint stages and signals without profile fields.
 For a failed write, `failure(mismatch, cleanup)` selects
 `gateway_mismatch`, `cleanup_failed`, or `gateway_failed`. Rejected
 feedback uses the generic gateway failure reason. A successful session
-handoff or Return retires the flow. Boot completion and Retry use checked
-session operations. A Return cannot advance either checkpoint.
+handoff or Return retires the flow.
+
+The retained [boot flow](../../packs/hacker-elite/src/app/gateway_boot_flow.lua)
+receives `handle(event)` for `return`, `complete`, and `retry`. It can accept
+`return` through the game entry, request `publish-desktop` on completion or
+Retry, or return `stay`. The host prepares the desktop and saves the completed
+session before publishing it. A failed save, held completion or held Retry
+keeps the last boot frame and offers the Retry prompt without replaying boot.
+`retry_prompt()` supplies the scoped catalog key for the question. An invalid
+prompt uses the generic retry question. The flow retires with the boot view.
 
 ### Button groups
 

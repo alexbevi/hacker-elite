@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway boot completion routing into Lua.**
-Let the pack direct return, completion and retry from the boot sequence.
-Preserve save-before-publication, initial-session ownership and retry
-after failed storage.
+**Select desktop reload targets in Lua.**
+Move the F5 precedence for task windows, the launcher, Gateway, panes and
+the active page to the pack. Preserve the live session and accepted view
+when candidate preparation fails.
 
 ## Desktop and core simulation priorities
 
