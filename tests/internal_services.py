@@ -208,15 +208,24 @@ def variants(root, base, test_machine=False):
         write_json(book / "reset.json", reset)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     target = "log-modifier-window"
-    modifier = view_pack(root, model["version"], "modifier-layout", target, {"submit": message("Apply draft")},
-                         modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+    modifier_modules = {"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"}
+    modifier = view_pack(root, model["version"], "modifier-layout", target,
+                         {"submit": message("Apply draft"), "working": message("Applying draft")},
+                         modules=modifier_modules)
     source = (base / model["views"][target]["script"]).read_text()
     manifest = json.loads((modifier / "manifest.json").read_text())
     revised = (source.replace("275, 122, 0x1c1e31", "300, 132, 0x23365a")
                .replace('"from", 82, 12, 176', '"from", 90, 12, 190')
                .replace('ui .. "editor.commit"', '"modifier-layout:submit"')
-               .replace('{6, "transfer-to"}, {7, "transfer-from"}', '{7, "transfer-from"}, {6, "transfer-to"}'))
-    for name, editor in (("replacement", revised), ("invalid", revised.replace('90, 12, 190', '290, 12, 190'))):
+               .replace('{6, "transfer-to"}, {7, "transfer-from"}', '{7, "transfer-from"}, {6, "transfer-to"}')
+               .replace("host.caption_route(phase, recipe)",
+                        'host.caption_route(phase, phase == "working" and "status.apply" or recipe)')
+               .replace('    editor()\nend', '    host.caption("status.apply", "modifier-layout:working", 0)\n    editor()\nend'))
+    for name, editor in (
+        ("replacement", revised),
+        ("invalid", revised.replace('90, 12, 190', '290, 12, 190')),
+        ("missing-route", revised.replace('and "status.apply" or recipe', 'and "status.missing" or recipe')),
+    ):
         manifest["views"]["window"]["script"] = name + ".lua"
         write_json(modifier / (name + ".json"), manifest)
         (modifier / (name + ".lua")).write_text(editor)
@@ -232,12 +241,13 @@ def variants(root, base, test_machine=False):
     folder = view_pack(root, model["version"], "password-keep-work", router)
     (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_work))
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_close.lua", root / "log_modifier_close.lua")
-    bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
-        namespace="hacker-elite", locale="en",
-        messages={"log-modifier.ui.status.finished": message("Invalid\ncaption")},
-        replaces=["log-modifier.ui.status.finished"])
-    bad_modifier["dependencies"] = {"hacker-elite": model["version"]}
-    write_json(root / "logs-modifier-bad-caption/manifest.json", bad_modifier)
+    bad_modifier = view_pack(root, model["version"], "logs-modifier-bad-caption", target,
+                             {"invalid": message("Invalid\ncaption")}, modules=modifier_modules)
+    (bad_modifier / "layout.lua").write_text(
+        source.replace("host.caption_route(phase, recipe)",
+                       'host.caption_route(phase, phase == "finished" and "status.invalid" or recipe)')
+        .replace('    editor()\nend',
+                 '    host.caption("status.invalid", "logs-modifier-bad-caption:invalid", 0)\n    editor()\nend'))
     recovery=gameplay_pack(root/"logs-undeleter-custom")
     recovery["requires"].append("log-undeleter-v1")
     recovery["dependencies"]={"hacker-elite":model["version"]}

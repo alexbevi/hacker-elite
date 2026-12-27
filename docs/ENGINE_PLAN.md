@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier's phase-to-caption mapping into the pack view.**
-Pass the current editor or work phase to the view and let it select the caption.
-Preserve the existing timing and preflight a replacement caption before
-publishing work. Check live reload and a failed caption through the task path.
+**Move Log Modifier's finished-task retirement decision into Lua.**
+Let the selected rule decide whether the task retires on the next visible
+update after completion. Preserve the default finished frame and keep handle
+validation, cancellation and removal in the task registry. Check a replacement
+decision through live task publication.
 
 ## Desktop and core simulation priorities
 

@@ -29,9 +29,14 @@ return window.create("software/log.tif", function()
     host.tooltip("title", ui .. "title")
     host.tooltip("progress", ui .. "progress.tooltip")
     host.tooltip("close", ui .. "close.tooltip")
-    for _, phase in ipairs({"target", "edit", "working", "finished"}) do
-        local key = "status." .. phase
-        host.caption(key, ui .. key, 0)
+    local captions = {
+        {"target", "status.target"}, {"editing", "status.edit"},
+        {"working", "status.working"}, {"finished", "status.finished"},
+    }
+    for _, route in ipairs(captions) do
+        local phase, recipe = table.unpack(route)
+        host.caption(recipe, ui .. recipe, 0)
+        host.caption_route(phase, recipe)
     end
     editor()
 end, {opacity = -1, fit = false})

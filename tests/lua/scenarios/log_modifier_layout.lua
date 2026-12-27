@@ -35,18 +35,25 @@ local function reload()
 
   cycle("Transfer sent", "Transfer received")
 
-  host.select_manifest("modifier-layout", "invalid")
-  host.move(source)
-  host.key("F5", false)
-  assert(host.modal() and host.contains(host.diagnostic(), "Incomplete file editor layout"))
-  assert(host.control(progress) == chrome and host.bounds(panel, "w") == 275)
-  draft_is_intact()
-  host.dismiss()
+  local function reject(manifest, diagnostic)
+    host.select_manifest("modifier-layout", manifest)
+    host.move(source)
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), diagnostic))
+    assert(host.control(progress) == chrome and host.bounds(panel, "w") == 275)
+    draft_is_intact()
+    host.dismiss()
+  end
+
+  reject("invalid", "Incomplete file editor layout")
+  reject("missing-route", "Missing file editor caption route or recipe")
+  local caption = host.caption(progress)
 
   host.select_manifest("modifier-layout", "replacement")
   host.move(source)
   host.key("F5", false)
   assert(host.diagnostic() == "" and host.control(progress) ~= chrome)
+  assert(host.caption(progress) == caption)
   draft_is_intact()
   local x, y = host.bounds(panel, "x"), host.bounds(panel, "y")
   assert(host.bounds(panel, "w") == 300 and host.bounds(source, "x") == x + 90)
@@ -56,4 +63,10 @@ local function reload()
   return nil
 end
 
-return {reload = reload}
+local function working()
+  host.tick(1)
+  assert(host.caption("logmodifier_progress " .. host.instance()) == "Applying draft")
+  return nil
+end
+
+return {reload = reload, working = working}

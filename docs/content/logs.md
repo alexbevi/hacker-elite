@@ -455,6 +455,7 @@ and checked submission.
 
 | Host | Contract |
 | --- | --- |
+| `caption_route(phase, recipe)` | Select a declared `caption` recipe for `target`, `editing`, `working` or `finished`. Supply one route for each phase. Older views with no routes use `status.target`, `status.edit`, `status.working` and `status.finished`. |
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
@@ -462,7 +463,9 @@ and checked submission.
 
 Development reload can move, restyle or reorder the live form while preserving
 field values and the selected type ID. The next click follows the newly accepted
-order. A rejected replacement leaves the prior form and draft available.
+order. Reload keeps the current caption. The next phase change uses the accepted
+route and preflights its caption before publishing the transition. A rejected
+replacement leaves the prior form and draft available.
 
 ### Live log tools
 

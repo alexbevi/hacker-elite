@@ -111,6 +111,8 @@ struct PhaseCaption {
     int millisPerGrapheme;
 };
 using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
+constexpr std::array<std::string_view, 4> modifierPhases{"target", "editing", "working", "finished"};
+using ModifierCaptions = std::array<std::string, modifierPhases.size()>;
 
 enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorControlCount };
 constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
@@ -143,6 +145,7 @@ struct FileToolLayout {
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
     PhaseCaptions captions;
+    ModifierCaptions modifierCaptions;
     std::optional<std::uint32_t> moveDuration;
     std::array<std::optional<BorderColors>, 3> borderColors;
     std::optional<ThemeColor> borderOutline;
@@ -248,6 +251,13 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
                 throw std::runtime_error("Invalid file window caption");
             return {};
         }},
+        {"caption_route", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            auto &recipe = layout.modifierCaptions[roleIndex(modifierPhases, string(values[0]))];
+            if (kind != FileToolKind::LogModifier || !recipe.empty() || string(values[1]).empty())
+                throw std::runtime_error("Invalid file editor caption route");
+            recipe = string(values[1]);
+            return {};
+        }},
         {"editor_panel", {Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil,
          [&](auto values) -> ScriptValue {
             auto &editor = layout.editor;
@@ -313,7 +323,11 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (kind == FileToolKind::LogUndeleter)
         requireCaptions({"status.target", "status.recovering", "status.finished"});
     if (kind == FileToolKind::LogModifier) {
-        requireCaptions({"status.target", "status.edit", "status.working", "status.finished"});
+        auto &routes = layout.modifierCaptions;
+        if (std::ranges::all_of(routes, [](const auto &key) { return key.empty(); }))
+            routes = {"status.target", "status.edit", "status.working", "status.finished"};
+        if (std::ranges::any_of(routes, [&](const auto &key) { return !layout.captions.contains(key); }))
+            throw std::runtime_error("Missing file editor caption route or recipe");
         const auto &editor = layout.editor;
         const auto panel = editor.controls[Panel];
         const auto fits = [&](SDL_Rect bounds) {
@@ -367,6 +381,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
     PhaseCaptions phaseCaptions;
+    ModifierCaptions modifierCaptions;
     ProgressFills progressFills;
     bool moved = false;
     std::unique_ptr<ImageTexture> icon;
@@ -581,6 +596,9 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         return next;
     }
+    std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase phase) {
+        return prepareCaption(modifierCaptions.at(static_cast<std::size_t>(phase)), true);
+    }
     void moveTo(SDL_Point position) noexcept {
         for (std::size_t i = 0; i < controls.size(); ++i) {
             controls[i]->bounds.x = position.x + movementOffsets[i].x;
@@ -714,8 +732,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::optional(WorkProgress{next.required, next.required - next.remaining}) : std::nullopt;
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
         if (phase != current)
-            *preview = prepareCaption(phase == LogModifierPhase::Editing ? "status.edit" :
-                                      phase == LogModifierPhase::Working ? "status.working" : "status.finished", true);
+            *preview = prepareModifierCaption(phase);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
         auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview),
             progressWidth(progress, progressExtent), destination, false, false, progress));
@@ -908,21 +925,22 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
     s.installChrome(s.prepareChrome(viewContent, prepared));
     s.phaseCaptions = std::move(prepared.captions);
+    s.modifierCaptions = std::move(prepared.modifierCaptions);
     s.progressFills = std::move(prepared.progressFills);
     if (s.isDefrag()) {
         s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
     }
-    s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
+    s.caption = s.values.modifier ? s.prepareModifierCaption(LogModifierPhase::Target) :
+                                   s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
     if (s.values.modifier) {
         const auto &progress = *s.values.modifier;
         if (progress.phase == LogModifierPhase::Editing) {
-            s.caption = s.prepareCaption("status.edit", true);
+            s.caption = s.prepareModifierCaption(progress.phase);
             s.createEditor(*progress.draft);
         } else if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
-            s.caption = s.prepareCaption(progress.phase == LogModifierPhase::Working ?
-                                        "status.working" : "status.finished", true);
+            s.caption = s.prepareModifierCaption(progress.phase);
             s.workProgress = WorkProgress{progress.required, progress.required - progress.remaining};
             s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         }
@@ -969,6 +987,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
+    s.modifierCaptions = std::move(layout.modifierCaptions);
     s.progressFills = std::move(layout.progressFills);
     s.editorView = std::move(editor);
     if (s.input) {

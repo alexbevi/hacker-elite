@@ -1308,11 +1308,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 click(data1); key(SDLK_ESCAPE); type("192.0.2.55");
                 for (int n = 0; n < 4; ++n) click(typeButton);
                 require(*computer.logs == original, "Editor changed the bank before Commit");
-                if (caseName == "logs-modifier-layout") {
+                const auto inspectModifier = [&](const std::string &step) {
                     const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_layout.lua");
-                    now = editor("reload", desktop, *shared, now, {
+                    now = editor(step, desktop, *shared, now, {
                         {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
                     });
+                };
+                if (caseName == "logs-modifier-layout") {
+                    inspectModifier("reload");
                     require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing &&
                                 *computer.logs == original, "Reload changed the accepted draft or its source");
                 }
@@ -1335,6 +1338,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(session.logModifier(handle)->phase == LogModifierPhase::Working &&
                             session.logModifier(handle)->required == cost && !get(from) &&
                             *computer.logs == original, "Commit did not lock fields and stage selected work");
+                if (caseName == "logs-modifier-layout") inspectModifier("working");
                 const bool stale = std::string_view(scenario).ends_with("-stale");
                 if (stale)
                     computer.logs->setSuspicious(18, 0);
