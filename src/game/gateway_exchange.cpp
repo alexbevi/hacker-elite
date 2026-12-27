@@ -45,12 +45,19 @@ SessionText exchangeText(std::string_view key, MessageArguments arguments = {}) 
     return {std::string(gatewayExchangeTarget), "hacker-elite:gateway.exchange." + std::string(key),
             std::move(arguments)};
 }
-void notice(const ContentSet &content, SessionState &candidate, std::string_view stage,
-            const ScriptCancellation &cancellation, MessageArguments args = {}) {
-    candidate = prepareActorNotice(content, candidate, PlayerActor{},
-        {"Uplink Corporation", exchangeText("sender"), exchangeText(std::string(stage) + ".subject"),
-            exchangeText(std::string(stage) + ".body", std::move(args))}, cancellation);
+MailResponse legacyExchangeNotice(std::string_view stage, MessageArguments args = {}) {
+    return {"Uplink Corporation", exchangeText("sender"), exchangeText(std::string(stage) + ".subject"),
+            exchangeText(std::string(stage) + ".body", std::move(args))};
 }
+
+MailResponse authoredExchangeNotice(std::string_view producer, std::span<const ScriptValue> args,
+                                    MessageArguments bodyArguments = {}) {
+    const auto field = [producer](const ScriptValue &key, MessageArguments arguments = {}) {
+        return SessionText{std::string(producer), std::get<std::string>(key), std::move(arguments)};
+    };
+    return {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2], std::move(bodyArguments))};
+}
+
 std::size_t index(const ScriptValue &value, std::size_t size) {
     const auto ordinal = std::get<std::int64_t>(value);
     require(ordinal > 0 && std::uint64_t(ordinal) <= size, "Gateway exchange device ordinal is out of range");
@@ -63,16 +70,17 @@ struct RemovedHardware {
     MessageArguments arguments;
 };
 
-std::string formatRemovals(const ContentSet &content, std::span<const RemovedHardware> removed,
+std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std::span<const RemovedHardware> removed,
                            const ScriptCancellation &cancellation) {
-    if (removed.empty()) return {};
+    if (removed.empty()) return std::nullopt;
 
     const auto selected = content.behavior(removalNoticeTarget);
+    const bool authoredNotice = selected.requirements.contains("gateway-removal-notice-v1");
     const auto &exports = selected.declaration.exports;
-    const auto compose = exports.find("compose");
+    const auto compose = exports.find(authoredNotice ? "compose_notice" : "compose");
     require(selected.requirements.contains("gateway-exchange-v1") && !selected.declaration.stateSchema &&
-                exports.size() == 1 && compose != exports.end() &&
-                compose->second.arguments == std::vector{Kind::Integer} && compose->second.result == Kind::String,
+                compose != exports.end() &&
+                compose->second.arguments == std::vector{Kind::Integer} && compose->second.result == (authoredNotice ? Kind::Nil : Kind::String),
             "Gateway removal notice provider has an invalid contract");
 
     bool composing = false;
@@ -80,7 +88,7 @@ std::string formatRemovals(const ContentSet &content, std::span<const RemovedHar
         require(composing, "Gateway removal notice host requires an active composition");
         return removed[index(args[0], removed.size())];
     };
-    auto rule = content.activate(removalNoticeTarget, {
+    std::vector<ScriptHostFunction> hosts{
         {"item_kind", {Kind::Integer}, Kind::String, [&](auto args) -> ScriptValue {
             return std::string(item(args).kind);
         }},
@@ -93,10 +101,24 @@ std::string formatRemovals(const ContentSet &content, std::span<const RemovedHar
             }
             return content.format(removalNoticeTarget, "en", key, entry.arguments).message.text;
         }},
-    }, cancellation);
+    };
+    std::optional<MailResponse> notice;
+    if (authoredNotice) {
+        hosts.push_back({"removal_notice", std::vector(4, Kind::String), Kind::Nil, [&](auto args) -> ScriptValue {
+            require(composing && !notice, "Gateway exchange can stage one removal notice");
+            notice = authoredExchangeNotice(removalNoticeTarget, args, {{"items", std::get<std::string>(args[3])}});
+            return {};
+        }});
+    }
+    auto rule = content.activate(removalNoticeTarget, std::move(hosts), cancellation);
     const std::array<ScriptValue, 1> args{std::int64_t(removed.size())};
     composing = true;
-    return std::get<std::string>(rule->invoke("compose", args, cancellation));
+    auto result = rule->invoke(compose->first, args, cancellation);
+    if (authoredNotice) return notice;
+
+    auto items = std::get<std::string>(std::move(result));
+    if (items.empty()) return std::nullopt;
+    return legacyExchangeNotice("removed", {{"items", std::move(items)}});
 }
 
 std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }
@@ -122,7 +144,7 @@ void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (readyNotice)
         appendActorNotice(candidate, PlayerActor{}, std::move(*readyNotice));
     else
-        notice(content, candidate, "ready", cancellation);
+        candidate = prepareActorNotice(content, candidate, PlayerActor{}, legacyExchangeNotice("ready"), cancellation);
 }
 
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
@@ -170,7 +192,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     stopped(cancellation);
     require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
                 gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
-    auto items = formatRemovals(content, removed, cancellation);
+    auto removalNotice = composeRemovalNotice(content, removed, cancellation);
     gateway.definition = order.definition;
     gateway.definitionValue = order.value;
     gateway.snapshot = order.snapshot;
@@ -179,7 +201,8 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (gateway.instanceId)
         gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
     gateway.readyExchange.reset();
-    if (!items.empty()) notice(content, candidate, "removed", cancellation, {{"items", std::move(items)}});
+    if (removalNotice)
+        candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
 }
 
 bool GameSession::hasGatewayExchangeAccess(const ContentSet &content) {
@@ -224,10 +247,7 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
             using enum ScriptKind;
             hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
                 require(running && !orderNotice, "Gateway purchase requires one confirmation notice");
-                const auto field = [](const ScriptValue &key) {
-                    return SessionText{std::string(gatewayExchangeTarget), std::get<std::string>(key), {}};
-                };
-                orderNotice = MailResponse{"Uplink Corporation", field(args[0]), field(args[1]), field(args[2])};
+                orderNotice = authoredExchangeNotice(gatewayExchangeTarget, args);
                 return {};
             }});
         }
@@ -251,10 +271,8 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
             after->randomSeed = random.state();
             *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
             after->worldSchedule->insertGatewayExchange(std::uint32_t(date), std::move(order));
-            if (orderNotice)
-                *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(*orderNotice), cancellation);
-            else
-                notice(content, *after, "ordered", cancellation);
+            auto confirmation = orderNotice ? std::move(*orderNotice) : legacyExchangeNotice("ordered");
+            *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(confirmation), cancellation);
             outcome = GatewayPurchaseOutcome::Ordered;
         }
     }

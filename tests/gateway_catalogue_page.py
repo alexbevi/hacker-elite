@@ -66,6 +66,12 @@ def variants(root, base):
         (folder / "scripts/flow.lua").write_text(
             f"return {{restore = function(restored, ready, destroyed) {body} end}}", encoding="utf-8")
     removal_rule = "gateway.exchange-removals"
+    authored_removals = """function(count)
+        assert(count == 6)
+        host.removal_notice("hacker-elite:gateway.exchange.sender", "org.example.flow:exchange.removed.subject",
+            "hacker-elite:gateway.exchange.removed.body", host.item_label(1, "hacker-elite:gateway.exchange.removed.cpu"))
+        return nil
+    end"""
     for name, compose in {
         "exchange-removals-reverse": """function(count)
             local labels = {}
@@ -80,15 +86,30 @@ def variants(root, base):
             return table.concat(labels, " / ")
         end""",
         "exchange-removals-invalid": 'function(count) return host.item_label(count + 1, "") end',
+        "exchange-removals-authored": authored_removals,
+        "exchange-removals-foreign": authored_removals.replace("org.example.flow:", "undeclared:"),
+        "exchange-removals-silent": "function(count) assert(count == 6); return nil end",
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("gateway-exchange-v1")
-        manifest["behaviors"] = {"removals": dict(model["behaviors"][removal_rule], script="scripts/flow.lua")}
+        authored = name in ("exchange-removals-authored", "exchange-removals-foreign", "exchange-removals-silent")
+        if authored:
+            manifest["requires"].append("gateway-removal-notice-v1")
+            catalog = folder / "locales/en.json"
+            entries = json.loads(catalog.read_text())
+            entries["messages"]["exchange.removed.subject"] = message("Hardware removed from your previous gateway")
+            write_json(catalog, entries)
+        declaration = dict(model["behaviors"][removal_rule], script="scripts/flow.lua")
+        export = "compose_notice" if authored else "compose"
+        signature = dict(declaration["exports"][export])
+        signature.pop("optional")
+        declaration["exports"] = {export: signature}
+        manifest["behaviors"] = {"removals": declaration}
         manifest["replacements"] = {f"hacker-elite:{removal_rule}": "removals"}
         write_json(folder / "manifest.json", manifest)
-        (folder / "scripts/flow.lua").write_text(f"return {{compose = {compose}}}", encoding="utf-8")
+        (folder / "scripts/flow.lua").write_text(f"return {{{export} = {compose}}}", encoding="utf-8")
     authored_delivery = (
         'host.deliver_gateway_exchange(host.exchange_definition(), "hacker-elite:gateway.exchange.sender", '
         '"org.example.flow:exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")'

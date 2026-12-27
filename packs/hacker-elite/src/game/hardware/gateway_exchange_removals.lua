@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local catalog = "hacker-elite:gateway.exchange."
 local label_key = {
-    cpu = "hacker-elite:gateway.exchange.removed.cpu",
-    memory = "hacker-elite:gateway.exchange.removed.memory",
+    cpu = catalog .. "removed.cpu",
+    memory = catalog .. "removed.memory",
     security = "",
 }
 
@@ -17,4 +18,13 @@ local function compose(count)
     return table.concat(labels, "\n")
 end
 
-return { compose = compose }
+local function compose_notice(count)
+    local items = compose(count)
+    if items ~= "" then
+        host.removal_notice(catalog .. "sender", catalog .. "removed.subject",
+            catalog .. "removed.body", items)
+    end
+    return nil
+end
+
+return { compose = compose, compose_notice = compose_notice }

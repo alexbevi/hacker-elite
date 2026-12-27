@@ -821,6 +821,35 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }
             require(rejected && diskSnapshot(home) == ready, "Invalid removal notice changed the saved Ready exchange");
 
+            const auto foreign = ContentSet::load({base, root / "exchange-removals-foreign"}, &shared->data);
+            bool refusedCatalog = false;
+            try {
+                (void)prepareSession(*shared->sessions, foreign, profile, {}, {}, nullptr, shared->resources->reader());
+            } catch (const std::runtime_error &) {
+                refusedCatalog = true;
+            }
+            require(refusedCatalog && diskSnapshot(home) == ready, "Invalid catalog recipe changed the saved Ready exchange");
+
+            const auto authored = ContentSet::load({base, root / "exchange-removals-authored"}, &shared->data);
+            const auto authoredRestore = prepareSession(*shared->sessions, authored, profile, {}, {}, nullptr,
+                                                        shared->resources->reader());
+            const auto &authoredState = *authoredRestore.state();
+            const auto &authoredNotice = authoredState.messages.back();
+            require(authoredRestore.gatewayExchanged() && authoredState.messages.size() == downgrade.messages.size() + 1 &&
+                        authoredNotice.sender == "Uplink Corporation" &&
+                        authoredNotice.subject.behavior == "hacker-elite:gateway.exchange-removals" &&
+                        formatSessionText(authored, "en", authoredNotice.subject) == "Hardware removed from your previous gateway" &&
+                        decodeSessionRecord(encodeSessionRecord(authoredState, authored), profile, authored).messages.back() == authoredNotice,
+                    "Selected removal recipe lost its producer, sender or saved text");
+            checkDowngrade(authoredState, "CPU (20 GHz)");
+
+            const auto silent = ContentSet::load({base, root / "exchange-removals-silent"}, &shared->data);
+            const auto silentRestore = prepareSession(*shared->sessions, silent, profile, {}, {}, nullptr,
+                                                      shared->resources->reader());
+            require(silentRestore.gatewayExchanged() && silentRestore.state()->gateway == authoredState.gateway &&
+                        silentRestore.state()->messages == downgrade.messages && diskSnapshot(home) == ready,
+                    "A silent removal provider changed anything beyond the exchange");
+
             const auto selected = ContentSet::load({base, root / "exchange-removals-reverse"}, &shared->data);
             auto prepared = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
             require(prepared.gatewayExchanged() && prepared.state()->messages.size() == downgrade.messages.size() + 1 &&

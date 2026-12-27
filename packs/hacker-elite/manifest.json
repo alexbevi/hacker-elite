@@ -60,6 +60,7 @@
     "gateway-exchange-v2",
     "gateway-ready-notice-v1",
     "gateway-order-notice-v1",
+    "gateway-removal-notice-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
     "hardware-warning-notice-v1",
@@ -1573,7 +1574,8 @@
       "script": "src/game/hardware/gateway_exchange_removals.lua",
       "state_schema": null,
       "exports": {
-        "compose": {"function": "compose", "arguments": ["integer"], "result": "string"}
+        "compose": {"function": "compose", "arguments": ["integer"], "result": "string", "optional": true},
+        "compose_notice": {"function": "compose_notice", "arguments": ["integer"], "result": "nil", "optional": true}
       },
       "limits": {"heap_bytes": 1048576, "instructions": 30000, "host_calls": 768}
     },

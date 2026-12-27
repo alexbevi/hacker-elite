@@ -688,16 +688,23 @@ positions and identities of files that fit.
 
 If hardware was removed, the selected
 [`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)
-provider uses `gateway-exchange-v1` with no state schema. Its
-`compose(count: integer) -> string` sees the removed items in operation order.
-During composition, `host.item_kind(index)` returns `cpu`, `memory` or
-`security` for a one-based item index. `host.item_label(index, key)` formats
-an authorized English catalog key with the item's named argument (`speed`,
-`amount` or `name` respectively). Security items also accept an empty key
-to use the saved device name. The default joins the labels with newlines.
-The return value supplies the existing removal mail's `items` argument. An
-empty string suppresses the mail. An error rejects the proposed restore and
-leaves the saved Ready transfer available for retry.
+provider uses `gateway-exchange-v1` with no state schema.
+The composer sees the removed items in operation order.
+`host.item_kind(index)` returns `cpu`, `memory` or `security` for a one-based
+item index. `host.item_label(index, key)` formats an authorized English
+catalog key with the item's named argument (`speed`, `amount` or `name`
+respectively). Security items also accept an empty key for the saved device
+name. The default joins the labels with newlines.
+
+With `gateway-removal-notice-v1`, `compose_notice(count)` returns nil and may call
+`host.removal_notice(from_key, subject_key, body_key, items)` once. The keys
+must be qualified and readable by the selected provider. The host supplies
+the `items` body argument, assigns the gateway service sender identity and
+stages the mail with the completed exchange. Older providers return a
+string from `compose(count)` for the original notice recipe. An empty legacy
+result or an authored composition that omits the call suppresses mail. An
+error rejects the proposed restore and leaves the saved Ready transfer
+available for retry.
 
 Body 146 retains the full purchased definition in the pending order, the Ready
 transfer and the installed gateway. After purchase, editing or removing the

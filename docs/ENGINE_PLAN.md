@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway exchange removal notice recipe to Lua.**
-Let the existing removal provider choose when to send the notice, its catalog
-keys and the ordered item list. Verify a downgrade on restore, including an
-invalid recipe that leaves the saved Ready exchange intact.
+**Move captured desktop pointer routing into the Lua input policy.**
+Pass the normalized motion or release and the current capture owner to Lua.
+Keep pointer tracking and revocable control lifetimes in C++. Verify that a
+captured drag consumes its release and that a retired capture cannot take input.
 
 ## Desktop and core simulation priorities
 
