@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Compose the Gateway confirmation dialog with shared task controls.**
-Use the existing task panel primitives for its controls and caption reveal.
-Retire dedicated button and label rendering while preserving the selected
-dialog flow, localized reveals, and checked Gateway publication.
+**Compose the Motion Sensor with shared canvas controls.**
+Use a canvas control for the indicator and apply the selected fill, outline
+and tooltip to the existing control on a proximity update. Retire the
+dedicated SDL drawing path and verify bundled and replacement appearance,
+reopen and dismissal through the driver scenario.
 
 ## Desktop and core simulation priorities
 

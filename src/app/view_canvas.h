@@ -34,6 +34,7 @@ public:
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
     void publishCaption(Caption value) noexcept;
+    void startCaptionReveal(std::string_view name, std::uint32_t now);
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;
     void select(int value) noexcept { _selected = value; }
@@ -133,6 +134,12 @@ private:
     };
     std::vector<Path> _paths;
     std::vector<Item> _items;
+    struct NamedReveal {
+        std::size_t index;
+        CatalogSelection label;
+        std::uint32_t duration;
+    };
+    std::map<std::string, NamedReveal, std::less<>> _captionReveals;
     Surface _paintSurface;
     std::shared_ptr<Button> _surface;
 };

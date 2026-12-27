@@ -70,6 +70,12 @@ local function confirmation(custom)
   local area = custom and {x = 66, y = 20, w = 116, h = 15} or {x = 40, y = 20, w = 107, h = 15}
   bounds(title, area)
   assert(host.caption(title) == (custom and "Confirm?" or "Nuke Gateway?"))
+  assert(host.rgb(area.x + 1, area.y + 1) == 0x204080, "Title lost its idle background")
+  host.point_at(title)
+  assert(host.current() == title and host.rgb(area.x + 1, area.y + 1) == 0x804020,
+         "Title lost its highlighted background")
+  host.down(title)
+  assert(not host.pressed(title), "Title became a pressable control")
   reopen()
   assert(host.control(title) == control, "CPU reopen replaced the confirmation")
 

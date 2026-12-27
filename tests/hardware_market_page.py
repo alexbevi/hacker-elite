@@ -60,7 +60,11 @@ def fixture(root, base):
             for state, suffix in enumerate(("", "_h", "_c")):
                 color = bytes((50 + 30 * icon, 70 + 55 * state, 210 - 16 * icon))
                 archive.writestr(f"graphics/upgrades/{name}{suffix}.tif", tiff(32, 32, 3, color * 1024))
-    (root / "graphics/theme.txt").write_text(theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\nMenuText 1 0.5 0.5\n")
+    (root / "graphics/theme.txt").write_text(
+        theme + "\nPanelBorder 0 1 1\nPanelHighlightBorder 1 1 0\nMenuText 1 0.5 0.5\n"
+        "ButtonNormalA 0.125 0.25 0.5\nButtonNormalB 0.125 0.25 0.5\n"
+        "ButtonHighlightedA 0.5 0.25 0.125\nButtonHighlightedB 0.5 0.25 0.125\n"
+    )
     (root / "data/gatewaydefs.txt").write_text(
         "Authored hardware limits\n"
         "numgateways 1\n"

@@ -4104,10 +4104,11 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
         *_session, task, now, std::move(target)));
 }
-void Desktop::presentGatewayDevice(TaskHandle task, std::string target) {
+void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
+    if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
-        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized, std::move(target)));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
+        *_session, task, now, std::move(target)));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
@@ -4183,7 +4184,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("trace-tracker", [&](std::string target) { presentTraceTracker(handle, now, std::move(target)); });
     else if (const auto *device = _session->gatewayDevice(handle)) {
         const auto kind = device->kind == GatewaySecurityDevice::MotionSensor ? "motion-sensor" : "self-destruct";
-        present("gateway.device", [&](std::string target) { presentGatewayDevice(handle, std::move(target)); }, kind);
+        present("gateway.device", [&](std::string target) { presentGatewayDevice(handle, now, std::move(target)); }, kind);
     } else if (_session->securityBypass(handle))
         present("security-bypass", [&](std::string target) { presentSecurityBypass(handle, now, std::move(target)); });
     else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))

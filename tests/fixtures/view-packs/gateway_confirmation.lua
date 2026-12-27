@@ -6,12 +6,13 @@ local function open()
   return "checking"
 end
 
-local function compose()
-  host.control("title", 66, 20, 116, 15, "confirmation-view:title", "")
-  host.control("confirm", 42, 20, 24, 15, key .. "yes", key .. "yes.tooltip")
-  host.control("cancel", 182, 20, 24, 15, key .. "no", key .. "no.tooltip")
-  host.reveal("review", "confirmation-view:armed", 90)
-  host.reveal("absent", "confirmation-view:missing", 80)
+local function compose(_, instance)
+  local title = "gatenuke_title " .. instance
+  host.text(title, "confirmation-view:title", "button", 66, 20, 116, 15, "hover", "")
+  host.text("gatenuke_yes " .. instance, key .. "yes", "button", 42, 20, 24, 15, "confirm", key .. "yes.tooltip")
+  host.text("gatenuke_no " .. instance, key .. "no", "button", 182, 20, 24, 15, "cancel", key .. "no.tooltip")
+  host.caption_reveal("review", title, "confirmation-view:armed", 90)
+  host.caption_reveal("absent", title, "confirmation-view:missing", 80)
   return "window"
 end
 

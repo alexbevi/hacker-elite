@@ -387,15 +387,18 @@ The selected [Gateway confirmation view](../../packs/hacker-elite/src/ui/tasks/g
 owns the three controls, dialog state and responses. C++ resolves the catalog
 keys and prepares all labels before publishing the window.
 
-- `open()` supplies a nonempty state of at most 256 bytes. `compose(state)`
-  uses `host.control(role, x, y, width, height, label, tooltip)` once for each
-  of `title`, `confirm`, and `cancel`. Use an empty key for no tooltip.
-  Declare named reveals with `host.reveal(key, label, milliseconds_per_grapheme)`
-  and return `"window"`.
+- `open()` supplies a nonempty state of at most 256 bytes.
+  `compose(state, instance)` uses the [shared canvas](runtime.md#view-execution)
+  and returns `"window"`. Use the task instance to make control IDs unique.
+  The dialog accepts `confirm` and `cancel` actions and a `hover` action
+  for a control that highlights without submitting a release.
+- `host.caption_reveal(name, control_id, label, milliseconds_per_grapheme)`
+  declares a reveal for an existing canvas caption. Use its name with
+  `host.reveal_title(name)`.
 - `handle(state, event)` receives `confirm`, `cancel`, or
   `device-unavailable` and returns the next nonempty state. Call
   `host.reveal_title(key)` once to start a declared reveal on the existing
-  title control. The composition keys and state names belong to the view.
+  title control. Reveal names and state names belong to the view.
 - `host.command("replace", "")` requests the checked Gateway operation from
   a confirm release. C++ defers publication while a world update is pending.
   A newer input supersedes the deferred request. When the operation returns

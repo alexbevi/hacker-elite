@@ -455,6 +455,24 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.control->bounds.y = item.origin.y;
             return {};
         }},
+        {"caption_reveal", {String, String, String, Integer}, Nil, [this](Args a) -> ScriptValue {
+            const auto &name = string(a[0]);
+            const auto &id = string(a[1]);
+            const auto item = std::ranges::find_if(_items, [&](const auto &entry) { return entry.control->id() == id; });
+            if (name.empty() || name.size() > 256 || _captionReveals.contains(name) ||
+                item == _items.end() || !item->source || !item->text)
+                throw std::runtime_error("Invalid named caption reveal");
+
+            const auto index = static_cast<std::size_t>(item - _items.begin());
+            auto label = lookup(string(a[2]));
+            auto caption = prepareCaption(index, label, item->text->style);
+            const auto rate = number(a[3], 1, 60000);
+            const auto duration = std::uint64_t(TextBuffer(_shared.data, caption.text).graphemes()) * rate;
+            if (!duration || duration > INT32_MAX)
+                throw std::runtime_error("Invalid named caption reveal duration");
+            _captionReveals.emplace(name, NamedReveal{index, std::move(label), static_cast<std::uint32_t>(duration)});
+            return {};
+        }},
         {"reveal", {Integer}, Nil, [this](Args a) -> ScriptValue {
             reveal(number(a[0], 1, 60000), {});
             return {};
@@ -721,6 +739,21 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
     auto &item = _items[value.index];
     item.text = std::move(value.label);
     item.control->caption = std::move(value.text);
+}
+
+void ViewCanvas::startCaptionReveal(std::string_view name, std::uint32_t now) {
+    const auto found = _captionReveals.find(name);
+    if (found == _captionReveals.end()) throw std::runtime_error("Unknown caption reveal");
+    auto [index, label, duration] = found->second;
+    auto &item = _items[index];
+    auto next = prepareCaption(index, label, item.text->style);
+    CaptionReveal timer(_shared.data);
+    timer.start(next.text, now, duration);
+
+    if (!item.shown) item.shown = std::move(item.text);
+    item.text = std::move(next.label);
+    item.source = std::move(label);
+    item.caption = std::move(timer);
 }
 
 void ViewCanvas::pressWhen(int value, bool invertPress) {
