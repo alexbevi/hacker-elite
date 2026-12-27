@@ -4062,9 +4062,10 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     }
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
-bool Desktop::needsRedrawOnTimeout() const {
-    return !live() || (_session->state()->connected && !_remotePage.get<VoicePhonePage>()) ||
-           inspectionPane() || !_taskWindows.empty() || animating();
+Desktop::FrameActivity Desktop::frameActivity() const {
+    if (!live()) return {};
+    return {true, _session->state()->connected, _remotePage.get<VoicePhonePage>() != nullptr,
+            inspectionPane() != nullptr, !_taskWindows.empty()};
 }
 std::optional<int> Desktop::nextWakeDelay() const {
     if (const auto *phone = _remotePage.get<VoicePhonePage>(); _frameUpdate && live() && phone)

@@ -145,6 +145,13 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     } catch (const std::exception &) {
         reportWakeFailure();
     }
+    try {
+        _redrawView = shared.content->activateView("hacker-elite:frontend-redraw");
+        static const std::array<std::string, 1> exports{"redraw"};
+        _redrawView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportRedrawFailure();
+    }
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     if (_loading) serviceSounds(_loading->takeSoundCommands());
@@ -1532,6 +1539,41 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
             return std::min(*delay, timeout.value_or(*delay));
     }
     return timeout;
+}
+
+void Frontend::reportRedrawFailure() {
+    _redrawView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend redraw policy failed; using native recovery redraws\n", stderr);
+}
+
+bool Frontend::redrawOnTimeout() {
+    if (autosavePending()) return true;
+
+    auto screen = activeInputScreen();
+    if (_desktop) screen = Screen::Desktop;
+    else if (_login) screen = Screen::Login;
+    const bool animation = animating();
+    const auto activity = _desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
+    if (_redrawView) {
+        try {
+            const std::array<ScriptValue, 7> args{
+                std::string(screenName(screen)), animation, activity.live, activity.connected,
+                activity.phone, activity.inspection, activity.taskWindows,
+            };
+            return std::get<bool>(_redrawView->invoke("redraw", args));
+        } catch (const std::exception &) {
+            reportRedrawFailure();
+        }
+    }
+
+    if (screen != Screen::Desktop) return screen != Screen::Login || animation;
+    return !activity.live || (activity.connected && !activity.phone) ||
+           activity.inspection || activity.taskWindows || animation;
+}
+
+bool Frontend::takeRedrawRequest() {
+    return _desktop && _desktop->takeRedrawRequest();
 }
 
 std::string_view Frontend::screenName(Screen screen) {

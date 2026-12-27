@@ -176,11 +176,7 @@ int runApp(int argc, char *argv[]) {
             if (!received) return fail("Wait for event");
         }
         // Check before update so the last frame of an animation is presented.
-        redraw = received || !frontend || frontend->autosavePending();
-        if (!redraw) {
-            const auto *desktop = frontend->desktop();
-            redraw = desktop ? desktop->needsRedrawOnTimeout() : !loginScreen || frontend->animating();
-        }
+        redraw = received || !frontend || frontend->redrawOnTimeout();
         if (received) input.run([&] {
             while (received && running) {
                 if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
@@ -197,7 +193,7 @@ int runApp(int argc, char *argv[]) {
         });
         if (running && frontend) {
             update.run([&] { frontend->update(static_cast<std::uint32_t>(SDL_GetTicks())); });
-            if (auto *desktop = frontend->desktop(); desktop && desktop->takeRedrawRequest())
+            if (frontend->takeRedrawRequest())
                 redraw = true;
         }
     }

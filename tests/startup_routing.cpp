@@ -232,6 +232,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto f = fixture(true, replacement ? "input-shortcut" : "");
         Frontend frontend(*window, *renderer, *f.shared, 0);
         require(frontend.login() && !frontend.failed(), "Input fixture did not start at Login");
+        if (!replacement) {
+            const auto &catalog = f.shared->content->catalogs();
+            auto &messages = frontend.login()->controls.messages;
+            const auto body = catalog.lookup("en", "hacker-elite:ui.retirement.unavailable.body");
+            messages.show(catalog.lookup("en", "hacker-elite:login.retire.title"), body, 0);
+            const bool repaint = frontend.redrawOnTimeout();
+            frontend.update(10000);
+            require(repaint && !frontend.redrawOnTimeout() && messages.text() == body.message.text,
+                    "Login did not request the final caption frame or kept requesting idle frames");
+            draw(frontend);
+        }
         SDL_Event close{};
         close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
         close.window.windowID = SDL_GetWindowID(window.get()) + 1;
@@ -281,6 +292,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         quit.type = SDL_EVENT_QUIT;
         frontend.event(quit, 102);
         require(frontend.closeRequested(), "Wake policy lost the platform close request");
+    }
+    for (const bool invalid : {false, true}) {
+        auto f = fixture(false, invalid ? "bad-redraw" : "redraw");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.loading() && frontend.animating() && !frontend.failed(),
+                "Redraw policy fixture did not start with an active Loading screen");
+        require(frontend.redrawOnTimeout() == invalid && frontend.failed() == invalid,
+                "Selected redraw policy was ignored or accepted a non-boolean result");
+        require(frontend.redrawOnTimeout() == invalid, "Invalid redraw policy ran again after retirement");
+        click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
+        require(frontend.login() && !frontend.closeRequested(), "Redraw policy lost input routing");
     }
     {
         auto f = fixture(false, "bad-update");

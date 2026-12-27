@@ -186,6 +186,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             const auto request = program->invoke("wake", args);
             return std::holds_alternative<std::monostate>(request) ? ScriptValue(std::int64_t{-1}) : request;
         }},
+        {"frontend_redraw", {String, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean}, Boolean, [&](Args args) {
+            return content.activateView(test.target, {})->invoke("redraw", args);
+        }},
         {"world_refresh", {Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

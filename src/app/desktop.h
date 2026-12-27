@@ -84,7 +84,14 @@ public:
     void update(std::uint32_t now);
     void draw();
     bool animating() const;
-    bool needsRedrawOnTimeout() const;
+    struct FrameActivity {
+        bool live = false;
+        bool connected = false;
+        bool phone = false;
+        bool inspection = false;
+        bool taskWindows = false;
+    };
+    FrameActivity frameActivity() const;
     std::optional<int> nextWakeDelay() const;
     bool takeRedrawRequest();
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }

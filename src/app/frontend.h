@@ -32,6 +32,8 @@ public:
     bool animating() const;
     // Take the earliest UI deadline, service poll or idle autosave check.
     std::optional<int> waitTimeout(std::uint32_t now);
+    bool redrawOnTimeout();
+    bool takeRedrawRequest();
     bool autosavePending() const { return _autosave.valid(); }
     // Platform and selected Exit requests share checked save-before-close.
     void requestClose(std::uint32_t now);
@@ -82,6 +84,7 @@ private:
     void selectUpdateOrder(Screen screen, std::uint32_t now);
     void reportUpdateFailure(std::uint32_t now);
     void reportWakeFailure();
+    void reportRedrawFailure();
     void updateClock(std::uint32_t now);
     void updateScreen(std::uint32_t now);
     void serviceMusic();
@@ -213,6 +216,7 @@ private:
     std::unique_ptr<ScriptProgram> _inputView;
     std::unique_ptr<ScriptProgram> _updateView;
     std::unique_ptr<ScriptProgram> _wakeView;
+    std::unique_ptr<ScriptProgram> _redrawView;
     std::optional<Screen> _plannedScreen;
     UpdateOrder _updateOrder = recoveryUpdateOrder;
     bool _close = false, _failed = false;

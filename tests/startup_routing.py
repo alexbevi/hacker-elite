@@ -49,6 +49,21 @@ def fixtures(root, base):
         pack = view_pack(root, "0.1.0", name, "frontend-wake")
         (pack / "layout.lua").write_text(source, encoding="utf-8")
 
+    for name, source in (
+        ("startup-redraw", """return { redraw = function(screen, animation)
+            assert(screen == "loading" and animation)
+            return false
+        end }"""),
+        ("startup-bad-redraw", """local called = false
+        return { redraw = function()
+            if called then return false end
+            called = true
+            return "invalid"
+        end }"""),
+    ):
+        pack = view_pack(root, "0.1.0", name, "frontend-redraw")
+        (pack / "layout.lua").write_text(source, encoding="utf-8")
+
     for name, handler in [
         ("desktop-setup", 'return "gateway.setup"'),
         ("desktop-bad-form", 'return "gateway.exchange"'),

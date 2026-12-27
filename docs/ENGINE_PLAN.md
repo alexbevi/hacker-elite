@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend redraw policy into the pack.**
-Pass the wake reason and current presentation facts to Lua. Preserve the
-final animation frame, native redraw after input or window changes, and
-recovery if the pack's redraw policy fails.
+**Move Desktop layer order into the pack.**
+Let Lua order the offered Desktop layers for a frame. Preserve the current
+stacking for the HUD, panes, task windows, remote simulations, tooltips and
+dialogs. Keep renderer state restoration and control lifetimes native.
 
 ## Desktop and core simulation priorities
 

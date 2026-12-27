@@ -282,7 +282,14 @@ void desktopCall(SDL_Renderer &renderer, SDL_Window &window, const CatalogLoginD
             return {};
         }},
         {"wake_delay", {}, Integer, [&](Args) { return std::int64_t(desktop.nextWakeDelay().value_or(-1)); }},
-        {"redraw_on_timeout", {}, Boolean, [&](Args) { return desktop.needsRedrawOnTimeout(); }},
+        {"redraw_on_timeout", {}, Boolean, [&](Args) {
+            const auto activity = desktop.frameActivity();
+            const std::array<ScriptValue, 7> args{
+                std::string("desktop"), desktop.animating(), activity.live, activity.connected,
+                activity.phone, activity.inspection, activity.taskWindows,
+            };
+            return shared.content->activateView("hacker-elite:frontend-redraw")->invoke("redraw", args);
+        }},
         {"redraw_requested", {}, Boolean, [&](Args) { return desktop.takeRedrawRequest(); }},
         {"wait", {Integer}, Nil, [&](Args a) -> ScriptValue {
             SDL_Delay(static_cast<std::uint32_t>(number(a[0])));

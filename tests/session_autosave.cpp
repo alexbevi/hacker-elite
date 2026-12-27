@@ -188,7 +188,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(snapshot(profiles) == before && !frontend.animating() && frontend.waitTimeout(60000) == 16 &&
                         frontend.waitTimeout(60550) == 16,
                     "Paused scheduler lost audio wake or saved early");
-            require(!frontend.desktop()->needsRedrawOnTimeout(), "Idle audio wake requested a paused desktop frame");
+            require(!frontend.redrawOnTimeout(), "Idle audio wake requested a paused desktop frame");
             auto expected = *frontend.session();
             frontend.update(entered + 62000);
             require(frontend.autosavePending() && frontend.session()->generation == 1,
@@ -246,7 +246,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click.type = SDL_EVENT_MOUSE_BUTTON_UP;
         restarted.event(click, resumed + 124001);
         require(restarted.session()->speed == 1, "Input did not update the live state during autosave");
-        require(restarted.desktop()->needsRedrawOnTimeout(), "Resumed desktop stopped drawing");
+        require(restarted.redrawOnTimeout(), "Pending autosave stopped drawing");
         release.set_value();
         restarted.requestClose(resumed + 124002);
         const auto final = shared->sessions->load(profile, *shared->content);
@@ -275,7 +275,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(profiles / "Agent.state1");
         messages.close();
         frontend.update(due + 1);
-        require(messages.visible() && frontend.desktop()->needsRedrawOnTimeout() && frontend.session()->generation == 1,
+        require(messages.visible() && frontend.redrawOnTimeout() && frontend.session()->generation == 1,
                 "Autosave failure was hidden or retried each frame");
         frontend.update(due + 10000);
         require(messages.text().find("Automatic save failed") != std::string_view::npos,
