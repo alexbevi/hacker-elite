@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed Tutorial selection into Lua.**
-Let the pack select a Tutorial task for an installed executable. Preserve the
-separate onboarding start, the replay checkpoint and the existing CPU and
-window lifecycles. Verify the bundled menu action and a replacement title.
+**Move installed software provider ordering into Lua.**
+Let the pack order and combine launch selectors through a checked host
+operation. Preserve the existing selector signatures, replacement precedence
+and typed task admission. Verify fallback and refusal through the Software menu.
 
 ## Desktop and core simulation priorities
 

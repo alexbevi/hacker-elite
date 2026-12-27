@@ -12,6 +12,7 @@ providers in the order below. Each provider exports `select`, requires
 
 | Provider | Inputs and bundled selection |
 | --- | --- |
+| [`software.tutorial`](../../packs/hacker-elite/src/game/software/tutorial.lua) | Title and version. Selects Tutorial from the installed file. |
 | [`software.challenge-tools`](../../packs/hacker-elite/src/game/software/challenge_tools.lua) | Title and version. Maps Decrypter and Decypher to their typed tasks. |
 | [`software.log-tools`](../../packs/hacker-elite/src/game/software/log_tools.lua) | Title and version. Maps Log Deleter, Log Undeleter, and Log Modifier to their typed tasks. |
 | [`software.campaign-programs`](../../packs/hacker-elite/src/game/software/campaign_programs.lua) | Title and version. Selects `revelation-release` for Revelation and `faith` for Faith. |
@@ -25,6 +26,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 
 | Result | Checked action |
 | --- | --- |
+| `tutorial` | Start a [Tutorial task](tutorial.md) with the installed title and version. Onboarding uses its separate start action. |
 | `decrypter`, `decypher` | Start the corresponding challenge task with its selected gameplay rule. |
 | `log-deleter`, `log-undeleter`, `log-modifier` | Start the corresponding log task with its selected gameplay rule. |
 | `revelation-release`, `faith` | Start the campaign task after checking the required gameplay provider. Desktop supplies the launch clock for Revelation. |

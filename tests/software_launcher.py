@@ -45,6 +45,12 @@ def fixtures(root, base):
     pack["behaviors"]["log_tools"] = log_rule
     pack["replacements"]["hacker-elite:" + log_target] = "log_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/log_tool_launch.lua", folder / log_rule["script"])
+    tutorial_target = "software.tutorial"
+    tutorial_rule = copy.deepcopy(manifest["behaviors"][tutorial_target])
+    tutorial_rule["script"] = "scripts/tutorial.lua"
+    pack["behaviors"]["tutorial"] = tutorial_rule
+    pack["replacements"]["hacker-elite:" + tutorial_target] = "tutorial"
+    shutil.copyfile(tests / "fixtures/rule-packs/tutorial_launch.lua", folder / tutorial_rule["script"])
     challenge_target = "software.challenge-tools"
     challenge_rule = copy.deepcopy(manifest["behaviors"][challenge_target])
     challenge_rule["script"] = "scripts/challenge_tools.lua"

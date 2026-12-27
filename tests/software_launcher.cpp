@@ -207,12 +207,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1501);
         cue(desktop);
     };
-    for (const std::string_view variant : {"program", "version", "rounded", "removed", "missing-art"}) {
-        auto shared = sharedData();
+    for (const std::string_view variant : {"program", "version", "rounded", "removed", "missing-art",
+                                           "replacement", "declined"}) {
+        auto shared = sharedData(variant == "replacement" || variant == "declined" ? "task-launch" : "");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Tutorial",2,4,0,0,variant == "rounded" ? 2.04f : 1.0f,10},17}});
+        const std::string title = variant == "replacement" ? "Pack_Tutorial" : "Tutorial";
+        float version = variant == "replacement" ? 2.5f : 1.0f;
+        if (variant == "rounded") version = 2.04f;
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title,2,4,0,0,version,10},17}});
         if (variant == "version")
             model.gateway.files.insert({"Tutorial",2,4,0,0,2,10},40);
         model.validate(*shared->content);
@@ -243,11 +247,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, control, now);
         if (variant == "missing-art")
             fs::rename(parked, image);
-        if (variant == "program" || variant == "version") {
-            const auto task = session.tasks()->first("Tutorial");
+        if (variant == "program" || variant == "version" || variant == "replacement") {
+            const auto task = session.tasks()->first(title);
             const auto registered = session.tasks()->record(task);
             const auto error = desktop.takeError();
-            require(registered && registered->version == 1 && session.tasks()->snapshot().size() == 1 &&
+            require(registered && registered->version == version && session.tasks()->snapshot().size() == 1 &&
                         desktop.buttons().get("tutorial_title " + std::to_string(task.instance)) &&
                         desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("hud_swmenu 10") &&
                         !desktop.messages().visible() && !error,
@@ -271,6 +275,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 require(desktop.messages().visible() && desktop.takeError() &&
                             desktop.buttons().get(control) == selected,
                         "Failed task view did not retain the launcher and report failure");
+            else if (variant == "declined")
+                require(desktop.messages().visible() && !desktop.takeError(),
+                        "Tutorial provider refusal did not display the unsupported software notice");
             else
                 require(!desktop.messages().visible() && !desktop.buttons().get("hud_swmenu 10"),
                         "Unmatched Tutorial selection did not close silently");
