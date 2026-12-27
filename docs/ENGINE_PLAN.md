@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route active local form input through the Lua desktop input policy.**
-Use the shared form for delivery and keep native ownership of SDL events and
-registrations. Preserve modal precedence, paused shortcuts, focus and text
-editing. Exercise the default orders and a replacement through Desktop.
+**Move pending Desktop request order into Lua.**
+Use the same sequence after input and during frame services. Expose checked
+request delivery for each current owner. Preserve remote, shell, local
+form and gateway layout precedence when an earlier request replaces a view.
+Exercise competing requests, modal guards and order recovery.
 
 ## Desktop and core simulation priorities
 

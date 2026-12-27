@@ -338,6 +338,15 @@ def early_input_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-early-input")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
+    for name, slot in (("local-input-composer", "composer-edit"), ("local-input-invalid", "unknown")):
+        pack = view_pack(root, "0.1.0", name, "desktop-local-form-input")
+        (pack / "layout.lua").write_text(f"""
+return {{route = function(form)
+    if form == "composer" then return "{slot}" end
+    return ""
+end}}
+""", encoding="utf-8")
+
 
 def form_input_fixtures(root):
     from view_fixture import view_pack

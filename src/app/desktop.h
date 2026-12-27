@@ -154,6 +154,10 @@ private:
     void prepareFrameUpdate(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
+    enum class LocalInputSlot { Notification, Memory, ComposerEdit, ComposerEnter, Skip };
+    LocalInputSlot selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter);
+    bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
+    void reportLocalInputFailure();
     void prepareFallbackInput(const ContentSet &content);
     void prepareInputFollowup(const ContentSet &content);
     void prepareShellRequests(const ContentSet &content);
@@ -595,6 +599,8 @@ private:
     std::vector<DrawLayer> _drawLayers;
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     std::vector<InputHandler> _earlyInputHandlers;
+    std::unique_ptr<ScriptProgram> _localInputView;
+    std::optional<LocalInputSlot> _localInputSlot;
     std::vector<InputHandler> _fallbackInputHandlers;
     using InputFollowup = void (*)(Desktop &, const SDL_Event &);
     std::vector<InputFollowup> _inputFollowups;

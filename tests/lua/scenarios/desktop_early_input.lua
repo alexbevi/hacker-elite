@@ -3,6 +3,8 @@
 local function cases()
   host.scenario("early_input_default", "en", "", "", "", 12345, false)
   host.scenario("early_input_composer", "en", "early-input-composer", "", "", 12345, false)
+  host.scenario("local_input_composer", "en", "local-input-composer", "", "", 12345, false)
+  host.scenario("local_input_invalid", "en", "local-input-invalid", "", "", 12345, false)
   host.scenario("early_input_duplicate", "en", "early-input-duplicate", "", "", 12345, false)
   return nil
 end
@@ -22,6 +24,10 @@ local function run(name)
   host.interact("hover", body)
   host.text_input("draft")
   assert(host.caption(body) == "draft")
+  if name == "local_input_invalid" then
+    diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Invalid Desktop local form route"), diagnostic)
+  end
   host.key("Return", true)
   assert(host.exists(gateway) and host.caption(body) == "draft")
 
@@ -31,7 +37,7 @@ local function run(name)
   host.dismiss()
   host.interact("hover", body)
   host.key("Return", false)
-  if name == "early_input_composer" then
+  if name == "early_input_composer" or name == "local_input_composer" then
     assert(host.exists(gateway) and host.caption(body) == "draft\n")
   else
     assert(host.exists(gateway) and host.caption(body) == "draft")

@@ -76,7 +76,7 @@ public:
                    std::string_view operation, std::shared_ptr<const ContentSet> retainedContent = {});
     ~LocalFormPane() override;
     void setEventTime(std::uint32_t now);
-    std::string_view updateKind() const;
+    std::string_view kind() const;
     void update(std::uint32_t now, bool animateButtons = true);
     bool event(const SDL_Event &event);
     void synchronizeInput();

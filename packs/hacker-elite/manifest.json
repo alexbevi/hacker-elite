@@ -318,6 +318,7 @@
     "desktop-pointer-capture": {"script": "src/app/desktop_pointer_capture.lua"},
     "desktop-early-input": {"script": "src/app/desktop_early_input.lua"},
     "desktop-form-input": {"script": "src/app/desktop_form_input.lua"},
+    "desktop-local-form-input": {"script": "src/app/desktop_local_form_input.lua"},
     "desktop-fallback-input": {"script": "src/app/desktop_fallback_input.lua"},
     "desktop-input-followup": {"script": "src/app/desktop_input_followup.lua"},
     "desktop-shell-requests": {"script": "src/app/desktop_shell_requests.lua"},

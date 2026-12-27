@@ -594,7 +594,7 @@ void LocalFormPane::failure(const std::exception &why, bool freeze) {
         _dialog = _buttons.get("msgbox_title");
 }
 
-std::string_view LocalFormPane::updateKind() const {
+std::string_view LocalFormPane::kind() const {
     if (isInspection()) return "inspection";
     if (isFinance()) return "finance";
     if (isMemory()) return "memory";

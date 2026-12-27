@@ -3460,6 +3460,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
+    _localInputSlot.reset();
     for (const auto handler : _earlyInputHandlers)
         if (handler(*this, event, now, enter)) return;
     for (const auto handler : _fallbackInputHandlers)
@@ -3471,22 +3472,68 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     serviceErrors(now);
     serviceTasks(now);
 }
+namespace {
+constexpr auto localInputTarget = "hacker-elite:desktop-local-form-input";
+}
+
+void Desktop::reportLocalInputFailure() {
+    _localInputView.reset();
+    record(localInputTarget, "Invalid Desktop local form route; using recovery input");
+}
+
+Desktop::LocalInputSlot Desktop::selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter) {
+    if (_localInputView) {
+        static constexpr std::array<std::string_view, 5> slots{
+            "notification-pane", "memory-pane", "composer-edit", "composer-enter", "",
+        };
+        const bool cleanup = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST;
+        const std::array<ScriptValue, 4> facts{std::string(pane.kind()), enter, _messages.visible(), cleanup};
+        try {
+            const auto route = std::get<std::string>(_localInputView->invoke("route", facts));
+            const auto slot = std::ranges::find(slots, route);
+            if (slot == slots.end()) throw std::runtime_error("Unknown local input slot");
+            return static_cast<LocalInputSlot>(slot - slots.begin());
+        } catch (const std::exception &) {
+            reportLocalInputFailure();
+        }
+    }
+    if (pane.isNotification()) return LocalInputSlot::Notification;
+    if (pane.isMemory()) return LocalInputSlot::Memory;
+    if (pane.isComposer()) return enter ? LocalInputSlot::ComposerEnter : LocalInputSlot::ComposerEdit;
+    return LocalInputSlot::Skip;
+}
+
+bool Desktop::deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter) {
+    auto *pane = localFormPane();
+    if (!pane) return false;
+    if (!_localInputSlot.has_value()) _localInputSlot = selectLocalInput(*pane, event, enter);
+    if (*_localInputSlot != slot || !pane->event(event)) return false;
+    consume(now);
+    serviceErrors(now);
+    return true;
+}
+
 void Desktop::prepareEarlyInput(const ContentSet &content) {
+    try {
+        _localInputView = content.activateView(localInputTarget, {});
+        static const std::array<std::string, 1> exports{"route"};
+        _localInputView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportLocalInputFailure();
+    }
     constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
         return false;
     };
-    constexpr InputHandler notification = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
-        if (auto *pane = d.notificationPane()) pane->event(event);
-        return false;
+    constexpr InputHandler notification = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+        return d.deliverLocalInput(LocalInputSlot::Notification, event, now, enter);
     };
     constexpr InputHandler launcher = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
         if (d._software) d._software->event(event, now);
         return false;
     };
-    constexpr InputHandler memory = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
-        if (auto *pane = d.memoryPane()) pane->event(event);
-        return false;
+    constexpr InputHandler memory = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+        return d.deliverLocalInput(LocalInputSlot::Memory, event, now, enter);
     };
     static constexpr DesktopOperation<InputHandler> handlers[]{
         {"development-shortcut", deliverDevelopmentShortcut, false},
@@ -3526,13 +3573,7 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
             return true;
         }},
         {"composer-edit", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
-            auto *composer = d.composer();
-            if (!composer) return false;
-            composer->setEventTime(now);
-            if (enter || !composer->event(event)) return false;
-            d.consume(now);
-            d.serviceErrors(now);
-            return true;
+            return d.deliverLocalInput(LocalInputSlot::ComposerEdit, event, now, enter);
         }},
         {"public-form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             if (event.type != SDL_EVENT_KEY_DOWN || d._messages.visible()) return false;
@@ -3572,13 +3613,7 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
             return true;
         }},
         {"composer-enter", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
-            auto *composer = d.composer();
-            if (!enter || !composer) return false;
-            composer->setEventTime(now);
-            if (!composer->event(event)) return false;
-            d.consume(now);
-            d.serviceErrors(now);
-            return true;
+            return d.deliverLocalInput(LocalInputSlot::ComposerEnter, event, now, enter);
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
@@ -3631,8 +3666,8 @@ void Desktop::prepareInputFollowup(const ContentSet &content) {
                 view->pointerEvent(event, d._messages.visible());
         }},
         {"composer-focus", [](Desktop &d, const SDL_Event &) {
-            if (auto *composer = d.composer())
-                composer->synchronizeInput();
+            if (auto *pane = d.localFormPane())
+                pane->synchronizeInput();
         }},
     };
     constexpr auto target = "hacker-elite:desktop-input-followup";
@@ -3750,7 +3785,7 @@ Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
 void Desktop::updateLocalForm(std::string_view expectedKind) {
     auto *pane = localFormPane();
     if (!pane) return;
-    const auto kind = pane->updateKind();
+    const auto kind = pane->kind();
     if (!expectedKind.empty() && kind != expectedKind) return;
 
     if (pane->isConnectionAnalysis()) {
@@ -3801,7 +3836,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
             if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
             _localFormScheduledByView = true;
             const auto *pane = live() ? localFormPane() : nullptr;
-            return pane ? std::string(pane->updateKind()) : std::string{};
+            return pane ? std::string(pane->kind()) : std::string{};
         }},
         {"update_local_form", {}, Nil, update([this](auto) {
             _localFormScheduledByView = true;
