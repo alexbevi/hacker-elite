@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "log-tool-reselection",
+  "version": "1.0.0",
+  "title": "Leave completed tools unselected",
+  "requires": ["catalogs-v1", "behaviors-v1", "log-tool-reselect-v1"],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test policy"
+  },
+  "behaviors": {
+    "pickup": {
+      "script": "scripts/reselect.lua",
+      "state_schema": null,
+      "exports": {
+        "pickup": {"function": "pickup", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:tasks.log-tool-reselect": "pickup"}
+}

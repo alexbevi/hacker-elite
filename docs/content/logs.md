@@ -488,11 +488,21 @@ the tool caption and affected Logs view, then rechecks task/view/world authority
 Commit swaps only the bank and the selected deletion RNG candidate; recovery
 preserves the existing RNG. A provider or presentation failure publishes
 no candidate edit and retires the task. Close cancels remaining work without
-rolling back earlier accepted compaction steps. A finished reset requests pickup
-only if this task is still the last target tool; later selection is preserved.
+rolling back earlier accepted compaction steps. The selected
+[log-tool reselection rule](../../packs/hacker-elite/src/game/software/log_tool_reselect.lua)
+decides whether to pick up an eligible Log Deleter or Log Undeleter after work.
 Transient task state drops on restore. Accepted raw-bank edits persist in body 25;
 current-account mixed catalog/raw pairs use body 50. Recovery uses those paired
 values and adds no save fields or provider-state schema.
+
+The stateless `hacker-elite:tasks.log-tool-reselect` behavior requires
+`log-tool-reselect-v1`. Each task has its own selected instance with no host
+operations. Its `pickup(source_bound: boolean, finished: boolean, resetting: boolean) -> boolean`
+receives the bound source before publication, whether the resulting phase is
+Finished, and whether the resulting target phase has released its slot. The default
+requests pickup with no source, on completion, or on reset. C++ calls it only for a
+live tool that remains the last target and rechecks eligibility before selection.
+A rejected provider call takes the same preflight failure path as other task rules.
 
 Current-account statements target the selected tool rule. For deletion,
 SessionAccountLogBank supplies visible/original metadata for catalog entries and

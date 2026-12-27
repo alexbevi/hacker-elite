@@ -172,7 +172,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         std::cout<<scenario<<" "<<digest(f.record())<<'\n';
     }
     {
-        scenario="custom"; const auto custom=ContentSet::load({base,root/"no-offers",root/"custom"},&icu);
+        scenario="custom"; const auto custom=ContentSet::load({base,root/"no-offers",root/"custom",root/"reselection"},&icu);
         Fixture f(custom,root/"custom-world"); const auto task=f.launch(); auto view=std::make_shared<View>(); f.session.attachLogDeleter(task,view);
         const auto original=f.bank(); auto pending=f.target(); f.session.commitLogTarget(pending);
         require(f.session.logDeleter(task)->required==2,"Task ignored selected custom work");
@@ -181,6 +181,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
             f.bank().entries()[0].original==original.entries()[0].original && std::ranges::any_of(view->samples,[](const auto &sample) {
                 return sample.work.phase==LogDeletionPhase::Finished && sample.work.required==2 && sample.work.completed==2;
             }),"Custom batched completion lost its work sample or used default deletion");
+        require(!f.session.tasks()->selected(), "Replacement reselection selected the completed Deleter");
         f.session.save(SessionStorage(f.home),custom);
         auto reselected=prepareSession(SessionStorage(f.home),content,f.profile,{});
         const auto bytes=encodeSessionRecord(*reselected.state(),content);

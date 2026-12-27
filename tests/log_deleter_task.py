@@ -3,6 +3,7 @@
 from pathlib import Path
 import copy
 import json
+from shutil import copytree
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,8 @@ if __name__=='__main__':
         outputs=[]
         for name,flags in [('off',[]),('on',['--logging'])]:
             root=Path(directory)/name;root.mkdir()
+            copytree(Path(__file__).parent / "fixtures/rule-packs/log-tool-reselection",
+                     root / "reselection")
             model=json.loads((base/'manifest.json').read_text());pack=gameplay_pack(root/'custom')
             opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
             opening['requires'].append('mission-generation-v17');opening['dependencies']={'hacker-elite':model['version']}

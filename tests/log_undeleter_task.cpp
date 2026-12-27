@@ -96,7 +96,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
          std::string_view resume) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base, root / "no-offers"}, &icu);
-    const auto custom = ContentSet::load({base, root / "no-offers", root / "custom"}, &icu);
+    const auto custom = ContentSet::load({base, root / "no-offers", root / "custom", root / "reselection"}, &icu);
     if (logging)
         Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
     if (!resume.empty()) {
@@ -172,7 +172,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(s.logUndeleter(task)->completed == 0, "Hidden recovery advanced");
         view->visible = true;
         finish(f, task);
-        require(s.logUndeleter(task) && s.logUndeleter(task)->slot == -1 && s.tasks()->selected() == task &&
+        require(s.tasks()->selected() == (scenario == "custom" ? TaskHandle{} : task),
+                "Recovery did not apply the selected reselection policy");
+        require(s.logUndeleter(task) && s.logUndeleter(task)->slot == -1 &&
                     std::ranges::any_of(
                         view->samples,
                         [](const auto &sample) { return sample.outcome == LogRecoveryOutcome::Restored; }),

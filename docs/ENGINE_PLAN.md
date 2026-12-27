@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move automatic log-tool reselection policy to Lua.**
-Let the selected pack decide when Log Deleter and Log Undeleter return as the
-active tool after work. Keep stale-handle and selection validation in the task
-registry. Check completion in one batched tick, ineligible tools after a newer
-selection and a replacement policy through the real task path.
+**Run Log Undeleter's admission and work vectors in Lua.**
+Use the per-unit oracle to check default work state and recovery decisions
+through the selected rule, including a batched restore and reset. Keep
+original-copy integrity, rollback and live task publication at the C++ boundary.
 
 ## Desktop and core simulation priorities
 

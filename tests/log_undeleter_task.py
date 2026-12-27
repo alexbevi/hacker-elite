@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+from shutil import copytree
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,8 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
+    copytree(Path(__file__).parent / "fixtures/rule-packs/log-tool-reselection",
+             root / "reselection")
     model=json.loads((base/'manifest.json').read_text())
     opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
     opening['requires'].append('mission-generation-v17')

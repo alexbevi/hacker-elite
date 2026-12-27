@@ -448,6 +448,11 @@ required work to 60; selecting removal costs a separate unit. Each shift step,
 including final truncation, costs 21 units. Hidden controls pause both removal
 and shifting. The task reset helper at 0x080ce0b0 only reselects the tool if it is
 still the last target program; it does not override a later selected tool.
+Read-only reinspection of both reset helpers and Tick callers at revision
+`1792877132011:0c9fe5fc:47` confirmed that the failed last-target check returns
+before any animation removals or call to SetTargetProgram. The
+[shared pack rule](../content/logs.md#live-log-tools) selects when to request
+pickup; the task registry checks eligibility at publication.
 
 Version 1 replaces only the visible entry with type -1, source Unknown, owner one
 space, suspicion 0, the original visible date and three null data fields. Version

@@ -116,6 +116,7 @@
     "financial-mission-v2",
     "access-logs-v5",
     "log-deleter-v1",
+    "log-tool-reselect-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v3",
     "account-change-mission-v1",
@@ -2623,6 +2624,14 @@
         "instructions": 1000000,
         "host_calls": 32768
       }
+    },
+    "tasks.log-tool-reselect": {
+      "script": "src/game/software/log_tool_reselect.lua",
+      "exports": {
+        "pickup": {"function": "pickup", "arguments": ["boolean", "boolean", "boolean"], "result": "boolean"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.log-deleter": {
       "script": "src/game/software/log_deleter.lua",

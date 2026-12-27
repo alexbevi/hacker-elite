@@ -4,14 +4,30 @@
 #include "debug/error_report.h"
 #include "debug/log.h"
 #include <algorithm>
+#include <array>
 #include <type_traits>
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view reselectionTarget = "hacker-elite:tasks.log-tool-reselect";
+
 void require(bool value, const char *why) {
     if (!value)
         throw std::runtime_error(why);
 }
+std::unique_ptr<BehaviorInstance> activateReselection(const ContentSet &content, ScriptCancellation token) {
+    const auto selected = content.behavior(reselectionTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto pickup = exports.find("pickup");
+    using enum ScriptKind;
+    require(selected.requirements.contains("log-tool-reselect-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && pickup != exports.end() &&
+                pickup->second.arguments == std::vector{Boolean, Boolean, Boolean} &&
+                pickup->second.result == Boolean,
+            "Invalid log tool reselection contract");
+    return content.activate(reselectionTarget, {}, token);
+}
+
 struct TargetCommit final : LogToolTargetCommit {
     bool result;
     std::function<void(const std::function<void()> &)> operation;
@@ -110,7 +126,8 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
   public:
     LogToolTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
-          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token), _version(version) {}
+          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token),
+          _reselection(activateReselection(content, _token)), _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override {
         if (!_reportedRetirement)
@@ -280,7 +297,9 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
                 extent = result->bank.entries().size();
             }
         }
-        const bool pickup = !retired && eligible && (next.phase == Phase::Finished || clear || !_source);
+        _stage = "reselection";
+        const std::array<ScriptValue, 3> facts{_source.has_value(), next.phase == Phase::Finished, clear};
+        const bool pickup = !retired && eligible && std::get<bool>(_reselection->invoke("pickup", facts, _token));
         _stage = "presentation-preflight";
         auto presentation =
             view->prepare({_state, next, outcome, _version, extent, {}, pickup, retired, samples});
@@ -356,6 +375,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     std::uint64_t _revision, _serial = 0;
     std::shared_ptr<std::atomic_bool> _token;
     typename Tool::Rule _rule;
+    std::unique_ptr<BehaviorInstance> _reselection;
     float _version;
     TaskHandle _handle;
     Work _state;
