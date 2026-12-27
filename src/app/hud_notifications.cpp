@@ -109,6 +109,7 @@ struct Row {
     NotificationIdentity entry;
     std::shared_ptr<Button> button;
     Motion motion;
+    std::string hoverText;
 };
 } // namespace
 struct HudNotifications::State {
@@ -162,33 +163,63 @@ struct HudNotifications::State {
                            form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
+    std::string composeTooltip(const HudNotificationState &model, NotificationIdentity entry) const {
+        using enum ScriptKind;
+        using ViewArguments::string;
+        MessageArguments arguments;
+        const std::array<ScriptValue, 4> args{form.page, std::int64_t(width), std::int64_t(height),
+                                               std::string(name(entry.kind))};
+        auto result = form.content.invokeView(form.target, "compose", args, {
+            {"value", {String}, String, [&](auto values) -> ScriptValue {
+                const auto &field = string(values[0]);
+                if (entry.kind == NotificationKind::Message) {
+                    const auto &message = model.messages.at(entry.index);
+                    if (field == "subject") return formatSessionText(form.content, locale, message.subject);
+                    if (field == "sender") return formatSessionText(form.content, locale, message.from);
+                } else if (field == "description") {
+                    return formatSessionText(form.content, locale, model.missions.at(entry.index).description);
+                }
+                throw std::runtime_error("Unknown notification tooltip field");
+            }},
+            {"string_arg", {String, String}, Nil, [&](auto values) -> ScriptValue {
+                const auto &key = string(values[0]);
+                if (key.empty() || key.size() > 64 || arguments.size() >= 16 ||
+                    !arguments.emplace(key, string(values[1])).second)
+                    throw std::runtime_error("Invalid or duplicate notification tooltip argument");
+                return {};
+            }},
+            {"format", {String}, String, [&](auto values) -> ScriptValue {
+                auto text = form.content.viewText(form.target, locale, string(values[0]), arguments).message.text;
+                arguments.clear();
+                return text;
+            }}
+        });
+        if (!arguments.empty()) throw std::runtime_error("Unused notification tooltip arguments");
+        return result;
+    }
     std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
         const auto &strip = stripFor(entry.kind);
-        std::string result;
-        if (strip.hover.empty())
-            result = form.content.viewText(form.target, locale, strip.tip).message.text;
-        else if (strip.hover == "description")
-            result = formatSessionText(form.content, locale, model.missions.at(entry.index).description);
-        else {
-            MessageArguments arguments;
-            if (entry.kind == NotificationKind::Message) {
-                const auto &message = model.messages.at(entry.index);
-                arguments = {{"subject", formatSessionText(form.content, locale, message.subject)},
-                             {"sender", formatSessionText(form.content, locale, message.from)}};
-            }
-            result = form.content.viewText(form.target, locale, strip.hover, arguments).message.text;
+        if (strip.hover == "script") return composeTooltip(model, entry);
+        if (strip.hover.empty()) return form.content.viewText(form.target, locale, strip.tip).message.text;
+        if (strip.hover == "description")
+            return formatSessionText(form.content, locale, model.missions.at(entry.index).description);
+        MessageArguments arguments;
+        if (entry.kind == NotificationKind::Message) {
+            const auto &message = model.messages.at(entry.index);
+            arguments = {{"subject", formatSessionText(form.content, locale, message.subject)},
+                         {"sender", formatSessionText(form.content, locale, message.from)}};
         }
-        buttons->validateTooltip(result);
-        return result;
+        return form.content.viewText(form.target, locale, strip.hover, arguments).message.text;
     }
     void hover(NotificationIdentity entry, const std::shared_ptr<Button> &button) {
         if (!started || stopped() || failed || messages->visible() || !buttons->contains(button))
             return;
         if (!current(entry))
             return;
+        const auto row = std::ranges::find(rows, entry, &Row::entry);
+        if (row == rows.end() || row->button != button) return;
         try {
-            auto text = tooltip(published, entry);
-            button->tooltip = text;
+            button->tooltip = row->hoverText;
             buttons->hover(button, now);
         } catch (const std::exception &why) {
             failure(why);
@@ -266,30 +297,34 @@ struct HudNotifications::State {
                 const auto existing = buttons->get(strip.controlId(index));
                 if (existing && (old == rows.end() || existing != old->button))
                     throw std::runtime_error("Notification control is already registered");
-                Row row{entry, existing, {}};
+                Row row{entry, existing, {}, {}};
                 std::string tip;
                 const int target = targetX(entry, model);
                 if (!existing) {
                     // Preflight every new row before publishing any registration.
-                    (void)tooltip(model, entry);
                     tip = form.content.viewText(form.target, locale, strip.tip).message.text;
                     buttons->validateTooltip(tip);
                     row.motion = movement(strip.origin.x, target, strip.arrival, time);
                     row.motion.awaitingUpdate = deferMotionStart;
                     if (strip.sound) nextSounds.emplace_back(*strip.sound);
                 } else {
-                    if (old->entry != entry ||
-                        (kind == NotificationKind::Message &&
-                         (published.messages[index].subject != model.messages[index].subject ||
-                          published.messages[index].from != model.messages[index].from)) ||
-                        (kind == NotificationKind::Mission &&
-                         published.missions[index].description != model.missions[index].description))
-                        (void)tooltip(model, entry);
                     row.motion = old->motion;
                     if (strip.reflow && !row.motion.active && existing->bounds.x != target) {
                         row.motion = movement(existing->bounds.x, target, strip.reflow, time);
                         row.motion.awaitingUpdate = deferMotionStart;
                     }
+                }
+                const bool changed = !existing || old->entry != entry ||
+                    (kind == NotificationKind::Message &&
+                     (published.messages[index].subject != model.messages[index].subject ||
+                      published.messages[index].from != model.messages[index].from)) ||
+                    (kind == NotificationKind::Mission &&
+                     published.missions[index].description != model.missions[index].description);
+                if (changed) {
+                    row.hoverText = tooltip(model, entry);
+                    buttons->validateTooltip(row.hoverText);
+                } else {
+                    row.hoverText = old->hoverText;
                 }
                 next.push_back({std::move(row), std::move(tip), !existing || old->entry != entry});
             }

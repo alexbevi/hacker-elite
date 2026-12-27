@@ -140,14 +140,21 @@ def fixtures(root, base):
         "replaces": "hacker-elite:hud-notifications",
     }
     write_json(manifest_path, manifest)
-    (pack / "src/notice_strip.lua").write_text("""
+    strip_source = """
 return {
   open = function() return "strip" end,
-  compose = function(_, _, height)
+  compose = function(_, _, height, kind)
+    if kind then
+      if kind == rejected then
+        return host.value(kind == "message" and "description" or "subject")
+      end
+      if kind == "message" then return "Mail: " .. host.value("subject") end
+      return "Mission: " .. host.value("description")
+    end
     for _, kind in ipairs({"message", "mission"}) do
       host.image("reload-" .. kind .. " ", "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif",
         40, height - 41, 24, 24, 100, kind, "hacker-elite:hud.notification.message.tooltip")
-      host.flow(500, 30, 200, 100, "")
+      host.flow(500, 30, 200, 100, "script")
       host.sound("newmail.wav", 25)
     end
     return "form"
@@ -157,7 +164,16 @@ return {
     return state
   end,
 }
-""")
+"""
+    (pack / "src/notice_strip.lua").write_text("local rejected\n" + strip_source, encoding="utf-8")
+    for kind in ("message", "mission"):
+        script = f"src/bad_{kind}_tooltip.lua"
+        (pack / script).write_text(f"local rejected = {json.dumps(kind)}\n" + strip_source, encoding="utf-8")
+        invalid_tooltip = {
+            **manifest,
+            "views": {**manifest["views"], "notice-strip": {**manifest["views"]["notice-strip"], "script": script}},
+        }
+        write_json(pack / f"invalid-{kind}-tooltip.json", invalid_tooltip)
     invalid = json.loads((pack / "invalid.json").read_text())
     invalid["views"]["notice-strip"] = {**manifest["views"]["notice-strip"], "script": "src/bad_strip.lua"}
     write_json(pack / "invalid.json", invalid)

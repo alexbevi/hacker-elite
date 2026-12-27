@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua compose notification tooltips from the captured message or mission.**
-Move template selection and argument binding out of the HUD adapter. Keep
-identity checks, catalog authority and tooltip limits in the host. Verify
-reload and failed composition with both notification kinds.
+**Let Lua select the text fields for open notification readers.**
+Replace eager positional text arguments with named reads from the captured
+mail or mission. Keep catalog authority, entry identity, reply claims and
+attachment ownership in the host. Verify reload and stale-reader handling.
 
 ## Desktop and core simulation priorities
 

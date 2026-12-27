@@ -1,14 +1,23 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local icon = (...).hud_icon.draw
 
-local function compose(state, width, height)
-  local function strip(kind, image, reflow, hover)
+local function tooltip(kind)
+  if kind == "mission" then return host.value("description") end
+  host.string_arg("subject", host.value("subject"))
+  host.string_arg("sender", host.value("sender"))
+  return host.format("hacker-elite:hud.notification.message.hover")
+end
+
+local function compose(state, width, height, kind)
+  if kind then return tooltip(kind) end
+
+  local function strip(kind, image, reflow)
     icon("hud_" .. kind .. " ", "hud/" .. image, 222, height - 41, 24, kind, "notification." .. kind)
-    host.flow(width - 30, -30, 1000, reflow, hover)
+    host.flow(width - 30, -30, 1000, reflow, "script")
     host.sound("newmail.wav", 25)
   end
-  strip("message", "email", 0, "hacker-elite:hud.notification.message.hover")
-  strip("mission", "mission", 300, "description")
+  strip("message", "email", 0)
+  strip("mission", "mission", 300)
   return "form"
 end
 

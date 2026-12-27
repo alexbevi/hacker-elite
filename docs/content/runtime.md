@@ -1166,11 +1166,19 @@ for `compose(state, width, height)`. Declare one strip each for `message` and
 | `host.flow(firstX, stepX, arrivalMs, reflowMs, hover)` | Each slot advances by the signed step from the first X, counting preceding strips. Arrival takes 1–60000 ms. Zero reflow keeps the slot fixed, otherwise idle slots move to changed targets in 1–60000 ms. |
 | `host.sound(sample, percent)` | Optionally request one WAV under `sounds/` at 0–100 percent gain per newly registered slot. Rebinding a retained slot stays silent. |
 
-For hover use an empty string to keep the generic tooltip, `"description"`
-for the localized mission description or a qualified catalog key. Mail
-patterns receive `subject` and `sender` as strings. The host formats them
-without exposing message contents to the view. It preflights changed text,
-identities, controls and cue capacity before publishing rows together.
+Use `"script"` in `host.flow` to compose hover text with
+`compose(state, width, height, kind)`. For a message, `host.value(field)`
+reads the localized `subject` or `sender`. For a mission it reads
+`description`. The view can return a field directly or bind up to 16 unique
+named strings with `host.string_arg(name, value)` and render an authorized
+catalog key with `host.format(key)`. Formatting consumes the arguments. The
+host validates glyphs and tooltip bounds and retains the result with the
+published notification ID. It prepares changed text before publishing rows
+or arrival cues. Pointer movement reads the accepted text.
+
+Existing views can use an empty hover value to keep the generic tooltip,
+`"description"` for a mission description, or a qualified catalog key.
+This last form supplies `subject` and `sender` arguments for mail.
 
 On release, `handle(state, action, selected)` receives the list kind through
 the entry route. Return the same state with one `host.command("open", "")`
