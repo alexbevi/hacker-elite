@@ -48,8 +48,9 @@ Release drops the window at the final valid logical position, including when
 it lands outside the title. Focus loss, pause, modal blocking or unpressed
 motion ends the gesture. Normal release-position dispatch then resumes.
 
-Desktop captures motion/left release from title press until drop.
-ButtonManager::event with PointerRouting::TrackOnly performs the usual logical
+The [desktop pointer policy](../content/runtime.md#desktop-pointer-release-policy)
+routes motion and left release to the live capture owner from title press
+until drop. `ButtonManager::event` with `PointerRouting::TrackOnly` performs the usual logical
 coordinate/window validation and pressed-state release without invoking a hit
 callback. This prevents dropping over Next, Skip, Close, a chapter or a sibling
 control from activating it. A click without motion still performs native pickup

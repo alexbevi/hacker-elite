@@ -56,6 +56,23 @@ local function handle(event, speed)
 end
 return { open = empty, compose = empty, handle = handle }
 """)
+        capture = view_pack(root, version, "return-release", "desktop-pointer-capture")
+        (capture / "layout.lua").write_text("""
+return {
+  route = function(event, owner)
+    assert(owner == "tutorial")
+    if event == "primary-release" then return "desktop" end
+    assert(event == "motion")
+    return "capture"
+  end,
+}
+""", encoding="utf-8")
+        rejected = view_pack(root, version, "reject-release", "desktop-pointer-capture")
+        (rejected / "layout.lua").write_text("""
+return { route = function(event)
+  return event == "motion" and "capture" or "unavailable"
+end }
+""", encoding="utf-8")
         if not resources:
             fixtures(root, base)
             reload_fixture(root, "compact-cpu")

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move captured desktop pointer routing into the Lua input policy.**
-Pass the normalized motion or release and the current capture owner to Lua.
-Keep pointer tracking and revocable control lifetimes in C++. Verify that a
-captured drag consumes its release and that a retired capture cannot take input.
+**Move desktop simulation input precedence into Lua.**
+Expose active remote-simulation input as an option in the early input policy.
+Keep SDL normalization and live view checks in C++. Exercise simulation input
+and the handoff back to ordinary desktop controls when its view closes.
 
 ## Desktop and core simulation priorities
 

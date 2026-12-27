@@ -1218,10 +1218,19 @@ Desktop calls the selected
 with `handle("secondary-release", speed)` for a right-button release on the
 desktop's SDL window. The bundled policy returns `"deselect-task"` at positive
 game speed and an empty string to retain the selection. Publish deselection
-before delivering the rest of the desktop event. Tutorial capture and movement
-keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
-A rejected policy leaves the selection in place and reports a view error.
-A view pack can replace the policy through normal view selection.
+before delivering the rest of the desktop event. A rejected policy leaves
+the selection in place and reports a view error.
+
+The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop_pointer_capture.lua)
+exports `route(event, owner)`. Desktop calls it for same-window `motion` and
+`primary-release` while a live owner holds capture. The current owner kind
+is `tutorial`. `capture` tracks the pointer and delivers the event to that
+owner without running a hit callback. `desktop` cancels the capture and
+continues ordinary input routing. An invalid route cancels the gesture,
+consumes the event and reports a view error. C++ checks the window and
+[validates the capture lifetime](../evidence/task-window-movement.md).
+Both policies use normal view selection. The capture view is retained for the
+Desktop lifetime. Relaunch after editing it.
 
 ### Desktop early input order
 

@@ -65,12 +65,13 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
     std::get<std::monostate>(suite.invoke(scenario, {}));
 }
 
-void taskRelease(const fs::path &root, SDL_Window &window, Desktop &desktop, GameSession &session,
+void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, GameSession &session,
                  std::uint32_t &now, const std::string &scenario) {
     using enum ScriptKind;
     using Test::Scenario::Args;
     const auto source = Detail::readFile(root / "desktop_input.lua", maxScriptSourceBytes);
     const auto windowId = SDL_GetWindowID(&window);
+    bool probeReleased = false;
     ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_input.lua", {
         {"selected", {}, Integer, [&](Args) { return std::int64_t(session.tasks()->selected().instance); }},
         {"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
@@ -85,10 +86,53 @@ void taskRelease(const fs::path &root, SDL_Window &window, Desktop &desktop, Gam
             desktop.event(event, ++now);
             return {};
         }},
+        {"axis", {String, String}, Integer, [&](Args args) {
+            const auto button = desktop.buttons().get(std::get<std::string>(args[0]));
+            require(bool(button), "Cannot read a missing capture test control");
+            return std::int64_t(std::get<std::string>(args[1]) == "x" ? button->bounds.x : button->bounds.y);
+        }},
+        {"pointer", {String, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto &kind = std::get<std::string>(args[0]);
+            const auto x = float(std::get<std::int64_t>(args[1]));
+            const auto y = float(std::get<std::int64_t>(args[2]));
+            auto *renderer = SDL_GetRenderer(&window);
+            SDL_Event event{};
+            if (kind == "motion") {
+                event.type = SDL_EVENT_MOUSE_MOTION;
+                event.motion.windowID = windowId;
+                event.motion.state = SDL_BUTTON_LMASK;
+                check(SDL_RenderCoordinatesToWindow(renderer, x, y, &event.motion.x, &event.motion.y));
+            } else {
+                require(kind == "down" || kind == "release", "Unknown pointer test operation");
+                event.type = kind == "down" ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+                event.button.windowID = windowId;
+                event.button.button = SDL_BUTTON_LEFT;
+                check(SDL_RenderCoordinatesToWindow(renderer, x, y, &event.button.x, &event.button.y));
+            }
+            desktop.event(event, ++now);
+            return {};
+        }},
+        {"probe_release", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto x = int(std::get<std::int64_t>(args[0]));
+            const auto y = int(std::get<std::int64_t>(args[1]));
+            auto probe = desktop.buttons().add("pointer capture probe", {x - 2, y - 2, 5, 5});
+            probe->on(PointerAction::Up, [&](Button &) { probeReleased = true; });
+            return {};
+        }},
+        {"probe_released", {}, Boolean, [&](Args) { return probeReleased; }},
+        {"retire_tutorial", {}, Nil, [&](Args) -> ScriptValue {
+            require(session.tasks()->remove(session.tasks()->first("Tutorial")), "Cannot retire capture owner");
+            desktop.update(++now);
+            return {};
+        }},
+        {"exists", {String}, Boolean, [&](Args args) {
+            return bool(desktop.buttons().get(std::get<std::string>(args[0])));
+        }},
         {"modal", {}, Boolean, [&](Args) { return desktop.messages().visible(); }},
         {"reported", {}, Boolean, [&](Args) { return desktop.takeError().has_value(); }},
     });
     std::get<std::monostate>(suite.invoke(scenario));
+    desktop.buttons().remove("pointer capture probe");
 }
 
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
@@ -303,7 +347,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == 104 &&
                     desktop.buttons().get("tutorial_title 1")->bounds.y == 101 && session.tasks()->selected(),
                 "Held-drag support changed native click pickup");
-        taskRelease(root, *window, desktop, session, now, "bundled");
+        desktopInput(root, *window, desktop, session, now, "bundled");
     };
     const auto login = [&](Frontend &front, bool booted = true) {
         require(front.login() && front.login()->input.replace("userid_name", "Replay") &&
@@ -893,7 +937,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         withReplacement.runTutorial(0);
         selected.tasks()->select(selected.tasks()->first("Tutorial"));
         std::uint32_t now = 0;
-        taskRelease(root, *window, withReplacement, selected, now, "replacement");
+        desktopInput(root, *window, withReplacement, selected, now, "replacement");
+    }
+
+    for (const auto &[pack, scenario] : {std::pair{"", "capture_lifetime"},
+                                       std::pair{"return-release", "route_to_desktop"},
+                                       std::pair{"reject-release", "invalid_capture_route"}}) {
+        auto [shared, home] = sharedData("en", false, false, *pack ? root / pack : fs::path{});
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        desktop.runTutorial(0);
+        std::uint32_t now = 0;
+        desktopInput(root, *window, desktop, session, now, scenario);
     }
 
     {

@@ -323,6 +323,7 @@ private:
     };
     bool installRemoteView(RemoteEntry entry);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
+    bool routeCapturedPointer(const SDL_Event &event, SDL_WindowID window);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
@@ -575,6 +576,7 @@ private:
     using EarlyInput = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     std::vector<EarlyInput> _earlyInputHandlers;
     std::unique_ptr<ScriptProgram> _formInputView;
+    std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;

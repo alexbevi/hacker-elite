@@ -3394,6 +3394,43 @@ void Desktop::consume(std::uint32_t now) {
         _messages.raise();
     }
 }
+bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) {
+    const bool motion = event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window;
+    const bool release = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window &&
+                         event.button.button == SDL_BUTTON_LEFT;
+    if (!motion && !release) return false;
+
+    auto tutorials = _taskWindows.ofType<TutorialDaemon>();
+    const auto owner = std::ranges::find_if(tutorials, &TutorialDaemon::capturingPointer);
+    if (owner == tutorials.end()) return false;
+
+    constexpr auto target = "hacker-elite:desktop-pointer-capture";
+    bool routingFailed = false;
+    try {
+        if (!_pointerCaptureView) _pointerCaptureView = _shared->content->activateView(target);
+        const std::array<ScriptValue, 2> args{
+            std::string(motion ? "motion" : "primary-release"), std::string("tutorial"),
+        };
+        const auto action = std::get<std::string>(_pointerCaptureView->invoke("route", args));
+        if (action == "desktop") {
+            (*owner)->pointerEvent(event, true);
+            return false;
+        }
+        if (action != "capture") throw std::runtime_error("Unavailable desktop pointer route");
+    } catch (const std::exception &error) {
+        _pointerCaptureView.reset();
+        record(target, error.what());
+        _viewFailure = true;
+        routingFailed = true;
+    }
+
+    _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
+    (*owner)->pointerEvent(event, routingFailed || _messages.visible());
+    serviceTasks(_now);
+    if (routingFailed) serviceErrors(_now);
+    return true;
+}
+
 void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
         return;
@@ -3421,16 +3458,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             _viewFailure = true;
         }
     }
-    const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
-        (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
-    if (capturedEvent && std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) {
-            return view->capturingPointer();
-        })) {
-        _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
-        for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
-        serviceTasks(now);
-        return;
-    }
+    if (routeCapturedPointer(event, window)) return;
     _header->setEventTime(now);
     for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
     for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);

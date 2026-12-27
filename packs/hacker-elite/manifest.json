@@ -311,6 +311,7 @@
     "desktop-entry": {"script": "src/app/desktop_entry.lua"},
     "desktop-reload": {"script": "src/app/desktop_reload.lua"},
     "desktop-input": {"script": "src/app/desktop_input.lua"},
+    "desktop-pointer-capture": {"script": "src/app/desktop_pointer_capture.lua"},
     "desktop-early-input": {"script": "src/app/desktop_early_input.lua"},
     "desktop-form-input": {"script": "src/app/desktop_form_input.lua"},
     "frontend-update": {"script": "src/app/frontend_update.lua"},
