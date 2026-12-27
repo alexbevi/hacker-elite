@@ -133,7 +133,7 @@ private:
     void consumeConnection(std::uint32_t now);
     void publishConnection(std::uint32_t now);
     void routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t now);
-    void enterSession(const OnboardingProfile &profile, std::uint32_t now);
+    void enterSession(const OnboardingProfile &profile, bool retrying, std::uint32_t now);
     void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);
     void promptBootRetry(std::uint32_t now);

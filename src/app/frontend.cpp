@@ -36,6 +36,18 @@ std::string sequenceDecision(const ContentSet &content, std::unique_ptr<ScriptPr
     }
 }
 
+enum class SessionDestination { Boot, Desktop, Stay };
+
+SessionDestination selectSessionDestination(const ContentSet &content, bool bootComplete, bool resuming, bool retrying) {
+    const auto rule = content.activateView("hacker-elite:session-destination");
+    const std::array<ScriptValue, 3> args{bootComplete, resuming, retrying};
+    const auto choice = std::get<std::string>(rule->invoke("handle", args));
+    if (choice == "stay") return SessionDestination::Stay;
+    if (choice == "boot" && !bootComplete) return SessionDestination::Boot;
+    if (choice == "desktop" && bootComplete) return SessionDestination::Desktop;
+    throw std::runtime_error("Invalid destination for prepared session");
+}
+
 std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values) {
     const auto &options = values.options;
     return {std::int64_t(options.resolution), std::int64_t(options.fontSize), options.buttonAnimation,
@@ -909,12 +921,12 @@ void Frontend::routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t
         return;
     }
     if (destination == CheckpointDestination::Session)
-        enterSession(*_onboardingProfile, now);
+        enterSession(*_onboardingProfile, handoff == ConnectionHandoff::Retry, now);
     else
         _connection->reportStartupFailure("session_failed", now);
 }
 
-void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {
+void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     const char *failure = "session_failed";
     const char *stage = "collect pending save";
@@ -995,12 +1007,21 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         }
         stage = "finish the opening menus";
         _opening->finishOpeningMenus(profile, *_shared->content);
+        const auto destinationStarted = SDL_GetTicks();
+        const bool resuming = _restoreProfile.has_value();
+        failure = _login ? "destination_failed" : "session_failed";
+        stage = "select session destination";
+        const auto destination = selectSessionDestination(*_shared->content, _opening->state()->bootComplete, resuming, retrying);
+        if (destination == SessionDestination::Stay) {
+            if (_login) _login->loading.reportRestoreFailure(failure, now);
+            else _connection->reportStartupFailure(failure, now);
+            return;
+        }
         std::unique_ptr<Desktop> desktop;
         std::unique_ptr<LoadingSequence> boot;
         std::unique_ptr<LoadingSequenceView> view;
-        const auto destinationStarted = SDL_GetTicks();
         stage = "prepare restored view";
-        if (_opening->state()->bootComplete) {
+        if (destination == SessionDestination::Desktop) {
             failure = "prepare_desktop";
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
@@ -1037,14 +1058,13 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway-boot");
             _bootView = std::move(view);
         }
-        const bool restored = _restoreProfile.has_value();
         _opening.reset();
         if (_restoreProfile) { _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset(); }
         _login.reset();
         _connectionView.reset();
         _connection.reset();
         _connectionFlow.reset();
-        persistPreference(restored ? StartupTransition::Resume : StartupTransition::GatewayConnected);
+        persistPreference(resuming ? StartupTransition::Resume : StartupTransition::GatewayConnected);
         servicePreferences(entered);
         if (result.cleanup)
             std::fputs("Hacker Elite: Session published; staging cleanup needs attention\n", stderr);
@@ -1078,11 +1098,12 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     std::optional<SelectedGatewayScene> next;
     try {
-        if (!_restoreProfile || !sameCheckpoint(*_restoreProfile, profile)) _opening.reset();
+        const bool retrying = _restoreProfile && sameCheckpoint(*_restoreProfile, profile);
+        if (!retrying) _opening.reset();
         _restoreProfile = std::move(profile);
         const auto destination = selectCheckpointDestination(CheckpointEntry::Resume, _restoreProfile->stage);
         if (destination == CheckpointDestination::Session) {
-            enterSession(*_restoreProfile, now);
+            enterSession(*_restoreProfile, retrying, now);
             return;
         }
         next = prepareSelectedGatewayScene(destination, now);

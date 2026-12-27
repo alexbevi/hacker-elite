@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move boot and desktop destination selection into Lua.**
-Let the pack select the destination from a prepared nonterminal session.
-Keep boot-completion and save checks in the host, and verify new and
-restored sessions and destination retry.
+**Move terminal-session destination selection into Lua.**
+Let the pack select the report route for a prepared terminal session.
+Keep obituary and recovery-slot validation, first-frame preflight and
+publication in the host. Verify restored reports and recovery.
 
 ## Desktop and core simulation priorities
 

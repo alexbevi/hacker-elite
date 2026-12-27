@@ -10869,6 +10869,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("HeldHandoff");
     }
     {
+        auto shared = sharedData("deferred-session-destination");
+        unsigned openingStarts = 0;
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
+                          &SessionStorage::save, [&] { ++openingStarts; return SessionRandom(12345); });
+        reachExplanation(frontend, "HeldBoot");
+        start(frontend);
+        require(frontend.connection() && frontend.connection()->buttons.get("gateway_retry") &&
+                    frontend.connection()->messages.visible() && !frontend.session() && !frontend.boot() &&
+                    !fs::exists(root / "active/HeldBoot.state0") && openingStarts == 1,
+                "A held session destination installed boot or published a save");
+        const auto checkpoint = root / "active/HeldBoot.tmp";
+        const auto bytes = Detail::readFile(checkpoint, 256 * 1024);
+        const auto writtenAt = fs::last_write_time(checkpoint);
+        retry(frontend, 100001);
+        require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
+                    !frontend.session()->bootComplete && openingStarts == 1 &&
+                    Detail::readFile(checkpoint, 256 * 1024) == bytes && fs::last_write_time(checkpoint) == writtenAt,
+                "Retry lost the prepared session or rewrote its connected checkpoint");
+        leave(frontend, 100002);
+        removeAgent("HeldBoot");
+    }
+    {
         auto shared = sharedData("startup-budget");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "BudgetFailure");

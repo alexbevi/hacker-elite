@@ -40,6 +40,16 @@ def fixtures(root, base):
   return "session"
 end}
 """, encoding="utf-8")
+    route = view_pack(root / "boot-fixtures", "0.1.0", "deferred-session-destination", "session-destination")
+    (route / "layout.lua").write_text("""return {handle = function(boot_complete, resuming, retrying)
+  if boot_complete then
+    assert(resuming)
+    return retrying and "desktop" or "boot"
+  end
+  assert(not resuming)
+  return retrying and "boot" or "stay"
+end}
+""", encoding="utf-8")
     model = json.loads((base / "manifest.json").read_text())
     for name, target, feature, local_id, script in (
         ("opening-no-public-connection", "world.opening-public-connection", "opening-public-connection-v1", "connection",

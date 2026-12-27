@@ -15,6 +15,7 @@ from session_startup import fixtures as startup_fixtures
 
 def fixtures(root, base):
     startup_fixtures(root, base)
+    shutil.copytree(root / "boot-fixtures/deferred-session-destination", root / "restore-session-destination")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/hud_header.lua", root / "hud_header.lua")
     (root / "active/Agent.usr").write_bytes(record())
     for name, schema in [("changed", None), ("state", 7)]:

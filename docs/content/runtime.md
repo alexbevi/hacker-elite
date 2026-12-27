@@ -1935,6 +1935,20 @@ The [replacement view](../../tests/fixtures/view-packs/relay/src/ui/screens/cont
 moves the controls and uses Space to retry. See the [Lua cases](../../tests/lua/ui/screens/loading_controls_test.lua)
 and [publication checks](../evidence/gateway-completion.md#selected-policy-ui-and-compatibility).
 
+### Session destination
+
+The selected [session destination](../../packs/hacker-elite/src/app/session_destination.lua)
+receives `handle(boot_complete, resuming, retrying)` after a nonterminal
+session is prepared. The flags describe saved boot state, entry from Login,
+and a repeated attempt from the same checkpoint. Return `boot` for an
+unfinished session or `desktop` for a completed one. A replacement can
+return `stay` to retain Login or the connection screen and allow retry.
+
+The host checks destination eligibility, prepares the first frame and
+publishes the session only after the existing checkpoint and save checks.
+A held or rejected route preserves the prepared candidate for retry.
+Terminal reports have their own entry path.
+
 ### Gateway dialogs
 
 The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop_entry.lua)

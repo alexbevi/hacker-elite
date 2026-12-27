@@ -311,6 +311,7 @@
     "gateway-connection-flow": {"script": "src/app/gateway_connection_flow.lua"},
     "public-onboarding": {"script": "src/app/public_onboarding.lua"},
     "onboarding-destination": {"script": "src/app/onboarding_destination.lua"},
+    "session-destination": {"script": "src/app/session_destination.lua"},
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},

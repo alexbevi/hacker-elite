@@ -706,6 +706,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("ChangedDesktop");
         removeAgent("OtherSelected");
     }
+    {
+        auto shared = sharedData("session-destination");
+        const auto profile = put(*shared, "RetryRoute", true, true, true);
+        const auto saved = shared->sessions->load(profile, *shared->content)->state;
+        const auto files = snapshot(root / "active");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        proceed(frontend, "RetryRoute", 100);
+        require(frontend.login() && frontend.login()->controls.messages.visible() && !frontend.boot() &&
+                    !frontend.desktop() && !frontend.session() && snapshot(root / "active") == files,
+                "A replacement replayed boot or changed the completed save");
+        proceed(frontend, "RetryRoute", 200);
+        require(frontend.desktop() && !frontend.login() && !frontend.boot() && frontend.session() &&
+                    encodeSessionRecord(*frontend.session(), *shared->content) == encodeSessionRecord(saved, *shared->content) &&
+                    snapshot(root / "active") == files, "Destination retry did not publish the saved desktop intact");
+        removeAgent("RetryRoute");
+    }
     for (const auto navigation : {"custom", "failed"}) {
         auto shared = sharedData({}, "fr", true, navigation);
         put(*shared, "CustomDesktop", true, true, true);
