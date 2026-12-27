@@ -2103,7 +2103,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
             fail(SessionRecordCode::Checksum);
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > attachedEventRecordVersion))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > personLegalEventRecordVersion))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

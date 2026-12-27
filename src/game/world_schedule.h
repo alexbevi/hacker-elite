@@ -92,6 +92,12 @@ PackEvent plotScenePackEvent(PlotScene scene);
 constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
 }
+constexpr bool isArrestEvent(WorldEventKind kind) {
+    return kind == WorldEventKind::Arrest || kind == WorldEventKind::ArrestWarning;
+}
+constexpr bool isPersonLegalEvent(WorldEventKind kind) {
+    return isArrestEvent(kind) || kind == WorldEventKind::ShotByFeds || kind == WorldEventKind::ShotByFedsWarning;
+}
 HardwareOrder hardwareEventOrder(const WorldEvent &event);
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
 std::size_t packPayloadLimit(WorldEventKind kind);

@@ -306,8 +306,8 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     const auto &events = state.worldSchedule->events;
     const auto arrest = std::ranges::find(events, sequence, &WorldEvent::sequence);
     const auto warning = std::ranges::find(events, sequence + 1, &WorldEvent::sequence);
-    require(arrest != events.end() && warning != events.end() && arrest->kind == WorldEventKind::Arrest &&
-                warning->kind == WorldEventKind::ArrestWarning && arrest->date == now + 180 * 60 &&
+    require(arrest != events.end() && warning != events.end() && worldEventKind(*arrest) == WorldEventKind::Arrest &&
+                worldEventKind(*warning) == WorldEventKind::ArrestWarning && arrest->date == now + 180 * 60 &&
                 warning->date == now + 178 * 60 && arrest->legal && warning->legal &&
                 arrest->legal->name == "Agent" && warning->legal->name == arrest->legal->name &&
                 !arrest->legal->address && !warning->legal->address && !arrest->legal->wrappedDate &&
@@ -552,7 +552,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.advance(3000);
             const auto &events = game.state()->worldSchedule->events;
             const auto event = std::ranges::find(events, sequence, &WorldEvent::sequence);
-            require(event != events.end() && event->kind == WorldEventKind::Arrest &&
+            require(event != events.end() && worldEventKind(*event) == WorldEventKind::Arrest &&
                         event->date == date + 900 && event->legal->name == "Agent",
                     "Selected arrest policy did not schedule its custom deadline");
             const auto expected = formatGameDate(shared->content->catalogs(), "en", GameDate(event->date))

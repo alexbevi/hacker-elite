@@ -16,7 +16,7 @@ namespace {
 constexpr std::size_t maxOtherEvents = 256;
 constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
-constexpr std::string_view seizurePayload = "v1";
+constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::OfferExpiry,
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
@@ -24,6 +24,7 @@ constexpr std::array statelessKinds{
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
+    WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -62,17 +63,26 @@ void validateEvent(const WorldEvent &event) {
     require(isHardwareEvent(event.kind) == event.hardware.has_value());
     const auto kind = worldEventKind(event);
     require(isGatewaySeizureEvent(kind) == event.seizure.has_value());
+    require(isPersonLegalEvent(kind) == event.legal.has_value());
     if (event.seizure) {
         require(!event.seizure->name.empty());
         validateText(event.seizure->name, 127);
         require(!event.seizure->wrappedDate || (kind == WorldEventKind::GatewaySeizureWarning && *event.seizure->wrappedDate));
     }
+    if (event.legal) {
+        require(!event.legal->name.empty());
+        validateText(event.legal->name, 127);
+        const bool warning = kind == WorldEventKind::ArrestWarning || kind == WorldEventKind::ShotByFedsWarning;
+        require(!event.legal->wrappedDate || (warning && *event.legal->wrappedDate));
+        require(!event.legal->address || isArrestEvent(kind));
+        if (event.legal->address) validateText(*event.legal->address, 23);
+    }
     switch (event.kind) {
     case WorldEventKind::Pack: {
-        require(!event.agent && !event.legal);
+        require(!event.agent);
         require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-        if (isGatewaySeizureEvent(kind)) {
-            require(event.pack->payload == seizurePayload);
+        if (event.seizure || event.legal) {
+            require(event.pack->payload == attachedEventPayload);
         } else if (kind == WorldEventKind::NpcMissionAttempt) {
             require(!event.pack->payload.empty());
             validateText(event.pack->payload, 127);
@@ -128,18 +138,11 @@ void validateEvent(const WorldEvent &event) {
         break;
     case WorldEventKind::GatewaySeizure:
     case WorldEventKind::GatewaySeizureWarning:
-        require(!event.agent && !event.legal);
-        break;
     case WorldEventKind::Arrest:
     case WorldEventKind::ArrestWarning:
     case WorldEventKind::ShotByFeds:
     case WorldEventKind::ShotByFedsWarning:
-        require(!event.agent && !event.seizure && event.legal && !event.legal->name.empty());
-        validateText(event.legal->name, 127);
-        require(!event.legal->wrappedDate || ((event.kind == WorldEventKind::ArrestWarning ||
-                event.kind == WorldEventKind::ShotByFedsWarning) && *event.legal->wrappedDate));
-        require(!event.legal->address || event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
-        if (event.legal->address) validateText(*event.legal->address, 23);
+        require(!event.agent);
         break;
     default: require(false);
     }
@@ -311,10 +314,12 @@ void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optiona
 void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
     require(isGatewaySeizureEvent(kind));
     insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
-                      .seizure = std::move(data), .pack = statelessEvent(kind, std::string(seizurePayload))});
+                      .seizure = std::move(data), .pack = statelessEvent(kind, std::string(attachedEventPayload))});
 }
 void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data) {
-    insert(WorldEvent{kind, date, nextSequence, {}, {}, std::move(data)});
+    require(isPersonLegalEvent(kind));
+    insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
+                      .legal = std::move(data), .pack = statelessEvent(kind, std::string(attachedEventPayload))});
 }
 void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
     require(data.stateless || records.contains(data.owner));
@@ -336,8 +341,8 @@ void WorldSchedule::migrateLegacyPackEvents() {
             payload = SessionRecordCodec::robberyJson(*event.robbery).dump();
         else if (event.legacyPlot)
             payload = SessionRecordCodec::plotSceneJson(*event.legacyPlot).dump();
-        else if (event.seizure)
-            payload = seizurePayload;
+        else if (event.seizure || event.legal)
+            payload = attachedEventPayload;
         event.pack = statelessEvent(event.kind, std::move(payload));
         event.exchange.reset();
         event.hardware.reset();

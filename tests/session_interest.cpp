@@ -118,24 +118,11 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     fixture.session.save(SessionStorage(fixture.home), content);
     const auto saved = fixture.encoded();
     const auto files = disk(fixture.home);
-    const std::map<std::string_view, std::string_view> errors{
-        {"missing-handler", "Required world event handler is missing"},
-        {"duplicate-handler", "Duplicate world event handler"},
-        {"wrong-handler", "Incompatible world event handler"},
-        {"failed-handler", "failed after binding"},
-    };
-    for (const auto &[name, expected] : errors) {
-        const auto broken = ContentSet::load({base, root / name}, &data);
-        std::string diagnostic;
-        try {
-            prepareSession(SessionStorage(fixture.home), broken, fixture.profile, {});
-        } catch (const std::exception &error) {
-            diagnostic = error.what();
-        }
-        require(diagnostic.find(expected) != diagnostic.npos, "Unexpected registration result: " + diagnostic);
-        require(fixture.encoded() == saved && disk(fixture.home) == files,
-                "Handler registration failure changed the live or saved session");
-    }
+    const auto retired = ContentSet::load({base, root / "retired-registry"}, &data);
+    const auto reopened = prepareSession(SessionStorage(fixture.home), retired, fixture.profile, {});
+    require(reopened.state()->worldSchedule == fixture.session.state()->worldSchedule &&
+                fixture.encoded() == saved && disk(fixture.home) == files,
+            "Restoring with a retired event registry changed the schedule or save");
 }
 void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default-session");
@@ -305,7 +292,7 @@ void selected(const IcuData &data, const fs::path &base, const fs::path &root, c
                 "Shared update ignored a selected interest or annual-rate provider");
         f.session.commitSecurity(accepted);
     }
-    const auto content = ContentSet::load({base, root / "registered-interest", root / "cadence"}, &data);
+    const auto content = ContentSet::load({base, root / "retired-registry", root / "cadence"}, &data);
     Fixture f(content, root / "selected-cadence");
     f.due();
     const auto due = *f.session.state()->loanInterestNext;

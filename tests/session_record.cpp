@@ -114,7 +114,7 @@ void useLegacyScheduleRows(SessionState &state) {
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
         else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&
-                 !isGatewaySeizureEvent(kind))
+                 !isGatewaySeizureEvent(kind) && !isPersonLegalEvent(kind))
             continue;
         event.kind = kind;
         event.pack.reset();
@@ -138,6 +138,17 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     const auto restored = decodeSessionRecord(encoded, state.profile, content);
     require(body["version"] == 62 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == encoded,
             "Legal payloads or raw/recipe/null news changed during round trip");
+    auto packed = restored;
+    packed.worldSchedule->migrateLegacyPackEvents();
+    const auto packedBytes = encodeSessionRecord(packed, content);
+    auto packedBody = Json::parse(packedBytes.begin() + 8, packedBytes.end() - 4);
+    require(packedBody["version"] == 150 && decodeSessionRecord(packedBytes, state.profile, content).sameWorld(packed),
+            "The new body lost captured person-legal data");
+    packedBody["version"] = 149;
+    rejects([&] { decodeSessionRecord(wireFrame(packedBody), state.profile, content); }, SessionRecordCode::InvalidFields);
+    packedBody["version"] = 150;
+    packedBody["state"]["world_schedule"]["events"][0].erase("legal");
+    rejects([&] { decodeSessionRecord(wireFrame(packedBody), state.profile, content); }, SessionRecordCode::InvalidFields);
     const auto &events = state.worldSchedule->events;
     require(events[0].kind == WorldEventKind::ArrestWarning && events[1].kind == WorldEventKind::ShotByFedsWarning &&
             events[0].sequence < events[1].sequence && events[0].date == events[1].date,

@@ -77,8 +77,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
         if (event.agent) item["agent"] = *event.agent;
         if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
-        if (event.legal) item["legal"] = legalJson(*event.legal,
-            event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
+        if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(worldEventKind(event)));
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
         if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
@@ -126,11 +125,17 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
                 const auto packedKind = worldEventKind(event);
                 const bool seizure = isGatewaySeizureEvent(packedKind);
-                fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr);
+                const bool legal = isPersonLegalEvent(packedKind);
+                fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr,
+                    legal ? "legal" : nullptr);
                 event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(packedKind));
                 if (seizure) {
                     require(version >= attachedEventRecordVersion);
                     event.seizure = seizureValue(item.at("seizure"), version, packedKind == WorldEventKind::GatewaySeizureWarning);
+                } else if (legal) {
+                    require(version >= personLegalEventRecordVersion);
+                    const bool warning = packedKind == WorldEventKind::ArrestWarning || packedKind == WorldEventKind::ShotByFedsWarning;
+                    event.legal = legalValue(item.at("legal"), version, isArrestEvent(packedKind), warning);
                 }
                 return event;
             }
@@ -223,6 +228,8 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (!value)
         return baseRecordVersion;
     const auto &schedule = *value;
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.legal; }))
+        return personLegalEventRecordVersion;
     if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.seizure; }))
         return attachedEventRecordVersion;
     if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.pack->stateless; }))

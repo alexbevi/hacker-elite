@@ -84,36 +84,17 @@ order within the sorted queue.
 
 ### Handler registration
 
-When preparing a session, the engine activates
-[`hacker-elite:world.event-handlers`](../../packs/hacker-elite/src/game/world/event_handlers.lua).
-This stateless behavior requires `world-event-handlers-v1` and exports only
-`prepare() -> nil`. During that call, `host.register_handler(kind, target)`
-binds a saved event kind to a compatible checked adapter. The selected
-registry must declare these bindings.
+The selected pack supplies handlers through the
+[stateless event contract](sessions.md#stateless-pack-events).
+An event's saved owner and name select its `events.<name>` behavior through
+the active content selection. The engine attaches checked operations for
+built-in event payloads and publishes their effects with the updated queue.
+Opening converts typed rows in place, preserving deadlines and insertion
+sequences.
 
-| Saved event kind | Selected behavior |
-| --- | --- |
-| `arrest-warning`, `arrest`, `shot-by-feds-warning`, `shot-by-feds` | [`hacker-elite:world.person-legal`](security.md#pending-person-legal-publication) |
-
-Unknown, incompatible, duplicate or missing bindings reject the candidate.
-The session rebuilds the registry on restore. Pending records keep their
-kind, date and insertion sequence, which determines dispatch order among
-equal deadlines. Legacy registries can still declare the retired bindings for
-[membership fees](financial-world.md#monthly-membership-fee),
-[company growth](world.md#monthly-company-growth), [offer expiry](#offer-ageing-and-expiry),
-[daily mission due checks](fines-and-investigations.md#known-daily-phase-dispatch),
-[recent-hack checks](security.md#scheduled-recent-hack-updates),
-[security resets](security.md#scheduled-security-resets),
-[mission generation](#dispatch), [loan interest](banking.md#live-loan-interest),
-[NPC mission dispatch](npc.md#checked-npc-uptake),
-[named NPC attempts](npc.md#npc-file-attempts-and-bounce-evidence),
-[authored assignment deadlines](#authored-assignment-deadlines),
-[gateway exchanges](services.md#gateway-exchanges),
-[hardware orders](services.md#selected-hardware-market),
-[bank robbery outcomes](financial-world.md#live-bank-robbery-dispatch),
-[campaign scenes](sessions.md#campaign-scene-queue) and
-[gateway seizure warnings and outcomes](security.md#pending-seizure-execution-and-ordinary-endings).
-These events dispatch through their pack handlers.
+`hacker-elite:world.event-handlers` remains a valid replacement target for
+older pack manifests. The engine no longer activates that registry. Packs
+can replace an event's handler or the rule it invokes through the manifest.
 
 ### Dispatch
 

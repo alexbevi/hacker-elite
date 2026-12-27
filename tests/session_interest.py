@@ -47,37 +47,8 @@ def fixtures(root, base):
         "failed-registration": f'{register}; error("failed after registration")',
     })
 
-    handlers = [
-        ("loan-interest", "bank.loan-interest"),
-        ("offer-expiry", "missions.expire"),
-        ("membership-fee", "world.membership-fee"),
-        ("mission-due-check", "missions.fine-expiry"),
-        ("company-growth", "world.company-growth"),
-        ("recent-hack-check", "world.recent-hacks"),
-        ("security-reset", "world.security-reset"),
-        ("mission-generation", "missions.generate"),
-        ("npc-dispatch", "missions.npc-dispatch"),
-        ("npc-attempt", "missions.npc-attempt"),
-        ("plot-scene", "world.plot-scene"),
-        ("hardware-warning", "hardware.market"),
-        ("hardware-install", "hardware.market"),
-        ("gateway-exchange", "gateway.exchange"),
-        ("bank-robbery", "bank.robbery-outcome"),
-        ("gateway-seizure-warning", "world.gateway-seizure"),
-        ("gateway-seizure", "world.gateway-seizure"),
-        ("arrest-warning", "world.person-legal"),
-        ("arrest", "world.person-legal"),
-        ("shot-by-feds-warning", "world.person-legal"),
-        ("mission-deadline", "missions.deadline"),
-        ("shot-by-feds", "world.person-legal"),
-    ]
-    bindings = [f'host.register_handler("{kind}", "hacker-elite:{target}")' for kind, target in handlers]
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
-        "registered-interest": "; ".join(bindings),
-        "missing-handler": "; ".join(bindings[:-1]),
-        "duplicate-handler": "; ".join([bindings[0], bindings[0]]),
-        "wrong-handler": 'host.register_handler("offer-expiry", "hacker-elite:bank.loan-interest")',
-        "failed-handler": '; '.join([*bindings, 'error("failed after binding")']),
+        "retired-registry": 'error("obsolete event registry should not execute")',
     })
 
     security = behavior_script(base, "world.security").read_text()

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move person-legal warnings and outcomes onto saved pack events.**
-Preserve the named person, captured reason and optional arrest address
-with the deadline and insertion sequence. Verify that failed callbacks
-retain the pending action across save and restore.
+**Move desktop task-window focus and close routing into Lua.**
+Keep task progress and revocable control lifetimes under checked session
+operations. Verify that the selected shell can route actions, reload with
+tasks open, and close one task while another continues.
 
 ## Desktop and core simulation priorities
 
@@ -199,8 +199,8 @@ an end-to-end path.
 1. **Desktop shell.** Extend [live reload](content/runtime.md#development-reload)
    to panes, mail, maps and task windows. Keep the live clock and checked
    command publication while replacing pack-owned layout and actions.
-2. **Core simulation dispatch.** Extend [pack handler registration](content/mission-scheduling.md#handler-registration)
-   to other recurring events. Let the pack own eligibility, effects and
+2. **Core simulation dispatch.** Use [pack event handlers](content/mission-scheduling.md#handler-registration)
+   for queued world updates. Let the pack own eligibility, effects and
    recurrence. Compare saved state and ordered effects across restart, and
    remove the migrated C++ dispatch branches. Expand by domain through tool
    and task progression, missions and the campaign.

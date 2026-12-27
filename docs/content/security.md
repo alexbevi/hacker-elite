@@ -291,9 +291,11 @@ admission remains unfinished.
 
 ### Pending person legal publication
 
-The [pack event registry](mission-scheduling.md#handler-registration) binds
-the saved arrests, shootings and their independent warnings to
-`hacker-elite:world.person-legal`. The scheduler invokes the selected rule
+Arrests, shootings and their independent warnings use
+[stateless pack events](sessions.md#stateless-pack-events) that each request
+one checked effect from `hacker-elite:world.person-legal`. Opening converts
+legacy rows in place, preserving the captured person, reason, optional arrest
+address, date and insertion sequence. The scheduler invokes the selected rule
 through preparePersonLegal in strict due-prefix and insertion order.
 The event's saved deadline controls dispatch, and news uses the processing
 date. A later arrest still assigns status after a shooting. Default warnings

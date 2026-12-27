@@ -2515,10 +2515,11 @@ composition and recurring UI acceptance remain open.
 
 ## Saved person legal events and news
 
-Body 46 extends [WorldSchedule](../../src/game/world_schedule.h) with arrest,
-arrest-warning, shot-by-feds and shot-by-feds-warning protocol kinds. Each has
-exactly kind/date/sequence/legal fields. The legal payload requires raw name and
-a SessionText reason. Arrest payloads also require address, either null or a raw
+Body 46 introduced typed arrest, arrest-warning, shot-by-feds and
+shot-by-feds-warning rows in [WorldSchedule](../../src/game/world_schedule.h).
+Opening converts them to body 150 pack events with the same deadline,
+insertion sequence and structured legal payload. The payload requires a raw
+name and a SessionText reason. Arrest payloads also require address, either null or a raw
 string; shooting payloads reject that field even when null. Warning payloads may
 retain a separate wrapped_date; omitted/null means unknown. Terminal payloads
 reject wrapped_date, including null. A known wrapped date is nonzero uint32.
@@ -2699,14 +2700,14 @@ declared target across provider changes. The behavior exports
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. Hardware deliveries, gateway
-deliveries, bank robbery outcomes and campaign scenes consume their event
-with the checked effect. Gateway delivery payloads have a 32 KiB JSON limit to fit the purchased
-definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
-Other event payloads retain the 1 KiB limit. Body 149 stores gateway seizure
-warnings and resolutions with a `v1` payload and a structured `seizure` field.
-The field retains the full captured reason and identifiers within the
-session record limits. Lua receives the payload marker. World effects and the successor publish together
+later deadline and a new insertion sequence. One-shot events consume their
+entry with the checked effect. Gateway delivery payloads have a 32 KiB JSON
+limit to fit the purchased definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
+Other event payloads retain the 1 KiB limit. Body 149 adds a structured
+`seizure` field to gateway seizure pack events. Body 150 adds a structured
+`legal` field to person-legal pack events. Both retain the full captured
+reason and identifiers within the session record limits. Lua receives the
+`v1` payload marker. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
@@ -2746,7 +2747,7 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 149. [Body 148](#stateless-pack-events)
+Structural conversion accepts bodies 1 through 150. [Body 148](#stateless-pack-events)
 adds stateless pack events. [Body 147](#pack-simulation) adds pack records and
 scheduled events. Body 146 can store a
 `definition_snapshot` in the pending order, the Ready transfer or the installed

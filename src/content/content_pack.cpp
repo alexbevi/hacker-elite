@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v695";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v696";
 
 namespace {
 
@@ -871,7 +871,6 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         "gateway-locations-v1",
         "session-initialize-v6",
         "bank-loan-interest-v3",
-        "world-event-handlers-v1",
         "world-mail-v14",
         "remove-computer-mission-v1",
     });

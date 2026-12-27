@@ -1614,7 +1614,7 @@ if __name__ == "__main__":
                 [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=90
             )
             wire = json.loads((root / "Agent.state1").read_bytes()[8:-4])
-            assert wire["version"] == 149
+            assert wire["version"] == 150
             people = wire["state"]["population"]["people"]
             assert people[0]["connection"] == {"trace": 255, "cursor": -(2**31),
                 "route": ["10.20.30.41", "10.20.30.40", "10.20.30.41"]}

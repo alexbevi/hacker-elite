@@ -147,7 +147,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         require(archived && archived->state.worldSchedule, "Pending legal checkpoint is absent");
         GameSession game;
         auto failedOpening = prepareSession(storage, late, profile(late), {}, {}, nullptr, read);
-        require(failedOpening.state()->worldSchedule == archived->state.worldSchedule,
+        auto expectedQueue = *archived->state.worldSchedule;
+        require(std::ranges::any_of(expectedQueue.events, [](const WorldEvent &event) {
+                    return isPersonLegalEvent(event.kind) && event.legal;
+                }), "The saved legacy legal fixture was not selected");
+        expectedQueue.migrateLegacyPackEvents();
+        require(failedOpening.state()->worldSchedule == expectedQueue,
                 "Restore reordered queued legal events or changed their deadlines");
         game.publish(failedOpening, late);
         const auto untouched = *game.state();
@@ -165,7 +170,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto changed = load("custom");
         auto opening = prepareSession(storage, changed, profile(changed), {}, {}, nullptr, read);
         game.publish(opening, changed);
-        auto retained = archived->state.worldSchedule->events;
+        auto retained = expectedQueue.events;
         std::erase_if(retained, [&](const auto &event) { return event.date < untouched.date; });
         auto change = game.prepareWorldUpdate(); const auto expected = change.state();
         require(expected.actorFacts(PersonActor{7})->status == -7 && expected.news->size() == 1 &&
@@ -229,7 +234,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         state.worldSchedule->insertLegal(WorldEventKind::ArrestWarning, state.date - 1, warning);
         state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds, state.date, payload(state));
         state.worldSchedule->insertLegal(WorldEventKind::Arrest, *warning.wrappedDate, payload(state));
-        SessionStorage storage(root/"pending"); game.save(storage,rules);
+        for (auto &event : state.worldSchedule->events) {
+            if (!event.legal) continue;
+            event.kind = worldEventKind(event);
+            event.pack.reset();
+        }
+        SessionStorage storage(root/"pending");
+        game.save(storage,rules);
     }
     std::cout << "Scheduled legal order, full births, stable owners, checked rollback and saved continuation passed\n";
 }
