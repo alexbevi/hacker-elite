@@ -303,8 +303,8 @@ one data source for the authorized operation.
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | None |
 | `pane.finance` | [Finance pane](#finance-pane) | None |
-| `pane.hardware` | [Hardware pane](#hardware-pane) | None |
-| `pane.status` | [Status pane](#status-pane) | None |
+| `pane.hardware` | [Hardware pane](#hardware-pane) | `host.snapshot("gateway-hardware")` |
+| `pane.status` | [Status pane](#status-pane) | `host.snapshot("agent-status")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -753,8 +753,16 @@ notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
 receives `handle(pane, reason)` with the resulting toolbar pane name and
 `show` or `reply`. It returns a registered game-entry operation of at most
-128 bytes. The native adapter supplies the pane's existing data and command
-bindings. The selected operation also identifies the form during F5 reload.
+128 bytes. For inspection forms the selected operation requests either
+`agent-status` or `gateway-hardware` through `host.snapshot`. This request
+selects the supplied data and available inspection commands. Toolbar selection
+stays with the button chosen by the pane route. Other local forms supply data
+through their existing adapters. A local form cannot request a collection or
+parent menu.
+
+F5 resolves the captured operation against the edited entry. An open
+inspection requires its original snapshot kind. A conflicting request rejects
+the reload and keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
 receives `handle(kind, overlay)` when opening the `launcher` or

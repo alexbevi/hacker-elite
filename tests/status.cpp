@@ -38,7 +38,7 @@ InspectionPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared
                       const GameSession &session, ScriptCancellation cancellation = {}) {
     return InspectionPane(renderer, shared, *shared.content, buttons, messages,
                       sessionHudStatus(*session.state()),
-                      [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0);
+                      [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0, "pane.status");
 }
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
     check(SDL_Init(SDL_INIT_VIDEO));

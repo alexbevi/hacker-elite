@@ -30,6 +30,7 @@ public:
         std::function<CatalogSelection(const ContentSet &, std::string_view)> text{};
         std::string diagram{};
         bool desktopForm = false;
+        std::string snapshot{};
     };
     struct Event {
         Engine::Input input;

@@ -2942,36 +2942,44 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         const auto *selected = selectedView(operation);
         const auto &content = selected ? *selected : *_shared->content;
         ActiveLocalPane next;
-        switch (pane) {
-        case HudAction::ConnectionAnalysis: {
-            if (!ownsConnectionAnalysis(*_session->state()))
-                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
-                                                                  *_session, _now, operation));
-            next.draw();
-            break;
-        }
-        case HudAction::Status:
-            next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
-            break;
-        case HudAction::Hardware:
-            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
-            break;
-        case HudAction::Memory:
-            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                         memoryPane() ? memoryPane()->viewState() : _memoryState, _now, ScriptCancellation{}, operation));
-            break;
-        case HudAction::Finance:
-            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now,
-                                                      operation));
-            break;
-        case HudAction::SendMail:
-            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                         composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply, operation));
-            next.draw();
-            break;
-        default:
-            throw std::logic_error("Unsupported local pane");
+        const auto route = GameEntry::lookup(content, operation);
+        if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
+        if (!route.collection.empty() || !route.parent.empty())
+            throw std::runtime_error("Local pane cannot request a data source or parent");
+        if (!route.snapshot.empty()) {
+            if (reply) throw std::runtime_error("A reply requires a local mail composer");
+            if (route.snapshot == InspectionPane::statusSnapshot)
+                next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
+            else if (route.snapshot == InspectionPane::hardwareSnapshot)
+                next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
+            else
+                throw std::runtime_error("Unsupported local pane snapshot");
+        } else {
+            switch (pane) {
+            case HudAction::ConnectionAnalysis: {
+                if (!ownsConnectionAnalysis(*_session->state()))
+                    throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+                next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
+                                                                      *_session, _now, operation));
+                next.draw();
+                break;
+            }
+            case HudAction::Memory:
+                next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                             memoryPane() ? memoryPane()->viewState() : _memoryState, _now, ScriptCancellation{}, operation));
+                break;
+            case HudAction::Finance:
+                next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now,
+                                                          operation));
+                break;
+            case HudAction::SendMail:
+                next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                             composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply, operation));
+                next.draw();
+                break;
+            default:
+                throw std::logic_error("Unsupported local pane");
+            }
         }
         retireLocal();
         _localPane = std::move(next);

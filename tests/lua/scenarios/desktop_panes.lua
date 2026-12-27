@@ -7,6 +7,7 @@ local function cases()
         host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
     end
     host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("inspection_form", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
     return nil
 end
@@ -162,6 +163,20 @@ function check.invalid_form()
     closed(body)
     click("hud_sendmail")
     assert(host.caption(body) == "draft intact")
+end
+
+function check.inspection_form()
+    local editor = edit("hud_sendmail")
+    click("hud_status")
+    assert(not host.exists("status_title") and host.exists("hw_title"))
+    assert(not host.exists(body) and not host.modal())
+    host.activate_retired(editor)
+    host.tick(1000)
+    assert(host.exists("hw_title") and not host.exists(body))
+    click("hud_status")
+    closed("hw_title")
+    click("hud_sendmail")
+    assert(host.caption(body) == "draft")
 end
 
 function check.invalid_overlay()

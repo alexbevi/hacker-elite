@@ -8,6 +8,7 @@ end
 
 local function route()
   assert(host.lookup("pane.hardware") == "hacker-elite:hardware-pane")
+  assert(host.snapshot() == "gateway-hardware" and host.collection() == "")
   assert(host.event("pane.hardware", "key", "Escape", 0, 0, false) == "")
   assert(host.event("pane.hardware", "action", "show", 0, 0, false) == "show")
   return nil

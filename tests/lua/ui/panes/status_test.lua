@@ -8,6 +8,7 @@ end
 
 local function route()
   assert(host.lookup("pane.status") == "hacker-elite:status-pane")
+  assert(host.snapshot() == "agent-status" and host.collection() == "")
   assert(host.event("pane.status", "key", "Escape", 0, 0, false) == "")
   assert(host.event("pane.status", "action", "dismiss", 0, 0, false) == "dismiss")
   return nil

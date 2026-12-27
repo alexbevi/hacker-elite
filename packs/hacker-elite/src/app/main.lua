@@ -47,6 +47,12 @@ local function form(view, observation, collection, keys)
     }
 end
 
+local function inspection(view, source)
+    local route = form(view, "none")
+    route.snapshot = source
+    return route
+end
+
 local function sequence(view, complete)
     local route = form(view, "none")
     route.exits = { ["return"] = "login", complete = complete }
@@ -85,8 +91,8 @@ local routes = {
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["pane.memory"] = form("hacker-elite:memory-pane", "none"),
     ["pane.finance"] = form("hacker-elite:finance-pane", "none"),
-    ["pane.hardware"] = form("hacker-elite:hardware-pane", "none"),
-    ["pane.status"] = form("hacker-elite:status-pane", "none"),
+    ["pane.hardware"] = inspection("hacker-elite:hardware-pane", "gateway-hardware"),
+    ["pane.status"] = inspection("hacker-elite:status-pane", "agent-status"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),
     ["ending"] = ending,

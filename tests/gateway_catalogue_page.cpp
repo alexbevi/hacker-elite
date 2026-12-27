@@ -697,12 +697,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             {
                 InspectionPane hardware(*renderer, *shared, *shared->content, buttons, messages,
-                    InspectionPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now);
+                    InspectionPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now, "pane.hardware");
                 require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
             }
             InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
                 InspectionPane::Hardware{fresh.state()->gateway, *definition, InspectionPane::Display::Layout},
-                [] { return true; }, now);
+                [] { return true; }, now, "overlay.gateway");
             layout.draw();
             const auto picture = buttons.get("gateway_picture");
             const auto cpu = buttons.get("gateway_cpu 2");

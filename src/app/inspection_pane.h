@@ -32,11 +32,12 @@ public:
     enum class Action { Close, Layout };
     using Source = std::variant<HudStatusState, Hardware>;
     using IsCurrent = std::function<bool()>;
-    static std::string_view operation(const Source &source);
+    static constexpr std::string_view statusSnapshot = "agent-status";
+    static constexpr std::string_view hardwareSnapshot = "gateway-hardware";
     std::string_view operation() const { return _operation; }
     InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,
-                   std::string_view route = {});
+                   std::string_view operation);
     ~InspectionPane() override;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
@@ -53,9 +54,6 @@ public:
     void cancel();
 
 private:
-    static constexpr std::string_view statusOperation = "pane.status";
-    static constexpr std::string_view hardwareOperation = "pane.hardware";
-    static constexpr std::string_view layoutOperation = "overlay.gateway";
     struct HardwareSnapshot;
     std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                       std::optional<PlaySound> &cue, std::uint32_t now);

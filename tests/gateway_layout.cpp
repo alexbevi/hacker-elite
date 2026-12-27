@@ -317,7 +317,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         {
             InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
                 InspectionPane::Hardware{session.state()->gateway, *definition, InspectionPane::Display::Layout},
-                [token] { return !token->load(); }, 0);
+                [token] { return !token->load(); }, 0, "overlay.gateway");
             buttons.remove("gateway_close");
             const auto replacement = buttons.add("gateway_close", {0, 0, 1, 1});
             token->store(true);
@@ -409,7 +409,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto &gateway = session.state()->gateway;
         InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
             InspectionPane::Hardware{gateway, *definitions.find(gateway.definition), InspectionPane::Display::Layout},
-            [] { return true; }, 0);
+            [] { return true; }, 0, "overlay.gateway");
         const auto close = buttons.get("gateway_close");
         require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                               shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),

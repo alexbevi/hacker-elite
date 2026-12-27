@@ -102,6 +102,12 @@ local function reload()
   local title, old_show = host.control("hw_title"), host.control(show)
   host.install_modem()
 
+  host.select_manifest(pack, "wrong-source")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "requires the gateway-hardware snapshot"))
+  assert(host.control("hw_title") == title and host.control(show) == old_show)
+  host.dismiss()
+
   host.select_manifest(pack, "invalid")
   host.key("F5", false)
   assert(host.modal() and host.diagnostic() ~= "")

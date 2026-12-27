@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Status and Hardware panes through their registered operations.**
-Let the Lua operation select the inspection source. Share the checked read
-and view publication path, and remove the dedicated C++ branches in local
-pane installation. Verify toolbar selection, pane replacement and reload.
+**Let registered pane operations request Finance or Memory data.**
+Bind live Finance data and the checked Memory file view from the selected
+operation. Retire their toolbar-specific construction branches while preserving
+transaction rollback, file targeting and Memory scroll state through reload.
 
 ## Desktop and core simulation priorities
 

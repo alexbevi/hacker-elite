@@ -14,10 +14,11 @@ inline ViewRoute lookup(const ContentSet &content, std::string_view operation) {
 }
 
 inline std::string formTarget(const ContentSet &content, std::string_view operation, std::string_view collection,
-                              std::string_view label) {
+                              std::string_view label, std::string_view snapshot = {}) {
     auto route = lookup(content, operation);
     if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
-    if (route.collection != collection || !route.snapshot.empty() || !route.parent.empty()) {
+    if (route.collection != collection || route.snapshot != snapshot || !route.parent.empty()) {
+        if (!snapshot.empty()) throw std::runtime_error(std::string(label) + " requires the " + std::string(snapshot) + " snapshot");
         if (collection.empty()) throw std::runtime_error(std::string(label) + " cannot request a data source or parent");
         throw std::runtime_error(std::string(label) + " requires the " + std::string(collection) + " collection");
     }
@@ -48,8 +49,8 @@ struct Form {
         : Form(source(fallback, select, name), name, collection, label) {}
 
     Form(const ContentSet &views, std::string_view name, std::string_view collection, std::string_view label,
-         const std::string &role = "form")
-        : content(views), operation(name), target(formTarget(content, operation, collection, label)),
+         const std::string &role = "form", std::string_view snapshot = {})
+        : content(views), operation(name), target(formTarget(content, operation, collection, label, snapshot)),
           page(content.invokeView(target, "open", {}, {})) {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
         observation = observe(content, operation, role);

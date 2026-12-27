@@ -67,17 +67,11 @@ struct InspectionPane::HardwareSnapshot {
     Display display;
 };
 
-std::string_view InspectionPane::operation(const Source &source) {
-    if (const auto *hardware = std::get_if<Hardware>(&source))
-        return hardware->display == Display::Layout ? layoutOperation : hardwareOperation;
-    return statusOperation;
-}
-
 InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
-                               std::uint32_t now, std::string_view route)
+                               std::uint32_t now, std::string_view operation)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
-      _operation(route.empty() ? operation(source) : route),
+      _operation(operation),
       _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Inspection requires a live booted session");
     if (auto *status = std::get_if<HudStatusState>(&source))
@@ -101,8 +95,10 @@ std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings{ViewAudio::cue("close_sound", cue)};
     if (_hardware) {
+        if (_hardware->display == Display::Pane) model.snapshot = hardwareSnapshot;
         _hardware->bind(model, bindings);
     } else {
+        model.snapshot = statusSnapshot;
         const auto &snapshot = ratings.value();
         model.numbers = {{"uplink", snapshot.uplinkRating}, {"neuromancer", snapshot.neuromancerRating}};
         bindings.push_back({"completed", {Integer}, Boolean, [this](auto args) {

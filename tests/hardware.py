@@ -77,6 +77,20 @@ def reload_fixture(root):
         view["script"] = variant.as_posix()
         write_json(pack / (name + ".json"), manifest)
     view["script"] = script.as_posix()
+    wrong_source = script.with_name("wrong-source.lua")
+    (pack / wrong_source).write_text("""return {
+    open = function(operation)
+        assert(operation == "pane.hardware")
+        host.snapshot("agent-status")
+        return "hacker-elite:hardware-pane"
+    end,
+    compose = function() return "none" end,
+    handle = function() return "" end,
+}
+""", encoding="utf-8")
+    manifest["views"]["entry"] = {"script": wrong_source.as_posix(), "replaces": "hacker-elite:entry"}
+    write_json(pack / "wrong-source.json", manifest)
+    del manifest["views"]["entry"]
     del view["replaces"]
     write_json(manifest_file, manifest)
 
