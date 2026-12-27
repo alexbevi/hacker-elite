@@ -1135,10 +1135,22 @@ The view sequences `hud`, `expanded_map` or `compact_map`, `launcher`,
 `links`, `public_form`, `remote`, `lan`, and `bank_account`. These hosts
 update existing view instances. The default gates finance, memory, links and
 bank refreshes on game speed while presentation timers keep using the frame
-clock. Native code retains view lifetimes, action consumption, task
-progression and the stop checks after world publication. The view contributes
-only to presentation selection. A runtime failure retires the instance and
-reports one generic view error.
+clock. Native code retains the view instances and guards their lifetime.
+
+After presentation, Desktop calls `update()` on a separate retained
+[`hacker-elite:desktop-services`](../../packs/hacker-elite/src/app/desktop_services.lua)
+view. This lets a presentation-only replacement keep the standard service
+order. The default consumes actions, handles Revelation releases and errors,
+advances dialler and gateway forms, and prepares task views. It runs deferred
+campaign work and the checked task tick, then refreshes task views, dialogs
+and tooltips. It uses the same frame tick for presentation timers and the
+existing task clock for CPU work. Services may run once each per frame. They
+return false on retirement and perform no work on a retired Desktop. The
+view returns `"updated"` for a live frame or `"retired"` after retirement.
+
+Each service uses its existing publication rules. A later failure keeps
+earlier accepted effects. Both views contribute only to presentation selection.
+A runtime failure retires the affected instance and reports one generic view error.
 
 ### Desktop task-window routing
 

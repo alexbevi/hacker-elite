@@ -157,6 +157,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
     preparePresentationUpdate(content);
+    prepareServiceUpdate(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3307,7 +3308,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
 void Desktop::preparePresentationUpdate(const ContentSet &content) {
     const auto update = [this](auto action) {
         return [this, action](auto) -> ScriptValue {
-            if (!_updatingPresentation) throw std::logic_error("Desktop presentation update is inactive");
+            if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
             if (live()) action(_now);
             return {};
         };
@@ -3355,21 +3356,57 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
     _presentationUpdate->requireExports(exports);
 }
 
+void Desktop::prepareServiceUpdate(const ContentSet &content) {
+    std::vector<ScriptHostFunction> operations;
+    const auto add = [&](const char *name, auto action) {
+        const auto bit = std::uint32_t{1} << operations.size();
+        operations.push_back({name, {}, ScriptKind::Boolean, [this, bit, action](auto) -> ScriptValue {
+            if (!_updatingFrame) throw std::logic_error("Desktop service update is inactive");
+            if (!live()) return false;
+            if (_frameServicesUsed & bit) throw std::logic_error("Desktop service already ran this frame");
+            _frameServicesUsed |= bit;
+            action();
+            return live();
+        }});
+    };
+    add("consume_actions", [this] { consume(_now); });
+    add("revelation_release", [this] { serviceRevelationRelease(); });
+    add("report_errors", [this] { serviceErrors(_now); });
+    add("dialler", [this] { updateDialler(_now); });
+    add("gateway_form", [this] { updateGatewayForm(_now); });
+    add("prepare_task_views", [this] { serviceTasks(_now); });
+    add("deferred_campaign_tasks", [this] { serviceDeferredCampaignTasks(); });
+    add("tick_tasks", [this] { tickTasks(); });
+    add("refresh_task_views", [this] { serviceTasks(_now); });
+    add("dialogs", [this] { _messages.update(_now); });
+    add("tooltips", [this] { _buttons.updateTooltip(_now); });
+
+    _serviceUpdate = content.activateView("hacker-elite:desktop-services", std::move(operations));
+    static const std::array<std::string, 1> exports{"update"};
+    _serviceUpdate->requireExports(exports);
+}
+
+void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
+                                const char *failure, std::span<const ScriptValue> arguments) {
+    if (!program || !live()) return;
+    _updatingFrame = true;
+    try {
+        const auto result = std::get<std::string>(program->invoke("update", arguments));
+        if (result != "updated" && (result != "retired" || live()))
+            throw std::runtime_error("Invalid Desktop frame update result");
+    } catch (const std::exception &) {
+        program.reset();
+        record(target, failure);
+        _viewFailure = true;
+    }
+    _updatingFrame = false;
+}
+
 void Desktop::updatePresentation() {
-    if (!_presentationUpdate) return;
     const std::array<ScriptValue, 4> facts{
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
-    _updatingPresentation = true;
-    try {
-        if (_presentationUpdate->invoke("update", facts) != ScriptValue{std::string("updated")})
-            throw std::runtime_error("Invalid Desktop presentation update result");
-    } catch (const std::exception &) {
-        _presentationUpdate.reset();
-        record("desktop-update", "Desktop presentation update failed");
-        _viewFailure = true;
-    }
-    _updatingPresentation = false;
+    invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
 }
 
 void Desktop::update(std::uint32_t now) {
@@ -3381,15 +3418,12 @@ void Desktop::update(std::uint32_t now) {
     if (!live()) return;
     updatePresentation();
     if (!live()) return;
-    consume(now);
-    serviceRevelationRelease();
-    serviceErrors(now);
-    updateDialler(now);
-    updateGatewayForm(now);
-    serviceTasks(now);
-    if (!live()) return;
-    serviceDeferredCampaignTasks();
-    if (!live()) return;
+    _frameServicesUsed = 0;
+    invokeFrameUpdate(_serviceUpdate, "desktop-services", "Desktop service update failed");
+    if (!_serviceUpdate && live() && _viewFailure) serviceErrors(now);
+}
+
+void Desktop::tickTasks() {
     try {
         const TaskTickCompletion afterTick = [this](const TaskRecord &task) { if (live()) serviceCampaignTask(task); };
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
@@ -3408,12 +3442,8 @@ void Desktop::update(std::uint32_t now) {
         record("tasks", error.what());
         _taskFailure = true;
     }
-    if (!live()) return;
-    serviceTasks(now);
-    if (!live()) return;
-    _messages.update(now);
-    _buttons.updateTooltip(now);
 }
+
 namespace {
 struct CampaignFeedback {
     std::optional<PlaySound> cue;

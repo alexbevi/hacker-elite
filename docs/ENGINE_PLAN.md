@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop action and task service order into Lua.**
-Extend the retained presentation update to sequence action consumption,
-dialler and form timers, task updates, and final dialog and tooltip work.
-Keep checked task publication and stop when the Desktop retires.
+**Move desktop pre-presentation update order into Lua.**
+Give the pack the retained LAN radio and checked world-update operations.
+Preserve their ordering before view work, terminal retirement, and the
+world worker's held clock.
 
 ## Desktop and core simulation priorities
 

@@ -122,6 +122,12 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         cues.verify();
         return result;
     };
+    const auto callUpdate = [&](Args args) {
+        auto program = content.activateView(test.target, cues.bindings());
+        auto result = std::get<std::string>(program->invoke("update", args));
+        cues.verify();
+        return result;
+    };
     const auto handle = [&](Args args) {
         action = handleView(content, test.target, args);
         return action.state;
@@ -169,11 +175,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"stub_flag", {String, String, Boolean}, Nil, cues.stub()},
         {"expect_route_style", {String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
-        {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
-            auto program = content.activateView(test.target, cues.bindings());
-            auto result = std::get<std::string>(program->invoke("update", args));
-            cues.verify();
-            return result;
+        {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
+        {"service_tick", {}, String, callUpdate},
+        {"expect_service", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
+            return {};
         }},
         {"step_route", {String, String, String, Boolean, Integer, Integer}, String, callView},
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},

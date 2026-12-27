@@ -51,7 +51,8 @@ struct Fixture {
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
-            name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update")
+            name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
+            name == "duplicate-service")
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
@@ -777,6 +778,40 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                 "Retained presentation failure exposed details or changed the paused world");
         desktop.update(1002);
         require(!desktop.takeError(), "Failed presentation instance ran again");
+    }
+    {
+        Fixture f(root, data, base, font, example, "duplicate-service");
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        state.speed = 0;
+        const auto before = f.encoded();
+        desktop.update(1001);
+        require(desktop.takeError() == "desktop-services: Desktop service update failed" &&
+                    desktop.messages().visible() && f.encoded() == before,
+                "Duplicate service ran or its diagnostic changed the paused world");
+        desktop.update(1002);
+        require(!desktop.takeError(), "Failed service instance ran again");
+    }
+    {
+        Fixture f(root, data, base, font, example, "retired-service-frame");
+        class RetiringTask final : public Task {
+        public:
+            explicit RetiringTask(GameSession &session) : _session(session) {}
+            void tick(std::int32_t) override { _session.reset(); }
+            void cancel() noexcept override {}
+
+        private:
+            GameSession &_session;
+        };
+        std::uint32_t now = 1000;
+        Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored, [&] { return now; });
+        open(desktop, renderer);
+        f.session.tasks()->add("FixtureRetirement", 1, std::make_unique<RetiringTask>(f.session));
+        now += 2000;
+        desktop.update(now);
+        require(!f.session.state() && !desktop.takeError(),
+                "A service frame continued after its task owner retired");
     }
     {
         Fixture f(root, data, base, font, example, "world-proposals");

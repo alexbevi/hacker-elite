@@ -147,7 +147,11 @@ private:
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
     void preparePresentationUpdate(const ContentSet &content);
+    void prepareServiceUpdate(const ContentSet &content);
+    void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
+                           const char *failure, std::span<const ScriptValue> arguments = {});
     void updatePresentation();
+    void tickTasks();
     struct DialCompletion {};
     struct LanNodePassword {};
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
@@ -536,6 +540,8 @@ private:
     MessageBoxView _messageView;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
-    bool _updatingPresentation = false;
+    std::unique_ptr<ScriptProgram> _serviceUpdate;
+    std::uint32_t _frameServicesUsed = 0;
+    bool _updatingFrame = false;
 };
 } // namespace HackerElite
