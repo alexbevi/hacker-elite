@@ -1434,6 +1434,14 @@
       },
       "state_schema": null
     },
+    "gateway.exchange-removals": {
+      "script": "src/game/hardware/gateway_exchange_removals.lua",
+      "state_schema": null,
+      "exports": {
+        "compose": {"function": "compose", "arguments": ["integer"], "result": "string"}
+      },
+      "limits": {"heap_bytes": 1048576, "instructions": 30000, "host_calls": 768}
+    },
     "tasks.security-bypass": {
       "script": "src/security_bypass.lua",
       "exports": {

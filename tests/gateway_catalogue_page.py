@@ -38,6 +38,30 @@ def variants(root, base):
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
     model = json.loads((base / "manifest.json").read_text())
+    removal_rule = "gateway.exchange-removals"
+    for name, compose in {
+        "exchange-removals-reverse": """function(count)
+            local labels = {}
+            for index = count, 1, -1 do
+                local kind = host.item_kind(index)
+                local key = ""
+                if kind ~= "security" then
+                    key = "hacker-elite:gateway.exchange.removed." .. kind
+                end
+                labels[#labels + 1] = host.item_label(index, key)
+            end
+            return table.concat(labels, " / ")
+        end""",
+        "exchange-removals-invalid": 'function(count) return host.item_label(count + 1, "") end',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("gateway-exchange-v1")
+        manifest["behaviors"] = {"removals": dict(model["behaviors"][removal_rule], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{removal_rule}": "removals"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(f"return {{compose = {compose}}}", encoding="utf-8")
     deliver = "host.deliver_gateway_exchange(host.exchange_definition())"
     for name, body in {
         "exchange-handler-legacy": "host.apply()",

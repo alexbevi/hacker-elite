@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway exchange removal notices into Lua.**
-Give the pack the ordered list of removed hardware and let it select and
-compose the notice from catalog entries. Keep capacity checks and installation
-publication in C++. Verify the bundled notice and an alternate Lua composition
-through the saved gateway exchange flow.
+**Use the selected Lua form when opening Finance from the desktop.**
+Pass the operation selected by the desktop pane policy to the Finance adapter
+and use that operation for live reload. Exercise a pack-defined Finance form
+with checked account actions and verify an unsuccessful reload preserves the
+live pane.
 
 ## Desktop and core simulation priorities
 

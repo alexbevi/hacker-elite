@@ -721,13 +721,53 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto kept = downgrade.gateway.files.insert({"Kept", 1, 2, 0, 0, 1.0f, 0}, 2);
         const auto lost = downgrade.gateway.files.insert({"Crosses boundary", 1, 2, 0, 0, 1.0f, 0}, 15);
         require(kept && lost, "Cannot seed downgrade files");
-        installGatewayExchange(*shared->content, downgrade, {});
-        require(downgrade.gateway.cpus == std::vector<std::uint32_t>{100} && downgrade.gateway.security.empty() &&
-                    !downgrade.gateway.selfDestructed && downgrade.gateway.proximity == 0 &&
-                    downgrade.gateway.memory == 16 &&
-                    downgrade.gateway.files.find(*kept) && !downgrade.gateway.files.find(*lost) &&
-                    downgrade.messages.back().subject.key.ends_with("removed.subject"),
-                "Downgrade did not preserve stable fitting file identities or report removed hardware");
+        constexpr std::string_view defaultItems = "CPU (20 GHz)\nCPU (80 GHz)\n16 Gq of memory\nfirst\nthird\nsecond";
+        const auto checkDowngrade = [&](const SessionState &result, std::string_view expectedItems) {
+            require(result.gateway.cpus == std::vector<std::uint32_t>{100} && result.gateway.security.empty() &&
+                        !result.gateway.selfDestructed && result.gateway.proximity == 0 &&
+                        result.gateway.memory == 16 && !result.gateway.readyExchange &&
+                        result.gateway.files.find(*kept) && !result.gateway.files.find(*lost) &&
+                        result.messages.back().subject.key.ends_with("removed.subject") &&
+                        std::get<std::string>(result.messages.back().body.arguments.at("items")) == expectedItems,
+                    "Downgrade did not preserve fitting hardware or report the expected removals");
+        };
+        if (dynamic) {
+            downgrade.gateway.snapshot.reset();
+            shared->sessions->save(downgrade, *shared->content);
+            const auto ready = diskSnapshot(home);
+            const auto stock = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
+                                              shared->resources->reader());
+            require(stock.gatewayExchanged() && stock.state()->messages.size() == downgrade.messages.size() + 1,
+                    "Stock restore did not stage its removal notice");
+            checkDowngrade(*stock.state(), defaultItems);
+
+            const auto invalid = ContentSet::load({base, root / "exchange-removals-invalid"}, &shared->data);
+            bool rejected = false;
+            try {
+                (void)prepareSession(*shared->sessions, invalid, profile, {}, {}, nullptr, shared->resources->reader());
+            } catch (const std::runtime_error &error) {
+                rejected = std::string_view(error.what()).find("Gateway exchange device ordinal is out of range") !=
+                           std::string_view::npos;
+            }
+            require(rejected && diskSnapshot(home) == ready, "Invalid removal notice changed the saved Ready exchange");
+
+            const auto selected = ContentSet::load({base, root / "exchange-removals-reverse"}, &shared->data);
+            auto prepared = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
+            require(prepared.gatewayExchanged() && prepared.state()->messages.size() == downgrade.messages.size() + 1 &&
+                        diskSnapshot(home) == ready,
+                    "Selected removal notice was not staged on restore");
+            checkDowngrade(*prepared.state(), "second / third / first / 16 Gq of memory / CPU (80 GHz) / CPU (20 GHz)");
+            GameSession customExchange;
+            customExchange.publish(prepared, selected);
+            const auto &notice = customExchange.state()->messages.back();
+            customExchange.save(*shared->sessions, selected);
+            const auto saved = shared->sessions->load(profile, selected);
+            require(saved && !saved->state.gateway.readyExchange && saved->state.messages.back() == notice,
+                    "Completed exchange notice did not survive save and reload");
+        } else {
+            installGatewayExchange(*shared->content, downgrade, {});
+            checkDowngrade(downgrade, defaultItems);
+        }
     }
     std::cout
         << "Gateway catalogue route, selected data, reveals, rendering, localization, rollback and lifetime passed\n";

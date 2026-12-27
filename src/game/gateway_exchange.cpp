@@ -56,6 +56,49 @@ std::size_t index(const ScriptValue &value, std::size_t size) {
     require(ordinal > 0 && std::uint64_t(ordinal) <= size, "Gateway exchange device ordinal is out of range");
     return std::size_t(ordinal - 1);
 }
+constexpr std::string_view removalNoticeTarget = "hacker-elite:gateway.exchange-removals";
+
+struct RemovedHardware {
+    std::string_view kind;
+    MessageArguments arguments;
+};
+
+std::string formatRemovals(const ContentSet &content, std::span<const RemovedHardware> removed,
+                           const ScriptCancellation &cancellation) {
+    if (removed.empty()) return {};
+
+    const auto selected = content.behavior(removalNoticeTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto compose = exports.find("compose");
+    require(selected.requirements.contains("gateway-exchange-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && compose != exports.end() &&
+                compose->second.arguments == std::vector{Kind::Integer} && compose->second.result == Kind::String,
+            "Gateway removal notice provider has an invalid contract");
+
+    bool composing = false;
+    const auto item = [&](auto args) -> const RemovedHardware & {
+        require(composing, "Gateway removal notice host requires an active composition");
+        return removed[index(args[0], removed.size())];
+    };
+    auto rule = content.activate(removalNoticeTarget, {
+        {"item_kind", {Kind::Integer}, Kind::String, [&](auto args) -> ScriptValue {
+            return std::string(item(args).kind);
+        }},
+        {"item_label", {Kind::Integer, Kind::String}, Kind::String, [&](auto args) -> ScriptValue {
+            const auto &entry = item(args);
+            const auto &key = std::get<std::string>(args[1]);
+            if (key.empty()) {
+                require(entry.kind == "security", "Only a security device can be named directly");
+                return std::get<std::string>(entry.arguments.at("name"));
+            }
+            return content.format(removalNoticeTarget, "en", key, entry.arguments).message.text;
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{std::int64_t(removed.size())};
+    composing = true;
+    return std::get<std::string>(rule->invoke("compose", args, cancellation));
+}
+
 std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }
 } // namespace
 
@@ -83,11 +126,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (!candidate.gateway.readyExchange) return;
     const auto order = *candidate.gateway.readyExchange;
     auto &gateway = candidate.gateway;
-    std::string removed;
-    const auto item = [&](std::string value) {
-        if (!removed.empty()) removed += '\n';
-        removed += value;
-    };
+    std::vector<RemovedHardware> removed;
     bool running = false;
     const auto cpu = [&](auto args) {
         require(running, "Gateway exchange CPU host requires an active install");
@@ -100,14 +139,13 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         {"remove_cpu", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
             require(gateway.cpus.size() > order.maxCpus, "Gateway exchange cannot remove a CPU that fits");
             const auto slot = cpu(args);
-            item(formatSessionText(content, "en", exchangeText("removed.cpu", {{"speed", std::int64_t(gateway.cpus[slot])}})));
+            removed.push_back({"cpu", {{"speed", std::int64_t(gateway.cpus[slot])}}});
             gateway.cpus.erase(gateway.cpus.begin() + slot);
             return {};
         }},
         {"trim_memory", {}, Kind::Nil, [&](auto) -> ScriptValue {
             require(running && gateway.memory > order.maxMemory, "Gateway exchange cannot remove memory that fits");
-            item(formatSessionText(content, "en", exchangeText("removed.memory",
-                {{"amount", std::int64_t(gateway.memory - order.maxMemory)}})));
+            removed.push_back({"memory", {{"amount", std::int64_t(gateway.memory - order.maxMemory)}}});
             gateway.files.shrink(order.maxMemory);
             gateway.memory = order.maxMemory;
             return {};
@@ -115,7 +153,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         {"remove_security", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
             require(running, "Gateway exchange security host requires an active install");
             const auto slot = index(args[0], gateway.security.size());
-            item(gateway.security[slot]);
+            removed.push_back({"security", {{"name", gateway.security[slot]}}});
             gateway.security.erase(gateway.security.begin() + slot);
             return {};
         }}
@@ -129,6 +167,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     stopped(cancellation);
     require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
                 gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
+    auto items = formatRemovals(content, removed, cancellation);
     gateway.definition = order.definition;
     gateway.definitionValue = order.value;
     gateway.snapshot = order.snapshot;
@@ -137,7 +176,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (gateway.instanceId)
         gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
     gateway.readyExchange.reset();
-    if (!removed.empty()) notice(content, candidate, "removed", cancellation, {{"items", std::move(removed)}});
+    if (!items.empty()) notice(content, candidate, "removed", cancellation, {{"items", std::move(items)}});
 }
 
 bool GameSession::hasGatewayExchangeAccess(const ContentSet &content) {

@@ -646,8 +646,21 @@ self-destruct flag and proximity, advances the gateway instance ID and shows the
 may inspect and remove CPUs by one-based index, trim memory to the captured
 capacity and remove security by one-based index. Only
 `cpu_speed`, `remove_cpu`, `trim_memory` and `remove_security` are available
-during that phase. The default removes the slowest CPUs first, preserves the
-positions and identities of files that fit, and reports removed hardware.
+during that phase. The default removes the slowest CPUs first and preserves the
+positions and identities of files that fit.
+
+If hardware was removed, the selected
+[`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)
+provider uses `gateway-exchange-v1` with no state schema. Its
+`compose(count: integer) -> string` sees the removed items in operation order.
+During composition, `host.item_kind(index)` returns `cpu`, `memory` or
+`security` for a one-based item index. `host.item_label(index, key)` formats
+an authorized English catalog key with the item's named argument (`speed`,
+`amount` or `name` respectively). Security items also accept an empty key
+to use the saved device name. The default joins the labels with newlines.
+The return value supplies the existing removal mail's `items` argument. An
+empty string suppresses the mail. An error rejects the proposed restore and
+leaves the saved Ready transfer available for retry.
 
 Body 146 retains the full purchased definition in the pending order, the Ready
 transfer and the installed gateway. After purchase, editing or removing the
