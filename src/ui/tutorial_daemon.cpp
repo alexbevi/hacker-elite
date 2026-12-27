@@ -42,9 +42,10 @@ std::uint32_t revealDuration(std::string_view id) {
 } // namespace
 struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
-          const Theme &theme, ButtonManager &b, GameSession &s, TaskHandle h, bool localized)
+          const Theme &theme, ButtonManager &b, GameSession &s, TaskHandle h, bool localized,
+          TaskWindowActionHandler route)
         : renderer(r), data(d), content(c), locale(std::move(language)), fonts(f), buttons(b), session(s), handle(h),
-          sessionRevision(s.revision()), reference(!localized && locale == "en"), painter(r, f, theme),
+          routeAction(std::move(route)), sessionRevision(s.revision()), reference(!localized && locale == "en"), painter(r, f, theme),
           backgrounds(r, theme),
           panel(r, makeButtonBackground(288, 50, {8.f / 255, 20.f / 255, 0}, {8.f / 255, 20.f / 255, 124.f / 255})) {}
     SDL_Renderer &renderer;
@@ -55,6 +56,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     ButtonManager &buttons;
     GameSession &session;
     TaskHandle handle;
+    TaskWindowActionHandler routeAction;
     std::uint64_t sessionRevision, outcomeRevision = 0;
     bool reference, cancelled = false, menu = false, canContinue = false;
     TaskWindowMovement movement;
@@ -306,12 +308,13 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
 TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
                                ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
-                               bool localized, std::optional<TutorialObservation> recreate)
+                               bool localized, std::optional<TutorialObservation> recreate,
+                               TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session, handle,
-                                     localized)) {
+                                     localized, std::move(routeAction))) {
     auto &s = *_state;
-    if (!s.live())
-        throw std::invalid_argument("Tutorial view requires a current task");
+    if (!s.live() || !s.routeAction)
+        throw std::invalid_argument("Tutorial view requires a current task and action handler");
     constexpr std::array keys{"title",
                               "skip",
                               "close",
@@ -396,7 +399,7 @@ void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
     }
     if (release) {
         if (const auto pointer = s.buttons.pointerPosition();
-            pointer && !s.movement.dragging() && s.movement.capturing() && s.buttons.findAt(*pointer) == s.controls[0])
+            pointer && s.movement.clickPending() && s.buttons.findAt(*pointer) == s.controls[0])
             s.pending = Intent::Title;
         if (const auto origin =
                 s.movement.destination(s.buttons.pointerPosition(), s.session.tasks()->selected() == s.handle);
@@ -408,8 +411,8 @@ void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
             drop();
             return;
         }
-        if (const auto pointer = s.buttons.pointerPosition(); pointer && s.movement.motion(*pointer))
-            s.session.tasks()->select(s.handle);
+        if (const auto pointer = s.buttons.pointerPosition())
+            s.movement.motion(*pointer, [&] { return s.routeAction(s.content, TaskWindowAction::Select); });
     }
 }
 void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) {
@@ -421,8 +424,7 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
     try {
         switch (std::exchange(s.pending, Intent::None)) {
         case Intent::Title:
-            s.session.tasks()->select(s.handle);
-            s.movement.pickUp();
+            if (s.routeAction(s.content, TaskWindowAction::Select)) s.movement.pickUp();
             break;
         case Intent::Next:
             s.session.tutorialEvent(s.handle, TutorialEvent::Continue, observation);
@@ -440,9 +442,11 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
             s.session.tutorialEvent(s.handle, TutorialEvent::SelectFuture, observation);
             break;
         case Intent::Close:
-            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
-            s.retire();
-            return;
+            if (s.routeAction(s.content, TaskWindowAction::Close)) {
+                s.retire();
+                return;
+            }
+            break;
         case Intent::None:
             break;
         }

@@ -13,30 +13,32 @@ public:
     void press(SDL_Point pointer, SDL_Point origin) {
         _press = pointer;
         _offset = {pointer.x - origin.x, pointer.y - origin.y};
+        _gesture = Gesture::Pressed;
     }
     void pickUp() {
-        _press.reset();
+        _gesture = Gesture::Idle;
         _following = true;
-        _dragging = false;
     }
-    bool motion(SDL_Point pointer) {
-        if (!_press || (pointer.x == _press->x && pointer.y == _press->y))
-            return false;
-        _press.reset();
-        _following = false;
-        _dragging = true;
-        return true;
+    template<class Accept>
+    void motion(SDL_Point pointer, Accept accept) {
+        if (!clickPending() || (pointer.x == _press.x && pointer.y == _press.y)) return;
+        if (accept()) {
+            _following = false;
+            _gesture = Gesture::Dragging;
+        } else {
+            _gesture = Gesture::Ignored;
+        }
     }
     bool release() {
-        _press.reset();
-        return std::exchange(_dragging, false);
+        return std::exchange(_gesture, Gesture::Idle) == Gesture::Dragging;
     }
-    bool dragging() const { return _dragging; }
-    bool capturing() const { return _dragging || _press.has_value(); }
+    bool clickPending() const { return _gesture == Gesture::Pressed; }
+    bool dragging() const { return _gesture == Gesture::Dragging; }
+    bool capturing() const { return _gesture != Gesture::Idle; }
     std::optional<SDL_Point> destination(std::optional<SDL_Point> pointer, bool enabled) const {
         if (!pointer || !enabled)
             return {};
-        if (_dragging)
+        if (dragging())
             return SDL_Point{pointer->x - _offset.x, pointer->y - _offset.y};
         if (_following)
             return SDL_Point{pointer->x + 3, pointer->y};
@@ -44,8 +46,9 @@ public:
     }
 
 private:
-    std::optional<SDL_Point> _press;
-    SDL_Point _offset{};
-    bool _following = false, _dragging = false;
+    enum class Gesture { Idle, Pressed, Dragging, Ignored };
+    SDL_Point _press{}, _offset{};
+    Gesture _gesture = Gesture::Idle;
+    bool _following = false;
 };
 } // namespace HackerElite

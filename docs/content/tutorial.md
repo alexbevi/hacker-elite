@@ -121,7 +121,11 @@ paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.
 The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
 mail variant, with English and authored Unicode fixture text. The default rule
-supplies the recovered lesson hints and C++ owns their timing.
+supplies the recovered lesson hints and C++ owns their timing. The
+[desktop task router](runtime.md#desktop-task-window-routing) decides whether
+click pickup, held-drag pickup or Close takes effect. A declined drag keeps
+capture through release. An accepted Close retires the task, controls and
+its owned hints.
 
 Saving leaves a context active. Session reset/republication or observed token
 cancellation retires it permanently. Reload cannot restore a token from the

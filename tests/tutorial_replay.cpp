@@ -209,7 +209,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         check(SDL_RenderPresent(renderer.get()));
     };
-    const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now) {
+    const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now, bool acceptFocus = true) {
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         std::map<std::string, SDL_Rect> before;
         for (const auto *id :
@@ -249,6 +249,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x, y, windowId);
         shifted(0, 0);
         mouse(SDL_EVENT_MOUSE_MOTION, x + 80, y + 40, windowId);
+        if (!acceptFocus) {
+            bool released = false;
+            const auto target = desktop.buttons().add("tutorial test drop target", {x + 96, y + 56, 12, 12});
+            target->on(PointerAction::Up, [&](Button &) { released = true; });
+            mouse(SDL_EVENT_MOUSE_BUTTON_UP, x + 100, y + 60, windowId);
+            desktop.buttons().remove(target);
+            shifted(0, 0);
+            require(!session.tasks()->selected() && !released, "Ignored drag leaked selection or pointer release");
+            return;
+        }
         shifted(80, 40);
         require(session.tasks()->selected() == session.tasks()->first("Tutorial"), "Held drag did not select its task");
         mouse(SDL_EVENT_MOUSE_BUTTON_UP, x + 80, y + 40, windowId + 1);
@@ -400,9 +410,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Branch tour failed to finish or changed unrelated state/storage");
         }
     }
-    for (unsigned route = 0; route < 3; ++route) {
-        const bool gateway = route == 1, custom = route == 2;
-        auto [shared, home] = sharedData("en", custom);
+    for (unsigned route = 0; route < 5; ++route) {
+        const bool gateway = route == 1, custom = route >= 2;
+        const bool checkDismissal = route >= 3, keepTutorial = route == 3;
+        auto [shared, home] = sharedData("en", custom, false, keepTutorial ? root / "retain-tutorial" : fs::path{});
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -449,6 +460,40 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto peak = sampleHalo(desktop, finance);
             require(peak.r > idle.r + 30 && peak.g > idle.g + 30 && peak.b < peak.r,
                     "Custom Finance hint did not pulse during pause");
+            if (checkDismissal) {
+                const auto title = desktop.buttons().get("tutorial_title 1");
+                auto now = 4000u;
+                if (keepTutorial) {
+                    session.state()->speed = 1;
+                    session.tasks()->deselect();
+                    const auto bounds = title->bounds;
+                    pointer(desktop, title->id(), ++now);
+                    require(!session.tasks()->selected() && SDL_RectsEqual(&title->bounds, &bounds),
+                            "Ignored title focus selected or moved the Tutorial");
+                    dragWindow(desktop, session, now, false);
+                    session.state()->speed = 0;
+                    now = 6000;
+                    desktop.update(now);
+                }
+                const auto lesson = session.tutorial(handle)->lesson->id;
+                const auto beforeDismissal = sampleHalo(desktop, finance);
+                require(!samePixel(beforeDismissal, background), "Dismissal fixture lacks a visible hint");
+                pointer(desktop, "tutorial_close 1", now);
+                if (keepTutorial) {
+                    const auto *retained = session.tutorial(handle);
+                    require(retained && retained->lesson && retained->lesson->id == lesson &&
+                                desktop.buttons().get(title->id()) == title &&
+                                samePixel(sampleHalo(desktop, finance), beforeDismissal),
+                            "Ignored Close lost the active lesson, controls or hint");
+                } else {
+                    require(!session.tutorial(handle) && !desktop.buttons().contains(title) &&
+                                !desktop.buttons().get("svb_priority_mask 0") &&
+                                samePixel(sampleHalo(desktop, finance), background),
+                            "Accepted Close retained the Tutorial task, controls or hint");
+                }
+                require(!desktop.takeError() && files(home) == saved, "Tutorial routing reported a failure or saved");
+                continue;
+            }
             session.state()->speed = 1;
             desktop.runTutorial(4000);
             require(samePixel(sampleHalo(desktop, finance), peak), "Two owners drew the same hint twice");

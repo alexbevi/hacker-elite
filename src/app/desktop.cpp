@@ -4101,7 +4101,15 @@ void Desktop::presentGatewayDevice(TaskHandle task) {
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
     _taskWindows.add(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
-        _shared->localized, recreate));
+        _shared->localized, recreate, [this, handle](const ContentSet &content, TaskWindowAction action) {
+            try {
+                return applyTaskWindowAction(content, handle, "tutorial", action);
+            } catch (const std::exception &error) {
+                record("tutorial.window", error.what());
+                _taskFailure = true;
+                return false;
+            }
+        }));
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     presentTaskWindow(handle, now, TaskWindowEntry::Reopen);

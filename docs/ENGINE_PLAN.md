@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Tutorial window focus and close through Lua.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) for
-Tutorial task focus and dismissal. Preserve navigation and owned-hint cleanup.
-Verify that ignoring close retains the active chapter and that accepting it
-releases the Tutorial controls and hints.
+**Move automatic task-window raising into Lua.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) to decide
+when a selected window moves to the front. Evaluate the policy when the relevant
+task state changes. Keep control stacking and modal precedence in C++ and verify
+the draw and input ordering with overlapping windows.
 
 ## Desktop and core simulation priorities
 
