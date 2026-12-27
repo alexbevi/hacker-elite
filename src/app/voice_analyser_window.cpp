@@ -18,7 +18,7 @@ struct Commit final : VoiceAnalyserCommit {
     void publish() noexcept override { operation(); }
 };
 constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "waveform", "play"};
-constexpr std::array<std::string_view, 9> phases{"awaiting-voice", "awaiting-data", "recording", "analysing",
+constexpr std::array<std::string_view, 9> captionRecipes{"awaiting-voice", "awaiting-data", "recording", "analysing",
     "analysed", "playing", "played", "downloading", "downloaded"};
 
 struct Timing {
@@ -29,7 +29,7 @@ struct Chrome {
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, roles.size()> controls;
     std::array<SDL_Point, roles.size()> offsets{};
-    std::array<std::string, phases.size()> captions;
+    std::array<std::string, captionRecipes.size()> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
 };
@@ -67,7 +67,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     TaskWindowActionHandler routeAction;
     std::shared_ptr<CaptionReveal> reveal;
     CatalogSelection captionSelection;
-    VoiceAnalyserCaption captionKind = VoiceAnalyserCaption::AwaitingVoice;
+    std::size_t captionRecipe = 0;
     std::int32_t percentage = 0;
     std::optional<Movement> movement;
     State(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, MessageBox &m,
@@ -93,10 +93,26 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     std::optional<VoicePhoneObservation> phone() const override { return active() && observePhone ? observePhone() : std::nullopt; }
     const ContentSet &content() const { return accepted ? *accepted : *shared.content; }
     CatalogSelection selectCaption(const ContentSet &source, const Chrome &layout,
-                                   VoiceAnalyserCaption kind, std::int32_t value) const {
+                                   std::size_t recipe, std::int32_t value) const {
         MessageArguments arguments;
-        if (kind == VoiceAnalyserCaption::Downloading) arguments.emplace("percentage", std::int64_t(value));
-        return source.viewText(target, shared.locale, layout.captions.at(static_cast<unsigned>(kind)), arguments);
+        if (captionRecipes.at(recipe) == "downloading") arguments.emplace("percentage", std::int64_t(value));
+        return source.viewText(target, shared.locale, layout.captions.at(recipe), arguments);
+    }
+    std::optional<std::size_t> chooseCaption(const VoiceAnalyserChange &change) const {
+        const auto before = session.voiceAnalyser(handle)->phase;
+        const auto phase = change.state.phase;
+        if (reveal && phase == before && !(phase == VoiceAnalyserPhase::Downloading && change.workUnits > 0))
+            return {};
+
+        const std::array<ScriptValue, 5> args{
+            double(session.tasks()->record(handle)->version),
+            reveal ? std::string(voiceAnalyserPhaseName(before)) : std::string{},
+            std::string(voiceAnalyserPhaseName(phase)), std::int64_t(change.workUnits), std::int64_t(change.state.percentage),
+        };
+        const auto recipe = content().invokeView("hacker-elite:voice-analyser-captions", "handle", args, {});
+        if (!recipe.empty()) return indexOf(captionRecipes, recipe);
+        if (!reveal) throw std::runtime_error("Voice Analyser requires an initial caption");
+        return {};
     }
     bool ready() const {
         return session.voiceAnalyser(handle)->phase == VoiceAnalyserPhase::Ready;
@@ -166,7 +182,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             return {};
         }});
         hosts.push_back({"caption", {String, String}, Nil, [&](auto args) -> ScriptValue {
-            auto &key = next.captions[indexOf(phases, string(args[0]))];
+            auto &key = next.captions[indexOf(captionRecipes, string(args[0]))];
             if (!key.empty() || string(args[1]).empty()) throw std::runtime_error("Invalid or duplicate Voice Analyser caption");
             key = string(args[1]);
             return {};
@@ -192,20 +208,19 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             }
         }
         for (const auto &button : next.controls) buttons.bringToFront(button->id());
-        for (std::size_t i = 0; i < phases.size(); ++i)
+        for (std::size_t i = 0; i < captionRecipes.size(); ++i)
             (void)next.canvas->prepareLiveCaption(*next.caption,
-                selectCaption(source, next, static_cast<VoiceAnalyserCaption>(i), INT32_MIN), RemoteTextStyle::ClippedBody);
+                selectCaption(source, next, i, INT32_MIN), RemoteTextStyle::ClippedBody);
         return next;
     }
     std::unique_ptr<VoiceAnalyserCommit> prepare(const VoiceAnalyserChange &change) override {
         if (!active() || serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view is no longer current");
-        const bool changed = change.refreshCaption || !reveal || captionKind != change.state.caption ||
-            (change.state.caption == VoiceAnalyserCaption::Downloading && percentage != change.state.percentage);
+        const auto recipe = chooseCaption(change);
         std::optional<ViewCanvas::Caption> next;
         auto animation = reveal;
         auto selection = captionSelection;
-        if (changed) {
-            selection = selectCaption(content(), chrome, change.state.caption, change.state.percentage);
+        if (recipe) {
+            selection = selectCaption(content(), chrome, *recipe, change.state.percentage);
             auto full = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
             if (!reveal) {
                 animation = std::make_shared<CaptionReveal>(shared.data, full.text);
@@ -252,10 +267,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             },
             [this, next = std::move(next),
             animation = std::move(animation), selection = std::move(selection), motion,
-            kind = change.state.caption, value = change.state.percentage, sound = std::move(sound), child]() mutable {
+            recipe, value = change.state.percentage, sound = std::move(sound), child]() mutable {
                 if (next) chrome.canvas->publishCaption(std::move(*next));
-                captionKind = kind;
-                percentage = value;
+                if (recipe) {
+                    captionRecipe = *recipe;
+                    percentage = value;
+                }
                 reveal = std::move(animation);
                 captionSelection = std::move(selection);
                 movement = motion;
@@ -283,7 +300,6 @@ VoiceAnalyserWindow::VoiceAnalyserWindow(SDL_Renderer &renderer, const CatalogLo
     s.chrome = s.prepareChrome(s.content());
     auto initial = *session.voiceAnalyser(task);
     initial.phase = VoiceAnalyserPhase::Awaiting;
-    initial.caption = session.tasks()->record(task)->version >= 2 ? VoiceAnalyserCaption::AwaitingData : VoiceAnalyserCaption::AwaitingVoice;
     auto publication = s.prepare({initial, {}, {}, VoicePlaybackAction::None});
     if (!publication->current()) throw std::runtime_error("Voice Analyser attachment changed during preparation");
     session.attachVoiceAnalyser(task, _state);
@@ -313,7 +329,7 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
     const auto &title = s.chrome.controls[0]->bounds;
     auto next = s.prepareChrome(*content, SDL_Point{title.x, title.y});
     const bool revealing = s.reveal->active();
-    auto selection = revealing ? s.captionSelection : s.selectCaption(*content, next, s.captionKind, s.percentage);
+    auto selection = revealing ? s.captionSelection : s.selectCaption(*content, next, s.captionRecipe, s.percentage);
     auto visible = selection;
     if (revealing) {
         auto pending = selection;

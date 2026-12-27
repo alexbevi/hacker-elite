@@ -96,8 +96,9 @@ or a missing source-slot file removes the task before checking units. Each posit
 unit increments completed work, registers its percentage caption, then tests
 completed >= required. Completion enters phase 4, clears the deadline and shows
 Downloading complete / Playback ready. No source check occurs in ready phase 4.
-These phases, captions, visibility, task retirement and selection are C++ UX and
-mechanisms; only the work arithmetic maps to the selected rule below.
+Work arithmetic and caption selection have separate pack contracts.
+The native task retains phase transitions, visibility, retirement and
+selection checks.
 
 The required-work instruction sequence is:
 
@@ -141,7 +142,8 @@ The rule API contains no native phase numbers, view visibility, control names,
 pointer, title, identity, clock or RNG. VoiceAnalyserTask now owns transient
 sample/work/source facts and validated binding/storage. The
 [pack view](../content/file-tools.md#voice-analyser-view) declares the controls,
-waveform style, caption and movement timing, and button actions. The shared
+waveform style, caption recipes, movement timing, and button actions. The
+pack selects a caption recipe from observed phases and work. The shared
 canvas renders the samples and labels. The native adapter supplies the sampled
 clock, grapheme reveal, movement interpolation, and checked audio publication.
 Desktop
@@ -165,7 +167,6 @@ check additionally covers phone recording, strict analysis/playback deadlines, h
 caption reveal, audio-queue failure, scoped file publication, UTF-8 title
 truncation, selected default/custom work, remote-source retirement, Desktop
 launch/Close/CPU raising, logging state/RNG equality and fresh-process file playback.
-The base is 0.224.0/runtime v211; no VM or save schema changes. New English
-voice-analyser.ui captions belong to C++; stored files use existing body-45
-banks. The [bank flow](../content/authentication.md#bank-administration-and-computer-logs)
+English `voice-analyser.ui` captions live in the pack catalog. Stored files
+use existing body-45 banks. The [bank flow](../content/authentication.md#bank-administration-and-computer-logs)
 now wires current-child playback and checked parent authorization through Desktop.

@@ -56,6 +56,20 @@ def packs(root, base):
     ):
         audio_pack = view_pack(root, model["version"], name, audio_target)
         (audio_pack / "layout.lua").write_text(script, encoding="utf-8")
+    caption_target = "voice-analyser-captions"
+    captions = (base / model["views"][caption_target]["script"]).read_text(encoding="utf-8")
+    for name, script in (
+        ("voice-captions-custom", captions.replace(
+            'if phase == "downloading" and (previous ~= phase or work_units > 0) then\n    return "downloading"',
+            'if phase == "downloading" and previous ~= phase then\n    return "recording"',
+        )),
+        ("voice-captions-rejected", captions.replace(
+            '  if phase == previous then return "" end',
+            '  if phase == "download-start" then return "undeclared" end\n  if phase == previous then return "" end',
+        )),
+    ):
+        caption_pack = view_pack(root, model["version"], name, caption_target)
+        (caption_pack / "layout.lua").write_text(script, encoding="utf-8")
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}

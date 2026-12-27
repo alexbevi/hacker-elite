@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 enum class VoiceAnalyserPhase { Awaiting, Recording, Analysing, Ready, Playing, DownloadStart, Downloading, Stored };
-enum class VoiceAnalyserCaption { AwaitingVoice, AwaitingData, Recording, Analysing, Analysed, Playing, Played, Downloading, Downloaded };
+std::string_view voiceAnalyserPhaseName(VoiceAnalyserPhase phase) noexcept;
 struct VoiceSample {
     std::string name = " ", phone = " ";
     bool operator==(const VoiceSample &) const = default;
@@ -22,7 +22,6 @@ struct VoicePhoneObservation {
 using VoiceAnalyserClock = std::function<double()>;
 struct VoiceAnalyserState {
     VoiceAnalyserPhase phase = VoiceAnalyserPhase::Awaiting;
-    VoiceAnalyserCaption caption = VoiceAnalyserCaption::AwaitingVoice;
     VoiceSample sample;
     bool followMouse = false;
     std::array<int, 25> waveform{};
@@ -36,7 +35,7 @@ struct VoiceAnalyserChange {
     std::optional<FileTargetPosition> sourcePosition;
     std::optional<std::int32_t> playVoice;
     VoicePlaybackAction playback = VoicePlaybackAction::None;
-    bool refreshCaption = false;
+    std::int32_t workUnits = 0;
 };
 class VoiceAnalyserCommit {
   public:

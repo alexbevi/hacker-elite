@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser caption selection and restart policy into the pack.**
-Pass accepted task phases and download observations to the selected view.
-Preserve caption reveal timing, source movement and rollback when a
-replacement caption cannot be prepared.
+**Move Voice Analysis child indicator selection into the pack.**
+Let the view select its indicator from the checked playback outcome. Preserve
+the native proof lifetime, accepted access command and stale-control rejection.
 
 ## Desktop and core simulation priorities
 

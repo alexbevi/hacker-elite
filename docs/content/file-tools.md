@@ -585,8 +585,9 @@ reload.
 
 English voice-analyser.ui IDs own captions and tooltips. The default Lua view
 reveals captions at 50 ms per grapheme and moves to a file source over 1,000 ms.
-Positive download work restarts its percentage caption even at an unchanged
-percentage. The Analyser and Voice Analysis page use the same
+The default [caption policy](#voice-analyser-view) restarts the download
+caption on positive work even at an unchanged percentage. The Analyser and
+Voice Analysis page use the same
 [waveform rule](#voice-waveform-rule) with separate presentation random streams.
 Preparation validates complete catalog text and resources before attachment;
 retired callbacks cannot operate replacement controls. Tasks diagnostics report
@@ -658,6 +659,15 @@ and `play` requires a ready sample. The host validates
 the entire layout before attaching the view and discards pending releases when
 modal input blocks the task window.
 
+The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_captions.lua)
+receives `handle(version, previous_phase, phase, work_units, percentage)` at
+window creation, a phase transition, or positive download work. At creation,
+`previous_phase` is empty. Return a declared caption recipe to begin a reveal
+or an empty string to retain the current reveal. Creation requires a recipe.
+The phases are `awaiting`, `recording`, `analysing`, `ready`, `playing`,
+`download-start`, `downloading` and `stored`. C++ validates and prepares the
+selected caption before committing the task observation.
+
 The selected [playback audio view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_audio.lua)
 receives `handle(voice_index)` when Play has a checked sample. It must call
 `host.play(wav, gain_percent)` once and return an empty string. The bundled
@@ -671,9 +681,9 @@ press **F5**. The selected layout replaces that instance's controls around the
 live title position and retains its movement deadline. The live task keeps
 its sample, waveform, playback deadline, and pending caption reveal. A new
 catalog caption applies immediately when there is no reveal in progress.
-New timing applies to subsequent animations, and an accepted audio view
-applies on the next Play. An incomplete layout, invalid timing, or unavailable
-asset leaves the previous view in place.
+New timing and caption choices apply to subsequent observations. An accepted
+audio view applies on the next Play. An incomplete layout, invalid timing, or
+unavailable asset leaves the previous view in place.
 
 ## File Copier rule
 

@@ -134,7 +134,7 @@ void observers(Fixture &f) {
     stage = "observer";
     const auto h = f.launch(); auto view = std::make_shared<View>(); f.game.attachVoiceAnalyser(h, view);
     const auto before = f.record(); f.step();
-    require(f.game.voiceAnalyser(h)->caption == VoiceAnalyserCaption::AwaitingData &&
+    require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Awaiting &&
         f.game.voiceAnalyser(h)->waveform == std::array<int,25>{}, "Idle initial observation differs");
     view->now = 75; f.step(); require(f.game.voiceAnalyser(h)->waveformTime == 0, "Waveform comparison not strict");
     view->now = 75.5; f.step(); require(f.game.voiceAnalyser(h)->waveformTime == 75, "Waveform sample time not truncated");
@@ -158,8 +158,8 @@ void observers(Fixture &f) {
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting &&
         f.game.voiceAnalyser(h)->sample==acquired.sample,"Recreation lost raw sample or retained ready state");
     next->input=VoicePhoneObservation{phoneAddress,VoicePhoneObservation::Stage::Speaking}; f.step();
-    next->input.reset(); f.step(); require(f.game.voiceAnalyser(h)->caption==VoiceAnalyserCaption::AwaitingVoice,
-        "Wrong-page recording did not safely return to voice-only awaiting caption");
+    next->input.reset(); f.step(); require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,
+        "Wrong-page recording did not safely return to awaiting input");
     next->input=VoicePhoneObservation{phoneAddress,VoicePhoneObservation::Stage::Speaking}; f.step();
     next->preflight=[&]{next->visible=false;};
     rejects([&]{f.step();}); require(!f.game.voiceAnalyser(h),"Stale preparation left a live observer");
@@ -338,7 +338,7 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
 void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
     const auto &shared = *f.shared;
     const auto replacement = std::make_shared<const ContentSet>(
-        ContentSet::load({base, root / "voice-reload"}, &shared.data));
+        ContentSet::load({base, root / "voice-reload", root / "voice-captions-custom"}, &shared.data));
     ButtonManager buttons;
     MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
     std::vector<SoundCommand> audio;
@@ -361,6 +361,16 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     const auto tick = [&](std::uint32_t time) { window->update(now = time, false); };
     const auto title = [&] { return buttons.get("analyser_title" + suffix)->bounds; };
 
+    const auto rejected = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-captions-rejected"}, &shared.data));
+    window->reload(rejected, now);
+    const auto before = f.record();
+    const auto awaiting = *f.game.voiceAnalyser(task);
+    rejects(load);
+    require(f.record() == before && *f.game.voiceAnalyser(task) == awaiting && title().x == 200,
+            "Rejected caption changed the task, movement or world");
+    window->reload(std::make_shared<const ContentSet>(ContentSet::load({base}, &shared.data)), now);
+
     load();
     tick(1400);
     window->reload(replacement, now);
@@ -379,12 +389,17 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
 
     for (int step = 0; step < 4 && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::DownloadStart; ++step)
         f.step();
-    require(f.game.voiceAnalyser(task)->caption == VoiceAnalyserCaption::Downloading, "Download did not start caption reveal");
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading, "Download did not start");
     const auto status = buttons.get("analyser_text" + suffix);
     tick(2409);
     require(status->caption.empty(), "Selected caption interval revealed its first grapheme early");
     tick(2411);
-    require(status->caption == "D", "Selected caption interval did not reveal its first grapheme");
+    require(status->caption == "R", "Replacement caption did not reveal at the selected interval");
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading &&
+                f.game.voiceAnalyser(task)->completed > 0, "The restart check did not receive download work");
+    tick(2421);
+    require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
 }
 void remote(Fixture &f) {
     stage="remote file bank";
@@ -752,10 +767,12 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
     };
     require(topTitle()!="analyser_title "+suffix,"Second analyser was not raised");
     const auto before=*f.game.voiceAnalyser(h);
+    const auto textId = "analyser_text " + suffix;
+    const auto beforeCaption = page.buttons().get(textId)->caption;
     click("svb_priority 0");
     const auto &after=*f.game.voiceAnalyser(h);
     require(topTitle()=="analyser_title "+suffix && after.phase==before.phase && after.sample==before.sample &&
-        after.caption==before.caption && after.followMouse==before.followMouse,
+        page.buttons().get(textId)->caption == beforeCaption && after.followMouse==before.followMouse,
         "CPU Show failed to raise the existing analyser without resetting it");
     if (!f.shared->developmentPacks.empty())
         reloadWindow(f, page, renderer, h, records.back().handle, now);

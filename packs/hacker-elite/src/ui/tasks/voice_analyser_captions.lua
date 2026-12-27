@@ -1,0 +1,27 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local ready_captions = {
+  analysing = "analysed",
+  playing = "played",
+  downloading = "downloaded",
+}
+
+local function handle(version, previous, phase, work_units)
+  if previous == "" then
+    return version >= 2 and "awaiting-data" or "awaiting-voice"
+  end
+  if phase == "downloading" and (previous ~= phase or work_units > 0) then
+    return "downloading"
+  end
+  if phase == previous then return "" end
+  if phase == "ready" then return ready_captions[previous] or "" end
+  if phase == "awaiting" then return "awaiting-voice" end
+  if phase == "recording" or phase == "analysing" or phase == "playing" then return phase end
+  return ""
+end
+
+local function empty()
+  return ""
+end
+
+return {open = empty, compose = empty, handle = handle}

@@ -321,6 +321,7 @@
     "security-bypass-window": { "script": "src/ui/tasks/security_bypass.lua" },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },
     "voice-analyser-audio": { "script": "src/ui/tasks/voice_analyser_audio.lua" },
+    "voice-analyser-captions": { "script": "src/ui/tasks/voice_analyser_captions.lua" },
     "ip-lookup-window": { "script": "src/ui/tasks/ip_lookup.lua" },
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window"] },
     "agent-directory-window": { "script": "src/ui/tasks/agent_directory.lua" },
