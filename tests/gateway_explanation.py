@@ -33,6 +33,14 @@ return { handle = function(event, pending, modal, checkpoint)
     return "publish-gateway"
 end }
 """, encoding="utf-8")
+    route = view_pack(root, "0.1.0", "gateway-destination", "onboarding-destination")
+    (route / "layout.lua").write_text("""return {handle = function(entry, checkpoint)
+  assert(checkpoint == "selected")
+  if entry == "published" then return "session" end
+  assert(entry == "retry" or entry == "resume")
+  return "connection"
+end}
+""", encoding="utf-8")
     reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {
         "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",

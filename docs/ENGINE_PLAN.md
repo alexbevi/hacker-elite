@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the post-registration onboarding route into Lua.**
-Let the selected game pack choose the next screen after registration and
-gateway selection. Keep profile checkpoint writes, failure retry and screen
-lifetimes in the host. Verify both new and resumed onboarding paths.
+**Move the post-connection onboarding route into Lua.**
+Let the selected pack route from a connected checkpoint after the connection
+sequence completes. Preserve commit, startup retry and Return behavior, and
+reuse the accepted checkpoint on retries.
 
 ## Desktop and core simulation priorities
 

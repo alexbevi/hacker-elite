@@ -16,6 +16,7 @@
 #include <future>
 #include <map>
 #include <string_view>
+#include <variant>
 
 namespace HackerElite {
 class Frontend {
@@ -113,7 +114,19 @@ private:
     void servicePreferences(std::uint32_t now);
     void enterGateway(std::uint32_t now);
     void publishGateway(GatewaySelection choice, std::uint32_t now);
-    void enterExplanation(std::uint32_t now);
+    enum class CheckpointEntry { Published, Retry, Resume };
+    enum class CheckpointDestination { Explanation, Connection, Session };
+    struct PreparedGatewayConnection {
+        std::unique_ptr<LoadingSequence> sequence;
+        std::unique_ptr<LoadingSequenceView> view;
+    };
+    using SelectedGatewayScene = std::variant<std::unique_ptr<PublicServerForm>, PreparedGatewayConnection>;
+    CheckpointDestination selectCheckpointDestination(CheckpointEntry entry, OnboardingProfile::Stage stage) const;
+    SelectedGatewayScene prepareSelectedGatewayScene(CheckpointDestination destination, std::uint32_t now);
+    bool publishSelectedGatewayScene(SelectedGatewayScene next);
+    PreparedGatewayConnection prepareGatewayConnection(std::uint32_t now);
+    void publishGatewayConnection(PreparedGatewayConnection next);
+    void enterSelectedGateway(CheckpointEntry entry, std::uint32_t now);
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
     void publishConnection(std::uint32_t now);

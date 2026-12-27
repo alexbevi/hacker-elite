@@ -1704,8 +1704,8 @@ the captured request.
 | `login`, `cancel-explanation` | `login` returns to Login. |
 | `register` | `stage-registration` keeps the checked draft for the map. |
 | `draft-ready` | `select-gateway` prepares the map once the modal clears. |
-| `gateway-choice` | `publish-gateway` writes the selected checkpoint and opens the explanation. |
-| `retry-explanation` | `explain` reuses the checkpoint to prepare the explanation. |
+| `gateway-choice` | `publish-gateway` writes the selected checkpoint before choosing its next screen. |
+| `retry-explanation` | `explain` retries the route from the accepted checkpoint. |
 | `connect` | `connect` prepares the connection sequence from the checkpoint. |
 
 `stay` leaves the current owner in place. The default waits for modal
@@ -1713,6 +1713,16 @@ dismissal and ignores more gateway choices after the checkpoint is published.
 A rejected operation reports an error while preserving the current screen
 and any accepted checkpoint. The next submission can retry. C++ validates
 the operation against the request and owns screen replacement and disk writes.
+
+The [destination view](../../packs/hacker-elite/src/app/onboarding_destination.lua)
+`hacker-elite:onboarding-destination` receives `handle(entry, checkpoint)`.
+The entries are `published`, `retry` and `resume`. For a selected checkpoint,
+return `explanation` or `connection`. For a resumed connected checkpoint,
+return `session`. The default opens the explanation for selected checkpoints
+and enters the session for connected ones. A replacement may start the
+connection directly after a successful gateway write or when a selected
+checkpoint resumes. Destination failure preserves the accepted checkpoint
+and current screen. Retry uses the same checkpoint without rewriting it.
 
 ### Nearest gateway
 

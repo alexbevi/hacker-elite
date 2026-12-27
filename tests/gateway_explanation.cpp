@@ -202,6 +202,42 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     fs::exists(checkpoint), "Retry lost the selected gateway or did not publish its checkpoint");
         fs::remove(checkpoint);
     }
+    {
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "gateway-destination"}, &shared->data));
+        const auto checkpoint = root / "active/Draft.usr";
+        std::vector<std::uint8_t> published;
+        {
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(0));
+            reachMap(frontend);
+            click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 2")->bounds, 1106);
+            require(frontend.gateway() && frontend.gateway()->messages.visible() && frontend.failed() &&
+                        frontend.onboardingProfile() &&
+                        frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
+                        !frontend.session() && !frontend.connection(),
+                    "A selected checkpoint bypassed the connection or lost its retry");
+            published = Detail::readFile(checkpoint, 256 * 1024);
+            click(frontend, frontend.gateway()->buttons.get("msgbox_yes")->bounds, 1107);
+            require(frontend.connection() && !frontend.gateway() && !frontend.explanation() &&
+                        frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
+                        Detail::readFile(checkpoint, 256 * 1024) == published,
+                    "Retry did not follow the selected connection route or rewrote the checkpoint");
+        }
+        {
+            Frontend frontend(*window, *renderer, *shared, 0);
+            require(frontend.login() && frontend.login()->input.replace("userid_name", "Draft") &&
+                        frontend.login()->input.replace("userid_code", "pw"), "Could not enter the selected profile");
+            SDL_Event submit{};
+            submit.type = SDL_EVENT_KEY_DOWN;
+            submit.key.windowID = SDL_GetWindowID(window.get());
+            submit.key.key = SDLK_RETURN;
+            frontend.event(submit, 100);
+            require(frontend.connection() && !frontend.login() && !frontend.explanation() && frontend.onboardingProfile() &&
+                        frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
+                        Detail::readFile(checkpoint, 256 * 1024) == published,
+                    "Resume did not follow the selected connection route or rewrote the checkpoint");
+        }
+        fs::remove(checkpoint);
+    }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Explanation changed unrelated profile bytes");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
     std::cout<<"Pack explanation, rendering, reload and checkpoint ownership passed\n";

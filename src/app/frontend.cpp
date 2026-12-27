@@ -632,7 +632,7 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
     try {
         if (const auto response = std::exchange(_explanationResponse, {})) {
             if (*response == ExplanationResponse::Retry) {
-                if (selectPublicTransition("retry-explanation", "explain")) enterExplanation(now);
+                if (selectPublicTransition("retry-explanation", "explain")) enterSelectedGateway(CheckpointEntry::Retry, now);
             } else if (selectPublicTransition("cancel-explanation", "login")) {
                 enterLogin(now);
             }
@@ -699,7 +699,10 @@ void Frontend::publishGateway(GatewaySelection choice, std::uint32_t now) {
         }
     }
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding staging cleanup failed\n", stderr);
-    if (result.succeeded()) { enterExplanation(now); return; }
+    if (result.succeeded()) {
+        enterSelectedGateway(CheckpointEntry::Published, now);
+        return;
+    }
     const char *id = !_shared->onboarding ? "gateway.save.unavailable"
         : result.cleanup ? "gateway.save.cleanup"
         : result.error == OnboardingWriteError::Duplicate ? "gateway.save.duplicate" : "gateway.save.failed";
@@ -712,14 +715,65 @@ void Frontend::publishGateway(GatewaySelection choice, std::uint32_t now) {
         std::fputs("Hacker Elite: Could not display gateway storage feedback\n", stderr);
     }
 }
-void Frontend::enterExplanation(std::uint32_t now) {
-    try {
-        if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected || !_onboardingProfile->identity)
-            throw std::logic_error("Gateway explanation requires a published checkpoint");
-        _publicScreen = preparePublicForm(PublicServerForm::selected, now);
+Frontend::CheckpointDestination Frontend::selectCheckpointDestination(CheckpointEntry entry,
+                                                                       OnboardingProfile::Stage stage) const {
+    constexpr std::array entries{"published", "retry", "resume"};
+    const bool connected = stage == OnboardingProfile::Stage::GatewayConnected;
+    const std::array<ScriptValue, 2> args{
+        std::string(entries.at(static_cast<std::size_t>(entry))), std::string(connected ? "connected" : "selected"),
+    };
+    const auto rule = _shared->content->activateView("hacker-elite:onboarding-destination");
+    const auto choice = std::get<std::string>(rule->invoke("handle", args));
+    if (!connected && choice == "explanation") return CheckpointDestination::Explanation;
+    if (!connected && choice == "connection") return CheckpointDestination::Connection;
+    if (entry == CheckpointEntry::Resume && connected && choice == "session") return CheckpointDestination::Session;
+    throw std::runtime_error("Invalid onboarding checkpoint destination");
+}
+
+Frontend::PreparedGatewayConnection Frontend::prepareGatewayConnection(std::uint32_t now) {
+    auto sequence = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
+        _shared->resourceVariant, LoadingSequenceKind::Gateway);
+    if (sequence->takeError()) throw std::runtime_error("Gateway connection preparation failed");
+    auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, sequence.get());
+    return {std::move(sequence), std::move(view)};
+}
+
+void Frontend::publishGatewayConnection(PreparedGatewayConnection next) {
+    _publicScreen.reset();
+    _publicTransition.reset();
+    _connection = std::move(next.sequence);
+    _connectionView = std::move(next.view);
+    HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
+}
+
+Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(CheckpointDestination destination, std::uint32_t now) {
+    if (destination == CheckpointDestination::Explanation) return preparePublicForm(PublicServerForm::selected, now);
+    if (destination == CheckpointDestination::Connection) return prepareGatewayConnection(now);
+    throw std::logic_error("Gateway selection requires a public onboarding scene");
+}
+
+bool Frontend::publishSelectedGatewayScene(SelectedGatewayScene next) {
+    if (auto *form = std::get_if<std::unique_ptr<PublicServerForm>>(&next)) {
+        _publicScreen = std::move(*form);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
-    } catch(const std::exception &) {
-        _failed=true;std::fputs("Hacker Elite: Gateway explanation could not initialize\n",stderr);
+        return false;
+    }
+    publishGatewayConnection(std::get<PreparedGatewayConnection>(std::move(next)));
+    return true;
+}
+
+void Frontend::enterSelectedGateway(CheckpointEntry entry, std::uint32_t now) {
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+    std::optional<SelectedGatewayScene> next;
+    try {
+        if (!_onboardingProfile || _onboardingProfile->stage != OnboardingProfile::Stage::GatewaySelected ||
+            !_onboardingProfile->identity)
+            throw std::logic_error("Gateway destination requires a published checkpoint");
+        next = prepareSelectedGatewayScene(selectCheckpointDestination(entry, _onboardingProfile->stage), now);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway destination could not initialize\n", stderr);
         const auto &catalogs = _shared->content->catalogs();
         _publicScreen->messages.showYesNo(
             catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
@@ -732,29 +786,28 @@ void Frontend::enterExplanation(std::uint32_t now) {
                 _publicScreen->messages.close();
                 _explanationResponse = ExplanationResponse::Login;
             });
-    }
-}
-void Frontend::enterConnection(std::uint32_t now) {
-    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
-    try {
-        if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected)
-            throw std::logic_error("Gateway connection requires a selected checkpoint");
-        auto next=std::make_unique<LoadingSequence>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
-            _shared->localized,now,ScriptCancellation{},_shared->resources.get(),_shared->resourceVariant,LoadingSequenceKind::Gateway);
-        if(next->takeError())throw std::runtime_error("Gateway connection preparation failed");
-        auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
-        _publicScreen.reset();
-        _publicTransition.reset();
-        _connection = std::move(next);
-        _connectionView = std::move(view);
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
-    }catch(const std::exception &){
-        _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
-        _publicScreen->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:gateway.connection.failed"),now);
         return;
     }
-    consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
+    if (publishSelectedGatewayScene(std::move(*next)))
+        consumeConnection(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+}
+
+void Frontend::enterConnection(std::uint32_t now) {
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+    PreparedGatewayConnection next;
+    try {
+        if (!_onboardingProfile || _onboardingProfile->stage != OnboardingProfile::Stage::GatewaySelected)
+            throw std::logic_error("Gateway connection requires a selected checkpoint");
+        next = prepareGatewayConnection(now);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway connection could not initialize\n", stderr);
+        _publicScreen->messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:gateway.connection.failed"), now);
+        return;
+    }
+    publishGatewayConnection(std::move(next));
+    consumeConnection(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
 }
 void Frontend::consumeConnection(std::uint32_t now) {
     if (_connection->takeError()) {
@@ -1000,31 +1053,37 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
     else _connection->reportStartupFailure(failure, failedAt, reference);
 }
 void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
-    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+    std::optional<SelectedGatewayScene> next;
     try {
         if (!_restoreProfile || !sameCheckpoint(*_restoreProfile, profile)) _opening.reset();
-        _restoreProfile=std::move(profile);
-        if (_restoreProfile->stage==OnboardingProfile::Stage::GatewayConnected) {
-            enterSession(*_restoreProfile,now); return;
+        _restoreProfile = std::move(profile);
+        const auto destination = selectCheckpointDestination(CheckpointEntry::Resume, _restoreProfile->stage);
+        if (destination == CheckpointDestination::Session) {
+            enterSession(*_restoreProfile, now);
+            return;
         }
-        auto next = preparePublicForm(PublicServerForm::selected, now);
-        next->draw();
+        next = prepareSelectedGatewayScene(destination, now);
+        if (auto *form = std::get_if<std::unique_ptr<PublicServerForm>>(&*next))
+            (*form)->draw();
         OnboardingProfile current;
         if (!_shared->onboarding || !_shared->onboarding->load(_restoreProfile->registration.name,current).succeeded()
             || !sameCheckpoint(*_restoreProfile, current)) throw std::runtime_error("Restored checkpoint changed during preparation");
-        _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
-        _login.reset();
-        _publicScreen = std::move(next);
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
-        persistPreference(StartupTransition::Resume);
-        servicePreferences(now);
-        return;
     } catch (const std::exception &) {
         _failed = true;
         const auto reference = reportSessionFailure("Restore profile", "prepare restored view", std::current_exception());
         _login->loading.reportRestoreFailure("destination_failed",
             now + static_cast<std::uint32_t>(SDL_GetTicks() - started), Debug::errorReferenceText(reference));
+        return;
     }
+    _onboardingProfile.swap(_restoreProfile);
+    _restoreProfile.reset();
+    _login.reset();
+    const auto openedConnection = publishSelectedGatewayScene(std::move(*next));
+    persistPreference(StartupTransition::Resume);
+    servicePreferences(now);
+    if (openedConnection)
+        consumeConnection(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
 }
 
 void Frontend::consumeBoot(std::uint32_t now) {
