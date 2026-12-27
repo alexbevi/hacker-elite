@@ -321,6 +321,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_integers", {String, Integer, Integer}, Nil, expect},
         {"expect_three_integers", {String, Integer, Integer, Integer}, Nil, expect},
         {"expect_four_integers", {String, Integer, Integer, Integer, Integer}, Nil, expect},
+        {"expect_four_integers_string", {String, Integer, Integer, Integer, Integer, String}, Nil, expect},
         {"expect_binary_integer", {String, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1], args[2]}, args[3]});
             return {};
@@ -354,6 +355,12 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     }
     std::optional<ScriptExtendedMath> math;
     std::unique_ptr<BehaviorInstance> rule;
+    bool fresh = false;
+    operations.push_back({"fresh_invocations", {}, Nil, [&](Args) -> ScriptValue {
+        if (rule) throw std::runtime_error("Fresh invocations must be enabled before activation");
+        fresh = true;
+        return {};
+    }});
     operations.push_back({"extended_arithmetic", {}, Nil, [&](Args) -> ScriptValue {
         if (rule || math) throw std::runtime_error("Extended arithmetic must be enabled once before activation");
         math.emplace();
@@ -375,6 +382,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
             auto result = rule->invoke(name, args);
             if (math) math->end();
             calls.verify();
+            if (fresh) {
+                rule.reset();
+                calls.answers.clear();
+            }
             return result;
         }});
     }

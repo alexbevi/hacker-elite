@@ -10,7 +10,42 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 sys.path.insert(0, str(Path(__file__).parent/'fixtures'))
-from log_undeleter_oracle import vectors
+from log_undeleter_oracle import OUTCOMES, chunked_vectors, vectors
+
+
+def sync_lua_vectors(cases, *, write=False):
+    path = Path(__file__).parent / 'lua/game/software/log_undeleter_test.lua'
+    start, end = '-- Oracle vectors begin.\n', '-- Oracle vectors end.\n'
+    before, rest = path.read_text(encoding='utf-8').split(start, 1)
+    current, after = rest.split(end, 1)
+
+    def lua(value):
+        if isinstance(value, bool):
+            return 'true' if value else 'false'
+        if isinstance(value, (list, tuple)):
+            return '{' + ', '.join(map(lua, value)) + '}'
+        return json.dumps(value)
+
+    def row(case):
+        target = case['operation'] == 'target'
+        slot = case['value'] if target else case['work'][1]
+        bank, expected = case['bank'], case['expected']
+        paired = 0 <= slot < len(bank) and all(record is not None for record in bank[slot])
+        result = [*expected['work'], OUTCOMES[expected['outcome']]]
+        return lua([case['work'], case['version'], case['value'], case['connected'], paired,
+                    result, expected['samples']])
+
+    suites = {
+        'admission': [case for case in cases if case['operation'] == 'target'],
+        'work': [case for case in cases if case['operation'] == 'advance'],
+        'chunked': list(chunked_vectors(cases[0]['bank'])),
+    }
+    generated = ''.join(f'local {name}_vectors = {{\n' + ''.join(f'  {row(case)},\n' for case in suite)
+                        + '}\n' for name, suite in suites.items())
+    if write:
+        path.write_text(before + start + generated + end + after, encoding='utf-8')
+    else:
+        assert current == generated, 'Run python3 tests/log_undeleter.py --write-lua-vectors'
 
 
 def fixtures(root, base):
@@ -62,13 +97,20 @@ def fixtures(root, base):
 
 
 if __name__ == '__main__':
+    cases = vectors()
+    if sys.argv[1:] == ['--write-lua-vectors']:
+        sync_lua_vectors(cases, write=True)
+        sys.exit(0)
+    sync_lua_vectors(cases)
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he log recovery ') as folder:
         root = Path(folder)
-        cases = vectors()
         write_json(root/'baseline.json', cases[0]['bank'])
         if '--case' in sys.argv:
             cases = [cases[int(sys.argv[sys.argv.index('--case')+1])]]
+        else:
+            cases = [case for case in cases if case['expected']['restored'] is not None
+                     or len(case['bank']) == 4096]
         write_json(root/'vectors.json', cases)
         fixtures(root, base)
         result = subprocess.run([str(binary), str(data), str(base), str(root)],

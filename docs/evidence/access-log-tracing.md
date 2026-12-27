@@ -550,10 +550,10 @@ work and recovery decisions; C++ owns immutable capture, bounded state, exact
 original copying, and live authority/publication. Original text is never
 exposed to the provider. The [host contract](../content/logs.md#selected-log-undeleter)
 returns private candidates which the C++ task publishes under current authority.
-Independent per-unit fixtures cover work boundaries, versions, sparse/bounded
-banks, exact copies and disconnection;
-selected replacements cover changed cost, suppression, fresh VMs and atomic
-failure. The live task also covers computer/NPC-account and mixed current-account
+[Lua cases](../../tests/lua/game/software/log_undeleter_test.lua) check admission,
+work boundaries, batched and single-unit progression, sample order and disconnection
+against the independent per-unit oracle. [Native adapter checks](../../tests/log_undeleter.py)
+cover exact copies, bounds, selected replacements, VM lifetime and atomic failure. The live task also covers computer/NPC-account and mixed current-account
 restoration, Proxy/Monitor ordering, hidden pause, stale/failed publication,
 disconnection, later selection, original-source retention and fresh-process
 persistence. Synthetic Desktop checks cover default/custom work, fallback

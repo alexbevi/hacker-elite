@@ -362,7 +362,10 @@ checks scoped to engine behavior with synthetic inputs.
 For a rule that calls the host, set up its bindings before the first operation.
 Supply read-only answers with `host.stub_flag(name, key, boolean)` or
 `host.stub_integer(name, key, integer)`. A case can
-change an answer between calls. Queue effects before each operation with
+change an answer between calls. For providers that activate a new VM per
+operation, call `host.fresh_invocations()` before the first operation. Supply stubs
+for each call since the runner discards them with the rule instance. Queue effects
+before each operation with
 `host.expect_integer(name, value)`, `host.expect_string(name, value)` or
 `host.expect_integer_string(name, amount, key)` for [advance payment](../tests/lua/game/missions/board_test.lua).
 For [Contact](../tests/lua/game/missions/contact_test.lua), use

@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Run Log Undeleter's admission and work vectors in Lua.**
-Use the per-unit oracle to check default work state and recovery decisions
-through the selected rule, including a batched restore and reset. Keep
-original-copy integrity, rollback and live task publication at the C++ boundary.
+**Move Log Modifier type cycling into the pack view.**
+Use the view's declared type order for the editor's Next Type action. Preserve
+the native default order and destination labels. Check wraparound, a replacement
+order, and an open editor's draft through view reload. Keep type validation in
+the checked commit path.
 
 ## Desktop and core simulation priorities
 

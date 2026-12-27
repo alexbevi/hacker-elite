@@ -22,6 +22,11 @@ def oracle(case):
     logs = copy.deepcopy(case['bank'])
     phase, slot, required, completed = case['work']
     outcome, restored = 'unchanged', None
+    samples = []
+    progress = None
+
+    def sample():
+        return [phase, slot, required, completed, outcome]
 
     def paired(index):
         return 0 <= index < len(logs) and all(item is not None for item in logs[index])
@@ -40,23 +45,32 @@ def oracle(case):
                 if slot == -1:
                     break
                 phase, outcome = 1, 'recovering'
+                samples.append(sample())
             elif phase == 1:
                 if not case['connected']:
                     outcome = 'disconnected'
                     break
                 if not paired(slot):
                     phase, outcome = 2, 'lost-slot'
+                    samples.append(sample())
                     break
                 completed += 1
                 outcome = 'recovering'
                 if completed >= required:
                     logs[slot][0] = copy.deepcopy(logs[slot][1])
                     phase, outcome, restored = 2, 'restored', slot
+                    progress = None
+                    samples.append(sample())
+                else:
+                    progress = sample()
             else:
                 phase, slot, required, completed, outcome = 0, -1, 0, 0, 'finished'
+                samples.append(sample())
                 break
+    if progress is not None:
+        samples.append(progress)
     return {'bank': logs, 'work': [phase, slot, required, completed],
-            'outcome': OUTCOMES.index(outcome), 'restored': restored}
+            'outcome': OUTCOMES.index(outcome), 'restored': restored, 'samples': samples}
 
 
 def vectors():
@@ -97,3 +111,14 @@ def vectors():
     unchanged[0][0] = copy.deepcopy(unchanged[0][1])
     add(unchanged, 1, [1, 0, 60, 59])
     return cases
+
+
+def chunked_vectors(bank):
+    work = [0, 0, 60, 0]
+    for _ in range(62):
+        case = {'bank': bank, 'work': work, 'version': 1, 'value': 1,
+                'operation': 'advance', 'connected': True}
+        case['expected'] = oracle(case)
+        yield case
+        bank = case['expected']['bank']
+        work = case['expected']['work']

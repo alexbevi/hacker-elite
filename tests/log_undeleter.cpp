@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/log_undeleter.h"
 #include <nlohmann/json.hpp>
-#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -10,7 +9,7 @@
 namespace {
 using namespace HackerElite;
 using Json = nlohmann::json;
-std::string scenario = "native vectors";
+std::string scenario = "bank adapter vectors";
 void require(bool value, std::string_view why) {
     if (!value)
         throw std::runtime_error(std::string(why));
@@ -67,41 +66,19 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base,
         } else
             result = rule.advance(before, state, version, value, v.at("connected").get<bool>());
         const auto &expected = v.at("expected");
-        require(result.bank == bank(expected.at("bank")) && result.work == work(expected.at("work")) &&
-                    int(result.outcome) == expected.at("outcome"),
-                "Native recovery oracle differs at vector " + std::to_string(count));
+        require(result.bank == bank(expected.at("bank")),
+                "Recovered bank differs at adapter vector " + std::to_string(count));
         const auto restored = expected.at("restored").is_null()
                                   ? std::optional<std::int32_t>{}
                                   : std::optional{expected.at("restored").get<std::int32_t>()};
         require(result.restoredSlot == restored,
-                "Recovery descriptor differs at vector " + std::to_string(count));
-        require(result.samples.size() <= 3,
-                "Default recovery expanded a batched allocation into per-unit samples");
-        if (!result.samples.empty())
-            require(result.samples.back().work == result.work, "Last sample lost final work");
-        if (restored)
-            require(std::ranges::any_of(
-                        result.samples,
-                        [](const auto &sample) { return sample.outcome == LogRecoveryOutcome::Restored; }),
-                    "Batched recovery lost the completed sample");
+                "Recovery descriptor differs at adapter vector " + std::to_string(count));
         require(before == bank(v.at("bank")), "Recovery changed its input evidence");
         ++count;
     }
     Json baseline;
     std::ifstream(root / "baseline.json") >> baseline;
     const auto before = bank(baseline);
-    scenario = "chunked work";
-    LogUndeleterRule chunked(content), batched(content);
-    auto state = chunked.target(before, {}, 1, 0).work;
-    auto candidate = before;
-    for (int i = 0; i < 62; ++i) {
-        const auto next = chunked.advance(candidate, state, 1, 1, true);
-        candidate = next.bank;
-        state = next.work;
-    }
-    const auto complete = batched.advance(before, batched.target(before, {}, 1, 0).work, 1, 62, true);
-    require(candidate == complete.bank && state == complete.work,
-            "CPU allocation changed recovered evidence");
     scenario = "declaration rejection";
     for (const auto name : {"feature", "schema", "signature", "extra-export"})
         rejects([&] {
@@ -167,7 +144,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base,
     require(!stopping.checkActive(), "Cancelled recovery rule remained active");
     std::cout
         << count
-        << " independent recovery vectors, selected replacements, atomic failure and cancellation passed\n";
+        << " bank adapter vectors, selected replacements, atomic failure and cancellation passed\n";
 }
 } // namespace
 #ifdef _WIN32
