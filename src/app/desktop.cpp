@@ -2946,8 +2946,8 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (!route.parent.empty())
             throw std::runtime_error("Local pane cannot request a data source or parent");
-        const bool hasSource = !route.collection.empty() || !route.snapshot.empty();
-        if (reply && hasSource) throw std::runtime_error("A reply requires a local mail composer");
+        if (reply && route.snapshot != MailComposer::snapshot)
+            throw std::runtime_error("A reply requires a local mail composer");
 
         if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
@@ -2960,26 +2960,19 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
             next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
         } else if (route.snapshot == InspectionPane::hardwareSnapshot) {
             next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
-        } else if (hasSource) {
-            throw std::runtime_error("Local pane cannot request a data source or parent");
+        } else if (route.collection == ConnectionAnalysisPane::collection) {
+            if (!ownsConnectionAnalysis(*_session->state()))
+                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
+                                                                   *_session, _now, operation));
+            next.draw();
+        } else if (route.snapshot == MailComposer::snapshot) {
+            const auto draft = composer() ? composer()->draft() : _session->state()->draft;
+            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                        draft, _now, ScriptCancellation{}, reply, operation));
+            next.draw();
         } else {
-            switch (pane) {
-            case HudAction::ConnectionAnalysis: {
-                if (!ownsConnectionAnalysis(*_session->state()))
-                    throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-                next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
-                                                                      *_session, _now, operation));
-                next.draw();
-                break;
-            }
-            case HudAction::SendMail:
-                next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                             composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply, operation));
-                next.draw();
-                break;
-            default:
-                throw std::logic_error("Unsupported local pane");
-            }
+            throw std::runtime_error("Local pane cannot request a data source or parent");
         }
         retireLocal();
         _localPane = std::move(next);

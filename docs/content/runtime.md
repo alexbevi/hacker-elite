@@ -298,8 +298,8 @@ one data source for the authorized operation.
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
-| `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
-| `pane.composer` | [Mail composer](#mail-composer) | None |
+| `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | `host.collection("connection-systems")` |
+| `pane.composer` | [Mail composer](#mail-composer) | `host.snapshot("mail-draft")` |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | `host.collection("gateway-files")` |
 | `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
@@ -753,12 +753,12 @@ notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
 receives `handle(pane, reason)` with the resulting toolbar pane name and
 `show` or `reply`. It returns a registered game-entry operation of at most
-128 bytes. The operation requests `agent-status` or `gateway-hardware`
-through `host.snapshot`, or `player-accounts` or `gateway-files` through
-`host.collection`. The request selects the data and its checked controls.
-Toolbar selection stays with the button chosen by the pane route. A local
-form cannot request a parent menu. The composer and Connection Analysis
-supply data through their existing adapters.
+128 bytes. Its declared snapshot or collection selects the local pane adapter
+and available commands. Toolbar selection stays with the button chosen by the
+pane route. A reply must bind the `mail-draft` snapshot. The
+`connection-systems` collection requires the purchased Connection Analysis
+upgrade even when the pack routes another button to it. A local form cannot
+request a parent menu.
 
 F5 resolves the captured operation against the edited entry. The open pane
 requires its original source kind. A conflicting request rejects the reload

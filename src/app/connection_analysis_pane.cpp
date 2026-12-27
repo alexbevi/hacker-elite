@@ -15,7 +15,7 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
                                                const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
                                                std::uint32_t now, std::string_view route)
     : _shared(shared), _buttons(buttons), _messages(messages),
-      _form(std::make_shared<GameEntry::Form>(views, route, "", "Connection Analysis")),
+      _form(std::make_shared<GameEntry::Form>(views, route, collection, "Connection Analysis")),
       _frame(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target, now,
              [this](const auto &button, std::string action) {
                  button->on(PointerAction::Up, [this, live = std::weak_ptr(_form), action](Button &control) {

@@ -9,6 +9,7 @@ end
 
 local function route()
   assert(host.lookup("pane.composer") == "hacker-elite:mail-composer")
+  assert(host.snapshot() == "mail-draft" and host.collection() == "")
   assert(host.event("pane.composer", "action", "send", 0, 0, false) == "send")
   assert(host.event("pane.composer", "key", "Keypad Enter", 0, 0, false) == "return")
   assert(host.event("pane.composer", "key", "Backspace", 0, 0, true) == "backspace")

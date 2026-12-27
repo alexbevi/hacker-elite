@@ -12,6 +12,7 @@
 namespace HackerElite {
 class MailComposer final : public PanePresentation {
 public:
+    static constexpr std::string_view snapshot = "mail-draft";
     static constexpr std::string_view operation = "pane.composer";
     // Shared services/window outlive the local pane. Draft storage is explicit.
     // Optional prefill is borrowed only during construction.

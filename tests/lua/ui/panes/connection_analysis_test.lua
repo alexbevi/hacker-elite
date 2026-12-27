@@ -8,6 +8,7 @@ end
 
 local function route()
   assert(host.lookup("pane.connection-analysis") == "hacker-elite:connection-analysis")
+  assert(host.collection() == "connection-systems" and host.snapshot() == "")
   assert(host.event("pane.connection-analysis", "action", "select", 0, 0, false) == "select")
   return nil
 end

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Declare composer and Connection Analysis bindings in the Lua entry.**
-Select both adapters from their registered operations and retire the final
-toolbar-specific construction branches. Preserve reply claims, draft and focus
-handoff, the purchased upgrade check and active scan continuity on reload.
+**Publish loan-interest notices through the shared inbox writer.**
+Let Lua select the notice sender from captured bank facts. Replace direct
+inbox insertion with the checked mail operation while preserving sender
+fallback, message order, legacy providers and atomic publication.
 
 ## Desktop and core simulation priorities
 

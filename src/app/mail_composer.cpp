@@ -82,7 +82,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     State(SDL_Renderer &r, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &b, MessageBox &m,
           GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token, std::string_view route)
         : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data),
-          form(content, route, "", "Composer"), fonts(&shared.assets->fonts),
+          form(content, route, "", "Composer", "form", snapshot), fonts(&shared.assets->fonts),
           theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s), locale(shared.locale),
           agent(s.state()->profile.registration.name), revision(s.revision()), claims(draft.claims),
           reference(!shared.localized && locale == "en"), now(time), cancellation(std::move(token)),

@@ -47,8 +47,8 @@ local function form(view, observation, collection, keys)
     }
 end
 
-local function inspection(view, source)
-    local route = form(view, "none")
+local function snapshot_form(view, source, keys)
+    local route = form(view, "none", nil, keys)
     route.snapshot = source
     return route
 end
@@ -84,15 +84,15 @@ local routes = {
     ["map.expanded"] = form("hacker-elite:expanded-map", "none"),
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
-    ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none"),
+    ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none", "connection-systems"),
     ["desktop.panes"] = form("hacker-elite:desktop-panes", "none"),
-    ["pane.composer"] = form("hacker-elite:mail-composer", "none", nil, draft_keys),
+    ["pane.composer"] = snapshot_form("hacker-elite:mail-composer", "mail-draft", draft_keys),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["pane.memory"] = form("hacker-elite:memory-pane", "none", "gateway-files"),
     ["pane.finance"] = form("hacker-elite:finance-pane", "none", "player-accounts"),
-    ["pane.hardware"] = inspection("hacker-elite:hardware-pane", "gateway-hardware"),
-    ["pane.status"] = inspection("hacker-elite:status-pane", "agent-status"),
+    ["pane.hardware"] = snapshot_form("hacker-elite:hardware-pane", "gateway-hardware"),
+    ["pane.status"] = snapshot_form("hacker-elite:status-pane", "agent-status"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),
     ["ending"] = ending,

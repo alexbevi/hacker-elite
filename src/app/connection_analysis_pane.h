@@ -13,6 +13,7 @@ class GameSession;
 
 class ConnectionAnalysisPane final : public PanePresentation {
 public:
+    static constexpr std::string_view collection = "connection-systems";
     static constexpr std::string_view operation = "pane.connection-analysis";
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
                            ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,

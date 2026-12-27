@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "id": "alternate-editor-route",
+  "version": "1.0.0",
+  "title": "Alternate editor route fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "script_api": 1,
+  "lua": "5.5",
+  "requires": ["catalogs-v1", "views-v1"],
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "views": {
+    "pane-form": {"script": "src/app/pane_form.lua", "replaces": "hacker-elite:desktop-pane-form"}
+  },
+  "provenance": {"author": "Hacker Elite contributors", "license": "GPL-3.0-or-later", "source": "Original test fixture"}
+}

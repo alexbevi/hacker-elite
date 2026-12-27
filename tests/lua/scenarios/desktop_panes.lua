@@ -9,6 +9,7 @@ local function cases()
     host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("collection_forms", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("inspection_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("editor_route", "en", "alternate-editor-route", "", "", 12345, false)
     host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
     return nil
 end
@@ -192,6 +193,27 @@ function check.inspection_form()
     closed("hw_title")
     click("hud_sendmail")
     assert(host.caption(body) == "draft")
+end
+
+function check.editor_route()
+    local editor = edit("hud_status")
+    click("hud_hardware")
+    assert(host.modal() and host.contains(host.diagnostic(), "requires the purchased HUD upgrade"))
+    assert(host.control(body) == editor and host.caption(body) == "draft")
+    assert(not host.exists("analysis_close"))
+    host.dismiss()
+    host.tick(1)
+
+    click("hud_status")
+    closed(body)
+    click(message)
+    local reader = host.control("email_title")
+    local world = host.record()
+    click("email_reply")
+    assert(host.modal() and host.contains(host.diagnostic(), "requires a local mail composer"))
+    assert(host.control("email_title") == reader and not host.exists(body))
+    assert(host.record() == world)
+    host.dismiss()
 end
 
 function check.invalid_overlay()
