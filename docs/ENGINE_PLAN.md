@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world-update cue selection into the pack.**
-Let the pack choose the cues for completed missions and LAN alarms from the
-proposed outcomes. Preserve cue ordering, preflight and rollback across
-accepted and rejected world updates.
+**Move Voice Analyser playback cue selection into the pack.**
+Expose the captured sample observation to the view. Keep media validation,
+attachment lifetime and playback publication in the host, and verify a
+replacement cue and rollback through the live analyser.
 
 ## Desktop and core simulation priorities
 

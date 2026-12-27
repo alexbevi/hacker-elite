@@ -91,6 +91,14 @@ end }
     remote = (base / manifest["views"][remote_target]["script"]).read_text()
     rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
     (rejected / "layout.lua").write_text(remote.replace('return "file-server"', 'return "logs"'))
+    audio_target = "world-update-audio"
+    audio = (base / manifest["views"][audio_target]["script"]).read_text()
+    for mode, source in (
+        ("custom", audio.replace('"success.wav", 25', '"runsoftware.wav", 75')),
+        ("rejected", audio.replace('return ""', 'return "rejected"', 1)),
+    ):
+        view = view_pack(root, manifest["version"], "world-cues-" + mode, audio_target)
+        (view / "layout.lua").write_text(source)
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"

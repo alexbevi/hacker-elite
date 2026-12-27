@@ -3935,10 +3935,16 @@ void Desktop::serviceSecurity() {
 
         stage = "world-presentation";
         auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(*after) : std::nullopt;
-        for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
-            _sounds.stage(PlaySound{"sounds/success.wav", .25f});
-        if (change.lanAlarm())
-            _sounds.stage(PlaySound{"sounds/siren.wav", .25f});
+        stage = "world-cues";
+        const auto completed = change.completedMissions();
+        const bool alarm = change.lanAlarm();
+        if (completed || alarm) {
+            const std::array<ScriptValue, 2> args{std::int64_t(completed), alarm};
+            const auto result = _shared->content->invokeView("hacker-elite:world-update-audio", "handle", args,
+                                                            {ViewAudio::play(_sounds)});
+            if (!result.empty())
+                throw std::runtime_error("World-update audio must return an empty string");
+        }
         _sounds.preparePublication();
 
         if (change.outcome() == SecurityCaughtOutcome::Disconnect) {

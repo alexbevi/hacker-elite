@@ -56,7 +56,8 @@ struct Fixture {
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
-        if (name == "npc-bad-notice" || name == "remote-refresh-rejected") packs.push_back(root / name);
+        if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name.starts_with("world-cues-"))
+            packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -165,16 +166,19 @@ std::string caption(Desktop &desktop, std::string_view id) {
     require(bool(button), "Expected caption is missing: " + std::string(id));
     return button->caption;
 }
-void cues(Desktop &desktop, unsigned arrivals) {
+const PlaySound defaultMissionCue{"sounds/success.wav", .25f};
+
+void cues(Desktop &desktop, unsigned arrivals, const PlaySound &success = defaultMissionCue) {
     const auto commands = desktop.takeSoundCommands();
     require(commands.size() == arrivals + 1, "World cues were lost, duplicated or published on an earlier frame");
     for (std::size_t i = 0; i < commands.size(); ++i) {
         const auto *play = std::get_if<PlaySound>(&commands[i]);
-        require(play && play->gain == .25f && play->resource == (i == 0 ? "sounds/success.wav" : "sounds/newmail.wav"),
+        require(play && play->gain == (i == 0 ? success.gain : .25f) &&
+                    play->resource == (i == 0 ? success.resource : "sounds/newmail.wav"),
                 "World/HUD cue order, resource or gain differs");
     }
 }
-void completed(Fixture &f, Desktop &desktop, bool custom) {
+void completed(Fixture &f, Desktop &desktop, bool custom, const PlaySound &success = defaultMissionCue) {
     const auto &state = *f.session.state();
     require(state.mail->pending.empty() && state.missions.empty() && state.account.logs.size() == 1 &&
                 state.messages.size() == (custom ? 2 : 3) && state.account.balance == (custom ? 3025 : 3000) &&
@@ -182,7 +186,7 @@ void completed(Fixture &f, Desktop &desktop, bool custom) {
                 bool(desktop.buttons().get("hud_message 2")) == !custom && !desktop.buttons().get("hud_mission 0"),
             "Desktop did not publish the selected world result and notification set together");
     require(!desktop.takeError() && !desktop.messages().visible(), "World presentation failed");
-    cues(desktop, custom ? 1 : 2);
+    cues(desktop, custom ? 1 : 2, success);
 }
 void rewardIdentity(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
                     const fs::path &font,const fs::path &example) {
@@ -1080,7 +1084,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     }
     for (const auto name : {"collision", "bad-status", "bad-finance", "cue-capacity", "caught", "caught-collision",
                             "caught-gateway-collision", "world-refresh-reversed", "world-refresh-omitted",
-                            "world-refresh-duplicate"}) {
+                            "world-refresh-duplicate", "world-cues-custom", "world-cues-rejected"}) {
         const std::string_view scenario(name);
         Fixture f(root, data, base, font, example, scenario, scenario == "bad-finance");
         if (scenario == "cue-capacity") {
@@ -1118,7 +1122,9 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                            : scenario == "bad-finance" ? caption(desktop, "finance_balance")
                                                        : "";
         desktop.update(6002);
-        if (scenario == "world-refresh-reversed") {
+        if (scenario == "world-cues-custom") {
+            completed(f, desktop, false, {"sounds/runsoftware.wav", .75f});
+        } else if (scenario == "world-refresh-reversed") {
             completed(f, desktop, false);
             require(caption(desktop, "status_uplinkrating") == local,
                     "Reordered world refresh changed the Status entry snapshot");
@@ -1139,6 +1145,9 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
             const auto error = desktop.takeError();
             require(error && error->starts_with("world:") && error->find("world-ui-private-key") == std::string::npos,
                     "World failure diagnostic was missing or disclosed a credential");
+            if (scenario == "world-cues-rejected")
+                require(error->find("World-update audio must return an empty string") != std::string::npos,
+                        "Rejected cue selection did not reject the world candidate");
             if (scenario == "world-refresh-omitted")
                 require(error->find("Incomplete world refresh preparation") != std::string::npos,
                         "Missing preflight did not reject the world candidate");

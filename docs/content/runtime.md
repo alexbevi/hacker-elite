@@ -1252,6 +1252,22 @@ session and page, prepares the selected refresh and commits the world with
 the view changes. Required site-notice and sign-in replacements run before
 this routing, including when a security reset revokes the active login.
 
+### World-update audio
+
+The selected [world-update audio view](../../packs/hacker-elite/src/app/world_update_audio.lua)
+receives `handle(completed_missions, lan_alarm)` for a nonterminal world
+candidate with either outcome. It stages cues with
+`host.play(wav, gain_percent)` and returns an empty string. Pass a WAV path
+relative to `sounds/` and an integer gain from 0 through 100. The bundled
+view stages one success cue per completed mission, followed by the siren if the
+LAN alarm fired. Both use quarter gain. HUD arrival cues follow the published
+world cues.
+
+C++ validates WAV paths and gains, enforces the staged and pending queue
+limits, and reserves capacity before committing. A rejected script or world
+candidate discards its staged cues. Sample decoding and playback remain
+native and best effort.
+
 ### Desktop presentation update
 
 A Desktop retains the selected

@@ -704,8 +704,8 @@ T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
 must pass [notification preflight](runtime.md#hud-notifications), prospective text
 checks for open Finance/Status views, cue capacity and any caught-disconnect
 destination before world publication. Dropped preparation leaves the complete
-world, queue, RNG and cursor intact. Success cues publish before new-mail cues;
-both use quarter gain in the default pack. Audio sample decoding/playback remains best effort.
+world, queue, RNG and cursor intact. See [world-update audio](runtime.md#world-update-audio)
+for cue selection and publication order.
 
 These checks preserve native view timing: Finance changes on its existing poll,
 and an open Status pane retains its entry ratings until reopened. Notifications
