@@ -217,14 +217,25 @@ Replacement providers can change cost/progress or suppress/request deletion
 independently of that default comparison. C++ validates a candidate, without
 repeating the factor or deciding completion from the count itself.
 
-The task owner will retain phases, captured bank/FileId/session identity,
-permissions, source-loss retirement and checked removal. UI visibility, motion,
-captions, selection and notifications remain C++. MS8a2 now connects installed File_Deleter launch, task/view integration and
-checked bank removal as described below. The [named-file claim rule](#named-file-deletion-missions)
-and [generation rule](missions.md#initial-ordinary-mission-generation) now supply type-2 missions.
-MS8a1 added no catalog, saved field or record-body change. Known worlds remain
-authoritative and saved gameplay identity remains diagnostic. See
-[native recovery, scope and checks](../evidence/file-deleter.md).
+The selected [`hacker-elite:tasks.file-deleter-state`](../../packs/hacker-elite/src/game/software/file_deleter_state.lua)
+uses the same feature and exports
+`tick(phase, bound, available, remote, connected) -> string`. The phase is
+`target`, `deleting` or `finished`. `bound` reports a captured source and
+`available` reports whether its FileId still resolves. The rule can request
+work once with `host.advance() -> boolean`. This runs the selected progress
+provider against the current count and allocation and returns its erase
+decision. The count remains a candidate until the state step publishes.
+A rule may call `host.pickup()` once to request reselection. The task checks
+last-target eligibility when publishing it.
+
+Return `hold` to retain the phase, `start` to start a bound target, `erase`
+after an affirmative advance to finish and remove the source, `reset` to
+clear a finished task, or `retire` when the deleting source is missing or
+disconnected. The host rejects invalid transitions and checks authorization
+against the captured bank and file before changing either. A replacement may
+defer start, work or reset by returning `hold`. The state and work providers
+run in separate fresh VMs, and existing cost and progress replacements
+continue to use the same exports.
 
 ## File Deleter task and window
 
@@ -243,9 +254,9 @@ route/access epoch, rechecking them before publication. Free/other targets and
 targets while already deleting are ignored but retain native target-completion
 selection behavior.
 
-C++ owns Target/Deleting/Finished phases. A bound Target consumes its first
-visible tick entering Deleting without spending allocation. Deleting checks the
-captured source and remote connection before querying the selected work rule.
+The default Lua rule spends the first visible bound tick entering Deleting
+without spending allocation. Later ticks check the captured source and
+remote connection before requesting work.
 The source retains its bank/address, memory slot and FileId. Replacement Data
 cannot inherit deletion work. The same file may change encryption between ticks
 without cancelling deletion; the full current FileInstance is captured across
@@ -254,8 +265,9 @@ rejects. Native remote
 work requires a connection, without requiring that the current route still
 ends at the original host. Target authorization remains distinct from these
 later source-lifetime checks. A later visible Finished tick resets the source
-and counters. Last-target eligibility controls reselection. No live view means
-no work or source-loss check; Close removes the task without deleting anything.
+and counters. The native task skips rule calls without a live view and checks
+last-target eligibility before reselection. Close removes the task without
+deleting anything.
 
 An erase outcome prepares a validated bank clone and candidate world. The window
 prepares its next caption/progress/movement; Desktop preflights affected Memory

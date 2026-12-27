@@ -78,6 +78,22 @@ return {open = empty, compose = compose, handle = empty}
             if name == 'provider-error': source = default.replace('host.publish(next, next >= required)','host.publish(next,true);error("deletion-private-marker")')
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        target = 'tasks.file-deleter-state'
+        source = behavior_script(base, target).read_text()
+        for name, rule in [
+            ('hold-finished', source.replace('return "reset"', 'return "hold"')),
+            ('unguarded-erase', source.replace('if host.advance() then', 'if available then')),
+        ]:
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('file-deleter-v1')
+            declaration = copy.deepcopy(model['behaviors'][target])
+            declaration['script'] = 'scripts/flow.lua'
+            manifest['behaviors'] = {'state': declaration}
+            manifest['replacements'] = {f'hacker-elite:{target}': 'state'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/flow.lua').write_text(rule)
         folder = root / 'defrag-custom'
         pack = gameplay_pack(folder)
         pack['dependencies'] = {'hacker-elite': model['version']}

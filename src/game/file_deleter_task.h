@@ -7,12 +7,6 @@
 #include <functional>
 
 namespace HackerElite {
-enum class FileDeleterPhase { Target, Deleting, Finished };
-struct FileDeleterState {
-    FileDeleterPhase phase = FileDeleterPhase::Target;
-    std::int32_t required = 0, completed = 0;
-    bool operator==(const FileDeleterState &) const = default;
-};
 struct FileDeleterChange {
     FileDeleterState before, after;
     std::optional<FileTargetPosition> target;

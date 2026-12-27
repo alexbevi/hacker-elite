@@ -64,29 +64,17 @@ class GameSession::FileDeleterTask final : public Task {
         const auto selected = registry->selected(); const bool eligible = registry->isLastTarget(_handle);
         const bool connected = _session._state->connected;
         const auto *file = sourceFile(); const auto before = file ? std::optional(*file) : std::nullopt;
-        auto next = _state;
-        bool retire = false, clear = false;
+        const auto step = _rule->tick(_state, {bool(_source), bool(file), _source && bool(_source->host), connected}, units);
         std::optional<SessionState> original, after;
-        if (_state.phase == FileDeleterPhase::Target) {
-            if (_source) next.phase = FileDeleterPhase::Deleting;
-        } else if (_state.phase == FileDeleterPhase::Finished) {
-            next = {}; clear = true;
-        } else if (!file || (_source->host && !connected)) retire = true;
-        else {
-            const auto progress = _rule->advance(_state.required, _state.completed, units);
-            next.completed = progress.completed;
-            if (progress.erase) {
-                original = *_session._state;
-                after = *original;
-                auto *destination = bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt);
-                require(destination && destination->erase(_source->file), "File Deleter source disappeared");
-                after->validate(_content);
-                next.phase = FileDeleterPhase::Finished;
-            }
+        if (step.erase) {
+            original = *_session._state;
+            after = *original;
+            auto *destination = bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt);
+            require(destination && destination->erase(_source->file), "File Deleter source disappeared");
+            after->validate(_content);
         }
-        const bool pickup = !retire && eligible &&
-            (next.phase == FileDeleterPhase::Finished || clear || (_state.phase == FileDeleterPhase::Target && !_source));
-        auto presentation = view->prepare({_state, next, {}, pickup, retire});
+        const bool pickup = eligible && step.pickup;
+        auto presentation = view->prepare({_state, step.state, {}, pickup, step.retire});
         require(bool(presentation), "Missing File Deleter presentation preparation");
         bool committed = false;
         const auto publish = [&] {
@@ -97,7 +85,7 @@ class GameSession::FileDeleterTask final : public Task {
                 (before ? now && *now == *before : !now), "File Deleter work preparation is stale");
             if (original)
                 require(original->sameWorld(*_session._state), "File Deleter world preparation is stale");
-            if (retire)
+            if (step.retire)
                 require(registry->remove(_handle, file ? TaskRetirement::Disconnected : TaskRetirement::SourceLost),
                         "File Deleter disappeared during retirement");
             else if (pickup) registry->select(_handle);
@@ -106,7 +94,10 @@ class GameSession::FileDeleterTask final : public Task {
                 using std::swap;
                 swap(*sourceBank(), *bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt));
             }
-            _state = next; if (clear) _source.reset(); ++_serial;
+            if (step.clearSource)
+                _source.reset();
+            _state = step.state;
+            ++_serial;
             presentation->publish(); committed = true;
         };
         if (after) view->publishWorld(*after, publish);

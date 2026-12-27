@@ -1114,6 +1114,14 @@
       },
       "state_schema": null
     },
+    "tasks.file-deleter-state": {
+      "script": "src/game/software/file_deleter_state.lua",
+      "exports": {
+        "tick": {"function": "tick", "arguments": ["string", "boolean", "boolean", "boolean", "boolean"], "result": "string"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
+    },
     "tasks.file-deleter": {
       "script": "src/file_deleter.lua",
       "exports": {

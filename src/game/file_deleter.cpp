@@ -8,6 +8,16 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:tasks.file-deleter";
+constexpr std::string_view stateTarget = "hacker-elite:tasks.file-deleter-state";
+
+std::string phaseName(FileDeleterPhase phase) {
+    switch (phase) {
+    case FileDeleterPhase::Target: return "target";
+    case FileDeleterPhase::Deleting: return "deleting";
+    case FileDeleterPhase::Finished: return "finished";
+    }
+    throw std::logic_error("Invalid File Deleter phase");
+}
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid File Deleter contract or work");
 }
@@ -29,6 +39,16 @@ FileDeleterRule::FileDeleterRule(const ContentSet &content, ScriptCancellation c
     require(selected.requirements.contains("file-deleter-v1") && !selected.declaration.stateSchema &&
             exports.size() == 2 && matches("required", {ScriptKind::Integer}, ScriptKind::Integer) &&
             matches("advance", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil));
+
+    using enum ScriptKind;
+    const auto stateRule = content.behavior(stateTarget);
+    _stateProvider = stateRule.provider;
+    const auto &stateExports = stateRule.declaration.exports;
+    const auto tick = stateExports.find("tick");
+    require(stateRule.requirements.contains("file-deleter-v1") && !stateRule.declaration.stateSchema &&
+            stateExports.size() == 1 && tick != stateExports.end() &&
+            tick->second.arguments == std::vector{String, Boolean, Boolean, Boolean, Boolean} &&
+            tick->second.result == String);
 }
 bool FileDeleterRule::checkActive() {
     if (_cancellation && _cancellation->load()) _failed = true;
@@ -71,6 +91,59 @@ FileDeletionProgress FileDeleterRule::advance(std::int32_t required, std::int32_
     } catch (...) {
         _failed = true;
         throw std::runtime_error("File Deleter progress evaluation failed: " + _provider);
+    }
+}
+FileDeletionStep FileDeleterRule::tick(const FileDeleterState &state, const FileDeleterSource &source, std::int32_t units) {
+    require(units >= 0);
+    if (!checkActive()) throw std::runtime_error("File Deleter rule is inactive");
+    try {
+        using enum ScriptKind;
+        const bool deleting = state.phase == FileDeleterPhase::Deleting;
+        const bool available = source.available && (!source.remote || source.connected);
+        std::optional<FileDeletionProgress> progress;
+        FileDeletionStep result{state};
+        bool running = false;
+        auto instance = _content->activate(stateTarget, {
+            {"advance", {}, Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running && deleting && available && !progress);
+                progress = advance(state.required, state.completed, units);
+                return progress->erase;
+            }},
+            {"pickup", {}, Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
+                require(running && !result.pickup);
+                result.pickup = true;
+                return {};
+            }},
+        }, _cancellation);
+        const std::array<ScriptValue, 5> args{phaseName(state.phase), source.bound, source.available, source.remote,
+                                              source.connected};
+        running = true;
+        const auto action = std::get<std::string>(instance->invoke("tick", args, _cancellation));
+        require(checkActive());
+        if (progress) result.state.completed = progress->completed;
+        if (action == "start") {
+            require(state.phase == FileDeleterPhase::Target && source.bound);
+            result.state.phase = FileDeleterPhase::Deleting;
+        } else if (action == "reset") {
+            require(state.phase == FileDeleterPhase::Finished);
+            result.state = {};
+            result.clearSource = true;
+        } else if (action == "erase") {
+            require(progress && progress->erase);
+            result.state.phase = FileDeleterPhase::Finished;
+            result.erase = true;
+        } else if (action == "retire") {
+            require(deleting && !available && !result.pickup);
+            result.retire = true;
+        } else {
+            require(action == "hold");
+        }
+        return result;
+    } catch (...) {
+        const bool progressFailed = _failed;
+        _failed = true;
+        throw std::runtime_error(progressFailed ? "File Deleter progress evaluation failed: " + _provider
+                                               : "File Deleter work-state evaluation failed: " + _stateProvider);
     }
 }
 } // namespace HackerElite

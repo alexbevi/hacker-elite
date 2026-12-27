@@ -57,7 +57,9 @@ struct Fixture {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
-        if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom") args.insert(args.end(),{"--pack",path(root/name)});
+        if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
+            name=="hold-finished" || name=="unguarded-erase")
+            args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
         if (name == "defrag-window-close") args.insert(args.end(), {"--pack", path(root / "defrag-close-policy")});
@@ -112,7 +114,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         require(f.record()==before && files(f.home)==disk,"Restored deletion UI wrote or changed the world");
         std::cout<<resume<<" deletion and Memory UI survived a fresh process without a task\n";return;
     }
-    for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","target-error","encryption-change","encryption-preflight"}) {
+    for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","hold-finished","unguarded-erase","target-error","encryption-change","encryption-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();
         auto &s=f.session;const auto h=f.launch();auto view=std::make_shared<View>();s.attachFileDeleter(h,view);
         if (std::string_view(name)=="encryption-change" || std::string_view(name)=="encryption-preflight")
@@ -157,7 +159,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         if (std::string_view(name)=="world-error") view->world=[] {throw std::runtime_error("Synthetic bank-view failure");};
         if (std::string_view(name)=="changed-world") view->world=[&]{s.state()->age+=1;};
         if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-world" ||
-            std::string_view(name)=="provider-error" || std::string_view(name)=="encryption-preflight") {
+            std::string_view(name)=="provider-error" || std::string_view(name)=="encryption-preflight" ||
+            std::string_view(name)=="unguarded-erase") {
             rejects([&]{for(unsigned i=0;i<100 && s.fileDeleter(h);++i)f.step();});
             require(!s.fileDeleter(h) && f.remote().atMemory(0) && f.remote().atMemory(8),"Failed publication deleted data or retained its task");
             if (std::string_view(name)=="encryption-preflight") require(f.remote().atMemory(0)->data.encrypted==0,"Stale deletion overwrote a source metadata change");
@@ -169,7 +172,16 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             require(Debug::sessionRecordEncodes() == encodes, "Bounded file deletion encoded the session");
         require(s.fileDeleter(h) && s.fileDeleter(h)->phase==FileDeleterPhase::Finished && !f.remote().atMemory(0) && f.remote().atMemory(8) &&
             f.remote().memory().size()==12 && s.tasks()->selected()==expectedSelection,"Deletion lost source identity, bank bounds or last-target selection");
-        f.step();require(*s.fileDeleter(h)==FileDeleterState{},"Finished task did not reset on its next tick");
+        if (std::string_view(name) == "hold-finished") {
+            const auto finished = *s.fileDeleter(h);
+            const auto after = f.record();
+            f.step();
+            require(s.fileDeleter(h) && *s.fileDeleter(h) == finished && f.record() == after,
+                    "Replacement did not retain Finished state and the completed bank");
+        } else {
+            f.step();
+            require(*s.fileDeleter(h) == FileDeleterState{}, "Finished task did not reset on its next tick");
+        }
     }
     for (const auto &name : {"default","custom","bad-caption","close","late-target"}) {
         // Separate UI checkpoints from the headless fixtures above.

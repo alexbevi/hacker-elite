@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Deleter work-state decisions into Lua.**
-Move start, source loss, completion and reset decisions into the existing
-File Deleter rule. Preserve checked file-bank mutation, retirement and
-presentation publication, and compare default and replacement outcomes.
+**Move File Deleter target acceptance into Lua.**
+Let the selected state rule choose whether to bind an offered file and
+request its work cost. Preserve checked target authority, captured FileId
+and selection behavior when the application rejects or discards the target.
 
 ## Desktop and core simulation priorities
 
