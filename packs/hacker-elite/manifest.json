@@ -292,6 +292,7 @@
     "gateway-connection-flow": {"script": "src/app/gateway_connection_flow.lua"},
     "public-onboarding": {"script": "src/app/public_onboarding.lua"},
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
+    "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},
     "desktop-world-refresh": {"script": "src/app/desktop_world_refresh.lua"},

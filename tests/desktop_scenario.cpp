@@ -135,6 +135,28 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         };
         reopen();
         auto host = input.bindings(shared->assets->theme, root, test.development);
+        host.insert(host.end(), {
+            {"show_message", {String, String}, Boolean, [&](Args args) {
+                const auto &catalog = content.catalogs();
+                return desktop->messages().show(catalog.lookup(shared->locale, text(args[0])),
+                                                catalog.lookup(shared->locale, text(args[1])), input.now);
+            }},
+            {"frame_preserves_renderer", {}, Boolean, [&](Args) {
+                const SDL_Rect clip{13, 17, 51, 63};
+                check(SDL_SetRenderClipRect(renderer.get(), &clip));
+                check(SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_ADD));
+                desktop->draw();
+                SDL_Rect afterward{};
+                SDL_BlendMode blend;
+                check(SDL_GetRenderClipRect(renderer.get(), &afterward));
+                check(SDL_GetRenderDrawBlendMode(renderer.get(), &blend));
+                const bool preserved = SDL_RenderClipEnabled(renderer.get()) &&
+                                       SDL_RectsEqual(&clip, &afterward) && blend == SDL_BLENDMODE_ADD;
+                check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+                check(SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_NONE));
+                return preserved;
+            }},
+        });
         const auto world = [&]() -> SessionState & { return *active->state(); };
         const auto board = [&]() -> SessionMissionBoard & { return world().missionBoard.value(); };
         const auto offer = [&](Args a) -> SessionMissionOffer & { return board().offers.at(number(a[0]) - 1); };

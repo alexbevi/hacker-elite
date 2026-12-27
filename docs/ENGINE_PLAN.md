@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop layer order into the pack.**
-Let Lua order the offered Desktop layers for a frame. Preserve the current
-stacking for the HUD, panes, task windows, remote simulations, tooltips and
-dialogs. Keep renderer state restoration and control lifetimes native.
+**Move Desktop's early input routing into the pack.**
+Give the pack control over which offered Desktop surface gets the first
+chance to handle an event. Preserve tutorial drag capture, modal priority,
+window scoping, and delivery of unhandled events to the controls.
 
 ## Desktop and core simulation priorities
 

@@ -9,6 +9,7 @@
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
+#include <sstream>
 #include <utility>
 #include <type_traits>
 
@@ -162,6 +163,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     preparePresentationUpdate(content);
     prepareServiceUpdate(content);
     prepareFrameUpdate(content);
+    prepareDrawLayers(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -4087,6 +4089,62 @@ bool Desktop::animating() const {
            (_lanNavigation && _lanNavigation->animating()) ||
            _messages.animating() || _buttons.tooltipAnimating();
 }
+void Desktop::prepareDrawLayers(const ContentSet &content) {
+    struct Layer {
+        std::string_view name;
+        DrawLayer draw;
+    };
+    static constexpr Layer layers[]{
+        {"button-flash", [](Desktop &d) {
+            std::vector<SDL_Rect> bounds;
+            for (auto *tutorial : d._taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(bounds);
+            d._buttonFlash.draw(*d._renderer, bounds, d._now);
+        }},
+        {"compact-map", [](Desktop &d) { if (!d._layout) d._mapView->draw(*d._map); }},
+        {"toolbar", [](Desktop &d) { d._toolbar->draw(); }},
+        {"header", [](Desktop &d) { d._header->draw(); }},
+        {"cpu", [](Desktop &d) { d._cpu->draw(); }},
+        {"quicksaves", [](Desktop &d) { d._quicksaves.draw(); }},
+        {"notices", [](Desktop &d) { d._notificationView->draw(*d._notifications); }},
+        {"remote-page", [](Desktop &d) {
+            const auto *service = d.publicService();
+            if (d._remotePage && (!service || !service->isSimulation())) d._remotePage.draw();
+        }},
+        {"lan-navigation", [](Desktop &d) { if (d._lanNavigation) d._lanNavigation->draw(); }},
+        {"lan-toolbar", [](Desktop &d) { d._toolbar->drawLanView(d._session->lanPursuit().hudHighlighted); }},
+        {"expanded-map", [](Desktop &d) { if (d._expandedActive) d._expanded->draw(); }},
+        {"local-pane", [](Desktop &d) { d._localPane.draw(); }},
+        {"gateway-layout", [](Desktop &d) { if (d._layout) d._layout->draw(); }},
+        {"launcher", [](Desktop &d) { if (d._software) d._software->draw(); }},
+        {"dialler", [](Desktop &d) { if (d._dialler) d._dialler->draw(); }},
+        {"task-windows", [](Desktop &d) { d._taskWindows.draw(); }},
+        {"simulation", [](Desktop &d) {
+            if (auto *service = d.publicService(); service && service->isSimulation()) service->draw();
+        }},
+        {"tooltips", [](Desktop &d) { d._tooltips.draw(d._buttons); }},
+        {"messages", [](Desktop &d) { d._messageView.draw(d._messages); }},
+    };
+    constexpr auto target = "hacker-elite:desktop-layers";
+    try {
+        const auto view = content.activateView(target);
+        std::istringstream order(std::get<std::string>(view->invoke("order", {})));
+        std::vector<DrawLayer> candidate;
+        candidate.reserve(std::size(layers));
+        for (std::string name; order >> name;) {
+            const auto layer = std::ranges::find(layers, name, &Layer::name);
+            if (layer == std::end(layers) || std::ranges::find(candidate, layer->draw) != candidate.end())
+                throw std::runtime_error("Unknown or repeated Desktop layer");
+            candidate.push_back(layer->draw);
+        }
+        if (candidate.size() != std::size(layers))
+            throw std::runtime_error("Desktop draw order omitted layers");
+        _drawLayers = std::move(candidate);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop draw order; using recovery order");
+        for (const auto &layer : layers) _drawLayers.push_back(layer.draw);
+    }
+}
+
 void Desktop::draw() {
     if (_started && !live())
         return;
@@ -4113,34 +4171,7 @@ void Desktop::draw() {
     // starts a new encoder without resetting its cached sampler bindings.
     check(SDL_FlushRenderer(_renderer));
     check(SDL_RenderClear(_renderer));
-    std::vector<SDL_Rect> flashBounds;
-    for (auto *tutorial : _taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(flashBounds);
-    _buttonFlash.draw(*_renderer, flashBounds, _now);
-    if (!_layout)
-        _mapView->draw(*_map);
-    _toolbar->draw();
-    _header->draw();
-    _cpu->draw();
-    _quicksaves.draw();
-    _notificationView->draw(*_notifications);
-    const auto *service = publicService();
-    if (_remotePage && (!service || !service->isSimulation()))
-        _remotePage.draw();
-    if (_lanNavigation) _lanNavigation->draw();
-    _toolbar->drawLanView(_session->lanPursuit().hudHighlighted);
-    if (_expandedActive)
-        _expanded->draw();
-    _localPane.draw();
-    if (_layout)
-        _layout->draw();
-    if (_software)
-        _software->draw();
-    if (_dialler)
-        _dialler->draw();
-    _taskWindows.draw();
-    if (auto *service = publicService(); service && service->isSimulation()) service->draw();
-    _tooltips.draw(_buttons);
-    _messageView.draw(_messages);
+    for (const auto drawLayer : _drawLayers) drawLayer(*this);
 }
 TutorialObservation Desktop::tutorialObservation() const {
     auto *menu = computer();

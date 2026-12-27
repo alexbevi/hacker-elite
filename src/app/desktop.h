@@ -157,6 +157,7 @@ private:
     void preparePresentationUpdate(const ContentSet &content);
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
+    void prepareDrawLayers(const ContentSet &content);
     ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
                                       std::function<void()> action);
     void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
@@ -558,6 +559,8 @@ private:
     std::unique_ptr<HudNotificationsView> _notificationView;
     TooltipView _tooltips;
     MessageBoxView _messageView;
+    using DrawLayer = void (*)(Desktop &);
+    std::vector<DrawLayer> _drawLayers;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _serviceUpdate;

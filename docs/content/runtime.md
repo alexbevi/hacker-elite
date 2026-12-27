@@ -1240,6 +1240,22 @@ Native invalidations raised during update also request a frame, including
 phone transcript changes. If the redraw view fails, the host retires it,
 reports the failure once and restores the prior timeout rules.
 
+### Desktop layer order
+
+The [Desktop layers view](../../packs/hacker-elite/src/app/desktop_layers.lua)
+exports `order()`. It returns a whitespace-separated list of the layer IDs
+in that module, with each ID appearing once. The first layer draws at the
+back. Desktop resolves and validates the list before its first frame and
+uses that order until it closes. Relaunch after editing the layer policy.
+
+Each layer draws from its current owner when present. Compact Map yields to
+the gateway layout. Normal remote pages draw in `remote-page` and remote
+simulations draw in `simulation`. Task-window stacking, pointer capture and
+modal input are handled by their existing owners. A replacement that
+reorders layers also needs to account for which controls are visible.
+C++ clears the renderer, restores its clip and blend state, and uses the
+prior layer order if the view fails or returns an invalid list.
+
 ### Desktop frame order
 
 Desktop retains the selected

@@ -99,6 +99,21 @@ def fixtures(root, base):
     write_json(root / "desktop-clock-count/manifest.json", manifest)
 
 
+def layer_fixtures(root):
+    from view_fixture import view_pack
+
+    order = ("button-flash compact-map toolbar header cpu quicksaves notices remote-page "
+             "lan-navigation lan-toolbar local-pane gateway-layout launcher dialler "
+             "task-windows simulation tooltips messages")
+    for name, layers in [
+        ("layer-replacement", f"{order} expanded-map"),
+        ("layer-duplicate", f"{order} toolbar"),
+        ("layer-omitted", order),
+    ]:
+        pack = view_pack(root, "0.1.0", name, "desktop-layers")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{layers}" end}}', encoding="utf-8")
+
+
 
 def app_checks(app, root, data, base):
     from navigation_fixture import RETIRED_FEATURES
@@ -154,6 +169,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")
                 subprocess.run([*args, temp, tests / "lua/scenarios/hud_header_reload.lua"],
+                               cwd=temp, check=True, timeout=120)
+                layer_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_layers.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")
