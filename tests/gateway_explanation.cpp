@@ -182,6 +182,26 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(frontend.gateway() && !frontend.explanation() && frontend.onboardingProfile(),"Invalid page discarded checkpoint or replaced map");
         click(frontend,frontend.gateway()->buttons.get("msgbox_no")->bounds,1107);require(frontend.login() && !frontend.onboardingProfile(),"Declining destination retry did not return to login");fs::remove(root/"active/Draft.usr");
     }
+    {
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "controlled-gateway"}, &shared->data));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(0));
+        reachMap(frontend);
+        auto *map = frontend.gateway();
+        const auto location = map->buttons.get("nearestgateway_location 2");
+        const auto checkpoint = root / "active/Draft.usr";
+        click(frontend, location->bounds, 1106);
+        require(frontend.gateway() == map && !frontend.failed() && !frontend.onboardingProfile() && !fs::exists(checkpoint),
+                "A held gateway choice wrote a checkpoint or replaced the map");
+        click(frontend, location->bounds, 1107);
+        require(frontend.gateway() == map && frontend.failed() && map->messages.visible() &&
+                    !frontend.connection() && !frontend.onboardingProfile() && !fs::exists(checkpoint),
+                "A gateway choice ran an unrelated operation before its checkpoint");
+        map->messages.close();
+        click(frontend, location->bounds, 1108);
+        require(frontend.explanation() && frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index == 2 &&
+                    fs::exists(checkpoint), "Retry lost the selected gateway or did not publish its checkpoint");
+        fs::remove(checkpoint);
+    }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Explanation changed unrelated profile bytes");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
     std::cout<<"Pack explanation, rendering, reload and checkpoint ownership passed\n";

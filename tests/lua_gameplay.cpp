@@ -184,6 +184,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};
         }},
+        {"onboarding_transition", {String, Boolean, Boolean, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"step_route", {String, String, String, Boolean, Integer, Integer}, String, callView},
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public-server onboarding transitions into Lua.**
-Let the pack route submitted registration, gateway selection and connection
-requests. Keep candidate preparation, checkpoint writes and screen retirement
-native. Verify recovery after a failed transition.
+**Move gateway connection completion routing into Lua.**
+Let the pack direct return, completion, and retry from the connection
+sequence. Preserve selected-to-connected checkpoint publication, restored
+session ownership and retry after failed storage.
 
 ## Desktop and core simulation priorities
 

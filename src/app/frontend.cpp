@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace HackerElite {
@@ -437,6 +438,7 @@ void Frontend::retireOnboarding() {
     _connectionView.reset();
     _connection.reset();
     _explanationResponse.reset();
+    _publicTransition.reset();
     _gatewayPending = false;
     _registrationDraft.reset();
     _onboardingProfile.reset();
@@ -552,38 +554,81 @@ MessageBox &Frontend::activeMessages() {
     if(_connection)return _connection->messages;
     throw std::logic_error("Frontend has no active screen");
 }
+bool Frontend::selectPublicTransition(std::string_view event, std::string_view operation) {
+    std::string decision;
+    try {
+        if (!_publicTransition)
+            _publicTransition = _shared->content->activateView("hacker-elite:public-onboarding");
+        const std::array<ScriptValue, 4> args{
+            std::string(event), _gatewayPending, _publicScreen->messages.visible(), _onboardingProfile.has_value(),
+        };
+        decision = std::get<std::string>(_publicTransition->invoke("handle", args));
+    } catch (...) {
+        _publicTransition.reset();
+        throw;
+    }
+    if (decision == "stay") return false;
+    if (decision == operation) return true;
+    throw std::runtime_error("Invalid public onboarding operation");
+}
+
+void Frontend::applyPublicRequest(PublicServerForm::Destination &request, std::uint32_t now) {
+    std::visit([&](auto &value) {
+        using Request = std::remove_cvref_t<decltype(value)>;
+        if constexpr (std::is_same_v<Request, PublicServerForm::Route>) {
+            if (selectPublicTransition("page", "open-page")) enterPublicForm(value.operation, now);
+        } else if constexpr (std::is_same_v<Request, PublicServerForm::Login>) {
+            if (selectPublicTransition("login", "login")) enterLogin(now);
+        } else if constexpr (std::is_same_v<Request, GatewaySelection>) {
+            if (!selectPublicTransition("gateway-choice", "publish-gateway")) return;
+            if (_onboardingProfile) throw std::logic_error("Gateway choice is already published");
+            publishGateway(value, now);
+        } else if constexpr (std::is_same_v<Request, PublicServerForm::Connect>) {
+            if (selectPublicTransition("connect", "connect")) enterConnection(now);
+        } else {
+            static_assert(std::is_same_v<Request, AgentRegistration>);
+            if (selectPublicTransition("register", "stage-registration")) {
+                _registrationDraft = std::move(value);
+                _gatewayPending = true;
+            }
+        }
+    }, request);
+}
+
 void Frontend::consumePublicScreen(std::uint32_t now) {
-    if (const auto response = std::exchange(_explanationResponse, {})) {
-        if (*response == ExplanationResponse::Retry) enterExplanation(now);
-        else enterLogin(now);
-        return;
-    }
-    auto request = _publicScreen->takeRequest(true, now, _registrationDraft.has_value());
-    if (_publicScreen->takeError()) {
+    try {
+        if (const auto response = std::exchange(_explanationResponse, {})) {
+            if (*response == ExplanationResponse::Retry) {
+                if (selectPublicTransition("retry-explanation", "explain")) enterExplanation(now);
+            } else if (selectPublicTransition("cancel-explanation", "login")) {
+                enterLogin(now);
+            }
+            return;
+        }
+
+        auto request = _publicScreen->takeRequest(true, now, _registrationDraft.has_value());
+        if (_publicScreen->takeError()) {
+            _failed = true;
+            std::fputs("Hacker Elite: Public server action failed\n", stderr);
+        }
+        if (!request && _publicScreen->messages.visible()) return;
+        if (request) {
+            const bool registration = std::holds_alternative<AgentRegistration>(*request);
+            applyPublicRequest(*request, now);
+            if (!registration) return;
+        }
+        if (_gatewayPending && selectPublicTransition("draft-ready", "select-gateway")) {
+            if (_publicScreen->messages.visible()) throw std::logic_error("Gateway transition requires a clear form");
+            enterGateway(now);
+        }
+    } catch (const std::exception &) {
         _failed = true;
-        std::fputs("Hacker Elite: Public server action failed\n", stderr);
+        std::fputs("Hacker Elite: Public onboarding transition failed\n", stderr);
+        if (!_publicScreen || _publicScreen->messages.visible()) return;
+        const auto &catalogs = _shared->content->catalogs();
+        _publicScreen->messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                         catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
     }
-    if (request) {
-        if (auto *route = std::get_if<PublicServerForm::Route>(&*request)) {
-            enterPublicForm(route->operation, now);
-            return;
-        }
-        if (std::holds_alternative<PublicServerForm::Login>(*request)) {
-            enterLogin(now);
-            return;
-        }
-        if (const auto *choice = std::get_if<GatewaySelection>(&*request)) {
-            if (!_onboardingProfile) publishGateway(*choice, now);
-            return;
-        }
-        if (std::holds_alternative<PublicServerForm::Connect>(*request)) {
-            enterConnection(now);
-            return;
-        }
-        _registrationDraft = std::move(std::get<AgentRegistration>(*request));
-        _gatewayPending = true;
-    }
-    if (_gatewayPending && !_publicScreen->messages.visible()) enterGateway(now);
 }
 
 void Frontend::enterGateway(std::uint32_t now) {
@@ -666,6 +711,7 @@ void Frontend::enterConnection(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Gateway connection preparation failed");
         auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
         _publicScreen.reset();
+        _publicTransition.reset();
         _connection = std::move(next);
         _connectionView = std::move(view);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");

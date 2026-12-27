@@ -140,6 +140,8 @@ private:
     std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, std::uint32_t now);
     void enterPublicForm(const std::string &operation, std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
+    bool selectPublicTransition(std::string_view event, std::string_view operation);
+    void applyPublicRequest(PublicServerForm::Destination &request, std::uint32_t now);
     MessageBox &activeMessages();
     ButtonManager &activeButtons();
     SDL_Window *_window;
@@ -203,6 +205,7 @@ private:
     std::unique_ptr<LoadingSequenceView> _loadingView;
     ViewCanvas::Images _menuImages;
     std::unique_ptr<PublicServerForm> _publicScreen;
+    std::unique_ptr<ScriptProgram> _publicTransition;
     std::unique_ptr<ScriptProgram> _inputView;
     std::unique_ptr<ScriptProgram> _updateView;
     std::optional<Screen> _plannedScreen;

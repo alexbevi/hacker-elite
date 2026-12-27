@@ -14,10 +14,25 @@ from catalog_fixture import write_json
 from gateway_selection import fixtures as gateway_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from registration import translation
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 def fixtures(root, base):
     gateway_fixtures(root, base)
+    pack = view_pack(root, "0.1.0", "controlled-gateway", "public-onboarding")
+    (pack / "layout.lua").write_text("""local choices = 0
+local operations = {
+    page = "open-page", register = "stage-registration", ["draft-ready"] = "select-gateway",
+    login = "login", connect = "connect"
+}
+return { handle = function(event, pending, modal, checkpoint)
+    if event ~= "gateway-choice" then return assert(operations[event]) end
+    assert(not checkpoint and not modal)
+    choices = choices + 1
+    if choices == 1 then return "stay" end
+    if choices == 2 then return "connect" end
+    return "publish-gateway"
+end }
+""", encoding="utf-8")
     reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {
         "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",

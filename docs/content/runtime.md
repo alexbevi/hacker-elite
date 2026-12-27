@@ -1507,9 +1507,33 @@ The view receives no field contents. Successful F5 keeps the name and focus
 by role, clears both password fields and drops queued actions. A rejected
 candidate leaves the original editors and their contents in place.
 
+### Public-server onboarding transitions
+
+The selected [`hacker-elite:public-onboarding`](../../packs/hacker-elite/src/app/public_onboarding.lua)
+view receives `handle(event, pending, modal, checkpoint)`. The flags describe
+a pending registration draft, a visible modal and a published gateway
+checkpoint. The host keeps credentials, form targets and gateway data in
+the captured request.
+
+| Event | Checked operation |
+| --- | --- |
+| `page` | `open-page` opens the form requested by the current screen. |
+| `login`, `cancel-explanation` | `login` returns to Login. |
+| `register` | `stage-registration` keeps the checked draft for the map. |
+| `draft-ready` | `select-gateway` prepares the map once the modal clears. |
+| `gateway-choice` | `publish-gateway` writes the selected checkpoint and opens the explanation. |
+| `retry-explanation` | `explain` reuses the checkpoint to prepare the explanation. |
+| `connect` | `connect` prepares the connection sequence from the checkpoint. |
+
+`stay` leaves the current owner in place. The default waits for modal
+dismissal and ignores more gateway choices after the checkpoint is published.
+A rejected operation reports an error while preserving the current screen
+and any accepted checkpoint. The next submission can retry. C++ validates
+the operation against the request and owns screen replacement and disk writes.
+
 ### Nearest gateway
 
-After accepting a draft, the host opens the [map](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua).
+After accepting a draft, the transition policy requests the [map](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua).
 The final `compose` arguments are `onboarding` (true) and `defcon`. Read
 `host.coordinate(index, axis)` for slots 0–7 and axes `"x"` and `"y"`. These
 [world points](sessions.md#session-creation) are fixed for the life of the form. The view
