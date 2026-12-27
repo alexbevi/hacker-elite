@@ -1289,6 +1289,16 @@ scrollbar observes motion and release even when shared controls claim the
 event. Desktop publishes pending actions once after fallback delivery.
 An invalid form route retires that policy and uses the native form rules.
 
+### Desktop input follow-up
+
+The [follow-up view](../../packs/hacker-elite/src/app/desktop_input_followup.lua)
+supplies `order()` when Desktop opens. It lists `tutorial-pointer` and
+`composer-focus` once each. The default observes the tutorial pointer first.
+After fallback input, Desktop runs both operations against their current
+owners before publishing pending actions. Native handlers apply window,
+modal and lifetime checks. An invalid order is reported once and uses the
+default order for recovery.
+
 ### Frontend input routing
 
 The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)

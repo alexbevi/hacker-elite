@@ -200,6 +200,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareEarlyInput(content);
     prepareFormInput(content);
     prepareFallbackInput(content);
+    prepareInputFollowup(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3524,8 +3525,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         if (handler(*this, event, now, enter)) return;
     for (const auto handler : _fallbackInputHandlers)
         if (handler(*this, event, now, enter)) break;
-    for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
-    if (composer()) composer()->synchronizeInput();
+    for (const auto followup : _inputFollowups)
+        followup(*this, event);
     consume(now);
     serviceRevelationRelease();
     serviceErrors(now);
@@ -3681,6 +3682,27 @@ void Desktop::prepareFallbackInput(const ContentSet &content) {
     } catch (const std::exception &) {
         record(target, "Invalid Desktop fallback input order; using recovery order");
         for (const auto &handler : handlers) _fallbackInputHandlers.push_back(handler.action);
+    }
+}
+
+void Desktop::prepareInputFollowup(const ContentSet &content) {
+    static constexpr DesktopOperation<InputFollowup> operations[]{
+        {"tutorial-pointer", [](Desktop &d, const SDL_Event &event) {
+            for (auto *view : d._taskWindows.ofType<TutorialDaemon>())
+                view->pointerEvent(event, d._messages.visible());
+        }},
+        {"composer-focus", [](Desktop &d, const SDL_Event &) {
+            if (auto *composer = d.composer())
+                composer->synchronizeInput();
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-input-followup";
+    try {
+        _inputFollowups = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop input follow-up order; using recovery order");
+        for (const auto &operation : operations)
+            _inputFollowups.push_back(operation.action);
     }
 }
 

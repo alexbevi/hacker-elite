@@ -76,7 +76,36 @@ local function invalid_capture_route()
   return nil
 end
 
+local function followup()
+  assert(host.diagnostic() == "")
+  local body = "sendmail_body box"
+  host.mouse("hud_sendmail", false)
+  host.point_at(body)
+  assert(host.text_input_active(), "Pointer focus did not acquire SDL text input")
+  host.text_input("draft")
+
+  drag_started()
+  host.focus(false)
+  assert(host.selected() == 0, "Focus loss did not end the tutorial drag")
+  assert(not host.text_input_active(), "Focus loss did not release text input")
+
+  host.focus(true)
+  host.point_at(body)
+  assert(host.text_input_active(), "Pointer focus did not restore editing")
+  host.text_input(" remains")
+  assert(host.caption(body) == "draft remains")
+  assert(host.diagnostic() == "")
+  return nil
+end
+
+local function invalid_followup_order()
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "Invalid Desktop input follow-up order"), diagnostic)
+  return followup()
+end
+
 return {
+  followup = followup, invalid_followup_order = invalid_followup_order,
   bundled = bundled, replacement = replacement,
   capture_lifetime = capture_lifetime, route_to_desktop = route_to_desktop,
   invalid_capture_route = invalid_capture_route,

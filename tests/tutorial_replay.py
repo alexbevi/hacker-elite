@@ -73,6 +73,12 @@ return { route = function(event)
   return event == "motion" and "capture" or "unavailable"
 end }
 """, encoding="utf-8")
+        for name, order in (
+            ("composer-focus-first", "composer-focus tutorial-pointer"),
+            ("reject-followup-order", "composer-focus composer-focus"),
+        ):
+            followup = view_pack(root, version, name, "desktop-input-followup")
+            (followup / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
         if not resources:
             fixtures(root, base)
             reload_fixture(root, "compact-cpu")

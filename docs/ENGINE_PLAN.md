@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop input follow-up order into Lua.**
-Let the pack order tutorial pointer observation and mail composer input
-synchronization after fallback delivery. Both must finish before native
-publication. Check tutorial drag release and composer edit state across an
-input event.
+**Move desktop shell request priority into Lua.**
+Let the pack order pending shell requests before pane-specific command
+delivery. Keep modal guards, stable notification identity checks and checked
+publication native. Exercise competing shell requests under the bundled order
+and a replacement.
 
 ## Desktop and core simulation priorities
 

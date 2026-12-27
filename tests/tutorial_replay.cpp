@@ -66,13 +66,15 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
 }
 
 void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, GameSession &session,
-                 std::uint32_t &now, const std::string &scenario) {
+                 const Theme &theme, std::uint32_t &now, const std::string &scenario) {
     using enum ScriptKind;
     using Test::Scenario::Args;
     const auto source = Detail::readFile(root / "desktop_input.lua", maxScriptSourceBytes);
     const auto windowId = SDL_GetWindowID(&window);
     bool probeReleased = false;
-    ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_input.lua", {
+    Test::Scenario::DesktopInput input{SDL_GetRenderer(&window), &window, &desktop, now, {}};
+    auto host = input.bindings(theme, root, {});
+    host.insert(host.end(), {
         {"selected", {}, Integer, [&](Args) { return std::int64_t(session.tasks()->selected().instance); }},
         {"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
             session.state()->speed = std::get<std::int64_t>(a[0]);
@@ -125,12 +127,17 @@ void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, Ga
             desktop.update(++now);
             return {};
         }},
-        {"exists", {String}, Boolean, [&](Args args) {
-            return bool(desktop.buttons().get(std::get<std::string>(args[0])));
+        {"focus", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+            SDL_Event event{};
+            event.type = std::get<bool>(args[0]) ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+            event.window.windowID = windowId;
+            desktop.event(event, ++now);
+            return {};
         }},
-        {"modal", {}, Boolean, [&](Args) { return desktop.messages().visible(); }},
+        {"text_input_active", {}, Boolean, [&](Args) { return SDL_TextInputActive(&window); }},
         {"reported", {}, Boolean, [&](Args) { return desktop.takeError().has_value(); }},
     });
+    ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_input.lua", std::move(host));
     std::get<std::monostate>(suite.invoke(scenario));
     desktop.buttons().remove("pointer capture probe");
 }
@@ -254,7 +261,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         check(SDL_RenderPresent(renderer.get()));
     };
-    const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now, bool acceptFocus = true) {
+    const auto dragWindow = [&](Desktop &desktop, GameSession &session, const Theme &theme,
+                                std::uint32_t now, bool acceptFocus = true) {
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         std::map<std::string, SDL_Rect> before;
         for (const auto *id :
@@ -347,7 +355,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == 104 &&
                     desktop.buttons().get("tutorial_title 1")->bounds.y == 101 && session.tasks()->selected(),
                 "Held-drag support changed native click pickup");
-        desktopInput(root, *window, desktop, session, now, "bundled");
+        desktopInput(root, *window, desktop, session, theme, now, "bundled");
     };
     const auto login = [&](Frontend &front, bool booted = true) {
         require(front.login() && front.login()->input.replace("userid_name", "Replay") &&
@@ -515,7 +523,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     pointer(desktop, title->id(), ++now);
                     require(!session.tasks()->selected() && SDL_RectsEqual(&title->bounds, &bounds),
                             "Ignored title focus selected or moved the Tutorial");
-                    dragWindow(desktop, session, now, false);
+                    dragWindow(desktop, session, shared->assets->theme, now, false);
                     session.state()->speed = 0;
                     now = 6000;
                     desktop.update(now);
@@ -759,7 +767,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
         pointer(desktop, "tutorial_skip 1", afterTour + 5);
-        dragWindow(desktop, session, afterTour + 10);
+        dragWindow(desktop, session, shared->assets->theme, afterTour + 10);
         pointer(desktop, "tutorial_part1button 1 1", afterTour + 100);
         require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
         pointer(desktop, "tutorial_close 1", afterTour + 101);
@@ -937,12 +945,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         withReplacement.runTutorial(0);
         selected.tasks()->select(selected.tasks()->first("Tutorial"));
         std::uint32_t now = 0;
-        desktopInput(root, *window, withReplacement, selected, now, "replacement");
+        desktopInput(root, *window, withReplacement, selected, shared->assets->theme, now, "replacement");
     }
 
     for (const auto &[pack, scenario] : {std::pair{"", "capture_lifetime"},
                                        std::pair{"return-release", "route_to_desktop"},
-                                       std::pair{"reject-release", "invalid_capture_route"}}) {
+                                       std::pair{"reject-release", "invalid_capture_route"},
+                                       std::pair{"", "followup"},
+                                       std::pair{"composer-focus-first", "followup"},
+                                       std::pair{"reject-followup-order", "invalid_followup_order"}}) {
         auto [shared, home] = sharedData("en", false, false, *pack ? root / pack : fs::path{});
         const auto profile = put(*shared);
         GameSession session;
@@ -952,7 +963,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.start(0);
         desktop.runTutorial(0);
         std::uint32_t now = 0;
-        desktopInput(root, *window, desktop, session, now, scenario);
+        desktopInput(root, *window, desktop, session, shared->assets->theme, now, scenario);
     }
 
     {
@@ -1002,7 +1013,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 
     check(SDL_SetWindowSize(window.get(), 1600, 900));
     SDL_PumpEvents();
-    dragWindow(desktop, session, 3001);
+    dragWindow(desktop, session, fallback->assets->theme, 3001);
 
     std::cout << "Tutorial fresh/restored ownership, actual Lua "
                  "objectives, menu/Next/Close/movement, custom rules and "

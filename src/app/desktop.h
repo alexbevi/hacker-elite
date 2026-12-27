@@ -159,6 +159,7 @@ private:
     void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
     void prepareFallbackInput(const ContentSet &content);
+    void prepareInputFollowup(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -582,6 +583,8 @@ private:
     using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
     std::vector<InputHandler> _earlyInputHandlers;
     std::vector<InputHandler> _fallbackInputHandlers;
+    using InputFollowup = void (*)(Desktop &, const SDL_Event &);
+    std::vector<InputFollowup> _inputFollowups;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
