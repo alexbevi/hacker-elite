@@ -6,16 +6,19 @@
 #include "ui/cypher_grid.h"
 #include "ui/message_box.h"
 #include "ui/pane_presentation.h"
+#include <variant>
 
 namespace HackerElite {
 class HighSecurityPage final : public PanePresentation {
   public:
     enum class Kind { Parent, Cypher, AdministrationCypher };
     enum class Request { Password, Cypher, Proceed, Target, Voice };
+    struct AuthenticationReturn { std::string_view method; };
+    using FormRoute = std::variant<std::string_view, AuthenticationReturn>;
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
                      std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const GameEntry::SelectView &select = {},
-                       std::string_view operation = {});
+                     FormRoute formRoute = {});
     ~HighSecurityPage() override;
     HighSecurityPage(const HighSecurityPage &) = delete;
     HighSecurityPage &operator=(const HighSecurityPage &) = delete;

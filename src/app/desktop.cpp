@@ -674,8 +674,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
         _session->commitAuthentication(*authentication);
         resumeLanAfterAuthentication();
     } else if (landing == "challenges") {
-        auto change = _session->prepareHighSecurityReturn(passwordScreen->presentation(), std::move(*authentication));
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+        publishAuthenticationReturn(passwordScreen->presentation(), std::move(*authentication), "password");
     } else if (landing == "topic-index") {
         PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
@@ -690,10 +689,14 @@ void Desktop::prepareVoiceAccess() {
     auto *voiceAnalysis = _remotePage.get<VoiceAnalysisPage>();
     if (!voiceAnalysis || !voiceAnalysis->current())
         throw std::logic_error("Voice return requires its current child");
-    if (auto authentication = voiceAnalysis->authenticate()) {
-        auto change = _session->prepareHighSecurityReturn(voiceAnalysis->presentation(), std::move(*authentication));
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
-    }
+    if (auto authentication = voiceAnalysis->authenticate())
+        publishAuthenticationReturn(voiceAnalysis->presentation(), std::move(*authentication), "voice");
+}
+void Desktop::publishAuthenticationReturn(std::shared_ptr<HighSecurityPresentation> source,
+                                          SessionAuthentication authentication, std::string_view method) {
+    auto change = _session->prepareHighSecurityReturn(std::move(source), std::move(authentication));
+    installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change},
+                        HighSecurityPage::AuthenticationReturn{method});
 }
 void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -720,10 +723,8 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
             return;
         }
         if (kind == Kind::Cypher) {
-            if (auto authentication = highSecurity->authenticateCypher()) {
-                auto change = _session->prepareHighSecurityReturn(highSecurity->presentation(), std::move(*authentication));
-                installHighSecurity(_now, Kind::Parent, PendingHighSecurityChange{change});
-            }
+            if (auto authentication = highSecurity->authenticateCypher())
+                publishAuthenticationReturn(highSecurity->presentation(), std::move(*authentication), "cypher");
             return;
         }
         if (kind != Kind::Parent)
@@ -915,8 +916,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     } else if (landing == "customer-menu") {
         installCustomerBank(_now, &*authentication);
     } else if (landing == "challenges") {
-        auto change = _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication));
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+        publishAuthenticationReturn(menu->presentation(), std::move(*authentication), "userid");
     } else {
         installComputerMenu(RemoteMenu::Main, {&*authentication});
     }
@@ -1991,7 +1991,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     replacement.commit();
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source,
-                                  std::string_view operation) {
+                                  HighSecurityPage::FormRoute formRoute) {
     prepareNavigationPublication();
     const auto *prepared = std::get_if<PreparedConnection>(&source);
     auto *connection = prepared ? &prepared->connection : nullptr;
@@ -2019,7 +2019,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                    *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
                                                    CypherGrid::Clock{}, [this](std::string_view route) { return selectedView(route); },
-                                                   operation);
+                                                   formRoute);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);

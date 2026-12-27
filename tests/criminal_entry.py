@@ -17,15 +17,17 @@ from view_fixture import entry_fixture, reload_fixture, view_pack
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    for name, adapter, route in [
-            ("incompatible-child", "userid", "criminal.cypher"),
-            ("alternate-child", "cypher", "internal.cypher")]:
-        pack = view_pack(root, model["version"], name, "high-security-child")
+    for name, target, method, route, fallback in [
+            ("incompatible-child", "high-security-child", "userid", "criminal.cypher", "method"),
+            ("alternate-child", "high-security-child", "cypher", "internal.cypher", "method"),
+            ("incompatible-return", "authentication-return", "cypher", "criminal.userid", '"challenges"'),
+            ("alternate-return", "authentication-return", "cypher", "mainframe.challenges", '"challenges"')]:
+        pack = view_pack(root, model["version"], name, target)
         (pack / "layout.lua").write_text(f'''local function empty() return "" end
-        local function handle(site, adapter)
+        local function handle(site, method)
             assert(site == "criminal")
-            if adapter == "{adapter}" then return "{route}" end
-            return site .. "." .. adapter
+            if method == "{method}" then return "{route}" end
+            return site .. "." .. {fallback}
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")

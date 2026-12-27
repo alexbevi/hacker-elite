@@ -89,7 +89,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     std::optional<Request> request;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           const SessionState &snapshot, Kind mode, std::uint32_t time, std::uint32_t seed,
-          CypherGrid::Clock timer, const GameEntry::SelectView &select, std::string_view operation,
+          CypherGrid::Clock timer, const GameEntry::SelectView &select, FormRoute formRoute,
           std::shared_ptr<CypherGrid> retained = {})
         : renderer(r), shared(s), session(g), buttons(b), messages(m),
           digits(r, s.assets->fonts.cascade(FontRole::Medium)), route(snapshot.route), revision(g.revision()),
@@ -127,12 +127,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
                 throw std::logic_error("Cypher page requires a configured cypher child");
             if (!grid) grid = std::make_shared<CypherGrid>(seed);
         }
-        if (grid) {
-            const auto name = operation.empty() ? std::string(site()) + ".cypher" : std::string(operation);
-            form.emplace(*shared.content, select, name, "", "Cypher");
-        } else {
-            form.emplace(*shared.content, select, std::string(site()) + ".challenges", "challenges", "Challenge list");
-        }
+        const auto operation = formOperation(formRoute);
+        form.emplace(*shared.content, select, operation, grid ? "" : "challenges", grid ? "Cypher" : "Challenge list");
         if (!clock)
             clock = [] { return static_cast<double>(SDL_GetTicksNS()) / 1000000.; };
     }
@@ -173,6 +169,22 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         case Family::LanAuthentication: return "lan-authentication";
         }
         throw std::logic_error("Invalid challenge site");
+    }
+    std::string formOperation(const FormRoute &formRoute) const {
+        if (const auto *operation = std::get_if<std::string_view>(&formRoute)) {
+            if (!operation->empty())
+                return std::string(*operation);
+            return std::string(site()) + (grid ? ".cypher" : ".challenges");
+        }
+
+        if (kind != Kind::Parent)
+            throw std::logic_error("Authentication return requires a challenge list");
+        const auto method = std::get<AuthenticationReturn>(formRoute).method;
+        const std::array<ScriptValue, 2> args{std::string(site()), std::string(method)};
+        auto operation = shared.content->invokeView("hacker-elite:authentication-return", "handle", args, {});
+        if (operation.empty() || operation.size() > 128)
+            throw std::runtime_error("Invalid authentication return view operation");
+        return operation;
     }
     void select(const std::string &action) {
         if (!active() || request || messages.visible()) return;
@@ -255,9 +267,9 @@ HighSecurityPage::HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginDat
                                    ButtonManager &buttons, MessageBox &messages, GameSession &session,
                                    const SessionState &snapshot, Kind kind, std::uint32_t now,
                                    std::uint32_t uiSeed, CypherGrid::Clock clock,
-                                   const GameEntry::SelectView &select, std::string_view operation)
+                                   const GameEntry::SelectView &select, FormRoute formRoute)
     : HighSecurityPage(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, kind,
-                                               now, uiSeed, std::move(clock), select, operation)) {}
+                                               now, uiSeed, std::move(clock), select, formRoute)) {}
 HighSecurityPage::HighSecurityPage(std::shared_ptr<State> state) : _state(std::move(state)) {
     _state->self = _state;
     _state->source = std::make_shared<State::Source>(_state);

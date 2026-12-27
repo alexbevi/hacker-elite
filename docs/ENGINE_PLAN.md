@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select authentication return views in Lua.**
-Let the pack choose the challenge list after a child supplies a valid proof.
-Check that an invalid choice leaves the child current and the proof unspent.
+**Select initial challenge lists in Lua.**
+Use pack-selected operations for initial entry as well as authentication returns.
+Remove the C++ default challenge-list route and preserve pending connection and
+review publication when a replacement form fails.
 
 ## Desktop and core simulation priorities
 

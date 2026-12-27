@@ -201,6 +201,8 @@ private:
     void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
     void preparePasswordSubmission(std::string_view attempt);
     void prepareVoiceAccess();
+    void publishAuthenticationReturn(std::shared_ptr<HighSecurityPresentation> source,
+                                     SessionAuthentication authentication, std::string_view method);
     void prepareHighSecurity(HighSecurityPage::Request action);
     void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
@@ -276,7 +278,7 @@ private:
                          RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId, std::string_view operation = {});
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind,
-                             HighSecuritySource source = CurrentRemotePage{}, std::string_view operation = {});
+                             HighSecuritySource source = CurrentRemotePage{}, HighSecurityPage::FormRoute formRoute = {});
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now, std::string_view operation);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);

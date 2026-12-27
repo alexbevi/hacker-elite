@@ -273,6 +273,7 @@
     "high-security-landing": {"script": "src/app/high_security_landing.lua"},
     "password-landing": {"script": "src/app/password_landing.lua"},
     "userid-landing": {"script": "src/app/userid_landing.lua"},
+    "authentication-return": {"script": "src/app/authentication_return.lua"},
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
     "remote-landing-audio": {"script": "src/app/remote_landing_audio.lua"},
     "disconnect-notice": {"script": "src/app/disconnect_notice.lua"},

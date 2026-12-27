@@ -637,11 +637,18 @@ with other forms.
   collection and bindings before publication. The selected operation stays
   with the child during F5. An invalid operation preserves the parent and its
   progress.
+- [`hacker-elite:authentication-return`](../../packs/hacker-elite/src/app/authentication_return.lua)
+  receives `handle(site, method)` after the host prepares a valid UserID,
+  Password, Voice or Cypher proof. Return a registered operation of at most
+  128 bytes with the `challenges` collection. The default is
+  `<site>.challenges`. The host composes the chosen list against the pending
+  result before committing the proof. A rejected operation or failed layout
+  leaves the child available for retry. F5 resolves the chosen operation again.
 - A denial with unchanged levels preserves the controls. If the rule edits
   levels, prepare the replacement form against the candidate, then restore
   the original registrations for the final authority check before publishing
   the new controls. Failure keeps the old form and levels. [F5](runtime.md#development-reload) replaces only the
-  presentation. The accepted provider also handles subsequent child returns.
+  presentation. A subsequent child return uses the accepted provider for the selected operation.
 
 ### Criminal entry presentation
 

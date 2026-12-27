@@ -25,6 +25,8 @@ local function cases(synthetic)
         add("blocked-landing", "signin")
         add("incompatible-child", "incompatible-child")
         add("alternate-child", "alternate-child", "checklist")
+        add("incompatible-return", "incompatible-return")
+        add("alternate-return", "alternate-return", "checklist")
         add("retry")
         add("stale")
         add("reload", "", "shortcuts")
@@ -242,6 +244,45 @@ local function cypher(name, preview)
     if capture then host.capture(name .. "-parent") end
 end
 
+local function check_return(name)
+    click(second)
+    host.lock_cells(420)
+    local child, before, epoch = host.control(grid), host.record(), host.fact("access")
+    local disk = host.disk()
+
+    local collision = "highsecurity_maintitle"
+    local alternate = name == "alternate-return"
+    if alternate then host.reserve(collision) end
+    local function rejected_return()
+        click(submit)
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.control(grid) == child and host.unlocked() == 0, diagnostic)
+        assert(host.has_identity() and host.principal() == "" and host.challenge_level(1) == 10)
+        assert(host.fact("access") == epoch and host.record() == before and host.disk() == disk)
+        return diagnostic
+    end
+    local diagnostic = rejected_return()
+    if not alternate then
+        assert(host.contains(diagnostic, "requires the challenges collection"), diagnostic)
+        host.dismiss()
+        rejected_return()
+        return
+    end
+
+    host.dismiss()
+    host.release(collision)
+    click(submit)
+    assert(not host.exists(grid) and host.challenge_level(1) == 1 and host.principal() == "", host.diagnostic())
+    assert(host.has_identity() and host.disk() == disk)
+    local parent, accepted = host.control(finish), host.record()
+    reload("routing")
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "The requested view is no longer registered"), diagnostic)
+    assert(host.control(finish) == parent and host.record() == accepted and host.disk() == disk)
+    host.dismiss()
+    host.manifest("original")
+end
+
 local function search(shortcut)
     local prior = host.control(records)
     if shortcut then host.key("Space", false) else click(records) end
@@ -325,6 +366,10 @@ local function run(name, synthetic)
     if not empty then
         local preview = name == "default" and synthetic
         if denial(name) or not password(name, preview) then return nil end
+        if name == "incompatible-return" or name == "alternate-return" then
+            check_return(name)
+            return nil
+        end
         cypher(name, preview)
     end
     local world, epoch, original = host.record(), host.fact("access"), host.control(finish)
