@@ -15,13 +15,15 @@ expiry = behavior_script(base, 'missions.fine-expiry').read_text()
 failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
-def invoke(root, name, cases, replacements=None):
+def invoke(root, name, cases, replacements=None, *, effects=False):
     home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
     command = [str(binary), str(data), str(base), str(home)]
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
+        if effects:
+            manifest['requires'].append('fine-expiry-effects-v1')
         manifest['behaviors'] = {}; manifest['replacements'] = {}
         for behavior, script in replacements.items():
             declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
@@ -114,6 +116,16 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     assert daily(deferred) == [dict(kind='mission-due-check', date=186444, sequence=seq)
                                for seq in (first_sequence, first_sequence + 1)], deferred
 
+    misuse = {
+        'remove-first': 'host.prepare_fine_expiry(); host.remove_expired_fine()',
+        'double-followup': 'host.prepare_fine_expiry(); host.schedule_fine_followup(); host.schedule_fine_followup()',
+        'incomplete': 'host.prepare_fine_expiry(); host.schedule_fine_followup(); host.remove_expired_fine()',
+        'mixed': 'host.prepare_fine_expiry(); host.expire_due_fines()',
+    }
+    for name, body in misuse.items():
+        handler = daily_handler(body + '; host.reschedule(host.fine_expiry_deadline(deadline))')
+        assert invoke(root, name, [dict(paired_cases[1], expect_error=True)], handler, effects=True) == [dict(error=True)]
+
     drop = daily_handler('host.expire_due_fines()')
     assert invoke(root, 'drop-enabled-phase', [dict(paired_cases[1], expect_error=True)], drop) == [dict(error=True)]
 
@@ -145,7 +157,10 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     assert invoke(root,'empty-check',[dict(expect_error=True)],{'missions.fine-expiry':broken_check}) == [dict(error=True)]
     broken_child = failure.replace('local terminal','if amount==501 then error("private") end;local terminal')
     assert invoke(root,'child-late',[row],{'missions.fine-failure':broken_child}) == [dict(error=True)]
-    continued = invoke(root,'continued',[dict(reload=True)],{'missions.fine-failure':'return {schedule=function() return nil end}'})[0]
+    no_requests = {'missions.fine-failure': 'return {schedule=function() return nil end}'}
+    full = invoke(root, 'full-assignment-list', [dict(missions=[dict(due=1)] * 256)], no_requests)[0]
+    assert full['missions'] == [] and [e['kind'] for e in full['events']] == ['mission-due-check', 'loan-interest'], full
+    continued = invoke(root, 'continued', [dict(reload=True)], no_requests)[0]
     assert not continued.get('error'), continued
     cursor = lambda result: next(event for event in result['events'] if event['kind']=='mission-due-check')
     assert cursor(continued)['date'] == 186399 and cursor(continued['continued'])['date'] == 359199, continued

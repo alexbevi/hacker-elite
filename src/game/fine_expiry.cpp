@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_expiry.h"
 #include "game/fine_failure.h"
+#include <algorithm>
 #include <array>
 
 namespace HackerElite {
@@ -25,46 +26,115 @@ ResolvedBehavior selected(const ContentSet &content) {
         exports.at("next_deadline").result == ScriptKind::Integer);
     return result;
 }
-}
-void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
-        ScriptCancellation cancellation) {
-    stopped(cancellation); require(!after.worldSchedule);
+template<class Count, class Assignment, class Expire>
+void check(const ContentSet &content, std::uint32_t now, const ScriptCancellation &cancellation,
+           Count count, Assignment assignment, Expire expire) {
+    stopped(cancellation);
     const auto provider = selected(content);
     bool running = false;
     std::optional<ScriptFailure> nested;
-    const auto active = [&] { stopped(cancellation); require(running); };
-    const auto index = [&](const ScriptValue &value) {
-        active(); const auto i = std::get<std::int64_t>(value);
-        require(i >= 0 && std::uint64_t(i) < after.missions.size()); return std::size_t(i);
+    const auto active = [&] {
+        stopped(cancellation);
+        require(running);
     };
+    const auto index = [&](const ScriptValue &value) {
+        active();
+        const auto i = std::get<std::int64_t>(value);
+        require(i >= 0 && std::uint64_t(i) < count());
+        return std::size_t(i);
+    };
+    using enum ScriptKind;
     std::vector<ScriptHostFunction> hosts{
-        {"mission_count", {}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(after.missions.size()); }},
-        {"mission_type", {ScriptKind::Integer}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(after.missions[index(a[0])].type); }},
-        {"due", {ScriptKind::Integer}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto &mission = after.missions[index(a[0])]; require(mission.fine.has_value());
-                return std::int64_t(mission.fine->dueDate);
-            }},
-        {"fail", {ScriptKind::Integer}, ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto i = index(a[0]); const auto &mission = after.missions[i];
-                require(mission.type == 20 && mission.fine);
-                try { schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount, cancellation); }
-                catch (const ScriptError &error) { nested = error.reason; throw; }
-                after.missions.erase(after.missions.begin() + i); return {};
-            }}
+        {"mission_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return std::int64_t(count());
+        }},
+        {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(assignment(index(args[0])).type);
+        }},
+        {"due", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto &mission = assignment(index(args[0]));
+            require(mission.fine.has_value());
+            return std::int64_t(mission.fine->dueDate);
+        }},
+        {"fail", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto i = index(args[0]);
+            const auto &mission = assignment(i);
+            require(mission.type == 20 && mission.fine);
+            try { expire(i, mission); }
+            catch (const ScriptError &error) { nested = error.reason; throw; }
+            return {};
+        }}
     };
     try {
-        auto instance = content.activate(fineExpiryTarget, std::move(hosts), cancellation); running = true;
-        const std::array<ScriptValue, 1> args{std::int64_t(after.date)};
-        instance->invoke("check", args, cancellation); running = false;
+        auto instance = content.activate(fineExpiryTarget, std::move(hosts), cancellation);
+        running = true;
+        const std::array<ScriptValue, 1> args{std::int64_t(now)};
+        instance->invoke("check", args, cancellation);
         stopped(cancellation);
     } catch (const ScriptError &error) {
         throw ScriptError(nested.value_or(error.reason), "Fine expiry evaluation failed: " + provider.provider);
     } catch (...) { throw std::runtime_error("Fine expiry evaluation failed: " + provider.provider); }
 }
+}
+
+void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
+                     ScriptCancellation cancellation) {
+    require(!after.worldSchedule);
+    check(content, after.date, cancellation,
+        [&] { return after.missions.size(); },
+        [&](auto i) -> const SessionMission & { return after.missions[i]; },
+        [&](auto i, const auto &mission) {
+            schedule = prepareUnpaidFineRequests(content, after, schedule, PlayerActor{}, mission.fine->amount,
+                                                 cancellation);
+            after.missions.erase(after.missions.begin() + i);
+        });
+}
+
+FineExpiryPlan::FineExpiryPlan(const ContentSet &content, const SessionState &world,
+                               ScriptCancellation cancellation) {
+    require(!world.worldSchedule);
+    std::vector<const SessionMission *> assignments;
+    assignments.reserve(world.missions.size());
+    for (const auto &mission : world.missions)
+        assignments.push_back(&mission);
+    check(content, world.date, cancellation,
+        [&] { return assignments.size(); },
+        [&](auto i) -> const SessionMission & { return *assignments[i]; },
+        [&](auto i, const auto &mission) {
+            _requests.push_back({mission.id, mission.fine->amount, mission.fine->dueDate});
+            assignments.erase(assignments.begin() + i);
+        });
+}
+
+std::size_t FineExpiryPlan::locateNext(const SessionState &world) const {
+    require(!finished());
+    const auto &request = _requests[_next];
+    const auto mission = std::ranges::find(world.missions, request.id, &SessionMission::id);
+    require(mission != world.missions.end() && mission->type == 20 && mission->fine &&
+            mission->fine->amount == request.amount && mission->fine->dueDate == request.dueDate);
+    return static_cast<std::size_t>(mission - world.missions.begin());
+}
+
+void FineExpiryPlan::scheduleNext(const ContentSet &content, const SessionState &world, WorldSchedule &queue,
+                                  ScriptCancellation cancellation) {
+    require(!_scheduled);
+    const auto index = locateNext(world);
+    queue = prepareUnpaidFineRequests(content, world, queue, PlayerActor{}, world.missions[index].fine->amount,
+                                     cancellation);
+    _scheduled = true;
+}
+
+std::uint32_t FineExpiryPlan::removeNext(SessionState &world) {
+    require(_scheduled);
+    const auto index = locateNext(world);
+    const auto id = world.missions[index].id;
+    world.missions.erase(world.missions.begin() + index);
+    ++_next;
+    _scheduled = false;
+    return id;
+}
+
 SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
         ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());

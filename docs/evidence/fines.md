@@ -598,12 +598,10 @@ event date before advancing 1,440 minutes. Due processing uses neither
 MissionFailed nor the confirmation receipt predicate.
 
 Selected missions.fine-expiry now owns the due predicate, traversal and pure
-initial/recurring deadline query. C++ supplies the bounded mutable assignment
-view, composes the existing selected missions.fine-failure child, then removes
-the fine in the same private world. This shares the implemented legal-request
-owner rather than duplicating DidntPayFine. Custom due selection and custom
-legal policy are independent extension points. No default predicate is reapplied
-after replacement.
+initial/recurring deadline query. C++ supplies the bounded assignment view.
+The Lua event composes the selected missions.fine-failure child and removes
+the fine through checked operations on the same private world. Custom due
+selection and custom legal policy remain independent extension points.
 
 The [API contract](../content/fines-and-investigations.md#selected-fine-expiry) defines the new
 modding boundary. [Checks](../../tests/fine_expiry.py) compare adjacent and mixed

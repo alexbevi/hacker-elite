@@ -298,15 +298,27 @@ rollback, resource failures, logging equality and saved continuation.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `mission-due-check`
 uses its [Lua handler](../../packs/hacker-elite/src/game/missions/fine_expiry_event.lua)
-after recipient and mail preparation. The handler can call
-`host.expire_due_fines()` once and query `host.fine_expiry_deadline(date)`
-independently. Both operations use the selected `hacker-elite:missions.fine-expiry`
-rule. Other stateless handlers can request these operations with `fine-expiry-v2`.
-Legacy daily handlers can still call `host.apply()` followed by
-`host.next_deadline()`. A completed queue requires a pending daily check for
-a known enabled phase.
-It preserves strict event-date comparison, the detached due-prefix order and at
-most two scheduler passes. The default callback composes fine removals and
+after recipient and mail preparation. Handlers declaring
+`fine-expiry-effects-v1` and `fine-expiry-v2` can call
+`host.prepare_fine_expiry()` once to run the selected check and receive the
+number of selected fines. The check observes its usual compacting assignment
+list while the private world retains the selected fines for the next step.
+For each selected fine in check order, the handler calls
+`host.schedule_fine_followup()` and then `host.remove_expired_fine()`.
+The first call applies the selected unpaid-fine rule to that fine. The second
+verifies the same assignment and removes it. A handler must finish every
+selected fine before returning.
+
+Handlers declaring only `fine-expiry-v2` can still call
+`host.expire_due_fines()` once. This operation runs the selected check and
+resolves each failure as the check requests it. It cannot be combined with
+split expiry in the same event. Both paths can query
+`host.fine_expiry_deadline(date)` independently. Legacy daily handlers can
+still call `host.apply()` followed by `host.next_deadline()`. A completed queue
+requires a pending daily check for a known enabled phase.
+
+Dispatch preserves strict event-date comparison, the detached due-prefix order
+and at most two scheduler passes. The default callback composes fine removals and
 legal requests, then asks for the next deadline from the prior event date.
 The dispatcher requires a strictly later successor and inserts it after any
 legal requests, preserving equal-date sequence

@@ -182,6 +182,7 @@
     "fine-assignment-v1",
     "fine-failure-v1",
     "fine-expiry-v2",
+    "fine-expiry-effects-v1",
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
     "all-theft-generation-v1",
@@ -2180,7 +2181,8 @@
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 515}
     },
     "events.recent-hack-check": {
       "script": "src/game/world/recent_hack_event.lua",

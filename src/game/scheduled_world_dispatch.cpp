@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <exception>
 #include <functional>
 #include <map>
 #include <span>
@@ -308,6 +309,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         std::uint32_t date;
     };
     std::vector<Request> requests;
+    std::exception_ptr seedFailure;
     bool preparing = false;
     const auto verifyPhase = [&] {
         if (!preparing) throw std::runtime_error("World schedule is inactive");
@@ -339,7 +341,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (selectsDeadlines) {
         hosts.push_back({"deadline", {String, Boolean}, Integer, [&](auto args) -> ScriptValue {
             const auto &registration = requestedRegistration(args[0]);
-            return std::int64_t(registration.seed(std::get<bool>(args[1])).value_or(0));
+            try {
+                return std::int64_t(registration.seed(std::get<bool>(args[1])).value_or(0));
+            } catch (const ScriptError &) {
+                seedFailure = std::current_exception();
+                throw;
+            }
         }});
         hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
             verifyPhase();
@@ -368,7 +375,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     auto rule = content.activate(target, std::move(hosts), cancellation);
     preparing = true;
-    rule->invoke("prepare", {}, cancellation);
+    try {
+        rule->invoke("prepare", {}, cancellation);
+    } catch (...) {
+        if (seedFailure) std::rethrow_exception(seedFailure);
+        throw;
+    }
     for (const auto &[registration, requestedDate] : requests) {
         const auto kind = registration->kind;
         auto date = requestedDate;
@@ -706,6 +718,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool offerExpiryApplied = false;
     bool generationApplied = false;
     bool fineExpiryApplied = false;
+    std::optional<FineExpiryPlan> fineExpiry;
     bool resetApplied = false;
     bool npcDispatchApplied = false;
     EventNotice notice;
@@ -789,6 +802,27 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
              [this] { applyMissionDueCheck(); },
              [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }});
+        if (handler.requirements.contains("fine-expiry-effects-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"prepare_fine_expiry", {}, Integer, [this, &fineExpiry, &fineExpiryApplied, cancellation](auto) -> ScriptValue {
+                if (std::exchange(fineExpiryApplied, true))
+                    throw std::runtime_error("Duplicate fine expiry preparation");
+                fineExpiry.emplace(*_security._content, _after, cancellation);
+                return std::int64_t(fineExpiry->size());
+            }});
+            actions.push_back({"schedule_fine_followup", {}, Nil, [this, &fineExpiry, cancellation](auto) -> ScriptValue {
+                if (!fineExpiry) throw std::runtime_error("Fine follow-up requires a prepared expiry");
+                const auto queued = _schedule.events.size();
+                fineExpiry->scheduleNext(*_security._content, _after, _schedule, cancellation);
+                _effects.fineRequests += _schedule.events.size() - queued;
+                return {};
+            }});
+            actions.push_back({"remove_expired_fine", {}, Nil, [this, &fineExpiry](auto) -> ScriptValue {
+                if (!fineExpiry) throw std::runtime_error("Fine removal requires a prepared expiry");
+                _effects.expiredFines.push_back(fineExpiry->removeNext(_after));
+                return {};
+            }});
+        }
         addRecurringEventBindings(actions, event,
             {"security-reset", handler.requirements.contains("security-reset-v3"),
              "sweep_security", "security_reset_deadline", resetApplied,
@@ -876,6 +910,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
+    if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
     notice.finish();
     _effects.companyGrowth |= growthApplied;
     const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||

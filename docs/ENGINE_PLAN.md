@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move fine-expiry effects onto checked Lua event operations.**
-Let the Lua event compose fine removal and legal follow-up scheduling on the
-shared candidate. Verify ordered outcomes across save and restart, including
-a failed follow-up and an existing replacement rule.
+**Move Connection Analysis onto the shared desktop form.**
+Keep scan timing and presentation in Lua. Verify target identity, interruption,
+reload during an active scan, and tool selection before removing the dedicated
+controller.
 
 ## Desktop and core simulation priorities
 

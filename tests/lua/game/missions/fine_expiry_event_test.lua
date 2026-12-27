@@ -7,7 +7,11 @@ end
 
 local function expire_and_reschedule()
   local deadline, successor = 100, 86500
-  host.expect_call("expire_due_fines")
+  host.expect_count("prepare_fine_expiry", 2)
+  for _ = 1, 2 do
+    host.expect_call("schedule_fine_followup")
+    host.expect_call("remove_expired_fine")
+  end
   host.stub_index_integer("fine_expiry_deadline", deadline, successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 2)

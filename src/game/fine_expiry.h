@@ -14,6 +14,27 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
 // The caller discards both private candidates on failure and validates the complete world after reattaching the schedule.
 void stageFineExpiry(const ContentSet &content, SessionState &world, WorldSchedule &schedule,
     ScriptCancellation cancellation = {});
+class FineExpiryPlan {
+public:
+    FineExpiryPlan(const ContentSet &content, const SessionState &world, ScriptCancellation cancellation);
+    std::size_t size() const { return _requests.size(); }
+    bool finished() const { return _next == _requests.size(); }
+    void scheduleNext(const ContentSet &content, const SessionState &world, WorldSchedule &queue,
+                      ScriptCancellation cancellation);
+    std::uint32_t removeNext(SessionState &world);
+
+private:
+    struct Request {
+        std::uint32_t id;
+        std::int32_t amount;
+        std::uint32_t dueDate;
+    };
+    std::size_t locateNext(const SessionState &world) const;
+    std::vector<Request> _requests;
+    std::size_t _next = 0;
+    bool _scheduled = false;
+};
+
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::uint32_t previous, bool initial,
     ScriptCancellation cancellation = {});
 }
