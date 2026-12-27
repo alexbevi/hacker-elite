@@ -720,17 +720,18 @@ independently of the task's current phase.
 
 ### File tool window bindings
 
-File Copier, File Deleter, Decrypter and Defrag share the window contract. On open, the
+File Copier, File Deleter, Decrypter, the two [log tools](logs.md#log-tool-views), and Defrag share the window contract. On open, the
 adapter invokes `open()` and passes its result to `compose(state)`. Composition
 returns `"window"` and declares each control role once.
 
 | Host | Contract |
 | --- | --- |
-| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Copier, Deleter and Decrypter use `select`. Defrag uses `start`. |
-| `sprite(role, path)` | Copier, Deleter and Decrypter each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover` and `close-pressed`. |
+| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Defrag uses `start`. The other views use `select`. |
+| `sprite(role, path)` | Image-based panels each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover` and `close-pressed`. |
 | `sprite_style(role, opacity, fit)` | Optional style after declaring a sprite. Opacity is a percentage or −1 to preserve source alpha. `fit` scales artwork to the control rectangle. Defaults are 100 and true. |
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
-| `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter declares all four of its phases. Zero displays the full caption immediately. |
+| `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
+| `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter and the two log tools declare all their caption phases. Zero displays the full caption immediately. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
@@ -750,9 +751,10 @@ and reveal whole graphemes.
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
 with the layout. It keeps the window origin, movement, current caption reveal and task.
-Copier, Deleter and Decrypter retain their source and accepted work. Defrag
-retains its active private scan. Progress width uses the new layout's extent,
-and future caption transitions use the accepted view. Failed layout or art preparation keeps the accepted controls.
+File and log tools retain their target and accepted work. Defrag retains its
+active private scan. Progress width uses the new layout's extent, and future
+caption transitions use the accepted view. Failed layout or art preparation
+keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout for later openings.
 

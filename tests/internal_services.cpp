@@ -137,7 +137,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
-                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
+                                "logs-deleter-layout", "logs-undeleter-layout",
+                               "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
                                 "password",
                                 "password-custom",
@@ -190,6 +191,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool recovery=std::string_view(scenario).starts_with("logs-undeleter");
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
+        const bool replacementLogPanel = logTask && caseName.ends_with("-layout");
+        if (replacementLogPanel && !retail.empty()) continue;
         const bool logModifier=std::string_view(scenario).starts_with("logs-modifier");
         const bool password = std::string_view(scenario).starts_with("password");
         const bool tracker = std::string_view(scenario).starts_with("tracker-");
@@ -250,6 +253,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+        if (replacementLogPanel) shared->developmentPacks = {base, root / (recovery ? "log-undeleter-layout" : "log-deleter-layout")};
         OnboardingProfile profile{{"Agent", std::string(secret)},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -1367,6 +1371,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(((std::string_view(scenario).ends_with("-burst") || std::string_view(scenario)=="logs-undeleter-custom") ? slot()==-1 :
                     completed()>0 && title->bounds.y!=140),
                     "Log removal waited for its movement instead of consuming visible work");
+                if (replacementLogPanel) {
+                    const Test::InspectionScenario panel(*renderer, *window, root, "log_tool_window.lua");
+                    now = panel("reload", desktop, *shared, now, {
+                        {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
+                        {"prefix", {}, ScriptKind::String, [&](auto) { return prefix; }},
+                        {"completed", {}, ScriptKind::Integer, [&](auto) { return std::int64_t(completed()); }},
+                        {"set_speed", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto a) -> ScriptValue {
+                            session.state()->speed = Test::Scenario::number(a[0]);
+                            return {};
+                        }},
+                        {"progress_width", {ScriptKind::Integer}, ScriptKind::Integer, [&](auto a) {
+                            const auto required = recovery ? session.logUndeleter(handle)->required : session.logDeleter(handle)->required;
+                            return std::int64_t(fileTaskProgressWidth(required, completed(), Test::Scenario::number(a[0])));
+                        }},
+                    });
+                }
                 for (unsigned i=0;i<100 && hasTask() && slot()!=-1;++i) {
                     desktop.update(now+=100); (void)desktop.takeSoundCommands();
                 }
@@ -1381,7 +1401,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     }
                     continue;
                 }
-                require(hasTask() && slot()==-1 && get(progress)->bounds.w==120 &&
+                require(hasTask() && slot()==-1 && get(progress)->bounds.w==(replacementLogPanel ? 150 : 120) &&
                     session.tasks()->selected()==handle && session.remotePrincipal(),"Log completion lost reset, progress width, pickup or authority");
                 desktop.update(now+=2000);
                 SDL_Event drop{}; drop.type=SDL_EVENT_MOUSE_BUTTON_UP;
@@ -1397,7 +1417,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 else require(computer.logs->entries()[18].visible->type==-1 &&
                     computer.logs->entries()[18].original==original.entries()[18].original && row(0)->caption.ends_with("[Log Deleted]"),
                     "Marker deletion lost the original or did not refresh the Logs row");
-                require(get(progress)->caption=="Finished" && files(home)==saved && !desktop.messages().visible(),"Tool completion or storage changed unexpectedly");
+                require(get(progress)->caption==(replacementLogPanel ? "Work ready" : "Finished") && files(home)==saved && !desktop.messages().visible(),"Tool completion or storage changed unexpectedly");
                 auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
                 check(bool(pixels)); check(SDL_SaveBMP(pixels.get(),utf8(root/(recovery ? "log-undeleter.bmp" : "log-deleter.bmp")).c_str()));
                 check(SDL_RenderPresent(renderer.get()));

@@ -35,18 +35,17 @@ struct Movement {
     float xRate, yRate;
 };
 struct ToolProfile {
-    std::string_view controls, catalogs, icon;
-    int y;
+    std::string_view controls, catalogs;
 };
 constexpr ToolProfile profile(FileToolKind kind) {
     switch (kind) {
-    case FileToolKind::Defrag: return {"defrag_", "defrag", "", 0};
-    case FileToolKind::Copier: return {"filecopier_", "file-copier", "", 0};
-    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "", 0};
-    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "", 0};
-    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450};
-    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450};
-    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier", "log", 450};
+    case FileToolKind::Defrag: return {"defrag_", "defrag"};
+    case FileToolKind::Copier: return {"filecopier_", "file-copier"};
+    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter"};
+    case FileToolKind::Decrypter: return {"decrypter_", "decrypter"};
+    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter"};
+    case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter"};
+    case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier"};
     }
     throw std::logic_error("Unknown file tool");
 }
@@ -77,6 +76,7 @@ struct FileToolLayout {
         std::optional<FileToolAction> action;
         std::optional<SDL_Point> movementOffset;
         std::string label, tooltip;
+        bool tooltipUsesVersion = false;
     };
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
@@ -88,6 +88,13 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
+    const auto tooltip = [&](auto values, bool versioned) -> ScriptValue {
+        auto &control = layout.controls[roleIndex(controlRoles, string(values[0]))];
+        if (!control.tooltip.empty() || string(values[1]).empty()) throw std::runtime_error("Invalid file window tooltip");
+        control.tooltip = string(values[1]);
+        control.tooltipUsesVersion = versioned;
+        return {};
+    };
     const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
     const auto result = content.invokeView(target, "compose", args, {
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
@@ -133,10 +140,10 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             return {};
         }},
         {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            auto &tip = layout.controls[roleIndex(controlRoles, string(values[0]))].tooltip;
-            if (!tip.empty() || string(values[1]).empty()) throw std::runtime_error("Invalid file window tooltip");
-            tip = string(values[1]);
-            return {};
+            return tooltip(values, false);
+        }},
+        {"version_tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            return tooltip(values, true);
         }},
         {"caption", {String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
             const auto &phase = string(values[0]);
@@ -157,11 +164,17 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
-    if (kind == FileToolKind::Decrypter) {
-        for (const auto phase : {"status.target", "status.decrypting", "status.finished", "status.failed"}) {
-            if (!layout.captions.contains(phase)) throw std::runtime_error("Missing Decrypter view caption");
+    const auto requireCaptions = [&](std::initializer_list<std::string_view> phases) {
+        for (const auto phase : phases) {
+            if (!layout.captions.contains(phase)) throw std::runtime_error("Missing file window caption");
         }
-    }
+    };
+    if (kind == FileToolKind::Decrypter)
+        requireCaptions({"status.target", "status.decrypting", "status.finished", "status.failed"});
+    if (kind == FileToolKind::LogDeleter)
+        requireCaptions({"status.target", "status.removing", "status.shifting-start", "status.shifting", "status.finished"});
+    if (kind == FileToolKind::LogUndeleter)
+        requireCaptions({"status.target", "status.recovering", "status.finished"});
     return layout;
 }
 
@@ -469,7 +482,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogDeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Deleter view is inactive");
         auto next=std::make_shared<std::unique_ptr<Caption>>();
-        int width=controls[2]->bounds.w;
+        auto progress = workProgress;
         if (!change.retired) {
             const LogDeletionSample final{change.after,change.extent,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogDeletionSample>(&final,1) : change.samples;
@@ -477,7 +490,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             for (const auto &sample:samples) {
                 const auto &work=sample.work;
                 if (work.slot>=0 && work.completed!=previous.completed)
-                    width=fileTaskProgressWidth(work.required,work.completed);
+                    progress = WorkProgress{work.required, work.completed};
                 if (sample.outcome==LogDeletionOutcome::Finished ||
                     (sample.outcome==LogDeletionOutcome::Modified && (change.version==1 || change.version==2)))
                     *next=prepareCaption("status.finished");
@@ -495,12 +508,13 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
-        return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
+        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+                             position, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Undeleter view is inactive");
         auto next=std::make_shared<std::unique_ptr<Caption>>();
-        int width=controls[2]->bounds.w;
+        auto progress = workProgress;
         if (!change.retired) {
             const LogRecoverySample final{change.after,change.outcome};
             const auto samples=change.samples.empty() ? std::span<const LogRecoverySample>(&final,1) : change.samples;
@@ -508,7 +522,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             for (const auto &sample:samples) {
                 const auto &work=sample.work;
                 if (work.slot>=0 && work.completed!=previous.completed)
-                    width=fileTaskProgressWidth(work.required,work.completed);
+                    progress = WorkProgress{work.required, work.completed};
                 if (sample.outcome==LogRecoveryOutcome::Restored || sample.outcome==LogRecoveryOutcome::Finished)
                     *next=prepareCaption("status.finished");
                 else if (work.phase==LogRecoveryPhase::Recovering && previous.phase!=work.phase)
@@ -518,7 +532,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
-        return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
+        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+                             position, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogModifierState &next,
                                                         std::optional<LogTargetPosition> position) override {
@@ -591,9 +606,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         Chrome next;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
-        const int y = tool.y;
-        const std::array boxes{SDL_Rect{265, y, 20, 15}, SDL_Rect{285, y, 120, 15}, SDL_Rect{285, y, 120, 13},
-                               SDL_Rect{405, y, 13, 13}};
+        constexpr std::array boxes{SDL_Rect{265, 450, 20, 15}, SDL_Rect{285, 450, 120, 15},
+                                   SDL_Rect{285, 450, 120, 13}, SDL_Rect{405, 450, 13, 13}};
         const auto weak = weak_from_this();
         for (unsigned i = 0; i < 4; ++i) {
             auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
@@ -642,7 +656,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             next.icon = sprite(0);
             next.close = {sprite(1), sprite(2), sprite(3)};
         } else if (!isDefrag()) {
-            next.icon = image("software/" + std::string(tool.icon) + ".tif");
+            next.icon = image("software/log.tif");
             next.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
         }
         const auto &border = next.controls[1]->bounds;
@@ -652,14 +666,15 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
         constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
         for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
-            const auto *description = layout ? &layout->controls[i].tooltip : nullptr;
+            const auto *control = layout ? &layout->controls[i] : nullptr;
             const auto key = tooltipKeys[i];
-            const bool versioned = i == 0 && (values.kind == FileToolKind::LogDeleter || values.kind == FileToolKind::LogUndeleter);
-            if (description && !description->empty())
-                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, *description).message.text;
-            else if (!key.empty())
-                next.controls[i]->tooltip = versioned ?
-                    selected(key, {{"version", double(values.version)}}).message.text : selected(key).message.text;
+            if (control && !control->tooltip.empty()) {
+                MessageArguments arguments;
+                if (control->tooltipUsesVersion) arguments.emplace("version", double(values.version));
+                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, control->tooltip, arguments).message.text;
+            } else if (!key.empty()) {
+                next.controls[i]->tooltip = selected(key).message.text;
+            }
             TextBuffer validated(data, next.controls[i]->tooltip);
         }
         return next;
@@ -722,8 +737,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
     const auto &viewContent = s.viewContent();
-    if (target.empty() && s.values.kind == FileToolKind::Decrypter)
-        throw std::invalid_argument("Decrypter requires a selected layout");
+    if (target.empty() && s.values.kind != FileToolKind::LogModifier)
+        throw std::invalid_argument("File tool requires a selected layout");
     auto prepared = target.empty() ? std::nullopt : std::optional(prepareLayout(viewContent, target, s.values.kind));
     s.installChrome(s.prepareChrome(viewContent, prepared ? &*prepared : nullptr));
     if (prepared) s.phaseCaptions = std::move(prepared->captions);

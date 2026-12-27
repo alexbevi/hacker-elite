@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Deleter and Log Undeleter window composition into Lua.**
-Use the shared file-tool view for controls, artwork and captions.
-Keep checked log selection and publication in their tasks.
-Verify the bundled and replacement views through a live operation.
+**Move Log Modifier window and editor composition into Lua.**
+Use the shared file-tool view for the panel and a selected layout for the editor.
+Keep draft ownership, checked publication and cancellation in the task.
+Verify the bundled and replacement views with a live draft and commit.
 
 ## Desktop and core simulation priorities
 

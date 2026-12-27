@@ -493,18 +493,23 @@ publication. It never formats, parses or replaces the original catalog recipe.
 Computer and NPC-account banks use exact AccessLog copies through the same
 captured-source and complete-world guards.
 
-FileToolWindow owns four controls, movement, pointer pickup/drop, close and
-caption reveal. Both native log-tool profiles start at y=450; targeting moves
-to the clicked row over 1000 ms without delaying work. Ordered samples preserve
-removing/shifting/recovering/finished presentation across a large allocation;
-they do not instruct UI navigation or duplicate the Lua work loop. log-deleter.ui.* and
-log-undeleter.ui.* own their titles, tooltips and status captions. Native Log
-Undeleter displays the title tooltip Log Deleter v%1.1f; the recovery catalog
-preserves that wording. Its work caption is Recovering log... and both completion
-and reset publish Finished. The progress width uses the shared native x87
-truncation helper, including integer-indefinite for a zero custom divisor.
-remote.logs.denied.* owns Proxy errors; remote.logs.unsupported.body explains an unavailable log bank.
-Computer, NPC-account and current-account logs share each tool's typed task.
+### Log tool views
+
+The selected [Log Deleter](../../packs/hacker-elite/src/ui/tasks/log_deleter.lua)
+and [Log Undeleter](../../packs/hacker-elite/src/ui/tasks/log_undeleter.lua) views
+use the [shared file-tool bindings](file-tools.md#file-tool-window-bindings).
+They select controls, artwork, versioned tooltips, and phase captions. Both start
+at y=450 by default. The bundled Undeleter preserves the native Log Deleter title
+tooltip. Targeting moves the panel to the clicked row over 1000 ms while work
+advances.
+
+Checked, ordered work samples determine the displayed phase and progress. Large
+allocations preserve caption transitions, and terminal reset retains the last
+caption and bar width. The adapter applies native x87 truncation to the authored
+bar extent, including integer-indefinite for a zero custom divisor. Computer,
+NPC-account and current-account logs share each tool's typed task.
+The `remote.logs.denied.*` and `remote.logs.unsupported.body` catalog entries
+supply the corresponding log-access errors.
 
 Tracing diagnostics identify selected providers and physical indices. Rejected
 Proxy/unavailable-bank/stale commands, interruption, failure and completion use

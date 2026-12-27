@@ -29,6 +29,32 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    for tool in ("log-deleter", "log-undeleter"):
+        target = tool + "-window"
+        panel = view_pack(root, model["version"], tool + "-layout", target, {
+            "title": {
+                "format": "icu-mf1",
+                "text": "Tool panel v{version,number,::.0 rounding-mode-half-even group-off}",
+                "arguments": {"version": "number"},
+            },
+            "finished": message("Work ready"),
+        }, modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+        manifest = json.loads((panel / "manifest.json").read_text())
+        manifest["requires"].append("messageformat-v1")
+        write_json(panel / "manifest.json", manifest)
+        source = (base / model["views"][target]["script"]).read_text()
+        (panel / "layout.lua").write_text(source)
+        widget = panel / "file_tool_window.lua"
+        widget.write_text(widget.read_text()
+            .replace('"software/log.tif"', '"software/log-alternate.tif"')
+            .replace('ui .. "title"', '"' + tool + '-layout:title"')
+            .replace('host.caption(key, ui .. key, phase[2])',
+                     'host.caption(key, key == "status.finished" and "' + tool + '-layout:finished" or ui .. key, phase[2])')
+            .replace('120, 15, "select"', '150, 15, "select"')
+            .replace('120, 13, "select"', '150, 13, "select"')
+            .replace('405, 450, 13, 13', '435, 450, 13, 13')
+            .replace('"close", 140, 1', '"close", 170, 1'))
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_tool_window.lua", root / "log_tool_window.lua")
     target = "password-panel"
     panel = view_pack(root, model["version"], "password-panel", target, {
         "waiting": message("Choose a panel"),
@@ -278,6 +304,7 @@ if __name__ == "__main__":
             (root / "graphics/software/cpy.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
             (root / "graphics/software/dec.tif").write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
             (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
+            (root / "graphics/software/log-alternate.tif").write_bytes(tiff(20, 15, 3, bytes((98, 103, 181)) * 20 * 15))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         scenario = next((sys.argv[sys.argv.index(flag) + 1] for flag in ("--scenario", "--case") if flag in sys.argv), None)

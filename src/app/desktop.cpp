@@ -4161,8 +4161,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         case FileToolKind::Deleter: return routeFileTool("file-deleter", Layout::Script);
         case FileToolKind::Defrag: return routeFileTool("defrag", Layout::Script);
         case FileToolKind::Decrypter: return routeFileTool("decrypter", Layout::Script);
-        case FileToolKind::LogDeleter: return routeFileTool("log-deleter");
-        case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter");
+        case FileToolKind::LogDeleter: return routeFileTool("log-deleter", Layout::Script);
+        case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter", Layout::Script);
         case FileToolKind::LogModifier: return routeFileTool("log-modifier");
         }
     }

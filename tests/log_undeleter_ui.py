@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 if __name__ == "__main__":
-    for scenario in ("logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy",
+    for scenario in ("logs-undeleter", "logs-undeleter-layout", "logs-undeleter-burst", "logs-undeleter-proxy",
                      "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom"):
         result = subprocess.run([sys.executable, str(Path(__file__).with_name("internal_services.py")),
                                  *sys.argv[1:4], "--scenario", scenario, "--trace-logging", "--test-machine"],
