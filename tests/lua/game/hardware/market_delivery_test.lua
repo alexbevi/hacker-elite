@@ -17,6 +17,11 @@ local function check_delivery(warning, operation, deadline)
   host.stub_text("order_kind", "memory")
   host.stub_count("order_amount", 8)
   host.stub_count("order_price", 3000)
+  if warning then
+    host.expect_four_strings("warning_notice", "hacker-elite:hardware.market.sender",
+      "hacker-elite:hardware.market.warning.subject", "hacker-elite:hardware.market.warning.body",
+      "hacker-elite:hardware.market.memory")
+  end
   host.expect_string_two_integers(operation, "memory", 8, 3000)
   host.dispatch(memory_order, deadline, deadline + 1)
 end

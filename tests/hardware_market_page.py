@@ -137,12 +137,13 @@ end}
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
-                                 "faith-local-v1", "software-launch-v1"))
+                                 "faith-local-v1", "software-launch-v1", "hardware-warning-notice-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
         "install": dict(base_manifest["behaviors"]["events.hardware-install"]),
+        "warning": dict(base_manifest["behaviors"]["events.hardware-warning"]),
         "devices": base_manifest["behaviors"]["gateway.devices"],
         "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
         "campaign": base_manifest["behaviors"]["software.campaign-programs"],
@@ -153,6 +154,7 @@ end}
     manifest["replacements"] = {
         "hacker-elite:hardware.market": "market",
         "hacker-elite:events.hardware-install": "install",
+        "hacker-elite:events.hardware-warning": "warning",
         "hacker-elite:gateway.devices": "devices",
         "hacker-elite:software.gateway-drivers": "drivers",
         "hacker-elite:software.campaign-programs": "campaign",
@@ -172,6 +174,14 @@ end}
         "    return nil\nend\n\nlocal function order",
     )
     behavior_script(custom, "market").write_text(script)
+    custom_catalog = custom / "locales/en.json"
+    catalog = json.loads(custom_catalog.read_text())
+    catalog["messages"]["warning.subject"] = {"text": "Technician on the way"}
+    write_json(custom_catalog, catalog)
+    warning = behavior_script(base, "events.hardware-warning").read_text()
+    behavior_script(custom, "warning").write_text(warning.replace(
+        'market .. "warning.subject"', '"org.example.hardware-market:warning.subject"'
+    ), encoding="utf-8")
     behavior_script(custom, "install").write_text('''return {
         accepts = function(payload) return #payload > 0 end,
         dispatch = function(_, deadline, now)

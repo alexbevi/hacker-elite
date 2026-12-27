@@ -753,6 +753,37 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(!state.connected && hardwareEvents(state) == pending && state.account.balance == expected,
                 "Reopening changed pending work or its payment");
         const auto mailCount = state.messages.size();
+        if (custom) {
+            const auto checkpoint = shared->sessions->load(profile, content);
+            require(checkpoint.has_value() && !state.messages.empty(), "Paid warning checkpoint is missing");
+            GameSession replay;
+            restore(replay);
+            auto &full = *replay.state();
+            auto notice = full.messages.back();
+            while (full.messages.size() < 256) {
+                notice.id = full.mail->nextMessageId++;
+                full.messages.push_back(notice);
+            }
+            full.date = date + warningDelay + 1;
+            full.worldNextUpdate = 0;
+            const auto before = encodeSessionRecord(full, content);
+            bool refused = false;
+            try {
+                (void)replay.prepareWorldUpdate();
+            } catch (const std::runtime_error &) {
+                refused = true;
+            }
+            const auto saved = shared->sessions->load(profile, content);
+            require(refused && encodeSessionRecord(full, content) == before && saved &&
+                        saved->record == checkpoint->record, "Rejected warning changed the queue, proximity, or save");
+            require(replay.deleteInboxMessage(replay.revision(), full.messages.size() - 1, full.messages.back().id),
+                    "Could not free a slot for the pending warning");
+            auto retry = replay.prepareWorldUpdate();
+            replay.commitSecurity(retry);
+            require(full.messages.size() == 256 && full.gateway.proximity == 1 &&
+                        hardwareEvents(full) == std::vector{pending.back()},
+                    "Warning retry did not publish once and retain the paid installation");
+        }
         Desktop desktop(renderer, *shared, session, state, 0, Desktop::Entry::Restored);
         desktop.start(0);
         const auto sweep = [&](std::uint32_t time, std::uint32_t uiTime) {
@@ -787,6 +818,15 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         auto &state = *session.state();
         require(state.gateway.proximity == int(count) && hardwareEvents(state).size() == count &&
                     state.messages.back().subject.key.ends_with("warning.subject"), "Warning checkpoint was not saved");
+        const auto &warning = state.messages.back();
+        require(warning.sender == "Uplink Corporation" &&
+                    warning.subject.behavior == "hacker-elite:events.hardware-warning" &&
+                    warning.body.references.contains("item"),
+                "Restoring a warning lost its checked sender or catalog recipe");
+        if (custom)
+            require(formatSessionText(content, "en", warning.subject) == "Technician on the way" &&
+                        formatSessionText(content, "en", warning.body).find("60 GHz") != std::string::npos,
+                    "Restoring a warning lost the selected subject or saved hardware amount");
         auto mailCount = state.messages.size();
         const auto sweep = [&](std::uint32_t time) {
             state.date = time;

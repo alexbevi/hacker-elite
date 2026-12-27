@@ -339,12 +339,21 @@ fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
 It must call that stage's operation once with those exact values.
 `host.warn_hardware_order(kind, amount, price)` issues a warning, and
 `host.install_hardware_order(kind, amount, price)` runs installation.
-Legacy handlers may call `host.apply()`.
+Warning providers declaring `hardware-warning-notice-v1` call
+`host.warning_notice(from_key, subject_key, body_key, item_key)` once before
+issuing the warning. The host attaches the captured amount as the item's
+`amount` argument and binds the item recipe to the body's `item` argument.
+The selected warning provider must have catalog access to each key. The
+stored sender identity is the hardware service. Older warning providers use
+the original notice recipe. Legacy handlers may call `host.apply()` to apply
+their stage's effect.
+
 Opening converts typed hardware events in place, preserving both deadlines
-and insertion sequences. The selected market provider supplies the outcome.
-Each event consumes its queue entry with the checked effects in one world transaction. If the install notice cannot fit in the inbox, the
-paid order stays queued. Deleting a message allows the next update to retry.
-Invalid, failing or cancelled providers abort preparation.
+and insertion sequences. The selected market provider supplies the hardware
+outcome. Each event consumes its queue entry with the checked effects in one
+world transaction. If a notice cannot fit in the inbox, the event stays queued.
+Deleting a message allows the next update to retry. Invalid, failing or
+cancelled providers abort preparation.
 `hardware.market.*` English keys own item, credit, status and mail text.
 The modem title follows `Modem ( N Gq / s )` from the native hardware table.
 The `ui.details.cpu` and `ui.details.modem` keys take the

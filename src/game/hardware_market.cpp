@@ -147,7 +147,8 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
 }
 
 void deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                     const Resources::Reader &resources, ScriptCancellation cancellation) {
+                     const Resources::Reader &resources, ScriptCancellation cancellation,
+                     const std::optional<HardwareWarningText> &warningText) {
     const auto order = hardwareEventOrder(event);
     const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
     const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway);
@@ -213,13 +214,17 @@ void deliverHardware(const ContentSet &content, SessionState &candidate, const W
         candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
     const std::string_view notice = warning ? "warning" : action != "refund" ? "installed" :
         order.kind == HardwareKind::Security ? "security-refunded" : "refunded";
-    auto body = marketText(std::string(notice) + ".body");
-    auto item = marketText(hardwareKindName(order.kind));
+    const auto warningField = [](const std::string &key) {
+        return SessionText{"hacker-elite:events.hardware-warning", key, {}};
+    };
+    auto from = warningText ? warningField(warningText->from) : marketText("sender");
+    auto subject = warningText ? warningField(warningText->subject) : marketText(std::string(notice) + ".subject");
+    auto body = warningText ? warningField(warningText->body) : marketText(std::string(notice) + ".body");
+    auto item = warningText ? warningField(warningText->item) : marketText(hardwareKindName(order.kind));
     item.arguments.emplace("amount", std::int64_t(order.amount));
     body.references.emplace("item", std::move(item));
     candidate = prepareActorNotice(content, candidate, PlayerActor{},
-        {"Uplink Corporation", marketText("sender"), marketText(std::string(notice) + ".subject"), std::move(body)},
-        cancellation);
+        {"Uplink Corporation", std::move(from), std::move(subject), std::move(body)}, cancellation);
 }
 
 bool GameSession::hasHardwareMarketAccess(const ContentSet &content) {

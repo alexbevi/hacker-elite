@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware delivery warning mail composition to Lua.**
-Let the warning handler choose the subject and body and bind the catalog item
-description. Keep the authenticated sender, proximity update and atomic inbox
-write in checked host operations. Replay the warning from an existing queued
-order and verify the notice, sender identity and retry behavior after restore.
+**Move hardware installation outcome mail composition to Lua.**
+Have the pack choose the catalog recipe for each installation or refund
+outcome. Reuse the warning's checked sender and item recipe. Preserve paid
+orders across save and restore, including a retry when the inbox is full.
 
 ## Desktop and core simulation priorities
 

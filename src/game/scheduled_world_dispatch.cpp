@@ -367,7 +367,8 @@ private:
     void evaluate(const WorldEvent &event);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available,
                                  std::optional<std::uint32_t> &nextDeadline);
-    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied,
+                                     std::optional<HardwareWarningText> &warningText);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
@@ -468,14 +469,26 @@ void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(std::vector<Scr
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
-                                                                    const WorldEvent &event, bool &applied) {
+    const WorldEvent &event, bool &applied, std::optional<HardwareWarningText> &warningText) {
     using enum ScriptKind;
     const auto order = hardwareEventOrder(event);
     const auto category = hardwareKindName(order.kind);
     const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
-    const auto deliver = [this, &applied, &event]() -> ScriptValue {
+    const bool authoredWarning = warning && _security._content->behavior("hacker-elite:events.hardware-warning")
+        .requirements.contains("hardware-warning-notice-v1");
+    if (authoredWarning) {
+        actions.push_back({"warning_notice", {String, String, String, String}, Nil,
+            [&warningText, &applied](auto args) -> ScriptValue {
+                if (warningText || applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
+                warningText = HardwareWarningText{std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+                                                  std::get<std::string>(args[2]), std::get<std::string>(args[3])};
+                return {};
+            }});
+    }
+    const auto deliver = [this, &applied, &event, &warningText, authoredWarning]() -> ScriptValue {
+        if (authoredWarning && !warningText) throw std::runtime_error("Missing hardware warning notice");
         if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
-        deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
+        deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation, warningText);
         return {};
     };
     actions.push_back({"hardware_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
@@ -603,6 +616,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool resetApplied = false;
     bool npcDispatchApplied = false;
     EventNotice notice;
+    std::optional<HardwareWarningText> warningText;
     if (event.pack->stateless) {
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
@@ -721,7 +735,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }});
         actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
     } else if (hardwareDelivery) {
-        addHardwareDeliveryBindings(actions, event, applied);
+        addHardwareDeliveryBindings(actions, event, applied, warningText);
     } else if (kind == WorldEventKind::GatewayExchange) {
         addGatewayExchangeBindings(actions, event, applied);
     } else if (gatewaySeizure) {
