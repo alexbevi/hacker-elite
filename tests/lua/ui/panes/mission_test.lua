@@ -12,22 +12,25 @@ local function route()
   return nil
 end
 
-local function expect(action, current, confirmed, command)
-  local state = host.open()
+local function expect(action, current, confirmed, command, state)
+  state = state or host.open()
   local result = host.flags(state, action, current, confirmed)
   assert(host.command() == command and host.argument() == "")
   assert(result == (command == "" and "" or state))
 end
 
 local function default()
-  expect("abandon", true, false, "alternate")
-  expect("abandon", true, true, "abandon")
+  host.expect_call("named_fields")
+  local state = host.open_with_hosts()
+  assert(state == "details")
+  expect("abandon", true, false, "alternate", state)
+  expect("abandon", true, true, "abandon", state)
   for _, confirmed in ipairs({ false, true }) do
-    expect("close", true, confirmed, "close")
-    expect("reply", true, confirmed, "reply")
-    expect("poll", true, confirmed, "")
+    expect("close", true, confirmed, "close", state)
+    expect("reply", true, confirmed, "reply", state)
+    expect("poll", true, confirmed, "", state)
     for _, action in ipairs({ "poll", "reply", "abandon" }) do
-      expect(action, false, confirmed, "close")
+      expect(action, false, confirmed, "close", state)
     end
   end
   return nil

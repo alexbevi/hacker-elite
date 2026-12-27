@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select the text fields for open notification readers.**
-Replace eager positional text arguments with named reads from the captured
-mail or mission. Keep catalog authority, entry identity, reply claims and
-attachment ownership in the host. Verify reload and stale-reader handling.
+**Let Lua compose reply text from the captured notification.**
+Give the selected reader the same named field interface during reply
+composition. Keep recipient identity, validated mission claims and
+transactional composer handoff in C++.
 
 ## Desktop and core simulation priorities
 

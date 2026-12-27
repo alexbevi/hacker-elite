@@ -3,20 +3,21 @@ local key = "hacker-elite:desktop.mission."
 local pane = (...).document.new("mission_", key, "local-row")
 
 local function open()
+  host.named_fields()
   return "details"
 end
 
-local function compose(_, _, _, links, _, _, employer, payment, description, details)
+local function compose(_, _, _, links)
   pane.frame()
   host.claim_template(key .. "reply.subject", key .. "reply.body", "description")
-  host.string_arg("employer", employer)
+  host.string_arg("employer", host.field_text("employer"))
   pane.header("employer", host.format(key .. "employer"), 210, 15)
-  host.integer_arg("payment", payment)
+  host.integer_arg("payment", host.number(0, "payment"))
   pane.header("payment", host.format(key .. "payment"), 230, 15)
-  host.string_arg("description", description)
+  host.string_arg("description", host.field_text("description"))
   pane.header("description", host.format(key .. "description"), 250, 30, 200)
 
-  local parts = pane.links(details, links, "host")
+  local parts = pane.links(host.field_text("details"), links, "host")
   host.string_arg("details", table.concat(parts))
   pane.body("details", host.format(key .. "body"), 285)
   pane.footer("abandon")

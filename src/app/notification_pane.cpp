@@ -10,12 +10,19 @@ NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginDat
                                    NotificationIdentity entry, std::uint32_t now, std::string_view operation,
                                    ScriptCancellation cancellation)
     : _shared(shared), _buttons(buttons), _messages(messages), _session(session), _entry(entry),
-      _cancellation(std::move(cancellation)), _revision(session.revision()), _now(now),
-      _form(std::make_shared<GameEntry::Form>(content, operation, "", "Notification")),
-      _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
-            [this, form = std::weak_ptr(_form)](const auto &action, int) {
-                if (form.lock() && !_messages.visible()) activate(action);
-            })) {
+      _cancellation(std::move(cancellation)), _revision(session.revision()), _now(now) {
+    std::vector<ScriptHostFunction> openBindings{
+        {"named_fields", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (std::exchange(_namedFields, true)) throw std::runtime_error("Duplicate notification field declaration");
+            return {};
+        }}
+    };
+    _form = std::make_shared<GameEntry::Form>(content, operation, "", "Notification", "form", "",
+                                               std::move(openBindings));
+    _view = std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
+        [this, form = std::weak_ptr(_form)](const auto &action, int) {
+            if (form.lock() && !_messages.visible()) activate(action);
+        });
     const auto *state = session.state();
     if (state) _agent = state->profile.registration.name;
     if (!current()) throw std::runtime_error("Notification requires a current session entry");
@@ -74,8 +81,22 @@ void NotificationPane::compose(const SessionMission &mission) {
     using enum ScriptKind;
     using namespace ViewArguments;
     ViewList::Model model{int(mission.links.size()), false, false, {}, {}};
-    model.extra = {text(mission.employer), std::int64_t(mission.payment), text(mission.description),
-                   text(mission.details)};
+    if (_namedFields) {
+        model.bindings.push_back({"field_text", {String}, String, [&](auto a) -> ScriptValue {
+            const auto &field = string(a[0]);
+            if (field == "employer") return text(mission.employer);
+            if (field == "description") return text(mission.description);
+            if (field == "details") return text(mission.details);
+            throw std::runtime_error("Unknown mission text field");
+        }});
+        model.number = [&](int index, std::string_view field) -> std::int64_t {
+            if (!index && field == "payment") return mission.payment;
+            throw std::runtime_error("Unknown mission number field");
+        };
+    } else {
+        model.extra = {text(mission.employer), std::int64_t(mission.payment), text(mission.description),
+                       text(mission.details)};
+    }
     model.value = [&](int index, std::string_view field, int) {
         if (field != "link") throw std::runtime_error("Unknown mission item");
         return hostName(mission.links.at(index - 1));
@@ -98,12 +119,27 @@ void NotificationPane::compose(const SessionMessage &message) {
     using namespace ViewArguments;
     _sender = message.sender;
     ViewList::Model model{int(std::max(message.links.size(), message.codes.size())), false, false, {}, {}};
-    model.extra = {text(message.from), text(message.subject), text(message.body),
-                   message.attachment ? message.attachment->title : std::string{},
-                   std::int64_t(message.links.size()), std::int64_t(message.codes.size())};
+    if (_namedFields) {
+        model.bindings.push_back({"field_text", {String}, String, [&](auto a) -> ScriptValue {
+            const auto &field = string(a[0]);
+            if (field == "from") return text(message.from);
+            if (field == "subject") return text(message.subject);
+            if (field == "body") return text(message.body);
+            if (field == "attachment") return message.attachment ? message.attachment->title : std::string{};
+            throw std::runtime_error("Unknown message text field");
+        }});
+    } else {
+        model.extra = {text(message.from), text(message.subject), text(message.body),
+                       message.attachment ? message.attachment->title : std::string{},
+                       std::int64_t(message.links.size()), std::int64_t(message.codes.size())};
+    }
     model.number = [&](int index, std::string_view field) -> std::int64_t {
-        if (!index && field == "date") return message.date;
-        throw std::runtime_error("Unknown message field");
+        if (!index) {
+            if (field == "date") return message.date;
+            if (_namedFields && field == "links") return message.links.size();
+            if (_namedFields && field == "codes") return message.codes.size();
+        }
+        throw std::runtime_error("Unknown message number field");
     };
     model.value = [&](int index, std::string_view field, int) {
         if (field == "address") return message.codes.at(index - 1).address;

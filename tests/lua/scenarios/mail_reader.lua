@@ -268,6 +268,18 @@ local function reload()
   assert(not host.exists("compact_back"))
   click("reload-message 1")
   assert(host.exists("compact_back") and host.contains(host.caption("compact_body box"), host.display_from()))
+  local reader = host.control("compact_back")
+  host.select_manifest("alternate-mail", "wrong-field")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Unknown message text field"))
+  assert(host.control("compact_back") == reader and not host.exists("selected_text"))
+  host.dismiss()
+
+  host.select_manifest("alternate-mail", "named-field")
+  host.key("F5", false)
+  assert(not host.modal() and not host.exists("compact_back"))
+  assert(host.contains(host.caption("selected_text"), host.display_from()))
+  assert(host.identity(1) == first and host.identity(2) == second)
   assert(host.count() == 2)
   return nil
 end

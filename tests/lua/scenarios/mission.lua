@@ -295,6 +295,19 @@ local function reload_confirmation()
   host.select_manifest("alternate-mission", "replacement")
   host.key("F5", false)
   assert(host.diagnostic() == "" and host.exists("summary") and host.record() == original)
+
+  local reader = host.control("summary")
+  host.select_manifest("alternate-mission", "wrong-field")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Unknown mission text field"))
+  assert(host.control("summary") == reader and host.record() == original)
+  host.dismiss()
+
+  host.select_manifest("alternate-mission", "named-field")
+  host.key("F5", false)
+  assert(not host.modal() and not host.exists("summary"))
+  assert(host.caption("selected_text") == host.field("description"))
+  assert(host.record() == original)
   return nil
 end
 

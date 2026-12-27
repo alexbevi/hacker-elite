@@ -13,7 +13,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from world_mail import fixtures as mail_fixtures
 from mission_expiry import timed_pack
-from view_fixture import reload_fixture, view_pack
+from view_fixture import reader_field_fixture, reload_fixture, view_pack
 
 
 def mission_fixtures(root, base):
@@ -22,6 +22,8 @@ def mission_fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/mission.lua", root / "mission.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     reload_fixture(root, "alternate-mission")
+    reader_field_fixture(root, "alternate-mission", field="description", wrong_field="subject",
+                         key="hacker-elite:desktop.mission.description", argument="description")
     version = json.loads((base / "manifest.json").read_text())["version"]
     reader = view_pack(root, version, "mission-reader-form", "notification-reader-form")
     (reader / "layout.lua").write_text('''local function empty() return "" end

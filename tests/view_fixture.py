@@ -107,6 +107,33 @@ return {
 """)
 
 
+def reader_field_fixture(root, name, *, field, wrong_field, key, argument):
+    pack = root / name
+    replacement = json.loads((pack / "replacement.json").read_text())
+    script = """
+return {
+    open = function()
+        host.named_fields()
+        return "single-field"
+    end,
+    compose = function(_, _, _, _, _, _, ...)
+        assert(select("#", ...) == 0, "Named reader received positional text")
+        host.string_arg(argument, host.field_text(field))
+        host.text("selected_text", host.format(template), "clipped-row", 730, 230, 274, 45, "", "")
+        return "form"
+    end,
+    handle = function() return "" end,
+}
+"""
+    for variant, requested in (("named-field", field), ("wrong-field", wrong_field)):
+        manifest = copy.deepcopy(replacement)
+        path = f"{variant}.lua"
+        values = f"local field, argument, template = {json.dumps(requested)}, {json.dumps(argument)}, {json.dumps(key)}\n"
+        (pack / path).write_text(values + script, encoding="utf-8")
+        manifest["views"][name]["script"] = path
+        write_json(pack / f"{variant}.json", manifest)
+
+
 def registration_fixture(root):
     reload_fixture(root, "signup")
     pack = root / "signup"

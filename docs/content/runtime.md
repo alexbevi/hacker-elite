@@ -827,6 +827,13 @@ from `compose`. Both can use the [document widget](../../packs/hacker-elite/src/
 It creates independent controls for each view. Composition permits 7,168
 host calls and two million instructions for formatting and ordering rows.
 
+Call `host.named_fields()` once in `open()` to read only the fields the view
+requests. The named interface uses `compose(state, _, initial, count, _, _)`.
+Read `host.field_text(name)` through the captured entry's text producers and
+`host.number(0, field)` for numeric facts. F5 negotiates the interface with
+the selected replacement. Views that omit `host.named_fields()` still
+receive the original positional arguments.
+
 - `host.value(i, "link", 0)` resolves the one-based link's host name
   through its text producer. The limit is 256 links.
 - After `host.document(id, x, y, width, height, up, track, down)`, call
@@ -861,10 +868,12 @@ scrolling start from the new layout.
 ### Mail reader
 
 `pane.mail` selects [hacker-elite:mail-reader](../../packs/hacker-elite/src/ui/panes/mail_reader.lua).
-Call `compose(state, _, initial, count, _, _, from, subject, body, attachment, links, codes)`.
-The three message strings use the saved producer's catalog. The attachment
-title is empty when absent. The last two arguments are counts, and `count`
-is their maximum. Use `host.number(0, "date")` with `host.date` for the timestamp.
+Read `from`, `subject`, `body` and `attachment` through `host.field_text`.
+The attachment title is empty when absent. Read `links`, `codes` and `date`
+through `host.number(0, field)`. The composition's `count` is the larger of
+the link and code counts. Format the timestamp with `host.date`. Legacy views
+receive six extra arguments in order: `from`, `subject`, `body`, `attachment`,
+`links`, `codes`.
 
 - The [document interface](#notification-documents) also exposes up to 256
   codes through `host.value(i, field, 0)` with fields `address`, `host` and `code`.
@@ -927,10 +936,11 @@ registered and the draft remains usable.
 ### Mission details
 
 `pane.mission` selects [hacker-elite:mission-details](../../packs/hacker-elite/src/ui/panes/mission.lua).
-It uses the [document interface](#notification-documents) with
-`compose(state, _, initial, links, _, _, employer, payment, description, details)`.
-The saved text producer supplies the display strings. Payment and link
-count are integers.
+It uses the [document interface](#notification-documents). Read `employer`,
+`description` and `details` through `host.field_text`. Read `payment` through
+`host.number(0, "payment")`. The composition's `count` is the number of
+links. Legacy views receive four extra arguments in order: `employer`,
+`payment`, `description`, `details`.
 
 - `host.claim_template(subjectKey, bodyKey, argument)` supplies the reply
   framing. On Reply the adapter reads the current contact and resolves the

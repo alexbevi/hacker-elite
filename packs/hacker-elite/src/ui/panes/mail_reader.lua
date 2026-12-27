@@ -40,17 +40,22 @@ local function body(text, links, codes, attachment)
 end
 
 local function open()
+  host.named_fields()
   return "reading"
 end
 
-local function compose(_, _, _, _, _, _, sender, subject, text, attachment, links, codes)
+local function compose()
+  local subject = host.field_text("subject")
+  local links = host.number(0, "links")
+  local codes = host.number(0, "codes")
   pane.frame()
   host.reply_template(key .. "reply.subject", key .. "reply.body", "value", subject)
-  pane.header("from", format("sender", sender), 210, 30)
+  pane.header("from", format("sender", host.field_text("from")), 210, 30)
   host.text_arg("value", host.date(host.number(0, "date"), "hacker-elite:calendar.short"))
   pane.header("date", host.format(key .. "date"), 245, 15)
   pane.header("subject", format("subject", subject), 265, 30)
-  pane.body("body", body(text, links, codes, attachment), 300)
+  local content = body(host.field_text("body"), links, codes, host.field_text("attachment"))
+  pane.body("body", content, 300)
   pane.footer("delete")
   return "form"
 end

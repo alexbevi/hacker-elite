@@ -17,7 +17,7 @@ from catalog_fixture import message, replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
-from view_fixture import reload_fixture
+from view_fixture import reader_field_fixture, reload_fixture
 
 
 def write_notice_schedule(path, entry, delay):
@@ -132,6 +132,8 @@ def fixtures(root, base):
     del manifest["views"]["survey"]["desktop_form"]
     write_json(unregistered / "manifest.json", manifest)
     reload_fixture(root, "alternate-mail")
+    reader_field_fixture(root, "alternate-mail", field="subject", wrong_field="details",
+                         key="hacker-elite:desktop.mail.subject", argument="value")
     pack = root / "alternate-mail"
     manifest_path = pack / "replacement.json"
     manifest = json.loads(manifest_path.read_text())
