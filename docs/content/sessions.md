@@ -2131,11 +2131,11 @@ formatting semantics are unchanged.
 Frontend checks for a captured obituary before preparing a live session. C++
 TerminalSessionOpening copies the frozen report and selected record bytes without
 activating game rules or preparing a world, clock, tasks or autosave. The
-[pack view](runtime.md#saved-report) prepares the layout, catalog text and
-images privately. The host rechecks the checkpoint, slots and exact bytes
-before replacing Login. Preparation or freshness failure retains Login and
-saves. A different active gameplay selection
-is allowed, but it must remain the same selection throughout this preparation.
+[pack](runtime.md#saved-report) selects the route and prepares the layout,
+catalog text and images privately. The host rechecks the checkpoint, slots and
+exact bytes before replacing Login. Preparation or freshness failure retains
+Login and saves. A different active gameplay selection is allowed, but it
+must remain the same selection throughout this preparation.
 Existing required-provider-state and storage integrity gates remain in effect.
 
 The report reads the captured handle/reason/statistics, never current world values

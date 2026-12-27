@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move terminal-session destination selection into Lua.**
-Let the pack select the report route for a prepared terminal session.
-Keep obituary and recovery-slot validation, first-frame preflight and
-publication in the host. Verify restored reports and recovery.
+**Move live ending destination selection into Lua.**
+Select the interstitial from the prepared outcome before the host preflights
+it and commits the save. Verify that gateway loss remains playable after
+restore and that fatal outcomes retain the frozen report and recovery path.
 
 ## Desktop and core simulation priorities
 

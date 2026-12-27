@@ -264,6 +264,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.closeRequested() && snapshot(root / "active") == saved, "Terminal exit saved a live session");
     }
     fs::rename(parked, mask);
+    {
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "deferred-report"}, &shared->data));
+        state.obituary->demo = true;
+        shared->sessions->save(state, *shared->content);
+        const auto before = snapshot(root / "active");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        proceed(frontend);
+        require(frontend.login() && !frontend.obituary() && !frontend.session() &&
+                    !frontend.login()->controls.messages.errorReference().empty() && snapshot(root / "active") == before,
+                "A replacement enabled recovery for an ineligible terminal report");
+        state.obituary = frozen;
+        shared->sessions->save(state, *shared->content);
+    }
     for (const auto variant : {"missing-image", "bad-text", "bad-rating"}) {
         std::vector<fs::path> packs{base};
         if (std::string_view(variant) == "bad-text")

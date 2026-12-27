@@ -595,7 +595,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         if (recoverySnapshot) {
             stage = "terminal quicksave recovery";
-            select({base});
+            select({base, root / "deferred-report"});
             auto &storage = *shared->sessions;
             const auto &content = *shared->content;
             storage.saveQuicksave(0, {}, *recoverySnapshot, content);
@@ -629,8 +629,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             };
             {
                 Frontend front(*window, *renderer, *shared, 0);
+                const auto before = files(root / "active");
                 login(front);
-                require(front.obituary() && !front.session(), "Retired agent did not reopen the score report");
+                require(front.login() && front.login()->controls.messages.visible() && !front.obituary() &&
+                            !front.session() && files(root / "active") == before,
+                        "A deferred report replaced Login or wrote the terminal record");
+                login(front);
+                require(front.obituary() && front.obituary()->buttons.get("recovery_quicksave 0") &&
+                            !front.session() && files(root / "active") == before,
+                        "Report retry did not open the saved score and recovery controls intact");
                 const auto terminal = storage.load(profile, content)->state.generation;
                 const auto primary = files(root / "active");
                 auto &report = *front.obituary();

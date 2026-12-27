@@ -48,6 +48,18 @@ SessionDestination selectSessionDestination(const ContentSet &content, bool boot
     throw std::runtime_error("Invalid destination for prepared session");
 }
 
+enum class TerminalDestination { Report, RecoverableReport, Stay };
+
+TerminalDestination selectTerminalDestination(const ContentSet &content, bool mayRecover, bool retrying) {
+    const auto rule = content.activateView("hacker-elite:terminal-session-destination");
+    const std::array<ScriptValue, 2> args{mayRecover, retrying};
+    const auto choice = std::get<std::string>(rule->invoke("handle", args));
+    if (choice == "stay") return TerminalDestination::Stay;
+    if (choice == "report") return TerminalDestination::Report;
+    if (choice == "recoverable-report" && mayRecover) return TerminalDestination::RecoverableReport;
+    throw std::runtime_error("Invalid destination for saved terminal session");
+}
+
 std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values) {
     const auto &options = values.options;
     return {std::int64_t(options.resolution), std::int64_t(options.fontSize), options.buttonAnimation,
@@ -949,11 +961,22 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
             if (stored && stored->state.obituary) {
                 stage = "prepare saved obituary";
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
+                const auto &obituary = terminal->obituary();
+                failure = _login ? "destination_failed" : "session_failed";
+                stage = "select terminal destination";
+                const auto destination = selectTerminalDestination(*_shared->content, !obituary.demo && !obituary.warez, retrying);
+                if (destination == TerminalDestination::Stay) {
+                    if (_login) _login->loading.reportRestoreFailure(failure, now);
+                    else _connection->reportStartupFailure(failure, now);
+                    return;
+                }
+                failure = "session_failed";
+                stage = "prepare saved obituary view";
                 std::optional<OnboardingProfile> preparedProfile{profile};
                 auto report = std::make_unique<TerminalScreen>(*_renderer, *_shared,
-                    TerminalScreen::report(*_shared, terminal->obituary(), now));
+                    TerminalScreen::report(*_shared, obituary, now));
                 std::optional<TerminalRecovery> recovery;
-                if (!terminal->obituary().demo && !terminal->obituary().warez) {
+                if (destination == TerminalDestination::RecoverableReport) {
                     recovery.emplace(TerminalRecovery{profile, terminal->generation()});
                     try {
                         report->setQuicksaves(readQuicksaves(profile));

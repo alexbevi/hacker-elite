@@ -555,6 +555,14 @@ and [timing checks](../../tests/lua/scenarios/ending.lua).
 
 ### Saved report
 
+Before composing the report, the selected
+[terminal destination](../../packs/hacker-elite/src/app/terminal_session_destination.lua)
+receives `handle(may_recover, retrying)`. The host determines recovery
+eligibility from the frozen demo and warez flags. Return `report` to open
+the score, `recoverable-report` to also offer eligible quicksaves, or
+`stay` to retain the active screen for an explicit retry. The host
+rejects recovery when `may_recover` is false.
+
 The `report` operation selects [hacker-elite:obituary](../../packs/hacker-elite/src/ui/screens/obituary.lua)
 with the `form` observation. It uses the [local navigation contract](#makers)
 and can issue `host.command("open", destination)` for `login` or `credits`.
@@ -1947,7 +1955,7 @@ return `stay` to retain Login or the connection screen and allow retry.
 The host checks destination eligibility, prepares the first frame and
 publishes the session only after the existing checkpoint and save checks.
 A held or rejected route preserves the prepared candidate for retry.
-Terminal reports have their own entry path.
+Saved terminal sessions use the [report route](#saved-report).
 
 ### Gateway dialogs
 
