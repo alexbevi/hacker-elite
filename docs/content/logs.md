@@ -543,26 +543,13 @@ at y=450 by default. The bundled Undeleter preserves the native Log Deleter titl
 tooltip. Targeting moves the panel to the clicked row over 1000 ms while work
 advances.
 
-Views that declare `work_captions()` choose work recipes through
-`handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`.
-C++ calls it for each ordered sample using one VM for the prepared update.
-It supplies phase and outcome names, the physical slot and the deletion cursor
-and extent. Recovery supplies zero for cursor and extent. Return a declared
-recipe name or an empty string to keep the caption. Call `caption_percent(integer)`
-once to supply a recipe's optional percent argument. `status.target` remains the
-initial caption. Older views keep the legacy phase mapping.
-
-The adapter preflights each requested caption in order, including intermediate
-captions in a batched update. The last successful request becomes visible on
-publication. Captions and bank edits publish together after validation.
-A view that declares `work_progress_policy()` may call `update_progress()` once
-per sample with a nonnegative slot to display that sample's required and completed
-counts. Omit the call to retain the last displayed counts. The bundled views
-update when completed work changes and retain the bar at terminal reset. Older
-views use the same retention rule in the adapter. C++ applies native x87
-truncation to the authored extent, including integer-indefinite for a zero custom
-divisor. Computer,
-NPC-account and current-account logs share each tool's typed task.
+The [file-tool work presentation](file-tools.md#file-tool-work-presentation)
+supplies the outcome name and physical slot for both log tools. Deletion also
+supplies the cursor positions and bank extent. Recovery uses zero for these
+fields. The bundled views update the bar when completed work changes on a bound
+slot and retain it at terminal reset. Older views use the same rules in the
+adapter. Computer, NPC-account and current-account logs share each tool's typed
+task.
 The `remote.logs.denied.*` and `remote.logs.unsupported.body` catalog entries
 supply the corresponding log-access errors.
 

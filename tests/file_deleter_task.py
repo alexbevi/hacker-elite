@@ -25,7 +25,8 @@ if __name__ == '__main__':
             (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         (root/'graphics/software/del.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
         model = json.loads((base/'manifest.json').read_text())
-        folder = view_pack(root, model['version'], 'deleter-window', 'file-deleter-window')
+        folder = view_pack(root, model['version'], 'deleter-window', 'file-deleter-window',
+                           {'ready': 'Pick a file', 'done': 'File removed'})
         (folder / 'layout.lua').write_text('''local function empty() return "" end
 local function compose()
     host.control("title", 205, 430, 20, 15, "select")
@@ -38,9 +39,27 @@ local function compose()
     host.sprite("close", "close.tif")
     host.sprite("close-hover", "close_h.tif")
     host.sprite("close-pressed", "close_c.tif")
+    host.work_captions()
+    host.work_progress_policy()
+    host.caption("status.target", "hacker-elite:file-deleter.ui.status.target", 50)
+    host.caption("status.ready", "deleter-window:ready", 0)
+    host.caption("status.removed", "deleter-window:done", 0)
+    host.caption("status.deleting", "hacker-elite:file-deleter.ui.status.deleting", 0)
     return "window"
 end
-return {open = empty, compose = compose, handle = empty}
+local function handle(version, previous, phase)
+    if phase == "target" and phase ~= previous then
+        host.reset_progress()
+        return "status.ready"
+    end
+    if phase == "finished" and phase ~= previous then return "status.removed" end
+    if phase == "deleting" then
+        if phase ~= previous then return "status.deleting" end
+        host.update_progress()
+    end
+    return ""
+end
+return {open = empty, compose = compose, handle = handle}
 ''')
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/file_deleter.lua', root / 'file_deleter.lua')
         folder = view_pack(root, model['version'], 'defrag-window', 'defrag-window',

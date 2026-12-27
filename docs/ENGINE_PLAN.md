@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Deleter's work presentation into the pack view.**
-Let the view select phase captions and choose which work counters to display.
-Preserve the native distinction between target, deletion and finished phases.
-Keep checked publication and width conversion in the native adapter.
+**Move Decrypter's work presentation into the pack view.**
+Expose the phase outcome and captured-source observation to the view. Preserve
+success and failure captions and the native bar retention on reset. Keep
+checked publication and x87 width conversion in the native adapter.
 
 ## Desktop and core simulation priorities
 

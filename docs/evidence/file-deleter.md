@@ -39,8 +39,11 @@ SetTarget's LEA at 0x080c3731 computes size+8*size with no floating-point or
 version/modem term. Its tail call is incompletely rendered by the decompiler.
 Assembly 0x080c3763..0x080c378e passes MoveTo(button.x, button.y+button.height+1,
 1000), verified against vtable slot +0x24 pointing to 0x080c37f0. Task phases,
-visibility, motion, captions, selection/reselection and source lifetime belong
-to C++. Selected Lua chooses work cost and progress/delete outcomes.
+visibility, movement interpolation, checked selection and source lifetime belong
+to C++. The selected rule chooses work cost and deletion outcomes. The
+[pack view](../content/file-tools.md#file-deleter-task-and-window) selects captions
+and displayed counters. Reinspection of Tick at revision
+`1792877132011:0c9fe5fc:47` confirmed the explicit full-width assignment at reset.
 
 Native phase-1 work checks failure conditions even with zero allocation. A
 zero-size file still needs the first positive unit, because the counter increments

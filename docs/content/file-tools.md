@@ -321,9 +321,12 @@ Preparation/provider failure retires the task with no unpublished deletion;
 explicit relaunch can retry a presentation failure. There is no implicit save.
 
 C++ uses input time for the 1000-ms target movement, independent of the last
-rendered frame. The shared file-tool helper uses native x87 arithmetic to
-scale the authored progress width, including integer-indefinite at required zero. Captions use complete
-graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
+rendered frame. The File Deleter view selects its caption and progress updates
+through the [shared work presentation](#file-tool-work-presentation). The default
+view shows Deleting... immediately, reveals other status changes at 50 ms per
+grapheme, and restores a full bar when the task resets to Target. Its phases
+are `target`, `deleting` and `finished`. Its work observation has an empty
+outcome, slot −1, and zero cursor positions and bank extent.
 Task phases, handles, source snapshots and views remain transient across restore;
 normal body-14 saves retain the resulting bank.
 
@@ -800,7 +803,7 @@ returns `"window"` and declares each control role once.
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(recipe, key, millisPerGrapheme)` | Declare a `status.*` caption recipe with a qualified catalog key and reveal delay. Zero displays the full caption immediately. |
-| `work_captions()` | Opt in to selecting recipes from the ordered [Log Deleter and Log Undeleter work samples](logs.md#log-tool-views). |
+| `work_captions()` | Opt in to selecting recipes from [work observations](#file-tool-work-presentation). |
 | `work_progress_policy()` | With work captions enabled, let the sample handler choose when to update the progress bar. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
@@ -822,8 +825,8 @@ ignore selection and close requests. Defrag's start control submits the
 checked start command. Invalid composition or art retires candidate controls
 before the window can be published.
 
-The adapter selects a caption for the current task phase and uses the tool's
-catalog defaults for phases omitted by the view. Reference English stays
+Views with work captions select recipes through the work handler. Older views
+use the adapter's phase mapping and catalog defaults. Reference English stays
 unclipped. Localized captions clip horizontally at the authored progress edge
 and reveal whole graphemes.
 
@@ -840,6 +843,25 @@ preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout for later openings.
 
+
+#### File tool work presentation
+
+File Deleter, Log Deleter and Log Undeleter can opt in during composition.
+C++ calls `handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`
+once per ordered work observation using one VM for the prepared update. Return
+a declared caption recipe name or an empty string to keep the caption. Call
+`caption_percent(integer)` once if the recipe needs a percent argument.
+`status.target` supplies the initial caption.
+
+With `work_progress_policy()`, call `update_progress()` to display the current
+observation's counters or `reset_progress()` to restore the full bar. Supply
+at most one request per observation. Leaving both out retains the previous
+counters. C++ applies the native x87 width conversion, including the
+integer-indefinite result for a zero divisor, and clips the rendered bar.
+
+The adapter validates each requested caption in order, including intermediate
+captions in a batched update. The last successful request becomes visible on
+checked publication with the task and bank changes.
 
 ## File-mission acceptance
 

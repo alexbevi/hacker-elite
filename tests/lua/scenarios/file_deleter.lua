@@ -48,14 +48,23 @@ local function finish()
     host.key("F5", false)
     assert(host.diagnostic() == "" and host.control(close) ~= old_close and host.deleting())
     assert(host.bounds(progress, "w") == width_before and host.caption(progress) == "Deleting...")
-    local saw_partial = false
+    local last_partial
     for _ = 1, 100 do
         if host.finished() then break end
         host.tick(50)
         local width = host.bounds(progress, "w")
-        saw_partial = saw_partial or width > 0 and width < 82
+        if not host.finished() and width > 0 and width < 82 then last_partial = width end
     end
-    assert(host.finished() and saw_partial and host.bounds(progress, "w") == 82)
+    assert(host.finished() and last_partial and host.bounds(progress, "w") == last_partial)
+    host.tick(1)
+    assert(host.caption(progress) == "File removed")
+    for _ = 1, 20 do
+        if not host.finished() then break end
+        host.tick(50)
+    end
+    assert(not host.finished() and host.bounds(progress, "w") == 82)
+    host.tick(1)
+    assert(host.caption(progress) == "Pick a file")
     host.release_other(false)
     host.mouse(close, false)
     assert(not host.exists(progress))
