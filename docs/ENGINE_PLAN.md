@@ -130,7 +130,7 @@ Preserve these ordering constraints while replacing
 - Advance the [session clock](evidence/session-clock.md) before world work.
   Preserve the held clock during a pending worker result. Keep the
   [due prefix](../src/game/world_schedule.cpp), tie order, clock shifts and
-  [conditional second pass](../src/game/scheduled_world_dispatch.cpp).
+  [conditional second pass](content/mission-scheduling.md#dispatch).
   Do not turn an overdue frame into a catch-up loop.
 - Keep each VM on its owner thread. Workers use private simulation instances.
   Results return through [revision and sequence checks](../src/game/session_world_updates.h).
@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world scheduler pass policy into Lua.**
-Let the pack request a second due pass when the first pass changes the queue.
-Keep ordered detachment and atomic publication native. Verify that newly
-queued work and exact-date boundaries behave the same after restore.
+**Move opening world sweep order into Lua.**
+Give the pack checked operations for computer activity, recipient mail and
+scheduled events. Preserve their order, clock, RNG and warm-up results.
+Keep opening publication and rollback native.
 
 ## Desktop and core simulation priorities
 

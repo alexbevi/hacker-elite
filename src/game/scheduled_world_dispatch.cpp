@@ -277,6 +277,7 @@ public:
 private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
+    void dispatchDue(std::span<const WorldEvent> due);
     void evaluate(const WorldEvent &event);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
@@ -312,28 +313,38 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     return schedule;
 }
 
-SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
-    for (unsigned pass = 0; pass < 2; ++pass) {
-        const auto oldCount = _schedule.events.size();
-        const auto due = _schedule.detachDue(_after.date);
-        for (const auto &event : due) {
-            const auto kind = worldEventKind(event);
-            const WorldDispatchTiming timing(worldEventKindName(kind));
-            try {
-                evaluate(event);
-            } catch (const ComputerDestructionNewsError &) {
-                throw;
-            } catch (const AllDeletionNewsError &) {
-                throw;
-            } catch (const ScriptError &error) {
-                if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
-                throw ScriptError(error.reason, "Scheduled world event evaluation failed");
-            } catch (...) {
-                if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
-                throw std::runtime_error("Scheduled world event evaluation failed");
-            }
+void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
+    for (const auto &event : due) {
+        const auto kind = worldEventKind(event);
+        const WorldDispatchTiming timing(worldEventKindName(kind));
+        try {
+            evaluate(event);
+        } catch (const ComputerDestructionNewsError &) {
+            throw;
+        } catch (const AllDeletionNewsError &) {
+            throw;
+        } catch (const ScriptError &error) {
+            if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+            throw ScriptError(error.reason, "Scheduled world event evaluation failed");
+        } catch (...) {
+            if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+            throw std::runtime_error("Scheduled world event evaluation failed");
         }
-        if (oldCount - due.size() == _schedule.events.size()) break;
+    }
+}
+
+SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
+    const auto due = _schedule.detachDue(_after.date);
+    if (!due.empty()) {
+        const auto remaining = _schedule.events.size();
+        dispatchDue(due);
+        const std::array<ScriptValue, 2> counts{std::int64_t(remaining), std::int64_t(_schedule.events.size())};
+        const auto cancellation = _security._cancellation;
+        auto rule = _security._content->activate("hacker-elite:world.scheduler-pass", {}, cancellation);
+        if (std::get<bool>(rule->invoke("second_pass", counts, cancellation))) {
+            const auto followUp = _schedule.detachDue(_after.date);
+            dispatchDue(followUp);
+        }
     }
     _after.loanInterestNext = _schedule.firstDeadline(WorldEventKind::LoanInterest);
     _after.worldSchedule = std::move(_schedule);

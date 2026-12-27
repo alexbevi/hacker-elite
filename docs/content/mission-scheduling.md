@@ -101,10 +101,16 @@ can replace an event's handler or the rule it invokes through the manifest.
 Under the shared strict world gate, C++ prepares computer activity, visits the
 person tree, then updates the event queue. On an ordered connected tick, the
 Player's security update runs at the Player node in the person tree.
-Each scheduler pass detaches the complete strictly due
-prefix before invoking its callbacks. A second pass runs only if callbacks changed
-the remaining list count. There are at most two passes, including during large
-jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks
+Each scheduler pass detaches the complete strictly due prefix before invoking
+its callbacks. After a nonempty first pass, the selected
+[`hacker-elite:world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua)
+rule receives the remaining event count immediately after detachment and the
+count after callbacks. Its `second_pass(before, after)` result requests one
+more pass. The default requests it when the counts differ, matching
+[EventScheduler::Update](../evidence/ordinary-missions.md). The engine
+keeps ordering, the two-pass limit and atomic publication. A failed policy
+discards the entire update, including the first pass. An empty prefix needs no
+policy call. Newly generated jobs observe ranks
 changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.

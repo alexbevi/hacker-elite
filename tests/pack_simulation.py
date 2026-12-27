@@ -2,6 +2,7 @@
 """Drive ordinary session opens in separate processes with a pack-defined event."""
 
 import json
+import shutil
 import struct
 import subprocess
 import sys
@@ -159,19 +160,40 @@ def upgrade(root):
     assert latest(home)["state"]["world_schedule"]["records"] == records
 
 
+def pass_policy(folder, source):
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest["id"] = "scheduler-pass-test"
+    model = json.loads((base / "manifest.json").read_text())
+    declaration = model["behaviors"]["world.scheduler-pass"]
+    declaration["script"] = "src/game/pass.lua"
+    manifest["behaviors"] = {"pass": declaration}
+    manifest["replacements"] = {"hacker-elite:world.scheduler-pass": "pass"}
+    path = folder / declaration["script"]
+    path.parent.mkdir(parents=True)
+    path.write_text(source)
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    return folder
+
+
 def follow_up(root):
     home = root / "follow-up"
     home.mkdir()
     pack = variant(root / "chain", """
-        local function dispatch(name, payload, deadline)
+        local function dispatch(name, payload, deadline, now)
+          assert(deadline < now)
           if name == "begin" then
             assert(not host.has("started"))
             host.set_integer("started", deadline)
             host.schedule("finish", payload, deadline + 30)
-          else
+          elseif name == "finish" then
             assert(deadline == host.integer("started") + 30)
             assert(not host.has("receipt"))
             host.set_text("receipt", payload)
+            host.schedule("archive", payload, deadline + 30)
+          else
+            assert(deadline == host.integer("started") + 60)
+            assert(host.text("receipt") == payload)
+            host.set_text("archived", payload)
           end
           return nil
         end
@@ -184,17 +206,36 @@ def follow_up(root):
           end,
           validate = function() return not host.has("receipt") or host.has("started") end,
           accepts = function(name, payload)
-            return (name == "begin" or name == "finish") and payload == "ticket"
+            return (name == "begin" or name == "finish" or name == "archive") and payload == "ticket"
           end,
           dispatch = dispatch
         }
     """)
     run(home, "new", pack)
-    run(home, "advance", pack)
-    run(home, "advance", pack)
-    queue = latest(home)["state"]["world_schedule"]
-    assert queue["records"]["dispatch-test"]["fields"]["receipt"] == "ticket"
-    assert all(row["kind"] != "pack" for row in queue["events"])
+    reject = pass_policy(root / "broken-pass", 'return {second_pass=function() error("reject pass") end}')
+    run(home, "reject", pack, reject)
+    single = pass_policy(root / "single-pass", "return {second_pass=function() return false end}")
+
+    for name, policy, next_event in [
+        ("default-pass", (), "archive"),
+        ("single-pass", (single,), "finish"),
+    ]:
+        profile = root / (name + "-profile")
+        shutil.copytree(home, profile)
+        run(profile, "later", pack, *policy)
+        state = latest(profile)["state"]
+        queue = state["world_schedule"]
+        fields = queue["records"]["dispatch-test"]["fields"]
+        events = [event for event in queue["events"] if event.get("pack", {}).get("owner") == "dispatch-test"]
+        assert len(events) == 1 and events[0]["pack"]["name"] == next_event
+        assert events[0]["date"] < state["date"]
+        assert fields.get("receipt") == ("ticket" if not policy else None)
+        assert "archived" not in fields
+
+        run(profile, "later", pack)
+        queue = latest(profile)["state"]["world_schedule"]
+        assert queue["records"]["dispatch-test"]["fields"]["archived"] == "ticket"
+        assert all(event.get("pack", {}).get("owner") != "dispatch-test" for event in queue["events"])
 
 
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:

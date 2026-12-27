@@ -1006,6 +1006,13 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.scheduler-pass": {
+      "script": "src/game/world/scheduler_pass.lua",
+      "state_schema": null,
+      "exports": {
+        "second_pass": { "function": "second_pass", "arguments": ["integer", "integer"], "result": "boolean" }
+      }
+    },
     "world.security": {
       "script": "src/world_security.lua",
       "exports": {
