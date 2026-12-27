@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move ordinary desktop input observers into the Lua order.**
-Give the pack control over when the launcher, notification pane, Memory and
-Revelation tracker observe input. Keep the shared event timestamp and view
-lifetime checks native. Verify modal and focus ordering with live panes.
+**Move desktop fallback form and control order into Lua.**
+Let the pack choose which of the available form and shared-control routes
+gets an unclaimed event. Keep target validation and the single publication
+of pending actions native. Replay modal input and an unhandled release.
 
 ## Desktop and core simulation priorities
 

@@ -98,6 +98,27 @@ local function failed_close(saved)
   assert(host.sounds(sound, -1) == 0)
 end
 
+local function check_launcher_observation(runs_first)
+  local category = "hud_swmenu 1"
+  host.activate("hud_software")
+  host.key("Left Shift", false)
+  assert(host.exists(category))
+
+  host.show_input_modal()
+  host.release_at(-8, -8)
+  assert(host.modal() and host.exists(category))
+  host.dismiss()
+
+  host.release_at(-8, -8)
+  assert(host.exists(category) ~= runs_first)
+  if not runs_first then
+    host.activate("hud_software")
+    host.key("Left Shift", false)
+    assert(not host.exists(category))
+  end
+  assert(host.exists(close) and host.diagnostic() == "")
+end
+
 local function check_secondary_release(retained)
   host.select_input_probe()
   assert(host.input_probe_selected())
@@ -120,6 +141,9 @@ local function exercise(name)
   end
 
   local declined = name == "declined"
+  if completed or name == "save" then
+    check_launcher_observation(completed)
+  end
   check_secondary_release(not declined and not completed)
   assert(host.exists(close) and host.record() == saved)
   host.click(close)

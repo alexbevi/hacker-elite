@@ -37,6 +37,13 @@ local function inspect()
   click(next_row)
   assert(host.silent() and host.unchanged())
 
+  host.mouse("scrollbar memory_scroll", true)
+  host.remember_rows()
+  host.focus_lost()
+  host.move_at(1003, 690)
+  assert(host.same_rows(), "Memory continued scrolling after focus loss")
+  host.release_at(1020, 730)
+
   host.set_speed(0)
   host.mouse("scrollbar memory_scroll", true)
   host.show_modal()

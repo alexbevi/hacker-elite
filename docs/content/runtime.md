@@ -1239,9 +1239,9 @@ The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop validates the list when it opens and
 tries the handlers in that order until one accepts the event. Relaunch after
-editing the policy. For older lists, Desktop inserts omitted priority
-handlers in their default order before ordinary input and preserves explicit
-placements.
+editing the policy. For older lists, Desktop supplies omitted priority
+handlers and observers in their default positions before the ordinary
+handlers, preserving explicit placements.
 
 The default priority handlers are `development-shortcut`, `remote-simulation`,
 `secondary-release` and `captured-pointer`, in that order. A pack can let a
@@ -1251,9 +1251,15 @@ before consulting the input order. Desktop updates event times once before
 the first ordinary handler. A closed simulation or retired capture declines
 subsequent events.
 
-The bundled ordinary handlers give file tools, IP Lookup and the remote page
-the first opportunity after preparation. Gateway forms get Enter before the mail
-composer. Handlers check their own active control, window, pause or modal
+The bundled order next runs the `revelation-tracker`, `notification-pane`,
+`software-launcher` and `memory-pane` observers. Each observes input for
+its live view and leaves the event available to the next handler. The
+shared event-time preparation runs once before the first observer or
+ordinary handler that needs it.
+
+File tools, IP Lookup and the remote page get the first opportunity to
+consume ordinary input. Gateway forms get Enter before the mail composer.
+Handlers check their own active control, window, pause or modal
 requirements. Events that no early handler accepts continue to form and
 control delivery. An invalid order is reported once and uses the recovery
 order.

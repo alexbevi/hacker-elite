@@ -608,6 +608,13 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             tour.desktop.event(event, ++f.now);
             return {};
         }},
+        {"show_input_modal", {}, Nil, [&](Args) -> ScriptValue {
+            const auto &catalogs = f.shared->content->catalogs();
+            require(tour.desktop.messages().show(catalogs.lookup("en", "hacker-elite:ui.action.failed.title"),
+                                                catalogs.lookup("en", "hacker-elite:ui.action.failed.body"), f.now),
+                    "Could not interrupt the input observer test with a modal");
+            return {};
+        }},
         {"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             input.point(static_cast<float>(number(a[0])), static_cast<float>(number(a[1])), true);
             return {};

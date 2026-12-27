@@ -79,6 +79,7 @@ template<class Action>
 struct DesktopOperation {
     std::string_view name;
     Action action;
+    bool needsInputPreparation = true;
 };
 
 template<class Action, std::size_t Count>
@@ -3476,11 +3477,10 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
     return false;
 }
 
-void Desktop::prepareDesktopInput(const SDL_Event &event, std::uint32_t now) {
+void Desktop::prepareDesktopInput(std::uint32_t now) {
     _header->setEventTime(now);
     for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
     for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
-    for (auto *view : _taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (auto *service = publicService())
@@ -3495,18 +3495,12 @@ void Desktop::prepareDesktopInput(const SDL_Event &event, std::uint32_t now) {
         financePane()->setEventTime(now);
     if (auto *pane = inspectionPane())
         pane->setEventTime(now);
-    if (auto *pane = notificationPane()) {
+    if (auto *pane = notificationPane())
         pane->setEventTime(now);
-        pane->event(event);
-    }
-    if (_software) {
+    if (_software)
         _software->setEventTime(now);
-        _software->event(event, now);
-    }
-    if (auto *memory = memoryPane()) {
+    if (auto *memory = memoryPane())
         memory->setEventTime(now);
-        memory->event(event);
-    }
     if (_layout)
         _layout->setEventTime(now);
     for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
@@ -3537,11 +3531,31 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     serviceTasks(now);
 }
 void Desktop::prepareEarlyInput(const ContentSet &content) {
+    constexpr EarlyInput tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+        for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
+        return false;
+    };
+    constexpr EarlyInput notification = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+        if (auto *pane = d.notificationPane()) pane->event(event);
+        return false;
+    };
+    constexpr EarlyInput launcher = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+        if (d._software) d._software->event(event, now);
+        return false;
+    };
+    constexpr EarlyInput memory = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+        if (auto *pane = d.memoryPane()) pane->event(event);
+        return false;
+    };
     static constexpr DesktopOperation<EarlyInput> handlers[]{
-        {"development-shortcut", deliverDevelopmentShortcut},
-        {"remote-simulation", deliverSimulationInput},
-        {"secondary-release", deliverSecondaryRelease},
-        {"captured-pointer", deliverCapturedPointer},
+        {"development-shortcut", deliverDevelopmentShortcut, false},
+        {"remote-simulation", deliverSimulationInput, false},
+        {"secondary-release", deliverSecondaryRelease, false},
+        {"captured-pointer", deliverCapturedPointer, false},
+        {"revelation-tracker", tracker},
+        {"notification-pane", notification},
+        {"software-launcher", launcher},
+        {"memory-pane", memory},
         {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
                 if (!tool->event(event)) continue;
@@ -3627,8 +3641,9 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
-    constexpr std::array<EarlyInput, 4> legacyPrefix{
+    constexpr std::array<EarlyInput, 8> legacyPrefix{
         deliverDevelopmentShortcut, deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
+        tracker, notification, launcher, memory,
     };
     try {
         _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const EarlyInput>{legacyPrefix});
@@ -3637,10 +3652,10 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
     }
     const auto ordinary = std::ranges::find_if(_earlyInputHandlers, [&](EarlyInput handler) {
-        return std::ranges::find(legacyPrefix, handler) == legacyPrefix.end();
+        return std::ranges::find(handlers, handler, &DesktopOperation<EarlyInput>::action)->needsInputPreparation;
     });
-    _earlyInputHandlers.insert(ordinary, [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-        d.prepareDesktopInput(event, now);
+    _earlyInputHandlers.insert(ordinary, [](Desktop &d, const SDL_Event &, std::uint32_t now, bool) {
+        d.prepareDesktopInput(now);
         return false;
     });
 }

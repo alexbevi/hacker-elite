@@ -325,7 +325,7 @@ private:
     bool reloadView(SDL_Keymod modifiers);
     static bool deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     bool routeCapturedPointer(const SDL_Event &event, SDL_WindowID window);
-    void prepareDesktopInput(const SDL_Event &event, std::uint32_t now);
+    void prepareDesktopInput(std::uint32_t now);
     static bool deliverSimulationInput(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
