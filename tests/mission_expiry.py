@@ -89,6 +89,22 @@ def fixtures(root, base):
         (folder / declaration["script"]).write_text(event_source.replace(
             "if host.expiry_allowed() then host.expire_assignment() end", dispatch), encoding="utf-8")
 
+    for name, body in {
+        "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-defer": "host.reschedule(host.offer_expiry_deadline(deadline) + 45)",
+        "offer-handler-error": "host.expire_offers(); host.reschedule(deadline)",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        event = "events.offer-expiry"
+        manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            'return {accepts=function(payload) return payload=="" end,'
+            f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
+
     upkeep = """
 host.expire_logs(now - 40 * 86400)
 host.expire_news(now - 30 * 86400, true)

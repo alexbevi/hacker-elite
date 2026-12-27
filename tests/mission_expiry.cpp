@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
+#include "loan_interest_fixture.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -416,6 +417,51 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         event.pack.reset();
     }
     const auto rng = initial.randomSeed;
+
+    auto tied = initial;
+    tied.date = due + 1;
+    tied.worldNextUpdate = due;
+    Test::setInterestDeadline(tied, due);
+    storage.save(tied, content);
+    const auto savedCheckpoint = storage.load(profile, content);
+    require(savedCheckpoint.has_value(), "Tied housekeeping checkpoint is missing");
+    const auto replay = [&](const ContentSet &selected, bool invalid = false) {
+        auto opened = prepareSession(storage, selected, profile, {});
+        GameSession session;
+        session.publish(opened, selected);
+        if (invalid) {
+            const auto before = encodeSessionRecord(*session.state(), selected);
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(*session.state(), selected) == before,
+                    "Invalid housekeeping successor published the staged effects");
+        } else {
+            auto update = session.prepareWorldUpdate();
+            session.commitSecurity(update);
+        }
+        const auto saved = storage.load(profile, content);
+        require(saved && saved->record == savedCheckpoint->record, "Housekeeping replay wrote the checkpoint");
+        return *session.state();
+    };
+    const auto reference = replay(content);
+    verifyHousekeeping(reference, false, true);
+    require(reference.account.loan == 3050 && ids(reference) == std::vector<std::uint32_t>{2, 3, 5},
+            "The saved tie lost expiry or interest");
+    const auto legacy = ContentSet::load({base, root / "offer-handler-legacy"}, &data);
+    require(replay(legacy).sameWorld(reference), "Legacy handler diverged on the saved tie");
+    const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
+    const auto deferred = replay(defer);
+    auto deferredQueue = *reference.worldSchedule;
+    auto successor = std::ranges::find(deferredQueue.events,
+                                       expectedExpiry(due + week, tied.worldSchedule->nextSequence));
+    require(successor != deferredQueue.events.end(), "Expected tied expiry successor is absent");
+    successor->date += 45;
+    require(deferred.worldSchedule == deferredQueue && deferred.account.loan == reference.account.loan &&
+                deferred.messages == reference.messages && deferred.missionBoard == tied.missionBoard &&
+                deferred.news == tied.news && logComputer(deferred).logs == logComputer(tied).logs,
+            "Deferring expiry lost the tied interest or ran housekeeping");
+    (void)replay(ContentSet::load({base, root / "offer-handler-error"}, &data), true);
+
+    initial.generation = tied.generation;
     storage.save(initial, content);
 
     for (const bool first : {true, false}) {

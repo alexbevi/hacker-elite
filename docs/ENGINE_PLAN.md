@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move offer-expiry event dispatch into Lua.**
-Let the pack handler invoke the selected expiry rule and request the next
-check. Verify offer and housekeeping effects, rollback and tied ordering
-under default and replacement handlers.
+**Move mission-generation event dispatch into Lua.**
+Let the pack handler request a generation attempt and select its successor.
+Verify no-offer outcomes, draw order, and saved ties with expiry and
+interest under default and replacement handlers.
 
 ## Desktop and core simulation priorities
 

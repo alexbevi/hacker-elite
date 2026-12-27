@@ -316,15 +316,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::OfferExpiry,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) {
-                auto expiry = dispatch._security._expiry.expire(dispatch._after);
-                dispatch._effects.agedComputerLogs |= expiry.logsChanged;
-                dispatch._after = std::move(expiry.state);
-            },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return dispatch._security._expiry.nextDeadline(date);
-            }},
         {WorldEventKind::MissionDueCheck,
             [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionDueCheck(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
@@ -451,6 +442,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool feeApplied = false;
     bool recentHacksApplied = false;
     bool interestApplied = false;
+    bool offerExpiryApplied = false;
     if (event.pack->stateless) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
@@ -468,6 +460,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             {"recent-hack-check", "recent-hacks-v1", "update_recent_hacks", "recent_hack_deadline", recentHacksApplied,
              [this, &content, cancellation] { updateRecentHacks(content, _after, cancellation); },
              [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }});
+        addRecurringEventBindings(actions, event, handler,
+            {"offer-expiry", "mission-expiry-v1", "expire_offers", "offer_expiry_deadline", offerExpiryApplied,
+             [this] {
+                 auto expiry = _security._expiry.expire(_after);
+                 _effects.agedComputerLogs |= expiry.logsChanged;
+                 _after = std::move(expiry.state);
+             },
+             [this](auto date) { return _security._expiry.nextDeadline(date); }});
     }
     bool applied = false;
     const auto packEvents = packEventAdapters();

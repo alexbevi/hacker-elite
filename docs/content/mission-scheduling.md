@@ -187,9 +187,13 @@ owns date selection and completion cleanup.
 Selected `hacker-elite:missions.expire` requires `mission-expiry-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. The
 [stateless pack event](sessions.md#stateless-pack-events) `offer-expiry`
-uses `hacker-elite:events.offer-expiry` to apply the selected cleanup and
-request one successor for each due event. Opening converts legacy expiry
-rows in place, retaining their deadlines and insertion sequences. The behavior exports
+uses its [Lua handler](../../packs/hacker-elite/src/game/missions/expiry_event.lua).
+The handler can call `host.expire_offers()` once and query
+`host.offer_expiry_deadline(date)` independently. Both use the selected
+cleanup behavior. Other stateless handlers can request these operations with
+`mission-expiry-v1`. Legacy expiry handlers can still use `host.apply()`
+followed by `host.next_deadline()`. Opening converts typed expiry rows in
+place, retaining their deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
 Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero
 uint32, at least date for initial preparation and strictly later otherwise.
