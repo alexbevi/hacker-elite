@@ -90,6 +90,33 @@ def variants(root, base, test_machine=False):
             end
             return {{open = empty, compose = empty, handle = handle}}
             ''', encoding="utf-8")
+        for name, destination in [("userid-files", "files"), ("userid-incompatible", "challenges")]:
+            landing = view_pack(root, model["version"], name, "userid-landing")
+            (landing / "layout.lua").write_text(f'''local function empty() return "" end
+            local function handle(site, ...)
+              local allowed = {{}}
+              for _, choice in ipairs({{...}}) do allowed[choice] = true end
+              assert(site == "test" and allowed["main-menu"] and allowed.files and not allowed.challenges)
+              return "{destination}"
+            end
+            return {{open = empty, compose = empty, handle = handle}}
+            ''', encoding="utf-8")
+        denied = root / "userid-files-denied"
+        manifest = gameplay_pack(denied)
+        manifest["id"] = "userid-files-denied"
+        manifest["requires"].append("world-authentication-v10")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"authentication": declaration}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
+        write_json(denied / "manifest.json", manifest)
+        source = behavior_script(base, "world.authentication").read_text()
+        (denied / "scripts/flow.lua").write_text(source.replace(
+            "        local threshold",
+            '        if operation == "files.list" then return false end\n        local threshold',
+            1,
+        ), encoding="utf-8")
         observer = "software.trace-tracker"
         original = (base / model["behaviors"][observer]["script"]).read_text()
         for name, script in (

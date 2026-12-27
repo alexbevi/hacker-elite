@@ -42,6 +42,9 @@ local function cases(synthetic)
     for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure",
                             "authentication-cue", "authentication-bad-cue"}) do add(name, name) end
     host.scenario("authentication-cue-view-failure", "en", "authentication-cue", "menu-failure", "", 12345, false)
+    add("userid-files", "userid-files")
+    add("userid-incompatible", "userid-incompatible")
+    host.scenario("userid-files-denied", "en", "userid-files", "userid-files-denied", "", 12345, false)
     for _, name in ipairs({"map", "malformed-code", "admin-code", "multiple-codes", "no-known-code"}) do add(name) end
     return nil
 end
@@ -364,6 +367,24 @@ local function run(name)
     local feedback = replacement and replacement_cue or cue
     credentials(name, feedback)
     click("useridscreen_proceed")
+    if name == "userid-files" then
+        assert(host.principal() == "admin" and host.tracing() and host.sounds(cue, 25) == 1)
+        assert(host.exists("fileserverscreen_file 0") and not host.exists(account) and not host.exists(files))
+        local logged_in = host.record()
+        click(close)
+        assert(host.exists(files) and host.principal() == "admin" and host.record() == logged_in)
+        assert(host.disk() == disk and host.diagnostic() == "")
+        return nil
+    end
+    if name == "userid-incompatible" or name == "userid-files-denied" then
+        local reason = name == "userid-incompatible" and "Unsupported UserID landing" or "File server admission was denied"
+        local error = host.diagnostic()
+        assert(host.contains(error, reason), error)
+        assert(host.principal() == "" and host.control(account) == field and host.modal())
+        assert(not host.exists("fileserverscreen_file 0") and not host.tracing() and host.sounds(cue, -1) == 0)
+        assert(host.record() == world and host.disk() == disk)
+        return nil
+    end
     if name == "menu-failure" or name == "permission-error" or name == "authentication-bad-cue" or
         name == "authentication-cue-view-failure" then
         assert(host.principal() == "" and host.control(account) == field and host.modal())

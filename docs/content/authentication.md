@@ -2511,6 +2511,24 @@ graphemes. It does not finish pending prefill. A denied login reveals the
 failure caption at the same pace. An accepted grant and its destination
 publish together after all fallible presentation work.
 
+The [UserID landing policy](../../packs/hacker-elite/src/app/userid_landing.lua)
+receives `handle(site, ...)` after credentials have prepared a grant. The
+remaining arguments are the destination IDs available for that site. The
+policy returns one offered ID and receives no credentials or grant details.
+
+| Site | Default destination | Other offered destination |
+| --- | --- | --- |
+| Dedicated File Server | `files` | |
+| Bank | `customer-menu` | |
+| Criminal and Mainframe | `challenges` | |
+| Test Machine and Company Internal | `main-menu` | `files` |
+| Other supported UserID sites | `main-menu` | |
+
+`files` requires `files.list` under the pending grant. Selection cannot
+bypass a challenge or activate an unsupported page. A rejected selection,
+denied permission or failed destination leaves the current form and
+session intact.
+
 The [authentication audio policy](../../packs/hacker-elite/src/app/authentication_audio.lua)
 receives `handle(method, site)` for a prepared UserID or Password grant.
 The method is `userid` or `password`. The policy receives the site's route key

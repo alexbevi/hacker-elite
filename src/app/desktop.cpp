@@ -831,26 +831,35 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         return;
     }
 
-    if (site.kind == Destination::FileServer && !_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
+    std::vector<ScriptValue> args{std::string(site.key)};
+    if (challenge) {
+        args.emplace_back(std::string("challenges"));
+    } else if (site.kind == Destination::BankPublic) {
+        args.emplace_back(std::string("customer-menu"));
+    } else {
+        if (site.kind != Destination::FileServer) args.emplace_back(std::string("main-menu"));
+        if (site.kind == Destination::FileServer || site.kind == Destination::TestMachine ||
+            site.kind == Destination::CompanyInternal)
+            args.emplace_back(std::string("files"));
+    }
+    const auto landing = _shared->content->invokeView("hacker-elite:userid-landing", "handle", args, {});
+    const auto offered = std::span(args).subspan(1);
+    if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
+        throw std::runtime_error("Unsupported UserID landing for " + std::string(site.key));
+    if (landing == "files" && !_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
         throw std::runtime_error("File server admission was denied");
     stageAuthenticationCue("userid", site.key);
 
-    if (site.kind == Destination::FileServer) {
+    if (landing == "files") {
         installFiles(_now, &*authentication);
-        return;
-    }
-    if (site.kind == Destination::BankPublic) {
+    } else if (landing == "customer-menu") {
         installCustomerBank(_now, &*authentication);
-        return;
-    }
-
-    if (challenge) {
+    } else if (landing == "challenges") {
         auto change = _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication));
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
-        return;
+    } else {
+        installComputerMenu(RemoteMenu::Main, {&*authentication});
     }
-
-    installComputerMenu(RemoteMenu::Main, {&*authentication});
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice) {
     const bool admin = menu == RemoteMenu::Administration;

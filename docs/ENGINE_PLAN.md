@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select UserID success destinations in Lua.**
-Let the pack choose the landing after a checked UserID grant. Preserve
-permission checks, staged logs and grant publication on successful view preparation.
+**Select Password success destinations in Lua.**
+Move the landing decision for fixed sites and LAN password children to the
+pack. Preserve each grant scope and publish only after the destination is ready.
 
 ## Desktop and core simulation priorities
 
