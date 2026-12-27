@@ -7,12 +7,12 @@ local function compose()
 end
 
 local function handle(state, action, launcher, current, overlay)
-    if toolbar.is_form_id(action) then
+    if action == toolbar.launcher then
+        host.command("launcher", launcher and "" or action)
+    elseif toolbar.is_form_id(action) then
         host.command("show", action)
     elseif action == "none" or action == "close" then
         host.command("close", "")
-    elseif action == "software" then
-        host.command("launcher", launcher and "hide" or "show")
     elseif action == "message" or action == "mission" then
         host.command("notification", "")
     elseif action == "reply" then

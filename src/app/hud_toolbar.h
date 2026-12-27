@@ -5,7 +5,6 @@
 #include <variant>
 
 namespace HackerElite {
-enum class HudAction { None, Software };
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
@@ -13,7 +12,10 @@ public:
         std::string target;
         bool operator==(const PackPane &) const = default;
     };
-    using Request = std::variant<HudAction, PackPane>;
+    struct ClosePane {
+        bool operator==(const ClosePane &) const = default;
+    };
+    using Request = std::variant<ClosePane, PackPane>;
 
     static constexpr std::string_view operation = "hud.toolbar";
     // The desktop owns shared controls/dialogs and selected content. Preparation
@@ -30,8 +32,6 @@ public:
     void rebaseClock(std::uint32_t now) noexcept;
     Request resolve(std::string_view destination) const;
     bool bindsForm(std::string_view target) const;
-    static HudAction destination(std::string_view name);
-    static std::string_view name(HudAction action);
     std::string_view selection() const;
     void setSelection(Request pane);
     void installUpgrade(HudUpgrade upgrade, std::uint32_t now);

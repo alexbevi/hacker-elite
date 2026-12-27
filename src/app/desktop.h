@@ -180,7 +180,7 @@ private:
     struct DialCompletion {};
     struct LanNodePassword {};
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
-    using LocalNavigation = std::variant<HudAction, HudToolbar::PackPane, LocalAction, NotificationRequest, MailReplyRequest>;
+    using LocalNavigation = std::variant<HudToolbar::ClosePane, HudToolbar::PackPane, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
     struct OpenUserId {};
@@ -360,7 +360,8 @@ private:
                                                   std::shared_ptr<const ContentSet> retainedContent = {});
     void installLocal(HudToolbar::Request pane, const MailPrefill *reply = nullptr);
     std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
-    void showSoftware(std::string_view overlay);
+    std::shared_ptr<const ContentSet> toolbarFormSource(std::string_view operation) const;
+    void showSoftware(std::string_view requested, std::string_view overlay);
     void retireLocal();
     void installNotification(NotificationIdentity entry, std::string_view currentPane);
     void openLayout(PaneHandoff handoff, std::string_view overlay);

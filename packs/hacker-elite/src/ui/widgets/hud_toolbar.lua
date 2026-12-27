@@ -12,6 +12,7 @@ local function compose(state, height, part)
   local upgrade = part == "connection-analysis"
   if not upgrade then
     icon("hud_software", "hud/software", 3, height - 70, 53, "software", "toolbar.software")
+    host.bind_form(toolbar.launcher)
   end
   local y = height - 42
   for i, pane in ipairs(toolbar.panes) do
@@ -35,7 +36,7 @@ local function handle(state, action, upgraded, selected, lan_view)
     return state
   end
   if action == "software" then
-    host.command("navigate", action)
+    host.command("navigate", toolbar.launcher)
     return state
   end
   local pane = toolbar.find(action)

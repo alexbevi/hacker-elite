@@ -29,6 +29,7 @@ local analysis = "hacker-elite:connection-analysis"
 local composer = "hacker-elite:mail-composer"
 local finance = "hacker-elite:finance-pane"
 local hardware = "hacker-elite:hardware-pane"
+local launcher = "hacker-elite:software-launcher"
 local memory = "hacker-elite:memory-pane"
 local status = "hacker-elite:status-pane"
 
@@ -42,8 +43,8 @@ local function navigation()
     expect("close", "mission", "compact", true, "close")
     expect("mission", "message", "compact", true, "notification")
     expect("reply", "mission", "compact", false, "reply", composer)
-    expect("software", memory, "compact", false, "launcher", "show")
-    expect("software", memory, "compact", true, "launcher", "hide")
+    expect(launcher, memory, "compact", false, "launcher", launcher)
+    expect(launcher, memory, "compact", true, "launcher")
     expect("unknown", "none", "compact", false, "")
     return nil
 end
@@ -80,8 +81,8 @@ local function pane_forms()
 end
 
 local function overlay_forms()
-    assert(host.step_text("handle", "launcher", "compact") == "hud.software")
-    assert(host.step_text("handle", "launcher", "layout") == "hud.software")
+    assert(host.step_text("handle", launcher, "compact") == launcher)
+    assert(host.step_text("handle", launcher, "layout") == launcher)
     assert(host.step_text("handle", "gateway-layout", "expanded") == "overlay.gateway")
     assert(host.step_text("handle", "gateway-layout", "compact") == "overlay.gateway")
     assert(host.step_text("handle", "unknown", "compact") == "")

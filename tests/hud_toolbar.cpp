@@ -149,7 +149,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                  {"hud_memory", HudToolbar::PackPane{"hacker-elite:memory-pane"}},
                  {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
                  {"hud_finance", HudToolbar::PackPane{"hacker-elite:finance-pane"}}, {"hud_sendmail", HudToolbar::PackPane{"hacker-elite:mail-composer"}}}}) {
-            toolbar.setSelection(HudAction::None);
+            toolbar.setSelection(HudToolbar::ClosePane{});
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == action && !toolbar.takeRequest(),
                     "Default toolbar route or one-shot intent differs");
@@ -161,10 +161,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             pointer(toolbar, buttons, id, SDL_EVENT_MOUSE_BUTTON_DOWN);
             pixel(toolbar, buttons, id, {220, 0, 0});
             click(toolbar, buttons, id);
-            require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+            require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::ClosePane{}},
                     "Selected toolbar button did not request local close");
         }
-        toolbar.setSelection(HudAction::None);
+        toolbar.setSelection(HudToolbar::ClosePane{});
         toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 701);
         toolbar.update(1401);
         const auto analysis = buttons.get("hud_analyser");
@@ -185,9 +185,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
         pixel(toolbar, buttons, "hud_analyser", {230, 10, 10});
         click(toolbar, buttons, "hud_analyser");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::ClosePane{}},
                 "Selected analyser did not request local close");
-        rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
+        rejects([&] { toolbar.setSelection(HudToolbar::PackPane{"missing:form"}); });
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:memory-pane"});
         require(!buttons.get("hud_lanview"), "LAN View appeared before attachment");
         toolbar.installUpgrade(HudUpgrade::LanView, 1401);
@@ -202,10 +202,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.removeUpgrade(HudUpgrade::LanView);
         require(!buttons.get("hud_lanview") && !toolbar.takeLanViewRequest(), "Removed LAN View retained an intent");
         click(toolbar, buttons, "hud_software");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Software},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:software-launcher"}},
                 "Software menu did not issue its independent toggle intent");
         pixel(toolbar, buttons, "hud_memory", {0, 220, 0});
-        rejects([&] { toolbar.setSelection(HudAction::Software); });
+        rejects([&] { toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:software-launcher"}); });
         click(toolbar, buttons, "hud_hardware");
         click(toolbar, buttons, "hud_finance");
         require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
@@ -285,7 +285,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!toolbar.takeRequest() && toolbar.takeError() && messages.visible(),
                 "Replacement bypassed upgrade ownership");
         messages.close();
-        toolbar.setSelection(HudAction::None);
+        toolbar.setSelection(HudToolbar::ClosePane{});
         click(toolbar, buttons, "shortcut");
         require(!toolbar.takeRequest() && !toolbar.takeError(), "Failed provider kept dispatching");
     }
@@ -311,7 +311,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Translated toolbar redirected navigation");
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:hardware-pane"});
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::ClosePane{}},
                 "Translated toolbar changed same-button closing");
         pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));

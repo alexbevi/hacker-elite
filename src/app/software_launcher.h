@@ -16,10 +16,11 @@ public:
         std::vector<PlaySound> cues;
     };
     using Launch = std::function<bool(const Selection &)>;
-    static constexpr std::string_view operation = "hud.software";
+    static constexpr std::string_view snapshot = "installed-software";
     SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
-                     GameSession &session, std::uint32_t now, ScriptCancellation cancellation = {}, Launch launch = {},
-                     std::string_view route = operation);
+                     GameSession &session, std::uint32_t now, std::string_view route,
+                     ScriptCancellation cancellation = {}, Launch launch = {},
+                     std::shared_ptr<const ContentSet> retainedContent = {});
     ~SoftwareLauncher() { cancel(); }
     static void reload(std::unique_ptr<SoftwareLauncher> &active, ViewSource source, std::uint32_t now);
     std::string_view routeName() const { return _form->operation; }
@@ -39,7 +40,7 @@ private:
     enum class Composition { Open, Restore };
     SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                      GameSession &session, std::uint32_t now, ScriptCancellation cancellation, Launch launch,
-                     Composition composition, std::string_view route);
+                     Composition composition, std::string_view route, std::shared_ptr<const ContentSet> retainedContent = {});
     bool live() const;
     void fail(const std::exception &why);
     void dispatch(const std::string &action, Button &button, ViewMenu::Event event);
@@ -64,6 +65,7 @@ private:
     bool _failed = false;
     SoundCommandQueue _sounds;
     std::weak_ptr<Button> _dialog;
+    std::shared_ptr<const ContentSet> _retainedContent;
     std::shared_ptr<GameEntry::Form> _form;
     ViewMenu _menu;
 };

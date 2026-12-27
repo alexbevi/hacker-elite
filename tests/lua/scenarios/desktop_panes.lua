@@ -268,7 +268,9 @@ function check.invalid_overlay()
     for _, control in ipairs({ "hud_software", mission }) do
         click(control)
         local diagnostic = host.diagnostic()
-        assert(host.modal() and host.contains(diagnostic, "cannot request a data source or parent"), diagnostic)
+        local expected = control == "hud_software" and "not registered for this snapshot" or
+            "cannot request a data source or parent"
+        assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
         assert(host.control(body) == editor and host.caption(body) == "draft" and host.control(large) == map)
         assert(not host.exists("hud_swmenu 1") and not host.exists("gateway_background"))
         assert(host.sounds("sounds/close.wav", 25) == 0 and host.record() == world)

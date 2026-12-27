@@ -302,7 +302,6 @@ one data source for the authorized operation.
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
-| `hud.software` | [Software launcher](#software-launcher) | None |
 | `hud.toolbar` | [HUD toolbar](#hud-toolbar) | None |
 | `quicksaves` | [Quicksave widget](#quicksave-widget) | `host.collection("slots")` |
 | `login.options` | [Login Options](#login-options) | None |
@@ -738,7 +737,7 @@ action, a launcher visibility flag, the current pane and the overlay
 | --- | --- | --- |
 | Registered toolbar form ID | `show`, ID | Prepare a fresh pane. The current toolbar must offer the destination. |
 | Toolbar `none` or view `close` | `close`, `""` | Retire the local pane and clear its selection. |
-| `software` | `launcher`, `show` or `hide` | Toggle the menu independently of the local pane. |
+| Registered launcher ID | `launcher`, ID or `""` | Open the registered launcher, or close it with an empty argument. The local pane stays open. |
 | `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
 | `reply` | `reply`, registered form ID | Open the composer with the current reader's prepared fields and claims. |
 | `expand` or `layout` | `expand` or `layout`, `retire` | Open the overlay and capture the outgoing draft or memory position. |
@@ -762,11 +761,13 @@ requires its original snapshot. A conflicting declaration rejects reload and
 keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
-receives `handle(kind, overlay)` when opening the `launcher` or
+receives `handle(destination, overlay)` when opening a launcher or
 `gateway-layout`. The overlay argument is the current `compact`,
-`expanded`, or `layout` presentation. Return a registered game-entry
-operation of at most 128 bytes. The defaults are `hud.software` and
-`overlay.gateway`. The open overlay retains its operation during F5.
+`expanded`, or `layout` presentation. For a launcher, return a qualified
+form ID registered for the installed software snapshot. The default
+returns the toolbar's requested launcher ID. For Gateway Layout, return
+the game-entry operation, which defaults to `overlay.gateway`.
+The open overlay retains its operation or form ID during F5.
 A failed form leaves the overlay stack and local pane intact, and the
 player can dismiss the error and retry.
 
@@ -1571,8 +1572,10 @@ and discards its staged sound. A rejected reopen keeps the live task.
 
 ### Software launcher
 
-`hud.software` selects [hacker-elite:software-launcher](../../packs/hacker-elite/src/ui/widgets/software_launcher.lua).
-The [desktop route](#desktop-pane-routing) toggles this overlay independently of local panes.
+The bundled toolbar requests the registered
+[hacker-elite:software-launcher](../../packs/hacker-elite/src/ui/widgets/software_launcher.lua)
+with the `installed-software` snapshot.
+The [desktop route](#desktop-pane-routing) toggles it independently of local panes.
 Return a nonempty state from `open()`. Use `compose(state, count)` to prepare
 the first menu and return `"menu"`. Each invocation sees the current
 [file array](files.md#gateway-file-bank-contract), including holes. For indices
@@ -1634,13 +1637,14 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. Use `none` to close and `software` for the independent launcher.
-Neither destination highlights an icon.
+input. Use `none` to close the local pane.
 
 In the base or Connection Analysis section, `host.toggle_when(form_id)`
 binds an image to a [registered form](#independently-registered-desktop-forms)
 in the selected toolbar provider's pack or a declared direct dependency.
-Use the qualified view ID as the destination of `navigate`. A destination
+Use `host.bind_form(form_id)` to allow navigation without a selected image,
+as with the independent Software launcher. Use the qualified view ID as
+the destination of `navigate`. A destination
 bound only in the Analysis section requires that section to be attached.
 Removing the upgrade clears pending requests and retires a selected pane
 that depended on that section. Desktop reports the qualified ID as
@@ -2167,12 +2171,13 @@ read-only projection. The registration belongs to the original view target.
 A replacement for that target receives the same bindings. The local
 projections are [`agent-status`](#status-pane) for ratings and completed
 objectives, [`gateway-hardware`](#hardware-pane) for installed
-equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list, and
-[`player-accounts`](#finance-pane) for Finance's account rows, and
-[`mail-draft`](#mail-composer) for the editable draft and reply fields, and
+equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list,
+[`player-accounts`](#finance-pane) for Finance's account rows,
+[`mail-draft`](#mail-composer) for the draft and reply fields, and
 [`connection-systems`](#connection-analysis-pane) for the Analysis diagram.
-These projections support a compose-time close cue. The host rejects an
-unavailable snapshot before publication.
+The independent [Software launcher](#software-launcher) declares
+`installed-software`. Each adapter validates its expected snapshot before
+publishing the form.
 
 A local form without a snapshot can issue `host.command("pack.action", local_action_name)`
 and return its current state. Desktop takes the request from the active

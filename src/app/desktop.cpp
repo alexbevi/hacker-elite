@@ -1292,7 +1292,7 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
             _expanded->draw();
         }
         if (handoff == PaneHandoff::Retire)
-            installLocal(HudAction::None);
+            installLocal(HudToolbar::ClosePane{});
         else if (!local.empty())
             _buttons.raiseGroup(local);
         replacement.commit();
@@ -2809,8 +2809,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
     const auto *reply = std::get_if<MailReplyRequest>(&navigation);
     std::string action;
-    if (const auto *toolbar = std::get_if<HudAction>(&navigation)) {
-        action = HudToolbar::name(*toolbar);
+    if (std::holds_alternative<HudToolbar::ClosePane>(navigation)) {
+        action = "none";
     } else if (const auto *pack = std::get_if<HudToolbar::PackPane>(&navigation)) {
         failure = FailureRoute::Desktop;
         action = pack->target;
@@ -2848,13 +2848,13 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     if (name == "show") {
         failure = FailureRoute::Desktop;
         const auto pane = _toolbar->resolve(argument);
-        if (pane == HudToolbar::Request{HudAction::None} || pane == HudToolbar::Request{HudAction::Software})
-            throw std::runtime_error("Expected a local pane");
+        if (!_toolbar->bindsForm(argument))
+            throw std::runtime_error("Expected a selectable local pane");
         prepare();
         installLocal(pane);
     } else if (name == "close" && argument.empty()) {
         prepare(_localPane.closeSound(_emptyClose));
-        installLocal(HudAction::None);
+        installLocal(HudToolbar::ClosePane{});
     } else if (name == "notification" && argument.empty() && notification && !notification->close) {
         prepare();
         failure = FailureRoute::Desktop;
@@ -2863,12 +2863,14 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         prepare();
         failure = FailureRoute::Desktop;
         installLocal(HudToolbar::PackPane{argument}, &reply->fields);
-    } else if (name == "launcher" && (argument == "show" || argument == "hide")) {
+    } else if (name == "launcher") {
+        failure = FailureRoute::Desktop;
         prepare();
-        if (argument == "hide") _software.reset();
+        if (argument.empty()) _software.reset();
         else if (!launcher) {
-            failure = FailureRoute::Desktop;
-            showSoftware(overlay);
+            if (!std::holds_alternative<HudToolbar::PackPane>(_toolbar->resolve(argument)))
+                throw std::runtime_error("Expected a registered launcher destination");
+            showSoftware(argument, overlay);
         }
     } else if (name == "compact" && argument.empty() && _layout) {
         prepare(_layout->closeSound());
@@ -2900,13 +2902,21 @@ std::string Desktop::selectDesktopForm(std::string_view policy, std::string_view
         throw std::runtime_error("Invalid desktop view operation");
     return operation;
 }
-void Desktop::showSoftware(std::string_view overlay) {
-    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", "launcher", overlay);
+std::shared_ptr<const ContentSet> Desktop::toolbarFormSource(std::string_view operation) const {
+    const auto accepted = _viewSources.find(HudToolbar::operation);
+    if (accepted != _viewSources.end() && accepted->second && accepted->second->desktopForm(operation))
+        return accepted->second;
+    return {};
+}
+void Desktop::showSoftware(std::string_view requested, std::string_view overlay) {
+    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", requested, overlay);
     ButtonManager::Replacement replacement(_buttons, {});
     const auto *views = selectedView(operation);
-    ViewSource source(*_shared, views ? *views : *_shared->content);
+    auto toolbarSource = views ? nullptr : toolbarFormSource(operation);
+    const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
+    ViewSource source(*_shared, views ? *views : fallback);
     auto next = std::make_unique<SoftwareLauncher>(*_renderer, std::move(source), _buttons, _messages, *_session, _now,
-        ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); }, operation);
+        operation, ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); }, std::move(toolbarSource));
     next->draw();
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -2934,22 +2944,16 @@ std::unique_ptr<LocalFormPane> Desktop::prepareLocalForm(const ContentSet &conte
 }
 
 void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
-    if (pane == HudToolbar::Request{HudAction::None}) {
+    if (pane == HudToolbar::Request{HudToolbar::ClosePane{}}) {
         retireLocal();
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
-        const auto *pack = std::get_if<HudToolbar::PackPane>(&pane);
-        const auto paneName = pack ? std::string_view(pack->target) : HudToolbar::name(std::get<HudAction>(pane));
+        const auto &paneName = std::get<HudToolbar::PackPane>(pane).target;
         const auto operation = selectDesktopForm("hacker-elite:desktop-pane-form", paneName,
                                                  reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
-        std::shared_ptr<const ContentSet> toolbarSource;
-        if (pack && !selected) {
-            const auto accepted = _viewSources.find(HudToolbar::operation);
-            if (accepted != _viewSources.end() && accepted->second && accepted->second->desktopForm(operation))
-                toolbarSource = accepted->second;
-        }
+        auto toolbarSource = selected ? nullptr : toolbarFormSource(operation);
         const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
         const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
@@ -2995,7 +2999,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         retireLocal();
         _localPane = std::move(next);
         replacement.commit();
-        if (reply && !_toolbar->bindsForm(paneName)) pane = HudAction::None;
+        if (reply && !_toolbar->bindsForm(paneName)) pane = HudToolbar::ClosePane{};
     }
     _toolbar->setSelection(std::move(pane));
     _notifications->setSelection({});
@@ -3012,7 +3016,7 @@ void Desktop::installNotification(NotificationIdentity entry, std::string_view c
     next->draw();
     retireLocal();
     _localPane.install(std::move(next));
-    _toolbar->setSelection(HudAction::None);
+    _toolbar->setSelection(HudToolbar::ClosePane{});
     _notifications->setSelection(entry);
     replacement.commit();
 }
@@ -3044,7 +3048,7 @@ void Desktop::openLayout(PaneHandoff handoff, std::string_view overlay) {
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     auto next = prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Layout), operation);
-    if (handoff == PaneHandoff::Retire) installLocal(HudAction::None);
+    if (handoff == PaneHandoff::Retire) installLocal(HudToolbar::ClosePane{});
     _map->setAnimation(animation);
     if (_expandedActive)
         _expanded->clearStatus();
@@ -3817,7 +3821,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
                     analysis->update(*_session, now);
                 } catch (const std::exception &error) {
                     _localPane.reset();
-                    _toolbar->setSelection(HudAction::None);
+                    _toolbar->setSelection(HudToolbar::ClosePane{});
                     record("desktop.connection-analysis", error.what());
                 }
             }
@@ -4160,7 +4164,7 @@ void Desktop::sendMail(SessionDraft draft) {
         // The accepted candidate already cleared the draft. Ordinary pane
         // retirement would store the old visible fields over that result.
         _localPane.reset();
-        _toolbar->setSelection(HudAction::None);
+        _toolbar->setSelection(HudToolbar::ClosePane{});
         _notifications->setSelection({});
         retirement.commit();
     } catch (const std::exception &error) {
@@ -4937,7 +4941,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     _layout.reset();
     _software.reset();
     const auto *pane = localFormPane();
-    if (analysisPane() || (pane && !pane->isStatus() && pane->isInspection())) installLocal(HudAction::None);
+    if (analysisPane() || (pane && !pane->isStatus() && pane->isInspection())) installLocal(HudToolbar::ClosePane{});
     if (_toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis)) retireLocal();
     _toolbar->removeUpgrade(HudUpgrade::LanView);
 }

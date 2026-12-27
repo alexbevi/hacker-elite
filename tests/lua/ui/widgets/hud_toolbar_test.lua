@@ -41,8 +41,8 @@ end
 
 local function launcher()
   local state = host.open()
-  navigate(state, "software", false, memory, "software")
-  navigate(state, "software", true, analysis, "software")
+  navigate(state, "software", false, memory, "hacker-elite:software-launcher")
+  navigate(state, "software", true, analysis, "hacker-elite:software-launcher")
   return nil
 end
 

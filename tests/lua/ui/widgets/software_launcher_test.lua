@@ -1,15 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("live_selection", "hacker-elite:software-launcher", "")
   host.test("stale_selection", "hacker-elite:software-launcher", "")
   host.test("quick_launch", "hacker-elite:software-launcher", "quick-launch")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("hud.software") == "hacker-elite:software-launcher")
-  assert(host.event("hud.software", "action", "launch", 0, 0, false) == "launch")
   return nil
 end
 
@@ -47,5 +40,5 @@ local function quick_launch()
   return nil
 end
 
-return { cases = cases, route = route, live_selection = live_selection, stale_selection = stale_selection,
+return { cases = cases, live_selection = live_selection, stale_selection = stale_selection,
          quick_launch = quick_launch }

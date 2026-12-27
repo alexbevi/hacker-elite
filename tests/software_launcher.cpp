@@ -1158,7 +1158,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0);
+            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0,
+                                      "hacker-elite:software-launcher");
             launcher.takeSoundCommands();
             buttons.remove("hud_swmenu 1");
             const auto replacement = buttons.add("hud_swmenu 1", {0, 0, 1, 1});
@@ -1174,7 +1175,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0, token);
+            SoftwareLauncher launcher(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, 0,
+                                      "hacker-elite:software-launcher", token);
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             launcher.draw();

@@ -26,19 +26,21 @@ float displayedVersion(const Message &format, float value) {
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
-                                   ScriptCancellation cancellation, Launch launch, std::string_view route)
+                                   std::string_view route, ScriptCancellation cancellation, Launch launch,
+                                   std::shared_ptr<const ContentSet> retainedContent)
     : SoftwareLauncher(renderer, std::move(source), buttons, messages, session, now, std::move(cancellation),
-                       std::move(launch), Composition::Open, route) {}
+                       std::move(launch), Composition::Open, route, std::move(retainedContent)) {}
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
                                    ScriptCancellation cancellation, Launch launch, Composition composition,
-                                   std::string_view route)
+                                   std::string_view route, std::shared_ptr<const ContentSet> retainedContent)
     : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
       _locale(source.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
       _canonicalVersion(source.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
                         {{"version", ArgumentType::Number}}),
-      _form(std::make_shared<GameEntry::Form>(source.content, route, "", "Software")),
+      _retainedContent(std::move(retainedContent)),
+      _form(std::make_shared<GameEntry::Form>(source.content, route, GameEntry::Form::Direct::Desktop, snapshot)),
       _menu(renderer, std::move(source), buttons, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, Button &button, ViewMenu::Event event) {
                 if (form.lock()) dispatch(action, button, event);
@@ -182,10 +184,8 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
 
     std::vector<ScriptValue> args{_form->page, std::int64_t(bank.entries().size())};
     if (!initial) {
-        const auto routed = GameEntry::handle(_form->content, _form->operation, {"action", action}, false);
-        if (routed.empty()) return;
         const auto bounds = row ? row->control->bounds : SDL_Rect{};
-        args.insert(args.end(), {routed, row ? row->id : "", std::int64_t(bounds.x), std::int64_t(bounds.y),
+        args.insert(args.end(), {action, row ? row->id : "", std::int64_t(bounds.x), std::int64_t(bounds.y),
                                  std::int64_t(bounds.w), row ? row->tag : "", row ? row->value : 0.0,
                                  row && (restoring || _buttons.getCurrentButton() == row->control)});
     }

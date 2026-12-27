@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local toolbar = {}
+local toolbar = { launcher = "hacker-elite:software-launcher" }
 toolbar.panes = {
   { name = "hardware", destination = "hacker-elite:hardware-pane" },
   { name = "memory", destination = "hacker-elite:memory-pane" },

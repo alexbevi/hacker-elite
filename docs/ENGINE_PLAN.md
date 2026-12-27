@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Software launcher onto the registered form path.**
-Let the toolbar select the launcher by registered ID. Preserve its separate
-lifetime, ownership checks and task-start publication while removing its
-native toolbar destination.
+**Register the Gateway layout overlay in its pack.**
+Request the layout by qualified form ID and bind its diagram snapshot.
+Preserve map suspension, local-pane policy and the close handoff.
 
 ## Desktop and core simulation priorities
 

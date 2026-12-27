@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local operations = {
-    launcher = "hud.software",
+    ["hacker-elite:software-launcher"] = "hacker-elite:software-launcher",
     ["gateway-layout"] = "overlay.gateway",
 }
 

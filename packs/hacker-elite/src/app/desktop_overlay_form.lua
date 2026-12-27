@@ -1,12 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local operations = {
-    launcher = "hud.software",
-    ["gateway-layout"] = "overlay.gateway",
-}
+local toolbar = (...).toolbar_panes
 
 local function handle(kind, _)
-    return operations[kind] or ""
+    if kind == "gateway-layout" then return "overlay.gateway" end
+    return toolbar.is_form_id(kind) and kind or ""
 end
 
 local function empty()
