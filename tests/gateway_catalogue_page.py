@@ -38,6 +38,20 @@ def variants(root, base):
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
     model = json.loads((base / "manifest.json").read_text())
+    for name, body in {
+        "gateway-restore-invalid": 'return "exchange"',
+        "gateway-restore-recover": 'assert(restored and ready and destroyed); return "recover"',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("gateway-restore-v1")
+        rule = "gateway.restore"
+        manifest["behaviors"] = {"restore": dict(model["behaviors"][rule], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{rule}": "restore"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            f"return {{restore = function(restored, ready, destroyed) {body} end}}", encoding="utf-8")
     removal_rule = "gateway.exchange-removals"
     for name, compose in {
         "exchange-removals-reverse": """function(count)

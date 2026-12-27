@@ -43,6 +43,7 @@
     "gateway-catalogue-v1",
     "gateway-exchange-v1",
     "gateway-exchange-v2",
+    "gateway-restore-v1",
     "hardware-market-v2",
     "gateway-devices-v1",
     "gateway-revelation-v1",
@@ -1447,6 +1448,13 @@
         "host_calls": 2048
       },
       "state_schema": null
+    },
+    "gateway.restore": {
+      "script": "src/game/hardware/gateway_restore.lua",
+      "state_schema": null,
+      "exports": {
+        "restore": {"function": "restore", "arguments": ["boolean", "boolean", "boolean"], "result": "string"}
+      }
     },
     "gateway.exchange-removals": {
       "script": "src/game/hardware/gateway_exchange_removals.lua",

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway restore decision into the pack.**
-Let the pack choose when to install a ready exchange or recover a former
-gateway while opening a session. Keep the captured order, candidate
-validation and atomic publication native. Verify restart behavior against
-the [gateway exchange contract](content/services.md#gateway-exchanges).
+**Move opening world mode selection into the pack.**
+Let Lua select date-only setup or the registration warm-up for a new
+session. Preserve the default ordering of clock, world and registration
+effects, and verify a replacement through checked session preparation.
 
 ## Desktop and core simulation priorities
 

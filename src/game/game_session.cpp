@@ -66,6 +66,39 @@ void disconnect(SessionState &state) {
     state.connected = false;
     state.route = {"127.0.0.1"};
 }
+
+enum class GatewayRestore { Keep, Exchanged, Recovered };
+
+GatewayRestore restoreGateway(const ContentSet &content, SessionState &state, SessionOrigin origin,
+                              const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:gateway.restore";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto restore = exports.find("restore");
+    if (!selected.requirements.contains("gateway-restore-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || restore == exports.end() || restore->second.result != String ||
+        !std::ranges::equal(restore->second.arguments, std::array{Boolean, Boolean, Boolean}))
+        throw std::runtime_error("Invalid gateway restore contract");
+
+    const bool restored = origin == SessionOrigin::Restored;
+    const bool ready = state.gateway.readyExchange.has_value();
+    const bool destroyed = state.gateway.selfDestructed;
+    const std::array<ScriptValue, 3> args{restored, ready, destroyed};
+    const auto provider = content.activate(target, {}, cancellation);
+    const auto choice = std::get<std::string>(provider->invoke("restore", args, cancellation));
+    if (choice == "keep") return GatewayRestore::Keep;
+    if (choice == "exchange" && restored && ready) {
+        installGatewayExchange(content, state, cancellation);
+        return GatewayRestore::Exchanged;
+    }
+    if (choice == "recover" && restored && destroyed) {
+        state.gateway.selfDestructed = false;
+        return GatewayRestore::Recovered;
+    }
+    throw std::runtime_error("Gateway restore selected an unavailable transition");
+}
+
 constexpr WorldPoint openingLocalhost{284, 73};
 SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
@@ -446,10 +479,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
-    const bool exchange = origin == SessionOrigin::Restored && state->gateway.readyExchange.has_value();
-    if (exchange) installGatewayExchange(content, *state, cancellation);
-    const bool recoveredGateway = origin == SessionOrigin::Restored && state->gateway.selfDestructed;
-    if (recoveredGateway) state->gateway.selfDestructed = false;
+    const auto gatewayRestore = restoreGateway(content, *state, origin, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld) {
         std::optional<Image> mask;
@@ -519,8 +549,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     auto opening = SessionOpening(storage, std::move(state), origin, std::move(stored), content.sha256(), std::move(clock),
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
-    opening._gatewayExchanged = exchange;
-    opening._gatewayRecovered = recoveredGateway && !exchange;
+    opening._gatewayExchanged = gatewayRestore == GatewayRestore::Exchanged;
+    opening._gatewayRecovered = gatewayRestore == GatewayRestore::Recovered;
     if (opening._state->unregisteredOpening()) opening._pendingRegisteredRank = registeredRank;
     return opening;
 }

@@ -637,10 +637,26 @@ operations. The default accepts the first due dispatch. A false result
 discards the update and leaves the paid order queued. Providers using `gateway-exchange-v1` keep their existing `order` and
 `install` signatures and accept delivery automatically. When delivery is
 accepted, the event stages the new definition and sends Ready mail. The current
-gateway remains live until the next successful login. Restore applies the ready
-definition before preflighting the desktop. It clears the former gateway’s
-self-destruct flag and proximity, advances the gateway instance ID and shows the
-[upgrade notice](#gateway-upgrade-notice).
+gateway remains live until the exchange is installed.
+
+The stateless
+[`hacker-elite:gateway.restore`](../../packs/hacker-elite/src/game/hardware/gateway_restore.lua)
+behavior requires `gateway-restore-v1` and exports
+`restore(restored, ready_exchange, self_destructed) -> string`. The default
+returns `exchange` for a ready order on restore, `recover` for a saved
+self-destruct flag if no order is ready, and `keep` otherwise.
+`exchange` requires the captured ready order and `recover` requires the
+saved flag. Both require a restored session. A replacement may return
+`keep` to defer the transition or recover a gateway while retaining a ready
+order.
+
+The host applies the selected transition to the pending session. Exchange
+installs the captured definition, clears the self-destruct flag and proximity,
+and advances the instance ID. Recovery clears the flag and preserves the
+captured gateway. Both lead to the [upgrade notice](#gateway-upgrade-notice).
+A rejected policy discards the candidate and leaves the stored session intact.
+The [native restore evidence](../evidence/obituary-ui.md#gateway-connection-loss)
+records the precedence used by the bundled rule.
 
 `install(cpu_count, memory, security_count, max_cpus, max_memory, max_security)`
 may inspect and remove CPUs by one-based index, trim memory to the captured

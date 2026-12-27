@@ -764,6 +764,40 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto saved = shared->sessions->load(profile, selected);
             require(saved && !saved->state.gateway.readyExchange && saved->state.messages.back() == notice,
                     "Completed exchange notice did not survive save and reload");
+
+            const auto installedFiles = diskSnapshot(home);
+            const auto invalidRestore = ContentSet::load({base, root / "gateway-restore-invalid"}, &shared->data);
+            bool invalidChoice = false;
+            try {
+                (void)prepareSession(*shared->sessions, invalidRestore, profile, {}, {}, nullptr,
+                                     shared->resources->reader());
+            } catch (const std::runtime_error &error) {
+                invalidChoice = std::string_view(error.what()).find("Gateway restore selected an unavailable transition")
+                                != std::string_view::npos;
+            }
+            require(invalidChoice && diskSnapshot(home) == installedFiles,
+                    "An unavailable restore action changed the installed save");
+
+            auto recoverable = saved->state;
+            recoverable.gateway = downgrade.gateway;
+            shared->sessions->save(recoverable, *shared->content);
+            const auto beforeRecovery = diskSnapshot(home);
+            const auto recovery = ContentSet::load({base, root / "gateway-restore-recover"}, &shared->data);
+            auto recovered = prepareSession(*shared->sessions, recovery, profile, {}, {}, nullptr,
+                                            shared->resources->reader());
+            auto expectedGateway = downgrade.gateway;
+            expectedGateway.selfDestructed = false;
+            require(recovered.gatewayRecovered() && !recovered.gatewayExchanged() &&
+                        recovered.state()->gateway == expectedGateway && diskSnapshot(home) == beforeRecovery,
+                    "Selected recovery lost the ready order or changed the save during preparation");
+            GameSession recoveredSession;
+            recoveredSession.publish(recovered, recovery);
+            recoveredSession.save(*shared->sessions, recovery);
+            const auto resumed = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
+                                                shared->resources->reader());
+            require(resumed.gatewayExchanged() && !resumed.gatewayRecovered(),
+                    "Deferred exchange was not selected on the next opening");
+            checkDowngrade(*resumed.state(), defaultItems);
         } else {
             installGatewayExchange(*shared->content, downgrade, {});
             checkDowngrade(downgrade, defaultItems);
