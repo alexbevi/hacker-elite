@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the post-connection onboarding route into Lua.**
-Let the selected pack route from a connected checkpoint after the connection
-sequence completes. Preserve commit, startup retry and Return behavior, and
-reuse the accepted checkpoint on retries.
+**Move boot and desktop destination selection into Lua.**
+Let the pack select the destination from a prepared nonterminal session.
+Keep boot-completion and save checks in the host, and verify new and
+restored sessions and destination retry.
 
 ## Desktop and core simulation priorities
 

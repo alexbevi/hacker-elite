@@ -715,18 +715,22 @@ void Frontend::publishGateway(GatewaySelection choice, std::uint32_t now) {
         std::fputs("Hacker Elite: Could not display gateway storage feedback\n", stderr);
     }
 }
-Frontend::CheckpointDestination Frontend::selectCheckpointDestination(CheckpointEntry entry,
-                                                                       OnboardingProfile::Stage stage) const {
+Frontend::CheckpointDestination Frontend::selectCheckpointDestination(CheckpointEntry entry, OnboardingProfile::Stage stage,
+                                                                      std::optional<ConnectionHandoff> handoff) const {
     constexpr std::array entries{"published", "retry", "resume"};
     const bool connected = stage == OnboardingProfile::Stage::GatewayConnected;
-    const std::array<ScriptValue, 2> args{
+    std::vector<ScriptValue> args{
         std::string(entries.at(static_cast<std::size_t>(entry))), std::string(connected ? "connected" : "selected"),
     };
+    if (handoff) args.emplace_back(std::string(*handoff == ConnectionHandoff::Complete ? "complete" : "retry"));
     const auto rule = _shared->content->activateView("hacker-elite:onboarding-destination");
     const auto choice = std::get<std::string>(rule->invoke("handle", args));
     if (!connected && choice == "explanation") return CheckpointDestination::Explanation;
     if (!connected && choice == "connection") return CheckpointDestination::Connection;
-    if (entry == CheckpointEntry::Resume && connected && choice == "session") return CheckpointDestination::Session;
+    if (entry == CheckpointEntry::Resume && connected) {
+        if (choice == "session") return CheckpointDestination::Session;
+        if (handoff && choice == "stay") return CheckpointDestination::Stay;
+    }
     throw std::runtime_error("Invalid onboarding checkpoint destination");
 }
 
@@ -851,7 +855,7 @@ void Frontend::consumeConnection(std::uint32_t now) {
     } else if (action == "publish") {
         publishConnection(now);
     } else if (action == "enter-session") {
-        enterSession(*_onboardingProfile, now);
+        routeConnectedCheckpoint(ConnectionHandoff::Retry, now);
     } else if (returning && action.empty()) {
         const auto &catalogs = _shared->content->catalogs();
         _connection->messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
@@ -873,7 +877,7 @@ void Frontend::publishConnection(std::uint32_t now) {
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n", stderr);
     if (result.succeeded()) {
         _connection->commitCompletion();
-        enterSession(*_onboardingProfile, now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        routeConnectedCheckpoint(ConnectionHandoff::Complete, now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
         return;
     }
 
@@ -890,6 +894,24 @@ void Frontend::publishConnection(std::uint32_t now) {
         std::fputs("Hacker Elite: Gateway connection failure feedback rejected\n", stderr);
     }
     _connection->reportCompletionFailure(reason, now);
+}
+
+void Frontend::routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t now) {
+    CheckpointDestination destination;
+    try {
+        if (!_onboardingProfile || _onboardingProfile->stage != OnboardingProfile::Stage::GatewayConnected)
+            throw std::logic_error("Session handoff requires a connected checkpoint");
+        destination = selectCheckpointDestination(CheckpointEntry::Resume, _onboardingProfile->stage, handoff);
+    } catch (const std::exception &) {
+        _failed = true;
+        const auto reference = reportSessionFailure("Route connected checkpoint", "select destination", std::current_exception());
+        _connection->reportStartupFailure("session_failed", now, Debug::errorReferenceText(reference));
+        return;
+    }
+    if (destination == CheckpointDestination::Session)
+        enterSession(*_onboardingProfile, now);
+    else
+        _connection->reportStartupFailure("session_failed", now);
 }
 
 void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {

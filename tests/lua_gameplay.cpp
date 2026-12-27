@@ -227,6 +227,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};
         }},
+        {"onboarding_connection_route", {String, String, String}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"onboarding_transition", {String, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

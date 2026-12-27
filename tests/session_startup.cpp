@@ -10842,6 +10842,33 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     {
+        auto shared = sharedData("hold-connected-destination");
+        unsigned openingStarts = 0;
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
+                          &SessionStorage::save, [&] { ++openingStarts; return SessionRandom(12345); });
+        reachExplanation(frontend, "HeldHandoff");
+        start(frontend);
+        require(frontend.connection() && frontend.connection()->buttons.get("gateway_retry") &&
+                    frontend.connection()->messages.visible() && !frontend.session() && !frontend.boot() &&
+                    frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewayConnected &&
+                    !fs::exists(root / "active/HeldHandoff.state0") && openingStarts == 1,
+                "Held connected destination lost its completed checkpoint or published a session");
+
+        const auto checkpoint = root / "active/HeldHandoff.tmp";
+        const auto bytes = Detail::readFile(checkpoint, 256 * 1024);
+        const auto writtenAt = fs::last_write_time(checkpoint);
+        const auto arrival = frontend.connection()->buttons.get("loading.start_target2");
+        frontend.update(100000);
+        require(frontend.connection() && frontend.connection()->buttons.get("loading.start_target2") == arrival &&
+                    !frontend.session(), "Holding the connected destination replayed or retried the arrival");
+        retry(frontend, 100001);
+        require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 && openingStarts == 1 &&
+                    Detail::readFile(checkpoint, 256 * 1024) == bytes && fs::last_write_time(checkpoint) == writtenAt,
+                "The connected retry recreated the opening or rewrote its checkpoint");
+        leave(frontend, 100002);
+        removeAgent("HeldHandoff");
+    }
+    {
         auto shared = sharedData("startup-budget");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "BudgetFailure");

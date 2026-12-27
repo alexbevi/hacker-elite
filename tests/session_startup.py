@@ -17,6 +17,7 @@ from tiff_probe import tiff
 from gateway_fixture import write_gateway_catalog
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from catalog_fixture import write_json
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
@@ -31,6 +32,14 @@ def fixtures(root, base):
     (root / "data/surnames.txt").write_text(''.join(f'Surname{i}\n' for i in range(160)) + 'DiscardedFinalToken\n')
     (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
+    route = view_pack(root / "boot-fixtures", "0.1.0", "hold-connected-destination", "onboarding-destination")
+    (route / "layout.lua").write_text("""return {handle = function(entry, checkpoint, connection_event)
+  if checkpoint == "selected" then return "explanation" end
+  assert(checkpoint == "connected" and entry == "resume")
+  if connection_event == "complete" then return "stay" end
+  return "session"
+end}
+""", encoding="utf-8")
     model = json.loads((base / "manifest.json").read_text())
     for name, target, feature, local_id, script in (
         ("opening-no-public-connection", "world.opening-public-connection", "opening-public-connection-v1", "connection",

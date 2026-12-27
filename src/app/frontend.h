@@ -115,13 +115,15 @@ private:
     void enterGateway(std::uint32_t now);
     void publishGateway(GatewaySelection choice, std::uint32_t now);
     enum class CheckpointEntry { Published, Retry, Resume };
-    enum class CheckpointDestination { Explanation, Connection, Session };
+    enum class CheckpointDestination { Explanation, Connection, Session, Stay };
+    enum class ConnectionHandoff { Complete, Retry };
     struct PreparedGatewayConnection {
         std::unique_ptr<LoadingSequence> sequence;
         std::unique_ptr<LoadingSequenceView> view;
     };
     using SelectedGatewayScene = std::variant<std::unique_ptr<PublicServerForm>, PreparedGatewayConnection>;
-    CheckpointDestination selectCheckpointDestination(CheckpointEntry entry, OnboardingProfile::Stage stage) const;
+    CheckpointDestination selectCheckpointDestination(CheckpointEntry entry, OnboardingProfile::Stage stage,
+        std::optional<ConnectionHandoff> handoff = {}) const;
     SelectedGatewayScene prepareSelectedGatewayScene(CheckpointDestination destination, std::uint32_t now);
     bool publishSelectedGatewayScene(SelectedGatewayScene next);
     PreparedGatewayConnection prepareGatewayConnection(std::uint32_t now);
@@ -130,6 +132,7 @@ private:
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
     void publishConnection(std::uint32_t now);
+    void routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t now);
     void enterSession(const OnboardingProfile &profile, std::uint32_t now);
     void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);

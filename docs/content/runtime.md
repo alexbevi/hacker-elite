@@ -1715,11 +1715,16 @@ and any accepted checkpoint. The next submission can retry. C++ validates
 the operation against the request and owns screen replacement and disk writes.
 
 The [destination view](../../packs/hacker-elite/src/app/onboarding_destination.lua)
-`hacker-elite:onboarding-destination` receives `handle(entry, checkpoint)`.
+`hacker-elite:onboarding-destination` receives
+`handle(entry, checkpoint, connection_event)`. The third argument is supplied
+only after the connection checkpoint is committed, with `entry` set to
+`resume`, `checkpoint` set to `connected`, and `connection_event` set to
+`complete` or `retry`. Existing two-argument handlers can keep their routes.
 The entries are `published`, `retry` and `resume`. For a selected checkpoint,
 return `explanation` or `connection`. For a resumed connected checkpoint,
-return `session`. The default opens the explanation for selected checkpoints
-and enters the session for connected ones. A replacement may start the
+return `session`. With a connection event, `stay` holds the completed
+scene and offers Retry. The default opens the explanation for selected
+checkpoints and enters the session for connected ones. A replacement may start the
 connection directly after a successful gateway write or when a selected
 checkpoint resumes. Destination failure preserves the accepted checkpoint
 and current screen. Retry uses the same checkpoint without rewriting it.
@@ -1846,8 +1851,10 @@ receives `handle(event, checkpoint)` before acting on `return`, `complete`,
 or `retry`. The checkpoint is `selected`, `connected`, or `missing`.
 Return takes precedence over completion and sends the accepted `return`
 operation to the game entry. `publish` requires a selected checkpoint and
-starts session preparation after the checked write. `enter-session` requires
-a connected checkpoint and a Retry. It leaves the checkpoint bytes untouched.
+commits the connection before consulting the
+[onboarding destination](#public-server-onboarding-transitions). `enter-session`
+requires a connected checkpoint and a Retry. It consults the same destination
+without rewriting the checkpoint or replaying the arrival.
 `stay` leaves ownership in place. A held or rejected completion or Retry
 keeps the scene and exposes the Retry control with failure feedback.
 Replacements receive checkpoint stages and signals without profile fields.

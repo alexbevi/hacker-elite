@@ -10,6 +10,8 @@ local function selected_and_connected_checkpoints()
   assert(host.frontend_route("retry", "selected") == "explanation")
   assert(host.frontend_route("resume", "selected") == "explanation")
   assert(host.frontend_route("resume", "connected") == "session")
+  assert(host.onboarding_connection_route("resume", "connected", "complete") == "session")
+  assert(host.onboarding_connection_route("resume", "connected", "retry") == "session")
   return nil
 end
 
