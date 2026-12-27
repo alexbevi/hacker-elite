@@ -156,7 +156,7 @@ struct FileToolLayout {
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
     const bool defrag = kind == FileToolKind::Defrag;
     const bool copier = kind == FileToolKind::Copier;
-    const bool canDeclareWork = copier || kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
+    const bool canDeclareWork = copier || defrag || kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
                                 kind == FileToolKind::LogDeleter || kind == FileToolKind::LogUndeleter;
     using enum ScriptKind;
     using namespace ViewArguments;
@@ -410,6 +410,27 @@ std::array<ScriptValue, 11> workPresentationArgs(float version, const FileDelete
             std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed)};
 }
 
+enum class DefragPhase { Target, Working, Finished };
+
+struct DefragWork {
+    DefragPhase phase;
+    std::int32_t required;
+    std::int32_t completed;
+};
+
+struct DefragObservation {
+    DefragWork work;
+};
+
+std::array<ScriptValue, 11> workPresentationArgs(float version, const DefragWork &before,
+                                                 const DefragObservation &sample) {
+    constexpr std::array phases{"target", "working", "finished"};
+    return {double(version), std::string(phases.at(static_cast<std::size_t>(before.phase))),
+            std::string(phases.at(static_cast<std::size_t>(sample.work.phase))), std::string{},
+            std::int64_t{-1}, std::int64_t{0}, std::int64_t{0}, std::int64_t{0},
+            std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed)};
+}
+
 struct DecrypterObservation {
     DecrypterState work;
     bool sourceMissing;
@@ -476,7 +497,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     TextRenderer legacy, shaped;
     std::unique_ptr<Caption> caption;
     std::array<std::unique_ptr<Caption>, 2> labels;
-    bool defragStarted = false;
+    std::optional<std::int32_t> defragCompleted;
     std::optional<Movement> movement;
     std::uint32_t moveDuration = legacyMoveDuration;
     struct EditorView {
@@ -800,12 +821,18 @@ struct FileToolWindow::State final : FileToolPresentation,
             progress = WorkProgress{sample.work.required, sample.work.completed};
     }
 
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const DefragWork &,
+                                    const DefragObservation &sample) {
+        progress = WorkProgress{sample.work.required, sample.work.completed};
+    }
+
     template<class Work>
     static bool canPresentProgress(const Work &work) { return work.slot >= 0; }
 
     static bool canPresentProgress(const FileCopierState &work) { return work.phase != FileCopierPhase::Source; }
     static bool canPresentProgress(const FileDeleterState &work) { return work.phase != FileDeleterPhase::Target; }
     static bool canPresentProgress(const DecrypterState &work) { return work.phase != DecrypterPhase::Target; }
+    static bool canPresentProgress(const DefragWork &work) { return work.phase != DefragPhase::Target; }
 
     template<class Sample, class Work>
     std::unique_ptr<Caption> prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
@@ -952,13 +979,22 @@ struct FileToolWindow::State final : FileToolPresentation,
                                                               bool finished) override {
         if (!isDefrag() || !active()) throw std::logic_error("Gateway compaction presentation is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
-        if (finished || !defragStarted)
-            *next = prepareCaption(finished ? "status.finished" : "status.working", true);
-        const WorkProgress progress{total, done};
-        return std::make_unique<Commit>([self = shared_from_this(), next, progress] {
+        auto progress = workProgress;
+        const DefragWork previous{defragCompleted ? DefragPhase::Working : DefragPhase::Target, total,
+                                  defragCompleted.value_or(0)};
+        const DefragObservation sample{{finished ? DefragPhase::Finished : DefragPhase::Working, total, done}};
+        if (workCaptions) {
+            *next = prepareWorkPresentation(std::span<const DefragObservation>(&sample, 1),
+                                            previous, values.version, progress);
+        } else {
+            observeWorkProgress(progress, previous, sample);
+            if (finished || !defragCompleted)
+                *next = prepareCaption(finished ? "status.finished" : "status.working", true);
+        }
+        return std::make_unique<Commit>([self = shared_from_this(), next, progress, done] {
             self->controls[2]->bounds.w = self->progressWidth(progress, self->progressExtent);
             self->workProgress = progress;
-            self->defragStarted = true;
+            self->defragCompleted = done;
             if (*next) self->caption = std::move(*next);
         });
     }
@@ -1246,7 +1282,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         }
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
-        if (action == FileToolAction::Start && s.values.interaction.running && !s.defragStarted)
+        if (action == FileToolAction::Start && s.values.interaction.running && !s.defragCompleted)
             s.options.execute({s.values.interaction.identity, FileToolAction::Start});
         if (action == FileToolAction::Select) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Select});

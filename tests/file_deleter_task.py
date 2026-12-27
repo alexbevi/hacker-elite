@@ -62,9 +62,8 @@ end
 return {open = empty, compose = compose, handle = handle}
 ''')
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/file_deleter.lua', root / 'file_deleter.lua')
-        folder = view_pack(root, model['version'], 'defrag-window', 'defrag-window',
-                           {'ready': 'Begin pass', 'stop': 'Stop pass'})
-        (folder / 'layout.lua').write_text('''local function empty() return "" end
+        defrag_labels = {'ready': 'Begin pass', 'stop': 'Stop pass', 'finished': 'Packed'}
+        defrag_view = '''local function empty() return "" end
 local function compose()
     host.control("title", 225, 450, 80, 16, "")
     host.control("border", 320, 450, 90, 15, "start")
@@ -72,10 +71,28 @@ local function compose()
     host.control("close", 425, 450, 75, 16, "close")
     host.label("title", "defrag-window:ready")
     host.label("close", "defrag-window:stop")
+    host.work_captions()
+    host.work_progress_policy()
+    host.caption("status.target", "hacker-elite:defrag.ui.status.target", 0)
+    host.caption("status.working", "hacker-elite:defrag.ui.status.working", 0)
+    host.caption("status.packed", "defrag-window:finished", 0)
     return "window"
 end
-return {open = empty, compose = compose, handle = empty}
-''')
+local function handle(version, previous, phase)
+    if phase == "finished" then return "status.packed" end
+    host.update_progress()
+    if previous == "target" then return "status.working" end
+    return ""
+end
+return {open = empty, compose = compose, handle = handle}
+'''
+        folder = view_pack(root, model['version'], 'defrag-window', 'defrag-window', defrag_labels)
+        (folder / 'layout.lua').write_text(defrag_view)
+        folder = view_pack(root, model['version'], 'defrag-bad-view', 'defrag-window', defrag_labels)
+        (folder / 'layout.lua').write_text(
+            defrag_view.replace('defrag-window:', 'defrag-bad-view:')
+                       .replace('then return "status.packed"', 'then return "status.undeclared"')
+        )
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/defrag.lua', root / 'defrag.lua')
         router = 'task-window-routing'
         routes = (base / model['views'][router]['script']).read_text()

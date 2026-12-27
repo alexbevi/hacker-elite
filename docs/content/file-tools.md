@@ -159,8 +159,9 @@ lifecycle and the private checks from live acceptance.
 
 Launch the installed Defrag tool, then start compaction.
 `hacker-elite:defrag-window` selects the
-[Lua layout](../../packs/hacker-elite/src/ui/tasks/defrag.lua) through the
-[shared file tool window bindings](#file-tool-window-bindings). The task uses
+[Lua view](../../packs/hacker-elite/src/ui/tasks/defrag.lua) through the
+[shared file tool window bindings](#file-tool-window-bindings). The view
+selects captions and progress actions from scan observations. The task uses
 the local gateway's Memory bank. It keeps files in memory order and consolidates
 free slots after them. The existing file IDs, contents, capacity and format
 history carry through the operation.
@@ -205,9 +206,11 @@ calling the rule for the next file.
 
 C++ validates the entire private layout before publishing it through the task
 and Memory views. An invalid final choice or a changed live bank discards the
-prepared layout. Completion fills the progress bar. Saving while the task is
-active retains the last published layout. Completed layouts use the existing
-save format.
+prepared layout. Completion prepares the view before publishing the bank.
+The default view reveals Complete and fills its progress bar. A replacement
+can retain the last displayed width or select a different caption. Saving
+while the task is active retains the last published layout. Completed
+layouts use the existing save format.
 The [native scan and close evidence](../evidence/file-banks.md#gateway-memory-defragmentation)
 documents the original live transit behavior.
 
@@ -851,8 +854,8 @@ accepted layout for later openings.
 
 #### File tool work presentation
 
-File Copier, File Deleter, Decrypter, Log Deleter and Log Undeleter can opt in during
-composition. C++ calls
+File Copier, File Deleter, Defrag, Decrypter, Log Deleter and Log Undeleter can
+opt in during composition. C++ calls
 `handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`
 once per ordered work observation using one VM for the prepared update. Return
 a declared caption recipe name or an empty string to keep the caption. Call
@@ -868,14 +871,19 @@ a declared caption recipe name or an empty string to keep the caption. Call
   `progress`, `decrypted` and `failed`. The two trailing booleans are
   `sourceMissing` and `worked`.
 
-File Copier and Decrypter pass −1 for slot and zero for the cursor and extent
-fields.
+- Defrag phases are `target`, `working` and `finished`. Its outcome is empty,
+  and its completion observation supplies full counters for the progress bar.
+
+File Copier, Decrypter and Defrag pass −1 for slot and zero for the cursor and
+extent fields.
 
 With `work_progress_policy()`, call `update_progress()` to display the current
-observation's counters or `reset_progress()` to restore the full bar. Supply
-at most one request per observation. Leaving both out retains the previous
-counters. C++ applies the native x87 width conversion, including the
-integer-indefinite result for a zero divisor, and clips the rendered bar.
+observation's counters or `reset_progress()` to restore the initial bar.
+Defrag starts empty. The other tools start full. Supply at most one request
+per observation. Leaving both out retains the previous counters. C++ converts
+Defrag counters by integer proportion. For the other tools it applies the
+native x87 width conversion, including the integer-indefinite result for a
+zero divisor, and clips the rendered bar.
 
 The adapter validates each requested caption in order, including intermediate
 captions in a batched update. The last successful request becomes visible on

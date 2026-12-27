@@ -46,6 +46,8 @@ local function reload()
 end
 
 local function memory()
+    local width = host.bounds(progress, "w")
+    assert(host.caption(progress) == "Packed" and width > 0 and width < 90)
     assert(host.exists("memory_block 0"))
     local color = host.rgb(860, 245)
     local green, blue = (color >> 8) & 255, color & 255

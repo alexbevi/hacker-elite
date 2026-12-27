@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag's work presentation into the pack view.**
-Expose scan progress and completion to the view. Preserve successful bank
-publication and rollback when a replacement view rejects completion.
+**Move campaign task routing into the pack.**
+Expose the live task kind and the world-update gate. Let the pack select the
+checked operation for each eligible task. Preserve deferred servicing and CPU
+callback order across world publication.
 
 ## Desktop and core simulation priorities
 
