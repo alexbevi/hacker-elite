@@ -2089,6 +2089,9 @@ if(BUILD_TESTING)
     add_test(NAME mail-reader-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mail_reader.py"
         "$<TARGET_FILE:mail-reader-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(mail-reader-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;ASAN_OPTIONS=halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+    add_test(NAME editable-desktop-pack-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mail_reader.py"
+        "$<TARGET_FILE:mail-reader-contract>" "${icu_data_file}" "${base_pack_source}" --edit-loop)
+    set_tests_properties(editable-desktop-pack-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;ASAN_OPTIONS=halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
     add_test(NAME mission-pane-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_pane.py"
         "$<TARGET_FILE:mission-pane-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(mission-pane-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;ASAN_OPTIONS=halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")

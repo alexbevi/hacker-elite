@@ -467,6 +467,20 @@ provider and source line without writing the profile. Timings include process
 startup, restore, dummy SDL presentation and exit. They exclude fixture setup
 and do not measure physical display latency.
 
+The desktop replay exercises a registered Lua form, its pack action and
+the resulting inbox notice with a fixed executable:
+
+```sh
+python3 tools/check.py editable-desktop-pack-contract
+```
+
+The [replay](../tests/mail_reader.py) forks the same starting save for each
+edit. It moves the form control and changes the notice text while checking
+the gameplay fingerprint and queued date for equality. A Lua action edit
+changes the delay from 60 to 120 game seconds. Fresh processes restore the
+queued event, open the revised notice after its deadline and verify the
+saved inbox. The replay checks the original save bytes and executable hash.
+
 For interactive work, run from the checkout with retail data in `game-data/`.
 Point `--dev-pack` at the editable base pack **root**. Use dedicated directories
 to keep ordinary profiles and settings separate.

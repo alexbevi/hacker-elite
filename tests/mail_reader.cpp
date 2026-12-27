@@ -31,7 +31,8 @@ Files snapshot(const fs::path &root) {
                                                             entry.last_write_time()};
     return files;
 }
-void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
+         const fs::path &home, std::string_view phase, bool save) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -45,7 +46,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto load = [&](std::string_view variant = {}) {
         std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
-                                      utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
+                                      utf8(icu),    utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font)};
         if (variant == "reload")
             args.insert(args.end(), {"--pack", utf8(root / "alternate-mail"), "--dev-pack", utf8(base)});
@@ -90,7 +91,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &inbox = model.messages;
         const auto record = encodeSessionRecord(model, *shared.content);
         const auto draft = model.draft;
-        const auto files = snapshot(root / "active");
+        const auto files = snapshot(home);
         const auto text = [&](const SessionText &value) { return formatSessionText(*shared.content, "en", value); };
         Desktop desktop(*renderer, shared, session, model, 0, Desktop::Entry::Restored);
         desktop.start(0);
@@ -142,9 +143,29 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 return regions.capture({first, first + surface->pitch * surface->h});
             }},
         });
-        require(snapshot(root / "active") == files, "Reader wrote to profile storage");
+        require(snapshot(home) == files, "Reader wrote to profile storage");
         if (auto error = desktop.takeError()) throw std::runtime_error(*error);
     };
+    if (!phase.empty()) {
+        const auto shared = load("event-action");
+        auto &storage = *shared->sessions;
+        const auto &content = *shared->content;
+        GameSession session;
+        if (phase == "seed") {
+            prepare(*shared, session);
+        } else {
+            OnboardingProfile profile;
+            require(shared->onboarding->load("Mail1", profile).succeeded(), "Cannot load the editable checkpoint");
+            const auto files = snapshot(home);
+            auto opening = prepareSession(storage, content, profile, {});
+            session.publish(opening, content);
+            require(snapshot(home) == files, "Opening the checkpoint wrote profile storage");
+            inspect(std::string(phase), *shared, session);
+        }
+        if (save) session.save(storage, content);
+        std::cout << content.sha256() << '\n';
+        return;
+    }
     {
         const auto shared = load("event-notice");
         auto &storage = *shared->sessions;
@@ -391,13 +412,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
-            throw std::runtime_error("mail-reader-contract ROOT ICU BASE FONT");
+        if (argc != 5 && argc != 7 && (argc != 8 || std::string_view(argv[7]) != "--save"))
+            throw std::runtime_error("mail-reader-contract ROOT ICU BASE FONT [HOME SCENARIO [--save]]");
         const auto path = [&](int i) {
             const std::string value = argv[i];
             return fs::path(std::u8string(value.begin(), value.end()));
         };
-        run(path(1), path(2), path(3), path(4));
+        run(path(1), path(2), path(3), path(4), argc == 5 ? path(1) / "active" : path(5),
+            argc == 5 ? std::string_view{} : std::string_view(argv[6]), argc == 8);
         return 0;
     } catch (const std::exception &why) {
         std::cerr << "Mail: " << why.what() << '\n';

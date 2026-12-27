@@ -257,13 +257,13 @@ local function reload()
   return nil
 end
 
-local function read_pack_notice()
+local function read_pack_notice(subject, text)
   assert(host.count() == 2 and not host.exists("hud_message 2"))
   click("hud_message 1")
   host.advance(1000)
   assert(host.caption("email_from") == "From : Survey desk")
-  assert(host.caption("email_subject") == "Subject : Survey reminder")
-  assert(host.contains(host.caption(body), "The new survey is ready."))
+  assert(host.caption("email_subject") == "Subject : " .. (subject or "Survey reminder"))
+  assert(host.contains(host.caption(body), text or "The new survey is ready."))
   click(reply)
   assert(host.modal() and not host.exists(composer))
   assert(host.contains(host.diagnostic(), "no stored sender identity"))
@@ -310,14 +310,39 @@ local function request_pack_notice()
   return nil
 end
 
-local function dispatch_requested_notice()
+local function dispatch_notice_after(delay, subject, text)
   assert(host.count() == 1 and not host.exists("hud_message 1"))
-  host.step_game_date(60)
+  host.step_game_date(delay)
   host.tick(1)
   assert(host.count() == 1)
   host.step_game_date(1)
   host.tick(1)
-  return read_pack_notice()
+  return read_pack_notice(subject, text)
+end
+
+local function dispatch_requested_notice()
+  return dispatch_notice_after(60)
+end
+
+local function request_edited_notice()
+  click("open_survey")
+  assert(host.count() == 1 and host.caption("request_survey") == "Request revised survey")
+  assert(host.bounds("request_survey", "x") == 230 and not host.exists("open_survey"))
+  click("request_survey")
+  assert(host.count() == 1 and not host.modal())
+  host.key("Escape", false)
+  assert(host.exists("open_survey") and not host.exists("request_survey"))
+  return nil
+end
+
+local function dispatch_edited_notice()
+  return dispatch_notice_after(120, "Survey revision", "The revised survey is ready.")
+end
+
+local function read_edited_notice()
+  host.step_game_date(180)
+  host.tick(1000)
+  return read_pack_notice("Survey revision", "The revised survey is ready.")
 end
 
 return {
@@ -326,5 +351,7 @@ return {
   failure = failure, translation = translation, failed_reply = failed_reply,
   stale_reply = stale_reply, replacement = replacement, reload = reload,
   dispatch_pack_notice = dispatch_pack_notice, restore_pack_notice = restore_pack_notice,
-  request_pack_notice = request_pack_notice, dispatch_requested_notice = dispatch_requested_notice
+  request_pack_notice = request_pack_notice, dispatch_requested_notice = dispatch_requested_notice,
+  request_edited_notice = request_edited_notice, dispatch_edited_notice = dispatch_edited_notice,
+  read_edited_notice = read_edited_notice
 }

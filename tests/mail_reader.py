@@ -3,11 +3,13 @@
 """Check pack mail presentation, captured identity and reply handoff."""
 
 import copy
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from login_fixture import assert_returning_agent_preferences, returning_agent_command
 from pathlib import Path
 
@@ -16,6 +18,32 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from view_fixture import reload_fixture
+
+
+def write_notice_schedule(path, entry, delay):
+    path.write_text(f"""
+        return {{{entry} = function(now)
+          host.schedule("notice", "", now + {delay})
+          return nil
+        end}}
+    """, encoding="utf-8")
+
+
+def write_survey_form(path, left):
+    path.write_text(f"""
+        local function compose()
+          host.text("request_survey", "notice-fixture:survey.request", "button", {left}, 200, 180, 24, "request", "")
+          host.text("foreign_request", "notice-fixture:survey.request", "button", {left}, 230, 180, 24, "foreign", "")
+          return "form"
+        end
+        local function handle(state, action)
+          if action == "request" then host.command("pack.action", action) end
+          if action == "foreign" then host.command("pack.action", "hacker-elite:request") end
+          if action == "Escape" then host.command("pack.form.back", "") end
+          return state
+        end
+        return {{ open = function() return "survey" end, compose = compose, handle = handle }}
+    """, encoding="utf-8")
 
 
 def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_action=False):
@@ -61,12 +89,7 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
             "survey.unregistered": message("Open an unregistered form"),
         },
     })
-    (folder / "scripts/flow.lua").write_text(f"""
-        return {{{entry} = function(now)
-          host.schedule("notice", "", now + 60)
-          return nil
-        end}}
-    """, encoding="utf-8")
+    write_notice_schedule(folder / "scripts/flow.lua", entry, 60)
     (folder / "scripts/notice.lua").write_text(f"""
         return {{
           accepts = function(payload) return payload == "" end,
@@ -92,20 +115,8 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
             end
             return { open = function() return "launcher" end, compose = compose, handle = handle }
         """, encoding="utf-8")
-        (folder / "scripts/survey.lua").write_text("""
-            local function compose()
-              host.text("request_survey", "notice-fixture:survey.request", "button", 170, 200, 180, 24, "request", "")
-              host.text("foreign_request", "notice-fixture:survey.request", "button", 170, 230, 180, 24, "foreign", "")
-              return "form"
-            end
-            local function handle(state, action)
-              if action == "request" then host.command("pack.action", action) end
-              if action == "foreign" then host.command("pack.action", "hacker-elite:request") end
-              if action == "Escape" then host.command("pack.form.back", "") end
-              return state
-            end
-            return { open = function() return "survey" end, compose = compose, handle = handle }
-        """, encoding="utf-8")
+        write_survey_form(folder / "scripts/survey.lua", 170)
+    return folder
 
 
 def fixtures(root, base):
@@ -221,16 +232,93 @@ def app_checks(app, root, data, base):
     print("App login startup/close and retired mail API rejection passed")
 
 
+def editable_notice_replay(command, root, pack):
+    def snapshot(home):
+        return {path.name: (path.stat().st_mtime_ns, path.read_bytes()) for path in home.iterdir() if path.is_file()}
+
+    def saved_state(home):
+        records = [json.loads(path.read_bytes()[8:-4])["state"] for path in home.glob("Mail1.state[01]")]
+        return max(records, key=lambda state: state["generation"])
+
+    def notices(state):
+        return [row for row in state["world_schedule"]["events"] if row.get("pack", {}).get("owner") == "notice-fixture"]
+
+    binary = Path(command[0])
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+
+    def replay(home, phase, save=False):
+        before = snapshot(home)
+        start = time.perf_counter()
+        args = [*command, home, phase]
+        if save:
+            args.append("--save")
+        result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=50)
+        assert result.returncode == 0, (phase, result.stderr)
+        assert hashlib.sha256(binary.read_bytes()).hexdigest() == digest, "The driver changed between processes"
+        if not save:
+            assert snapshot(home) == before, "A read-only replay wrote its save"
+        print(f"{phase}: {time.perf_counter() - start:.3f}s")
+        return result.stdout.strip()
+
+    checkpoint = root / "checkpoint"
+    checkpoint.mkdir()
+    original_gameplay = replay(checkpoint, "seed", save=True)
+    original_files = snapshot(checkpoint)
+    assert not notices(saved_state(checkpoint))
+
+    def fork(name):
+        return shutil.copytree(checkpoint, root / name)
+
+    original = fork("original-action")
+    assert replay(original, "request_pack_notice", save=True) == original_gameplay
+    original_state = saved_state(original)
+    original_event, = notices(original_state)
+    assert original_event["date"] == original_state["date"] + 60
+
+    write_survey_form(pack / "scripts/survey.lua", 230)
+    catalog_path = pack / "locales/en.json"
+    catalog = json.loads(catalog_path.read_text())
+    catalog["messages"].update({
+        "survey.request": message("Request revised survey"),
+        "notice.subject": message("Survey revision"),
+        "notice.body": message("The revised survey is ready."),
+    })
+    write_json(catalog_path, catalog)
+    view_only = fork("view-edit")
+    assert replay(view_only, "request_edited_notice", save=True) == original_gameplay
+    assert notices(saved_state(view_only)) == [original_event]
+
+    write_notice_schedule(pack / "scripts/flow.lua", "run", 120)
+    revised = fork("action-edit")
+    edited_gameplay = replay(revised, "request_edited_notice", save=True)
+    assert edited_gameplay != original_gameplay
+    queued = saved_state(revised)
+    revised_event, = notices(queued)
+    assert revised_event == {**original_event, "date": queued["date"] + 120}
+
+    assert replay(revised, "dispatch_edited_notice", save=True) == edited_gameplay
+    assert not notices(saved_state(revised)), "The delivered event remained queued"
+    assert replay(revised, "read_edited_notice") == edited_gameplay
+    assert snapshot(checkpoint) == original_files, "The shared starting checkpoint changed"
+    print(f"Form, action, catalog and saved consequence verified with driver {digest}")
+
+
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite mail ") as directory:
         root = Path(directory)
-        fixtures(root, Path(base))
         tests = Path(__file__).resolve().parent
         shutil.copyfile(tests / "lua/scenarios/mail_reader.lua", root / "mail_reader.lua")
+        command = [contract, directory, data, base, str(tests / "fixtures/calendar-fallback.ttf")]
+        if sys.argv[4:] == ["--edit-loop"]:
+            desktop_fixtures(root, Path(base))
+            pack = event_notice_pack(root, Path(base), "event-action", "notice-fixture:notice.body", view_action=True)
+            editable_notice_replay(command, root, pack)
+            sys.exit(0)
+        fixtures(root, Path(base))
         shutil.copytree(tests / "fixtures/view-packs/alternate-mail", root / "mail-alternate")
         result = subprocess.run(
-            [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+            command,
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,
         )
         assert "mail-private-key" not in result.stdout + result.stderr

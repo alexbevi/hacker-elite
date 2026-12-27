@@ -349,6 +349,7 @@ label_test_domain(scripts
     pack-engine-contract
     lua-gameplay
     editable-pack-contract
+    editable-desktop-pack-contract
     behavior-selection
     behavior-lifecycle
     gameplay-pack-probe

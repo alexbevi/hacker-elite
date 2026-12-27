@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Verify the pack-only edit loop through a saved consequence.**
-Keep the executable fixed while editing a registered form, its action and
-the notice catalog. Reopen the old checkpoint, run the edited action, save
-and restore its event, and verify the result in the existing inbox.
+**Separate loan interest changes from their notice composition.**
+Let the selected Lua rule compose notices using the prepared charge facts.
+Keep account updates, bounds and atomic publication in C++, and preserve
+the existing interest provider and saved event contracts.
 
 ## Desktop and core simulation priorities
 
