@@ -39,6 +39,16 @@ def fixtures(root, base):
         pack = view_pack(root, "0.1.0", name, "frontend-input")
         (pack / "layout.lua").write_text(source, encoding="utf-8")
 
+    for name, source in (
+        ("startup-wake", """return { wake = function(now, animation, opening, music)
+            assert(music)
+            return now == 100 and 7 or 200
+        end }"""),
+        ("startup-bad-wake", "return { wake = function(now) return now == 100 and 0 or 1 end }"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "frontend-wake")
+        (pack / "layout.lua").write_text(source, encoding="utf-8")
+
     for name, handler in [
         ("desktop-setup", 'return "gateway.setup"'),
         ("desktop-bad-form", 'return "gateway.exchange"'),

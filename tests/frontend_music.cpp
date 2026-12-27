@@ -130,6 +130,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         fs::rename(backup, next);
         require(rejected && !f.menuMusic().active() && f.audioOutput().musicFinished(),
                 "Later resource failure retained music or retried");
+        require(!f.animating() && !f.waitTimeout(16), "An idle frontend without audio service did not block for input");
     }
     std::cout << "Frontend first-draw setup, idle refill/repeat, screen lifetime, real failures and "
                  "close passed\n";

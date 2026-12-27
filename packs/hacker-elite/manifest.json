@@ -285,6 +285,7 @@
     "desktop-reload": {"script": "src/app/desktop_reload.lua"},
     "desktop-input": {"script": "src/app/desktop_input.lua"},
     "frontend-update": {"script": "src/app/frontend_update.lua"},
+    "frontend-wake": {"script": "src/app/frontend_wake.lua"},
     "frontend-input": {"script": "src/app/frontend_input.lua"},
     "gateway-boot-flow": {"script": "src/app/gateway_boot_flow.lua"},
     "gateway-connection-flow": {"script": "src/app/gateway_connection_flow.lua"},

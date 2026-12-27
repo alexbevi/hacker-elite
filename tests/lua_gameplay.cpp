@@ -181,6 +181,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
         {"frontend_plan", {String}, String, callUpdate},
+        {"frontend_wake", {Integer, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean}, Integer, [&](Args args) {
+            auto program = content.activateView(test.target, {});
+            const auto request = program->invoke("wake", args);
+            return std::holds_alternative<std::monostate>(request) ? ScriptValue(std::int64_t{-1}) : request;
+        }},
         {"world_refresh", {Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

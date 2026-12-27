@@ -266,6 +266,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.event(quit, 101);
         require(frontend.closeRequested(), "Native input recovery lost application quit");
     }
+    for (const bool invalid : {false, true}) {
+        auto f = fixture(false, invalid ? "bad-wake" : "wake");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        auto *const loading = frontend.loading();
+        require(loading && !frontend.failed(), "Wake policy fixture did not start at Loading");
+        const auto before = snapshot(f.config);
+        require(frontend.waitTimeout(100) == (invalid ? 16 : 7) && frontend.failed() == invalid,
+                "Frontend ignored the selected wake interval or accepted a zero delay");
+        require(frontend.waitTimeout(101) == 16 && frontend.loading() == loading && snapshot(f.config) == before,
+                "Wake policy missed the native audio service or ran again after failure");
+
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        frontend.event(quit, 102);
+        require(frontend.closeRequested(), "Wake policy lost the platform close request");
+    }
     {
         auto f = fixture(false, "bad-update");
         Frontend frontend(*window, *renderer, *f.shared, 0);

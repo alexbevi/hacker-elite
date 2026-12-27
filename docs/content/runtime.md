@@ -1205,6 +1205,23 @@ audio output, and checked autosave and preference writes. An invalid view
 or sequence reports an error once and keeps the native recovery order and
 current screen usable.
 
+### Frontend wake policy
+
+The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend_wake.lua)
+receives `wake(now, animation, opening_clock, music, saving, autosave, world_held)`.
+The inputs are the SDL millisecond tick and activity flags for the screen,
+opening clock, music owner, in-flight save, autosave scheduler and held world
+update. Return a positive SDL timeout in milliseconds, or nil when no wake
+is needed. An active animation, opening clock or autosave requires a wake
+unless a native poll already covers it.
+
+The default requests 16 ms during active work and the next whole-second
+boundary for idle autosave. C++ caps native music, pending-save and held-world
+polls at 16 ms and takes the earlier pending phone cue when present. SDL owns
+the wait and handles input in order. On wake policy failure, the frontend
+retires that instance, reports the failure once and uses the previous native
+cadence while keeping input and checked close available.
+
 ### Desktop frame order
 
 Desktop retains the selected

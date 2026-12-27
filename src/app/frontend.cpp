@@ -2,6 +2,7 @@
 
 #include "app/frontend.h"
 #include "app/game_entry.h"
+#include "app/view_arguments.h"
 #include "debug/error_report.h"
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
@@ -13,6 +14,7 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <limits>
 #include <span>
 #include <stdexcept>
 #include <type_traits>
@@ -135,6 +137,13 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
         _updateView->requireExports(exports);
     } catch (const std::exception &) {
         reportUpdateFailure(now);
+    }
+    try {
+        _wakeView = shared.content->activateView("hacker-elite:frontend-wake");
+        static const std::array<std::string, 1> exports{"wake"};
+        _wakeView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportWakeFailure();
     }
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
@@ -1480,14 +1489,44 @@ void Frontend::requestClose(std::uint32_t now) {
         serviceSaveNotices(now);
     }
 }
-std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
-    std::optional<int> timeout;
-    if (autosavePending() || animating() || _music.active() ||
-        (_opening && _opening->runningInMenus() && _opening->state()->speed))
-        timeout = 16;
-    else if (_session.autosaveRunning())
-        timeout = static_cast<int>(1000 - now % 1000);
+void Frontend::reportWakeFailure() {
+    _wakeView.reset();
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend wake policy failed; using native recovery timing\n", stderr);
+}
 
+std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
+    constexpr int serviceDelay = 16;
+    const bool animation = animating();
+    const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
+    const bool music = _music.active();
+    const bool saving = autosavePending();
+    const bool autosave = _session.autosaveRunning();
+    const bool worldHeld = _desktop && _desktop->worldClockHeld();
+    const bool servicePoll = music || saving || worldHeld;
+    std::optional<int> timeout;
+    if (_wakeView) {
+        try {
+            const std::array<ScriptValue, 7> args{
+                std::int64_t(now), animation, openingClock, music, saving, autosave, worldHeld,
+            };
+            const auto request = _wakeView->invoke("wake", args);
+            if (!std::holds_alternative<std::monostate>(request))
+                timeout = ViewArguments::number(request, 1, std::numeric_limits<int>::max());
+            else if (!servicePoll && (animation || openingClock || autosave))
+                throw std::runtime_error("Frontend wake policy omitted an active deadline");
+        } catch (const std::exception &) {
+            reportWakeFailure();
+        }
+    }
+    if (!_wakeView) {
+        if (servicePoll || animation || openingClock)
+            timeout = serviceDelay;
+        else if (autosave)
+            timeout = static_cast<int>(1000 - now % 1000);
+    }
+
+    if (servicePoll) timeout = std::min(serviceDelay, timeout.value_or(serviceDelay));
     if (_desktop) {
         if (const auto delay = _desktop->nextWakeDelay())
             return std::min(*delay, timeout.value_or(*delay));
