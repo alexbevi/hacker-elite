@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "id": "logs-modifier-custom",
+  "version": "1.0.0",
+  "title": "Short Log Modifier work fixture",
+  "requires": ["catalogs-v1", "behaviors-v1", "log-modifier-v1"],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test rules"
+  },
+  "behaviors": {
+    "modifier": {
+      "script": "scripts/modifier.lua",
+      "state_schema": null,
+      "exports": {
+        "commit": {"function": "commit", "arguments": ["number", "integer"], "result": "integer"},
+        "advance": {"function": "advance", "arguments": ["integer", "integer", "boolean", "boolean"], "result": "string"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:tasks.log-modifier": "modifier"}
+}

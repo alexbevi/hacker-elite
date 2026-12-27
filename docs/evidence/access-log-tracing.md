@@ -631,6 +631,10 @@ The existing world/page publication guard covers both copies of the edit.
 The [pack view](../content/logs.md#log-modifier-view) declares the editor's type
 cycle. Read-only reinspection of NextTypeClick at revision
 `1792877132011:0c9fe5fc:47` confirmed the native increment and wrap after 7.
+The [Lua rule cases](../../tests/lua/game/software/log_modifier_test.lua) check
+the commit cost, work guards and CPU boundaries. The
+[native adapter contract](../../tests/log_modifier.cpp) checks the exact paired
+edit, UTF-8 storage limits, recovery, lookup and account statements.
 Earned framing claims are still open.
 
 ## Investigation admission

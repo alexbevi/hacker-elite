@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Run Log Modifier's admission and work assertions in Lua.**
-Exercise the selected rule's costs, ordered guards and CPU unit boundaries in
-the Lua gameplay runner. Keep exact paired-copy, UTF-8, statement, lookup and
-live retirement coverage at the native boundaries.
+**Move Log Modifier's row admission decision into Lua.**
+Give the selected rule the tool phase and whether the physical row is visible.
+Preserve the default existing-row path and consume or reject target requests at
+the current boundary. Keep authorized row capture and stale-target validation
+in C++. Check a replacement decision through the Desktop editor path.
 
 ## Desktop and core simulation priorities
 

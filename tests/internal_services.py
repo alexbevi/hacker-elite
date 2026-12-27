@@ -206,8 +206,7 @@ def variants(root, base, test_machine=False):
         view["script"] = "src/ui/screens/reset.lua"
         (book / view["script"]).write_text(source.replace("host.anchor(base)", "host.anchor(last)"))
         write_json(book / "reset.json", reset)
-    modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"),
-                         legacy=True)
+    shutil.copytree(Path(__file__).parent / "fixtures/rule-packs/logs-modifier-custom", root / "logs-modifier-custom")
     modifier_replacement(root / "logs-modifier-retained", base, lambda source: source.replace(
         "local function retire(units)\n    return true", "local function retire(units)\n    return false"))
     target = "log-modifier-window"
