@@ -827,6 +827,52 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             model.gateway.files.erase(model.gateway.files.atMemory(10)->id);
         }
     }
+    {
+        auto shared = sharedData();
+        shared->developmentPacks = {base, root / "software-progress-reload"};
+        GameSession session;
+        prepare(*shared, session, true);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Proxy_Disable", 2, 2, 0, 0, 1.f, 3}, 17}});
+        model.validate(*shared->content);
+
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 3", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+        const auto task = session.tasks()->first("Proxy_Disable");
+        require(task && !desktop.takeError(), "Progress reload fixture did not launch");
+        const auto suffix = " " + std::to_string(task.instance);
+        click(desktop, "proxydisable_title" + suffix, 2004);
+        std::uint32_t now = 2004;
+        const auto bar = desktop.buttons().get("proxydisable_progress" + suffix);
+        require(bool(bar), "Progress reload fixture did not open the progress panel");
+        for (int step = 0; step < 100 && bar->bounds.w <= 0; ++step) {
+            now += 20;
+            desktop.update(now);
+        }
+        require(bar->bounds.w > 0, "Progress reload fixture did not start visible work");
+        model.speed = 0;
+
+        const Test::InspectionScenario reload(*renderer, *window, root, "progress_tool_reload.lua");
+        using enum ScriptKind;
+        reload("play", desktop, *shared, now, {
+            {"instance", {}, String, [&](auto) { return std::to_string(task.instance); }},
+            {"progress", {}, String, [&](auto) {
+                const auto *work = session.securityDisable(task);
+                if (!work) return std::string{};
+                return std::to_string(int(work->phase)) + "/" + std::to_string(work->required) + "/" +
+                    std::to_string(work->completed);
+            }},
+            {"resume", {}, Nil, [&](auto) -> ScriptValue {
+                model.speed = 1;
+                return {};
+            }},
+        });
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload", "task-launch"}) {
         const std::string program = variant == "task-launch" ? "Pack_Campaign_Tracker" : "Revelation_Tracker";

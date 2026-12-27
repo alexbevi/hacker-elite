@@ -28,6 +28,7 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     shutil.copyfile(tests / "lua/scenarios/task_window_routing.lua", root / "task_window_routing.lua")
     shutil.copyfile(tests / "lua/scenarios/file_tool_launch.lua", root / "file_tool_launch.lua")
+    shutil.copyfile(tests / "lua/scenarios/progress_tool_reload.lua", root / "progress_tool_reload.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
     folder = root / "software-task-launch"
@@ -212,6 +213,24 @@ end}
         write_json(reload_pack / (phase + ".json"), reload_manifest)
         (reload_pack / (phase + ".lua")).write_text(script, encoding="utf-8")
     shutil.copyfile(reload_pack / "listening.json", reload_pack / "manifest.json")
+
+    target = "progress-tool-window"
+    progress_pack = view_pack(root, manifest["version"], "software-progress-reload", target,
+                              {"progress": message("Reloaded work")},
+                              modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+    progress_source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
+    moved = (progress_source.replace('control("title", 265,', 'control("title", 254,')
+             .replace('tool.controls .. "_" .. role', 'tool.controls .. "_" .. (role == "close" and "dismiss" or role)')
+             .replace('key .. "title", 0', '"software-progress-reload:progress", 0'))
+    progress_manifest = json.loads((progress_pack / "manifest.json").read_text(encoding="utf-8"))
+    for name, source in (
+        ("moved", moved),
+        ("bad", moved.replace('return "window"', 'error("fixture progress layout rejection")')),
+    ):
+        progress_manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(progress_pack / (name + ".json"), progress_manifest)
+        (progress_pack / (name + ".lua")).write_text(source, encoding="utf-8")
+    shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
 
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)
     (keep_open / "layout.lua").write_text(router_source.replace(

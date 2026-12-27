@@ -26,8 +26,12 @@ std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work) {
     } catch (const std::range_error &) { return INT32_MIN; }
 }
 struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscoveryPresentation, std::enable_shared_from_this<State> {
-    TaskProgressView panel;
-    const ContentSet &content;
+    const ContentSet &base;
+    std::shared_ptr<const ContentSet> accepted;
+    std::unique_ptr<TaskProgressView> panel;
+    const Resources &resources;
+    ButtonManager &buttons;
+    std::string layoutKey;
     GameSession &session;
     TaskHandle handle;
     std::uint64_t revision;
@@ -37,34 +41,56 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     std::vector<SoundCommand> *sounds = nullptr;
     struct Movement { SDL_Point from, to; std::uint32_t start; };
     std::optional<Movement> movement;
+    bool positioned = false;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
     TaskWindowActionHandler routeAction;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
-        ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local, std::string view)
-        : panel(r, d, c, std::move(l), f, b, local, std::move(view)), content(c),
-          session(s), handle(h), revision(s.revision()), now(time) {}
+        const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
+        bool local, std::string view, std::shared_ptr<const ContentSet> selection)
+        : base(c), accepted(std::move(selection)),
+          panel(std::make_unique<TaskProgressView>(r, d, content(), std::move(l), f, b, local, std::move(view))),
+          resources(assets), buttons(b), session(s), handle(h), revision(s.revision()), now(time) {}
+    const ContentSet &content() const { return accepted ? *accepted : base; }
+    void compose(TaskProgressView &view) {
+        constexpr std::array<std::string_view, 5> lanPhases{"scanning", "links", "finished", "failed", "unavailable"};
+        constexpr std::array<std::string_view, 2> disablerPhases{"success", "failed"};
+        const auto weak = weak_from_this();
+        view.compose(resources, std::to_string(handle.instance), layoutKey,
+            isLanTool() ? std::span<const std::string_view>(lanPhases) : std::span<const std::string_view>(disablerPhases), {
+                .activeTime = [weak]() -> std::optional<std::uint32_t> {
+                    if (const auto self = weak.lock(); self && self->active()) return self->now;
+                    return {};
+                },
+                .submit = [weak](TaskProgressView::Action action) {
+                    if (const auto self = weak.lock(); self && self->active()) {
+                        if (action == TaskProgressView::Action::Close) self->closeRequested = true;
+                        else self->go = true;
+                    }
+                },
+            });
+    }
     bool targetsLanNode() const { return lanNode; }
     bool isLanTool() const { return lanScan || lanNode; }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
             (isLanTool() ? bool(session.lanDiscovery(handle)) : bool(session.securityDisable(handle))) &&
-            panel.active();
+            panel->active();
     }
     void retire() noexcept {
         alive = false;
-        panel.remove();
+        panel->remove();
     }
     std::unique_ptr<SecurityDisableCommit> prepare(const SecurityDisableChange &change) override {
         if (!active()) throw std::runtime_error("Security Disable view is inactive");
         auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
         if (!change.retired && change.work && change.before.phase != change.after.phase) {
-            if (change.after.phase == SecurityDisablePhase::Success) *next = panel.prepareCaption("success", now);
-            if (change.after.phase == SecurityDisablePhase::Failed) *next = panel.prepareCaption("failed", now);
+            if (change.after.phase == SecurityDisablePhase::Success) *next = panel->prepareCaption("success", now);
+            if (change.after.phase == SecurityDisablePhase::Failed) *next = panel->prepareCaption("failed", now);
         }
-        const auto width = change.work ? securityDisableProgressWidth(*change.work) : panel.controls()[Progress]->bounds.w;
+        const auto width = change.work ? securityDisableProgressWidth(*change.work) : panel->controls()[Progress]->bounds.w;
         return std::make_unique<Commit<SecurityDisableCommit>>([self = shared_from_this(), next, width, retired = change.retired]() mutable {
-            self->panel.controls()[Progress]->bounds.w = width;
-            if (*next) self->panel.acceptCaption(std::move(*next));
+            self->panel->controls()[Progress]->bounds.w = width;
+            if (*next) self->panel->acceptCaption(std::move(*next));
             if (retired) self->retire();
         });
     }
@@ -75,7 +101,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         const bool links = after.phase == LanDiscoveryPhase::ScanningLinks;
         const bool finished = after.phase == LanDiscoveryPhase::Finished;
         const auto width = [&] {
-            if (placement && (finished || after.phase == LanDiscoveryPhase::Failed)) return panel.controls()[Progress]->bounds.w;
+            if (placement && (finished || after.phase == LanDiscoveryPhase::Failed)) return panel->controls()[Progress]->bounds.w;
             const auto &displayed = finalSystemWork ? *finalSystemWork : after;
             if (!displayed.required) return 0;
             const int work = int(std::int64_t(displayed.completed) * (lanProbe ? 60 : 120) / displayed.required);
@@ -87,7 +113,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
                              links ? "links" :
                              after.phase == LanDiscoveryPhase::Finished ? "finished" :
                              after.phase == LanDiscoveryPhase::Failed ? "failed" : "unavailable";
-            *next = panel.prepareCaption(key, now);
+            *next = panel->prepareCaption(key, now);
         }
         std::optional<SoundCommand> cue;
         if (sound == LanDiscoveryCue::Discovery && sounds) {
@@ -95,11 +121,12 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             sounds->reserve(sounds->size() + 1);
         }
         return std::make_unique<Commit<LanDiscoveryCommit>>([self = shared_from_this(), next, width, placement, cue = std::move(cue)]() mutable {
-            self->panel.controls()[Progress]->bounds.w = width;
-            if (*next) self->panel.acceptCaption(std::move(*next));
+            self->panel->controls()[Progress]->bounds.w = width;
+            if (*next) self->panel->acceptCaption(std::move(*next));
             if (cue && self->sounds) self->sounds->push_back(std::move(*cue));
             if (placement) {
-                const auto origin = self->panel.controls()[Title]->bounds;
+                self->positioned = true;
+                const auto origin = self->panel->controls()[Title]->bounds;
                 self->movement = Movement{{origin.x, origin.y}, {placement->x, placement->y}, self->now};
             }
         });
@@ -109,8 +136,8 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         const auto elapsed = std::min(now - movement->start, 300U);
         const auto x = std::lerp(double(movement->from.x), double(movement->to.x), elapsed / 300.0);
         const auto y = std::lerp(double(movement->from.y), double(movement->to.y), elapsed / 300.0);
-        const int dx = int(x) - panel.controls()[Title]->bounds.x, dy = int(y) - panel.controls()[Title]->bounds.y;
-        for (const auto &control : panel.controls()) { control->bounds.x += dx; control->bounds.y += dy; }
+        const int dx = int(x) - panel->controls()[Title]->bounds.x, dy = int(y) - panel->controls()[Title]->bounds.y;
+        for (const auto &control : panel->controls()) { control->bounds.x += dx; control->bounds.y += dy; }
         if (elapsed == 300) movement.reset();
     }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
@@ -122,8 +149,9 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
     TaskHandle task, std::uint32_t now, bool localized, std::string target,
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-    TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized, std::move(target))) {
+    TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds, std::shared_ptr<const ContentSet> accepted)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons,
+                                     session, task, now, localized, std::move(target), std::move(accepted))) {
     auto &s = *_state;
     s.world = std::move(publishWorld);
     s.routeAction = std::move(routeAction);
@@ -134,7 +162,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     s.lanScan = lan == LanDiscoveryKind::Scan;
     s.lanProbe = lan == LanDiscoveryKind::Probe;
     s.lanNode = lan.has_value() && !s.lanScan;
-    std::string layoutKey;
+    auto &layoutKey = s.layoutKey;
     if (lan) {
         switch (*lan) {
         case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
@@ -150,22 +178,7 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     }
 
     ButtonManager::Replacement replacement(buttons, {});
-    const std::weak_ptr<State> weak = _state;
-    constexpr std::array<std::string_view, 5> lanPhases{"scanning", "links", "finished", "failed", "unavailable"};
-    constexpr std::array<std::string_view, 2> disablerPhases{"success", "failed"};
-    s.panel.compose(resources, std::to_string(task.instance), std::move(layoutKey),
-        lan ? std::span<const std::string_view>(lanPhases) : std::span<const std::string_view>(disablerPhases), {
-            .activeTime = [weak]() -> std::optional<std::uint32_t> {
-                if (const auto self = weak.lock(); self && self->active()) return self->now;
-                return {};
-            },
-            .submit = [weak](TaskProgressView::Action action) {
-                if (const auto self = weak.lock(); self && self->active()) {
-                    if (action == TaskProgressView::Action::Close) self->closeRequested = true;
-                    else self->go = true;
-                }
-            },
-        });
+    s.compose(*s.panel);
     if (s.isLanTool()) session.attachLanDiscovery(task, _state);
     else session.attachSecurityDisable(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -173,24 +186,44 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
 ProgressToolWindow::~ProgressToolWindow() { _state->retire(); }
 TaskHandle ProgressToolWindow::task() const { return _state->handle; }
 bool ProgressToolWindow::active() const { return _state->active(); }
-bool ProgressToolWindow::animating() const { return active() && (_state->movement || _state->panel.revealing()); }
+bool ProgressToolWindow::animating() const { return active() && (_state->movement || _state->panel->revealing()); }
+std::string_view ProgressToolWindow::layoutView() const { return _state->panel->target(); }
+bool ProgressToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
+    return button && active() && std::ranges::find(_state->panel->controls(), button) != _state->panel->controls().end();
+}
+void ProgressToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+    auto &s = *_state;
+    if (!active() || s.go || s.closeRequested)
+        throw std::runtime_error("Progress tool reload is inactive");
+
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(s.buttons, s.panel->controls());
+    auto next = s.panel->replacement(*content);
+    s.compose(*next);
+    next->restorePresentation(*s.panel, now, s.positioned);
+
+    s.panel = std::move(next);
+    s.accepted = std::move(content);
+    s.now = now;
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+}
 void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state; s.now = now;
     if (!active()) {s.retire(); return;}
     s.advanceMovement();
     const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
     if (blocked) return;
-    if (close && s.routeAction(s.content, TaskWindowAction::Close)) {
+    if (close && s.routeAction(s.content(), TaskWindowAction::Close)) {
         s.retire();
         return;
     }
-    if (go && s.targetsLanNode()) s.routeAction(s.content, TaskWindowAction::Select);
+    if (go && s.targetsLanNode()) s.routeAction(s.content(), TaskWindowAction::Select);
     try {
         if (go && !s.targetsLanNode()) {
             if (s.lanScan) s.session.goLanScan(s.handle);
             else s.session.goSecurityDisable(s.handle);
         }
-        s.panel.advanceCaption(now);
+        s.panel->advanceCaption(now);
     } catch (...) {
         s.retire();
         if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
@@ -201,9 +234,9 @@ void ProgressToolWindow::update(std::uint32_t now, bool blocked) {
     }
 }
 void ProgressToolWindow::raise() {
-    if (active()) _state->panel.raise();
+    if (active()) _state->panel->raise();
 }
 void ProgressToolWindow::draw() {
-    if (active()) _state->panel.draw();
+    if (active()) _state->panel->draw();
 }
 } // namespace HackerElite

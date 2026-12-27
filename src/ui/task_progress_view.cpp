@@ -72,14 +72,19 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
                 return {};
             }
             control->on(PointerAction::Move, [buttons = &_buttons, active = input.activeTime](Button &button) {
-                if (const auto now = active()) buttons->hover(buttons->get(button.id()), *now);
+                const auto control = buttons->get(button.id());
+                if (control.get() != &button) return;
+                if (const auto now = active()) buttons->hover(control, *now);
             });
             control->on(PointerAction::Down, [buttons = &_buttons, active = input.activeTime](Button &button) {
-                if (active()) buttons->press(buttons->get(button.id()));
+                const auto control = buttons->get(button.id());
+                if (control.get() == &button && active()) buttons->press(control);
             });
             if (action != "hover") {
                 const auto request = action == "close" ? Action::Close : Action::Primary;
-                control->on(PointerAction::Up, [submit = input.submit, request](Button &) { submit(request); });
+                control->on(PointerAction::Up, [buttons = &_buttons, submit = input.submit, request](Button &button) {
+                    if (buttons->get(button.id()).get() == &button) submit(request);
+                });
             } else {
                 control->on(PointerAction::Up, {});
             }
@@ -136,6 +141,27 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     _controls[Progress]->caption = _caption->reveal.text();
 }
 
+std::unique_ptr<TaskProgressView> TaskProgressView::replacement(const ContentSet &content) const {
+    return std::make_unique<TaskProgressView>(_renderer, _data, content, _locale, _fonts, _buttons, !_reference, _target);
+}
+
+void TaskProgressView::restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition) {
+    if (keepPosition) {
+        const auto &anchor = previous._controls[Title]->bounds;
+        const auto &start = _controls[Title]->bounds;
+        const auto dx = anchor.x - start.x, dy = anchor.y - start.y;
+        for (const auto &control : _controls) {
+            control->bounds.x += dx;
+            control->bounds.y += dy;
+        }
+    }
+    _controls[Progress]->bounds.w = previous._controls[Progress]->bounds.w;
+    const auto &caption = *previous._caption;
+    if (caption.phase != "title")
+        acceptCaption(prepareCaption(caption.phase, caption.started, caption.reveal.active()));
+    advanceCaption(now);
+}
+
 bool TaskProgressView::active() const {
     return std::ranges::all_of(_controls, [&](const auto &button) { return button && _buttons.contains(button); });
 }
@@ -171,17 +197,19 @@ void TaskProgressView::paint(const Caption &value, int x, int y, std::uint8_t op
         _shaped.drawShaped(line.shaped.runs,x+5-line.left,y+9,{255,255,255},opacity);
     }
 }
-std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std::string_view phase, std::uint32_t now) {
+std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std::string_view phase, std::uint32_t now, bool animate) {
     const auto &spec = _captions.at(std::string(phase));
     const auto message = _content.viewText(_target, _locale, spec.key);
     const auto &text = message.message.text;
     if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Progress caption must be a single line");
     auto result = std::make_unique<Caption>(_data, text);
     result->language = message.message.locale;
+    result->phase = phase;
+    result->started = now;
     result->reference = _reference && message.provider == "hacker-elite" && message.message.locale == "en" &&
         std::ranges::all_of(text, [](unsigned char c) {return c < 128;});
     shape(*result); paint(*result,0,0,0);
-    if (spec.millisPerGrapheme) {
+    if (animate && spec.millisPerGrapheme) {
         const TextBuffer buffer(_data, text);
         if (buffer.graphemes() > std::size_t(INT32_MAX / spec.millisPerGrapheme))
             throw std::runtime_error("Progress tool caption duration exhausted");

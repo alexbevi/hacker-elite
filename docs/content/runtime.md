@@ -1719,8 +1719,12 @@ Status restarts its caption reveals. With the pointer over a
 [file-tool window](file-tools.md#file-tool-window-bindings),
 [Agent Directory](tasks.md#agent-directory-view),
 [Voice Analyser](file-tools.md#voice-analyser-view),
-[Revelation Tracker](tasks.md#revelation-tracker-view), or
-[Trace Tracker](security.md#trace-tracker-view), **F5** reloads that window.
+[Revelation Tracker](tasks.md#revelation-tracker-view),
+[Trace Tracker](security.md#trace-tracker-view), or a
+[LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
+that window. Progress panels retain task work, the visible progress width,
+and any LAN node placement. The candidate supplies the current phase caption
+and actions.
 Elsewhere **F5** gives the [software launcher](#software-launcher)
 first priority, then the [Gateway layout](#gateway-layout), the open pane and
 the [expanded map](#expanded-map).

@@ -4035,6 +4035,7 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
         }, taskWindowActions(task, "decypher")));
 }
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<ProgressToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, now, _shared->localized, std::move(target),
@@ -4042,7 +4043,8 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::strin
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
             else publish();
-        }, taskWindowActions(task, "progress-tool"), &_taskSounds));
+        }, taskWindowActions(task, "progress-tool"), &_taskSounds,
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task, std::string_view capability) {
     return [this, task, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {

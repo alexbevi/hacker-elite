@@ -8,7 +8,7 @@
 #include "ui/text_renderer.h"
 
 namespace HackerElite {
-class ProgressToolWindow : public TaskWindow {
+class ProgressToolWindow : public ReloadableTaskWindow {
   public:
     // Services and session outlive this view. Destruction hides the controls;
     // only Close or a visible terminal/endpoint tick removes the task.
@@ -16,13 +16,17 @@ class ProgressToolWindow : public TaskWindow {
         const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
         TaskHandle task, std::uint32_t now, bool localized, std::string target,
         std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-        TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds = nullptr);
+        TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds = nullptr,
+        std::shared_ptr<const ContentSet> accepted = {});
     ~ProgressToolWindow() override;
     ProgressToolWindow(const ProgressToolWindow &) = delete;
     ProgressToolWindow &operator=(const ProgressToolWindow &) = delete;
     TaskHandle task() const override;
     bool active() const override;
     bool animating() const override;
+    std::string_view layoutView() const override;
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void update(std::uint32_t now, bool blocked);
     void draw() override;
     void raise() override;

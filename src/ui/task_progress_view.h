@@ -23,7 +23,8 @@ public:
         std::function<void(Action)> submit;
     };
     struct Caption {
-        std::string language;
+        std::string language, phase;
+        std::uint32_t started = 0;
         bool reference = false;
         CaptionReveal reveal;
         std::optional<TextBox> shaped;
@@ -39,6 +40,9 @@ public:
 
     void compose(const Resources &resources, std::string instance, std::string title,
                  std::span<const std::string_view> phases, Input input);
+    std::string_view target() const { return _target; }
+    std::unique_ptr<TaskProgressView> replacement(const ContentSet &content) const;
+    void restorePresentation(const TaskProgressView &previous, std::uint32_t now, bool keepPosition);
     const Controls &controls() const { return _controls; }
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
     bool active() const;
@@ -46,7 +50,7 @@ public:
     void raise();
     void draw();
 
-    std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now);
+    std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now, bool animate = true);
     void acceptCaption(std::unique_ptr<Caption> caption) noexcept { _caption = std::move(caption); }
     void advanceCaption(std::uint32_t now);
     bool revealing() const { return _caption->reveal.active(); }

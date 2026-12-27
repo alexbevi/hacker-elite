@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend view reload to task windows.**
-Reload one open task window's pack-owned layout and actions without
-restarting the task. Verify that the CPU row, task handle and progress survive
-the reload, and that a failed candidate leaves the active view usable.
+**Extend live reload to the Tutorial window.**
+Rebuild the open Tutorial view from the live step and its current controls.
+Keep the lesson, navigation state and session task on a successful reload.
+Verify that an invalid candidate preserves the active lesson and view.
 
 ## Desktop and core simulation priorities
 
