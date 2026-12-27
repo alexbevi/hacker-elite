@@ -48,7 +48,7 @@ reserved backtick reject without modifying committed text.
 
 The [Lua form](../content/runtime.md#mail-composer) chooses labels, focus
 order, actions and [address](mail-address-book.md) and file picker layouts.
-[MailComposer](../../src/app/mail_composer.cpp) validates field declarations,
+[The draft editor](../../src/app/mail_draft_editor.cpp) validates field declarations,
 binds the editors and stores literal draft text.
 
 Desktop prepares/draws a replacement before capturing and retiring the current

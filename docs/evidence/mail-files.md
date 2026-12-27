@@ -52,7 +52,7 @@ controls; retirement closes both.
 
 The [Lua picker](../../packs/hacker-elite/src/ui/panes/mail_pickers.lua)
 chooses order, labels, empty rows, motion and selection actions. The
-[adapter](../../src/app/mail_composer.cpp) retains each displayed row's
+[adapter](../../src/app/mail_draft_editor.cpp) retains each displayed row's
 raw title. It validates the current file bank and prepares the label and
 draft copy before publication. Selection captures visible committed fields
 and leaves pending reply deadlines intact. A preparation error keeps the

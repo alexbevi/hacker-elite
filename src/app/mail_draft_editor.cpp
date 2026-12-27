@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "app/mail_composer.h"
-#include "app/game_entry.h"
+#include "app/mail_draft_editor.h"
+#include "app/view_form.h"
+#include "game/game_session.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
 #include "ui/restore_clip.h"
@@ -41,13 +42,12 @@ struct Composition {
     std::size_t field, first, cursor, last;
 };
 } // namespace
-struct MailComposer::State : std::enable_shared_from_this<State> {
+struct MailDraftEditor::State : std::enable_shared_from_this<State> {
     SDL_Renderer *renderer;
     SDL_Window *window;
     const IcuData *data;
-    std::shared_ptr<const ContentSet> retainedContent;
-    GameEntry::Form form;
-    std::unique_ptr<ViewCanvas> canvas;
+    ViewForm &form;
+    ViewCanvas *canvas;
     std::optional<AttachmentLabel> attachment;
     std::optional<PlaySound> closeSound;
     const FontSet *fonts;
@@ -55,13 +55,12 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
-    std::string locale, agent;
-    std::uint64_t revision;
+    std::string locale;
+    std::function<bool()> current;
     std::vector<MissionClaim> claims;
     bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
     std::uint32_t now;
     std::array<std::uint32_t, 3> captionStarts{};
-    ScriptCancellation cancellation;
     std::array<SDL_Rect, 3> fieldBounds{};
     std::array<std::shared_ptr<Button>, 3> fields;
     std::array<std::optional<WrappedText>, 2> text, cursors, previews;
@@ -80,24 +79,17 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::optional<std::string> error;
     Rgb foreground, hover, pressed;
 
-    State(SDL_Renderer &r, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &b, MessageBox &m,
-          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token, std::string_view route,
-          std::shared_ptr<const ContentSet> selected = {})
-        : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data),
-          retainedContent(std::move(selected)),
-          form(content, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&shared.assets->fonts),
-          theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s), locale(shared.locale),
-          agent(s.state()->profile.registration.name), revision(s.revision()), claims(draft.claims),
-          reference(!shared.localized && locale == "en"), now(time), cancellation(std::move(token)),
+    State(SDL_Renderer &r, const CatalogLoginData &shared, ViewForm &view, ButtonManager &b, MessageBox &m,
+          GameSession &s, const SessionDraft &draft, std::uint32_t time, std::function<bool()> isCurrent)
+        : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data), form(view), canvas(&view.canvas()),
+          fonts(&shared.assets->fonts), theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s),
+          locale(shared.locale), current(std::move(isCurrent)), claims(draft.claims),
+          reference(!shared.localized && locale == "en"), now(time),
           backgrounds(r, *theme), glyphs(r, fonts->cascade(FontRole::Small)), input(*window),
           foreground(theme->color("DefaultText").rgb()), hover(theme->color("ButtonHighlightedB").rgb()),
           pressed(theme->color("ButtonClickedB").rgb()) {}
     ~State() { cancel(); }
-    bool live() const {
-        const auto *model = session->state();
-        return !cancelled && !(cancellation && cancellation->load()) && model && model->bootComplete &&
-               session->revision() == revision && model->profile.registration.name == agent;
-    }
+    bool live() const { return !cancelled && current(); }
     bool registered() const {
         return (!files || files->registered()) && (!addresses || addresses->registered()) &&
                buttons->contains(fields[0]) && buttons->contains(fields[1]) &&
@@ -114,7 +106,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         composition.reset();
         addresses.reset();
         files.reset();
-        canvas.reset();
+        canvas = nullptr;
         body.reset();
         for (unsigned i = 0; i < 2; ++i)
             if (fields[i]) buttons->remove(fields[i]);
@@ -123,7 +115,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         dialog.reset();
     }
     CatalogSelection catalog(const std::string &key, const MessageArguments &args = {}) const {
-        return form.content.viewText(form.target, locale, key, args);
+        return form.content().viewText(form.target(), locale, key, args);
     }
     std::string tip(const ScriptValue &key) const {
         auto result = string(key).empty() ? std::string{} : catalog(string(key)).message.text;
@@ -244,13 +236,13 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         input.stop();
         composition.reset();
         error = why.what();
-        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
+        if (messages->showError(form.content().catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           form.content().catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void reject() {
-        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.input.rejected.title"),
-                           form.content.catalogs().lookup(locale, "hacker-elite:ui.input.rejected.body"), now))
+        if (messages->showError(form.content().catalogs().lookup(locale, "hacker-elite:ui.input.rejected.title"),
+                           form.content().catalogs().lookup(locale, "hacker-elite:ui.input.rejected.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void validateCaption(std::size_t index, const std::string &target) const {
@@ -273,13 +265,6 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     }
     void compose(const CatalogLoginData &shared, const SessionDraft &initial, const MailPrefill *reply) {
         using enum ScriptKind;
-        const auto weak = weak_from_this();
-        canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(shared, form.content), *buttons, *messages,
-            form.target, now, [weak](const auto &button, std::string action) {
-                button->on(PointerAction::Up, [weak, action = std::move(action)](Button &) {
-                    if (auto s = weak.lock()) s->activate(action);
-                });
-            });
         auto host = canvas->bindings();
         host.push_back(ViewAudio::cue("close_sound", closeSound));
         host.push_back({"attachment", {String, String, String}, Nil, [&](Args a) -> ScriptValue {
@@ -330,9 +315,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                 stageCaption(i, targets[i], number(a[i], 0, 65536 * 50));
             return {};
         }});
-        const std::array<ScriptValue, 6> args{form.page, std::string("form"), bool(reply),
+        const std::array<ScriptValue, 6> args{form.page(), std::string("form"), bool(reply),
             std::int64_t(targets[0].size()), std::int64_t(targets[1].size()), std::int64_t(targets[2].size())};
-        if (form.content.invokeView(form.target, "compose", args, std::move(host)) != "form" ||
+        if (form.content().invokeView(form.target(), "compose", args, std::move(host)) != "form" ||
             !attachment || !fields[0] || !fields[1] || !fields[2] || (reply && !captions[0]) || !live())
             throw std::runtime_error("Incomplete composer view");
         canvas->draw(true);
@@ -340,8 +325,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
 
     std::optional<ViewCommand> dispatch(std::string_view action, bool editing = false) const {
         if (!registered()) throw std::runtime_error("Composer registrations changed");
-        const std::array<ScriptValue, 5> args{form.page, std::string(action), bool(addresses), bool(files), editing};
-        auto command = form.submit(args).command;
+        auto command = form.handle({{editing ? "key" : "action", std::string(action)}},
+                                   {bool(addresses), bool(files), editing}).command;
         if (command && command->name != "clear" && !command->argument.empty())
             throw std::runtime_error("Unexpected composer argument");
         if (!live()) throw std::runtime_error("Composer owner changed");
@@ -380,9 +365,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         std::optional<MailPickerLayout> layout;
         std::vector<MailPickerRow> rows;
         std::vector<Choice> choices;
-        const std::array<ScriptValue, 3> args{form.page, std::string(contact ? "contacts" : "files"),
+        const std::array<ScriptValue, 3> args{form.page(), std::string(contact ? "contacts" : "files"),
                                                std::int64_t(values.size())};
-        auto role = form.content.invokeView(form.target, "compose", args, {
+        auto role = form.content().invokeView(form.target(), "compose", args, {
             {"picker", {String, Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (layout) throw std::runtime_error("Duplicate picker layout");
                 layout = MailPickerLayout{string(a[0]), region(a.subspan(1)), number(a[5], -768, 768)};
@@ -500,57 +485,53 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                                   snap(prefix + scalars[start + length], length != 0)};
     }
 };
-MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-                           ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                           const SessionDraft &initial, std::uint32_t now, std::string_view route, ScriptCancellation cancellation,
-                           const MailPrefill *prefill, std::shared_ptr<const ContentSet> retainedContent) {
-    if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
+MailDraftEditor::MailDraftEditor(SDL_Renderer &renderer, const CatalogLoginData &shared, ViewForm &view,
+                                 ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                                 const SessionDraft &initial, std::uint32_t now, std::function<bool()> current,
+                                 const MailPrefill *reply) {
+    if (!current() || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
-    session.state()->validate(content);
+    session.state()->validate(view.content());
     initial.validate();
     validate(shared.data, initial.to, byteLimits[0]);
     validate(shared.data, initial.subject, byteLimits[1]);
     validate(shared.data, initial.body, byteLimits[2]);
-    _state = std::make_shared<State>(renderer, shared, content, buttons, messages, session, initial, now,
-                                     std::move(cancellation), route, std::move(retainedContent));
-    ButtonManager::Replacement transaction(buttons, {});
-    _state->compose(shared, initial, prefill);
-    transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    _state = std::make_shared<State>(renderer, shared, view, buttons, messages, session, initial, now, std::move(current));
+    _state->compose(shared, initial, reply);
 }
-std::string_view MailComposer::routeName() const { return _state->form.operation; }
 
-void MailComposer::reload(const CatalogLoginData &shared, const ContentSet &content, std::uint32_t now) {
-    auto &old = *_state;
-    if (!old.live() || !old.registered() || old.requested || old.sendRequest)
-        throw std::runtime_error("Composer cannot reload during a pending action");
-    const auto draft = old.draft();
-    const auto focus = std::ranges::find(old.fields, old.buttons->highlighted()) - old.fields.begin();
-    using Replacement = ButtonManager::Replacement;
-    Replacement replacement(*old.buttons, registrations());
-    auto next = std::make_shared<State>(*old.renderer, shared, content, *old.buttons, *old.messages, *old.session,
-                                        draft, now, old.cancellation, old.form.operation);
-    next->compose(shared, draft, nullptr);
+void MailDraftEditor::prepareReload(const MailDraftEditor &previous) {
+    const auto &old = *previous._state;
+    auto &next = *_state;
     for (std::size_t i = 0; i < old.captions.size(); ++i)
         if (old.captions[i] && old.captions[i]->active())
-            next->validateCaption(i, std::string(old.captions[i]->target()));
-    if (old.files && !old.filesInFront) next->openPicker(false);
-    if (old.addresses) next->openPicker(true);
-    if (old.files && old.filesInFront) next->openPicker(false);
-
-    next->windowFocused = old.windowFocused;
-    next->captions = std::move(old.captions);
-    next->captionStarts = old.captionStarts;
-    next->captionWrites = old.captionWrites;
-    _state = std::move(next);
-    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
-    if (focus < std::ssize(_state->fields))
-        _state->buttons->highlight(_state->fields[focus]);
+            next.validateCaption(i, std::string(old.captions[i]->target()));
+    if (old.files && !old.filesInFront) next.openPicker(false);
+    if (old.addresses) next.openPicker(true);
+    if (old.files && old.filesInFront) next.openPicker(false);
+    next.windowFocused = old.windowFocused;
 }
 
-const std::optional<PlaySound> &MailComposer::closeSound() const { return _state->closeSound; }
-MailComposer::~MailComposer() = default;
-void MailComposer::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
-bool MailComposer::event(const SDL_Event &event) {
+void MailDraftEditor::retainReveals(MailDraftEditor &previous) noexcept {
+    auto &old = *previous._state;
+    _state->captions = std::move(old.captions);
+    _state->captionStarts = old.captionStarts;
+    _state->captionWrites = old.captionWrites;
+}
+
+std::optional<std::size_t> MailDraftEditor::focusedField() const {
+    const auto &s = *_state;
+    const auto focus = std::ranges::find(s.fields, s.buttons->highlighted());
+    if (focus == s.fields.end()) return {};
+    return std::size_t(focus - s.fields.begin());
+}
+
+void MailDraftEditor::restoreFocus(std::size_t field) { _state->buttons->highlight(_state->fields.at(field)); }
+const std::optional<PlaySound> &MailDraftEditor::closeSound() const { return _state->closeSound; }
+MailDraftEditor::~MailDraftEditor() = default;
+void MailDraftEditor::setEventTime(std::uint32_t now) { _state->now = now; }
+void MailDraftEditor::activate(const std::string &action) { _state->activate(action); }
+bool MailDraftEditor::event(const SDL_Event &event) {
     auto &s = *_state;
     if (!s.live()) {
         s.cancel();
@@ -630,7 +611,7 @@ bool MailComposer::event(const SDL_Event &event) {
     }
     return false;
 }
-void MailComposer::update(std::uint32_t now) {
+void MailDraftEditor::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.live()) {
@@ -663,7 +644,7 @@ void MailComposer::update(std::uint32_t now) {
         s.failure(why);
     }
 }
-void MailComposer::synchronizeInput() {
+void MailDraftEditor::synchronizeInput() {
     auto &s = *_state;
     if (!s.live()) {
         s.cancel();
@@ -675,18 +656,18 @@ void MailComposer::synchronizeInput() {
         s.failure(why);
     }
 }
-SessionDraft MailComposer::draft() const {
+SessionDraft MailDraftEditor::draft() const {
     const auto &s = *_state;
     if (!s.live())
         throw std::runtime_error("Composer draft owner is inactive");
     return s.draft();
 }
-void MailComposer::storeState() {
+void MailDraftEditor::storeState() {
     auto &s = *_state;
     if (s.live())
         prepareSessionCommand(*s.session, StoreSessionDraft{draft()}).commit(*s.session);
 }
-void MailComposer::draw() {
+void MailDraftEditor::draw() {
     auto &s = *_state;
     if (!s.live() || !s.registered())
         return;
@@ -725,7 +706,7 @@ void MailComposer::draw() {
     if (s.files && s.filesInFront)
         s.files->draw();
 }
-bool MailComposer::animating() const {
+bool MailDraftEditor::animating() const {
     const auto &s = *_state;
     const auto focus = s.focused();
     return s.live() && !s.failed &&
@@ -733,22 +714,24 @@ bool MailComposer::animating() const {
             std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
             (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
 }
-std::optional<LocalPane::Command> MailComposer::takeCommand() {
-    if (_state->messages->visible()) return {};
-    if (auto draft = takeSendRequest()) return std::move(*draft);
-    if (takeCloseRequest()) return Close{};
+GameSession &MailDraftEditor::session() const { return *_state->session; }
+bool MailDraftEditor::reloadable() const {
+    const auto &state = *_state;
+    return state.live() && state.registered() && !state.requested && !state.sendRequest;
+}
+
+std::optional<LocalPane::Command> MailDraftEditor::takeCommand() {
+    auto &s = *_state;
+    if (s.messages->visible() || !s.live() || s.failed) return {};
+    if (auto draft = std::exchange(s.sendRequest, {})) return std::move(*draft);
+    if (std::exchange(s.requested, false)) return LocalPane::Close{};
     return {};
 }
 
-std::optional<SessionDraft> MailComposer::takeSendRequest() {
-    auto request = std::exchange(_state->sendRequest, {});
-    return _state->live() && !_state->failed ? std::move(request) : std::nullopt;
-}
-bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
-std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }
-std::vector<std::shared_ptr<Button>> MailComposer::registrations() const {
+std::optional<std::string> MailDraftEditor::takeError() { return std::exchange(_state->error, {}); }
+std::vector<std::shared_ptr<Button>> MailDraftEditor::registrations() const {
     if (!_state->canvas) return {};
-    auto result = _state->canvas->registrations();
+    std::vector<std::shared_ptr<Button>> result;
     result.push_back(_state->fields[0]);
     result.push_back(_state->fields[1]);
     if (_state->files) {
@@ -765,5 +748,5 @@ std::vector<std::shared_ptr<Button>> MailComposer::registrations() const {
     }
     return result;
 }
-void MailComposer::cancel() { _state->cancel(); }
+void MailDraftEditor::cancel() { _state->cancel(); }
 } // namespace HackerElite

@@ -20,6 +20,7 @@ class FileBank;
 struct SessionState;
 struct CatalogLoginData;
 class MessageBox;
+class MailDraftEditor;
 class NotificationDocument;
 struct SessionGateway;
 struct GatewayDefinition;
@@ -55,8 +56,14 @@ public:
         GameSession &session;
         NotificationIdentity entry;
     };
-    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files, Connection, Notification>;
+    struct Draft {
+        GameSession &session;
+        SessionDraft value;
+        const MailPrefill *reply = nullptr;
+    };
+    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files, Connection, Notification, Draft>;
     using IsCurrent = std::function<bool()>;
+    static constexpr std::string_view draftSnapshot = "mail-draft";
     static constexpr std::string_view connectionSnapshot = "connection-systems";
     static constexpr std::string_view filesSnapshot = "gateway-files";
     static constexpr std::string_view accountsSnapshot = "player-accounts";
@@ -68,9 +75,12 @@ public:
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,
                    std::string_view operation, std::shared_ptr<const ContentSet> retainedContent = {});
     ~LocalFormPane() override;
-    void setEventTime(std::uint32_t now) noexcept { _now = now; }
+    void setEventTime(std::uint32_t now);
     void update(std::uint32_t now, bool animateButtons = true);
-    void event(const SDL_Event &event);
+    bool event(const SDL_Event &event);
+    void synchronizeInput();
+    void storeState();
+    SessionDraft draft() const;
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     void publishFileBank(const FileBank &preview, const std::function<void()> &publish);
     MemoryViewState memoryViewState() const;
@@ -88,6 +98,7 @@ public:
         SDL_Rect bounds;
     };
     std::optional<TargetRequest> takeTargetRequest();
+    bool isComposer() const { return _editor != nullptr; }
     bool isNotification() const { return _document != nullptr; }
     bool isMission() const;
     bool current() const;
@@ -115,6 +126,8 @@ private:
                                       std::optional<PlaySound> &cue, std::uint32_t now,
                                       AccountTable *accounts = nullptr, const FileTable *files = nullptr,
                                       ConnectionScan *connection = nullptr, NotificationDocument *document = nullptr);
+    std::pair<std::unique_ptr<ViewForm>, std::unique_ptr<MailDraftEditor>> composeDraft(
+        const ContentSet &content, const Draft &draft, std::uint32_t now);
     void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});
     void targetFile(int row);
     std::optional<HudStatusRatings> ratings() const;
@@ -138,6 +151,7 @@ private:
     IsCurrent _current;
     std::uint32_t _now;
     std::unique_ptr<ViewForm> _view;
+    std::unique_ptr<MailDraftEditor> _editor;
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
     std::weak_ptr<Button> _dialog;

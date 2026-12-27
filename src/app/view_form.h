@@ -13,6 +13,7 @@ public:
         std::optional<std::string> initial{};
         bool retainOnReload = true;
     };
+    enum class Surface { Form, Document, Canvas, Diagram };
     struct Model {
         std::string operation;
         std::string address;
@@ -31,8 +32,7 @@ public:
         std::string diagram{};
         bool desktopForm = false;
         std::string snapshot{};
-        bool diagramForm = false;
-        bool documentForm = false;
+        Surface surface = Surface::Form;
     };
     struct Event {
         Engine::Input input;
@@ -70,6 +70,7 @@ public:
     void refresh(const ViewList::Model &values, std::uint32_t now);
     void composeDiagram(std::span<const ScriptValue> args, bool initial, std::vector<ScriptHostFunction> bindings);
     void drawDiagram(std::uint32_t now);
+    ViewCanvas &canvas();
     const std::string &page() const;
     void listEvent(const SDL_Event &event);
     int listOffset() const;

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the mail composer onto the shared editable form.**
-Keep draft ownership with the session and let Lua choose fields and actions.
-Verify keyboard focus, IME composition, picker selection, reply prefill and
-draft retention through reload before removing the dedicated controller.
+**Route local form refreshes through the Lua desktop update.**
+Give the pack a shared update operation for the active form. Preserve which
+views refresh during pause and their order relative to remote views, task
+windows and queued actions. Check the existing presentation update replacements.
 
 ## Desktop and core simulation priorities
 

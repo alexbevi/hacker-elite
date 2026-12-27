@@ -79,7 +79,7 @@ observation path can be checked together.
 | Running task and first copier phase | TaskRegistry::first / GameSession::fileCopier | Use actual registry order, with an explicit missing-task result. Window hiding does not remove a task. |
 | Selected task name | TaskRegistry::selected / record | Validate the current handle, not last-target eligibility or a caption. |
 | Route count and membership | SessionState::route | Include the gateway as native connection size does. Read accepted route edits, not a dialler candidate or saved-route buffer. |
-| Composer attachment | MailComposer::draft | Capture the live owned Data title without storing draft state as an observation side effect. An absent composer is distinct from an open composer without Data. |
+| Composer attachment | LocalFormPane::draft | Capture the live owned Data title without storing draft state as an observation side effect. An absent composer is distinct from an open composer without Data. |
 
 GameSession's shared dispatcher must sample presentation facts at its existing
 boundary. Each rule invocation must read a consistent accepted snapshot, discard

@@ -266,7 +266,7 @@ text and handles clipping, scroll gestures and caption animation.
 
 The [composer](docs/content/runtime.md#mail-composer) defines field order,
 editing commands, reply timing and picker rows in Lua. Its
-[adapter](src/app/mail_composer.cpp) binds the form to SDL text input, keeps
+[adapter](src/app/mail_draft_editor.cpp) binds the form to SDL text input, keeps
 IME previews separate from committed text and captures an owned draft for
 [Send](docs/content/mail.md#composer-send). A picker keeps the raw value
 behind each displayed label until selection or dismissal.

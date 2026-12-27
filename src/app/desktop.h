@@ -27,7 +27,6 @@
 #include "app/local_form_pane.h"
 #include "app/software_launcher.h"
 #include "ui/pane_presentation.h"
-#include "app/mail_composer.h"
 #include "app/public_server_form.h"
 #include "app/view_reload.h"
 #include "ui/tooltip.h"
@@ -577,7 +576,10 @@ private:
         auto *pane = localFormPane();
         return pane && pane->isMemory() ? pane : nullptr;
     }
-    MailComposer *composer() const { return _localPane.get<MailComposer>(); }
+    LocalFormPane *composer() const {
+        auto *pane = localFormPane();
+        return pane && pane->isComposer() ? pane : nullptr;
+    }
     LocalFormPane *notificationPane() const {
         auto *pane = localFormPane();
         return pane && pane->isNotification() ? pane : nullptr;

@@ -938,8 +938,9 @@ Compose and Reply select the registered
 with its `mail-draft` snapshot. Compose restores the saved or active draft.
 Reply supplies the captured fields and claims.
 Return `"form"` from `compose(state, "form", reply, toBytes, subjectBytes, bodyBytes)`.
-The adapter fits reply targets to whole graphemes before reporting byte counts.
-It keeps draft text, claims and the attachment in the session or editor.
+The shared desktop form owns canvas controls, action delivery and reload.
+The draft editor fits reply targets to whole graphemes before reporting byte
+counts. It keeps draft text, claims and the attachment in the session or editor.
 
 - Declare both headers with `host.field(name, id, x, y, w, h, tooltip)` using
   `to` and `subject`. Declare one `host.editor(prefix, x, y, w, h, up, track, down)`

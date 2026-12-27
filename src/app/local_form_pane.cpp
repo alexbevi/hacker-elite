@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/local_form_pane.h"
+#include "app/mail_draft_editor.h"
 #include "app/notification_document.h"
 #include "game/game_session.h"
 #include "game/player_financial.h"
@@ -288,6 +289,12 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
       _operation(operation), _retainedContent(std::move(retainedContent)),
       _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Local form requires a live booted session");
+    if (const auto *draft = std::get_if<Draft>(&source)) {
+        auto [view, editor] = composeDraft(content, *draft, now);
+        _view = std::move(view);
+        _editor = std::move(editor);
+        return;
+    }
     if (const auto *hardware = std::get_if<Hardware>(&source))
         _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
     else if (const auto *accounts = std::get_if<Accounts>(&source))
@@ -340,7 +347,7 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
             [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial), std::move(open));
     };
     if (document) {
-        model.documentForm = true;
+        model.surface = ViewForm::Surface::Document;
         auto next = make({}, document->openBindings());
         document->compose(*next, now, cue);
         if (_view) document->restore(*next, *_document);
@@ -349,7 +356,7 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     }
     if (connection) {
         model.snapshot = connectionSnapshot;
-        model.diagramForm = true;
+        model.surface = ViewForm::Surface::Diagram;
         auto next = make({});
         if (_view) connection->reload(*next, *_view, cue);
         else connection->update(*next, _shared, now, cue);
@@ -368,8 +375,26 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     return next;
 }
 
+std::pair<std::unique_ptr<ViewForm>, std::unique_ptr<MailDraftEditor>> LocalFormPane::composeDraft(
+    const ContentSet &content, const Draft &draft, std::uint32_t now) {
+    ViewForm::Model model{_operation, "", {}, {}, now};
+    model.desktopForm = true;
+    model.snapshot = draftSnapshot;
+    model.surface = ViewForm::Surface::Canvas;
+    auto view = std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
+        [this](const ViewForm::Event &event) { activate(event); });
+    auto editor = std::make_unique<MailDraftEditor>(_renderer, _shared, *view, _buttons, _messages, draft.session,
+                                                    draft.value, now, _current, draft.reply);
+    editor->draw();
+    return {std::move(view), std::move(editor)};
+}
+
 void LocalFormPane::activate(const ViewForm::Event &event) {
     if (!_view || !_current() || _failed || _request || _messages.visible()) return;
+    if (_editor) {
+        _editor->activate(event.input.key);
+        return;
+    }
     if (!registered()) {
         failure(std::runtime_error("Local form registrations changed"));
         return;
@@ -480,29 +505,69 @@ void LocalFormPane::targetFile(int row) {
     else session.commitFileTarget(pending);
 }
 
-void LocalFormPane::event(const SDL_Event &event) {
-    if (!_view || (!_files && !_document) || !_current()) return;
+bool LocalFormPane::event(const SDL_Event &event) {
+    if (_editor) {
+        if (!_current()) {
+            cancel();
+            return false;
+        }
+        return _editor->event(event);
+    }
+    if (!_view || (!_files && !_document) || !_current()) return false;
     if ((!_failed && !_messages.visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
         event.type == SDL_EVENT_WINDOW_FOCUS_LOST)
         _view->listEvent(event);
+    return false;
+}
+
+void LocalFormPane::synchronizeInput() {
+    if (!_editor) return;
+    if (!_current()) return cancel();
+    _editor->synchronizeInput();
+}
+
+void LocalFormPane::storeState() {
+    if (_editor) _editor->storeState();
+}
+
+SessionDraft LocalFormPane::draft() const {
+    if (!_editor) throw std::logic_error("Form has no mail draft");
+    return _editor->draft();
+}
+
+void LocalFormPane::setEventTime(std::uint32_t now) {
+    _now = now;
+    if (_editor) _editor->setEventTime(now);
 }
 
 void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
-    if (!registered() || !_current() || _request || _targetRequest)
+    if (!registered() || !_current() || _request || _targetRequest || (_editor && !_editor->reloadable()))
         throw std::runtime_error("Local form reload is inactive");
+    const auto focus = _editor ? _editor->focusedField() : std::nullopt;
     using Replacement = ButtonManager::Replacement;
-    Replacement replacement(_buttons, _view->registrations());
+    Replacement replacement(_buttons, registrations());
     std::optional<PlaySound> cue;
     auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
     auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}) : nullptr;
     auto connection = _connection ? std::make_unique<ConnectionScan>(*_connection) : nullptr;
     auto document = _document ? std::make_unique<NotificationDocument>(_shared, _document->session(), _document->entry())
                               : nullptr;
-    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get(), connection.get(), document.get());
+    std::unique_ptr<ViewForm> next;
+    std::unique_ptr<MailDraftEditor> editor;
+    if (_editor) {
+        auto draft = composeDraft(content, {_editor->session(), _editor->draft()}, now);
+        next = std::move(draft.first);
+        editor = std::move(draft.second);
+        editor->prepareReload(*_editor);
+    } else {
+        next = compose(content, ratings(), cue, now, accounts.get(), files.get(), connection.get(), document.get());
+    }
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
+    if (editor) editor->retainReveals(*_editor);
+    _editor = std::move(editor);
     _view = std::move(next);
     _accounts = std::move(accounts);
     _files = std::move(files);
@@ -512,6 +577,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     _now = now;
     _failed = false;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    if (focus) _editor->restoreFocus(*focus);
 }
 
 void LocalFormPane::failure(const std::exception &why, bool freeze) {
@@ -533,6 +599,10 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     if (!_view) return;
     if (!_current()) return cancel();
     if (_failed || (_document && _request)) return;
+    if (_editor) {
+        _editor->update(now);
+        return;
+    }
     if (_connection) {
         if (!registered()) throw std::runtime_error("Diagram registrations changed");
         _connection->update(*_view, _shared, now, _closeSound);
@@ -556,7 +626,7 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
 }
 
 bool LocalFormPane::animating() const {
-    return _view && !_failed && _view->animating();
+    return _view && !_failed && (_editor ? _editor->animating() : _view->animating());
 }
 
 void LocalFormPane::raise() {
@@ -567,18 +637,25 @@ void LocalFormPane::raise() {
 
 void LocalFormPane::draw() {
     if (!registered() || !_current()) return;
-    if (_connection) _view->drawDiagram(_now);
+    if (_editor) _editor->draw();
+    else if (_connection) _view->drawDiagram(_now);
     else if (_files) _view->draw(_files->hovered);
     else _view->draw(_accounts ? _accounts->selectedRow(*_accounts->session.state()) : 0);
 }
 
 std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
     if (!_view) return {};
-    return _view->registrations();
+    auto controls = _view->registrations();
+    if (_editor) {
+        auto fields = _editor->registrations();
+        controls.insert(controls.end(), fields.begin(), fields.end());
+    }
+    return controls;
 }
 
 std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
     if (!_view || !_current() || (!isInspection() && _messages.visible())) return {};
+    if (_editor) return _editor->takeCommand();
     auto request = std::exchange(_request, {});
     if (_document && request &&
         (std::holds_alternative<MailReplyRequest>(*request) || std::holds_alternative<AbandonMission>(*request)) &&
@@ -588,6 +665,7 @@ std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
+    if (_editor) return _editor->closeSound();
     return _registeredForm && !isStatus() ? _registeredForm->closeSound : _closeSound;
 }
 
@@ -596,6 +674,7 @@ std::string_view LocalFormPane::diagnosticSource() const {
     if (isMemory()) return "desktop.memory";
     if (isConnectionAnalysis()) return "desktop.connection-analysis";
     if (_document) return isMission() ? "desktop.mission" : "desktop.mail";
+    if (_editor) return "desktop.compose";
     if (!isInspection()) return "desktop.local-form";
     return isStatus() ? "desktop.status" : "desktop.hardware";
 }
@@ -604,7 +683,9 @@ bool LocalFormPane::isMission() const { return _document && _document->isMission
 bool LocalFormPane::current() const { return _view && _document && _current() && _document->current(); }
 NotificationIdentity LocalFormPane::entry() const { return _document->entry(); }
 
-std::optional<std::string> LocalFormPane::takeError() { return std::exchange(_error, {}); }
+std::optional<std::string> LocalFormPane::takeError() {
+    return _editor ? _editor->takeError() : std::exchange(_error, {});
+}
 
 std::optional<LocalFormPane::TargetRequest> LocalFormPane::takeTargetRequest() {
     if (!_connection || !_current() || !registered()) {
@@ -617,6 +698,7 @@ std::optional<LocalFormPane::TargetRequest> LocalFormPane::takeTargetRequest() {
 void LocalFormPane::cancel() {
     _request.reset();
     _targetRequest.reset();
+    if (_editor) _editor->cancel();
     _view.reset();
     if (auto dialog = _dialog.lock(); dialog && _buttons.contains(dialog)) _messages.close();
     _dialog.reset();

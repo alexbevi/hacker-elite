@@ -18,7 +18,7 @@ struct ViewForm::Display {
 
     Display(const ContentSet &content, const Model &model, std::vector<ScriptHostFunction> open)
         : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop, model.snapshot)
-                                 : GameEntry::Form(content, model.operation, "", model.documentForm ? "Notification" : "Editable form",
+                                 : GameEntry::Form(content, model.operation, "", model.surface == Surface::Document ? "Notification" : "Editable form",
                                                    "form", model.snapshot, std::move(open))) {}
 
     Display(const GameEntry::Form &current, std::string page) : form(current) {
@@ -82,15 +82,18 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     const auto start = _model.localNavigation ? now : _model.start;
     auto next = page.empty() ? std::make_shared<Display>(content, _model, std::move(open))
                              : std::make_shared<Display>(_display->form, std::move(page));
-    if (_model.diagramForm) {
+    if (_model.surface == Surface::Canvas || _model.surface == Surface::Diagram) {
         next->canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, content), _buttons, _messages,
             next->form.target, start, [this, owner = std::weak_ptr(next)](const auto &button, std::string action) {
                 button->on(PointerAction::Up, [this, owner, action = std::move(action)](Button &control) {
-                    if (auto display = owner.lock(); display && _buttons.get(control.id()).get() == &control)
-                        _dispatch({{"action", action}, false, {}, display->diagram->row(control), control.bounds});
+                    if (auto display = owner.lock(); display && _buttons.get(control.id()).get() == &control) {
+                        const int row = display->diagram ? display->diagram->row(control) : 0;
+                        _dispatch({{"action", action}, false, {}, row, control.bounds});
+                    }
                 });
             });
-        next->diagram = std::make_unique<ViewDiagram>(*next->canvas);
+        if (_model.surface == Surface::Diagram)
+            next->diagram = std::make_unique<ViewDiagram>(*next->canvas);
         return next;
     }
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
@@ -98,7 +101,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
         });
 
-    if (_model.documentForm) return next;
+    if (_model.surface == Surface::Document) return next;
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
     if (initial) form = std::move(*initial);
@@ -303,6 +306,11 @@ void ViewForm::composeDiagram(std::span<const ScriptValue> args, bool initial,
     if (form.content.invokeView(form.target, "compose", args, std::move(hosts)) != "diagram")
         throw std::runtime_error("Expected a diagram view");
     if (_model.requireControls && registrations().empty()) throw std::runtime_error("Empty diagram");
+}
+
+ViewCanvas &ViewForm::canvas() {
+    if (!_display->canvas) throw std::logic_error("Form has no canvas");
+    return *_display->canvas;
 }
 
 void ViewForm::drawDiagram(std::uint32_t now) { _display->diagram->draw(now); }

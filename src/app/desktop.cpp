@@ -2419,7 +2419,6 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
     const bool inspection = formPane && formPane->isInspection();
-    auto *mail = composer();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition()) {
@@ -2440,7 +2439,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection},
-        {"pane", mail || (formPane && !inspection)},
+        {"pane", formPane && !inspection},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2550,14 +2549,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (selected == "inspection") {
             reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
-            if (formPane) reload(*formPane, formPane->operation());
-            else {
-                auto &accepted = _viewSources[std::string(mail->routeName())];
-                auto candidate = reloadViews();
-                mail->reload(*_shared, *candidate, _now);
-                accepted = std::move(candidate);
-                mail->synchronizeInput();
-            }
+            reload(*formPane, formPane->operation());
+            if (formPane->isComposer()) formPane->synchronizeInput();
         } else if (selected == "expanded-map") {
             auto &accepted = _viewSources[std::string(_expanded->routeName())];
             auto candidate = reloadViews();
@@ -2940,38 +2933,34 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         if (!registeredForm)
             throw std::runtime_error("The requested local form is not registered");
         const auto snapshot = *registeredForm;
-        if (reply && snapshot != MailComposer::snapshot)
+        if (reply && snapshot != LocalFormPane::draftSnapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
-        if (snapshot == MailComposer::snapshot) {
-            const auto draft = composer() ? composer()->draft() : _session->state()->draft;
-            next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                        draft, _now, operation, ScriptCancellation{}, reply,
-                                                        std::move(toolbarSource)));
-            next.draw();
-        } else {
-            const auto source = [&]() -> LocalFormPane::Source {
-                if (snapshot == LocalFormPane::connectionSnapshot) {
-                    if (!ownsConnectionAnalysis(*_session->state()))
-                        throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-                    return LocalFormPane::Connection{*_session};
-                }
-                if (snapshot == LocalFormPane::filesSnapshot) {
-                    const auto current = memoryPane();
-                    return LocalFormPane::Files{*_session, current ? current->memoryViewState() : _memoryState};
-                }
-                if (snapshot == LocalFormPane::accountsSnapshot)
-                    return LocalFormPane::Accounts{*_session};
-                if (snapshot == LocalFormPane::hardwareSnapshot)
-                    return gatewaySource(LocalFormPane::Display::Pane);
-                if (snapshot == LocalFormPane::statusSnapshot)
-                    return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
-                if (snapshot.empty())
-                    return LocalFormPane::RegisteredForm{_emptyClose, {}};
-                throw std::runtime_error("Unsupported local form snapshot");
-            };
-            next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
-        }
+        const auto source = [&]() -> LocalFormPane::Source {
+            if (snapshot == LocalFormPane::draftSnapshot) {
+                const auto draft = composer() ? composer()->draft() : _session->state()->draft;
+                return LocalFormPane::Draft{*_session, draft, reply};
+            }
+            if (snapshot == LocalFormPane::connectionSnapshot) {
+                if (!ownsConnectionAnalysis(*_session->state()))
+                    throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+                return LocalFormPane::Connection{*_session};
+            }
+            if (snapshot == LocalFormPane::filesSnapshot) {
+                const auto current = memoryPane();
+                return LocalFormPane::Files{*_session, current ? current->memoryViewState() : _memoryState};
+            }
+            if (snapshot == LocalFormPane::accountsSnapshot)
+                return LocalFormPane::Accounts{*_session};
+            if (snapshot == LocalFormPane::hardwareSnapshot)
+                return gatewaySource(LocalFormPane::Display::Pane);
+            if (snapshot == LocalFormPane::statusSnapshot)
+                return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
+            if (snapshot.empty())
+                return LocalFormPane::RegisteredForm{_emptyClose, {}};
+            throw std::runtime_error("Unsupported local form snapshot");
+        };
+        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
         retireLocal();
         _localPane = std::move(next);
         replacement.commit();
@@ -3885,7 +3874,7 @@ void Desktop::updatePresentation() {
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
     if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() &&
-        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis() && !pane->isNotification()) {
+        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis() && !pane->isNotification() && !pane->isComposer()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);

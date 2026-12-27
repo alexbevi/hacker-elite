@@ -81,8 +81,9 @@ void run(Test::MailScenario &fixture) {
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0,
-                                  "hacker-elite:mail-composer");
+            LocalFormPane composer(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Draft{session, session.state()->draft}, [&] { return session.state() != nullptr; },
+                0, "hacker-elite:mail-composer");
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             buttons.remove("sendmail_title");
@@ -90,7 +91,7 @@ void run(Test::MailScenario &fixture) {
             const auto before = encodeSessionRecord(*session.state(), *shared->content);
             composer.update(1);
             require(composer.takeError() && messages.visible() && !SDL_TextInputActive(window) &&
-                        !composer.animating() && !composer.takeCloseRequest() &&
+                        !composer.animating() && !composer.takeCommand() &&
                         encodeSessionRecord(*session.state(), *shared->content) == before,
                     "Registration loss retained editing or changed committed state");
             messages.close();
@@ -102,8 +103,9 @@ void run(Test::MailScenario &fixture) {
             buttons.remove(replacement);
         }
         {
-            MailComposer composer(*renderer, *shared, *shared->content, buttons, messages, session, session.state()->draft, 0,
-                                  "hacker-elite:mail-composer", token);
+            LocalFormPane composer(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Draft{session, session.state()->draft}, [&] { return !token->load(); },
+                0, "hacker-elite:mail-composer");
             buttons.highlight(buttons.get("sendmail_to"));
             composer.synchronizeInput();
             require(SDL_TextInputActive(window), "Composer did not acquire text input");
