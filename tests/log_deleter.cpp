@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "game/log_deleter.h"
-#include <nlohmann/json.hpp>
+#include "log_deleter_fixture.h"
 #include <fstream>
 #include <iostream>
 #include <source_location>
 
 namespace {
 using namespace HackerElite;
-using Json = nlohmann::json;
+using namespace LogDeleterFixture;
 std::string scenario = "native vectors";
 void require(bool value, std::string_view why) { if (!value) throw std::runtime_error(std::string(why)); }
 template<class F> void rejects(F action, std::source_location at = std::source_location::current()) {
@@ -16,43 +15,20 @@ template<class F> void rejects(F action, std::source_location at = std::source_l
     }
     throw std::runtime_error("Expected rejection at line "+std::to_string(at.line()));
 }
-std::optional<AccessLog> log(const Json &value) {
-    if (value.is_null()) return {};
-    AccessLog result{value.at("date").get<std::uint32_t>(),value.at("source").get<std::string>(),value.at("owner").get<std::string>(),
-        value.at("type").get<std::int32_t>(),value.at("suspicious").get<std::int32_t>(),{}};
-    for (unsigned i=0;i<3;++i) if (!value.at("data").at(i).is_null()) result.data[i]=value.at("data").at(i).get<std::string>();
-    return result;
-}
-AccessLogBank bank(const Json &value) {
-    std::vector<AccessLogPair> entries;
-    for (const auto &pair:value) entries.push_back({log(pair.at(0)),log(pair.at(1))});
-    return AccessLogBank::restore(std::move(entries));
-}
-LogDeletionWork work(const Json &value) {
-    return {LogDeletionPhase(value.at(0).get<int>()),value.at(1).get<std::int32_t>(),value.at(2).get<std::int32_t>(),
-        value.at(3).get<std::int32_t>(),value.at(4).get<std::int32_t>(),value.at(5).get<std::int32_t>()};
-}
 void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root) {
     const IcuData icu(data); const auto content=ContentSet::load({base},&icu);
     Json vectors; std::ifstream(root/"vectors.json")>>vectors;
     std::size_t count=0;
     for (const auto &v:vectors) {
-        LogDeleterRule rule(content);
-        const auto before=bank(v.at("bank")); const auto state=work(v.at("work"));
-        const auto locations=v.at("locations").get<std::vector<std::string>>();
-        const auto version=v.at("version").get<float>(); const auto units=v.at("value").get<std::int32_t>();
-        auto result=LogDeletionResult{before,state,0,LogDeletionOutcome::Unchanged,{}};
-        if (v.at("operation")=="target") {
-            const auto admitted=rule.target(before,state,version,units); result.work=admitted.work; result.outcome=admitted.outcome;
-        } else result=rule.advance(before,state,version,units,v.at("connected").get<bool>(),v.at("seed").get<std::uint32_t>(),locations);
-        const auto &expected=v.at("expected");
-        require(result.bank==bank(expected.at("bank")) && result.work==work(expected.at("work")) &&
-            result.randomSeed==expected.at("seed").get<std::uint32_t>() && int(result.outcome)==expected.at("outcome"),
-            "Native deletion oracle differs at vector "+std::to_string(count));
-        std::vector<LogDeletionEdit> edits;
-        for (const auto &edit:expected.at("edits")) edits.push_back({LogDeletionEdit::Kind(edit.at(0).get<int>()),
-            edit.at(1).get<std::int32_t>(),edit.at(2).get<std::int32_t>()});
-        require(result.edits==edits,"Deletion edit order differs at vector "+std::to_string(count));
+        const auto before = bank(v.at("bank"));
+        const auto result = evaluate(content, before, v);
+        const auto &expected = v.at("expected");
+        require(result.bank == bank(expected.at("bank")) && result.randomSeed == expected.at("seed").get<std::uint32_t>(),
+                "Bank or RNG differs at adapter vector " + std::to_string(count));
+        if (before.entries().size() == AccessLogBank::maxSlots) {
+            require(gameplayResult(result) == Json::array({expected.at("work"), expected.at("outcome"), expected.at("edits")}).dump(),
+                    "Unexpected work or edits at the adapter slot limit");
+        }
         require(before==bank(v.at("bank")),"Rule changed its input bank"); ++count;
     }
     const auto before=bank(vectors.at(0).at("bank"));
@@ -98,7 +74,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     require(rule.checkActive(),"Caller validation poisoned deletion rule");
     auto cancelled=std::make_shared<std::atomic_bool>(false); LogDeleterRule stopping(content,cancelled);
     cancelled->store(true); rejects([&] { stopping.target(before,{},1,0); }); require(!stopping.checkActive(),"Cancelled rule remained active");
-    std::cout<<count<<" independent deletion vectors, selected replacements, atomic failure and cancellation passed\n";
+    std::cout<<count<<" bank and RNG adapter vectors, selected replacements, atomic failure and cancellation passed\n";
 }
 }
 #ifdef _WIN32

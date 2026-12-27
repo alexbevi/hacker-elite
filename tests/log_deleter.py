@@ -132,6 +132,38 @@ def vectors():
     return cases
 
 
+def sync_lua_vectors(cases, *, write=False):
+    path = Path(__file__).parent / 'lua/game/software/log_deleter_test.lua'
+    start = '-- Oracle vectors begin.\n'
+    end = '-- Oracle vectors end.\n'
+    before, rest = path.read_text(encoding='utf-8').split(start, 1)
+    current, after = rest.split(end, 1)
+
+    def compact(value):
+        return json.dumps(value, separators=(',', ':'))
+
+    banks = {}
+    rows = {'target': [], 'advance': []}
+    for case in cases:
+        if len(case['bank']) == 4096:
+            continue
+        encoded_bank = compact(case['bank'])
+        bank_id = banks.setdefault(encoded_bank, len(banks) + 1)
+        inputs = {key: value for key, value in case.items() if key not in ('bank', 'expected')}
+        expected = case['expected']
+        candidate = [expected['work'], expected['outcome'], expected['edits']]
+        row = f'  {{{bank_id}, {json.dumps(compact(inputs))}, {json.dumps(compact(candidate))}}},\n'
+        rows[case['operation']].append(row)
+
+    generated = 'local banks = {\n' + ''.join(f'  {json.dumps(bank)},\n' for bank in banks) + '}\n'
+    for operation, vectors in rows.items():
+        generated += f'local {operation}_vectors = {{\n' + ''.join(vectors) + '}\n'
+    if write:
+        path.write_text(before + start + generated + end + after, encoding='utf-8')
+    else:
+        assert current == generated, 'Run python3 tests/log_deleter.py --write-lua-vectors'
+
+
 def fixtures(root,base):
     model=json.loads((base/'manifest.json').read_text())
     default=behavior_script(base, 'tasks.log-deleter').read_text()
@@ -171,9 +203,15 @@ def fixtures(root,base):
 
 
 if __name__=='__main__':
+    cases = vectors()
+    if sys.argv[1:] == ['--write-lua-vectors']:
+        sync_lua_vectors(cases, write=True)
+        sys.exit(0)
+    sync_lua_vectors(cases)
+    adapter_cases = [cases[0], *(case for case in cases if case['expected']['edits'])]
     binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he log deletion ') as folder:
-        root=Path(folder);write_json(root/'vectors.json',vectors());fixtures(root,base)
+        root=Path(folder);write_json(root/'vectors.json',adapter_cases);fixtures(root,base)
         result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=90)
         assert 'log-deleter-private-marker' not in result.stdout+result.stderr
         print(result.stdout,end='');assert result.returncode==0,result.stderr

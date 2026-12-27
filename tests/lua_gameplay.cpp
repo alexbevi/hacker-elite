@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "content/view_action.h"
 #include "content/view_route.h"
+#include "log_deleter_fixture.h"
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
 #include "scripts/extended_math.h"
@@ -344,6 +345,13 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"stub_integer", {String, String, Integer}, Nil, stub},
         {"stub_string", {String, String, String}, Nil, stub},
     };
+    if (test.target == "hacker-elite:tasks.log-deleter") {
+        operations.push_back({"log_deletion", {String, String}, String, [&](Args args) {
+            using namespace LogDeleterFixture;
+            const auto before = bank(Json::parse(std::get<std::string>(args[0])));
+            return gameplayResult(evaluate(content, before, Json::parse(std::get<std::string>(args[1]))));
+        }});
+    }
     std::optional<ScriptExtendedMath> math;
     std::unique_ptr<BehaviorInstance> rule;
     operations.push_back({"extended_arithmetic", {}, Nil, [&](Args) -> ScriptValue {

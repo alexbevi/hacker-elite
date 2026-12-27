@@ -498,9 +498,12 @@ typed source binding, controls and catalog text. Semantic work samples are a
 standalone mechanism to retain intermediate presentation when batched work also
 resets in one invocation; they add no Lua UX instructions. Diagnostics report
 accepted edits separately from selected outcomes and retained originals.
-No success diagnostic follows from preparing a candidate. Synthetic checks cover
-default/custom task publication, failure rollback, logging equality, fresh-process
-restore and Desktop controls; they do not establish native execution or parity.
+No success diagnostic follows from preparing a candidate. The [Lua cases](../../tests/lua/game/software/log_deleter_test.lua)
+check admission, work state and ordered edits against the per-unit oracle.
+The [native adapter cases](../../tests/log_deleter.py) check copied-bank and RNG
+integrity, maximum-capacity work and rejection. Live checks exercise task
+publication, failure rollback, logging equality, fresh-process restore and
+Desktop controls.
 
 ## Log Undeleter work
 
