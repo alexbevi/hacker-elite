@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed log-tool selection into Lua.**
-Map the installed Log Deleter, Log Undeleter, and Log Modifier to their typed
-task capabilities through the pack. Preserve the live file check, task
-version and checked log operations. Verify bundled and replacement launch
-through the Software menu and its existing Lua scenarios.
+**Move installed Decrypter and Decypher selection into Lua.**
+Let the pack map installed programs to the typed challenge tasks. Preserve
+file validation, binary32 versions and the existing cancellation paths.
+Verify the bundled tools and launch under replacement titles.
 
 ## Desktop and core simulation priorities
 

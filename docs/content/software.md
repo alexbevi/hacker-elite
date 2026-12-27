@@ -6,31 +6,27 @@
 
 [GameSession](../../src/game/game_session.cpp) checks that the live file bank
 contains a type-2 file with the requested canonical title and exact version.
-After the remaining native launch branches, it invokes the selected
-`hacker-elite:software.campaign-programs` provider. Its only export is
-`select(title: string, version: number) -> string`.
-The [bundled rule](../../packs/hacker-elite/src/game/software/campaign_programs.lua)
-selects `revelation-release` for Revelation and `faith` for Faith. C++ checks
-the selected `gateway-revelation-v1` or `faith-local-v1` gameplay contract,
-respectively. A task keeps its installed title and binary32 version. The
-Revelation task samples the launch clock when launched from the Desktop.
-Return `unavailable` to decline or `legacy` to continue to driver selection.
+After the remaining native launch branches, it consults the selected
+providers in the order below. Each provider exports `select`, requires
+`software-launch-v1` and has a null state schema and no host bindings.
 
-The selected `hacker-elite:software.gateway-drivers` provider's only export is
-`select(title: string, version: number, category: integer) -> string`.
-The [bundled driver rule](../../packs/hacker-elite/src/game/software/gateway_drivers.lua)
-admits version 1 in category 2 for `Motion_Sensor` and `Gateway_Nuke`.
-A replacement can admit a different installed driver by returning
-`motion-sensor` or `self-destruct`. The task keeps its installed title and version.
-Return `unavailable` to decline or `legacy` to continue to the general resolver.
+| Provider | Inputs and bundled selection |
+| --- | --- |
+| [`software.log-tools`](../../packs/hacker-elite/src/game/software/log_tools.lua) | Title and version. Maps Log Deleter, Log Undeleter, and Log Modifier to their typed tasks. |
+| [`software.campaign-programs`](../../packs/hacker-elite/src/game/software/campaign_programs.lua) | Title and version. Selects `revelation-release` for Revelation and `faith` for Faith. |
+| [`software.gateway-drivers`](../../packs/hacker-elite/src/game/software/gateway_drivers.lua) | Title, version and integer category. Admits version 1 in category 2 for `Motion_Sensor` and `Gateway_Nuke`. |
+| [`software.launch`](../../packs/hacker-elite/src/game/software/launch.lua) | Title and version. Selects the remaining migrated tools. |
 
-The selected `hacker-elite:software.launch` provider exports
-`select(title: string, version: number) -> string`. All three providers require
-`software-launch-v1`, a null state schema and no host bindings. A selected
-provider error fails the launch.
+Return a capability to request the corresponding checked launch. A
+replacement can select it for a different installed title. The task keeps
+the installed title and binary32 version. Return `unavailable` to decline
+or `legacy` to ask the next provider. A provider error fails the launch.
 
 | Result | Checked action |
 | --- | --- |
+| `log-deleter`, `log-undeleter`, `log-modifier` | Start the corresponding log task with its selected gameplay rule. |
+| `revelation-release`, `faith` | Start the campaign task after checking the required gameplay provider. Desktop supplies the launch clock for Revelation. |
+| `motion-sensor`, `self-destruct` | Start the corresponding Gateway device task. |
 | `ip-lookup` | Start a Lookup task using the installed title and version. |
 | `ip-probe` | Start a Probe task using the installed title and a whole-number version accepted by the Probe policy. |
 | `file-copier` | Start a File Copier task with gateway definitions. |
@@ -41,7 +37,7 @@ provider error fails the launch.
 | `revelation-tracker` | Start the Revelation Tracker task using the installed title and version. |
 | `trace-tracker` | Start a Trace Tracker task using the installed title and a whole-number version from 1 through 4. |
 | `unavailable` | Report an unsupported launch without starting a task. |
-| `legacy` | Continue to the remaining security-bypass launch adapter. |
+| `legacy` | Continue to the next provider, or to the security-bypass adapter after the final provider. |
 
 File Copier and Voice Analyser share gateway-definition loading. At admission
 the task retains supplied definitions when available, or loads them from the

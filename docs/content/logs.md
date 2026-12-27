@@ -466,9 +466,11 @@ and the task's draft available.
 
 ### Live log tools
 
-GameSession creates a typed LogToolTask through installed Log_Deleter or
-Log_UnDeleter software and the corresponding selected tasks.log-deleter or
-tasks.log-undeleter provider. The shared C++ lifecycle owns cancellation,
+The [installed software rule](software.md#installed-software-launch-rule)
+maps a program to Log Deleter, Log Undeleter or Log Modifier. GameSession
+constructs the typed task with the file's title and version. The selected
+`tasks.log-deleter`, `tasks.log-undeleter`, or `tasks.log-modifier` provider
+supplies its rules. The shared C++ lifecycle owns cancellation,
 source capture, work guards and publication; each Lua rule retains its own
 work states and decisions. SessionLogTarget accepts a typed computer or
 financial-account reference only under the current Logs/statement read authority.

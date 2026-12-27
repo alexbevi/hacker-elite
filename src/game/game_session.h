@@ -937,9 +937,9 @@ private:
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
     class LogModifierTask;
-    TaskHandle addLogModifierTask(const ContentSet &content, float version);
-    TaskHandle addLogUndeleterTask(const ContentSet &content, float version);
-    TaskHandle addLogDeleterTask(const ContentSet &content, float version);
+    TaskHandle addLogModifierTask(const ContentSet &content, const FileData &program);
+    TaskHandle addLogUndeleterTask(const ContentSet &content, const FileData &program);
+    TaskHandle addLogDeleterTask(const ContentSet &content, const FileData &program);
     std::unique_ptr<LogToolTargetCommit> prepareLogToolTarget(TaskHandle handle,
         const LogBankReference &reference, LogSelection selection);
     TaskHandle addFileDeleterTask(const ContentSet &content, const FileData &program);

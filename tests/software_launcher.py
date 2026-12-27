@@ -27,6 +27,7 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     shutil.copyfile(tests / "lua/scenarios/task_window_routing.lua", root / "task_window_routing.lua")
+    shutil.copyfile(tests / "lua/scenarios/log_tool_launch.lua", root / "log_tool_launch.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
     folder = root / "software-task-launch"
@@ -38,6 +39,12 @@ def fixtures(root, base):
     rule["script"] = "scripts/launch.lua"
     pack["behaviors"] = {"launch": rule}
     pack["replacements"] = {"hacker-elite:" + launch_target: "launch"}
+    log_target = "software.log-tools"
+    log_rule = copy.deepcopy(manifest["behaviors"][log_target])
+    log_rule["script"] = "scripts/log_tools.lua"
+    pack["behaviors"]["log_tools"] = log_rule
+    pack["replacements"]["hacker-elite:" + log_target] = "log_tools"
+    shutil.copyfile(tests / "fixtures/rule-packs/log_tool_launch.lua", folder / log_rule["script"])
     (folder / "scripts/launch.lua").write_text("""
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)

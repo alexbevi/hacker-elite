@@ -79,6 +79,7 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
 constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch";
 constexpr std::string_view gatewayDriverLaunchTarget = "hacker-elite:software.gateway-drivers";
 constexpr std::string_view campaignLaunchTarget = "hacker-elite:software.campaign-programs";
+constexpr std::string_view logToolLaunchTarget = "hacker-elite:software.log-tools";
 
 std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, std::string_view target,
                                                      const std::vector<ScriptKind> &arguments) {
@@ -92,19 +93,17 @@ std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, 
     return content.activate(target);
 }
 
-std::string softwareTaskCapability(const ContentSet &content, const FileData &program,
-                                   std::string_view target = softwareLaunchTarget) {
+std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
     using enum ScriptKind;
-    const auto rule = softwareLaunchRule(content, target, {String, Number});
-    const std::array<ScriptValue, 2> args{program.title, double(program.version)};
-    return std::get<std::string>(rule->invoke("select", args));
-}
-
-std::string gatewayDriverCapability(const ContentSet &content, const FileData &program) {
-    using enum ScriptKind;
-    const auto rule = softwareLaunchRule(content, gatewayDriverLaunchTarget, {String, Number, Integer});
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
-    return std::get<std::string>(rule->invoke("select", args));
+    for (const auto target : {logToolLaunchTarget, campaignLaunchTarget, gatewayDriverLaunchTarget, softwareLaunchTarget}) {
+        const bool takesCategory = target == gatewayDriverLaunchTarget;
+        const auto rule = softwareLaunchRule(content, target,
+            takesCategory ? std::vector{String, Number, Integer} : std::vector{String, Number});
+        auto capability = std::get<std::string>(rule->invoke("select", std::span{args}.first(takesCategory ? 3 : 2)));
+        if (capability != "legacy") return capability;
+    }
+    return "legacy";
 }
 
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
@@ -1198,39 +1197,31 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
-    if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
         return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
                                    title == "LAN_Probe" ? LanDiscoveryKind::Probe :
                                    title == "LAN_Spoof" ? LanDiscoveryKind::Spoof : LanDiscoveryKind::Force);
-    if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
-    if (title == "Log_Modifier") return addLogModifierTask(content, (*found)->data.version);
     const auto &program = (*found)->data;
     if (title == "Tutorial")
         return _tasks->add(program.title, program.version,
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 
-    const auto campaign = softwareTaskCapability(content, program, campaignLaunchTarget);
-    if (campaign == "revelation-release") {
+    const auto capability = softwareTaskCapability(content, program);
+    if (capability == "log-deleter") return addLogDeleterTask(content, program);
+    if (capability == "log-undeleter") return addLogUndeleterTask(content, program);
+    if (capability == "log-modifier") return addLogModifierTask(content, program);
+    if (capability == "revelation-release") {
         if (!content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1")) return {};
         const auto start = launchClock ? std::optional{launchClock()} : std::nullopt;
         return _tasks->add(program.title, program.version, std::make_unique<RevelationReleaseTask>(*this, start));
     }
-    if (campaign == "faith")
+    if (capability == "faith")
         return _tasks->add(program.title, program.version, std::make_unique<FaithTask>(content));
-    if (campaign == "unavailable") return {};
-    if (campaign != "legacy") throw std::runtime_error("Unknown installed campaign software capability");
-
-    const auto driver = gatewayDriverCapability(content, program);
-    if (driver == "motion-sensor")
+    if (capability == "motion-sensor")
         return addGatewayDeviceTask(GatewaySecurityDevice::MotionSensor, content, program);
-    if (driver == "self-destruct")
+    if (capability == "self-destruct")
         return addGatewayDeviceTask(GatewaySecurityDevice::SelfDestruct, content, program);
-    if (driver == "unavailable") return {};
-    if (driver != "legacy") throw std::runtime_error("Unknown installed Gateway driver capability");
-
-    const auto capability = softwareTaskCapability(content, program);
     if (capability == "ip-lookup")
         return addIpLookupTask(content, program.title, program.version, false);
     if (capability == "ip-probe")

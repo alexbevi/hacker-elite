@@ -36,7 +36,6 @@ struct DeletionTool {
     using Rule = LogDeleterRule;
     using Presentation = LogDeleterPresentation;
     static constexpr const char *event = "Log deletion";
-    static constexpr const char *program = "Log_Deleter";
     static auto outcomeName(Outcome value) { return logDeletionOutcomeName(value); }
     static Result advance(Rule &rule, const AccessLogBank &bank, const Work &work, float version,
                           std::int32_t units, const SessionState &before) {
@@ -77,7 +76,6 @@ struct RecoveryTool {
     using Rule = LogUndeleterRule;
     using Presentation = LogUndeleterPresentation;
     static constexpr const char *event = "Log recovery";
-    static constexpr const char *program = "Log_UnDeleter";
     static auto outcomeName(Outcome value) { return logRecoveryOutcomeName(value); }
     static Result advance(Rule &rule, const AccessLogBank &bank, const Work &work, float version,
                           std::int32_t units, const SessionState &before) {
@@ -367,11 +365,11 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     const Debug::ErrorReference _trace = std::is_same_v<Tool, DeletionTool> ? Debug::nextErrorReference() : 0;
     bool _busy = false, _changed = false, _reportedRetirement = false;
 };
-TaskHandle GameSession::addLogDeleterTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addLogDeleterTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "Log tool launch requires active gameplay content");
-    auto task = std::make_unique<LogToolTask<DeletionTool>>(*this, content, version);
+    auto task = std::make_unique<LogToolTask<DeletionTool>>(*this, content, program.version);
     auto *payload = task.get();
-    const auto handle = _tasks->add(DeletionTool::program, version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }
@@ -386,11 +384,11 @@ void GameSession::attachLogDeleter(TaskHandle handle, std::shared_ptr<LogDeleter
     require(task, "Log tool handle is stale or foreign");
     task->attach(std::move(view));
 }
-TaskHandle GameSession::addLogUndeleterTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addLogUndeleterTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "Log tool launch requires active gameplay content");
-    auto task = std::make_unique<LogToolTask<RecoveryTool>>(*this, content, version);
+    auto task = std::make_unique<LogToolTask<RecoveryTool>>(*this, content, program.version);
     auto *payload = task.get();
-    const auto handle = _tasks->add(RecoveryTool::program, version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }
@@ -620,11 +618,11 @@ class GameSession::LogModifierTask final : public Task {
     std::optional<LogModificationWork> _work;
     bool _busy = false;
 };
-TaskHandle GameSession::addLogModifierTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addLogModifierTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "Log Modifier launch requires active gameplay content");
-    auto task = std::make_unique<LogModifierTask>(*this, content, version);
+    auto task = std::make_unique<LogModifierTask>(*this, content, program.version);
     auto *payload = task.get();
-    const auto handle = _tasks->add("Log_Modifier", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }

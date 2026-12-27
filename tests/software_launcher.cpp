@@ -602,6 +602,41 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(2005);
         require(session.tasks()->snapshot().empty(), "Pack file utility survived Close");
     }
+    for (const bool custom : {false, true}) {
+        auto shared = sharedData(custom ? "task-launch" : "");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {
+            {{custom ? "Pack_Log_Delete" : "Log_Deleter", 2, 2, 0, 0, 1.5f, 1}, 14},
+            {{custom ? "Pack_Log_Recover" : "Log_UnDeleter", 2, 2, 0, 0, 2.f, 1}, 17},
+            {{custom ? "Pack_Log_Edit" : "Log_Modifier", 2, 2, 0, 0, 3.f, 1}, 20},
+        });
+        if (custom)
+            require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 23).has_value(),
+                    "Could not install the declined log tool");
+
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        const Test::InspectionScenario launch(*renderer, *window, root, "log_tool_launch.lua");
+        using enum ScriptKind;
+        launch("play", desktop, *shared, 1000, {
+            {"custom", {}, Boolean, [&](auto) { return custom; }},
+            {"selected_instance", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->selected().instance); }},
+            {"selected_title", {}, String, [&](auto) {
+                const auto task = session.tasks()->record(session.tasks()->selected());
+                return task ? task->title : std::string{};
+            }},
+            {"selected_version", {}, Number, [&](auto) {
+                const auto task = session.tasks()->record(session.tasks()->selected());
+                return task ? double(task->version) : 0.0;
+            }},
+            {"task_count", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->snapshot().size()); }},
+        });
+    }
     for (const float version : {2.f, 5.f}) {
         auto shared = sharedData("task-launch");
         GameSession session;
