@@ -82,6 +82,21 @@ def run(root, binary, data, source):
     assert rule["gameplay"] != baseline["gameplay"]
     assert rule["edited"] and not rule["original"] and rule["loan"] == 3042
 
+    shutil.copyfile(source / script, base / script)
+    catalog["messages"]["loan-interest.subject"] = "Interest charged"
+    body = catalog["messages"]["loan-interest.body"]
+    body["text"] = body["text"].replace("{loan,", "{balance,")
+    body["arguments"]["balance"] = body["arguments"].pop("loan")
+    write_json(path, catalog)
+    notice = base / manifest["behaviors"]["bank.loan-interest"]["script"]
+    notice.write_text(
+        notice.read_text(encoding="utf-8").replace('notice_integer("loan", balance)', 'notice_integer("balance", balance)'),
+        encoding="utf-8",
+    )
+    composed = replay("Lua notice edit")
+    assert composed["gameplay"] != baseline["gameplay"]
+    assert composed["original"] and not composed["edited"] and composed["loan"] == baseline["loan"]
+
     (base / script).write_text("return {", encoding="utf-8")
     replay("Syntax error", malformed=True)
 

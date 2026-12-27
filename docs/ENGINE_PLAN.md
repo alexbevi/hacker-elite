@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate loan interest changes from their notice composition.**
-Let the selected Lua rule compose notices using the prepared charge facts.
-Keep account updates, bounds and atomic publication in C++, and preserve
-the existing interest provider and saved event contracts.
+**Separate membership fee collection from notice composition.**
+Let Lua compose receipts and notices from the staged collection facts. Preserve
+the existing provider contract, actor order and atomic publication of debits,
+notices and the successor event.
 
 ## Desktop and core simulation priorities
 

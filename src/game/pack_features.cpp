@@ -150,6 +150,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "academic-access-v1",
     "academic-record-v1",
     "bank-loan-interest-v3",
+    "bank-loan-interest-notice-v1",
     "world-event-handlers-v1",
     "security-device-toggle-v1",
     "file-defrag-v1",
@@ -567,6 +568,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "world-schedule-deadlines-v1 requires world-schedule-facts-v1");
     if (features.contains("opening-delivery-v1") && !features.contains("session-initialize-v6"))
         fail(context, "opening-delivery-v1 requires session-initialize-v6");
+    if (features.contains("bank-loan-interest-notice-v1") && !features.contains("bank-loan-interest-v3"))
+        fail(context, "bank-loan-interest-notice-v1 requires bank-loan-interest-v3");
     requireGameplay({
         "gateway-locations-v1",
         "opening-localhost-v1",
@@ -738,7 +741,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v810";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v811";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

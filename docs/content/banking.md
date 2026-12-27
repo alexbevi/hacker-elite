@@ -36,7 +36,25 @@ Returned charges own their account index and text recipes, in request order.
 | number(index: integer) -> integer | Signed canonical account number. |
 | annual_rate(index: integer) -> integer | Query the borrowed selected BankLoanTerms with this captured principal. No fallback. |
 | schedule(next: integer) -> nil | Exactly once per event; next must exceed the preceding nonzero deadline and fit uint32. It may still precede processing time. |
-| charge(index: integer, amount: integer, subject: string, body: string) -> nil | At most once per captured account. Amount must be 0..INT32_MAX; addition wraps in 32 bits. Stamp the producer and captured account/bank arguments. No live mutation. |
+| charge(index: integer, amount: integer, subject: string, body: string) -> nil | Legacy provider operation. Stages the charge and stamps the notice with the captured account and bank arguments. |
+
+Providers that also require `bank-loan-interest-notice-v1` use these operations
+in place of `charge`. They compose a notice for each staged charge before
+starting the next account. The subject takes no arguments. Each operation
+works on the private event candidate.
+
+| Host operation | Contract |
+| --- | --- |
+| charge_account(index: integer, amount: integer) -> integer | Stage a charge once per captured account. Amount must be 0..INT32_MAX. Return the signed balance after 32-bit addition. The same bounds apply to the legacy operation. |
+| notice(subject: string, body: string) -> nil | Select the catalog keys for the latest charge once. C++ stamps the producer target. |
+| notice_text(name: string, value: string) -> nil | Add a named UTF-8 body argument. |
+| notice_integer(name: string, value: integer) -> nil | Add a named integer body argument. |
+| notice_bank(name: string) -> nil | Bind the captured bank's name recipe as a named body argument. |
+
+The body takes up to 32 unique argument names. The provider must supply all
+arguments required by the selected keys. C++ validates each completed recipe
+before returning any charges. The saved recipe and queue formats are shared by
+both provider contracts.
 
 The ten existing [extended operations](../evidence/task-cpu-policy.md) retain
 finite values, signed-int32 conversion and invocation-scoped handles. There is
@@ -54,8 +72,9 @@ the percentage to binary64, then multiplies/divides with extended handles and
 truncates to int32. A 100% rate skips multiplication. A 7200 loan incurs 419
 under the Linux x86 arithmetic used by the default pack. Retail macOS 1.6.9
 uses binary64 arithmetic and charges 420. Even a zero-interest positive
-loan gets a notice. The 32-bit sum can wrap negative; the next default event
-skips that principal. One successor advances the previous deadline by 2,592,000
+loan gets a notice. Lua selects the subject and body keys and binds the address,
+bank name, account number, interest and new balance. The 32-bit sum can wrap
+negative. The next default event skips that principal. One successor advances the previous deadline by 2,592,000
 native seconds after the loop, even when no account was charged.
 [Native contract](../evidence/loan-interest.md).
 

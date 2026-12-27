@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_loan_interest.h"
+#include "game/mail_response.h"
 #include "game/session_creation.h"
 #include <algorithm>
 #include <array>
@@ -86,41 +87,92 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
                          _pending->nextDeadline = static_cast<std::uint32_t>(next);
                          return {};
                      }});
-    hosts.push_back(
-        {"charge",
-         {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [this](std::span<const ScriptValue> values) -> ScriptValue {
-             active();
-             const auto index = std::get<std::int64_t>(values[0]);
-             const auto &captured = account(index);
-             const auto amount = std::get<std::int64_t>(values[1]);
-             require(amount >= 0 && amount <= INT32_MAX &&
-                     std::ranges::none_of(_pending->charges, [&](const auto &charge) {
-                         return charge.account == static_cast<std::size_t>(index);
-                     }));
-             // Native stores the sum in a signed 32-bit loan field.
-             const auto loan = std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
-             const auto &subject = std::get<std::string>(values[2]), &body = std::get<std::string>(values[3]);
-             text(subject, 255);
-             text(body, 255);
-             LoanInterestCharge charge{static_cast<std::size_t>(index),
-                                       static_cast<std::int32_t>(amount),
-                                       loan,
-                                       {std::string(loanInterestTarget), subject, {}},
-                                       {std::string(loanInterestTarget),
-                                        body,
-                                        {{"address", captured.address},
-                                         {"account", std::int64_t(captured.account)},
-                                         {"interest", amount},
-                                         {"loan", std::int64_t(loan)}},
-                                        {{"bank", captured.bank}}}};
-             require(formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
-                     formatSessionText(*_content, "en", charge.body).size() <= 32768);
-             _pending->charges.push_back(std::move(charge));
-             return {};
-         }});
+    if (content.behavior(loanInterestTarget).requirements.contains("bank-loan-interest-notice-v1"))
+        addNoticeBindings(hosts);
+    else
+        hosts.push_back({"charge",
+                         {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this](std::span<const ScriptValue> values) -> ScriptValue {
+                             const auto index = std::get<std::int64_t>(values[0]);
+                             const auto amount = std::get<std::int64_t>(values[1]);
+                             auto &charge = stageCharge(index, amount);
+                             const auto &captured = account(index);
+                             setNotice(charge, std::get<std::string>(values[2]), std::get<std::string>(values[3]));
+                             charge.body.arguments = {{"address", captured.address},
+                                                      {"account", std::int64_t(captured.account)},
+                                                      {"interest", amount},
+                                                      {"loan", std::int64_t(charge.loan)}};
+                             charge.body.references.emplace("bank", captured.bank);
+                             return {};
+                         }});
     _instance = content.activate(loanInterestTarget, std::move(hosts), _cancellation);
+}
+LoanInterestCharge &BankLoanInterest::stageCharge(std::int64_t index, std::int64_t amount) {
+    const auto &captured = account(index);
+    require(amount >= 0 && amount <= INT32_MAX &&
+            std::ranges::none_of(_pending->charges, [&](const auto &charge) {
+                return charge.account == static_cast<std::size_t>(index);
+            }));
+    // Native stores the sum in a signed 32-bit loan field.
+    const auto loan = std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
+    return _pending->charges.emplace_back(static_cast<std::size_t>(index), static_cast<std::int32_t>(amount),
+                                          loan, SessionText{}, SessionText{});
+}
+void BankLoanInterest::setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body) {
+    require(charge.subject.key.empty());
+    text(subject, 255);
+    text(body, 255);
+    charge.subject = {std::string(loanInterestTarget), subject, {}};
+    charge.body = {std::string(loanInterestTarget), body, {}};
+}
+void BankLoanInterest::validateNotice(const LoanInterestCharge &charge) const {
+    require(!charge.subject.key.empty() && formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
+            formatSessionText(*_content, "en", charge.body).size() <= 32768);
+}
+void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts) {
+    const auto current = [this]() -> LoanInterestCharge & {
+        active();
+        require(!_pending->charges.empty());
+        return _pending->charges.back();
+    };
+    const auto add = [current](const std::string &name) -> SessionText & {
+        auto &body = current().body;
+        require(mailReplyArgument(name) && !body.key.empty() && body.arguments.size() + body.references.size() < 32 &&
+                !body.arguments.contains(name) && !body.references.contains(name));
+        return body;
+    };
+    hosts.push_back({"charge_account", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+                     [this](std::span<const ScriptValue> values) -> ScriptValue {
+                         const auto index = std::get<std::int64_t>(values[0]);
+                         const auto amount = std::get<std::int64_t>(values[1]);
+                         return std::int64_t(stageCharge(index, amount).loan);
+                     }});
+    hosts.push_back({"notice", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+                     [current](std::span<const ScriptValue> values) -> ScriptValue {
+                         setNotice(current(), std::get<std::string>(values[0]), std::get<std::string>(values[1]));
+                         return {};
+                     }});
+    hosts.push_back({"notice_text", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+                     [add](std::span<const ScriptValue> values) -> ScriptValue {
+                         const auto &value = std::get<std::string>(values[1]);
+                         const auto &name = std::get<std::string>(values[0]);
+                         text(value, 32768);
+                         add(name).arguments.emplace(name, value);
+                         return {};
+                     }});
+    hosts.push_back({"notice_integer", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+                     [add](std::span<const ScriptValue> values) -> ScriptValue {
+                         const auto &name = std::get<std::string>(values[0]);
+                         add(name).arguments.emplace(name, std::get<std::int64_t>(values[1]));
+                         return {};
+                     }});
+    hosts.push_back({"notice_bank", {ScriptKind::String}, ScriptKind::Nil,
+                     [this, add, current](std::span<const ScriptValue> values) -> ScriptValue {
+                         const auto &name = std::get<std::string>(values[0]);
+                         add(name).references.emplace(name, _input->accounts[current().account].bank);
+                         return {};
+                     }});
 }
 SessionState BankLoanInterest::prepareEvent(const SessionState &state, LoanInterestAccounts accounts) {
     state.validate(*_content);
@@ -223,6 +275,8 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
         const std::array<ScriptValue, 1> args{std::int64_t(input.deadline)};
         _instance->invoke("evaluate", args, _cancellation);
         require(checkActive() && _pending && _pending->nextDeadline);
+        for (const auto &charge : _pending->charges)
+            validateNotice(charge);
         auto result = std::move(*_pending);
         clear();
         return result;

@@ -20,6 +20,16 @@ def fixtures(root, base):
     original = behavior_script(base, "bank.loan-interest").read_text()
     charge = 'host.charge(0,5,"hacker-elite:loan-interest.subject","hacker-elite:loan-interest.body");'
     schedule = "host.schedule(deadline+2592000);"
+    staged = "assert(host.charge_account(0,5)==3005);"
+    notice = 'host.notice("hacker-elite:loan-interest.subject","hacker-elite:loan-interest.body");'
+    explicit = {
+        "missing-notice": staged + schedule,
+        "notice-without-charge": notice + schedule,
+        "missing-notice-fields": staged + notice + schedule,
+        "duplicate-notice": staged + notice + notice + schedule,
+        "duplicate-notice-argument": staged + notice
+        + 'host.notice_bank("bank");host.notice_text("bank","wrong");' + schedule,
+    }
     bodies = {
         "missing": charge,
         "negative-index": charge.replace("(0,", "(-1,") + schedule,
@@ -53,7 +63,7 @@ def fixtures(root, base):
         + body
         + ("" if name == "return-type" else "return nil;")
         + " end}"
-        for name, body in bodies.items()
+        for name, body in (bodies | explicit).items()
     }
     sources.update(
         {
@@ -86,6 +96,8 @@ def fixtures(root, base):
         manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-interest-v3")
+        if name in explicit:
+            manifest["requires"].append("bank-loan-interest-notice-v1")
         if name == "old-feature":
             manifest["requires"][-1] = "bank-loan-interest-v2"
         if name == "requires-behavior":

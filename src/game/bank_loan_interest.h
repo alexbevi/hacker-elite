@@ -48,6 +48,10 @@ public:
     void cancel() noexcept { fail(); }
 
 private:
+    void addNoticeBindings(std::vector<ScriptHostFunction> &hosts);
+    LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount);
+    static void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
+    void validateNotice(const LoanInterestCharge &charge) const;
     void active() const;
     const LoanInterestAccount &account(std::int64_t index) const;
     void clear() noexcept;

@@ -273,7 +273,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             BankLoanInterest invalid(selected, terms);
         });
     for (const auto name : {"missing", "duplicate", "repeat-charge", "backward", "overflow-date", "negative",
-                            "overflow-charge", "negative-index", "missing-index", "query-index", "unowned", "wrong-arguments", "error", "budget", "return-type"}) {
+                            "overflow-charge", "negative-index", "missing-index", "query-index", "unowned", "wrong-arguments",
+                            "error", "budget", "return-type", "missing-notice", "notice-without-charge",
+                            "missing-notice-fields", "duplicate-notice", "duplicate-notice-argument"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         BankLoanInterest failed(selected, terms);
         rejects([&] { failed.evaluate(input()); });
