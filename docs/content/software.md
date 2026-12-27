@@ -6,9 +6,17 @@
 
 [GameSession](../../src/game/game_session.cpp) checks that the live file bank
 contains a type-2 file with the requested canonical title and exact version.
-After the remaining native launch branches, it consults the selected
-providers in the order below. Each provider exports `select`, requires
-`software-launch-v1` and has a null state schema and no host bindings.
+After the remaining native launch branches, it invokes the selected
+[`software.launch-routing`](../../packs/hacker-elite/src/game/software/launch_routing.lua)
+provider with the installed title, version and integer category. The router
+may call `host.select_provider(qualified_target)` up to 16 times per launch.
+The host supplies the same installed file metadata to each selected provider,
+using the provider's two- or three-argument signature. A provider runs with
+no host bindings. Self-delegation and incompatible contracts fail the launch.
+
+The router and its providers require `software-launch-v1`, a null state
+schema and one string-returning `select` export. A replacement router can
+choose which providers to consult. The bundled router uses the order below.
 
 | Provider | Inputs and bundled selection |
 | --- | --- |

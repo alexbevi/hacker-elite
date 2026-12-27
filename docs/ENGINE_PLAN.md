@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed software provider ordering into Lua.**
-Let the pack order and combine launch selectors through a checked host
-operation. Preserve the existing selector signatures, replacement precedence
-and typed task admission. Verify fallback and refusal through the Software menu.
+**Move installed LAN tool selection into Lua.**
+Let the pack select the LAN Scan, Probe, Spoof and Force task capabilities.
+Keep the HUD upgrade and installed-file checks at task admission. Verify the
+bundled Software menu path with and without LAN View.
 
 ## Desktop and core simulation priorities
 

@@ -80,6 +80,37 @@ end}
     write_json(folder / "manifest.json", pack)
     (folder / "layout.lua").write_text(custom_trace, encoding="utf-8")
 
+    folder = root / "software-launch-order"
+    pack = gameplay_pack(folder)
+    pack["id"] = "software-launch-order"
+    pack["requires"].append("software-launch-v1")
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
+    pack["behaviors"] = {}
+    pack["replacements"] = {}
+    for name, target, source in (
+        ("route", "software.launch-routing", """
+return {select = function(title)
+  if title == "Router_Loop" then
+    return host.select_provider("hacker-elite:software.launch-routing")
+  end
+  return host.select_provider("hacker-elite:software.launch")
+end}
+"""),
+        ("general", "software.launch", """
+return {select = function(title, version)
+  if title == "Pack_Tutorial" and version == 2.5 then return "tutorial" end
+  return "legacy"
+end}
+"""),
+        ("tutorial", "software.tutorial", "return {select = function() return 'unavailable' end}"),
+    ):
+        rule = copy.deepcopy(manifest["behaviors"][target])
+        rule["script"] = f"scripts/{name}.lua"
+        pack["behaviors"][name] = rule
+        pack["replacements"]["hacker-elite:" + target] = name
+        (folder / rule["script"]).write_text(source, encoding="utf-8")
+    write_json(folder / "manifest.json", pack)
+
     lookup_view = "ip-lookup-window"
     lookup = (base / manifest["views"][lookup_view]["script"]).read_text(encoding="utf-8")
     moved = (lookup.replace("325, 444, 185, 14", "351, 444, 185, 14")

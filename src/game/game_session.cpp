@@ -76,40 +76,47 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     state.uplinkRating = rank;
     return prepareOpeningDelivery(content, state, cancellation);
 }
-constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch";
-constexpr std::string_view gatewayDriverLaunchTarget = "hacker-elite:software.gateway-drivers";
-constexpr std::string_view campaignLaunchTarget = "hacker-elite:software.campaign-programs";
-constexpr std::string_view logToolLaunchTarget = "hacker-elite:software.log-tools";
-constexpr std::string_view tutorialLaunchTarget = "hacker-elite:software.tutorial";
-constexpr std::string_view challengeToolLaunchTarget = "hacker-elite:software.challenge-tools";
+constexpr std::string_view softwareLaunchRouter = "hacker-elite:software.launch-routing";
 
-std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, std::string_view target,
-                                                     const std::vector<ScriptKind> &arguments) {
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto select = exports.find("select");
-    if (!selected.requirements.contains("software-launch-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || select == exports.end() || select->second.result != ScriptKind::String ||
-        select->second.arguments != arguments)
+std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
+    using enum ScriptKind;
+    const auto &declaration = selected.declaration;
+    const auto select = declaration.exports.find("select");
+    if (!selected.requirements.contains("software-launch-v1") || declaration.stateSchema ||
+        declaration.exports.size() != 1 || select == declaration.exports.end() ||
+        select->second.result != String)
         throw std::runtime_error("Invalid installed software launch contract");
-    return content.activate(target);
+
+    const auto &arguments = select->second.arguments;
+    if (std::ranges::equal(arguments, std::array{String, Number})) return 2;
+    if (std::ranges::equal(arguments, std::array{String, Number, Integer})) return 3;
+    throw std::runtime_error("Invalid installed software launch arguments");
 }
 
 std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
     using enum ScriptKind;
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
-    constexpr std::array targets{
-        tutorialLaunchTarget, challengeToolLaunchTarget, logToolLaunchTarget,
-        campaignLaunchTarget, gatewayDriverLaunchTarget, softwareLaunchTarget,
-    };
-    for (const auto target : targets) {
-        const bool takesCategory = target == gatewayDriverLaunchTarget;
-        const auto rule = softwareLaunchRule(content, target,
-            takesCategory ? std::vector{String, Number, Integer} : std::vector{String, Number});
-        auto capability = std::get<std::string>(rule->invoke("select", std::span{args}.first(takesCategory ? 3 : 2)));
-        if (capability != "legacy") return capability;
-    }
-    return "legacy";
+    const auto router = content.behavior(softwareLaunchRouter);
+    if (softwareSelectorArity(router) != args.size())
+        throw std::runtime_error("Software launch router requires the installed category");
+
+    unsigned selections = 0;
+    const auto rule = content.activate(softwareLaunchRouter, {
+        {"select_provider", {String}, String, [&](std::span<const ScriptValue> input) -> ScriptValue {
+            if (++selections > 16)
+                throw std::runtime_error("Too many software launch selectors");
+
+            const auto &target = std::get<std::string>(input.front());
+            const auto selected = content.behavior(target);
+            if (selected.provider == router.provider)
+                throw std::runtime_error("Software launch router cannot select itself");
+
+            const auto arity = softwareSelectorArity(selected);
+            const auto provider = content.activate(target);
+            return provider->invoke("select", std::span{args}.first(arity));
+        }},
+    });
+    return std::get<std::string>(rule->invoke("select", args));
 }
 
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";

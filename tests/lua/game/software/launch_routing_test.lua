@@ -1,0 +1,29 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  host.test("fallback_to_gateway_drivers", "hacker-elite:software.launch-routing", "")
+  host.test("unavailable_ends_selection", "hacker-elite:software.launch-routing", "")
+  return nil
+end
+
+local function fallback_to_gateway_drivers()
+  host.stub_string("select_provider", "hacker-elite:software.tutorial", "legacy")
+  host.stub_string("select_provider", "hacker-elite:software.challenge-tools", "legacy")
+  host.stub_string("select_provider", "hacker-elite:software.log-tools", "legacy")
+  host.stub_string("select_provider", "hacker-elite:software.campaign-programs", "legacy")
+  host.stub_string("select_provider", "hacker-elite:software.gateway-drivers", "motion-sensor")
+  assert(host.select("Motion_Sensor", 1.0, 2) == "motion-sensor")
+  return nil
+end
+
+local function unavailable_ends_selection()
+  host.stub_string("select_provider", "hacker-elite:software.tutorial", "unavailable")
+  assert(host.select("Tutorial", 1.0, 10) == "unavailable")
+  return nil
+end
+
+return {
+  cases = cases,
+  fallback_to_gateway_drivers = fallback_to_gateway_drivers,
+  unavailable_ends_selection = unavailable_ends_selection,
+}

@@ -208,13 +208,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
     };
     for (const std::string_view variant : {"program", "version", "rounded", "removed", "missing-art",
-                                           "replacement", "declined"}) {
-        auto shared = sharedData(variant == "replacement" || variant == "declined" ? "task-launch" : "");
+                                           "replacement", "declined", "reordered", "router-error"}) {
+        const bool customTitle = variant == "replacement" || variant == "reordered";
+        std::string_view pack;
+        if (variant == "replacement" || variant == "declined") pack = "task-launch";
+        if (variant == "reordered" || variant == "router-error") pack = "launch-order";
+        auto shared = sharedData(pack);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        const std::string title = variant == "replacement" ? "Pack_Tutorial" : "Tutorial";
-        float version = variant == "replacement" ? 2.5f : 1.0f;
+        std::string title = customTitle ? "Pack_Tutorial" : "Tutorial";
+        if (variant == "router-error") title = "Router_Loop";
+        float version = customTitle ? 2.5f : 1.0f;
         if (variant == "rounded") version = 2.04f;
         model.gateway.files = Test::placedFiles(model.gateway.memory, {{{title,2,4,0,0,version,10},17}});
         if (variant == "version")
@@ -247,7 +252,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, control, now);
         if (variant == "missing-art")
             fs::rename(parked, image);
-        if (variant == "program" || variant == "version" || variant == "replacement") {
+        if (variant == "program" || variant == "version" || customTitle) {
             const auto task = session.tasks()->first(title);
             const auto registered = session.tasks()->record(task);
             const auto error = desktop.takeError();
@@ -278,7 +283,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             else if (variant == "declined")
                 require(desktop.messages().visible() && !desktop.takeError(),
                         "Tutorial provider refusal did not display the unsupported software notice");
-            else
+            else if (variant == "router-error") {
+                const auto error = desktop.takeError();
+                require(desktop.messages().visible() && error &&
+                            error->find("Software launch router cannot select itself") != std::string::npos,
+                        "Router self-delegation did not report its contract failure");
+            } else
                 require(!desktop.messages().visible() && !desktop.buttons().get("hud_swmenu 10"),
                         "Unmatched Tutorial selection did not close silently");
             cue(desktop, 0);

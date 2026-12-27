@@ -776,6 +776,13 @@
         }
       }
     },
+    "software.launch-routing": {
+      "script": "src/game/software/launch_routing.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number", "integer"], "result": "string"}
+      }
+    },
     "software.launch": {
       "script": "src/game/software/launch.lua",
       "state_schema": null,
