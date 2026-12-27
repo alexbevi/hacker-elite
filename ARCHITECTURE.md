@@ -259,7 +259,7 @@ The [mail reader](docs/content/runtime.md#mail-reader) and
 [mission details](docs/content/runtime.md#mission-details) use a shared
 [Lua document](packs/hacker-elite/src/ui/panes/document.lua) for headers,
 links, scrolling, polling and footer controls. The views choose actions and
-reply templates. The [notification adapter](src/app/notification_pane.cpp)
+reply templates. The [notification adapter](src/app/notification_document.cpp)
 resolves saved text through its producer and checks the captured slot and ID
 before deletion, abandonment or reply. The form renderer measures wrapped
 text and handles clipping, scroll gestures and caption animation.

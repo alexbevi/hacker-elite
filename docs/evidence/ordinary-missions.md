@@ -2848,7 +2848,7 @@ publication. No native execution or Ghidra mutation was performed.
 
 The [Lua view](../content/runtime.md#mission-details) chooses the confirmation
 label and issues the abandonment request. The
-[notification adapter](../../src/app/notification_pane.cpp) checks the captured
+[notification adapter](../../src/app/notification_document.cpp) checks the captured
 index and ID. [Desktop](../../src/app/desktop.cpp) prepares the selected failure
 outcome, notification controls, pixels and close cue before commit. A scoped
 button replacement retains the previous pane on preparation failure. Successful

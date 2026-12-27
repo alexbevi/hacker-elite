@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/local_form_pane.h"
+#include "app/notification_document.h"
 #include "game/game_session.h"
 #include "game/player_financial.h"
 #include "app/view_audio.h"
@@ -295,9 +296,11 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _files = std::make_unique<FileTable>(*files);
     else if (const auto *connection = std::get_if<Connection>(&source))
         _connection = std::make_unique<ConnectionScan>(connection->session);
+    else if (const auto *notification = std::get_if<Notification>(&source))
+        _document = std::make_unique<NotificationDocument>(_shared, notification->session, notification->entry);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
-    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get());
+    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get());
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -311,12 +314,12 @@ std::optional<HudStatusRatings> LocalFormPane::ratings() const {
 std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now,
                                                   AccountTable *accounts, const FileTable *files,
-                                                  ConnectionScan *connection) {
+                                                  ConnectionScan *connection, NotificationDocument *document) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
-    model.desktopForm = true;
-    model.localNavigation = !isInspection() && !accounts && !files && !connection;
+    model.desktopForm = document == nullptr;
+    model.localNavigation = !isInspection() && !accounts && !files && !connection && !document;
     model.requireControls = !_hardware || _hardware->display == Display::Pane;
     if (isInspection() || accounts || files) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
@@ -332,10 +335,18 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
             return std::ranges::binary_search(_registeredForm->status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    const auto make = [&](std::optional<ViewList::Model> initial) {
+    const auto make = [&](std::optional<ViewList::Model> initial, std::vector<ScriptHostFunction> open = {}) {
         return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
-            [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial));
+            [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial), std::move(open));
     };
+    if (document) {
+        model.documentForm = true;
+        auto next = make({}, document->openBindings());
+        document->compose(*next, now, cue);
+        if (_view) document->restore(*next, *_document);
+        next->draw();
+        return next;
+    }
     if (connection) {
         model.snapshot = connectionSnapshot;
         model.diagramForm = true;
@@ -364,6 +375,10 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         return;
     }
     try {
+        if (_document) {
+            _request = _document->act(*_view, event, _now, _error);
+            return;
+        }
         const auto row = event.row;
         auto command = [&] {
             if (_accounts || _files || _connection) {
@@ -400,7 +415,7 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
             throw std::runtime_error(isInspection() ? "Invalid inspection command" : "Invalid local form command");
     } catch (const std::exception &why) {
         if (_connection) _error = why.what();
-        else failure(why, isInspection() || isFinance() || isMemory());
+        else failure(why, isInspection() || isFinance() || isMemory() || isNotification());
     }
 }
 
@@ -466,7 +481,7 @@ void LocalFormPane::targetFile(int row) {
 }
 
 void LocalFormPane::event(const SDL_Event &event) {
-    if (!_view || !_files || !_current()) return;
+    if (!_view || (!_files && !_document) || !_current()) return;
     if ((!_failed && !_messages.visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
         event.type == SDL_EVENT_WINDOW_FOCUS_LOST)
         _view->listEvent(event);
@@ -481,7 +496,9 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
     auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}) : nullptr;
     auto connection = _connection ? std::make_unique<ConnectionScan>(*_connection) : nullptr;
-    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get(), connection.get());
+    auto document = _document ? std::make_unique<NotificationDocument>(_shared, _document->session(), _document->entry())
+                              : nullptr;
+    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get(), connection.get(), document.get());
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
@@ -490,6 +507,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     _accounts = std::move(accounts);
     _files = std::move(files);
     _connection = std::move(connection);
+    _document = std::move(document);
     _closeSound = std::move(cue);
     _now = now;
     _failed = false;
@@ -500,6 +518,10 @@ void LocalFormPane::failure(const std::exception &why, bool freeze) {
     _failed = freeze;
     _request.reset();
     _error = why.what();
+    if (_document) {
+        _view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", _now);
+        return;
+    }
     const auto &catalogs = _shared.content->catalogs();
     if (_messages.showError(catalogs.lookup(_shared.locale, "hacker-elite:ui.action.failed.title"),
                             catalogs.lookup(_shared.locale, "hacker-elite:ui.action.failed.body"), _now))
@@ -510,7 +532,7 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     _now = now;
     if (!_view) return;
     if (!_current()) return cancel();
-    if (_failed) return;
+    if (_failed || (_document && _request)) return;
     if (_connection) {
         if (!registered()) throw std::runtime_error("Diagram registrations changed");
         _connection->update(*_view, _shared, now, _closeSound);
@@ -524,6 +546,8 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
             return;
         }
         _view->update(now, animateButtons);
+        if (_document && _document->poll(now))
+            _request = _document->act(*_view, {{"action", "poll"}}, now, _error);
         if (_accounts && _accounts->delay && now - _accounts->start >= *_accounts->delay)
             _accounts->refresh(*_view, *_accounts->session.state(), now, false, _current);
     } catch (const std::exception &why) {
@@ -555,20 +579,30 @@ std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
 
 std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
     if (!_view || !_current() || (!isInspection() && _messages.visible())) return {};
-    return std::exchange(_request, {});
+    auto request = std::exchange(_request, {});
+    if (_document && request &&
+        (std::holds_alternative<MailReplyRequest>(*request) || std::holds_alternative<AbandonMission>(*request)) &&
+        !_document->current())
+        return Close{};
+    return request;
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
-    return isInspection() || isFinance() || isMemory() || isConnectionAnalysis() ? _closeSound : _registeredForm->closeSound;
+    return _registeredForm && !isStatus() ? _registeredForm->closeSound : _closeSound;
 }
 
 std::string_view LocalFormPane::diagnosticSource() const {
     if (isFinance()) return "desktop.finance";
     if (isMemory()) return "desktop.memory";
     if (isConnectionAnalysis()) return "desktop.connection-analysis";
+    if (_document) return isMission() ? "desktop.mission" : "desktop.mail";
     if (!isInspection()) return "desktop.local-form";
     return isStatus() ? "desktop.status" : "desktop.hardware";
 }
+
+bool LocalFormPane::isMission() const { return _document && _document->isMission(); }
+bool LocalFormPane::current() const { return _view && _document && _current() && _document->current(); }
+NotificationIdentity LocalFormPane::entry() const { return _document->entry(); }
 
 std::optional<std::string> LocalFormPane::takeError() { return std::exchange(_error, {}); }
 
@@ -581,6 +615,7 @@ std::optional<LocalFormPane::TargetRequest> LocalFormPane::takeTargetRequest() {
 }
 
 void LocalFormPane::cancel() {
+    _request.reset();
     _targetRequest.reset();
     _view.reset();
     if (auto dialog = _dialog.lock(); dialog && _buttons.contains(dialog)) _messages.close();

@@ -382,13 +382,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto entry = NotificationIdentity{NotificationKind::Message, 0, session.state()->messages[0].id};
         {
-            NotificationPane reader(*renderer, *shared, *shared->content, buttons, messages, session, entry, 0, "pane.mail");
+            LocalFormPane reader(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Notification{session, entry}, [&] { return session.state() != nullptr; }, 0, "pane.mail");
             const auto before = encodeSessionRecord(*session.state(), *shared->content);
             buttons.remove("email_delete");
             const auto replacement = buttons.add("email_delete", {0, 0, 1, 1});
             reader.update(50);
             require(reader.takeError() && messages.visible() && !reader.animating() &&
-                        !reader.takeCloseRequest() && !reader.takeReplyRequest() &&
+                        !reader.takeCommand() &&
                         encodeSessionRecord(*session.state(), *shared->content) == before,
                     "Registration loss advanced mail or hid its error");
             messages.close();
@@ -399,7 +400,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            NotificationPane reader(*renderer, *shared, *shared->content, buttons, messages, session, entry, 0, "pane.mail", token);
+            LocalFormPane reader(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Notification{session, entry}, [&] { return !token->load(); }, 0, "pane.mail");
             const SDL_Rect clip{1, 2, 10, 20};
             check(SDL_SetRenderClipRect(renderer.get(), &clip));
             reader.draw();

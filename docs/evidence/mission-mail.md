@@ -440,7 +440,7 @@ later reads the visible captions, not an unrevealed target string.
 Person::Update 0x08163a20 retains the literal description/body substring predicate
 already recovered above; capturing a claim is not a completion event.
 
-The [notification adapter](../../src/app/notification_pane.cpp) resolves one
+The [notification adapter](../../src/app/notification_document.cpp) resolves one
 description for both the reply body and owned
 MissionClaim. MailPrefill transports the stable mission ID and that exact text;
 MailComposer retains it independently of the current catalog and its caption

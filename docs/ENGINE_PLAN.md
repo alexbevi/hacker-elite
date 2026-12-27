@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move notification readers onto the shared desktop form.**
-Keep mail and mission entries tied to their captured identities. Use the shared
-document controls for scrolling and reveal, and verify reply, delete and
-abandon requests through reload and stale-entry rejection.
+**Move the mail composer onto the shared editable form.**
+Keep draft ownership with the session and let Lua choose fields and actions.
+Verify keyboard focus, IME composition, picker selection, reply prefill and
+draft retention through reload before removing the dedicated controller.
 
 ## Desktop and core simulation priorities
 

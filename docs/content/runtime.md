@@ -851,8 +851,9 @@ composition to choose the next phase. Its delay applies on subsequent scans.
 
 Mail and mission views return a nonempty state from `open()` and `"form"`
 from `compose`. Both can use the [document widget](../../packs/hacker-elite/src/ui/panes/document.lua).
-It creates independent controls for each view. Composition permits 7,168
-host calls and two million instructions for formatting and ordering rows.
+The shared desktop form owns each reader's controls, reveal, scrolling and
+reload. Composition permits 7,168 host calls and two million instructions for
+formatting and ordering rows.
 
 Call `host.named_fields()` once in `open()` to read only the fields the view
 requests. The named interface uses `compose(state, _, initial, count, _, _)`.
@@ -895,7 +896,7 @@ actions.
 
 The third argument of a reader view's `handle` reports whether the captured
 index and ID still match. Default views close on a stale entry. Commands take an empty
-argument. The [adapter](../../src/app/notification_pane.cpp) checks identity
+argument. The [adapter](../../src/app/notification_document.cpp) checks identity
 again before a mutation or reply handoff. **F5** recomposes the same entry
 and retains the last poll time. An open mission's alternate caption stays open
 and must also be supplied by the replacement. Caption reveal and document

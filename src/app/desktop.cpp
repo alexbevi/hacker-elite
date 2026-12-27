@@ -2419,7 +2419,6 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
     const bool inspection = formPane && formPane->isInspection();
-    auto *notification = notificationPane();
     auto *mail = composer();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
@@ -2441,7 +2440,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection},
-        {"pane", notification || mail || (formPane && !inspection)},
+        {"pane", mail || (formPane && !inspection)},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2495,16 +2494,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         auto &accepted = _viewSources[std::string(target)];
         auto candidate = reloadViews();
         page.reload(*candidate, _now);
-        accepted = std::move(candidate);
-    };
-    const auto reloadPane = [&](auto &pane, std::string_view target) {
-        auto &accepted = _viewSources[std::string(target)];
-        auto candidate = reloadViews();
-        using Replacement = ButtonManager::Replacement;
-        Replacement replacement(_buttons, pane.registrations());
-        auto next = pane.prepareReload(*_renderer, *_shared, *candidate, _now);
-        _localPane.install(std::move(next));
-        replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
         accepted = std::move(candidate);
     };
     try {
@@ -2561,8 +2550,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (selected == "inspection") {
             reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
-            if (notification) reloadPane(*notification, notification->routeName());
-            else if (formPane) reload(*formPane, formPane->operation());
+            if (formPane) reload(*formPane, formPane->operation());
             else {
                 auto &accepted = _viewSources[std::string(mail->routeName())];
                 auto candidate = reloadViews();
@@ -2999,9 +2987,7 @@ void Desktop::installNotification(NotificationIdentity entry, std::string_view c
     ButtonManager::Replacement replacement(_buttons, old);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
-    auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                   entry, _now, operation);
-    next->draw();
+    auto next = prepareLocalForm(content, LocalFormPane::Notification{*_session, entry}, operation);
     retireLocal();
     _localPane.install(std::move(next));
     _toolbar->setSelection(HudToolbar::ClosePane{});
@@ -3465,8 +3451,6 @@ void Desktop::prepareDesktopInput(std::uint32_t now) {
         links->setEventTime(now);
     if (auto *pane = localFormPane())
         pane->setEventTime(now);
-    if (auto *pane = notificationPane())
-        pane->setEventTime(now);
     if (_software)
         _software->setEventTime(now);
     if (_layout)
@@ -3901,7 +3885,7 @@ void Desktop::updatePresentation() {
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
     if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() &&
-        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis()) {
+        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis() && !pane->isNotification()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);

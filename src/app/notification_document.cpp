@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/notification_document.h"
+#include "app/view_audio.h"
+#include "game/game_session.h"
+#include "i18n/text_buffer.h"
+#include <algorithm>
+
+namespace HackerElite {
+NotificationDocument::NotificationDocument(const CatalogLoginData &shared, GameSession &session, NotificationIdentity entry)
+    : _shared(shared), _session(session), _entry(entry), _revision(session.revision()) {}
+
+std::vector<ScriptHostFunction> NotificationDocument::openBindings() {
+    return {
+        {"named_fields", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (std::exchange(_namedFields, true)) throw std::runtime_error("Duplicate notification field declaration");
+            return {};
+        }},
+        {"compose_reply", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            if (std::exchange(_composeReply, true)) throw std::runtime_error("Duplicate reply composition declaration");
+            return {};
+        }}
+    };
+}
+
+bool NotificationDocument::current() const {
+    const auto *state = _session.state();
+    if (!state || _session.revision() != _revision) return false;
+    const auto matches = [this](const auto &entries) {
+        return _entry.index < entries.size() && entries[_entry.index].id == _entry.id;
+    };
+    return isMission() ? matches(state->missions) : matches(state->messages);
+}
+
+std::string NotificationDocument::text(const ViewForm &view, const SessionText &value) const {
+    return formatSessionText(view.content(), _shared.locale, value);
+}
+
+std::string NotificationDocument::hostName(const ViewForm &view, const std::string &address) const {
+    const auto *host = _session.state()->findHost(address);
+    if (!host) throw std::runtime_error("Notification host is missing");
+    return text(view, host->name);
+}
+
+ScriptHostFunction NotificationDocument::fieldText(const ViewForm &view, const SessionMission &mission) const {
+    return {"field_text", {ScriptKind::String}, ScriptKind::String, [this, &view, &mission](auto a) -> ScriptValue {
+        const auto &field = ViewArguments::string(a[0]);
+        if (field == "employer") return text(view, mission.employer);
+        if (field == "description") return text(view, mission.description);
+        if (field == "details") return text(view, mission.details);
+        throw std::runtime_error("Unknown mission text field");
+    }};
+}
+
+ScriptHostFunction NotificationDocument::fieldText(const ViewForm &view, const SessionMessage &message) const {
+    return {"field_text", {ScriptKind::String}, ScriptKind::String, [this, &view, &message](auto a) -> ScriptValue {
+        const auto &field = ViewArguments::string(a[0]);
+        if (field == "from") return text(view, message.from);
+        if (field == "subject") return text(view, message.subject);
+        if (field == "body") return text(view, message.body);
+        if (field == "attachment") return message.attachment ? message.attachment->title : std::string{};
+        throw std::runtime_error("Unknown message text field");
+    }};
+}
+
+ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMission &mission) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    ViewList::Model model{int(mission.links.size()), false, false, {}, {}};
+    if (_namedFields) {
+        model.bindings.push_back(fieldText(view, mission));
+        model.number = [&](int index, std::string_view field) -> std::int64_t {
+            if (!index && field == "payment") return mission.payment;
+            throw std::runtime_error("Unknown mission number field");
+        };
+    } else {
+        model.extra = {text(view, mission.employer), std::int64_t(mission.payment), text(view, mission.description),
+                       text(view, mission.details)};
+    }
+    model.value = [&](int index, std::string_view field, int) {
+        if (field != "link") throw std::runtime_error("Unknown mission item");
+        return hostName(view, mission.links.at(index - 1));
+    };
+    model.bindings.push_back({"claim_template", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
+        if (_reply) throw std::runtime_error("Duplicate claim template");
+        _reply = Reply{string(a[0]), string(a[1]), string(a[2]), {}};
+        return {};
+    }});
+    model.bindings.push_back({"alternate_caption", {String}, Nil, [&](auto a) -> ScriptValue {
+        if (_alternate) throw std::runtime_error("Duplicate alternate caption");
+        _alternate = view.alternateCaption(string(a[0]));
+        return {};
+    }});
+    return model;
+}
+
+ViewList::Model NotificationDocument::model(ViewForm &view, const SessionMessage &message) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    _sender = message.sender;
+    ViewList::Model model{int(std::max(message.links.size(), message.codes.size())), false, false, {}, {}};
+    if (_namedFields) {
+        model.bindings.push_back(fieldText(view, message));
+    } else {
+        model.extra = {text(view, message.from), text(view, message.subject), text(view, message.body),
+                       message.attachment ? message.attachment->title : std::string{},
+                       std::int64_t(message.links.size()), std::int64_t(message.codes.size())};
+    }
+    model.number = [&](int index, std::string_view field) -> std::int64_t {
+        if (!index) {
+            if (field == "date") return message.date;
+            if (_namedFields && field == "links") return message.links.size();
+            if (_namedFields && field == "codes") return message.codes.size();
+        }
+        throw std::runtime_error("Unknown message number field");
+    };
+    model.value = [&](int index, std::string_view field, int) {
+        if (field == "address") return message.codes.at(index - 1).address;
+        if (field == "code") return message.codes.at(index - 1).value;
+        if (field != "link" && field != "host") throw std::runtime_error("Unknown message item");
+        const auto &address = field == "link" ? message.links.at(index - 1) : message.codes.at(index - 1).address;
+        return hostName(view, address);
+    };
+    model.bindings.push_back({"reply_template", {String, String, String, String}, Nil, [&](auto a) -> ScriptValue {
+        if (_reply || _composeReply) throw std::runtime_error("Duplicate reply composition");
+        _reply = Reply{string(a[0]), string(a[1]), string(a[2]), string(a[3])};
+        return {};
+    }});
+    return model;
+}
+
+void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound) {
+    if (!current()) throw std::runtime_error("Notification requires a current session entry");
+    const auto &state = *_session.state();
+    state.validate(view.content());
+    auto model = isMission() ? this->model(view, state.missions.at(_entry.index))
+                             : this->model(view, state.messages.at(_entry.index));
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    model.layout = ViewList::Layout::Form;
+    model.scrollable = true;
+    model.bindings.push_back(ViewAudio::cue("close_sound", closeSound));
+    model.bindings.push_back({"poll", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+        if (_interval) throw std::runtime_error("Duplicate polling interval");
+        _interval = number(a[0], 1, 86400);
+        _pollPaused = std::get<bool>(a[1]);
+        return {};
+    }});
+    model.accept = [this] {
+        if (!current()) throw std::runtime_error("Notification preparation was cancelled");
+    };
+    view.refresh(model, now);
+}
+
+void NotificationDocument::composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const {
+    using enum ScriptKind;
+    bool submitted = false;
+    const std::array<ScriptValue, 2> args{view.page(), std::string("reply")};
+    auto result = view.composeText(args, {
+        std::move(readField),
+        {"reply_text", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            if (std::exchange(submitted, true)) throw std::runtime_error("Duplicate reply text");
+            fields.subject = ViewArguments::string(values[0]);
+            fields.body = ViewArguments::string(values[1]);
+            return {};
+        }}
+    });
+    if (!submitted || result != "reply") throw std::runtime_error("Incomplete reply composition");
+}
+
+MailReplyRequest NotificationDocument::reply(const ViewForm &view) const {
+    if (!current() || (!_reply && !_composeReply)) throw std::runtime_error("Invalid notification reply");
+    const auto &content = view.content();
+    const auto &state = *_session.state();
+    const auto *mission = isMission() ? &state.missions.at(_entry.index) : nullptr;
+    MailPrefill fields;
+    if (mission) {
+        fields.to = mission->contact;
+        fields.claims.push_back({mission->id, text(view, mission->description)});
+    } else {
+        if (_sender.empty()) throw std::runtime_error("Invalid mail sender");
+        fields.to = _sender;
+    }
+    if (_composeReply) {
+        composeReply(view, fields, mission ? fieldText(view, *mission) : fieldText(view, state.messages.at(_entry.index)));
+    } else {
+        const auto &value = mission ? fields.claims.front().description : _reply->value;
+        fields.subject = content.viewText(view.target(), _shared.locale, _reply->subject).message.text;
+        fields.body = content.viewText(view.target(), _shared.locale, _reply->body,
+                                       {{_reply->argument, value}}).message.text;
+    }
+    for (const auto *field : {&fields.to, &fields.subject, &fields.body}) {
+        if (field->size() > 65536) throw std::runtime_error("Mail reply exceeds its text limit");
+        TextBuffer checked(_shared.data, *field);
+    }
+    return {_entry, std::move(fields)};
+}
+
+void NotificationDocument::restore(ViewForm &view, const NotificationDocument &previous) {
+    _lastPoll = previous._lastPoll;
+    if (!previous._alternateShown) return;
+    if (!_alternate) throw std::runtime_error("Replacement omits the active alternate caption");
+    view.publishCaption(std::move(*_alternate));
+    _alternate.reset();
+    _alternateShown = true;
+}
+
+bool NotificationDocument::poll(std::uint32_t now) {
+    const auto seconds = now / 1000;
+    const bool due = !_lastPoll || seconds - *_lastPoll >= _interval;
+    if (!_interval || !due || (!_pollPaused && !_session.state()->speed)) return false;
+    _lastPoll = seconds;
+    return true;
+}
+
+std::optional<LocalPane::Command> NotificationDocument::act(ViewForm &view, const ViewForm::Event &event,
+                                                           std::uint32_t now, std::optional<std::string> &error) {
+    const bool flag = isMission() ? _alternateShown : !_sender.empty();
+    const auto command = view.handle(event, {current(), flag}).command;
+    if (!command) return {};
+    if (!command->argument.empty()) throw std::runtime_error("Unexpected notification argument");
+    if (command->name == "close") return LocalPane::Close{};
+    if (event.input.key == "poll") throw std::runtime_error("A reader poll can only close the pane");
+    if (command->name == "reply") return reply(view);
+    if (command->name == "abandon" && isMission() && current()) return LocalPane::AbandonMission{_entry};
+    if (command->name == "delete" && !isMission()) return LocalPane::DeleteMessage{_entry, _revision};
+    if (command->name == "alternate" && _alternate && current()) {
+        view.publishCaption(std::move(*_alternate));
+        _alternate.reset();
+        _alternateShown = true;
+    } else if (command->name == "missing-sender" && !isMission() && _sender.empty()) {
+        error = "This message has no stored sender identity";
+        view.showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", now);
+    } else throw std::runtime_error("Invalid notification command");
+    return {};
+}
+}

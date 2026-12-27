@@ -32,6 +32,7 @@ public:
         bool desktopForm = false;
         std::string snapshot{};
         bool diagramForm = false;
+        bool documentForm = false;
     };
     struct Event {
         Engine::Input input;
@@ -49,7 +50,8 @@ public:
     ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &buttons,
              MessageBox &messages, Model model, Dispatch dispatch,
              std::vector<ScriptHostFunction> bindings = {},
-             std::optional<ViewList::Model> initial = {});
+             std::optional<ViewList::Model> initial = {},
+             std::vector<ScriptHostFunction> open = {});
     ViewForm(const ViewForm &) = delete;
     ViewForm &operator=(const ViewForm &) = delete;
 
@@ -60,6 +62,11 @@ public:
     Result handle(const Event &event, std::vector<ScriptValue> extra) const;
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
+    void showError(const std::string &title, const std::string &body, std::uint32_t now);
+    ViewCanvas::Caption alternateCaption(const std::string &key) const;
+    void publishCaption(ViewCanvas::Caption caption);
+    std::string composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const;
+    const std::string &target() const;
     void refresh(const ViewList::Model &values, std::uint32_t now);
     void composeDiagram(std::span<const ScriptValue> args, bool initial, std::vector<ScriptHostFunction> bindings);
     void drawDiagram(std::uint32_t now);
@@ -89,7 +96,8 @@ private:
     std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
                                      std::vector<ScriptHostFunction> extra = {}, std::string page = {},
-                                     std::optional<ViewList::Model> initial = {});
+                                     std::optional<ViewList::Model> initial = {},
+                                     std::vector<ScriptHostFunction> open = {});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;

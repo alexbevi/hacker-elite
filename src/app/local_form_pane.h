@@ -20,6 +20,7 @@ class FileBank;
 struct SessionState;
 struct CatalogLoginData;
 class MessageBox;
+class NotificationDocument;
 struct SessionGateway;
 struct GatewayDefinition;
 
@@ -50,7 +51,11 @@ public:
     struct Connection {
         GameSession &session;
     };
-    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files, Connection>;
+    struct Notification {
+        GameSession &session;
+        NotificationIdentity entry;
+    };
+    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files, Connection, Notification>;
     using IsCurrent = std::function<bool()>;
     static constexpr std::string_view connectionSnapshot = "connection-systems";
     static constexpr std::string_view filesSnapshot = "gateway-files";
@@ -83,6 +88,10 @@ public:
         SDL_Rect bounds;
     };
     std::optional<TargetRequest> takeTargetRequest();
+    bool isNotification() const { return _document != nullptr; }
+    bool isMission() const;
+    bool current() const;
+    NotificationIdentity entry() const;
     bool isConnectionAnalysis() const { return _connection != nullptr; }
     bool isMemory() const { return _files != nullptr; }
     bool isFinance() const { return _accounts != nullptr; }
@@ -105,7 +114,7 @@ private:
     std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                       std::optional<PlaySound> &cue, std::uint32_t now,
                                       AccountTable *accounts = nullptr, const FileTable *files = nullptr,
-                                      ConnectionScan *connection = nullptr);
+                                      ConnectionScan *connection = nullptr, NotificationDocument *document = nullptr);
     void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});
     void targetFile(int row);
     std::optional<HudStatusRatings> ratings() const;
@@ -123,6 +132,7 @@ private:
     std::unique_ptr<AccountTable> _accounts;
     std::unique_ptr<FileTable> _files;
     std::unique_ptr<ConnectionScan> _connection;
+    std::unique_ptr<NotificationDocument> _document;
     std::optional<TargetRequest> _targetRequest;
     std::shared_ptr<const ContentSet> _retainedContent;
     IsCurrent _current;

@@ -26,7 +26,6 @@
 #include "app/view_form.h"
 #include "app/local_form_pane.h"
 #include "app/software_launcher.h"
-#include "app/notification_pane.h"
 #include "ui/pane_presentation.h"
 #include "app/mail_composer.h"
 #include "app/public_server_form.h"
@@ -579,7 +578,10 @@ private:
         return pane && pane->isMemory() ? pane : nullptr;
     }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }
-    NotificationPane *notificationPane() const { return _localPane.get<NotificationPane>(); }
+    LocalFormPane *notificationPane() const {
+        auto *pane = localFormPane();
+        return pane && pane->isNotification() ? pane : nullptr;
+    }
     ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
     std::unique_ptr<CompactMapView> _mapView;

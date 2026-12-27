@@ -61,7 +61,7 @@ MailComposer before replacement. The existing composer owns draft editing,
 attachment retention and field reveal. Opening, closing and replying do not
 save by themselves.
 
-The [notification adapter](../../src/app/notification_pane.cpp) resolves
+The [notification adapter](../../src/app/notification_document.cpp) resolves
 employer, description, details and linked host names through their saved
 producers. Attached links keep session order. As in the previous standalone
 view, details omit [mission-owned codes](../content/sessions.md) even when

@@ -2,6 +2,7 @@
 #include "app/view_form.h"
 #include "app/view_arguments.h"
 #include "app/view_diagram.h"
+#include "app/view_text.h"
 #include <algorithm>
 #include <ctime>
 
@@ -15,9 +16,10 @@ struct ViewForm::Display {
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
 
-    Display(const ContentSet &content, const Model &model)
+    Display(const ContentSet &content, const Model &model, std::vector<ScriptHostFunction> open)
         : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop, model.snapshot)
-                                 : GameEntry::Form(content, model.operation, "", "Editable form", "form", model.snapshot)) {}
+                                 : GameEntry::Form(content, model.operation, "", model.documentForm ? "Notification" : "Editable form",
+                                                   "form", model.snapshot, std::move(open))) {}
 
     Display(const GameEntry::Form &current, std::string page) : form(current) {
         form.page = std::move(page);
@@ -31,10 +33,11 @@ struct ViewForm::Display {
 
 ViewForm::ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch,
-                   std::vector<ScriptHostFunction> bindings, std::optional<ViewList::Model> initial)
+                   std::vector<ScriptHostFunction> bindings, std::optional<ViewList::Model> initial,
+                   std::vector<ScriptHostFunction> open)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
       _model(std::move(model)), _dispatch(std::move(dispatch)) {
-    _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial));
+    _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial), std::move(open));
 }
 
 std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfiguration &config, bool &configured) {
@@ -74,9 +77,10 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
                                                      std::vector<ScriptHostFunction> extra, std::string page,
-                                                     std::optional<ViewList::Model> initial) {
+                                                     std::optional<ViewList::Model> initial,
+                                                     std::vector<ScriptHostFunction> open) {
     const auto start = _model.localNavigation ? now : _model.start;
-    auto next = page.empty() ? std::make_shared<Display>(content, _model)
+    auto next = page.empty() ? std::make_shared<Display>(content, _model, std::move(open))
                              : std::make_shared<Display>(_display->form, std::move(page));
     if (_model.diagramForm) {
         next->canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, content), _buttons, _messages,
@@ -94,6 +98,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
         });
 
+    if (_model.documentForm) return next;
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
     if (initial) form = std::move(*initial);
@@ -267,6 +272,24 @@ const std::string &ViewForm::provider() const {
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }
+void ViewForm::showError(const std::string &title, const std::string &body, std::uint32_t now) {
+    _display->view->showError(title, body, now);
+}
+
+ViewCanvas::Caption ViewForm::alternateCaption(const std::string &key) const {
+    return _display->view->alternateCaption(key);
+}
+
+void ViewForm::publishCaption(ViewCanvas::Caption caption) {
+    _display->view->publishCaption(std::move(caption));
+}
+
+std::string ViewForm::composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const {
+    return composeViewText(_display->form, _shared.locale, args, std::move(bindings));
+}
+
+const std::string &ViewForm::target() const { return _display->form.target; }
+
 void ViewForm::refresh(const ViewList::Model &values, std::uint32_t now) {
     _display->view->compose(_display->form.page, _model.address, values, now);
 }
