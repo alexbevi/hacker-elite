@@ -1737,11 +1737,18 @@ and [publication checks](../evidence/gateway-completion.md#selected-policy-ui-an
 
 ### Gateway dialogs
 
-A fresh boot opens `gateway.boot` and an ordinary restore opens
-`gateway.restore`. The [entry](../../packs/hacker-elite/src/app/main.lua)
-selects Started and Login respectively. Started opens `gateway.setup`.
-Login and Setup lead to saved Links. See the [native layout and sequence](../evidence/desktop.md#native-identity-and-scope)
-and the separate [upgrade notice](services.md#gateway-upgrade-notice).
+The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop_entry.lua)
+receives `handle(reason)` with `booted`, `restored`, `gateway-exchanged`,
+or `gateway-recovered`. It returns a registered form operation with no data
+source or parent. The default picks `gateway.boot` (Started),
+`gateway.restore` (Login), or `gateway.upgrade` (exchange and recovery).
+A recovery provider may also call `host.reconnect(address)` once. The host
+checks the public server destination in the live world after publication.
+The policy receives no profile or credential data.
+
+Started opens `gateway.setup`. Login and Setup lead to saved Links.
+See the [native layout and sequence](../evidence/desktop.md#native-identity-and-scope)
+and the [upgrade notice](services.md#gateway-upgrade-notice).
 
 The [dialog widget](../../packs/hacker-elite/src/ui/widgets/gateway_dialog.lua)
 creates a [form](#sheets-and-forms) with the local address, no rows and

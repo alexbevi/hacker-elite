@@ -180,6 +180,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
         {"frontend_plan", {String}, String, callUpdate},
+        {"desktop_entry", {String}, String, [&](Args args) {
+            auto result = content.invokeView(test.target, "handle", args, cues.bindings());
+            cues.verify();
+            return result;
+        }},
         {"reload_target", {Boolean, Boolean, Boolean, String}, String, [&](Args args) {
             std::vector<ScriptValue> offered(args.begin(), args.begin() + 3);
             std::istringstream candidates(std::get<std::string>(args[3]));

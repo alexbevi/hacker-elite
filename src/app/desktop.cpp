@@ -146,7 +146,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
-    _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
     _candidate = &initial;
     try {
         dispatch(entry, now);
@@ -186,13 +185,12 @@ void Desktop::start(std::uint32_t now) noexcept {
     _notifications->start();
     _toolbar->rebaseClock(now);
     _notifications->rebaseClock(now);
-    if (_reconnectRecoveredGateway) {
+    if (auto target = std::exchange(_recoveryConnection, {})) {
         try {
-            constexpr std::string_view publicServer = "234.773.0.666";
             const auto &state = *_session->state();
-            if (!state.findHost(publicServer) || destination(publicServer) != Destination::PublicServer) return;
+            if (!state.findHost(*target) || destination(*target) != Destination::PublicServer) return;
             auto route = state.route;
-            route.push_back(std::string(publicServer));
+            route.push_back(std::move(*target));
             auto change = _session->prepareConnection(std::move(route), true, *_shared->content);
             if (!change.connected()) return;
             auto location = _header->prepareLocation(sessionHudLocation(*change.state()));
@@ -269,11 +267,29 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
 void Desktop::handleAction(Entry entry, FailureRoute &) {
     if (!_candidate)
         throw std::logic_error("Desktop entry requires a candidate");
-    std::string operation = "gateway.upgrade";
-    if (entry == Entry::Booted) operation = "gateway.boot";
-    if (entry == Entry::Restored) operation = "gateway.restore";
+    std::string reason;
+    switch (entry) {
+    case Entry::Booted: reason = "booted"; break;
+    case Entry::Restored: reason = "restored"; break;
+    case Entry::GatewayExchanged: reason = "gateway-exchanged"; break;
+    case Entry::GatewayRecovered: reason = "gateway-recovered"; break;
+    }
+    std::optional<std::string> reconnect;
+    const std::array<ScriptValue, 1> args{std::move(reason)};
+    const auto operation = _shared->content->invokeView("hacker-elite:desktop-entry", "handle", args, {
+        {"reconnect", {ScriptKind::String}, ScriptKind::Nil, [&](std::span<const ScriptValue> values) -> ScriptValue {
+            const auto &address = std::get<std::string>(values.front());
+            if (entry != Entry::GatewayRecovered || reconnect || address.empty() || address.size() > 128)
+                throw std::runtime_error("Invalid desktop recovery connection request");
+            reconnect = address;
+            return {};
+        }},
+    });
+    if (operation.empty() || operation.size() > 128)
+        throw std::runtime_error("Invalid desktop entry form");
     _sounds.preparePublication();
-    _remotePage.install(prepareGatewayForm({std::move(operation), _candidate->route.front(), {}, {}, _now}));
+    _remotePage.install(prepareGatewayForm({operation, _candidate->route.front(), {}, {}, _now}));
+    _recoveryConnection = std::move(reconnect);
 }
 void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) {
     const auto *gateway = _remotePage.get<GatewayForm>();

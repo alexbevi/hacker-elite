@@ -472,7 +472,7 @@ private:
     bool _finishingDial = false;
     bool _expandedActive = false;
     SoundCommandQueue _sounds;
-    bool _reconnectRecoveredGateway = false;
+    std::optional<std::string> _recoveryConnection;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     struct DiagnosticNotice {
         Debug::ErrorReference reference;

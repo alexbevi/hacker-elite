@@ -137,6 +137,58 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             draw(frontend);
             require(snapshot(active) == before, "Fresh-process restoration rewrote agent/session files");
         }
+        const auto active = root / "restart-booted-active";
+        const auto config = root / "restart-booted-config";
+        const auto restore = [&](Frontend &frontend) {
+            require(frontend.login() && frontend.login()->input.replace("userid_name", "Agent"),
+                    "Cannot select saved desktop entry fixture");
+            SDL_Event e{};
+            e.type = SDL_EVENT_KEY_DOWN;
+            e.key.windowID = SDL_GetWindowID(window.get());
+            e.key.key = SDLK_RETURN;
+            frontend.event(e, 1000);
+        };
+        const auto saved = snapshot(active);
+        const auto settings = snapshot(config);
+        for (const auto variant : {"desktop-bad-form", "desktop-bad-reconnect", "desktop-setup"}) {
+            auto shared = load(active, config, false, variant);
+            Frontend frontend(*window, *renderer, *shared, 0);
+            auto *const login = frontend.login();
+            restore(frontend);
+            if (std::string_view(variant) == "desktop-setup") {
+                require(frontend.desktop() && frontend.session() && frontend.session()->bootComplete && !frontend.login(),
+                        "Replacement entry did not publish the restored desktop");
+                const auto title = frontend.desktop()->buttons().get("dialogscreen_subtitle");
+                require(title && title->caption == "Set up complete", "Replacement entry did not select the Setup form");
+            } else {
+                require(frontend.login() == login && login->controls.messages.visible() && frontend.failed() &&
+                            !frontend.session() && !frontend.desktop(),
+                        "Rejected desktop entry replaced login or activated a candidate");
+            }
+            draw(frontend);
+            require(snapshot(active) == saved && snapshot(config) == settings,
+                    "Desktop entry selection rewrote the restored checkpoint or preferences");
+        }
+        {
+            const auto recovery = root / "restart-gateway-recovery";
+            fs::copy(active, recovery, fs::copy_options::recursive);
+            auto shared = load(recovery, config, false, {});
+            OnboardingProfile profile;
+            require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot read recovery checkpoint");
+            auto damaged = shared->sessions->load(profile, *shared->content);
+            require(damaged.has_value(), "Missing recovery session");
+            damaged->state.gateway.selfDestructed = true;
+            damaged->state.gateway.proximity = 0;
+            shared->sessions->save(damaged->state, *shared->content);
+            Frontend frontend(*window, *renderer, *shared, 0);
+            restore(frontend);
+            require(frontend.desktop() && frontend.session() && !frontend.session()->gateway.selfDestructed,
+                    "Recovery entry did not publish the rebuilt gateway");
+            const auto notice = frontend.desktop()->buttons().get("messagescreen_subtitle");
+            require(notice && notice->caption == "Upgrade complete" &&
+                        frontend.session()->connected && frontend.session()->route.back() == "234.773.0.666",
+                    "Recovery entry lost its upgrade notice or post-publication connection");
+        }
         fs::rename(parked, mask);
         std::cout << "Fresh process restored selected and booted UI-generated records without a world mask or "
                      "profile/session writes\n";

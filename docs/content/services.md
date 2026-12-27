@@ -660,7 +660,7 @@ from mounted resources. [Native evidence](../evidence/gateway-catalogue.md#owned
 
 ### Gateway upgrade notice
 
-The [entry](runtime.md#game-entry) selects `gateway.upgrade` for a completed
+The default [Desktop entry](runtime.md#gateway-dialogs) selects `gateway.upgrade` for a completed
 [exchange](#gateway-exchanges) or [recovery](#gateway-device-drivers).
 The [view](../../packs/hacker-elite/src/ui/screens/gateway_upgrade.lua)
 receives the local gateway address as the second argument to `compose`
@@ -668,7 +668,7 @@ and returns `"form"`. It uses the shared message layout,
 a 2000 ms reveal and the `desktop.gateway.continue.tooltip` hint.
 If preparation fails, the existing desktop or login and saved session survive.
 
-Recovery attempts its connection once after session publication. The
+Recovery attempts the pack-selected connection once after session publication. The
 [notice controls](security.md#disconnection-notice) use the connection at
 dismissal. Lua requests `open` with `public-server.menu` after a successful
 reconnect. Desktop validates that the public server is still connected.

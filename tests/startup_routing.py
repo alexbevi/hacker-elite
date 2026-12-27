@@ -39,6 +39,18 @@ def fixtures(root, base):
         pack = view_pack(root, "0.1.0", name, "frontend-input")
         (pack / "layout.lua").write_text(source, encoding="utf-8")
 
+    for name, handler in [
+        ("desktop-setup", 'return "gateway.setup"'),
+        ("desktop-bad-form", 'return "gateway.exchange"'),
+        ("desktop-bad-reconnect", 'host.reconnect("234.773.0.666"); return "gateway.restore"'),
+    ]:
+        pack = view_pack(root, "0.1.0", "startup-" + name, "desktop-entry")
+        (pack / "layout.lua").write_text(
+            'local function empty() return "" end\n'
+            f'return {{ open = empty, compose = empty, handle = function() {handler} end }}\n',
+            encoding="utf-8",
+        )
+
     broken_feedback = root / "bad-feedback-base"
     shutil.copytree(base, broken_feedback)
     catalog_path = broken_feedback / "locales/en.json"

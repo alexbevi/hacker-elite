@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop entry views in Lua.**
-Move the choice of initial view for a booted, restored or upgraded gateway
-to the pack. Preserve session publication and the guarded entry handoff.
+**Select rejected dial presentation in Lua.**
+Let the pack choose the form and message for an offline or private
+destination. Preserve checked connection outcomes and rollback on view failure.
 
 ## Desktop and core simulation priorities
 
