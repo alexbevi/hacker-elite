@@ -30,9 +30,11 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr std::uint32_t legacyMoveDuration = 1000;
+
 struct Movement {
     SDL_Point from, to;
-    std::uint32_t started;
+    std::uint32_t started, duration;
     float xRate, yRate;
 };
 struct ToolProfile {
@@ -97,6 +99,7 @@ struct FileToolLayout {
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
     PhaseCaptions captions;
+    std::optional<std::uint32_t> moveDuration;
     EditorLayout editor;
 };
 
@@ -125,6 +128,11 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             else if (action == "start" && defrag) control.action = FileToolAction::Start;
             else if (action == "close") control.action = FileToolAction::Close;
             else if (!action.empty()) throw std::runtime_error("Unknown file window action");
+            return {};
+        }},
+        {"move_duration", {Integer}, Nil, [&](auto values) -> ScriptValue {
+            if (defrag || layout.moveDuration) throw std::runtime_error("Invalid or duplicate file window movement duration");
+            layout.moveDuration = number(values[0], 1, INT32_MAX);
             return {};
         }},
         {"move_offset", {String, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
@@ -299,6 +307,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<std::unique_ptr<Caption>, 2> labels;
     bool defragStarted = false;
     std::optional<Movement> movement;
+    std::uint32_t moveDuration = legacyMoveDuration;
     struct EditorView {
         EditorLayout layout;
         std::array<std::string, EditorLabelCount> labels;
@@ -694,9 +703,11 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         int extent = 120;
+        std::uint32_t moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
+        next.moveDuration = layout.moveDuration.value_or(legacyMoveDuration);
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
         const auto weak = weak_from_this();
@@ -767,6 +778,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         borders = std::move(next.borders);
         progressExtent = next.extent;
         movementOffsets = next.offsets;
+        moveDuration = next.moveDuration;
         fitSprites = next.fitSprites;
     }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
@@ -783,8 +795,9 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto dx = std::int64_t(to.x) - from.x, dy = std::int64_t(to.y) - from.y;
             if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
                 throw std::runtime_error("File tool movement exceeds native displacement range");
-            motion = Movement{
-                {from.x, from.y}, {to.x, to.y}, now, static_cast<float>(dx) / 1000.f, static_cast<float>(dy) / 1000.f};
+            const auto duration = static_cast<float>(moveDuration);
+            motion = Movement{{from.x, from.y}, {to.x, to.y}, now, moveDuration,
+                              static_cast<float>(dx) / duration, static_cast<float>(dy) / duration};
         }
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
@@ -941,13 +954,18 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         }
         if (s.movement) {
             const auto move = *s.movement;
-            const auto elapsed = std::min(now - move.started, 1000u);
+            const auto elapsed = std::min(now - move.started, move.duration);
+            const auto interpolate = [elapsed](int from, int to, float rate) {
+                const auto value = from + static_cast<std::int64_t>(static_cast<double>(rate) * elapsed);
+                const auto [low, high] = std::minmax(from, to);
+                return static_cast<int>(std::clamp(value, std::int64_t(low), std::int64_t(high)));
+            };
             const SDL_Point position =
-                elapsed == 1000 ? move.to
-                                : SDL_Point{move.from.x + static_cast<int>(static_cast<double>(move.xRate) * elapsed),
-                                            move.from.y + static_cast<int>(static_cast<double>(move.yRate) * elapsed)};
+                elapsed == move.duration ? move.to
+                                        : SDL_Point{interpolate(move.from.x, move.to.x, move.xRate),
+                                                    interpolate(move.from.y, move.to.y, move.yRate)};
             s.moveTo(position);
-            if (elapsed == 1000) s.movement.reset();
+            if (elapsed == move.duration) s.movement.reset();
         }
         if (!s.isDefrag() && !blocked && s.values.interaction.running && s.values.interaction.selected) {
             if (const auto pointer = s.buttons.pointerPosition()) {

@@ -1405,9 +1405,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(((std::string_view(scenario).ends_with("-burst") || std::string_view(scenario)=="logs-undeleter-custom") ? slot()==-1 :
                     completed()>0 && title->bounds.y!=140),
                     "Log removal waited for its movement instead of consuming visible work");
-                if (replacementLogPanel) {
+                const auto inspectPanel = [&](const std::string &phase) {
                     const Test::InspectionScenario panel(*renderer, *window, root, "log_tool_window.lua");
-                    now = panel("reload", desktop, *shared, now, {
+                    now = panel(phase, desktop, *shared, now, {
                         {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
                         {"prefix", {}, ScriptKind::String, [&](auto) { return prefix; }},
                         {"completed", {}, ScriptKind::Integer, [&](auto) { return std::int64_t(completed()); }},
@@ -1420,7 +1420,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             return std::int64_t(fileTaskProgressWidth(required, completed(), Test::Scenario::number(a[0])));
                         }},
                     });
-                }
+                };
+                if (replacementLogPanel) inspectPanel("reload");
                 for (unsigned i=0;i<100 && hasTask() && slot()!=-1;++i) {
                     desktop.update(now+=100); (void)desktop.takeSoundCommands();
                 }
@@ -1459,6 +1460,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 const auto red=[&](int x,int y) { Uint8 r,g,b,a;
                     check(SDL_ReadSurfacePixel(pixels.get(),x*pixels->w/1024,y*pixels->h/768,&r,&g,&b,&a)); return r; };
                 require(red(border.x+4,border.y+14)>red(border.x+116,border.y+14),"Tool border reversed the native corner colors");
+                if (replacementLogPanel) inspectPanel("retarget");
                 click(prefix+"close "+suffix);
                 require(!hasTask() && !get(progress) && session.remotePrincipal(),"Close did not retire Log Deleter independently of its page");
                 continue;

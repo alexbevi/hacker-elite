@@ -47,6 +47,7 @@ def variants(root, base, test_machine=False):
         widget = panel / "file_tool_window.lua"
         widget.write_text(widget.read_text()
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
+            .replace("host.move_duration(1000)", "host.move_duration(200)")
             .replace('ui .. "title"', '"' + tool + '-layout:title"')
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.finished" and "' + tool + '-layout:finished" or ui .. key, phase[2])')

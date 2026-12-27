@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool travel duration into the pack views.**
-Let the shared file-tool view declare how long its panel moves toward a selected
-row. Preserve defaults and keep elapsed-time interpolation and input lifetime in
-C++. Check a replacement duration while work is active and reload during movement.
+**Move file-tool border colors into the pack views.**
+Let the shared Lua view declare the colors for normal, hovered and pressed
+borders. Preserve the recovered default palette and corner orientation. Check a
+replacement palette through live reload and keep texture generation in C++.
 
 ## Desktop and core simulation priorities
 

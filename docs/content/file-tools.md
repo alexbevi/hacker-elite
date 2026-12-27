@@ -798,11 +798,13 @@ returns `"window"` and declares each control role once.
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter and the log tools declare all their caption phases. Zero displays the full caption immediately. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
+| `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
-The title anchors movement. C++ moves the controls together, computes the
-signed progress width from the authored extent and checked work counters, and
-binds release actions to the task's checked commands. The
+The title anchors movement. The Lua views declare travel time and offsets. C++
+interpolates the controls together while the selected task continues to work.
+It computes signed progress width from the authored extent and checked work
+counters, and binds release actions to the task's checked commands. The
 [desktop task router](runtime.md#desktop-task-window-routing) can accept or
 ignore selection and close requests. Defrag's start control submits the
 checked start command. Invalid composition or art retires candidate controls
@@ -815,11 +817,13 @@ and reveal whole graphemes.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
-with the layout. It keeps the window origin, movement, current caption reveal and task.
-File and log tools retain their target and accepted work. Defrag retains its
-active private scan. Progress width uses the new layout's extent, and future
-caption transitions use the accepted view. Log Modifier also reloads from any
-editor control and retains its draft and input controls. Failed layout or art
+with the layout. It keeps the window origin, current caption reveal and task.
+An active movement keeps its original trajectory and duration. The next target
+uses the newly accepted duration. File and log tools retain their target and
+accepted work. Defrag retains its active private scan. Progress width uses the
+new layout's extent, and future caption transitions use the accepted view. Log
+Modifier also reloads from any editor control and retains its draft and input
+controls. Failed layout or art
 preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout for later openings.

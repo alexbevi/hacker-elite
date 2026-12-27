@@ -7,6 +7,8 @@ local function reload()
   host.set_speed(0)
   host.move(title)
   local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+  local target = "logscreen_log 0"
+  local target_x, target_y = host.bounds(target, "x"), host.bounds(target, "y")
   local previous, work, caption = host.control(progress), host.completed(), host.caption(progress)
   assert(caption ~= "Select target log")
 
@@ -18,8 +20,38 @@ local function reload()
   assert(host.bounds(progress, "w") == host.progress_width(150))
   assert(host.tooltip(title) == "Tool panel v1.0")
   assert(host.rgb(x + 4, y + 4) == 0x6267b5)
+  host.tick(250)
+  assert(host.bounds(title, "y") ~= target_y, "Reload shortened the active movement")
+  host.tick(750)
+  assert(host.bounds(title, "x") == target_x and host.bounds(title, "y") == target_y)
+  assert(host.completed() == work)
   host.set_speed(1)
   return nil
 end
 
-return {reload = reload}
+local function retarget()
+  local prefix = host.prefix()
+  local suffix = " " .. host.instance()
+  local title, progress = prefix .. "title" .. suffix, prefix .. "progress" .. suffix
+  local target = "logscreen_log 1"
+  local target_x, target_y = host.bounds(target, "x"), host.bounds(target, "y")
+  host.mouse(progress, true)
+  host.mouse(progress, false)
+  host.tick(1)
+  host.move_at(500, 400)
+  host.tick(1)
+  host.mouse(target, true)
+  host.mouse(target, false)
+  host.tick(100)
+  assert(host.completed() > 0, "Work waited for the replacement movement")
+  assert(host.bounds(title, "y") ~= target_y, "Movement finished before its declared duration")
+  host.set_speed(0)
+  local work = host.completed()
+  host.tick(110)
+  assert(host.bounds(title, "x") == target_x and host.bounds(title, "y") == target_y,
+         "The next movement did not use the replacement duration")
+  assert(host.completed() == work)
+  return nil
+end
+
+return {reload = reload, retarget = retarget}
