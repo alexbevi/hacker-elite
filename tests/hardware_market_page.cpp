@@ -36,19 +36,77 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
         return std::pair{event.date, event.sequence};
     });
 }
-std::uint32_t runDeviceDrivers(const Test::InspectionScenario &scenario, Desktop &desktop,
-                               const CatalogLoginData &shared, GameSession &session, bool custom) {
+struct WorkCounter final : Task {
+    explicit WorkCounter(std::shared_ptr<unsigned> count) : work(std::move(count)) {}
+    void tick(std::int32_t units) override { *work += units; }
+    void cancel() noexcept override {}
+    std::shared_ptr<unsigned> work;
+};
+
+void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
+                              GameSession &session, const std::filesystem::path &root, bool custom) {
     using namespace Test::Scenario;
-    const auto &gateway = session.state()->gateway;
     auto &state = *session.state();
+    const auto &gateway = state.gateway;
+    state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    state.gateway.upgrades.push_back("HUD_LANView");
+    Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    const Test::InspectionScenario scenario(renderer, window, root, "gateway_devices.lua");
     Snapshots<SessionGateway> gatewaySnapshots;
     Snapshots<FileBank> fileSnapshots;
-    return scenario("play", desktop, shared, 1000, {
+    Snapshots<TaskHandle> taskHandles;
+    const auto work = std::make_shared<unsigned>(0);
+    const auto capturedTask = [&](Args args) { return taskHandles.at(number(args[0])); };
+
+    const std::vector<ScriptHostFunction> bindings{
         {"custom", {}, Boolean, [&](Args) { return custom; }},
         {"task_instance", {String}, Integer, [&](Args args) {
             return std::int64_t(session.tasks()->first(text(args[0])).instance);
         }},
         {"selected_task", {}, Integer, [&](Args) { return std::int64_t(session.tasks()->selected().instance); }},
+        {"selected_title", {}, String, [&](Args) {
+            const auto task = session.tasks()->record(session.tasks()->selected());
+            return task ? task->title : std::string{};
+        }},
+        {"capture_selected_task", {}, Integer, [&](Args) { return taskHandles.capture(session.tasks()->selected()); }},
+        {"task_live", {Integer}, Boolean, [&](Args args) { return session.tasks()->contains(capturedTask(args)); }},
+        {"task_version", {Integer}, Number, [&](Args args) {
+            const auto task = session.tasks()->record(capturedTask(args));
+            return task ? double(task->version) : 0.0;
+        }},
+        {"remove_task", {Integer}, Boolean, [&](Args args) { return session.tasks()->remove(capturedTask(args)); }},
+        {"add_work_counter", {String}, Integer, [&](Args args) {
+            *work = 0;
+            return taskHandles.capture(session.tasks()->add(text(args[0]), 1, std::make_unique<WorkCounter>(work)));
+        }},
+        {"work_count", {}, Integer, [&](Args) { return std::int64_t(*work); }},
+        {"install_program", {String, Number, Integer, Integer}, Integer, [&](Args args) -> std::int64_t {
+            return state.gateway.files.insert({
+                text(args[0]), 2, std::int32_t(number(args[2])), 0, 0,
+                float(std::get<double>(args[1])), std::int32_t(number(args[3]))
+            }).value_or(0);
+        }},
+        {"erase_program", {Integer}, Boolean, [&](Args args) { return state.gateway.files.erase(number(args[0])); }},
+        {"set_campaign_fact", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            state.campaignState.set(baseCampaignOwner, text(args[0]), number(args[1]));
+            return {};
+        }},
+        {"played_sounds", {String, String}, String, [&](Args args) {
+            std::string resources;
+            for (const auto &command : desktop.takeSoundCommands()) {
+                const auto *play = std::get_if<PlaySound>(&command);
+                if (!play || (play->resource != text(args[0]) && play->resource != text(args[1]))) continue;
+                if (!resources.empty()) resources += '\n';
+                resources += play->resource;
+            }
+            return resources;
+        }},
+        {"update_notice", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            desktop.messages().update(number(args[0]), false);
+            return {};
+        }},
+        {"notice", {}, String, [&](Args) { return std::string(desktop.messages().text()); }},
         {"set_speed", {Integer}, Nil, [&](Args args) -> ScriptValue {
             state.speed = number(args[0]);
             return {};
@@ -111,178 +169,11 @@ std::uint32_t runDeviceDrivers(const Test::InspectionScenario &scenario, Desktop
             const auto &content = *shared.content;
             return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state);
         }},
-    });
+    };
+    const auto now = scenario("play", desktop, shared, 1000, bindings);
+    scenario("campaign_programs", desktop, shared, now, bindings);
 }
 
-void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                   GameSession &session, const std::filesystem::path &root, bool custom) {
-    auto &state = *session.state();
-    state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
-    state.gateway.upgrades.push_back("HUD_LANView");
-    Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
-    desktop.start(0);
-    const Test::InspectionScenario scenario(renderer, window, root, "gateway_devices.lua");
-    auto now = runDeviceDrivers(scenario, desktop, shared, session, custom);
-
-    const auto click = [&](std::string_view id, bool hover = false) {
-        const auto button = desktop.buttons().get(id);
-        if (!button) throw std::runtime_error("Missing gateway device control: " + std::string(id));
-        SDL_Event event{};
-        float x = 0, y = 0;
-        sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
-        if (hover) {
-            event.type = SDL_EVENT_MOUSE_MOTION;
-            event.motion.windowID = SDL_GetWindowID(&window);
-            event.motion.x = x;
-            event.motion.y = y;
-        } else {
-            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            event.button.windowID = SDL_GetWindowID(&window);
-            event.button.button = SDL_BUTTON_LEFT;
-            event.button.x = x;
-            event.button.y = y;
-        }
-        desktop.event(event, ++now);
-    };
-    const auto launch = [&](std::string_view program, unsigned category = 2) {
-        click("hud_software");
-        desktop.update(now += 600);
-        click("hud_swmenu " + std::to_string(category), true);
-        desktop.update(now += 600);
-        for (const auto &row : desktop.buttons().drawing()) {
-            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(program)) {
-                click(row.button->id());
-                const auto task = session.tasks()->record(session.tasks()->selected());
-                require(task && task->title == program, "Installed program did not launch from Software");
-                return std::to_string(task->handle.instance);
-            }
-        }
-        throw std::runtime_error(std::string(program) + " was absent from the Software menu");
-    };
-
-    const auto atSlot = [&](std::int32_t slot, std::string_view title) {
-        const auto *file = state.gateway.files.atMemory(slot);
-        return file && file->data.title == title;
-    };
-    click("disconnectedscreen_click 0 127.0.0.1");
-    desktop.update(now += 1000);
-    require(state.gateway.files.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}).has_value(),
-            "Could not stage Revelation in gateway memory");
-    state.gateway.proximity = 2;
-    const auto infectedGateway = state.gateway;
-    const auto destructionSecond = custom ? 13u : 11u;
-    state.campaignState.set(baseCampaignOwner, "revelation-released", 1);
-    (void)desktop.takeSoundCommands();
-    launch("Revelation", 10);
-    const auto launched = session.tasks()->record(session.tasks()->selected());
-    const auto row = desktop.buttons().get("svb_priority 0");
-    require(launched && launched->title == "Revelation" && launched->version == 2.5f && row && row->caption == "Revelation",
-            "Revelation did not select the installed version in the CPU panel");
-    std::vector<std::string> launchSounds;
-    for (const auto &command : desktop.takeSoundCommands()) {
-        if (const auto *sound = std::get_if<PlaySound>(&command);
-            sound && (sound->resource == "sounds/revelation.wav" || sound->resource == "sounds/runsoftware.wav"))
-            launchSounds.push_back(sound->resource);
-    }
-    require(launchSounds == std::vector<std::string>{"sounds/revelation.wav", "sounds/runsoftware.wav"},
-            "The manual launch did not queue both launch sounds in order");
-    state.speed = 1;
-    desktop.update(now = (now / 1000 + destructionSecond) * 1000);
-    require(state.gateway == infectedGateway && session.tasks()->contains(launched->handle),
-            "Revelation reset the gateway with the campaign release flag set");
-    session.tasks()->remove(launched->handle);
-
-    state.campaignState.set(baseCampaignOwner, "revelation-released", 0);
-    const auto installFaith = [&](float version) {
-        return state.gateway.files.insert({"Faith", 2, 1, 0, 0, version, 10});
-    };
-    const auto faithCues = [&] {
-        return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
-            const auto *sound = std::get_if<PlaySound>(&command);
-            return sound && sound->resource == "sounds/faith.wav";
-        });
-    };
-    const auto oldFaithFile = installFaith(1.0f);
-    require(oldFaithFile.has_value(), "Could not install the older Faith executable");
-    launch("Faith", 10);
-    require(faithCues() == 0, "Faith played its CPU cue before receiving work");
-    desktop.update(now += 110);
-    desktop.messages().update(now, false);
-    require(faithCues() == 1 && !session.tasks()->first("Faith") && desktop.messages().visible() &&
-                desktop.messages().text() == "No Revelation task is running on this gateway.",
-            "Faith did not complete with its local-only notice when Revelation was absent");
-    desktop.messages().close();
-
-    launch("Revelation", 10);
-    const auto firstRelease = session.tasks()->selected();
-    launch("Revelation", 10);
-    const auto nextRelease = session.tasks()->selected();
-    require(nextRelease != firstRelease, "The second Revelation launch reused a live handle");
-    launch("Faith", 10);
-    const auto oldFaith = session.tasks()->selected();
-    (void)faithCues();
-    desktop.update(now += 110);
-    desktop.update(now += 110);
-    require(faithCues() == 2 && session.tasks()->contains(oldFaith) && session.tasks()->contains(firstRelease) &&
-                session.tasks()->contains(nextRelease) && !desktop.messages().visible(),
-            "Older Faith did not keep waiting and playing its cue on each CPU tick");
-
-    const float purgeVersion = custom ? 2.0f : 2.5f;
-    require(state.gateway.files.erase(*oldFaithFile) && installFaith(purgeVersion).has_value(),
-            "Could not install the replacement Faith executable");
-    const auto preparedGateway = state.gateway;
-    launch("Faith", 10);
-    const auto faith = session.tasks()->record(session.tasks()->selected());
-    require(faith && faith->version == purgeVersion, "Faith did not retain the installed binary32 version");
-    (void)faithCues();
-    desktop.update(now += 110);
-    desktop.messages().update(now, false);
-    require(!session.tasks()->contains(faith->handle) && !session.tasks()->contains(firstRelease) &&
-                session.tasks()->contains(nextRelease) && session.tasks()->contains(oldFaith) && faithCues() == 2 &&
-                state.gateway == preparedGateway && desktop.messages().visible() &&
-                desktop.messages().text() == "Faith purged the local Revelation task.",
-            "Faith did not purge the first running Revelation at the selected version boundary");
-    session.tasks()->remove(nextRelease);
-    session.tasks()->remove(oldFaith);
-    desktop.messages().close();
-    desktop.update(now += 15000);
-    require(state.gateway == preparedGateway && !desktop.takeError(), "A purged task left a pending gateway reset");
-
-    struct WorkCounter final : Task {
-        explicit WorkCounter(unsigned &work) : work(work) {}
-        void tick(std::int32_t units) override { work += units; }
-        void cancel() noexcept override {}
-        unsigned &work;
-    };
-    launch("Revelation", 10);
-    launch("Faith", 10);
-    unsigned laterWork = 0;
-    const auto laterTask = session.tasks()->add("Later_Task", 1, std::make_unique<WorkCounter>(laterWork));
-    desktop.update(now += 110);
-    require(!session.tasks()->first("Revelation") && !session.tasks()->first("Faith") &&
-                session.tasks()->contains(laterTask) && laterWork == 0,
-            "Faith's purge left work on a task whose index shifted behind the current CPU turn");
-    desktop.update(now += 110);
-    require(laterWork > 0 && state.gateway == preparedGateway, "The shifted task did not resume on the next CPU cycle");
-    session.tasks()->remove(laterTask);
-    desktop.messages().close();
-
-    launch("Revelation", 10);
-    const auto resetAt = (now / 1000 + destructionSecond) * 1000;
-    desktop.update(now = resetAt - 100);
-    require(state.gateway == preparedGateway && session.tasks()->first("Revelation"),
-            "Revelation reset the gateway before its selected whole-second deadline");
-    desktop.update(now = resetAt);
-    require(state.gateway.selfDestructed && state.gateway.instanceId == 9 && state.gateway.proximity == 0 &&
-                state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
-                state.gateway.security.empty() && state.gateway.files != preparedGateway.files &&
-                atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
-                !state.connected && !session.tasks()->first("Revelation") &&
-                desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),
-            "Revelation did not replace the gateway and retire at its deadline without an installed device");
-    desktop.update(now += 1000);
-    require(state.gateway.instanceId == 9 && !desktop.takeError(), "Revelation repeated the reset or reported an error");
-}
 void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared,
                         const OnboardingProfile &profile, bool custom) {
     Frontend front(window, renderer, shared, 0);
@@ -960,7 +851,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     }
     GameSession devices;
     restore(devices);
-    deviceJourney(window, renderer, *shared, devices, root, custom);
+    installedProgramsJourney(window, renderer, *shared, devices, root, custom);
     gatewayLossJourney(window, renderer, *shared, profile, custom);
 }
 } // namespace

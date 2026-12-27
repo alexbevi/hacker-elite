@@ -4,17 +4,16 @@ local function click(id)
   host.mouse(id, false)
 end
 
-local function launch(program)
+local function launch(program, category)
   click("hud_software")
   host.tick(600)
-  host.point_at("hud_swmenu 2")
+  host.point_at("hud_swmenu " .. (category or 2))
   host.tick(600)
   local row = host.find_control("hud_software ", program)
   assert(row ~= "", program .. " is absent from the Software menu")
   click(row)
-  local task = host.task_instance(program)
-  assert(task > 0 and task == host.selected_task(), program .. " did not launch")
-  return " " .. task
+  assert(host.selected_title() == program, program .. " did not launch")
+  return host.selected_task()
 end
 
 local function reopen()
@@ -32,7 +31,7 @@ local function bounds(id, expected)
 end
 
 local function sensor(custom)
-  local id = "motionsensor_main" .. launch("Motion_Sensor")
+  local id = "motionsensor_main " .. launch("Motion_Sensor")
   if custom then
     assert(not host.exists(id), "Deferred indicator appeared on launch")
     reopen()
@@ -65,7 +64,7 @@ end
 
 local function confirmation(custom)
   local baseline = host.gateway_snapshot()
-  local suffix = launch("Gateway_Nuke")
+  local suffix = " " .. launch("Gateway_Nuke")
   local title = "gatenuke_title" .. suffix
   local control = host.control(title)
   local area = custom and {x = 66, y = 20, w = 116, h = 15} or {x = 40, y = 20, w = 107, h = 15}
@@ -88,7 +87,7 @@ local function confirmation(custom)
   local files = host.files_snapshot()
   assert(host.has_device(device), "Fixture is missing the installed Gateway device")
   host.set_device(device, false)
-  suffix = launch("Gateway_Nuke")
+  suffix = " " .. launch("Gateway_Nuke")
   title = "gatenuke_title" .. suffix
   click("gatenuke_yes" .. suffix)
   click("gatenuke_yes" .. suffix)
@@ -101,6 +100,11 @@ local function confirmation(custom)
   click("gatenuke_yes" .. suffix)
   assert(host.task_instance("Gateway_Nuke") == 0, "Missing-device confirmation did not close")
   host.set_device(device, true)
+end
+
+local function starter_files()
+  assert(host.file_at(14) == "File_Copier" and host.file_at(15) == "File_Deleter" and host.file_at(17) == "Tutorial",
+         "Replacement Gateway did not restore the starter files")
 end
 
 local function replacement(custom)
@@ -120,7 +124,7 @@ local function replacement(custom)
     local id = host.file_id(index)
     if id ~= 0 then old_files[#old_files + 1] = id end
   end
-  local suffix = launch("Gateway_Nuke")
+  local suffix = " " .. launch("Gateway_Nuke")
   click("gatenuke_yes" .. suffix)
   click("gatenuke_yes" .. suffix)
   assert(host.gateway_replaced() and host.gateway_number("instance") == 8 and host.balance() == balance
@@ -132,8 +136,7 @@ local function replacement(custom)
   assert(host.gateway_number("cpus") == 1 and host.gateway_number("cpu") == (custom and 80 or 60)
          and host.gateway_number("memory") == 24 and host.gateway_number("modem") == 1,
          "Replacement Gateway has unexpected hardware")
-  assert(host.file_at(14) == "File_Copier" and host.file_at(15) == "File_Deleter" and host.file_at(17) == "Tutorial",
-         "Replacement Gateway did not restore the starter files")
+  starter_files()
   for _, id in ipairs(old_files) do
     assert(not host.has_file(id), "Replacement reused an old file identity")
   end
@@ -141,6 +144,126 @@ local function replacement(custom)
          "Replacement kept the old task or upgrade controls")
   assert(host.world_round_trips(), "Replacement Gateway state did not round trip")
   assert(host.diagnostic() == "", "Gateway driver reported a controller error")
+end
+
+local function launch_campaign(program)
+  launch(program, 10)
+  return host.capture_selected_task()
+end
+
+local function faith_cues()
+  return host.sounds("sounds/faith.wav", -1)
+end
+
+local function deadline(seconds)
+  return (host.millis() // 1000 + seconds) * 1000
+end
+
+local function released_revelation(seconds)
+  host.set_campaign_fact("revelation-released", 1)
+  local gateway = host.gateway_snapshot()
+  host.silent()
+  local task = launch_campaign("Revelation")
+  assert(host.task_version(task) == 2.5 and host.caption("svb_priority 0") == "Revelation",
+         "The CPU panel did not select the installed Revelation version")
+  local revelation, run = "sounds/revelation.wav", "sounds/runsoftware.wav"
+  assert(host.played_sounds(revelation, run) == revelation .. "\n" .. run, "Unexpected Revelation launch cue order")
+  host.set_speed(1)
+  host.tick(deadline(seconds) - host.millis())
+  assert(host.gateway_snapshot() == gateway and host.task_live(task),
+         "Revelation reset the Gateway with the campaign release flag set")
+  host.remove_task(task)
+  host.set_campaign_fact("revelation-released", 0)
+end
+
+local function faith_without_revelation()
+  local file = host.install_program("Faith", 1.0, 1, 10)
+  assert(file ~= 0, "Could not install the older Faith executable")
+  launch_campaign("Faith")
+  assert(faith_cues() == 0, "Faith played its CPU cue before receiving work")
+  host.tick(110)
+  host.update_notice(host.millis())
+  assert(faith_cues() == 1 and host.task_instance("Faith") == 0 and host.modal()
+         and host.notice() == "No Revelation task is running on this gateway.",
+         "Faith did not complete with its local-only notice")
+  host.dismiss()
+  return file
+end
+
+local function faith_purge(custom, old_file)
+  local first_release = launch_campaign("Revelation")
+  local next_release = launch_campaign("Revelation")
+  assert(next_release ~= first_release, "A second Revelation launch reused a live handle")
+  local old_faith = launch_campaign("Faith")
+  faith_cues()
+  host.tick(110)
+  host.tick(110)
+  assert(faith_cues() == 2 and host.task_live(old_faith) and host.task_live(first_release)
+         and host.task_live(next_release) and not host.modal(), "Older Faith did not keep waiting on each CPU tick")
+
+  local version = custom and 2.0 or 2.5
+  assert(host.erase_program(old_file) and host.install_program("Faith", version, 1, 10) ~= 0,
+         "Could not install the replacement Faith executable")
+  local gateway = host.gateway_snapshot()
+  local faith = launch_campaign("Faith")
+  assert(host.task_version(faith) == version, "Faith did not retain the installed version")
+  faith_cues()
+  host.tick(110)
+  host.update_notice(host.millis())
+  assert(not host.task_live(faith) and not host.task_live(first_release) and host.task_live(next_release)
+         and host.task_live(old_faith) and faith_cues() == 2 and host.gateway_snapshot() == gateway
+         and host.modal() and host.notice() == "Faith purged the local Revelation task.",
+         "Faith did not purge the first running Revelation at the selected version boundary")
+  host.remove_task(next_release)
+  host.remove_task(old_faith)
+  host.dismiss()
+  host.tick(15000)
+  assert(host.gateway_snapshot() == gateway and host.diagnostic() == "", "Purged Revelation left a pending reset")
+  return gateway
+end
+
+local function cpu_order_after_purge(gateway)
+  launch_campaign("Revelation")
+  launch_campaign("Faith")
+  local later = host.add_work_counter("Later_Task")
+  host.tick(110)
+  assert(host.task_instance("Revelation") == 0 and host.task_instance("Faith") == 0
+         and host.task_live(later) and host.work_count() == 0, "A shifted task received work in the current turn")
+  host.tick(110)
+  assert(host.work_count() > 0 and host.gateway_snapshot() == gateway, "The shifted task did not resume next cycle")
+  host.remove_task(later)
+  host.dismiss()
+end
+
+local function revelation_deadline(custom, gateway, seconds)
+  local files = host.files_snapshot()
+  local task = launch_campaign("Revelation")
+  local reset_at = deadline(seconds)
+  host.tick(reset_at - 100 - host.millis())
+  assert(host.gateway_snapshot() == gateway and host.task_live(task), "Gateway reset before the selected deadline")
+  host.tick(100)
+  assert(host.gateway_replaced() and host.gateway_number("instance") == 9 and host.gateway_number("proximity") == 0
+         and host.gateway_number("cpus") == 1 and host.gateway_number("cpu") == (custom and 80 or 60)
+         and host.gateway_number("devices") == 0 and host.files_snapshot() ~= files and not host.connected()
+         and host.task_instance("Revelation") == 0 and host.exists("disconnectedscreen_click 0 127.0.0.1"),
+         "Revelation did not replace the Gateway and retire at its deadline without an installed device")
+  starter_files()
+  host.tick(1000)
+  assert(host.gateway_number("instance") == 9 and host.diagnostic() == "", "Revelation repeated the reset")
+end
+
+local function campaign_programs()
+  local custom = host.custom()
+  click("disconnectedscreen_click 0 127.0.0.1")
+  host.tick(1000)
+  assert(host.install_program("Revelation", 2.5, 3, 10) ~= 0, "Could not install Revelation")
+  host.set_proximity(2)
+  local seconds = custom and 13 or 11
+  released_revelation(seconds)
+  local gateway = faith_purge(custom, faith_without_revelation())
+  cpu_order_after_purge(gateway)
+  revelation_deadline(custom, gateway, seconds)
+  return nil
 end
 
 local function play()
@@ -154,4 +277,4 @@ local function play()
   return nil
 end
 
-return {play = play}
+return {play = play, campaign_programs = campaign_programs}
