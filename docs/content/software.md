@@ -441,7 +441,10 @@ uses the [progress panel bindings](security.md#progress-tool-view) for its
 four controls, artwork, tooltips and captions. The view declares the `title`
 and `working` caption phases and can adjust control offsets when the window
 follows the pointer or lands on the challenge. The native adapter handles
-movement, task lifetime and checked grid publication.
+movement, task lifetime and checked grid publication. With development reload
+enabled, F5 over the panel updates the layout and controls while preserving
+the live work, progress width, motion timing and challenge grid. A rejected
+layout leaves the accepted panel available.
 Cell/work/window state is transient. Reopening restores disconnected, with no
 task, cells or grant, while canonical challenge levels and the score retain
 their existing save contract.

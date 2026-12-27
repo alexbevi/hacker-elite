@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "company_world_fixture.h"
+#include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "ui/decypher_window.h"
@@ -622,10 +623,13 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
     }
     const auto names = restart ? std::vector<std::string>{"default", "custom", "partial"}
                                : std::vector<std::string>{"default", "custom",     "partial",
-                                                          "early",   "fill-early", "bad-caption"};
+                                                          "early",   "fill-early", "bad-caption", "panel-reload"};
     for (const auto &name : names) {
-        const auto pack = (name == "default" || name == "partial") ? "" : name;
+        const bool reloadingPanel = name == "panel-reload";
+        if (reloadingPanel && !retail.empty()) continue;
+        const auto pack = (name == "default" || name == "partial" || reloadingPanel) ? "" : name;
         Fixture f(root, data, base, font, "ui-" + name, pack, retail, restart);
+        if (reloadingPanel) f.shared->developmentPacks = {base, root / "decypher-panel-reload"};
         if (!restart)
             f.buy();
         Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
@@ -690,6 +694,36 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         require(f.session.decypher(h)->completed > 0 && desktop.currentCypher()->unlocked() < 420 &&
                     t.button("decypher_title" + suffix)->bounds.x != 130,
                 "Work waited for movement or lost cells");
+        if (reloadingPanel) {
+            const Test::InspectionScenario panel(renderer, window, root, "decypher_panel_reload.lua");
+            const auto inspect = [&](const std::string &phase) {
+                const auto before = *f.session.decypher(h);
+                const auto selected = f.session.tasks()->selected();
+                const auto grid = desktop.currentCypher()->decypherGrid();
+                const auto cells = desktop.currentCypher()->unlocked();
+                const auto record = f.record();
+                t.now = panel(phase, desktop, *f.shared, t.now, {
+                    {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(h.instance); }},
+                    {"same_work", {}, ScriptKind::Boolean, [&](auto) {
+                        return f.session.decypher(h) && *f.session.decypher(h) == before &&
+                               f.session.tasks()->selected() == selected && f.record() == record &&
+                               desktop.currentCypher()->decypherGrid() == grid && desktop.currentCypher()->unlocked() == cells;
+                    }},
+                });
+            };
+            inspect("moving");
+            t.advance(900);
+            const auto title = t.button("decypher_title" + suffix);
+            const auto movedProgress = t.button("decypher_progress" + suffix);
+            require(title->bounds.x == 130 && title->bounds.y == 380 &&
+                        movedProgress->bounds.x == 162 && movedProgress->bounds.y == 381,
+                    "Reload restarted motion or lost the candidate landing offsets");
+            inspect("rejected");
+            t.click("decypher_dismiss" + suffix);
+            require(!f.session.decypher(h) && !desktop.buttons().get("svb_priority 0"),
+                    "Reloaded Decypher did not close");
+            continue;
+        }
         t.capture(root / (name + "-work.bmp"));
         if (name == "fill-early") {
             require(f.session.decypher(h)->phase == DecypherPhase::Work &&

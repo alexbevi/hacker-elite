@@ -4028,12 +4028,13 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
     _taskWindows.add(std::move(window));
 }
 void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<DecypherWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
         *_shared->resources, _buttons, *_session, task, now, _shared->localized, std::move(target), [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
-        }, taskWindowActions(task, "decypher")));
+        }, taskWindowActions(task, "decypher"), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);

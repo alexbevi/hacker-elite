@@ -1723,7 +1723,8 @@ Status restarts its caption reveals. With the pointer over a
 [Trace Tracker](security.md#trace-tracker-view), the
 [Tutorial](tutorial.md#tutorial-window-view), a Gateway device window,
 [Security Bypass](software.md#security-bypass-tasks), IP Lookup or Probe,
-a [password task window](tasks.md#password-panel-view), or a
+a [password task window](tasks.md#password-panel-view),
+[Decypher](software.md#decypher-task-and-current-page-publication), or a
 [LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
 that window. Progress panels retain task work, the visible progress width,
 and any LAN node placement. The candidate supplies the current phase caption

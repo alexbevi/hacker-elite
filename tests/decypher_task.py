@@ -92,12 +92,34 @@ def task_panel_pack(root, base):
     )
 
 
+def reload_panel_fixture(root, base):
+    model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    target = "decypher-window"
+    pack = view_pack(root, model["version"], "decypher-panel-reload", target,
+                     modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+    source = (base / model["views"][target]["script"]).read_text(encoding="utf-8")
+    moved = (source.replace('control("progress", 285,', 'control("progress", 297,')
+             .replace('"decypher_" .. role ..', '"decypher_" .. (role == "close" and "dismiss" or role) ..'))
+    manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    for name, layout in (
+        ("moved", moved),
+        ("bad", moved.replace('return "window"', 'error("fixture Decypher panel rejection")')),
+    ):
+        manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(pack / (name + ".json"), manifest)
+        (pack / (name + ".lua")).write_text(layout, encoding="utf-8")
+    shutil.copyfile(pack / "moved.json", pack / "manifest.json")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/decypher_panel_reload.lua",
+                    root / "decypher_panel_reload.lua")
+
+
 if __name__=='__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite Decypher task ') as directory:
         root=Path(directory);fixtures(root,base);entry_assets(root);rule_packs(root,base)
         matrix_pack(root)
         task_panel_pack(root, base)
+        reload_panel_fixture(root, base)
         (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []

@@ -185,9 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to the Decypher progress panel.**
-Recompose the Lua panel while preserving the live task, window position and
-displayed progress. Check that rejected controls leave the active panel usable.
+**Retire a native scheduled-event fallback.**
+Inventory the scheduled dispatch branches that still invoke native handlers.
+Choose one with equivalent pack behavior, then verify that an older save
+replays through the selected handler with the same ordered effects and state
+before removing its native fallback.
 
 ## Desktop and core simulation priorities
 
