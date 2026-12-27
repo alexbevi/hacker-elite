@@ -281,7 +281,6 @@ private:
     struct PackEventAdapter {
         WorldEventKind kind;
         void (*apply)(ScheduledDispatch &, const WorldEvent &);
-        bool mustConsume = false;
     };
     static std::span<const PackEventAdapter> packEventAdapters();
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
@@ -290,7 +289,7 @@ private:
     void applyPersonLegal(const WorldEvent &event);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
-    void applyNpcMissionAttempt(const WorldEvent &event);
+    void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
     void warnGatewaySeizure(const WorldEvent &event);
     void resolveGatewaySeizure(const WorldEvent &event);
     void applyMissionGeneration();
@@ -316,32 +315,26 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::NpcMissionAttempt,
-            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
         {.kind = WorldEventKind::GatewayExchange,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
                 deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
-            }, .mustConsume = true},
+            }},
         {.kind = WorldEventKind::HardwareWarning,
-            .apply = hardwareDelivery, .mustConsume = true},
+            .apply = hardwareDelivery},
         {.kind = WorldEventKind::HardwareInstall,
-            .apply = hardwareDelivery, .mustConsume = true},
+            .apply = hardwareDelivery},
         {.kind = WorldEventKind::PlotScene,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyPlotScene(event); },
-            .mustConsume = true},
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyPlotScene(event); }},
         {.kind = WorldEventKind::GatewaySeizureWarning,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); },
-            .mustConsume = true},
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); }},
         {.kind = WorldEventKind::GatewaySeizure,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.resolveGatewaySeizure(event); },
-            .mustConsume = true},
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.resolveGatewaySeizure(event); }},
         {.kind = WorldEventKind::BankRobbery,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); },
-            .mustConsume = true},
-        {.kind = WorldEventKind::ArrestWarning, .apply = personLegal, .mustConsume = true},
-        {.kind = WorldEventKind::Arrest, .apply = personLegal, .mustConsume = true},
-        {.kind = WorldEventKind::ShotByFedsWarning, .apply = personLegal, .mustConsume = true},
-        {.kind = WorldEventKind::ShotByFeds, .apply = personLegal, .mustConsume = true},
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); }},
+        {.kind = WorldEventKind::ArrestWarning, .apply = personLegal},
+        {.kind = WorldEventKind::Arrest, .apply = personLegal},
+        {.kind = WorldEventKind::ShotByFedsWarning, .apply = personLegal},
+        {.kind = WorldEventKind::ShotByFeds, .apply = personLegal},
     };
     return events;
 }
@@ -505,6 +498,19 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             if (std::get<bool>(check({}))) remove({});
             return {};
         }});
+    } else if (kind == WorldEventKind::NpcMissionAttempt) {
+        using enum ScriptKind;
+        const auto investigator = npcAttemptInvestigator(event);
+        const auto attempt = [this, &event, &applied, investigator](std::string_view name) -> ScriptValue {
+            if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
+            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+            applyNpcMissionAttempt(event, name);
+            return {};
+        };
+        actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt](auto args) {
+            return attempt(std::get<std::string>(args[0]));
+        }});
+        actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -516,7 +522,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
-    if (entry != packEvents.end() && entry->mustConsume && (!applied || successor))
+    if (entry != packEvents.end() && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
@@ -574,8 +580,8 @@ void SessionSecurity::ScheduledDispatch::applyNpcMission(const WorldEvent &event
     _effects.npcDispatches.push_back(std::move(dispatched.observation));
 }
 
-void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent &event) {
-    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, npcAttemptInvestigator(event),
+void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator) {
+    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, investigator,
                                             _source.read, _disconnectPlayer, _security._cancellation, _source);
     _after = std::move(attempt.state);
     _effects.generated = _effects.generated ||

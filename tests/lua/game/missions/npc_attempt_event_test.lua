@@ -19,7 +19,7 @@ local function named_payload()
 end
 
 local function attempt_once()
-  host.expect_call("apply")
+  host.expect_string("attempt_npc_mission", "Saved investigator é")
   host.dispatch("Saved investigator é", 100, 110)
   return nil
 end

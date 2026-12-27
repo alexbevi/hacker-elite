@@ -40,6 +40,22 @@ if __name__=="__main__":
             if name=='player':
                 source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'
             (path/'scripts/flow.lua').write_text(source)
+        for name, body in {
+            'attempt-handler-legacy': 'host.apply()',
+            'attempt-handler-defer': 'host.reschedule(deadline + 45)',
+            'attempt-handler-mismatch': 'host.attempt_npc_mission(investigator .. " different")',
+            'attempt-handler-duplicate': 'host.attempt_npc_mission(investigator); host.apply()',
+        }.items():
+            path = root / name
+            pack = gameplay_pack(path)
+            pack['dependencies'] = {'hacker-elite': model['version']}
+            event = 'events.npc-attempt'
+            pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+            pack['replacements'] = {f'hacker-elite:{event}': 'event'}
+            write_json(path / 'manifest.json', pack)
+            (path / 'scripts/flow.lua').write_text(
+                'return {accepts=function(investigator) return investigator~="" end,'
+                f'dispatch=function(investigator, deadline) {body}; return nil end}}', encoding='utf-8')
         if '--retained-only' in sys.argv:
             result=subprocess.run([str(binary),str(data),str(base),str(root),'scoped','--retained-only'],capture_output=True,text=True,timeout=90)
             assert result.returncode==0 and not result.stderr,result.stderr

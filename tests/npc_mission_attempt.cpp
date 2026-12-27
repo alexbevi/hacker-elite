@@ -200,6 +200,51 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     require(game.state()->randomSeed == seed && game.state()->account == account,
             "Staggered no-op attempts changed finances or RNG");
 }
+void replayNamedHandlers(const IcuData &data, const ContentSet &content, const fs::path &base,
+                         const Resources::Reader &reader, const fs::path &root, const fs::path &home) {
+    const SessionStorage storage(home);
+    const auto p = profile(content);
+    const auto checkpoint = storage.load(p, content);
+    require(checkpoint.has_value(), "Named attempt replay checkpoint is missing");
+    const auto kind = WorldEventKind::NpcMissionAttempt;
+    const auto &queue = *checkpoint->state.worldSchedule;
+    const auto savedAttempt = std::ranges::find(queue.events, kind, worldEventKind);
+    require(savedAttempt != queue.events.end(), "Named attempt replay requires a saved event");
+    const auto replay = [&](const ContentSet &selected, bool invalid = false) {
+        auto opened = prepareSession(storage, selected, p, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opened, selected);
+        auto &state = *game.state();
+        state.date = savedAttempt->date + 1;
+        state.worldNextUpdate = savedAttempt->date;
+        if (invalid) {
+            const auto before = encodeSessionRecord(state, selected);
+            rejects([&] { (void)game.prepareWorldUpdate(); }, "Scheduled pack event evaluation failed");
+            require(encodeSessionRecord(state, selected) == before, "Rejected named attempt changed the live world");
+        } else {
+            auto update = game.prepareWorldUpdate();
+            game.commitSecurity(update);
+        }
+        const auto saved = storage.load(p, content);
+        require(saved && saved->record == checkpoint->record, "Named attempt handler changed the checkpoint");
+        return state;
+    };
+    const auto reference = replay(content);
+    const auto legacy = ContentSet::load({base, root / "attempt-handler-legacy"}, &data);
+    require(replay(legacy).sameWorld(reference), "Legacy handler changed the outcome of a saved named attempt");
+
+    const auto defer = ContentSet::load({base, root / "attempt-handler-defer"}, &data);
+    const auto deferred = replay(defer);
+    auto expectedQueue = queue;
+    expectedQueue.events.erase(expectedQueue.events.begin() + (savedAttempt - queue.events.begin()));
+    expectedQueue.insertPack(savedAttempt->date + 45, *savedAttempt->pack);
+    require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
+                deferred.randomSeed == checkpoint->state.randomSeed,
+            "Deferring a named attempt changed its saved investigator, queue head or RNG");
+    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate"})
+        (void)replay(ContentSet::load({base, root / name}, &data), true);
+}
+
 enum class PlayerRoute { None, Connected, Tracing, Draft };
 struct LiveOptions {
     int action=31;
@@ -358,6 +403,7 @@ int main(int argc,char **argv) {
         const auto rejected=ContentSet::load({base,root/"rejected"},&data);
         staggered(content,rejected,reader,root/argv[4]/"staggered");
         if(argc==5) {
+            replayNamedHandlers(data, content, base, reader, root, root/argv[4]/"staggered");
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});
             live(model,reader,root/"late-tied",{.fail=true,.tied=true});

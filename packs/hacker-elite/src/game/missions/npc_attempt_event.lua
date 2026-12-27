@@ -11,8 +11,8 @@ local function accepts(investigator)
   return true
 end
 
-local function dispatch()
-  host.apply()
+local function dispatch(investigator)
+  host.attempt_npc_mission(investigator)
   return nil
 end
 

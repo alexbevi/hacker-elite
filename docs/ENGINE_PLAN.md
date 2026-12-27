@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move named NPC mission-attempt dispatch into Lua.**
-Expose the captured investigator and a checked attempt operation to the pack
-handler. Verify saved queue-head selection, tied attempts, and publication of
-their accepted outcomes.
+**Move scheduled plot scene dispatch into Lua.**
+Expose the captured scene and checked plot operation to the pack handler.
+Preserve one-shot consumption and verify saved ties and the publication of
+queued scene effects.
 
 ## Desktop and core simulation priorities
 

@@ -779,8 +779,12 @@ detached for the same batch. It recombines the schedule before full validation.
 This preserves loan-interest and fine-check invariants without inventing events.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_event.lua)
-runs as `hacker-elite:events.npc-attempt`. It applies the selected attempt rule
-to the saved investigator’s live queue head. The shared dispatcher preserves
+runs as `hacker-elite:events.npc-attempt`. It receives the investigator's
+saved name as the event payload. `host.attempt_npc_mission(investigator)`
+can run once with that exact name and applies the selected attempt rule to
+the investigator's live queue head. Legacy handlers can still use
+`host.apply()`. A replacement may defer the attempt with
+`host.reschedule(date)`, which preserves the captured name. The shared dispatcher preserves
 the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,
 canonical inboxes, remote/connection state, records, assignments, legal requests,
 RNG and queue removal together after complete-world guards. Existing person,
