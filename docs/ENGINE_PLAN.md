@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select initial challenge lists in Lua.**
-Use pack-selected operations for initial entry as well as authentication returns.
-Remove the C++ default challenge-list route and preserve pending connection and
-review publication when a replacement form fails.
+**Select desktop pane forms in Lua.**
+Move local pane operation selection into the existing desktop pane policy.
+Check that an invalid replacement leaves the active pane, mail draft and
+toolbar selection intact.
 
 ## Desktop and core simulation priorities
 

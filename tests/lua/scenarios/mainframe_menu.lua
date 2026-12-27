@@ -9,6 +9,7 @@ local function cases()
     host.scenario("direct-files", "en", "high-security-files", "", "", 12345, false)
     host.scenario("files-denied", "en", "high-security-files", "", "", 12345, false)
     host.scenario("invalid-landing", "en", "high-security-incompatible", "", "", 12345, false)
+    host.scenario("invalid-entry", "en", "high-security-bad-entry", "", "", 12345, false)
     return nil
 end
 
@@ -17,19 +18,27 @@ local function click(id)
     host.mouse(id, false)
 end
 
-local function dial(level)
+local function dial(level, invalid_entry)
     local address = host.mainframe(level)
     host.set("speed", 1)
     host.save()
     host.reopen()
     host.plan_route("10.20.30.40", address)
     click("worldmap_smallmap")
+    local origin, epoch, disk = host.destination(), host.fact("access"), host.disk()
     click("worldmap_connect")
     for _ = 1, 50 do
-        if host.exists(finish) then break end
+        if host.exists(finish) or host.modal() then break end
         host.tick(110)
     end
     host.set("speed", 0)
+    if invalid_entry then
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "requires the challenges collection"), diagnostic)
+        assert(host.destination() == origin and host.fact("connected") == 0 and host.fact("access") == epoch)
+        assert(not host.exists(finish) and host.principal() == "" and host.disk() == disk)
+        return nil
+    end
     assert(host.destination() == address and host.exists(finish), host.diagnostic())
     assert(host.principal() == "" and host.challenge_level(0) == level and host.challenge_level(1) == 1)
     return address
@@ -108,7 +117,8 @@ end
 
 local function run(name)
     local level = name == "files-denied" and 4 or levels[name] or 1
-    local address = dial(level)
+    local address = dial(level, name == "invalid-entry")
+    if not address then return nil end
     local disk = host.disk()
     local files = "menuscreentext 0 4 " .. address
     if name == "files-denied" or name == "invalid-landing" then

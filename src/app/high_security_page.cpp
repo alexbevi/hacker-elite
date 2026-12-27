@@ -174,16 +174,30 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         if (const auto *operation = std::get_if<std::string_view>(&formRoute)) {
             if (!operation->empty())
                 return std::string(*operation);
-            return std::string(site()) + (grid ? ".cypher" : ".challenges");
+            if (!grid)
+                throw std::logic_error("Challenge list requires a view operation");
+            return std::string(site()) + ".cypher";
         }
 
         if (kind != Kind::Parent)
-            throw std::logic_error("Authentication return requires a challenge list");
-        const auto method = std::get<AuthenticationReturn>(formRoute).method;
-        const std::array<ScriptValue, 2> args{std::string(site()), std::string(method)};
-        auto operation = shared.content->invokeView("hacker-elite:authentication-return", "handle", args, {});
+            throw std::logic_error("Challenge list selection requires a parent page");
+        std::string_view reason;
+        std::string_view policy;
+        if (const auto *entry = std::get_if<ChallengeEntry>(&formRoute)) {
+            policy = "hacker-elite:high-security-entry";
+            switch (*entry) {
+            case ChallengeEntry::Connection: reason = "connection"; break;
+            case ChallengeEntry::Review: reason = "review"; break;
+            case ChallengeEntry::SecurityReset: reason = "security-reset"; break;
+            }
+        } else {
+            policy = "hacker-elite:authentication-return";
+            reason = std::get<AuthenticationReturn>(formRoute).method;
+        }
+        const std::array<ScriptValue, 2> args{std::string(site()), std::string(reason)};
+        auto operation = shared.content->invokeView(policy, "handle", args, {});
         if (operation.empty() || operation.size() > 128)
-            throw std::runtime_error("Invalid authentication return view operation");
+            throw std::runtime_error("Invalid challenge list view operation");
         return operation;
     }
     void select(const std::string &action) {

@@ -14,7 +14,8 @@ class HighSecurityPage final : public PanePresentation {
     enum class Kind { Parent, Cypher, AdministrationCypher };
     enum class Request { Password, Cypher, Proceed, Target, Voice };
     struct AuthenticationReturn { std::string_view method; };
-    using FormRoute = std::variant<std::string_view, AuthenticationReturn>;
+    enum class ChallengeEntry { Connection, Review, SecurityReset };
+    using FormRoute = std::variant<std::string_view, ChallengeEntry, AuthenticationReturn>;
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
                      std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const GameEntry::SelectView &select = {},

@@ -20,6 +20,7 @@ def packs(root, base):
     for name, target, method, route, fallback in [
             ("incompatible-child", "high-security-child", "userid", "criminal.cypher", "method"),
             ("alternate-child", "high-security-child", "cypher", "internal.cypher", "method"),
+            ("incompatible-review", "high-security-entry", "review", "criminal.userid", '"challenges"'),
             ("incompatible-return", "authentication-return", "cypher", "criminal.userid", '"challenges"'),
             ("alternate-return", "authentication-return", "cypher", "mainframe.challenges", '"challenges"')]:
         pack = view_pack(root, model["version"], name, target)

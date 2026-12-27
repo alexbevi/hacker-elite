@@ -531,14 +531,16 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
             !(_session->lanMainServerPage() || _session->lanAuthenticationPage()))
             break;
         auto change = _session->prepareHighSecurityReview(service->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change},
+                            HighSecurityPage::ChallengeEntry::Review);
         return;
     }
     case Administration: {
         if (kind != PublicServiceKind::Bank || service->isAdministration())
             break;
         auto change = _session->prepareHighSecurityReview(service->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change},
+                            HighSecurityPage::ChallengeEntry::Review);
         return;
     }
     case Logs:
@@ -861,7 +863,8 @@ void Desktop::handleAction(OpenUserId, FailureRoute &failure) {
         throw std::runtime_error("Invalid remote page request");
     if (destination() == Destination::Criminal) {
         auto change = _session->prepareHighSecurityReview(computer()->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change},
+                            HighSecurityPage::ChallengeEntry::Review);
     } else {
         installComputer(_now);
     }
@@ -1621,7 +1624,8 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         throw std::runtime_error("Unknown connection destination");
     case Destination::Mainframe:
         prepareLanding(first == "challenges");
-        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
+        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection},
+                            HighSecurityPage::ChallengeEntry::Connection);
         return;
     default:
         prepareLanding(first == "welcome" || first == "userid");
@@ -3800,7 +3804,8 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
-                                                      [this](std::string_view route) { return selectedView(route); });
+                                                      [this](std::string_view route) { return selectedView(route); },
+                                                      HighSecurityPage::ChallengeEntry::SecurityReset);
         }, true);
         return;
     }

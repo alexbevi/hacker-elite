@@ -24,6 +24,7 @@ local function cases(synthetic)
         end
         add("blocked-landing", "signin")
         add("incompatible-child", "incompatible-child")
+        add("incompatible-review", "incompatible-review")
         add("alternate-child", "alternate-child", "checklist")
         add("incompatible-return", "incompatible-return")
         add("alternate-return", "alternate-return", "checklist")
@@ -80,6 +81,17 @@ local function dial(name, title, restoring)
         host.capture(name .. "-welcome")
     end
     local before, progress = host.record(), host.security_progress()
+    if name == "incompatible-review" then
+        local proceed = "messagescreen_click 1 " .. address
+        local control_id, epoch, disk = host.control(proceed), host.fact("access"), host.disk()
+        click(proceed)
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "requires the challenges collection"), diagnostic)
+        assert(host.control(proceed) == control_id and not host.exists(finish) and not host.has_identity())
+        assert(host.record() == before and host.security_progress() == progress and host.fact("access") == epoch)
+        assert(host.disk() == disk and host.destination() == address)
+        return false
+    end
     if name == "welcome" then
         local epoch = host.fact("access")
         reload("routing")

@@ -641,6 +641,14 @@ if __name__ == '__main__':
                 end
                 return {{open = empty, compose = empty, handle = handle}}
                 ''', encoding="utf-8")
+            entry = view_pack(root, version, "high-security-bad-entry", "high-security-entry")
+            (entry / "layout.lua").write_text('''local function empty() return "" end
+                local function handle(site, reason)
+                  assert(site == "mainframe" and reason == "connection")
+                  return "mainframe.userid"
+                end
+                return {open = empty, compose = empty, handle = handle}
+                ''', encoding="utf-8")
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)
         lan_preview_fixture(root)
