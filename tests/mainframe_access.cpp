@@ -920,7 +920,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     if (f.research) {
         auto &world = *game.state();
         for (auto &event : world.worldSchedule->events) {
-            if (!event.plot) event.date = world.date + 86400;
+            if (!event.plotScene()) event.date = world.date + 86400;
             if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
         }
         std::ranges::sort(world.worldSchedule->events, {}, [](const WorldEvent &event) {
@@ -2470,7 +2470,7 @@ void verifyDirectoryReissue(const Fixture &f, SessionState staged, const Session
     game.save(storage, content);
     reopen();
     auto &world = *game.state();
-    const auto directory = [](const WorldEvent &event) { return event.plot == PlotScene{12, 1}; };
+    const auto directory = [](const WorldEvent &event) { return event.plotScene() == PlotScene{12, 1}; };
     require(std::ranges::count_if(world.worldSchedule->events, directory) == 2,
             "The paired Directory deadlines disappeared on reopen");
     const auto dispatch = [&](std::uint32_t date) {
@@ -2542,7 +2542,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const PlotScene directory{12, 1};
     if (restore) {
         const auto count = std::ranges::count_if(before.events, [&](const auto &event) {
-            return event.date == due && event.plot == directory;
+            return event.date == due && event.plotScene() == directory;
         });
         require(count == 2 && before.pendingPlots.size() == 1 && before.pendingPlots.front().act == 32 &&
                     before.pendingPlots.front().scene == 1,
@@ -2554,7 +2554,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const bool scheduled = custom
             ? std::ranges::find(queue.pendingPlots, PlotSceneEvent{date + 9, sequence, 30, 2}) != queue.pendingPlots.end()
             : std::ranges::any_of(queue.events, [&](const auto &event) {
-                return event.date == due && event.sequence == sequence && event.plot == directory;
+                return event.date == due && event.sequence == sequence && event.plotScene() == directory;
             });
         require(queue.nextSequence == sequence + 1 && scheduled && state.randomSeed == random,
                 "Directory launch lost the selected deadline or shared insertion identity");
@@ -2595,7 +2595,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         auto &world = *game.state();
         auto &schedule = *world.worldSchedule;
         for (auto &event : schedule.events) {
-            if (!event.plot) event.date = due + 86400;
+            if (!event.plotScene()) event.date = due + 86400;
             if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
         }
         std::ranges::sort(schedule.events, {}, [](const WorldEvent &event) {
@@ -2619,7 +2619,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         game.commitSecurity(update);
         require(objectiveCount() == 1 && world.missionBoard->nextMissionId == missionId + 1 &&
                     world.plotPhase == phase && world.worldSchedule->pendingPlots == before.pendingPlots &&
-                    std::ranges::none_of(world.worldSchedule->events, [&](const auto &event) { return event.plot == directory; }),
+                    std::ranges::none_of(world.worldSchedule->events, [&](const auto &event) { return event.plotScene() == directory; }),
                 "Due directory callbacks changed the campaign phase, consumed the retained scene, or assigned twice");
         const auto &mission = *std::ranges::find_if(world.missions, directoryAssignment);
         require(mission.difficulty == 0 && mission.payment == 10 && mission.links.size() == 1 &&
@@ -2843,7 +2843,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     std::ranges::none_of(surplus.missions, directoryAssignment) &&
                     surplus.findHost(deliveryAddress)->files == surplusBank &&
                     std::ranges::count_if(surplus.worldSchedule->events, [&](const WorldEvent &event) {
-                        return event.plot == PlotScene{13, 1} && event.date == unpaid.date + 7 * 86400;
+                        return event.plotScene() == PlotScene{13, 1} && event.date == unpaid.date + 7 * 86400;
                     }) == 1,
                 "A Directory award above 50,000 lost the settlement effects or follow-up");
         const auto surplusReceipt = checkReceipt(surplus, 110, 53700, "partial", "included");
@@ -2910,7 +2910,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     deferredSettlement.state.mail->neuromancerScore == skipped.state.mail->neuromancerScore - 200 &&
                     deferredSettlement.state.progress->completedObjectives.contains(10) &&
                     std::ranges::count_if(deferredSettlement.state.worldSchedule->events, [&](const WorldEvent &event) {
-                        return event.plot == PlotScene{13, 1} && event.date == reopenedClaim.date + 7 * 86400;
+                        return event.plotScene() == PlotScene{13, 1} && event.date == reopenedClaim.date + 7 * 86400;
                     }) == 1,
                 "The second report did not settle the deferred Directory assignment after reopening");
 
@@ -2930,7 +2930,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "The rendered receipt lost the reader bonus or resulting award");
         const PlotSceneEvent followUp{saved.date + 7 * 86400, unpaid.worldSchedule->nextSequence, 13, 1};
         const auto matchesFollowUp = [&](const WorldEvent &event) {
-            return event.plot == PlotScene{followUp.act, followUp.scene} &&
+            return event.plotScene() == PlotScene{followUp.act, followUp.scene} &&
                 event.date == followUp.date && event.sequence == followUp.sequence;
         };
         require(std::ranges::count_if(saved.worldSchedule->events, matchesFollowUp) == 1,
@@ -2956,7 +2956,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "A repeat directory report paid again or queued another follow-up");
 
         for (auto &event : reopenedWorld.worldSchedule->events) {
-            if (!event.plot) event.date = followUp.date + 86400;
+            if (!event.plotScene()) event.date = followUp.date + 86400;
             if (worldEventKind(event) == WorldEventKind::LoanInterest) reopenedWorld.loanInterestNext = event.date;
         }
         std::ranges::sort(reopenedWorld.worldSchedule->events, {}, [](const WorldEvent &event) {

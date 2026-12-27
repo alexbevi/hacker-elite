@@ -323,7 +323,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
             exports.size() == 1 && exports.contains("admits") &&
             exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
             "Plot scene admission requires stateless admits(act, scene) -> boolean");
-    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot.has_value(); })) return;
+    if (schedule.pendingPlots.empty() && !schedule.firstDeadline(WorldEventKind::PlotScene)) return;
     auto policy = content.activate(admissionTarget);
     std::map<std::pair<std::uint32_t, std::uint32_t>, bool> admitted;
     schedule.selectPlotScenes([&](PlotScene scene) {

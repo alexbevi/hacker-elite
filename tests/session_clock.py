@@ -18,6 +18,7 @@ def fixtures(root, base):
     manifest_path = without_scenes / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     del manifest["behaviors"]["world.plot-scene"]
+    del manifest["behaviors"]["events.plot-scene"]
     write_json(manifest_path, manifest)
 
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"

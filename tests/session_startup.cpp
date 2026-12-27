@@ -528,7 +528,7 @@ void verifyOpeningSchedule(const SessionState &state) {
             "The first save lost an opening notification deadline or insertion position");
     const auto &queue = *state.worldSchedule;
     auto ordinary = queue.events;
-    std::erase_if(ordinary, [](const auto &event) { return event.plot.has_value(); });
+    std::erase_if(ordinary, [](const auto &event) { return event.plotScene().has_value(); });
     require(ordinary == expected && queue.pendingPlots.empty() && campaignEvent(state, {1, 2}).sequence == 10 &&
                 queue.nextSequence == 11,
             "The opening campaign deadline overtook a notification identity");
@@ -630,9 +630,9 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     GameSession game;
     game.publish(opening, providers);
     auto &world = *game.state();
-    const auto phaseOne = *initial.plot;
+    const auto phaseOne = *initial.plotScene();
     const auto event = std::ranges::find(world.worldSchedule->events, initial.sequence, &WorldEvent::sequence);
-    require(event != world.worldSchedule->events.end() && event->plot == phaseOne && event->date == initial.date &&
+    require(event != world.worldSchedule->events.end() && event->plotScene() == phaseOne && event->date == initial.date &&
                 world.worldSchedule->pendingPlots.empty() && snapshot(path) == files,
             "Enabling the campaign provider changed the first save or moved its opening event");
 
@@ -669,7 +669,7 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
                 home->passwordChallenge == SessionPasswordChallenge{"audit-code", 59},
             "The live first scene did not prepare the generated Agent's home");
     constexpr PlotScene report{32, 1};
-    const auto successor = std::ranges::find(stage.worldSchedule->events, std::optional{report}, &WorldEvent::plot);
+    const auto successor = std::ranges::find(stage.worldSchedule->events, std::optional{report}, &WorldEvent::plotScene);
     require(successor != stage.worldSchedule->events.end() && successor->date == stage.date + 600,
             "The first scene did not schedule its follow-up");
     const auto deadline = successor->date;
@@ -719,7 +719,7 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
     if (offered) {
         const auto followup = candidate.date + 3600 * scaledCampaignDraw(random, 6);
         require(candidate.campaignState.get(baseCampaignOwner, resolution) == 1 && schedule.events.size() == 1 &&
-                    schedule.events.front().plot == PlotScene{4, bulletin} && schedule.events.front().date == followup &&
+                    schedule.events.front().plotScene() == PlotScene{4, bulletin} && schedule.events.front().date == followup &&
                     schedule.events.front().sequence == sequence && schedule.pendingPlots == pending,
                 "A board expiry did not record the separate resolution flag and follow-up");
         *expectedFaith += gain;
@@ -748,7 +748,7 @@ SessionState repeatArunmorOffer(const ContentSet &content, SessionState candidat
             "Repeated Arunmor issue did not keep both offers ordered with separate grants");
     for (const auto scene : {successor, expiry}) {
         require(std::ranges::count_if(schedule.events, [=](const auto &event) {
-                    return event.sequence >= sequence && event.plot == PlotScene{4, scene};
+                    return event.sequence >= sequence && event.plotScene() == PlotScene{4, scene};
                 }) == 2, "Repeated Arunmor issue lost one of its successors");
     }
     candidate.worldSchedule = std::move(schedule);
@@ -822,7 +822,7 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
         require(world.plotPhase == PlotScene{5, 5} && !world.obituary && !world.plotVictory &&
                     campaignEvent(world, {5, 6}) == deadline && (!laterDeadline || std::ranges::find(events, *laterDeadline) != events.end()) &&
                     std::ranges::any_of(events, [&](const auto &event) {
-                        return event.plot == PlotScene{5, 5} && event.sequence >= nextSequence &&
+                        return event.plotScene() == PlotScene{5, 5} && event.sequence >= nextSequence &&
                             event.date >= world.date + 60;
                     }),
                 "A recurring outbreak changed a deadline or lost its successor");
@@ -849,7 +849,7 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
                 world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
                 world.missions == before.missions &&
                 (laterDeadline ? campaignEvent(world, {5, 6}) == *laterDeadline :
-                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 6}; })),
+                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{5, 6}; })),
             "The generated defeat lost its terminal outcome or settled the unfinished assignment");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
@@ -872,7 +872,7 @@ void verifyLaunchAtInfiltrationExpiry(const ContentSet &content, const Resources
     const auto offer = std::ranges::find_if(fixture.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 3; });
     require(offer != fixture.missionBoard->offers.end(), "The launch tie needs an Infiltration board offer");
     const auto offerId = offer->mission.id;
-    std::erase_if(queue.events, [](const auto &event) { return event.plot.has_value(); });
+    std::erase_if(queue.events, [](const auto &event) { return event.plotScene().has_value(); });
     queue.pendingPlots.clear();
     fixture.worldSchedule = std::move(queue);
     isolateComputerActivity(fixture);
@@ -903,8 +903,8 @@ void verifyLaunchAtInfiltrationExpiry(const ContentSet &content, const Resources
         const auto before = state;
         auto expected = *before.worldSchedule;
         const auto events = expected.detachDue(before.date);
-        require(events.size() == 2 && events.front().plot == (expiryFirst ? expiry : launch) &&
-                    events.back().plot == (expiryFirst ? launch : expiry), "The launch tie lost its queued order");
+        require(events.size() == 2 && events.front().plotScene() == (expiryFirst ? expiry : launch) &&
+                    events.back().plotScene() == (expiryFirst ? launch : expiry), "The launch tie lost its queued order");
         SessionRandom random(prepareComputerActivity(content, before, before.randomSeed).randomSeed());
         const auto bulletin = before.date + 3600 * scaledCampaignDraw(random, 6);
         if (expiryFirst) expected.insertPlotScene(bulletin, {4, 6});
@@ -954,7 +954,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     };
     const auto deadlines = [](const WorldSchedule &schedule, std::uint32_t date, auto sequence, unsigned scene) {
         return std::ranges::any_of(schedule.events, [&](const auto &row) {
-            return row.plot == PlotScene{5, scene} && row.date == date && row.sequence == sequence;
+            return row.plotScene() == PlotScene{5, scene} && row.date == date && row.sequence == sequence;
         });
     };
     const auto run = [&](SessionState &candidate) {
@@ -1012,7 +1012,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                 neutral.missionBoard->offers == world.missionBoard->offers && neutral.messages == world.messages &&
                 neutral.account == world.account && neutral.speed == 3 && neutral.randomSeed == neutralRandom.state() &&
                 std::ranges::any_of(neutralQueue.events, [&](const auto &event) {
-                    return event.plot == PlotScene{5, 4} && event.date == neutralDeadline && event.sequence == sequence;
+                    return event.plotScene() == PlotScene{5, 4} && event.date == neutralDeadline && event.sequence == sequence;
                 }) && neutralQueue.nextSequence == sequence + 1,
             "The neutral launch did not retire only the six active objectives before its sole successor");
 
@@ -1225,7 +1225,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         }
 
         auto continued = queue;
-        const auto tick = std::ranges::find(continued.events, std::optional{PlotScene{5, 5}}, &WorldEvent::plot);
+        const auto tick = std::ranges::find(continued.events, std::optional{PlotScene{5, 5}}, &WorldEvent::plotScene);
         candidate.date = tick->date + 1;
         continued.events.erase(tick);
         const auto &target = targets.back();
@@ -1289,7 +1289,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     checkArc(launchWorld, before);
     require(launchWorld.plotPhase == PlotScene{5, 2} &&
                 std::ranges::count_if(launchWorld.worldSchedule->events, [](const auto &row) {
-                    return row.plot == PlotScene{5, 5} || row.plot == PlotScene{5, 6};
+                    return row.plotScene() == PlotScene{5, 5} || row.plotScene() == PlotScene{5, 6};
                 }) == 2,
             "The live launch failed to save both independent successors");
     const auto firstAssignment = launchWorld.missions.back();
@@ -1359,7 +1359,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     // Keep ordinary callbacks outside the warning and launch checks.
     const auto afterLaunch = deadline.date + 86400;
     for (auto &event : world.worldSchedule->events) {
-        if (event.plot || event.date >= afterLaunch) continue;
+        if (event.plotScene() || event.date >= afterLaunch) continue;
         event.date = afterLaunch;
         if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
     }
@@ -1379,7 +1379,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
                     std::ranges::count_if(*candidate.news, isWarning) == 1,
                 "The Act 5 opening did not publish exactly one dated warning");
     };
-    const auto isLaunch = [](const WorldEvent &event) { return event.plot == PlotScene{5, 2}; };
+    const auto isLaunch = [](const WorldEvent &event) { return event.plotScene() == PlotScene{5, 2}; };
     world.date = deadline.date;
     world.worldNextUpdate = world.date - 1;
     auto equal = game.prepareWorldUpdate();
@@ -1415,7 +1415,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     game.commitSecurity(opened);
     checkWarning(world);
     require(std::ranges::count_if(world.worldSchedule->events, isLaunch) == 1 &&
-                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 1}; }),
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{5, 1}; }),
             "The saved Act 5 deadline failed to hand off to the launch");
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
@@ -1616,7 +1616,7 @@ void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resource
 
         const auto report = queuedBeforeSweep ? "hacker-elite:plot.shiny-hammer.deletion-details" :
                                                "hacker-elite:plot.shiny-hammer.retry-details";
-        const auto bulletin = std::ranges::find(world.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plot);
+        const auto bulletin = std::ranges::find(world.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plotScene);
         require(world.mail->pending.empty() && world.account.balance == checkpoint.account.balance +
                     (queuedBeforeSweep ? mission.payment : 0) &&
                     world.progress->completedObjectives.contains(8) == queuedBeforeSweep &&
@@ -1745,7 +1745,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     require(report.plotPhase == PlotScene{4, 12} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline && headline->key == "hacker-elite:plot.shiny-hammer.news-headline";
-            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 12}; }),
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 12}; }),
             "The saved ShinyHammer bulletin did not publish once");
     verifyActFiveOpening(game, content, storage, reader);
 }
@@ -1813,9 +1813,9 @@ void verifyShinyHammerOrdinaryNotifications(const ContentSet &content, const Res
                         std::ranges::none_of(world.missionBoard->offers, [&](const auto &offer) {
                             return offer.mission.specialMission == objective;
                         }) &&
-                        std::ranges::count(events, std::optional{warning}, &WorldEvent::plot) == 1 &&
-                        std::ranges::count(events, std::optional{report}, &WorldEvent::plot) == (arc ? 0 : 1) &&
-                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }),
+                        std::ranges::count(events, std::optional{warning}, &WorldEvent::plotScene) == 1 &&
+                        std::ranges::count(events, std::optional{report}, &WorldEvent::plotScene) == (arc ? 0 : 1) &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == issue; }),
                     "The ShinyHammer batch changed access or published the wrong faction handoff");
 
             const auto &launch = campaignEvent(world, warning);
@@ -1891,7 +1891,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     const auto bank = [&](const SessionState &state) -> const FileBank & { return *state.findHost(address)->files; };
     const auto hasDeadline = [](const WorldSchedule &schedule, PlotScene scene, auto date, auto sequence) {
         return std::ranges::any_of(schedule.events, [&](const auto &event) {
-            return event.plot == scene && event.date == date && event.sequence == sequence;
+            return event.plotScene() == scene && event.date == date && event.sequence == sequence;
         });
     };
 
@@ -2024,7 +2024,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
                 claimWorld.progress->completedObjectives.contains(8) &&
                 std::ranges::find(claimWorld.missions, firstAssignment) == claimWorld.missions.end() &&
                 std::ranges::find(claimWorld.missions, secondAssignment) != claimWorld.missions.end() &&
-                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plot) == 1 &&
+                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plotScene) == 1 &&
                 hasDeadline(*claimWorld.worldSchedule, {5, 1}, act5, sequence) &&
                 hasDeadline(*claimWorld.worldSchedule, {5, 1}, repeatAct5, repeatSequence),
             "The ShinyHammer reply did not settle only the first assignment and preserve both warnings");
@@ -2038,7 +2038,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     game.commitSecurity(issued);
     checkAssignment(world);
     require(world.plotPhase == PlotScene{4, 9} && world.links == before.links && world.codes == before.codes &&
-                std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 1}; }),
+                std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{5, 1}; }),
             "The live ShinyHammer assignment lost the transition to Act 5");
     for (int index = 0; index < 10; ++index)
         require(std::ranges::any_of(bank(world).entries(), [&](const auto &row) { return row && row->data.title == title(index); }),
@@ -2255,7 +2255,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
                        headline->key == "hacker-elite:plot.infiltration.news-headline";
-            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 6}; }),
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 6}; }),
             "The saved Revelation research bulletin did not publish once");
     verifyShinyHammerIssue(game, content, storage, reader);
 }
@@ -2272,9 +2272,9 @@ void verifyMissingAct4Delivery(const ContentSet &content, const Resources::Reade
         auto candidate = before;
         auto schedule = remaining;
         candidate.worldSchedule.reset();
-        (void)runPlotScene(content, candidate, schedule, *deadline.plot, {});
+        (void)runPlotScene(content, candidate, schedule, *deadline.plotScene(), {});
         candidate.worldSchedule = std::move(schedule);
-        require(candidate.plotPhase == deadline.plot && candidate.worldSchedule == remaining &&
+        require(candidate.plotPhase == deadline.plotScene() && candidate.worldSchedule == remaining &&
                     candidate.hosts == before.hosts && candidate.companyWorld == before.companyWorld &&
                     candidate.missions == before.missions && candidate.missionBoard == before.missionBoard &&
                     candidate.links == before.links && candidate.codes == before.codes && candidate.randomSeed == before.randomSeed,
@@ -2399,16 +2399,16 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Infiltration lost its board ranks");
             const auto expiry = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
-                return event.plot == PlotScene{4, 15} && event.date == expiry && event.sequence == sequence;
+                return event.plotScene() == PlotScene{4, 15} && event.date == expiry && event.sequence == sequence;
             }), "The infiltration offer did not retain board expiry");
         } else {
-            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 15}; }),
+            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plotScene() == PlotScene{4, 15}; }),
                     "The direct infiltration assignment scheduled board expiry");
         }
         const auto hammer = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots == world.worldSchedule->pendingPlots &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 9} && event.date == hammer && event.sequence == sequence + (direct ? 0 : 1);
+                        return event.plotScene() == PlotScene{4, 9} && event.date == hammer && event.sequence == sequence + (direct ? 0 : 1);
                     }) && mission.codes.front().value == userIdAccessCode(login, "infiltrate"),
                 "Infiltration changed the account draw or deadline order");
     }
@@ -2592,7 +2592,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     require(report.plotPhase == PlotScene{4, 11} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline && headline->key == "hacker-elite:plot.jury.news-headline";
-            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 11}; }),
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 11}; }),
             "The saved jury bulletin did not publish once");
     verifyInfiltrationIssue(game, content, storage, reader);
 }
@@ -2690,8 +2690,8 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
         const auto &events = world.worldSchedule->events;
         require(next.date >= earliest && next.date < earliest + 12 * hour &&
                     (next.date - earliest) % hour == 0 && next.sequence >= schedule.nextSequence &&
-                    std::ranges::count(events, std::optional{research}, &WorldEvent::plot) == 1 &&
-                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == jury; }) &&
+                    std::ranges::count(events, std::optional{research}, &WorldEvent::plotScene) == 1 &&
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == jury; }) &&
                     world.worldSchedule->firstDeadline(dispatch) == deadline + 8 * hour,
                 "The tied Jury assignment lost its research successor or the next NPC dispatch");
         for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
@@ -2762,7 +2762,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     };
     const auto hasDeadline = [](const WorldSchedule &schedule, std::uint32_t scene, std::uint32_t date, auto sequence) {
         return std::ranges::any_of(schedule.events, [&](const auto &event) {
-            return event.plot == PlotScene{4, scene} && event.date == date && event.sequence == sequence;
+            return event.plotScene() == PlotScene{4, scene} && event.date == date && event.sequence == sequence;
         });
     };
     const auto missionFor = [](const SessionState &state) {
@@ -2840,7 +2840,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                 claimWorld.progress->completedObjectives.contains(7) &&
                 std::ranges::find(claimWorld.missions, firstAssignment) == claimWorld.missions.end() &&
                 std::ranges::find(claimWorld.missions, secondAssignment) != claimWorld.missions.end() &&
-                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 11}}, &WorldEvent::plot) == 1,
+                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 11}}, &WorldEvent::plotScene) == 1,
             "The latest jury selection did not settle just the first assignment and queue one bulletin");
     auto award = decodeSessionRecord(encodeSessionRecord(claimWorld, content), claimWorld.profile, content);
     require(runPlotReply(content, award, claim.to, claim).handled && award.sameWorld(claimWorld),
@@ -2921,7 +2921,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const auto selected = world.campaignState.get(baseCampaignOwner, "jury-target");
     require(world.plotPhase == PlotScene{4, 8} && assignmentLive != world.missions.end() && selected &&
                 assignmentLive->links.size() == 2 &&
-                std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 3}; }),
+                std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 3}; }),
             "The saved jury deadline did not issue the assignment and queue its successor");
     checkJuryAssignment(world, static_cast<PersonId>(*selected), assignmentLive->links.front());
     game.save(storage, content);
@@ -3040,7 +3040,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
                        headline->key == "hacker-elite:plot.leader.news-headline";
-            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 5}; }),
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 5}; }),
             "The saved controlled test follow-up did not publish its bulletin");
     verifyJuryScene(game, content, storage, reader);
 }
@@ -3186,9 +3186,9 @@ void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const
                     "The Arunmor handoff changed access outside the allied grant");
 
             const auto &events = world.worldSchedule->events;
-            require(std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }) &&
-                        std::ranges::count(events, std::optional{successor}, &WorldEvent::plot) == 1 &&
-                        std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plot) == (allied ? 0 : 1),
+            require(std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == issue; }) &&
+                        std::ranges::count(events, std::optional{successor}, &WorldEvent::plotScene) == 1 &&
+                        std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plotScene) == (allied ? 0 : 1),
                     "The Arunmor delivery batch lost or duplicated a plot successor");
             const auto &next = campaignEvent(world, successor);
             const auto validDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
@@ -3283,16 +3283,16 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Leader offer lost the native rank gates");
             const auto expiry = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
-                return event.plot == PlotScene{4, 14} && event.date == expiry && event.sequence == sequence;
+                return event.plotScene() == PlotScene{4, 14} && event.date == expiry && event.sequence == sequence;
             }), "Leader did not schedule board expiry");
         } else {
-            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 14}; }),
+            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plotScene() == PlotScene{4, 14}; }),
                     "A direct Leader assignment scheduled board expiry");
         }
         const auto jury = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots == world.worldSchedule->pendingPlots &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 8} && event.date == jury && event.sequence == sequence + (direct ? 0 : 1);
+                        return event.plotScene() == PlotScene{4, 8} && event.date == jury && event.sequence == sequence + (direct ? 0 : 1);
                     }),
                 "The leader scene changed the conditional deadline order or RNG");
     }
@@ -3488,7 +3488,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == newsWorld.date && headline &&
                     headline->key == "hacker-elite:plot.darwin.news-headline";
-            }) && std::ranges::none_of(newsWorld.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 10}; }),
+            }) && std::ranges::none_of(newsWorld.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 10}; }),
             "The durable Darwin deadline did not publish the intrusion bulletin");
     verifyLeaderIssue(game, content, storage, reader);
 }
@@ -3580,9 +3580,9 @@ void verifyDarwinOrdinaryNotifications(const ContentSet &content, const Resource
             const auto &events = world.worldSchedule->events;
             require(world.plotPhase == issue &&
                         std::ranges::count(world.missions, objective, &SessionMission::specialMission) == (arc ? 1 : 0) &&
-                        std::ranges::count(events, std::optional{controlledTest}, &WorldEvent::plot) == 1 &&
-                        std::ranges::count(events, std::optional{research}, &WorldEvent::plot) == (arc ? 0 : 1) &&
-                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }),
+                        std::ranges::count(events, std::optional{controlledTest}, &WorldEvent::plotScene) == 1 &&
+                        std::ranges::count(events, std::optional{research}, &WorldEvent::plotScene) == (arc ? 0 : 1) &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == issue; }),
                     "The Darwin batch issued the wrong faction objective or deadlines");
             const auto &controlled = campaignEvent(world, controlledTest);
             const auto checkDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
@@ -3664,9 +3664,9 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
                     alternate.missions == world.missions && alternate.hosts == world.hosts && alternate.randomSeed == random.state() &&
                     alternateSchedule.pendingPlots.empty() &&
                     std::ranges::any_of(alternateSchedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 10} && event.date == first && event.sequence == sequence;
+                        return event.plotScene() == PlotScene{4, 10} && event.date == first && event.sequence == sequence;
                     }) && std::ranges::any_of(alternateSchedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 2} && event.date == second && event.sequence == sequence + 1;
+                        return event.plotScene() == PlotScene{4, 2} && event.date == second && event.sequence == sequence + 1;
                     }),
                 "The non-ARC Darwin branch did not advance Revelation and save both deadlines in order");
     }
@@ -3705,7 +3705,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto nextDate = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     require(prepared.links[1] == factory.address && prepared.codes.front().value == userIdAccessCode(login, "darwin") &&
                 schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
-                    return event.plot == PlotScene{4, 2} && event.sequence == sequence && event.date == nextDate;
+                    return event.plotScene() == PlotScene{4, 2} && event.sequence == sequence && event.date == nextDate;
                 }) &&
                 crowded.randomSeed == random.state() && crowded.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
             "Darwin changed the account draws or scheduled the other faction's follow-up");
@@ -3776,7 +3776,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
                     return std::ranges::find(pairedQueue.events, event) != pairedQueue.events.end();
                 }) &&
                 std::ranges::any_of(pairedQueue.events, [&](const auto &event) {
-                    return event.plot == PlotScene{4, 2} && event.sequence == repeatSequence && event.date == repeatDate;
+                    return event.plotScene() == PlotScene{4, 2} && event.sequence == repeatSequence && event.date == repeatDate;
                 }),
             "The second Darwin issue replaced the first grant or deadline");
     paired.worldSchedule = std::move(pairedQueue);
@@ -4061,7 +4061,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
                        headline->key == "hacker-elite:plot.tracer.news-headline";
-            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 4}; }),
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{4, 4}; }),
             "The saved Tracer follow-up did not publish its one bulletin");
     verifyDarwinIssue(game, content, storage, reader);
 }
@@ -4156,14 +4156,14 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
                     }) &&
                     world.missions == before.missions && world.progress == before.progress &&
                     std::ranges::find(world.codes, contested.mission.codes.front()) == world.codes.end() &&
-                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == expiry; }) &&
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == expiry; }) &&
                     world.worldSchedule->firstDeadline(housekeeping) == deadline + 7 * day,
                 "The two expiry callbacks lost their control row or changed the saved assignment or access");
-        const auto followup = std::ranges::find(events, std::optional{bulletin}, &WorldEvent::plot);
+        const auto followup = std::ranges::find(events, std::optional{bulletin}, &WorldEvent::plotScene);
         if (plotFirst) {
             require(world.campaignState.get(baseCampaignOwner, expected.resolution) == 1 &&
                         world.campaignProgramVersion("faith") == faith + expected.faithGain &&
-                        std::ranges::count(events, std::optional{bulletin}, &WorldEvent::plot) == 1 &&
+                        std::ranges::count(events, std::optional{bulletin}, &WorldEvent::plotScene) == 1 &&
                         followup != events.end() && followup->sequence == schedule.nextSequence &&
                         followup->date >= world.date && followup->date < world.date + 6 * hour &&
                         (followup->date - world.date) % hour == 0,
@@ -4173,7 +4173,7 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
                         followup == events.end(),
                     "Campaign expiry resolved the offer after ordinary housekeeping had already removed it");
             auto ordinary = before;
-            std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == expiry; });
+            std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plotScene() == expiry; });
             const auto controlStorage = saveCampaignBranch(content, ordinary, name + "-ordinary-only");
             auto control = prepareSession(controlStorage, content, ordinary.profile, {}, {}, nullptr, reader);
             GameSession controlGame;
@@ -4268,9 +4268,9 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
                     "The Tracer batch lost the delivery account or published access to the wrong faction");
 
             const auto &events = world.worldSchedule->events;
-            require(std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }) &&
-                        std::ranges::count(events, std::optional{darwin}, &WorldEvent::plot) == 1 &&
-                        std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plot) == (allied ? 0 : 1),
+            require(std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == issue; }) &&
+                        std::ranges::count(events, std::optional{darwin}, &WorldEvent::plotScene) == 1 &&
+                        std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plotScene) == (allied ? 0 : 1),
                     "The Tracer batch lost or duplicated a plot successor");
             const auto &darwinEvent = campaignEvent(world, darwin);
             const auto checkDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
@@ -4395,13 +4395,13 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Tracer lost the board admission ranks");
             const auto expiry = candidate.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
-                return event.plot == PlotScene{4, 13} && event.date == expiry && event.sequence == sequence;
+                return event.plotScene() == PlotScene{4, 13} && event.date == expiry && event.sequence == sequence;
             }), "Tracer did not schedule board expiry");
         }
         const auto darwin = candidate.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.plotPhase == PlotScene{4, 1} && candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 7} && event.date == darwin && event.sequence == sequence + (direct ? 0 : 1);
+                        return event.plotScene() == PlotScene{4, 7} && event.date == darwin && event.sequence == sequence + (direct ? 0 : 1);
                     }),
                 "Tracer changed the conditional deadline or its RNG order");
     }
@@ -4429,8 +4429,8 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                 std::ranges::count_if(bank.entries(), [](const auto &file) {
                     return file && file->data.title == "RevelationTracer";
                 }) == 2 &&
-                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 7}}, &WorldEvent::plot) == 2 &&
-                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 13}}, &WorldEvent::plot) == 2,
+                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 7}}, &WorldEvent::plotScene) == 2 &&
+                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 13}}, &WorldEvent::plotScene) == 2,
             "Tied Tracer scenes did not issue ordered offers, independent grants and both pairs of deadlines");
     repeated.worldSchedule = std::move(repeatedQueue);
     const auto restored = decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content);
@@ -4455,7 +4455,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     require(initialFaith.has_value(), "Repeated Tracer expiry needs an initial Faith version");
     std::vector<WorldEvent> deadlines;
     std::ranges::copy_if(expiries.events, std::back_inserter(deadlines), [](const auto &event) {
-        return event.plot == PlotScene{4, 13};
+        return event.plotScene() == PlotScene{4, 13};
     });
     for (std::size_t i = 0; i < deadlines.size(); ++i) {
         auto due = deadlines[i];
@@ -4464,7 +4464,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
         (void)runPlotScene(content, expiring, expiries, {4, 13}, {});
         const auto remaining = offerFor(expiring);
         require(expiring.campaignProgramVersion("faith") == *initialFaith + static_cast<float>(i + 1) &&
-                    std::ranges::count(expiries.events, std::optional{PlotScene{4, 4}}, &WorldEvent::plot) ==
+                    std::ranges::count(expiries.events, std::optional{PlotScene{4, 4}}, &WorldEvent::plotScene) ==
                         static_cast<std::ptrdiff_t>(i + 1) &&
                     expiring.missions == restored.missions && expiring.account == restored.account &&
                     expiring.progress == restored.progress &&
@@ -4765,7 +4765,7 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         if (!bulletinFirst || !expected.successor || !expected.versionReport.empty() || expected.newestFirst.empty() || checkEffects) {
             // Security reset can publish recovery news before housekeeping reaches the old story.
             auto ordinaryOnly = before;
-            std::erase_if(ordinaryOnly.worldSchedule->events, [&](const auto &event) { return event.plot == expected.scene; });
+            std::erase_if(ordinaryOnly.worldSchedule->events, [&](const auto &event) { return event.plotScene() == expected.scene; });
             const auto controlStorage = saveCampaignBranch(content, ordinaryOnly,
                 std::string(expected.scope) + (bulletinFirst ? "-first-ordinary-only" : "-ordinary-only"));
             auto control = prepareSession(controlStorage, content, branch.profile, {}, {}, nullptr, reader);
@@ -4797,13 +4797,13 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             require(next->date >= earliest && next->date < earliest + expected.successorHourChoices * hour &&
                         (!immediate || next->date == state.date) &&
                         (next->date - earliest) % hour == 0 && next->sequence >= schedule.nextSequence &&
-                        std::ranges::count(events, expected.successor, &WorldEvent::plot) == 1 &&
-                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == expected.scene; }),
+                        std::ranges::count(events, expected.successor, &WorldEvent::plotScene) == 1 &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == expected.scene; }),
                     "The tied campaign bulletin lost or duplicated its plot successor");
         } else {
-            auto pending = events | std::views::filter([](const WorldEvent &event) { return event.plot.has_value(); });
+            auto pending = events | std::views::filter([](const WorldEvent &event) { return event.plotScene().has_value(); });
             auto retained = schedule.events | std::views::filter([deadline](const WorldEvent &event) {
-                return event.plot.has_value() && event.date > deadline;
+                return event.plotScene().has_value() && event.date > deadline;
             });
             require(std::ranges::equal(pending, retained), "The final bulletin changed the retained plot deadlines");
         }
@@ -4993,7 +4993,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
         require(candidate.plotPhase == PlotScene{3, 4} && candidate.news->size() == before.news->size() + 1 &&
                     bulletin(candidate.news->front(), expectedName) && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 1} && event.date == nextDate && event.sequence == sequence;
+                        return event.plotScene() == PlotScene{4, 1} && event.date == nextDate && event.sequence == sequence;
                     }),
                 "The ARC investigation did not publish its article and one-draw Act 4 deadline");
     }
@@ -5037,7 +5037,7 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {3, 3}, {});
-        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 4}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 4}}, &WorldEvent::plotScene);
         require(candidate.plotPhase == PlotScene{3, 3} &&
                     candidate.campaignState.get(baseCampaignOwner, campaignFactionKey) == faction &&
                     candidate.news->size() == before.news->size() + 1 &&
@@ -5069,7 +5069,7 @@ void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader 
     checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
     // Keep ordinary deadlines outside the report chain, including both random offsets.
     for (auto &event : checkpoint.worldSchedule->events) {
-        if (event.plot || event.date > deadline + 7 * 86400) continue;
+        if (event.plotScene() || event.date > deadline + 7 * 86400) continue;
         event.date = deadline + 7 * 86400;
         if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
     }
@@ -5084,7 +5084,7 @@ void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader 
     const auto events = [&](PlotScene scene) {
         std::vector<WorldEvent> result;
         for (const auto &event : game.state()->worldSchedule->events)
-            if (event.plot == scene) result.push_back(event);
+            if (event.plotScene() == scene) result.push_back(event);
         return result;
     };
     const auto advance = [&](std::uint32_t date) {
@@ -5192,7 +5192,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
         } else {
             SessionRandom random(before.randomSeed);
             const auto successor = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
-            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 3}}, &WorldEvent::plot);
+            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 3}}, &WorldEvent::plotScene);
             require(candidate.hasCampaignVersionReport() && candidate.randomSeed == random.state() &&
                         schedule.pendingPlots.empty() && next != schedule.events.end() &&
                         next->date == successor && next->sequence == sequence,
@@ -5234,7 +5234,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
             "Repeating the report did not publish another pair of stories");
     require(std::ranges::find(events, firstSuccessor) != events.end(),
             "Repeating the report lost its earlier successor");
-    require(secondSuccessor != events.end() && secondSuccessor->plot == PlotScene{3, 3} &&
+    require(secondSuccessor != events.end() && secondSuccessor->plotScene() == PlotScene{3, 3} &&
                 secondSuccessor->date >= earliestSuccessor &&
                 secondSuccessor->date <= earliestSuccessor + 11 * 3600 &&
                 (secondSuccessor->date - earliestSuccessor) % 3600 == 0,
@@ -5261,7 +5261,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     const auto beforeFailure = failed;
     auto remaining = *beforeFailure.worldSchedule;
     const auto due = remaining.detachDue(beforeFailure.date);
-    require(due.size() == 1 && due.front().plot == PlotScene{3, 2}, "Expected only the failed repeat to be due");
+    require(due.size() == 1 && due.front().plotScene() == PlotScene{3, 2}, "Expected only the failed repeat to be due");
     auto compatibility = missingGame.prepareWorldUpdate();
     require(failed.sameWorld(beforeFailure), "The missing-service outcome published before commit");
     missingGame.commitSecurity(compatibility);
@@ -5393,7 +5393,7 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
         (void)schedule.detachDue(candidate.date);
         const auto effects = runPlotScene(content, candidate, schedule, {3, 1}, {});
         checkEffects(candidate, faction == 1);
-        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 2}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 2}}, &WorldEvent::plotScene);
         require(effects.expiredSpecialAssignments == std::vector{expiring.id} && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && next != schedule.events.end() &&
                     next->date == successor && next->sequence == sequence,
@@ -5532,7 +5532,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     SessionRandom random(world.randomSeed);
     const auto successor = world.date + 3600 * scaledCampaignDraw(random, 12);
     const auto checkDeadline = [&](const SessionState &candidate, const WorldSchedule &queue) {
-        const auto next = std::ranges::find(queue.events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(queue.events, std::optional{PlotScene{3, 1}}, &WorldEvent::plotScene);
         require(candidate.campaignProgramVersion("faith") == 0.2f && candidate.randomSeed == random.state() &&
                     queue.pendingPlots.empty() && next != queue.events.end() && next->date == successor && next->sequence == sequence,
                 "The launch did not initialize Faith and use one Act 3 deadline draw");
@@ -5673,7 +5673,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
     checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     isolateComputerActivity(checkpoint);
     auto &schedule = *checkpoint.worldSchedule;
-    std::erase_if(schedule.events, [](const WorldEvent &event) { return event.plot.has_value(); });
+    std::erase_if(schedule.events, [](const WorldEvent &event) { return event.plotScene().has_value(); });
     schedule.pendingPlots.clear();
     // Advance directly to campaign deadlines while preserving ordinary scheduled work in the save.
     for (auto &event : schedule.events) {
@@ -5718,9 +5718,9 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
     auto remaining = checkpoint.missions;
     for (std::size_t i = 0; i < 2 * std::size(dispatches); ++i) {
         auto pending = game.state()->worldSchedule->events;
-        require(!pending.empty() && pending.front().plot, "The unaligned campaign lost one chain");
+        require(!pending.empty() && pending.front().plotScene(), "The unaligned campaign lost one chain");
         const auto deadline = pending.front();
-        const auto stage = std::ranges::find(dispatches, *deadline.plot, &Dispatch::scene);
+        const auto stage = std::ranges::find(dispatches, *deadline.plotScene(), &Dispatch::scene);
         require(stage != std::ranges::end(dispatches), "The unaligned campaign queued an unexpected scene");
         const auto [scene, article, successor, days, maxHours] = *stage;
         const auto previousNews = game.state()->news->size();
@@ -5762,7 +5762,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
         if (successor.act) {
             const auto event = std::ranges::find(next, sequence, &WorldEvent::sequence);
             const auto earliest = state.date + days * 86400;
-            require(event != next.end() && event->plot == successor && event->date >= earliest &&
+            require(event != next.end() && event->plotScene() == successor && event->date >= earliest &&
                         event->date <= earliest + maxHours * 3600 && (event->date - earliest) % 3600 == 0,
                     "Unaligned campaign work queued the wrong successor or deadline");
         }
@@ -5772,7 +5772,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
         game.publish(opened, content);
     }
     require(std::ranges::all_of(seen, [](unsigned count) { return count == 2; }) &&
-                std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }) &&
+                std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); }) &&
                 game.state()->worldSchedule->pendingPlots.empty(), "The unaligned campaign did not finish both report chains");
 }
 
@@ -6097,7 +6097,7 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
     const auto &events = world.worldSchedule->events;
     std::vector<WorldEvent> incidents;
     for (const auto &event : events)
-        if (event.plot == PlotScene{3, 1}) incidents.push_back(event);
+        if (event.plotScene() == PlotScene{3, 1}) incidents.push_back(event);
     require(world.plotPhase == PlotScene{2, 4} && world.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
                 world.account.balance == before.account.balance + 15000 &&
                 world.mail->uplinkScore == before.mail->uplinkScore + 10 &&
@@ -6114,8 +6114,8 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
     tick(incidents.back().date + 1);
     const auto &dispatched = game.state()->worldSchedule->events;
     require(game.state()->plotPhase == PlotScene{3, 1} &&
-                std::ranges::count(dispatched, std::optional{PlotScene{3, 1}}, &WorldEvent::plot) == 0 &&
-                std::ranges::count(dispatched, std::optional{PlotScene{3, 2}}, &WorldEvent::plot) == 2,
+                std::ranges::count(dispatched, std::optional{PlotScene{3, 1}}, &WorldEvent::plotScene) == 0 &&
+                std::ranges::count(dispatched, std::optional{PlotScene{3, 2}}, &WorldEvent::plotScene) == 2,
             "The scheduler coalesced the two Act 3 incident events or their successors");
 }
 
@@ -6202,7 +6202,7 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
         require(std::ranges::none_of(world.missions, [&](const auto &mission) { return mission.id == assignment->id; }) == arcFirst,
                 "The competing replies retired the wrong assignment");
         const auto deadline = campaignEvent(world, {3, 1}).date;
-        require(std::ranges::count(world.worldSchedule->events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot) == 1 &&
+        require(std::ranges::count(world.worldSchedule->events, std::optional{PlotScene{3, 1}}, &WorldEvent::plotScene) == 1 &&
                     deadline == world.date + hours * 3600 && world.randomSeed == random.state(),
                 "The competing replies queued the wrong Act 3 successor or drew more than once");
         require((std::ranges::find(world.worldSchedule->events, launchSequence, &WorldEvent::sequence) ==
@@ -6364,7 +6364,7 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
         auto schedule = std::move(*world.worldSchedule);
         world.worldSchedule.reset();
         const auto ready = schedule.detachDue(world.date);
-        require(std::ranges::any_of(ready, [&](const auto &event) { return event.plot == scene && event.date == deadline; }),
+        require(std::ranges::any_of(ready, [&](const auto &event) { return event.plotScene() == scene && event.date == deadline; }),
                 "The repeated Maiden Flight fixture lost a due scene");
         (void)runPlotScene(content, world, schedule, scene, {});
         world.worldSchedule = std::move(schedule);
@@ -6429,7 +6429,7 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
                     world.mail->uplinkScore == prior.mail->uplinkScore + 6 &&
                     world.mail->neuromancerScore == prior.mail->neuromancerScore + neuromancerDelta &&
                     world.plotPhase == PlotScene{2, 4} && event != world.worldSchedule->events.end() &&
-                    event->plot == PlotScene{3, 1} && event->date >= world.date + 2 * 3600 && event->date <= world.date + 7 * 3600,
+                    event->plotScene() == PlotScene{3, 1} && event->date >= world.date + 2 * 3600 && event->date <= world.date + 7 * 3600,
                 "The ARC claim did not pay and remove only the first matching assignment");
         return *event;
     };
@@ -6481,13 +6481,13 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
     unsigned expiries = 0;
     for (int step = 0; step < 32 && game.state()->plotPhase != PlotScene{5, 1}; ++step) {
         const auto &events = game.state()->worldSchedule->events;
-        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plot.has_value(); });
+        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plotScene().has_value(); });
         require(next != events.end(), "The unaligned campaign lost its next saved deadline");
         const auto due = *next;
         dispatch(due);
         const auto &state = *game.state();
         for (auto &offer : offers) {
-            if (due.plot == offer.issue) {
+            if (due.plotScene() == offer.issue) {
                 const auto &board = state.missionBoard->offers;
                 const auto issued = std::ranges::find_if(board, [&](const auto &row) {
                     return row.mission.specialMission == offer.objective;
@@ -6497,7 +6497,7 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
                                 state.missions.end(),
                         "An unaligned assignment was not issued to the board");
                 offer.id = issued->mission.id;
-            } else if (due.plot == offer.expiry) {
+            } else if (due.plotScene() == offer.expiry) {
                 require(offer.id && std::ranges::none_of(state.missionBoard->offers, [&](const auto &row) {
                             return row.mission.id == *offer.id;
                         }), "An ignored unaligned board offer did not expire");
@@ -6523,7 +6523,7 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
     require(aftermath.plotPhase == PlotScene{5, 2} && (delay == 0 || delay == 3600) &&
                 aftermath.messages == beforeLaunch.messages && aftermath.gateway.files == beforeLaunch.gateway.files &&
                 aftermath.missions == beforeLaunch.missions && aftermath.plotInfections == beforeLaunch.plotInfections &&
-                std::ranges::count_if(aftermath.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }) == 1,
+                std::ranges::count_if(aftermath.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); }) == 1,
             "The unaligned launch delivered an assignment, changed history or lost the damage report");
     reopen();
     verifyOutbreakReportOrdinaryNotifications(content, reader, *game.state());
@@ -6549,7 +6549,7 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
                 finished.progress == launched.progress && finished.account == launched.account &&
                 finished.plotInfectionAttempts == 1 && finished.plotInfections == beforeLaunch.plotInfections &&
                 finished.campaignPrograms == beforeLaunch.campaignPrograms && finished.worldSchedule->pendingPlots.empty() &&
-                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); }),
             "The final unaligned report lost the saved world or left another campaign deadline");
 }
 
@@ -6681,7 +6681,7 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
                         !revelationReleased(content, resumed) && !resumed.plotVictory &&
                         campaignEvent(resumed, {5, 5}) == outbreak && campaignEvent(resumed, {5, 6}) == defeat &&
                         std::ranges::none_of(resumed.worldSchedule->events, [](const auto &event) {
-                            return event.plot == PlotScene{5, 7};
+                            return event.plotScene() == PlotScene{5, 7};
                         }) &&
                         std::ranges::find(resumed.missions, mission) != resumed.missions.end() &&
                         program && program->id == issuedId && program->data == payload &&
@@ -6735,7 +6735,7 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
 void advanceEarnedArcTo(GameSession &game, PlotScene scene) {
     for (int step = 0; step < 8 && game.state()->plotPhase != scene; ++step) {
         const auto &events = game.state()->worldSchedule->events;
-        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plot.has_value(); });
+        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plotScene().has_value(); });
         require(next != events.end(), "The earned ARC route lost its saved deadline");
         const auto due = *next;
         sweepCampaign(game, std::max(game.state()->date, due.date + 1));
@@ -7097,13 +7097,13 @@ void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &r
     bool reachedDarwin = false;
     for (int step = 0; step < 32 && game.state()->plotPhase != PlotScene{5, 1}; ++step) {
         const auto &events = game.state()->worldSchedule->events;
-        const auto event = std::ranges::find_if(events, [](const auto &row) { return row.plot.has_value(); });
+        const auto event = std::ranges::find_if(events, [](const auto &row) { return row.plotScene().has_value(); });
         require(event != events.end(), "The earned ARC route lost its next scene before the warning");
         const auto due = *event;
         sweepCampaign(game, std::max(game.state()->date, due.date + 1));
         const auto &later = game.state()->worldSchedule->events;
         require(std::ranges::find(later, due) == later.end(), "The earned ARC route did not consume its saved deadline");
-        if (due.plot == PlotScene{4, 7}) {
+        if (due.plotScene() == PlotScene{4, 7}) {
             verifyEarnedDarwin(content, reader, *game.state());
             reachedDarwin = true;
         }
@@ -7160,7 +7160,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
             std::ranges::find(state.missions, mission) != state.missions.end() && state.account.balance == balance &&
             state.mail->uplinkScore == scores.first && state.mail->neuromancerScore == scores.second &&
             state.plotRecoveryGate == true && !state.plotVictory && !state.obituary && state.news == news &&
-            std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot) ==
+            std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plotScene) ==
                 state.worldSchedule->events.end();
     };
     const auto &delivery = mission.links.front();
@@ -7209,7 +7209,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
                 require(recoveryStillPending(consumed) &&
                             consumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
                             std::ranges::none_of(consumed.worldSchedule->events, [](const auto &event) {
-                                return event.plot == PlotScene{5, 5};
+                                return event.plotScene() == PlotScene{5, 5};
                             }),
                         "The outbreak callback changed partial recovery or queued a successor");
             }
@@ -7238,7 +7238,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     require(game.state()->plotInfections->empty() &&
                 game.state()->campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
                 std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) {
-                    return event.plot == PlotScene{5, 5};
+                    return event.plotScene() == PlotScene{5, 5};
                 }), "The completed recovery kept a pending outbreak or stop flag");
     if (order == OutbreakCleanupOrder::AfterCleanup)
         verifyContainmentReportOrdinaryNotifications(content, reader, *game.state());
@@ -7256,7 +7256,8 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     }
     require(aftermath.plotVictory == victory && aftermath.account.balance == balance + mission.payment &&
                 std::ranges::none_of(aftermath.worldSchedule->events, [](const auto &event) {
-                    return event.plot && (event.plot->act == 5 || event.plot->act == 6);
+                    const auto scene = event.plotScene();
+                    return scene && (scene->act == 5 || scene->act == 6);
                 }),
             "The earned aftermath changed the victory or retained a campaign deadline");
     reopen();
@@ -7322,7 +7323,7 @@ void verifyEarnedArunmorCampaign(const ContentSet &content, const Resources::Rea
         game.publish(saved, content);
     };
     const auto pending = [&](PlotScene scene) {
-        return std::ranges::find(game.state()->worldSchedule->events, std::optional{scene}, &WorldEvent::plot) !=
+        return std::ranges::find(game.state()->worldSchedule->events, std::optional{scene}, &WorldEvent::plotScene) !=
                game.state()->worldSchedule->events.end();
     };
     const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
@@ -7582,7 +7583,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 letter != world.messages.end() && letter->sender == "internal@Arunmor.net" && !letter->attachment &&
                 letter->body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
                 std::ranges::count_if(world.messages, [&](const auto &message) { return isSubject(message, counterofferKey); }) == 1 &&
-                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{2, 3}; }) &&
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{2, 3}; }) &&
                 campaignEvent(world, {2, 2}) == arunmorLaunch,
             "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
     verifyArunmorAcceptance(game, content, program);
@@ -7775,7 +7776,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
             continue;
         }
         checkMail(candidate, branch);
-        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plotScene);
         require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
                     candidate.randomSeed == random.state() && schedule.pendingPlots.empty() && next != schedule.events.end() &&
                     next->date == date && next->sequence == sequence,
@@ -7847,7 +7848,7 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {1, 8}, {});
-        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 1}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 1}}, &WorldEvent::plotScene);
         require(candidate.plotPhase == PlotScene{1, 8} && candidate.randomSeed == random.state() &&
                     candidate.personalMail == mail && schedule.pendingPlots.empty() && next != schedule.events.end() &&
                     next->date == date && next->sequence == sequence,
@@ -8118,7 +8119,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
             "A repeated inquiry closure did not send the cancellation offer again");
     require(std::ranges::find(schedule.events, launch) != schedule.events.end() &&
                 std::ranges::count_if(schedule.events, [&](const auto &event) {
-                    return event.plot == PlotScene{2, 2} && event.date == renewed && event.sequence == seq;
+                    return event.plotScene() == PlotScene{2, 2} && event.date == renewed && event.sequence == seq;
                 }) == 1,
             "A repeated inquiry closure merged the independent launch deadlines");
     late.worldSchedule = std::move(schedule);
@@ -8304,7 +8305,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
             "A repeated warning should add one inbox message and leave the sent outbox and known grants intact");
     const auto &events = repeated.worldSchedule->events;
     const auto next = std::ranges::find(events, repeatSequence, &WorldEvent::sequence);
-    require(next != events.end() && next->plot == PlotScene{1, 8} && next->date == repeatDeadline &&
+    require(next != events.end() && next->plotScene() == PlotScene{1, 8} && next->date == repeatDeadline &&
                 repeated.randomSeed == repeatRandom.state() && std::ranges::find(events, followUp) != events.end(),
             "A repeated warning did not keep both independently drawn deadlines");
     require(decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content).sameWorld(repeated),
@@ -8376,7 +8377,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
 
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
-        return event.kind == WorldEventKind::PlotScene ||
+        return worldEventKind(event) == WorldEventKind::PlotScene ||
                std::ranges::find(notifications, worldEventKind(event)) != notifications.end();
     });
     queue.pendingPlots.clear();
@@ -8444,9 +8445,9 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         const auto verifySuccessors = [&](const SessionState &result) {
             const auto &events = result.worldSchedule->events;
             const auto npc = [&](const auto &event) { return worldEventKind(event) == WorldEventKind::NpcMissionDispatch; };
-            const auto scene = [&](const auto &event) { return event.plot == PlotScene{1, 7}; };
+            const auto scene = [&](const auto &event) { return event.plotScene() == PlotScene{1, 7}; };
             require(std::ranges::count_if(events, npc) == 1 && std::ranges::count_if(events, scene) == 1 &&
-                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == loss; }),
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == loss; }),
                     "The inquiry tie did not consume both events and queue both successors");
             const auto &dispatch = *std::ranges::find_if(events, npc);
             const auto &followup = campaignEvent(result, {1, 7});
@@ -8592,7 +8593,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
                 retainedManifest && retainedManifest->data == inquiryManifest && secondManifest && secondManifest->data == inquiryManifest &&
                 repeated.news->size() == world.news->size() + 1 && repeated.personalMail.size() == mail.size() &&
                 repeated.personalMail[mail.size() - 2].additionalPending == 1 && repeated.personalMail.back().additionalPending == 1 &&
-                std::ranges::count(repeated.worldSchedule->events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot) == 2 &&
+                std::ranges::count(repeated.worldSchedule->events, std::optional{PlotScene{1, 7}}, &WorldEvent::plotScene) == 2 &&
                 std::ranges::find(repeated.worldSchedule->events, followUp) != repeated.worldSchedule->events.end(),
             "The repeated loss did not retain both mail copies, manifests and warning deadlines");
 
@@ -8609,7 +8610,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         auto pending = std::move(*warnings.worldSchedule);
         warnings.worldSchedule.reset();
         for (int i = 0; i < 2; ++i) {
-            const auto due = std::ranges::find(pending.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot);
+            const auto due = std::ranges::find(pending.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plotScene);
             require(due != pending.events.end(), "The second loss warning was lost");
             warnings.date = due->date + 1;
             pending.events.erase(due);
@@ -8626,7 +8627,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
             restored.worldSchedule.reset();
             warnings = std::move(restored);
         }
-        require(std::ranges::count(pending.events, std::optional{PlotScene{1, 8}}, &WorldEvent::plot) == 2,
+        require(std::ranges::count(pending.events, std::optional{PlotScene{1, 8}}, &WorldEvent::plotScene) == 2,
                 "Repeated warnings did not add both bulletin deadlines");
     }
 
@@ -8656,7 +8657,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         require(warningAt(currentHome).pending(), "The replacement lead's home has no pending warning");
         const auto beforeDelivery = rebound.messages.size();
         for (int i = 0; i < 2; ++i) {
-            const auto due = std::ranges::find(queue.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot);
+            const auto due = std::ranges::find(queue.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plotScene);
             require(due != queue.events.end(), "A warning deadline was lost during lead replacement");
             rebound.date = due->date + 1;
             queue.events.erase(due);
@@ -8717,7 +8718,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
     target->logs = AccessLogBank::restore({{agedLog, agedLog}, {retainedLog, retainedLog}});
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
-        return event.kind == WorldEventKind::PlotScene || std::ranges::find(kinds, worldEventKind(event)) != kinds.end();
+        return worldEventKind(event) == WorldEventKind::PlotScene || std::ranges::find(kinds, worldEventKind(event)) != kinds.end();
     });
     queue.pendingPlots.clear();
     if (std::ranges::find(kinds, WorldEventKind::LoanInterest) != kinds.end()) fixture.loanInterestNext = deadline;
@@ -8878,7 +8879,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
                     "The scene did not use the expected location draw");
         }
         const auto date = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
-        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 5}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 5}}, &WorldEvent::plotScene);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                     next != schedule.events.end() && next->date == date && next->sequence == sequence,
                 "The inquiry log scene did not draw its successor hour after all three sources");
@@ -8960,7 +8961,7 @@ void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const R
         world.worldNextUpdate = deadline;
         const auto before = world;
         auto ordinary = before;
-        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == opening; });
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plotScene() == opening; });
         const auto controlStorage = saveCampaignBranch(content, ordinary,
             sceneFirst ? "queued-opening-first-control" : "queued-opening-last-control");
         auto control = prepareSession(controlStorage, content, branch.profile, {}, {}, nullptr, reader);
@@ -8987,10 +8988,10 @@ void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const R
 
         const auto &events = world.worldSchedule->events;
         require(std::ranges::find(events, original) != events.end() &&
-                    std::ranges::count_if(events, [](const WorldEvent &event) { return event.plot.has_value(); }) == 2,
+                    std::ranges::count_if(events, [](const WorldEvent &event) { return event.plotScene().has_value(); }) == 2,
                 "The queued opening lost the previous inquiry or scheduled an extra scene");
         const auto successor = std::ranges::find_if(events, [&](const WorldEvent &event) {
-            return event.sequence >= admitted.nextSequence && event.plot == original.plot;
+            return event.sequence >= admitted.nextSequence && event.plotScene() == original.plotScene();
         });
         require(successor != events.end() && successor->date == newDeadline,
                 "The queued opening did not use its calendar date and single hour draw");
@@ -9028,7 +9029,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     const SessionStorage storage(path);
     auto &queue = *saved.worldSchedule;
     for (auto &event : queue.events) {
-        if (!event.plot) event.date = original.date + 16 * 86400;
+        if (!event.plotScene()) event.date = original.date + 16 * 86400;
         if (worldEventKind(event) == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
     }
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -9060,7 +9061,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     const auto deadline = midnight + 3600 * scaledCampaignDraw(random, 12);
     (void)runPlotScene(content, direct, schedule, opening, {});
     const auto successor = std::ranges::find(schedule.events, sequence, &WorldEvent::sequence);
-    require(successor != schedule.events.end() && successor->plot == PlotScene{1, 2} &&
+    require(successor != schedule.events.end() && successor->plotScene() == PlotScene{1, 2} &&
                 successor->date == deadline && direct.randomSeed == random.state(),
             "Act 1 scene 1 lost its single hour draw or fixed calendar deadline");
 
@@ -9071,7 +9072,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     require(world.plotPhase == opening && world.campaignProgramVersion("revelation") == 0.2f &&
                 world.campaignProgramVersion("faith") == 1.25f && world.campaignState == before.campaignState &&
                 std::ranges::find(events, openingSequence, &WorldEvent::sequence) == events.end() &&
-                std::ranges::find(events, original) != events.end() && std::ranges::count(events, original.plot, &WorldEvent::plot) == 2,
+                std::ranges::find(events, original) != events.end() && std::ranges::count(events, original.plotScene(), &WorldEvent::plotScene) == 2,
             "Act 1 scene 1 lost its phase, isolated Revelation reset or parallel scene 2 deadline");
 }
 
@@ -9117,7 +9118,7 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
             require(game.tasks()->remove(*task), "The Directory task could not be closed between launches");
         }
         const auto &launched = *launchState.worldSchedule;
-        const auto isLaunch = [&](const WorldEvent &event) { return event.plot == directory; };
+        const auto isLaunch = [&](const WorldEvent &event) { return event.plotScene() == directory; };
         require(launchState.randomSeed == seed && launched.nextSequence == sequence + 2 &&
                     std::ranges::count_if(launched.events, isLaunch) == 2 &&
                     std::ranges::all_of(launched.events | std::views::filter(isLaunch), [&](const auto &event) {
@@ -9149,7 +9150,7 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
         require(std::ranges::count_if(world.missions, isAssignment) == 1 &&
                     world.plotPhase == before.plotPhase && world.progress == before.progress &&
                     world.campaignPrograms == before.campaignPrograms &&
-                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); }),
                 "The tied Directory deadlines issued an extra assignment or changed campaign progression");
         const auto &mission = *std::ranges::find_if(world.missions, isAssignment);
         require(mission.difficulty == 0 && mission.payment == 10 && mission.links == std::vector{mission.target} &&
@@ -9243,7 +9244,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
 
     auto &queue = *candidate.worldSchedule;
     std::erase_if(queue.events, [&](const WorldEvent &event) {
-        return withOrdinary || event.kind == WorldEventKind::PlotScene || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
+        return withOrdinary || worldEventKind(event) == WorldEventKind::PlotScene || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
     });
     queue.pendingPlots.clear();
     if (withOrdinary) {
@@ -9336,7 +9337,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
                     state.account.balance == before.account.balance - 300 &&
                     state.account.loan == before.account.loan + 50 &&
                     std::ranges::none_of(events, [&](const WorldEvent &event) {
-                        return event.plot == followUp || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
+                        return event.plotScene() == followUp || worldEventKind(event) == WorldEventKind::NpcMissionAttempt;
                     }), "The full Directory batch lost a recovery, ordinary charge or due callback");
         for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
             const auto next = std::ranges::find(events, kind, worldEventKind);
@@ -9433,7 +9434,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
 
     // The campaign clock jumps span several weeks. Keep ordinary deadlines past the ending.
     for (auto &event : world.worldSchedule->events) {
-        if (!event.plot) event.date = deadline.date + 90 * 86400;
+        if (!event.plotScene()) event.date = deadline.date + 90 * 86400;
         if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
@@ -9535,7 +9536,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                     "The inquiry follow-up used the wrong runner-up alias");
             SessionRandom random(resumed.randomSeed);
             const auto date = candidate.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
-            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plot);
+            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plotScene);
             require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                         next != schedule.events.end() && next->date == date && next->sequence == previousSequence,
                     "The inquiry follow-up did not use exactly one saved hour draw");
@@ -10400,7 +10401,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         plotInput.plotPhase.reset();
         plotInput.plotRecoveryGate.reset();
         plotInput.plotInfectionAttempts.reset();
-        std::erase_if(plotInput.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); });
+        std::erase_if(plotInput.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); });
         plotInput.randomSeed = 90817;
         const auto expectedDate = plotStart + 3600;
         const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput);

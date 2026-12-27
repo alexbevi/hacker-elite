@@ -77,13 +77,15 @@ struct WorldEvent {
     std::optional<PersonLegalEventData> legal{};
     std::optional<BankRobberyEventData> robbery{};
     std::optional<HardwareOrder> hardware{};
-    std::optional<PlotScene> plot{};
+    std::optional<PlotScene> legacyPlot{};
     std::optional<GatewayExchange> exchange{};
     std::optional<std::uint32_t> mission{};
     std::optional<PackEvent> pack{};
+    std::optional<PlotScene> plotScene() const;
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+PackEvent plotScenePackEvent(PlotScene scene);
 constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
 }

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move runnable campaign scenes onto saved pack events.**
-Preserve act and scene identity, deadlines and insertion sequence. Verify
-that opening retains unavailable scenes and that a failed scene callback
-leaves the active scene and queue intact.
+**Move gateway seizure warnings and outcomes onto saved pack events.**
+Preserve the captured gateway identity, warning and resolution deadlines,
+and insertion sequences. Verify that failed resolution leaves the queue,
+live gateway and saved state intact.
 
 ## Desktop and core simulation priorities
 

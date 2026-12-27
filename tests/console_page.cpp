@@ -460,10 +460,10 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         expected.draw(0, INT32_MAX);
         const auto newsType = expected.draw(100, 999);
         const auto *computer = state.findComputer(target);
-        const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
         require(state.randomSeed == expected.state() && state.news->size() == 1 && state.news->front().type == newsType &&
                     due != state.worldSchedule->events.end() && due->date == state.date + 7 &&
-                    due->plot == PlotScene{8, 2} && due->sequence == before.worldSchedule->nextSequence &&
+                    due->plotScene() == PlotScene{8, 2} && due->sequence == before.worldSchedule->nextSequence &&
                     computer->running && computer->revelationVersion == 0.0f &&
                     computer->revelationDate == before.findComputer(target)->revelationDate &&
                     state.plotInfections->empty() && state.plotInfectionAttempts == 9,
@@ -713,7 +713,8 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                 "CounterAttack did not publish the zero-version Faith program");
         std::vector<std::pair<unsigned, std::uint32_t>> scenes;
         for (const auto &event : launched.worldSchedule->events)
-            if (event.plot && event.plot->act == 5) scenes.emplace_back(event.plot->scene, event.date);
+            if (const auto scene = event.plotScene(); scene && scene->act == 5)
+                scenes.emplace_back(scene->scene, event.date);
         require(scenes == std::vector<std::pair<unsigned, std::uint32_t>>{{5, launched.date}, {6, launched.date + 600}},
                 "The zero-Faith launch shifted the first outbreak or the final deadline");
 
@@ -800,7 +801,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         const auto sceneDates = [&](unsigned scene) {
             std::vector<std::uint32_t> dates;
             for (const auto &event : game.state()->worldSchedule->events)
-                if (event.plot == PlotScene{5, scene}) dates.push_back(event.date);
+                if (event.plotScene() == PlotScene{5, scene}) dates.push_back(event.date);
             return dates;
         };
         const auto nextScene = [&](unsigned scene) {
@@ -887,7 +888,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         ++timed.date;
         applyComputerActivity(content, timed, {}, &source);
         const auto *offline = timed.findComputer(address);
-        const auto timedReport = std::ranges::find(timed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot);
+        const auto timedReport = std::ranges::find(timed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plotScene);
         require(!offline->running && offline->revelationVersion == infectionVersion && offline->revelationDate == infectionDate &&
                     timed.plotInfections->empty() && timed.plotVictory && timed.progress->completedObjectives.contains(4) &&
                     timed.account.balance == launched.account.balance + mission.payment &&
@@ -909,7 +910,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         const auto reports = [](const SessionState &state) {
             std::vector<std::uint32_t> dates;
             for (const auto &event : state.worldSchedule->events)
-                if (event.plot == PlotScene{5, 3}) dates.push_back(event.date);
+                if (event.plotScene() == PlotScene{5, 3}) dates.push_back(event.date);
             return dates;
         };
         for (const bool raidFirst : {false, true}) {
@@ -918,7 +919,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             candidate.worldNextUpdate = cutoff - 1;
             auto &schedule = *candidate.worldSchedule;
             std::erase_if(schedule.events, [](const auto &event) {
-                return event.plot || worldEventKind(event) == WorldEventKind::SecurityReset;
+                return event.plotScene() || worldEventKind(event) == WorldEventKind::SecurityReset;
             });
             if (raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
             schedule.insert(WorldEventKind::SecurityReset, cutoff);
@@ -1046,7 +1047,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             auto queue = std::move(*unassigned.worldSchedule);
             unassigned.worldSchedule.reset();
             const auto ready = queue.detachDue(unassigned.date);
-            require(std::ranges::any_of(ready, [&](const auto &event) { return event.plot == scene && event.date == due; }),
+            require(std::ranges::any_of(ready, [&](const auto &event) { return event.plotScene() == scene && event.date == due; }),
                     "The unassigned recovery fixture lost a saved deadline");
             (void)runPlotScene(content, unassigned, queue, scene, source);
             unassigned.worldSchedule = std::move(queue);
@@ -1082,7 +1083,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                     std::ranges::find(resumed.missions, retainedMission) != resumed.missions.end() &&
                     message != resumed.messages.end() && promotion != resumed.messages.end() && message->id < promotion->id,
                 "Last-infection cleanup lost the ordered mail, objective reward or playable victory");
-        const auto due = std::ranges::find(resumed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot);
+        const auto due = std::ranges::find(resumed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plotScene);
         require(due != resumed.worldSchedule->events.end() && due->date == resumed.date + 3 * 3600,
                 "CounterAttack did not queue the containment report");
         const auto dueDate = due->date;
@@ -1165,7 +1166,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         game.commitSecurity(report);
         require(continuing.plotPhase == PlotScene{5, 3} &&
                     std::ranges::any_of(continuing.worldSchedule->events, [](const auto &event) {
-                        return event.plot == PlotScene{6, 1};
+                        return event.plotScene() == PlotScene{6, 1};
                     }), "The saved victory did not continue to the investigation reports");
     }
     {
@@ -1241,7 +1242,7 @@ void unalignedAftermathChecks(const fs::path &root, const fs::path &data, const 
     for (const auto &report : reports) {
         reopen();
         auto &live = *game.state();
-        const auto event = std::ranges::find(live.worldSchedule->events, std::optional{report.scene}, &WorldEvent::plot);
+        const auto event = std::ranges::find(live.worldSchedule->events, std::optional{report.scene}, &WorldEvent::plotScene);
         require(event != live.worldSchedule->events.end(), "An unaligned campaign report was not scheduled");
         const auto deadline = event->date;
         const auto earliest = live.date + report.waitDays * 86400;
@@ -1274,7 +1275,7 @@ void unalignedAftermathChecks(const fs::path &root, const fs::path &data, const 
     require(finished.plotPhase == PlotScene{6, 3} && finished.plotInfections->empty() &&
                 finished.account.balance == balance && finished.missions == missions && !finished.obituary &&
                 !finished.plotVictory && finished.worldSchedule->pendingPlots.empty() &&
-                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plotScene().has_value(); }),
             "The final report added a new scene or changed the unaligned player's outcome");
 }
 
@@ -1333,7 +1334,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     launched.speed = 0;
     const auto firstSequence = launched.worldSchedule->nextSequence;
     const auto deadline = launched.date + 10;
-    const auto victoryEvent = [](const WorldEvent &event) { return event.plot == PlotScene{5, 7}; };
+    const auto victoryEvent = [](const WorldEvent &event) { return event.plotScene() == PlotScene{5, 7}; };
     const auto releaseCues = [](Desktop &desktop) {
         return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
             const auto *sound = std::get_if<PlaySound>(&command);
@@ -1387,7 +1388,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 require(!view.takeError() && releaseCues(view) == (emits ? 1 : 0) &&
                             bool(custom.tasks()->first("Revelation")) == emits &&
                             std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
-                                return event.plot == PlotScene{5, emits ? 5u : 7u} && event.date == deadline;
+                                return event.plotScene() == PlotScene{5, emits ? 5u : 7u} && event.date == deadline;
                             }),
                         "The Desktop inferred a release from a scene or ignored an explicit custom outcome");
             }
@@ -1589,7 +1590,7 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
     auto deadline = state.date + 60;
     state.worldSchedule->insertPlotScene(deadline, {5, 5});
     state.worldSchedule->insertPlotScene(state.date + 900, {5, 6});
-    const auto defeat = *std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 6}}, &WorldEvent::plot);
+    const auto defeat = *std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 6}}, &WorldEvent::plotScene);
     const std::vector<std::string> remaining[]{{strong, weak}, {weak}, {}};
     const std::uint32_t randomAfter[] = {3639025601, 113232360, 2221896681};
     const auto reopen = [&] {
@@ -1616,7 +1617,7 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
         auto due = game.prepareWorldUpdate();
         game.commitSecurity(due);
         const auto &events = live.worldSchedule->events;
-        const auto next = std::ranges::find(events, std::optional{PlotScene{5, 5}}, &WorldEvent::plot);
+        const auto next = std::ranges::find(events, std::optional{PlotScene{5, 5}}, &WorldEvent::plotScene);
         require(live.plotPhase == PlotScene{5, 5} && live.plotInfections == remaining[tick] &&
                     live.randomSeed == randomAfter[tick] && next != events.end() && next->date == live.date + 180 &&
                     std::ranges::find(events, defeat) != events.end() &&
@@ -1987,7 +1988,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         {"authenticated", {}, Boolean, [&](Args) { return bool(f.game.remotePrincipal()); }},
         {"reports", {Integer, Integer, Integer}, Integer, [&](Args a) -> std::int64_t {
             return std::ranges::count_if(state.worldSchedule->events, [&](const auto &event) {
-                return event.plot == PlotScene{std::uint32_t(number(a[0])), std::uint32_t(number(a[1]))} &&
+                return event.plotScene() == PlotScene{std::uint32_t(number(a[0])), std::uint32_t(number(a[1]))} &&
                        event.date == state.date + number(a[2]);
             });
         }},
@@ -2063,7 +2064,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     require(rejected && game.state()->sameWorld(beforeFailure), "A full delivery bank published a partial scene");
 
     auto &initial = *game.state();
-    std::erase_if(initial.worldSchedule->events, [](const WorldEvent &event) { return event.kind == WorldEventKind::PlotScene; });
+    std::erase_if(initial.worldSchedule->events, [](const WorldEvent &event) { return worldEventKind(event) == WorldEventKind::PlotScene; });
     schedule(1);
     const auto before = initial;
     auto stale = game.prepareWorldUpdate();
@@ -2122,7 +2123,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     require(state.gateway.files.atMemory(*slot) && state.gateway.files.atMemory(*slot)->data == program && bank->find(fileId),
             "File Copier lost the delivered program or changed its source");
 
-    const auto sequel = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    const auto sequel = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
     require(sequel != state.worldSchedule->events.end(), "Program delivery lost its successor scene");
     state.date = sequel->date + 1;
     state.worldNextUpdate = state.date - 1;

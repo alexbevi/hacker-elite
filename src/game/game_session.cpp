@@ -442,8 +442,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareMissionContactFacts(content, std::move(*state), cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
-    if (newPlot) *state = prepareOpeningPlot(content, *state, cancellation);
-    selectPlotSceneDispatch(content, *state->worldSchedule);
+    if (newPlot) {
+        *state = prepareOpeningPlot(content, *state, cancellation);
+        selectPlotSceneDispatch(content, *state->worldSchedule);
+    }
     state->loanInterestNext = state->worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     disconnect(*state);
     if (registeredRank) {

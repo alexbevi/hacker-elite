@@ -21,7 +21,7 @@ constexpr std::array statelessKinds{
     WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset,
     WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch,
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
-    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery,
+    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
 };
 
 PackEvent statelessEvent(WorldEventKind kind, std::string payload = {}) {
@@ -55,7 +55,7 @@ void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::Pack) == event.pack.has_value());
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
     require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
-    require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
+    require((event.kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
     require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require(isHardwareEvent(event.kind) == event.hardware.has_value());
     switch (event.kind) {
@@ -74,6 +74,9 @@ void validateEvent(const WorldEvent &event) {
             hardwareEventOrder(event).validate();
         } else if (kind == WorldEventKind::BankRobbery) {
             validateRobbery(bankRobberyEventData(event).value());
+        } else if (kind == WorldEventKind::PlotScene) {
+            const auto scene = event.plotScene().value();
+            require(scene.act && scene.scene);
         } else {
             validateText(event.pack->payload, packPayloadLimit(kind));
         }
@@ -87,7 +90,7 @@ void validateEvent(const WorldEvent &event) {
         event.exchange->validate();
         break;
     case WorldEventKind::PlotScene:
-        require(!event.agent && !event.seizure && !event.legal && event.plot->act && event.plot->scene);
+        require(!event.agent && !event.seizure && !event.legal && event.legacyPlot->act && event.legacyPlot->scene);
         break;
     case WorldEventKind::HardwareWarning:
     case WorldEventKind::HardwareInstall:
@@ -145,6 +148,18 @@ WorldEventKind worldEventKind(const WorldEvent &event) {
         if (match != statelessKinds.end()) return *match;
     }
     return event.kind;
+}
+
+PackEvent plotScenePackEvent(PlotScene scene) {
+    return statelessEvent(WorldEventKind::PlotScene, SessionRecordCodec::plotSceneJson(scene).dump());
+}
+
+std::optional<PlotScene> WorldEvent::plotScene() const {
+    if (worldEventKind(*this) != WorldEventKind::PlotScene) return std::nullopt;
+    if (legacyPlot) return legacyPlot;
+    const auto &payload = pack.value().payload;
+    require(payload.size() <= packPayloadLimit(WorldEventKind::PlotScene));
+    return SessionRecordCodec::plotSceneValue(SessionRecordCodec::packPayloadValue(payload));
 }
 
 std::size_t packPayloadLimit(WorldEventKind kind) {
@@ -309,11 +324,14 @@ void WorldSchedule::migrateLegacyPackEvents() {
             payload = std::to_string(*event.mission);
         else if (event.robbery)
             payload = SessionRecordCodec::robberyJson(*event.robbery).dump();
+        else if (event.legacyPlot)
+            payload = SessionRecordCodec::plotSceneJson(*event.legacyPlot).dump();
         event.pack = statelessEvent(event.kind, std::move(payload));
         event.exchange.reset();
         event.hardware.reset();
         event.mission.reset();
         event.robbery.reset();
+        event.legacyPlot.reset();
         event.agent.reset();
         event.kind = WorldEventKind::Pack;
     }
@@ -331,14 +349,14 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
-    require(std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) == events.end());
+    require(std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) == events.end());
     requireRoom(WorldEventKind::PlotScene);
     pendingPlots.push_back({date, nextSequence, act, scene});
     ++nextSequence;
 }
 void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
     if (pendingPlots.empty()) {
-        insert(WorldEvent{.kind = WorldEventKind::PlotScene, .date = date, .sequence = nextSequence, .plot = scene});
+        insertPack(date, plotScenePackEvent(scene));
         return;
     }
     require(date && scene.act && scene.scene && nextSequence && nextSequence != UINT64_MAX);
@@ -353,7 +371,8 @@ void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runna
         return runnable({event.act, event.scene});
     };
     const auto retain = [&](const WorldEvent &event) {
-        return event.plot && !runnable(*event.plot);
+        const auto scene = event.plotScene();
+        return scene && !runnable(*scene);
     };
     if (std::ranges::none_of(pendingPlots, ready) && std::ranges::none_of(events, retain)) return;
 
@@ -365,14 +384,15 @@ void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runna
         return true;
     });
     std::erase_if(updated.events, [&](const WorldEvent &event) {
-        if (!retain(event)) return false;
-        updated.pendingPlots.push_back({event.date, event.sequence, event.plot->act, event.plot->scene});
+        const auto scene = event.plotScene();
+        if (!scene || runnable(*scene)) return false;
+        updated.pendingPlots.push_back({event.date, event.sequence, scene->act, scene->scene});
         return true;
     });
     std::ranges::sort(updated.pendingPlots, plotPrecedes);
     for (const auto &scene : promote)
-        updated.place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
-                                 .plot = PlotScene{scene.act, scene.scene}});
+        updated.place(WorldEvent{.kind = WorldEventKind::Pack, .date = scene.date, .sequence = scene.sequence,
+                                 .pack = plotScenePackEvent({scene.act, scene.scene})});
     *this = std::move(updated);
 }
 void WorldSchedule::insert(WorldEvent event) {
@@ -387,7 +407,7 @@ void WorldSchedule::requireRoom(WorldEventKind kind) const {
         return;
     if (total < maxOtherEvents) return;
     const bool hasPlot = !pendingPlots.empty() ||
-        std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) != events.end();
+        std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) != events.end();
     if (kind == WorldEventKind::PlotScene && !hasPlot) return;
     std::set<WorldEventKind> recurring;
     for (const auto &event : events)
@@ -444,7 +464,7 @@ void WorldSchedule::validate() const {
     for (const auto &event : events) {
         validateEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
-        hasPlot |= event.kind == WorldEventKind::PlotScene;
+        hasPlot |= worldEventKind(event) == WorldEventKind::PlotScene;
         if (usesReservedSlot(worldEventKind(event)))
             reserved.insert(worldEventKind(event));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);

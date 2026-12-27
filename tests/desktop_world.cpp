@@ -624,9 +624,9 @@ void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::p
                 desktop.takeSoundCommands().empty() && desktop.takeError().has_value(),
             "Memory rejected the incoming program after the disconnect or notice was published");
     desktop.messages().close();
-    const auto scene = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    const auto scene = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
     require(scene != state.worldSchedule->events.end(), "The rejected Memory update consumed its notice");
-    scene->plot->scene = 1;
+    scene->pack = plotScenePackEvent({scene->plotScene()->act, 1});
     desktop.update(1003);
     const auto *stored = state.gateway.files.atMemory(*position);
     const auto notice = std::ranges::find_if(state.messages, hasProgram);

@@ -335,7 +335,7 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
                 "The outbreak provider lost its saved state or wrote to the base campaign");
         require(reopened.news->size() == 2 && reopened.news->front().type == 2 && reopened.news->back().type == 1,
                 "Scene launch skipped, repeated or reordered outbreak notifications");
-        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
         require(successor != reopened.worldSchedule->events.end() && successor->date == reopened.date + 1200,
                 "Scene launch lost its saved successor");
     }
@@ -383,9 +383,9 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto *file = host && host->files ? host->files->at(0) : nullptr;
         require(file && file->data.title == "fixture",
                 "Scene target selection lost the fallback computer's file bank");
-        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
         require(successor != reopened.worldSchedule->events.end() && successor->date == reopened.date + 1200 &&
-                    successor->plot == PlotScene{7, 3},
+                    successor->plotScene() == PlotScene{7, 3},
                 "Scene target selection lost its saved successor");
         auto connection = fixture.session.prepareConnection({"127.0.0.1", target->address}, true, content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Scene target selection lost the published address");
@@ -426,9 +426,9 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         random.draw(0, 2);
         random.draw(0, 2);
         require(state.randomSeed == random.state(), "Plot recovery changed callback RNG order");
-        const auto plot = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        const auto plot = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
         require(plot != state.worldSchedule->events.end() && plot->date == state.date + 3600 &&
-                plot->plot == PlotScene{4, 2}, "Plot recovery lost the last-host successor");
+                plot->plotScene() == PlotScene{4, 2}, "Plot recovery lost the last-host successor");
         return encodeSessionRecord(state, content);
     };
     const auto expected = root / "plot-cleanup-completed.bin";

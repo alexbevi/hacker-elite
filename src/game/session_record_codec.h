@@ -65,6 +65,8 @@ Json hardwareJson(const HardwareOrder &order);
 HardwareOrder hardwareValue(const Json &value, unsigned version);
 Json robberyJson(const BankRobberyEventData &value);
 BankRobberyEventData robberyValue(const Json &value);
+Json plotSceneJson(PlotScene scene);
+PlotScene plotSceneValue(const Json &value);
 Json packPayloadValue(std::string_view payload);
 
 Json scheduleJson(const WorldSchedule &schedule);

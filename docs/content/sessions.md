@@ -213,9 +213,11 @@ Bodies 98 through 113 can store any single positive act/scene pair as a
 runnable event or in `pending_plot`. Body 114 supports multiple runnable
 `plot-scene` events or multiple retained entries in `pending_plots`, ordered
 by date and insertion sequence. Body 120 can store retained and runnable
-scenes in the same schedule. Selecting which scenes can run preserves their
-dates and insertion IDs. Runnable and retained scenes share one reserved slot.
-Each additional scene counts toward ordinary event capacity.
+scenes in the same schedule. Runnable scenes now save as body 148 pack events.
+Opening converts legacy typed rows without changing act, scene, date or
+insertion ID. Selecting which scenes can run preserves those same fields.
+Runnable and retained scenes share one reserved slot. Each additional scene
+counts toward ordinary event capacity.
 
 With `plot-scene-admission-v1`, the selected scene provider uses
 `hacker-elite:world.plot-scene-admission` to call the stateless,
@@ -232,14 +234,15 @@ When a provider declares multiple scene versions, its highest supported
 version determines the cumulative host surface and phase behavior. Optional
 features still require their own declarations.
 
-The [pack event registry](mission-scheduling.md#handler-registration) dispatches
-admitted scenes through the selected stateless `run(date, act, scene) -> nil`.
-It receives the current world date and scheduled IDs in the scheduler's strictly
-due prefix. With no scene provider, pending scenes keep their date and sequence
-outside the runnable queue. New deadlines go before the first queued event with a later date.
-The fast clock can move an existing deadline forward without moving its
-row. A later insertion keeps that row ahead of the events it was already
-blocking, even if the new event becomes the head.
+The [stateless pack event](#stateless-pack-events) `hacker-elite:events.plot-scene`
+requests one call to the selected `run(date, act, scene) -> nil` with the
+current world date and the scheduled IDs. Only admitted scenes enter the
+strictly due prefix. Opening selects runnable scenes before validating their
+event handlers. With no scene provider, pending scenes keep their date and
+sequence outside the runnable queue. New deadlines go before the first
+queued event with a later date. The fast clock can move an existing deadline
+forward without moving its row. A later insertion keeps that row ahead of
+the events it was already blocking, even if the new event becomes the head.
 The scheduler permits a second pass when dispatch changes the queue length
 from its length immediately after detachment. It stops after two passes.
 This follows the [pinned GOG Linux scheduler](../evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
@@ -2697,8 +2700,8 @@ payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
 later deadline and a new insertion sequence. Hardware deliveries, gateway
-deliveries and bank robbery outcomes consume their event with the checked
-effect. Gateway delivery payloads have a 32 KiB JSON limit to fit the purchased
+deliveries, bank robbery outcomes and campaign scenes consume their event
+with the checked effect. Gateway delivery payloads have a 32 KiB JSON limit to fit the purchased
 definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
 Other event payloads retain the 1 KiB limit. World effects and the successor publish together
 through the existing world update. Shared recurring events apply effects

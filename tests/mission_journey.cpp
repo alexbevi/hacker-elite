@@ -746,7 +746,7 @@ struct Tour {
                 const PlotScene expiry{4, 12 + *objective};
                 const auto &remaining = session.state()->worldSchedule->events;
                 expiredByCampaign = std::ranges::any_of(pendingEvents, [&](const auto &event) {
-                    return event.plot == expiry && event.date < session.state()->date &&
+                    return event.plotScene() == expiry && event.date < session.state()->date &&
                         std::ranges::find(remaining, event.sequence, &WorldEvent::sequence) == remaining.end();
                 });
             }

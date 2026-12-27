@@ -158,9 +158,9 @@ void plotStatus(const ContentSet &content, const fs::path &home, Resources::Read
         expected.draw(7, 7);
     }
     expected.draw(8, 8);
-    const auto scene = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    const auto scene = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
     require(world.randomSeed == expected.state() && scene != world.worldSchedule->events.end() &&
-                scene->plot == PlotScene{8, 2} && scene->date == before.date + 60 &&
+                scene->plotScene() == PlotScene{8, 2} && scene->date == before.date + 60 &&
                 world.news == before.news && world.messages == before.messages,
             "Plot status drew out of order, lost its successor, or sent unrelated notifications");
     game.save(storage, content);

@@ -99,6 +99,8 @@ int main(int argc, char *argv[]) {
                         event.hardware = hardwareEventOrder(event);
                     if (kind == WorldEventKind::BankRobbery)
                         event.robbery = bankRobberyEventData(event);
+                    if (kind == WorldEventKind::PlotScene)
+                        event.legacyPlot = event.plotScene();
                     event.kind = kind;
                     event.pack.reset();
                 }

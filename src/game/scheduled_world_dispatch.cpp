@@ -173,6 +173,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
         if (deadline) queue.insert(kind, *deadline);
     }
+    selectPlotSceneDispatch(content, queue);
     preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
     result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
@@ -202,7 +203,7 @@ private:
         bool mustConsume = false;
     };
     static std::span<const PackEventAdapter> packEventAdapters();
-    void dispatchPlotScene(const WorldEvent &event);
+    void applyPlotScene(const WorldEvent &event);
     void applyBankRobbery(const WorldEvent &event);
     void dispatchPersonLegal(const WorldEvent &event);
     void applyMissionDeadline(const WorldEvent &event);
@@ -306,6 +307,9 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             .apply = hardwareDelivery, .mustConsume = true},
         {.kind = WorldEventKind::HardwareInstall, .rule = hardwareMarketTarget,
             .apply = hardwareDelivery, .mustConsume = true},
+        {.kind = WorldEventKind::PlotScene, .rule = plotSceneTarget,
+            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyPlotScene(event); },
+            .mustConsume = true},
         {.kind = WorldEventKind::BankRobbery, .rule = bankRobberyOutcomeTarget,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); },
             .mustConsume = true},
@@ -331,7 +335,6 @@ SessionSecurity::ScheduledHandlers SessionSecurity::prepareScheduledHandlers(con
         ScheduledHandler invoke;
     };
     constexpr std::array available{
-        Adapter{WorldEventKind::PlotScene, plotSceneTarget, &ScheduledDispatch::dispatchPlotScene},
         Adapter{WorldEventKind::GatewaySeizureWarning, gatewaySeizureTarget, &ScheduledDispatch::warnGatewaySeizure},
         Adapter{WorldEventKind::GatewaySeizure, gatewaySeizureTarget, &ScheduledDispatch::resolveGatewaySeizure},
         Adapter{WorldEventKind::ArrestWarning, personLegalTarget, &ScheduledDispatch::dispatchPersonLegal},
@@ -469,9 +472,9 @@ void SessionSecurity::ScheduledDispatch::applyMissionDeadline(const WorldEvent &
     }
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchPlotScene(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::applyPlotScene(const WorldEvent &event) {
     const auto hosts = _after.hosts.size();
-    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source,
+    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, event.plotScene().value(), _source,
                                      _security._cancellation));
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
 }

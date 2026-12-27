@@ -994,8 +994,8 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
             "Captured campaign reply lost its selected effects or bypassed recipient order");
     const auto scheduledDate = world.date + 10000;
     if (attachment) {
-        const auto event = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
-        require(event != world.worldSchedule->events.end() && event->date == scheduledDate && event->plot == PlotScene{2, 1},
+        const auto event = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+        require(event != world.worldSchedule->events.end() && event->date == scheduledDate && event->plotScene() == PlotScene{2, 1},
                 "Campaign reply did not queue a runnable follow-up");
         require(world.plotPhase == PlotScene{7, 3}, "Scheduling a successor replaced the current campaign phase");
     } else {
@@ -1146,7 +1146,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(repeat);
     require(world.missions == assigned.missions && world.missionBoard == assigned.missionBoard &&
                 world.randomSeed == assigned.randomSeed && world.hosts == assigned.hosts &&
-                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{7, 1}; }),
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plotScene() == PlotScene{7, 1}; }),
             "A repeat callback changed the assigned objective, drew again or stayed in the queue");
     auto premature = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
     game.commitMailSend(premature);
@@ -1190,7 +1190,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     const auto originalScore = *after.mail;
     const auto followUpDate = after.date + 7 * 86400;
     const auto matchesFollowUp = [followUpDate](const WorldEvent &event) {
-        return event.plot == PlotScene{7, 2} && event.date == followUpDate;
+        return event.plotScene() == PlotScene{7, 2} && event.date == followUpDate;
     };
     game.commitSecurity(paid);
     require(after.missions == before.missions && after.mail->pending.empty() &&
@@ -1222,7 +1222,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     auto &reopened = *game.state();
     auto &schedule = *reopened.worldSchedule;
     std::erase_if(schedule.events, [](const WorldEvent &event) {
-        return event.kind != WorldEventKind::PlotScene;
+        return worldEventKind(event) != WorldEventKind::PlotScene;
     });
     schedule.missionDueEnabled = false;
     reopened.loanInterestNext = followUpDate + 86400;
@@ -1436,9 +1436,9 @@ void campaignNotice(const ContentSet &selected, const SessionState &seed, const 
     const auto failing = state;
     rejects([&] { (void)game.prepareWorldUpdate(); });
     require(state.sameWorld(failing), "A failed scene delivered a notice or installed a program");
-    const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
     require(due != state.worldSchedule->events.end(), "Failed scene lost its deadline");
-    due->plot->scene = 1;
+    due->pack = plotScenePackEvent({due->plotScene()->act, 1});
     auto inbox = state.messages;
     const auto nextMessageId = state.mail->nextMessageId;
     while (state.messages.size() < 255) {
@@ -1485,7 +1485,7 @@ void campaignNotice(const ContentSet &selected, const SessionState &seed, const 
     game.commitSecurity(exhaustedDelivery);
     require(resumed.gateway.files == exhausted && resumed.messages.size() == firstNotice + 2 &&
                 resumed.messages[firstNotice].attachment == fitting && resumed.messages.back().attachment == oversized &&
-                std::ranges::find(resumed.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
+                std::ranges::find(resumed.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind) ==
                     resumed.worldSchedule->events.end(),
             "An exhausted gateway prevented attachment delivery or retained the scene");
     game.save(storage, selected);
@@ -1596,24 +1596,24 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     game.publish(scheduled, selected);
     auto &state = *game.state();
     auto &events = state.worldSchedule->events;
-    const auto deadline = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
-    require(deadline != events.end() && deadline->plot == PlotScene{7, 3}, "Campaign expiry deadline is missing");
+    const auto deadline = std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind);
+    require(deadline != events.end() && deadline->plotScene() == PlotScene{7, 3}, "Campaign expiry deadline is missing");
     state.date = deadline->date;
     state.worldNextUpdate = state.date - 1;
     auto early = game.prepareWorldUpdate();
     game.commitSecurity(early);
     require(state.missions.back().id == 5 &&
-                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) !=
+                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind) !=
                     state.worldSchedule->events.end(),
             "Campaign assignment expired at an equal date");
     ++state.date;
     state.worldNextUpdate = state.date - 1;
-    auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
-    due->plot->scene = 4;
+    auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind);
+    due->pack = plotScenePackEvent({due->plotScene()->act, 4});
     const auto failing = state;
     rejects([&] { (void)game.prepareWorldUpdate(); });
     require(state.sameWorld(failing), "A late scene failure removed the campaign assignment or deadline");
-    due->plot->scene = 3;
+    due->pack = plotScenePackEvent({due->plotScene()->act, 3});
     const auto beforeExpiry = state;
     auto expiry = game.prepareWorldUpdate();
     auto stale = game.prepareWorldUpdate();
@@ -1625,7 +1625,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
                 state.messages == beforeExpiry.messages && state.missionBoard == beforeExpiry.missionBoard &&
                 state.uplinkRating == beforeExpiry.uplinkRating && state.neuromancerRating == beforeExpiry.neuromancerRating &&
                 state.links == beforeExpiry.links && state.codes == beforeExpiry.codes &&
-                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
+                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, worldEventKind) ==
                     state.worldSchedule->events.end(),
             "Campaign expiry changed unrelated missions, payment, ratings, grants or completion history");
     game.save(storage, selected);

@@ -57,6 +57,15 @@ HardwareOrder hardwareValue(const Json &value, unsigned version) {
     return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
 
+Json plotSceneJson(PlotScene scene) {
+    return {{"act", scene.act}, {"scene", scene.scene}};
+}
+
+PlotScene plotSceneValue(const Json &value) {
+    fields(value, {"act", "scene"});
+    return {unsigned32(value.at("act")), unsigned32(value.at("scene"))};
+}
+
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
@@ -73,7 +82,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
         if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
-        if (event.plot) item["plot"] = {{"act", event.plot->act}, {"scene", event.plot->scene}};
+        if (event.legacyPlot) item["plot"] = plotSceneJson(*event.legacyPlot);
         events.push_back(std::move(item));
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -154,12 +163,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
                     (!missionDeadline || version >= 143) && item.at("sequence").is_number_unsigned());
-            std::optional<PlotScene> scene;
-            if (plot) {
-                const auto &payload = item.at("plot");
-                fields(payload, {"act", "scene"});
-                scene = PlotScene{unsigned32(payload.at("act")), unsigned32(payload.at("scene"))};
-            }
+            const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
@@ -202,7 +206,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
         result.pendingPlots = array(value.at("pending_plots"), pendingValue, 260);
         require(result.pendingPlots.size() > 1);
     }
-    const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, worldEventKind);
     require(version >= 114 || runnableScenes <= 1);
     require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
     require(version >= 138 || result.hasLegacyEventOrder());

@@ -390,7 +390,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
             }
             terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, victoryLast ? 7u : 6u};
-            std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
+            std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::PlotScene; });
             if (tied)
                 schedule.insertPlotScene(state.date - 1, {5, victoryLast ? 6u : 7u});
             schedule.insertPlotScene(state.date - 1, *terminalScene);
@@ -506,7 +506,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     const auto &state = stored->state;
                     require(state.worldSchedule &&
                             std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
-                                return event.date == *releaseDeadline && event.plot == PlotScene{5, 7};
+                                return event.date == *releaseDeadline && event.plotScene() == PlotScene{5, 7};
                             }) && std::ranges::any_of(state.missions, [](const auto &mission) {
                                 return mission.specialMission == 9;
                             }), "The ARC defeat ran or removed the pending victory");
@@ -515,7 +515,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     const auto &state = stored->state;
                     require(state.plotRecoveryGate == true && state.worldSchedule &&
                             std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
-                                return event.plot == PlotScene{5, 6} || event.plot == PlotScene{5, 7};
+                                return event.plotScene() == PlotScene{5, 6} || event.plotScene() == PlotScene{5, 7};
                             }) && std::ranges::none_of(state.missions, [](const auto &mission) {
                                 return mission.specialMission == 9;
                             }), "The tied endings left a pending callback or assignment, or skipped the recovery gate");
@@ -526,7 +526,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             state.mail->neuromancerScore == 100 - grandTourDifficulty &&
                             std::ranges::none_of(state.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
                             state.worldSchedule && std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
-                                return event.plot == PlotScene{5, 7};
+                                return event.plotScene() == PlotScene{5, 7};
                             }),
                             "Paired victories lost an award, assigned contact or due event");
                 }

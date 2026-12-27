@@ -287,7 +287,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         state.bootComplete = true;
         state.speed = 4;
         const auto deadline = state.date + 10;
-        require(state.worldSchedule->events[0].plot == PlotScene{1, 2} &&
+        require(state.worldSchedule->events[0].pack &&
+                    state.worldSchedule->events[0].plotScene() == PlotScene{1, 2} &&
                     state.worldSchedule->events[0].sequence == 1 && state.worldSchedule->events[1].sequence == 2,
                 "Scene activation lost the original tie order or sequence");
         running.updateClock(151);
@@ -302,7 +303,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto deferred = prepareSession(sceneStorage, content, sceneProfile, {});
         const auto &defaultQueue = *deferred.state()->worldSchedule;
         auto expectedEvents = state.worldSchedule->events;
-        std::erase_if(expectedEvents, [](const auto &event) { return event.plot == PlotScene{9, 1}; });
+        std::erase_if(expectedEvents, [](const auto &event) { return event.plotScene() == PlotScene{9, 1}; });
         require(defaultQueue.pendingPlots == std::vector{PlotSceneEvent{deadline + 890, 3, 9, 1}} &&
                     defaultQueue.events == expectedEvents && snapshot(sceneHome) == savedFiles,
                 "The default selection lost the admitted scene or failed to retain the unrelated deadline");
@@ -311,7 +312,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             auto dormant = prepareSession(sceneStorage, withoutScenes, sceneProfile, {});
             const std::vector retained{PlotSceneEvent{deadline + 1, 1, 1, 2},
                                        PlotSceneEvent{deadline + 890, 3, 9, 1}};
-            std::erase_if(expectedEvents, [](const auto &event) { return event.plot.has_value(); });
+            std::erase_if(expectedEvents, [](const auto &event) { return event.plotScene().has_value(); });
             require(dormant.state()->worldSchedule->events == expectedEvents &&
                         dormant.state()->worldSchedule->pendingPlots == retained &&
                         dormant.state()->worldSchedule->nextSequence == state.worldSchedule->nextSequence,
@@ -349,11 +350,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(after.randomSeed == random.state() && after.news->size() == 2 &&
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(0).headline)) == "Weather service returns" &&
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(1).headline)) == "Station opens" &&
-                    after.worldSchedule->events.front().plot == PlotScene{2, 4} &&
+                    after.worldSchedule->events.front().plotScene() == PlotScene{2, 4} &&
                     after.worldSchedule->events.front().date == after.date - 1 &&
-                    after.worldSchedule->events[1].plot == PlotScene{2, 2} &&
+                    after.worldSchedule->events[1].plotScene() == PlotScene{2, 2} &&
                     after.worldSchedule->events[1].date == after.date + 600 &&
-                    after.worldSchedule->events[2].plot == PlotScene{2, 3} &&
+                    after.worldSchedule->events[2].plotScene() == PlotScene{2, 3} &&
                     after.worldSchedule->events[2].date == after.date + 600 &&
                     after.worldSchedule->events[1].sequence < after.worldSchedule->events[2].sequence,
                 "Scene queue lost its second-pass limit, news or successors");
@@ -370,7 +371,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto &news = *running.state()->news;
         const auto &events = running.state()->worldSchedule->events;
         require(news.size() == 5 && news[0].type == 3 && news[1].type == 2 && news[2].type == 4 &&
-                    events.front().plot == PlotScene{9, 1} && events.back() == unrelatedEvent,
+                    events.front().plotScene() == PlotScene{9, 1} && events.back() == unrelatedEvent,
                 "Saved overdue and tied successors ran out of order or consumed an unrelated future scene");
     }
     {

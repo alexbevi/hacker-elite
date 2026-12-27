@@ -38,7 +38,7 @@ void isolateComputerActivity(SessionState &state) {
 
 const WorldEvent &campaignEvent(const SessionState &state, PlotScene plot) {
     const auto &events = state.worldSchedule->events;
-    const auto scene = std::ranges::find(events, std::optional{plot}, &WorldEvent::plot);
+    const auto scene = std::ranges::find(events, std::optional{plot}, &WorldEvent::plotScene);
     require(scene != events.end(), "The expected campaign event is unavailable");
     return *scene;
 }
@@ -242,7 +242,7 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
                     world.progress == recovered.progress && world.account.balance == recovered.account.balance - 300 &&
                     std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 4; }) &&
                     successor.date >= world.date + 2 * 86400 && successor.date <= world.date + 2 * 86400 + 11 * 3600 &&
-                    std::ranges::count(events, std::optional{PlotScene{6, 1}}, &WorldEvent::plot) == 1,
+                    std::ranges::count(events, std::optional{PlotScene{6, 1}}, &WorldEvent::plotScene) == 1,
                 "Containment lost its settled outcome or investigation successor");
         require(std::ranges::count_if(*world.news, [&](const auto &story) {
             const auto *title = std::get_if<SessionText>(&story.headline);
@@ -282,7 +282,7 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
         for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
         if (!plotFirst) schedule.insertPlotScene(due, outbreakScene);
         auto control = fixture;
-        std::erase_if(control.worldSchedule->events, [outbreakScene](const auto &event) { return event.plot == outbreakScene; });
+        std::erase_if(control.worldSchedule->events, [outbreakScene](const auto &event) { return event.plotScene() == outbreakScene; });
         const auto run = [&](SessionState state, std::string_view name) {
             const auto expected = *state.worldSchedule;
             const auto storage = saveCampaignBranch(content, std::move(state), name);
@@ -369,7 +369,7 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
         world.worldNextUpdate = deadline;
         const auto before = world;
         auto ordinary = before;
-        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == close; });
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plotScene() == close; });
         const auto controlStorage = saveCampaignBranch(content, ordinary, name + "-ordinary-only");
         auto control = prepareSession(controlStorage, content, ordinary.profile, {}, {}, nullptr, reader);
         GameSession controlGame;
@@ -484,7 +484,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
         world.worldNextUpdate = deadline;
         const auto before = world;
         auto ordinary = before;
-        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == victory; });
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plotScene() == victory; });
         const auto controlStorage = saveCampaignBranch(content, ordinary, name + "-ordinary-only");
         auto control = prepareSession(controlStorage, content, ordinary.profile, {}, {}, nullptr, reader);
         GameSession controlGame;
@@ -524,7 +524,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
                 "The tied GrandTour victory did not retain exactly one dated award receipt");
         const auto &events = candidate.worldSchedule->events;
         require(campaignEvent(candidate, recurrence) == laterOutbreak && campaignEvent(candidate, defeat) == laterDefeat &&
-                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == victory; }),
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == victory; }),
                 "The GrandTour terminal candidate changed the later campaign deadlines");
         for (auto kind : ordinaryNotificationKinds) {
             const auto event = std::ranges::find(events, kind, worldEventKind);

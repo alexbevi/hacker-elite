@@ -1891,6 +1891,14 @@
       },
       "state_schema": null
     },
+    "events.plot-scene": {
+      "script": "src/game/world/consume_once.lua",
+      "exports": {
+        "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "events.bank-robbery": {
       "script": "src/game/world/consume_once.lua",
       "exports": {
