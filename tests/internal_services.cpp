@@ -149,6 +149,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "password-long",
                                 "password-window-failure",
                                 "password-keep-work",
+                                "password-reload",
                                 "password-zorder",
                                 "password-translated",
                                 "password-trace-direct",
@@ -255,6 +256,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         if (replacementLogPanel) shared->developmentPacks = {base, root / (recovery ? "log-undeleter-layout" : "log-deleter-layout")};
         if (caseName == "logs-modifier-layout") shared->developmentPacks = {base, root / "modifier-layout"};
+        if (caseName == "password-reload") shared->developmentPacks = {base, root / "password-view-reload"};
         OnboardingProfile profile{{"Agent", std::string(secret)},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -869,6 +871,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(session.security() && session.security()->progress.tracing,
                     "Accepted Password Breaker target did not begin shared tracing");
             if (replacementPanel || caseName == "password") inspectPanel("targeted");
+            if (caseName == "password-reload") {
+                const auto reloadPanel = [&](std::string_view phase) {
+                    const auto before = *session.passwordBreaker(task);
+                    const auto random = session.state()->randomSeed;
+                    const auto selected = session.tasks()->selected();
+                    const Test::InspectionScenario panel(*renderer, *window, root, "password_panel.lua");
+                    now = panel(std::string(phase), desktop, *shared, now, {
+                        {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},
+                        {"same_task", {}, ScriptKind::Boolean, [&](auto) {
+                            const auto *current = session.passwordBreaker(task);
+                            return current && current->targeted == before.targeted && current->progress == before.progress &&
+                                   session.tasks()->selected() == selected && session.state()->randomSeed == random;
+                        }},
+                    });
+                };
+                reloadPanel("reload_targeted");
+                for (unsigned frame = 0; frame < 10 && desktop.buttons().get(body)->caption == waiting; ++frame)
+                    desktop.update(now += 100);
+                require(desktop.buttons().get(body)->caption != waiting,
+                        "Password panel reload fixture did not publish visible work");
+                reloadPanel("reload_working");
+                require(files(home) == saved, "Password panel reload wrote profile data");
+            }
             if (caseName == "password-keep-work") {
                 const auto controls = desktop.buttons().get(body);
                 click("passwordbreaker_close " + std::to_string(task.instance));

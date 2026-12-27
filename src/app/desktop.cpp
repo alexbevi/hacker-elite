@@ -3979,10 +3979,11 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
     }
 }
 void Desktop::presentPasswordBreaker(TaskHandle task, std::string target) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized, std::move(target),
-        taskWindowActions(task, "password-breaker")));
+        taskWindowActions(task, "password-breaker"), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;

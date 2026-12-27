@@ -65,6 +65,17 @@ def variants(root, base, test_machine=False):
         .replace('breaker .. "waiting"', '"password-panel:waiting"')
         .replace('host.lock_cue("done.wav", 25)', 'host.lock_cue("done.wav", 40)')
     )
+    reload_panel = view_pack(root, model["version"], "password-view-reload", target)
+    reload_manifest = json.loads((reload_panel / "manifest.json").read_text(encoding="utf-8"))
+    moved = source.replace("local x, y = 245, 375", "local x, y = 225, 375")
+    for name, layout in (
+        ("moved", moved),
+        ("bad", moved.replace('return "window"\nend\n\nreturn', 'error("fixture password layout rejection")\nend\n\nreturn')),
+    ):
+        reload_manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(reload_panel / (name + ".json"), reload_manifest)
+        (reload_panel / (name + ".lua")).write_text(layout, encoding="utf-8")
+    shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/password_panel.lua", root / "password_panel.lua")
     if test_machine:
         observer = "software.trace-tracker"

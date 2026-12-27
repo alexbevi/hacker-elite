@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to the in-game password task windows.**
-Preserve the task and its current results while replacing the Lua layout and
-controls. Verify the active and rejected view paths using synthetic fixtures.
+**Extend live reload to the Decypher progress panel.**
+Recompose the Lua panel while preserving the live task, window position and
+displayed progress. Check that rejected controls leave the active panel usable.
 
 ## Desktop and core simulation priorities
 
