@@ -536,9 +536,11 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
                                                                     const WorldEvent &event, bool &applied) {
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
-    const auto deliver = [this, &event, &applied]() -> ScriptValue {
+    const auto target = event.pack->owner + ":events." + event.pack->name;
+    const bool authoredNotice = _security._content->behavior(target).requirements.contains("gateway-ready-notice-v1");
+    const auto deliver = [this, &event, &applied](std::optional<MailResponse> notice) -> ScriptValue {
         if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
-        deliverGatewayExchange(*_security._content, _after, event, _security._cancellation);
+        deliverGatewayExchange(*_security._content, _after, event, _security._cancellation, std::move(notice));
         return {};
     };
     actions.push_back({"exchange_definition", {}, String, [name = order.definition](auto) -> ScriptValue { return name; }});
@@ -549,13 +551,20 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     actions.push_back({"exchange_security_limit", {}, Integer,
         [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
     actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
-    actions.push_back({"deliver_gateway_exchange", {String}, Nil,
-        [deliver, name = order.definition](auto args) -> ScriptValue {
+    const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
+    actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil,
+        [deliver, target, authoredNotice, name = order.definition](auto args) -> ScriptValue {
             if (std::get<std::string>(args[0]) != name)
                 throw std::runtime_error("Gateway exchange requires the saved definition");
-            return deliver();
+            if (!authoredNotice) return deliver(std::nullopt);
+
+            const auto field = [&target](const ScriptValue &key) {
+                return SessionText{target, std::get<std::string>(key), {}};
+            };
+            return deliver(MailResponse{"Uplink Corporation", field(args[1]), field(args[2]), field(args[3])});
         }});
-    actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
+    if (!authoredNotice)
+        actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(std::nullopt); }});
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,

@@ -17,7 +17,8 @@ end
 
 local function deliver_once()
   host.stub_text("exchange_definition", "Gateway")
-  host.expect_string("deliver_gateway_exchange", "Gateway")
+  host.expect_four_strings("deliver_gateway_exchange", "Gateway", "hacker-elite:gateway.exchange.sender",
+    "hacker-elite:gateway.exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")
   host.dispatch(payload, 100, 101)
   return nil
 end

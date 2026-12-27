@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway exchange delivery mail composition to Lua.**
-Let the gateway exchange event choose the catalog recipe for its ready notice.
-Share the checked sender and delivery operation with scheduled hardware
-notices. Verify an already queued order across restore and a failed inbox write.
+**Move gateway exchange purchase mail composition to Lua.**
+Let the order provider choose the catalog recipe for the accepted purchase.
+Keep billing, the captured definition and confirmation mail in one checked
+transaction. Verify that an invalid recipe leaves balance, RNG and queue intact.
 
 ## Desktop and core simulation priorities
 

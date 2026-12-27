@@ -76,6 +76,10 @@ def variants(root, base):
         manifest["replacements"] = {f"hacker-elite:{removal_rule}": "removals"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(f"return {{compose = {compose}}}", encoding="utf-8")
+    authored_delivery = (
+        'host.deliver_gateway_exchange(host.exchange_definition(), "hacker-elite:gateway.exchange.sender", '
+        '"org.example.flow:exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")'
+    )
     deliver = "host.deliver_gateway_exchange(host.exchange_definition())"
     for name, body in {
         "exchange-handler-legacy": "host.apply()",
@@ -83,10 +87,18 @@ def variants(root, base):
                                     "and host.exchange_security_limit() == 2 and host.exchange_value() == 19000); " + deliver,
         "exchange-handler-mismatch": 'host.deliver_gateway_exchange(host.exchange_definition() .. " different")',
         "exchange-handler-error": deliver + '; error("Ready interrupted")',
+        "exchange-handler-authored": authored_delivery,
+        "exchange-handler-foreign": authored_delivery.replace("org.example.flow:", "undeclared:"),
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
+        if name in ("exchange-handler-authored", "exchange-handler-foreign"):
+            manifest["requires"].append("gateway-ready-notice-v1")
+            catalog = folder / "locales/en.json"
+            entries = json.loads(catalog.read_text())
+            entries["messages"]["exchange.ready.subject"] = message("Your gateway is ready to exchange")
+            write_json(catalog, entries)
         event = "events.gateway-exchange"
         manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}

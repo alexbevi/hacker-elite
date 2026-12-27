@@ -592,15 +592,50 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         diskSnapshot(home) == saved,
                     "Rejected delivery changed the paid queue, live gateway or saved profile");
         }
+        if (dynamic) {
+            const auto saved = diskSnapshot(home);
+            auto opened = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
+                                         shared->resources->reader());
+            GameSession replay;
+            replay.publish(opened, *shared->content);
+            auto &full = *replay.state();
+            auto filler = full.messages.back();
+            while (full.messages.size() < 256) {
+                filler.id = full.mail->nextMessageId++;
+                full.messages.push_back(filler);
+            }
+            full.date = deadline + 1;
+            full.worldNextUpdate = 0;
+            const auto before = encodeSessionRecord(full, *shared->content);
+            bool rejected = false;
+            try {
+                (void)replay.prepareWorldUpdate();
+            } catch (const std::runtime_error &) {
+                rejected = true;
+            }
+            require(rejected && encodeSessionRecord(full, *shared->content) == before && diskSnapshot(home) == saved,
+                    "A full inbox changed the queued exchange or its saved profile");
+            require(replay.deleteInboxMessage(replay.revision(), full.messages.size() - 1, full.messages.back().id),
+                    "Could not free an inbox slot for the Ready notice");
+            auto retry = replay.prepareWorldUpdate();
+            replay.commitSecurity(retry);
+            require(full.messages.size() == 256 && !pendingGatewayExchange(full) &&
+                        full.gateway.readyExchange == destination &&
+                        full.messages.back().subject.behavior == "hacker-elite:events.gateway-exchange",
+                    "Ready retry did not commit the exchange and one notice");
+        }
         sweep(deadline + (retryDelivery ? 2 : 1));
         require(!pendingGatewayExchange(world) && world.gateway.readyExchange == destination &&
                     world.gateway.definition == oldGateway.definition && world.messages.size() == initialMessages + 2 &&
-                    world.messages.back().subject.key.ends_with("ready.subject"),
+                    world.messages.back().subject.key.ends_with("ready.subject") &&
+                    world.messages.back().subject.behavior == "hacker-elite:events.gateway-exchange" &&
+                    world.messages.back().sender == "Uplink Corporation",
                 "Due order did not publish Ready mail while preserving the current gateway");
         if (dynamic) {
             const auto saved = diskSnapshot(home);
             for (const std::string_view handler : {"exchange-handler-legacy", "exchange-handler-observe",
-                                                  "exchange-handler-mismatch", "exchange-handler-error"}) {
+                                                  "exchange-handler-mismatch", "exchange-handler-error",
+                                                  "exchange-handler-authored", "exchange-handler-foreign"}) {
                 const auto selected = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
                 GameSession replay;
@@ -608,9 +643,25 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 auto &candidate = *replay.state();
                 candidate.date = deadline + 1;
                 candidate.worldNextUpdate = 0;
-                if (handler == "exchange-handler-legacy" || handler == "exchange-handler-observe") {
+                const bool authored = handler == "exchange-handler-authored";
+                if (authored || handler == "exchange-handler-legacy" || handler == "exchange-handler-observe") {
                     auto pending = replay.prepareWorldUpdate();
                     replay.commitSecurity(pending);
+                    require(candidate.messages.size() == world.messages.size(),
+                            "Replacement handler changed the number of notices");
+                    auto &ready = candidate.messages.back();
+                    const auto &defaultNotice = world.messages.back();
+                    const auto subject = authored ? "Your gateway is ready to exchange" :
+                        formatSessionText(*shared->content, "en", defaultNotice.subject);
+                    require(formatSessionText(selected, "en", ready.subject) == subject &&
+                                formatSessionText(selected, "en", ready.body) ==
+                                    formatSessionText(*shared->content, "en", defaultNotice.body) &&
+                                formatSessionText(selected, "en", ready.from) ==
+                                    formatSessionText(*shared->content, "en", defaultNotice.from),
+                            "Replacement handler used the wrong Ready notice");
+                    ready.from = defaultNotice.from;
+                    ready.subject = defaultNotice.subject;
+                    ready.body = defaultNotice.body;
                     require(candidate.sameWorld(world), "Replacement handler changed the captured gateway exchange");
                 } else {
                     const auto before = encodeSessionRecord(candidate, selected);

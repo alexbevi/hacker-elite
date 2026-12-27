@@ -637,10 +637,16 @@ for `hacker-elite:events.gateway-exchange` requests one checked Ready transition
 The handler reads the saved name with `host.exchange_definition()`, the
 captured limits with `host.exchange_cpu_limit()`, `host.exchange_memory_limit()`
 and `host.exchange_security_limit()`, and the model value with
-`host.exchange_value()`. `host.deliver_gateway_exchange(definition)`
-requires the exact saved name and consumes the event with its captured terms.
-Legacy handlers can use `host.apply()`.
-Its payload retains the purchased order and optional definition snapshot.
+`host.exchange_value()`. The delivery operation requires the exact saved
+name and consumes the event with its captured terms. A handler declaring
+`gateway-ready-notice-v1` calls
+`host.deliver_gateway_exchange(definition, from_key, subject_key, body_key)`
+with qualified catalog keys it may read. The host assigns the gateway service
+sender identity and commits the Ready state and mail together. A full inbox
+leaves the paid event queued for retry. Legacy handlers use the one-argument
+delivery operation or `host.apply()` and receive the original notice recipe.
+
+The payload retains the purchased order and optional definition snapshot.
 Opening converts typed orders in place, preserving the saved deadline and
 insertion sequence. The transition calls `deliver(date, deadline) -> boolean`
 with the candidate clock and the saved deadline. This export has no host
