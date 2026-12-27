@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission-generation event dispatch into Lua.**
-Let the pack handler request a generation attempt and select its successor.
-Verify no-offer outcomes, draw order, and saved ties with expiry and
-interest under default and replacement handlers.
+**Move daily fine-expiry dispatch into Lua.**
+Let the pack handler request processing of due fines and choose the next
+check. Preserve known and disabled phases, saved deadlines, and checked
+publication of legal effects.
 
 ## Desktop and core simulation priorities
 

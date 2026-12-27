@@ -245,6 +245,60 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         session.commitSecurity(next);
     }
 }
+void replayGenerationHandlers(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
+                              const SessionStorage &storage, SessionState &fixture) {
+    using enum WorldEventKind;
+    auto tied = fixture;
+    const auto due = tied.date;
+    tied.date = due + 1;
+    tied.worldNextUpdate = due;
+    tied.loanInterestNext = due;
+    for (auto &event : tied.worldSchedule->events) {
+        const auto kind = worldEventKind(event);
+        if (kind == OfferExpiry || kind == LoanInterest) event.date = due;
+    }
+    std::ranges::sort(tied.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    storage.save(tied, content);
+    const auto checkpoint = storage.load(tied.profile, content);
+    require(checkpoint.has_value(), "Saved generation tie is missing");
+    const auto replay = [&](const ContentSet &selected, bool rejectUpdate = false) {
+        auto opening = prepareSession(storage, selected, tied.profile, {});
+        GameSession session;
+        session.publish(opening, selected);
+        auto &live = *session.state();
+        live.bootComplete = true;
+        if (rejectUpdate) {
+            const auto before = encodeSessionRecord(live, selected);
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(live, selected) == before, "Rejected generation successor published RNG or effects");
+        } else {
+            auto pending = session.prepareWorldUpdate();
+            session.commitSecurity(pending);
+        }
+        const auto saved = storage.load(tied.profile, content);
+        require(saved && saved->record == checkpoint->record, "Replaying the generation tie wrote the checkpoint");
+        return live;
+    };
+    const auto reference = replay(content);
+    require(reference.randomSeed != tied.randomSeed && reference.missionBoard == tied.missionBoard &&
+                reference.loanInterestNext == due + 30 * 86400,
+            "The saved tie lost the no-offer attempt or interest successor");
+    const auto legacy = ContentSet::load({base, root / "generation-handler-legacy"}, &data);
+    require(replay(legacy).sameWorld(reference), "The legacy generation handler diverged on the saved tie");
+    const auto defer = ContentSet::load({base, root / "generation-handler-defer"}, &data);
+    auto expected = reference;
+    expected.randomSeed = tied.randomSeed;
+    auto successor = std::ranges::find(expected.worldSchedule->events, MissionGeneration, worldEventKind);
+    require(successor != expected.worldSchedule->events.end() && successor->date == due + 43200,
+            "Expected generation successor missing from the tie");
+    successor->date += 45;
+    require(replay(defer).sameWorld(expected), "Deferring generation changed tied expiry or interest");
+    (void)replay(ContentSet::load({base, root / "generation-handler-error"}, &data), true);
+    fixture.generation = tied.generation;
+}
+
 void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path &root) {
     struct Case {
         std::string_view name;
@@ -278,6 +332,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                                 WorldEventKind::RecentHackCheck})
             fixture.worldSchedule->insert(kind, later);
         fixture.loanInterestNext = later;
+        if (name == "default") replayGenerationHandlers(data, content, base, root, storage, fixture);
         storage.save(fixture, content);
 
         GameSession session;

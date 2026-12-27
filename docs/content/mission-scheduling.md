@@ -108,9 +108,14 @@ jumps; no rule has an independent catch-up loop. Newly generated jobs observe ra
 changed by earlier mail. The default live rule consumes backdating draws and
 publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
-The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-runs as `hacker-elite:events.mission-generation`. It invokes the selected
-`hacker-elite:missions.generate` rule and requests its successor. Opening
+The [Lua handler](../../packs/hacker-elite/src/game/missions/generation_event.lua)
+runs as `hacker-elite:events.mission-generation`. It can request one attempt
+through `host.generate_mission_offer()` and query
+`host.mission_generation_deadline(date)` independently. Both use the selected
+`hacker-elite:missions.generate` rule. Other stateless handlers can request
+these operations with a supported mission-generation feature. Legacy
+generation handlers can still use `host.apply()` followed by
+`host.next_deadline()`. Opening
 converts legacy typed generation rows to [stateless pack events](sessions.md#stateless-pack-events)
 in place. Each pending generation event gets one attempt on the state left by
 the preceding callbacks. A no-offer result keeps its draws and schedules a

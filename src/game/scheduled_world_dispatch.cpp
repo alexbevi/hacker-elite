@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
 
+#include "content/mission_generation_version.h"
 #include "game/all_deletion_news.h"
 #include "game/bank_robbery_outcome.h"
 #include "game/company_stock.h"
@@ -37,7 +38,7 @@ constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
 struct RecurringEventOperations {
     std::string_view originalName;
-    const char *feature;
+    bool available;
     const char *effectName;
     const char *deadlineName;
     bool &applied;
@@ -46,9 +47,9 @@ struct RecurringEventOperations {
 };
 
 void addRecurringEventBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                               const ResolvedBehavior &handler, RecurringEventOperations operations) {
+                               RecurringEventOperations operations) {
     const bool legacy = event.pack->owner == "hacker-elite" && event.pack->name == operations.originalName;
-    if (!legacy && !handler.requirements.contains(operations.feature)) return;
+    if (!legacy && !operations.available) return;
 
     using enum ScriptKind;
     const auto effect = [&applied = operations.applied, apply = std::move(operations.apply)](auto) -> ScriptValue {
@@ -330,11 +331,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._reset.nextDeadline(date);
             }},
-        {WorldEventKind::MissionGeneration,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionGeneration(); },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return dispatch._security._generation.nextDeadline(date);
-            }},
         {WorldEventKind::NpcMissionDispatch,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMission(event); },
             [](ScheduledDispatch &dispatch, std::uint32_t) {
@@ -443,31 +439,41 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool recentHacksApplied = false;
     bool interestApplied = false;
     bool offerExpiryApplied = false;
+    bool generationApplied = false;
     if (event.pack->stateless) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
         const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);
-        addRecurringEventBindings(actions, event, handler,
-            {"company-growth", "company-growth-v1", "grow_companies", "company_growth_deadline", growthApplied,
+        addRecurringEventBindings(actions, event,
+            {"company-growth", handler.requirements.contains("company-growth-v1"),
+             "grow_companies", "company_growth_deadline", growthApplied,
              [this, &content, cancellation] { applyMonthlyCompanyGrowth(content, _after, cancellation); },
              [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }});
-        addRecurringEventBindings(actions, event, handler,
-            {"membership-fee", "membership-fee-v1", "collect_membership_fee", "membership_fee_deadline", feeApplied,
+        addRecurringEventBindings(actions, event,
+            {"membership-fee", handler.requirements.contains("membership-fee-v1"),
+             "collect_membership_fee", "membership_fee_deadline", feeApplied,
              [this, &content, cancellation] { _after = prepareMembershipFee(content, _after, cancellation); },
              [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }});
-        addRecurringEventBindings(actions, event, handler,
-            {"recent-hack-check", "recent-hacks-v1", "update_recent_hacks", "recent_hack_deadline", recentHacksApplied,
+        addRecurringEventBindings(actions, event,
+            {"recent-hack-check", handler.requirements.contains("recent-hacks-v1"),
+             "update_recent_hacks", "recent_hack_deadline", recentHacksApplied,
              [this, &content, cancellation] { updateRecentHacks(content, _after, cancellation); },
              [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }});
-        addRecurringEventBindings(actions, event, handler,
-            {"offer-expiry", "mission-expiry-v1", "expire_offers", "offer_expiry_deadline", offerExpiryApplied,
+        addRecurringEventBindings(actions, event,
+            {"offer-expiry", handler.requirements.contains("mission-expiry-v1"),
+             "expire_offers", "offer_expiry_deadline", offerExpiryApplied,
              [this] {
                  auto expiry = _security._expiry.expire(_after);
                  _effects.agedComputerLogs |= expiry.logsChanged;
                  _after = std::move(expiry.state);
              },
              [this](auto date) { return _security._expiry.nextDeadline(date); }});
+        addRecurringEventBindings(actions, event,
+            {"mission-generation", missionGenerationVersion(handler.requirements) != 0,
+             "generate_mission_offer", "mission_generation_deadline", generationApplied,
+             [this] { applyMissionGeneration(); },
+             [this](auto date) { return _security._generation.nextDeadline(date); }});
     }
     bool applied = false;
     const auto packEvents = packEventAdapters();

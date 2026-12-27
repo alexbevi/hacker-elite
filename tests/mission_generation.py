@@ -10,6 +10,8 @@ import sys
 import tempfile
 
 from archive_probe import archive
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
 from session_startup import fixtures as prepare_startup_resources
 from tiff_probe import tiff
 
@@ -222,6 +224,21 @@ end
             'bad-move': source.replace('return nil', 'host.offer_move(1, 1); return nil'),
         }
         model = json.loads((base / 'manifest.json').read_text())
+        for name, body in {
+            'generation-handler-legacy': 'host.apply(); host.reschedule(host.next_deadline())',
+            'generation-handler-defer': 'host.reschedule(host.mission_generation_deadline(deadline) + 45)',
+            'generation-handler-error': 'host.generate_mission_offer(); host.reschedule(deadline)',
+        }.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            event = 'events.mission-generation'
+            manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+            manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/flow.lua').write_text(
+                'return {accepts=function(payload) return payload=="" end,'
+                f'dispatch=function(_, deadline) {body}; return nil end}}', encoding='utf-8')
         source_exports = model['behaviors']['missions.generate']['exports']
         for name, script in variants.items():
             if 'generate=generate' not in script:

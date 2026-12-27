@@ -1946,7 +1946,7 @@
       "state_schema": null
     },
     "events.mission-generation": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/missions/generation_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
