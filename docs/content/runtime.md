@@ -1239,16 +1239,15 @@ The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop validates the list when it opens and
 tries the handlers in that order until one accepts the event. Relaunch after
-editing the policy. For older lists, Desktop inserts an omitted
-`remote-simulation` first and an omitted `secondary-release` before the
-first ordinary handler, after the simulation if it comes first.
+editing the policy. For older lists, Desktop fills in omitted handlers
+from the default prefix `remote-simulation secondary-release captured-pointer`
+before ordinary input, preserving any explicit placement.
 
 The bundled order gives `remote-simulation` first access while a live
-simulation is open, then tries `secondary-release`. A pack can place
-deselection ahead of simulation or ordinary input. Desktop prepares ordinary
-input once before the first ordinary handler, including checking pointer
-capture and updating the event time of existing views. A closed or retired
-simulation declines subsequent events.
+simulation is open, then tries `secondary-release` and `captured-pointer`.
+A pack can prioritize a live capture even when a simulation is open.
+Desktop updates existing views' event times once before the first ordinary
+handler. A closed simulation or retired capture declines subsequent events.
 
 Development shortcuts are checked before the early input order. The bundled
 ordinary handlers give file tools, IP Lookup and the remote page the first

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move captured pointer precedence into the desktop input order.**
-Place the existing capture route alongside simulation and secondary release.
-Keep coordinate tracking and live-owner checks in C++. Replay a captured drop
-and a replacement policy that changes input precedence.
+**Move development shortcut precedence into the desktop input order.**
+Let the selected policy place reload input among the other handlers. Keep
+development mode and window checks native. Replay a deferred release and
+a failed reload while preserving the active view.
 
 ## Desktop and core simulation priorities
 

@@ -3401,6 +3401,12 @@ void Desktop::consume(std::uint32_t now) {
         _messages.raise();
     }
 }
+bool Desktop::deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
+    if (event.type != SDL_EVENT_MOUSE_MOTION && event.type != SDL_EVENT_MOUSE_BUTTON_UP) return false;
+    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer));
+    return desktop.routeCapturedPointer(event, window);
+}
+
 bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) {
     const bool motion = event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window;
     const bool release = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window &&
@@ -3468,8 +3474,7 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
     return false;
 }
 
-bool Desktop::prepareDesktopInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now) {
-    if (routeCapturedPointer(event, window)) return true;
+void Desktop::prepareDesktopInput(const SDL_Event &event, std::uint32_t now) {
     _header->setEventTime(now);
     for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
     for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
@@ -3506,7 +3511,6 @@ bool Desktop::prepareDesktopInput(const SDL_Event &event, SDL_WindowID window, s
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
         tool->setEventTime(now);
     }
-    return false;
 }
 
 void Desktop::event(const SDL_Event &event, std::uint32_t now) {
@@ -3516,14 +3520,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
     if (!_shared->developmentPacks.empty() && developmentInput(event, window)) return;
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
-    bool prepared = false;
-    for (const auto handler : _earlyInputHandlers) {
-        if (!prepared && handler != deliverSimulationInput && handler != deliverSecondaryRelease) {
-            if (prepareDesktopInput(event, window, now)) return;
-            prepared = true;
-        }
+    for (const auto handler : _earlyInputHandlers)
         if (handler(*this, event, now, enter)) return;
-    }
     if (!_remotePage.formEvent(*this, event, now, enter))
         _buttons.event(*_renderer, event);
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
@@ -3537,6 +3535,7 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
     static constexpr DesktopOperation<EarlyInput> handlers[]{
         {"remote-simulation", deliverSimulationInput},
         {"secondary-release", deliverSecondaryRelease},
+        {"captured-pointer", deliverCapturedPointer},
         {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
                 if (!tool->event(event)) continue;
@@ -3622,13 +3621,22 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
+    constexpr std::array<EarlyInput, 3> legacyPrefix{
+        deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
+    };
     try {
-        constexpr std::array<EarlyInput, 2> legacyPrefix{deliverSimulationInput, deliverSecondaryRelease};
         _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const EarlyInput>{legacyPrefix});
     } catch (const std::exception &) {
         record(target, "Invalid Desktop early input order; using recovery order");
         for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
     }
+    const auto ordinary = std::ranges::find_if(_earlyInputHandlers, [&](EarlyInput handler) {
+        return std::ranges::find(legacyPrefix, handler) == legacyPrefix.end();
+    });
+    _earlyInputHandlers.insert(ordinary, [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+        d.prepareDesktopInput(event, now);
+        return false;
+    });
 }
 
 void Desktop::prepareFormInput(const ContentSet &content) {

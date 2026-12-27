@@ -324,9 +324,10 @@ private:
     bool installRemoteView(RemoteEntry entry);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     bool routeCapturedPointer(const SDL_Event &event, SDL_WindowID window);
-    bool prepareDesktopInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now);
+    void prepareDesktopInput(const SDL_Event &event, std::uint32_t now);
     static bool deliverSimulationInput(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     static bool deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
+    static bool deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});

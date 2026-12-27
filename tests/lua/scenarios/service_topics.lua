@@ -425,9 +425,28 @@ local function enter_exercise(name)
     target = "custom-launcher"
     assert(host.caption(target) == "O" and host.bounds(target, "x") == 310)
   end
-  local saved = host.record()
-  host.click(target)
-  assert(host.exists(close_exercise) and not host.exists(target) and host.record() == saved)
+  if name == "reopen" then
+    local title = host.start_tutorial()
+    local x, y = host.bounds(title, "x"), host.bounds(title, "y")
+    host.mouse(title, true)
+    host.drag_to(x + 31, y + 21)
+    assert(host.bounds(title, "x") == x + 30)
+    local saved = host.record()
+
+    host.activate(target)
+    host.key("Left Shift", false)
+    assert(host.exists(close_exercise) and not host.exists(target) and host.record() == saved)
+    local node = "protovision_simulation_node 0"
+    host.sounds("sounds/zap.wav", -1)
+    host.mouse(node, false)
+    assert(host.bounds(title, "x") == host.bounds(node, "x"))
+    assert(host.sounds("sounds/zap.wav", -1) == 0, "Simulation received the captured release")
+    host.retire_tutorial()
+  else
+    local saved = host.record()
+    host.click(target)
+    assert(host.exists(close_exercise) and not host.exists(target) and host.record() == saved)
+  end
   if name == "preview" then host.manifest("original") end
 end
 

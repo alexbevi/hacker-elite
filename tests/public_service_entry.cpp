@@ -587,6 +587,27 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             tour.desktop.event(event, ++f.now);
             return {};
         }},
+        {"start_tutorial", {}, String, [&](Args) {
+            tour.desktop.runTutorial(f.now);
+            const auto tutorial = game.tasks()->first("Tutorial");
+            require(bool(tutorial), "Could not create the pointer capture owner");
+            return "tutorial_title " + std::to_string(tutorial.instance);
+        }},
+        {"retire_tutorial", {}, Nil, [&](Args) -> ScriptValue {
+            require(game.tasks()->remove(game.tasks()->first("Tutorial")), "Could not retire the pointer capture owner");
+            tour.desktop.update(f.now);
+            return {};
+        }},
+        {"drag_to", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(input.window);
+            event.motion.state = SDL_BUTTON_LMASK;
+            check(SDL_RenderCoordinatesToWindow(&tour.renderer, float(number(args[0])), float(number(args[1])),
+                                                &event.motion.x, &event.motion.y));
+            tour.desktop.event(event, ++f.now);
+            return {};
+        }},
         {"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             input.point(static_cast<float>(number(a[0])), static_cast<float>(number(a[1])), true);
             return {};
