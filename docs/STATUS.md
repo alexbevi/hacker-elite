@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Expose the checked loan-interest effect to declared stateless handlers](ENGINE_PLAN.md#next-checkpoint).
+- [Let stateless Lua handlers compose inbox notices with named arguments](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

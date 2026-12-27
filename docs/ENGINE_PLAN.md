@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Expose the checked loan-interest effect to declared stateless handlers.**
-Let a selected handler opt in to collecting interest through its declared
-capability. Preserve the original event, deadline rules and duplicate-effect
-checks. Exercise a replacement handler across save and restore.
+**Let stateless Lua handlers compose inbox notices with named arguments.**
+Expose checked catalog arguments for the existing notice effect. Keep
+producer authority, capacity and identity checks in C++. Exercise an
+authored notice across the scheduler and a fresh restore.
 
 ## Desktop and core simulation priorities
 

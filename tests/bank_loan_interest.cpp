@@ -207,7 +207,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         const std::array<std::int32_t,3> otherLoans = cap ? std::array{7205,7210,7215} : std::array{7619,8063,8533};
         for (unsigned month = 0; month < 3; ++month) {
             const auto before = encodeSessionRecord(expected, *selection);
-            auto charged = event.prepareEvent(expected);
+            auto [charged, nextDeadline] = event.prepareEvent(expected, *expected.loanInterestNext);
             require(encodeSessionRecord(expected, *selection) == before, "Event preparation changed accepted world");
             const auto &refs = *expected.financial->playerAccounts;
             std::vector<FinancialAccountReference> chargedRefs;
@@ -215,7 +215,8 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             require(charged.messages.size() == expected.messages.size() + chargedRefs.size() &&
                         charged.account.balance == world.account.balance && charged.account.logs == world.account.logs &&
                         charged.randomSeed == world.randomSeed && charged.financial->people == world.financial->people &&
-                        charged.loanInterestNext == *expected.loanInterestNext + 2592000,
+                        charged.loanInterestNext == expected.loanInterestNext &&
+                        nextDeadline == *expected.loanInterestNext + 2592000,
                     "Event changed unrelated facts or scheduled per account");
             require(charged.account.loan == currentLoans[month] &&
                         charged.financialAccount({Test::companyInternal,INT32_MAX})->loan == otherLoans[month] &&
@@ -235,11 +236,12 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             auto restored = decodeSessionRecord(encodeSessionRecord(expected,*selection), profile, *selection);
             BankLoanTerms freshTerms(*selection);
             BankLoanInterest fresh(*selection, freshTerms);
-            require(fresh.prepareEvent(restored).sameWorld(charged), "Saved multi-account continuation diverged");
+            auto replayed = fresh.prepareEvent(restored, *restored.loanInterestNext);
+            require(replayed.state.sameWorld(charged) && replayed.nextDeadline == nextDeadline,
+                    "Saved multi-account continuation diverged");
             auto unchanged = charged;
             unchanged.account.loan = expected.account.loan;
             unchanged.messages = expected.messages; unchanged.mail = expected.mail;
-            unchanged.loanInterestNext = expected.loanInterestNext;
             for (auto &bank : unchanged.financial->banks) {
                 auto entries = bank.accounts.entries();
                 const auto *original = expected.findFinancialBank(bank.host);
@@ -251,24 +253,28 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 bank.accounts = FinancialBank::restore(std::move(entries),bank.accounts.previousNumber());
             }
             require(unchanged.sameWorld(expected), "Interest changed balance, histories, cursor, links or records");
+            charged.loanInterestNext = nextDeadline;
             expected = std::move(charged);
         }
         auto full = world;
         auto message = full.messages.front();
         while (full.messages.size() < 255) { message.id = full.mail->nextMessageId++; full.messages.push_back(message); }
         const auto before = encodeSessionRecord(full,*selection);
-        rejects([&] { event.prepareEvent(full); });
+        rejects([&] { event.prepareEvent(full, *full.loanInterestNext); });
         require(!event.checkActive() && encodeSessionRecord(full,*selection) == before,
                 "Later notice failure published some loans or left the rule active");
     }
-    auto defaultSaved = rule.prepareEvent(world);
-    auto changedProvider = decodeSessionRecord(encodeSessionRecord(defaultSaved,content),profile,custom);
+    auto defaultCharge = rule.prepareEvent(world, *world.loanInterestNext);
+    defaultCharge.state.loanInterestNext = defaultCharge.nextDeadline;
+    auto changedProvider = decodeSessionRecord(encodeSessionRecord(defaultCharge.state,content),profile,custom);
     BankLoanInterest reselected(custom,customTerms);
-    const auto changedCharge = reselected.prepareEvent(changedProvider);
+    const auto [changedCharge, changedDeadline] = reselected.prepareEvent(changedProvider,
+                                                                            *changedProvider.loanInterestNext);
     require(changedCharge.account.loan == 3055 &&
                 changedCharge.financialAccount({Test::companyInternal,INT32_MAX})->loan == 7624 &&
                 changedCharge.financialAccount({world.account.bank,-17})->loan == -1968526679 &&
-                changedCharge.loanInterestNext == *defaultSaved.loanInterestNext + 2592000,
+                changedCharge.loanInterestNext == changedProvider.loanInterestNext &&
+                changedDeadline == defaultCharge.nextDeadline + 2592000,
             "Changed provider reset saved loans or phase instead of applying the new rule");
     const auto lower = ContentSet::load({base, examples / "org.example.loan-terms"}, &data);
     BankLoanTerms lowerTerms(lower);

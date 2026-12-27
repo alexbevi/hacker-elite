@@ -34,6 +34,10 @@ struct LoanInterestEvaluation {
     bool operator==(const LoanInterestEvaluation &) const = default;
 };
 enum class LoanInterestAccounts { Registered, BeforeRegistration };
+struct LoanInterestEventResult {
+    SessionState state;
+    std::uint32_t nextDeadline;
+};
 
 // Evaluates one admitted event, without publishing state or checking whether it
 // is due. ContentSet and the selected terms owner must outlive this rule.
@@ -43,9 +47,9 @@ public:
     BankLoanInterest(const BankLoanInterest &) = delete;
     BankLoanInterest &operator=(const BankLoanInterest &) = delete;
     LoanInterestEvaluation evaluate(const LoanInterestInput &input);
-    // Compose every charged Player loan, notice and successor privately after
-    // the dispatcher detaches the event queue. The caller publishes the result.
-    SessionState prepareEvent(const SessionState &state, LoanInterestAccounts accounts = LoanInterestAccounts::Registered);
+    // The dispatcher detaches the event queue and owns the accepted deadline.
+    LoanInterestEventResult prepareEvent(const SessionState &state, std::uint32_t deadline,
+                                         LoanInterestAccounts accounts = LoanInterestAccounts::Registered);
     bool checkActive();
     void cancel() noexcept { fail(); }
 

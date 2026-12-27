@@ -384,7 +384,7 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         auto restored = decodeSessionRecord(encodeSessionRecord(captured, content), f.profile, selected);
         BankLoanTerms terms(selected);
         BankLoanInterest interest(selected, terms);
-        auto charged = interest.prepareEvent(restored);
+        auto charged = interest.prepareEvent(restored, *restored.loanInterestNext).state;
         require(charged.messages.back().sender == restored.findComputer(restored.account.bank)->name &&
                     charged.account.loan == 3050,
                 "Changed initializer replaced a saved bank computer name");

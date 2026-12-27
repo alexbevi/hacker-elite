@@ -196,12 +196,13 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                          return {};
                      }});
 }
-SessionState BankLoanInterest::prepareEvent(const SessionState &state, LoanInterestAccounts accounts) {
+LoanInterestEventResult BankLoanInterest::prepareEvent(const SessionState &state, std::uint32_t deadline,
+                                                       LoanInterestAccounts accounts) {
     state.validate(*_content);
-    require(!state.worldSchedule && state.loanInterestNext && state.mail && checkActive());
+    require(!state.worldSchedule && deadline && state.mail && checkActive());
     auto after = state;
     try {
-        LoanInterestInput input{*after.loanInterestNext, {}};
+        LoanInterestInput input{deadline, {}};
         std::vector<FinancialAccountReference> references;
         // Standalone storage prepares the account early, but the native
         // opening interest event runs before the Player's bank registration.
@@ -250,10 +251,9 @@ SessionState BankLoanInterest::prepareEvent(const SessionState &state, LoanInter
             }
             bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
         }
-        after.loanInterestNext = result.nextDeadline;
         after.validate(*_content);
         require(checkActive());
-        return after;
+        return {std::move(after), result.nextDeadline};
     } catch (...) {
         fail();
         throw;

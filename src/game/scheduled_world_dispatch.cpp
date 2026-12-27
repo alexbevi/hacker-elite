@@ -364,7 +364,8 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchDue(std::span<const WorldEvent> due);
     void evaluate(const WorldEvent &event);
-    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available,
+                                 std::optional<std::uint32_t> &nextDeadline);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
@@ -439,28 +440,30 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
 }
 
 void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(std::vector<ScriptHostFunction> &actions,
-                                                                const WorldEvent &event, bool &applied) {
-    if (event.pack->owner != "hacker-elite" || event.pack->name != "loan-interest") return;
+                                                                const WorldEvent &event, bool available,
+                                                                std::optional<std::uint32_t> &nextDeadline) {
+    const bool legacy = worldEventKind(event) == WorldEventKind::LoanInterest;
+    if (!legacy && !available) return;
 
     using enum ScriptKind;
-    const auto successor = [this]() -> ScriptValue {
-        return std::int64_t(_after.loanInterestNext.value());
+    const auto charge = [this, &nextDeadline, deadline = event.date](auto) -> ScriptValue {
+        if (nextDeadline) throw std::runtime_error("Duplicate pack event effect");
+        auto result = _security._interest.prepareEvent(_after, deadline, _interestAccounts);
+        _after = std::move(result.state);
+        nextDeadline = result.nextDeadline;
+        return std::int64_t(result.nextDeadline);
     };
-    const auto charge = [this, &applied, deadline = event.date, successor]() -> ScriptValue {
-        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
-        _after.loanInterestNext = deadline;
-        _after = _security._interest.prepareEvent(_after, _interestAccounts);
-        return successor();
-    };
-    actions.push_back({"charge_loan_interest", {}, Integer, [charge](auto) { return charge(); }});
-    actions.push_back({"apply", {}, Nil, [charge](auto) -> ScriptValue {
-        (void)charge();
-        return {};
-    }});
-    actions.push_back({"next_deadline", {}, Integer, [successor, &applied](auto) -> ScriptValue {
-        if (!applied) throw std::runtime_error("Interest deadline requires the event effect");
-        return successor();
-    }});
+    actions.push_back({"charge_loan_interest", {}, Integer, charge});
+    if (legacy) {
+        actions.push_back({"apply", {}, Nil, [charge](auto args) -> ScriptValue {
+            (void)charge(args);
+            return {};
+        }});
+        actions.push_back({"next_deadline", {}, Integer, [&nextDeadline](auto) -> ScriptValue {
+            if (!nextDeadline) throw std::runtime_error("Interest deadline requires the event effect");
+            return std::int64_t(*nextDeadline);
+        }});
+    }
 }
 
 void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
@@ -545,18 +548,19 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool growthApplied = false;
     bool feeApplied = false;
     bool recentHacksApplied = false;
-    bool interestApplied = false;
+    std::optional<std::uint32_t> interestDeadline;
     bool offerExpiryApplied = false;
     bool generationApplied = false;
     bool fineExpiryApplied = false;
     bool resetApplied = false;
     bool npcDispatchApplied = false;
     if (event.pack->stateless) {
-        addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
         const auto target = event.pack->owner + ":events." + event.pack->name;
         const auto handler = content.behavior(target);
+        addLoanInterestBindings(actions, event, handler.requirements.contains("bank-loan-interest-v3"),
+                                interestDeadline);
         if (handler.requirements.contains("pack-event-notice-v1")) {
             using enum ScriptKind;
             actions.push_back({"deliver_notice", {String, String, String}, Nil,

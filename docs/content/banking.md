@@ -14,12 +14,18 @@ its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
 call handles one admitted event, including an empty captured account list.
 The [stateless pack event](sessions.md#stateless-pack-events) `loan-interest`
 uses its [Lua handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua).
-`host.charge_loan_interest()` can run once per interest event. It stages the
-selected rule's charges and returns its proposed successor from the saved
-deadline. The handler decides whether to collect and which later deadline
-to request with `host.reschedule(date)`. The completed queue requires at
-least one pending interest event. Existing handlers can still use
-`host.apply()` followed by `host.next_deadline()`.
+The selected stateless handler may call `host.charge_loan_interest()` once
+per event by declaring `bank-loan-interest-v3`. The effect stages the
+selected rule's charges and returns its proposed successor from that
+event's saved deadline. The handler decides whether to collect and can
+request a later deadline with `host.reschedule(date)`. A pack's own event
+retains its owner, name and payload. Collecting on that event leaves the
+built-in monthly event and its first pending deadline intact.
+
+The completed queue requires at least one pending built-in interest event.
+Existing handlers for that event may still use `host.apply()` followed by
+`host.next_deadline()` and retain the original bindings without declaring the
+capability.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

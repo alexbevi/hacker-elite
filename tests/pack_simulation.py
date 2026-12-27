@@ -320,8 +320,86 @@ def opening_events(root):
         run(broken_home, "new", broken, reject=True)
 
 
+def interest_events(root):
+    owner = "interest-event"
+    home = root / owner
+    home.mkdir()
+    pack = opening_pack(root / "interest-provider", owner, 'host.schedule("pulse", "repeat", now + 60)')
+    manifest_file = pack / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    manifest["requires"].append("bank-loan-interest-v3")
+    manifest_file.write_text(json.dumps(manifest))
+
+    effect = """
+        local next_deadline = host.charge_loan_interest()
+        assert(next_deadline == deadline + 2592000)
+    """
+
+    def replacement(name, extra="", *, authorized=True):
+        folder = root / name
+        folder.mkdir()
+        variant = json.loads(manifest_file.read_text())
+        variant.update(id=name, title="Interest handler fixture")
+        variant["requires"].remove("pack-opening-events-v1")
+        if not authorized:
+            variant["requires"].remove("bank-loan-interest-v3")
+        del variant["behaviors"]["opening-events"]
+        variant["dependencies"][owner] = manifest["version"]
+        variant["replacements"] = {f"{owner}:events.pulse": "events.pulse"}
+        (folder / "manifest.json").write_text(json.dumps(variant))
+        (folder / "pulse.lua").write_text(f"""
+            return {{
+              accepts = function(payload) return payload == "repeat" end,
+              dispatch = function(_, deadline, now)
+                assert(now > deadline)
+                {effect}
+                {extra}
+                host.reschedule(deadline + 180)
+                return nil
+              end
+            }}
+        """)
+        return folder
+
+    selected = replacement("selected-interest")
+    denied = replacement("undeclared-interest", authorized=False)
+    duplicate = replacement("duplicate-interest", "host.charge_loan_interest()")
+
+    def event(state, pack_owner, name):
+        entry, = (entry for entry in state["world_schedule"]["events"]
+                  if entry.get("pack", {}).get("owner") == pack_owner
+                  and entry["pack"]["name"] == name)
+        return entry
+
+    run(home, "new", pack)
+    initial = latest(home)["state"]
+    monthly = event(initial, "hacker-elite", "loan-interest")
+    custom = event(initial, owner, "pulse")
+    assert initial["account"]["loan"] == 3000 and monthly["date"] > custom["date"] + 180
+
+    run(home, "equal", pack, selected)
+    before = latest(home)["state"]
+    assert before["account"]["loan"] == 3000 and event(before, owner, "pulse") == custom
+    for rejected in (denied, duplicate):
+        run(home, "reject", pack, rejected)
+
+    for loan in (3050, 3151):
+        run(home, "advance", pack, selected)
+        state = latest(home)["state"]
+        successor = event(state, owner, "pulse")
+        assert state["account"]["loan"] == loan and state["account"]["balance"] == before["account"]["balance"]
+        assert successor["date"] == custom["date"] + 180 and successor["sequence"] > custom["sequence"]
+        assert successor["pack"] == custom["pack"] and event(state, "hacker-elite", "loan-interest") == monthly
+        assert len(state["messages"]) == len(before["messages"]) + 1
+        last = state["messages"][-1]
+        assert last["to"] == "PLAYER" and last["sender"] == "Uplink International Bank"
+        assert last["date"] == custom["date"] + 1 and last["subject"]["key"] == "hacker-elite:loan-interest.subject"
+        before, custom = state, successor
+
+
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
     upgrade(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
+    interest_events(Path(directory))
