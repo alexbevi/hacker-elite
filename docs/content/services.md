@@ -341,12 +341,14 @@ It must call that stage's operation once with those exact values.
 `host.install_hardware_order(kind, amount, price)` runs installation.
 Warning providers declaring `hardware-warning-notice-v1` call
 `host.warning_notice(from_key, subject_key, body_key, item_key)` once before
-issuing the warning. The host attaches the captured amount as the item's
-`amount` argument and binds the item recipe to the body's `item` argument.
-The selected warning provider must have catalog access to each key. The
-stored sender identity is the hardware service. Older warning providers use
-the original notice recipe. Legacy handlers may call `host.apply()` to apply
-their stage's effect.
+issuing the warning. With `hardware-install-notice-v1`, the install operation
+returns whether it refunded the order. The handler must then call
+`host.installation_notice(from_key, subject_key, body_key, item_key)` once.
+The host attaches the captured amount as the item's `amount` argument and
+binds the item recipe to the body's `item` argument in both stages.
+The selected event provider must have catalog access to each key. C++ stores
+the hardware service as the sender. Providers without these capabilities use
+the original notice recipes and may call `host.apply()` for their stage.
 
 Opening converts typed hardware events in place, preserving both deadlines
 and insertion sequences. The selected market provider supplies the hardware

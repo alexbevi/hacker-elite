@@ -868,7 +868,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         if (!custom) {
             const auto checkpoint = shared->sessions->load(profile, content);
             require(checkpoint.has_value(), "Paid installation checkpoint is missing");
-            for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase"}) {
+            for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase",
+                                        "install-handler-missing-notice"}) {
                 const auto replacement = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, replacement, profile, {}, {}, nullptr,
                                              shared->resources->reader());
@@ -880,7 +881,21 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                 if (std::string_view(handler) == "install-handler-legacy") {
                     auto update = replay.prepareWorldUpdate();
                     replay.commitSecurity(update);
-                    require(live.sameWorld(state), "Legacy handler diverged on the saved installation");
+                    require(live.messages.size() == state.messages.size(), "Legacy handler lost an installation notice");
+                    const auto countBeforeDelivery = mailCount;
+                    auto comparable = live;
+                    for (auto i = countBeforeDelivery; i < live.messages.size(); ++i) {
+                        const auto &oldNotice = live.messages[i];
+                        const auto &newNotice = state.messages[i];
+                        require(formatSessionText(replacement, "en", oldNotice.from) == formatSessionText(content, "en", newNotice.from) &&
+                                    formatSessionText(replacement, "en", oldNotice.subject) == formatSessionText(content, "en", newNotice.subject) &&
+                                    formatSessionText(replacement, "en", oldNotice.body) == formatSessionText(content, "en", newNotice.body),
+                                "Legacy notice rendered different text");
+                        comparable.messages[i].from = newNotice.from;
+                        comparable.messages[i].subject = newNotice.subject;
+                        comparable.messages[i].body = newNotice.body;
+                    }
+                    require(comparable.sameWorld(state), "Legacy handler diverged on the saved installation");
                 } else {
                     const auto before = encodeSessionRecord(live, replacement);
                     bool rejected = false;
@@ -912,6 +927,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         } else {
             require(state.account.balance == expected && state.gateway.files == bank,
                     "Custom price or unrelated hardware changed at delivery");
+            const auto &installed = state.messages.back();
+            require(installed.sender == "Uplink Corporation" &&
+                        installed.subject.behavior == "hacker-elite:events.hardware-install" &&
+                        formatSessionText(content, "en", installed.subject) == "Upgrade ready" &&
+                        formatSessionText(content, "en", installed.body).find("60 GHz") != std::string::npos,
+                    "Selected installation notice lost its subject, saved amount or sender");
         }
         sweep(date + installDelay + 2);
         require(state.messages.size() == mailCount + count, "A delivered order replayed");

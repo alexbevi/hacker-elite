@@ -146,9 +146,8 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     return HardwarePurchaseOutcome::Ordered;
 }
 
-void deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                     const Resources::Reader &resources, ScriptCancellation cancellation,
-                     const std::optional<HardwareWarningText> &warningText) {
+HardwareDeliveryOutcome deliverHardware(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+    const Resources::Reader &resources, ScriptCancellation cancellation) {
     const auto order = hardwareEventOrder(event);
     const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
     const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway);
@@ -210,21 +209,36 @@ void deliverHardware(const ContentSet &content, SessionState &candidate, const W
         require(warning);
     }
     if (gateway.proximity) gateway.proximity = proximity;
-    if (action == "refund")
+    if (action == "refund") {
         candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
-    const std::string_view notice = warning ? "warning" : action != "refund" ? "installed" :
-        order.kind == HardwareKind::Security ? "security-refunded" : "refunded";
-    const auto warningField = [](const std::string &key) {
-        return SessionText{"hacker-elite:events.hardware-warning", key, {}};
+        return HardwareDeliveryOutcome::Refunded;
+    }
+    return warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
+}
+
+void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
+    std::string_view producer, const HardwareDeliveryText &text) {
+    const auto field = [producer](const std::string &key) {
+        return SessionText{std::string(producer), key, {}};
     };
-    auto from = warningText ? warningField(warningText->from) : marketText("sender");
-    auto subject = warningText ? warningField(warningText->subject) : marketText(std::string(notice) + ".subject");
-    auto body = warningText ? warningField(warningText->body) : marketText(std::string(notice) + ".body");
-    auto item = warningText ? warningField(warningText->item) : marketText(hardwareKindName(order.kind));
+    auto body = field(text.body);
+    auto item = field(text.item);
     item.arguments.emplace("amount", std::int64_t(order.amount));
     body.references.emplace("item", std::move(item));
-    candidate = prepareActorNotice(content, candidate, PlayerActor{},
-        {"Uplink Corporation", std::move(from), std::move(subject), std::move(body)}, cancellation);
+    appendPlayerNotice(candidate, field(text.from), field(text.subject), std::move(body), "Uplink Corporation");
+}
+
+void appendLegacyHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
+    HardwareDeliveryOutcome outcome) {
+    std::string notice = "installed";
+    if (outcome == HardwareDeliveryOutcome::Warning)
+        notice = "warning";
+    else if (outcome == HardwareDeliveryOutcome::Refunded)
+        notice = order.kind == HardwareKind::Security ? "security-refunded" : "refunded";
+    const std::string prefix = "hacker-elite:hardware.market.";
+    appendHardwareDeliveryNotice(candidate, order, hardwareMarketTarget,
+        {prefix + "sender", prefix + notice + ".subject", prefix + notice + ".body",
+         prefix + std::string(hardwareKindName(order.kind))});
 }
 
 bool GameSession::hasHardwareMarketAccess(const ContentSet &content) {

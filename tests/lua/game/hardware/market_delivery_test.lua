@@ -6,33 +6,53 @@ local memory_order = '{"amount":8,"category":"memory","price":3000}'
 local function cases()
   host.test("warning_event", "hacker-elite:events.hardware-warning", "")
   host.test("install_event", "hacker-elite:events.hardware-install", "")
+  host.test("memory_refund_notice", "hacker-elite:events.hardware-install", "")
+  host.test("security_refund_notice", "hacker-elite:events.hardware-install", "")
   host.test("warning_wraps_proximity", market, "")
   host.test("cpu_replaces_first_slowest", market, "")
   host.test("memory_refund_after_capacity_change", market, "")
   return nil
 end
 
-local function check_delivery(warning, operation, deadline)
+local function order(kind, amount, price, warning)
   host.stub_boolean("hardware_warning", warning)
-  host.stub_text("order_kind", "memory")
-  host.stub_count("order_amount", 8)
-  host.stub_count("order_price", 3000)
-  if warning then
-    host.expect_four_strings("warning_notice", "hacker-elite:hardware.market.sender",
-      "hacker-elite:hardware.market.warning.subject", "hacker-elite:hardware.market.warning.body",
-      "hacker-elite:hardware.market.memory")
-  end
-  host.expect_string_two_integers(operation, "memory", 8, 3000)
-  host.dispatch(memory_order, deadline, deadline + 1)
+  host.stub_text("order_kind", kind)
+  host.stub_count("order_amount", amount)
+  host.stub_count("order_price", price)
+end
+
+local function expect_notice(operation, kind, outcome)
+  host.expect_four_strings(operation, market .. ".sender", market .. "." .. outcome .. ".subject",
+    market .. "." .. outcome .. ".body", market .. "." .. kind)
 end
 
 local function warning_event()
-  check_delivery(true, "warn_hardware_order", 10)
+  order("memory", 8, 3000, true)
+  expect_notice("warning_notice", "memory", "warning")
+  host.expect_string_two_integers("warn_hardware_order", "memory", 8, 3000)
+  host.dispatch(memory_order, 10, 11)
   return nil
 end
 
+local function check_install(kind, amount, price, payload, refunded, outcome)
+  order(kind, amount, price, false)
+  host.expect_string_two_integers_flag("install_hardware_order", kind, amount, price, refunded)
+  expect_notice("installation_notice", kind, outcome)
+  host.dispatch(payload, 20, 21)
+end
+
 local function install_event()
-  check_delivery(false, "install_hardware_order", 20)
+  check_install("memory", 8, 3000, memory_order, false, "installed")
+  return nil
+end
+
+local function memory_refund_notice()
+  check_install("memory", 8, 3000, memory_order, true, "refunded")
+  return nil
+end
+
+local function security_refund_notice()
+  check_install("security", 2, 10000, '{"amount":2,"category":"security","price":10000}', true, "security-refunded")
   return nil
 end
 
@@ -61,6 +81,8 @@ return {
   cases = cases,
   warning_event = warning_event,
   install_event = install_event,
+  memory_refund_notice = memory_refund_notice,
+  security_refund_notice = security_refund_notice,
   warning_wraps_proximity = warning_wraps_proximity,
   cpu_replaces_first_slowest = cpu_replaces_first_slowest,
   memory_refund_after_capacity_change = memory_refund_after_capacity_change,

@@ -390,6 +390,10 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_four_strings", {String, String, String, String, String}, Nil, expect},
         {"expect_string_integer", {String, String, Integer}, Nil, expect},
         {"expect_string_two_integers", {String, String, Integer, Integer}, Nil, expect},
+        {"expect_string_two_integers_flag", {String, String, Integer, Integer, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {args[1], args[2], args[3]}, args[4]});
+            return {};
+        }},
         {"expect_string_three_integers", {String, String, Integer, Integer, Integer}, Nil, expect},
         {"expect_terms", {String, Integer, Integer, Boolean, Boolean}, Nil, expect},
         {"stub_flag", {String, String, Boolean}, Nil, stub},

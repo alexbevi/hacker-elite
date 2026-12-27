@@ -137,7 +137,8 @@ end}
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
-                                 "faith-local-v1", "software-launch-v1", "hardware-warning-notice-v1"))
+                                 "faith-local-v1", "software-launch-v1", "hardware-warning-notice-v1",
+                                 "hardware-install-notice-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
@@ -177,15 +178,25 @@ end}
     custom_catalog = custom / "locales/en.json"
     catalog = json.loads(custom_catalog.read_text())
     catalog["messages"]["warning.subject"] = {"text": "Technician on the way"}
+    catalog["messages"]["installed.subject"] = {"text": "Upgrade ready"}
     write_json(custom_catalog, catalog)
-    warning = behavior_script(base, "events.hardware-warning").read_text()
-    behavior_script(custom, "warning").write_text(warning.replace(
-        'market .. "warning.subject"', '"org.example.hardware-market:warning.subject"'
-    ), encoding="utf-8")
+    behavior_script(custom, "warning").write_text('''return {
+        accepts = function(payload) return #payload > 0 end,
+        dispatch = function()
+            local kind = host.order_kind()
+            host.warning_notice("hacker-elite:hardware.market.sender", "org.example.hardware-market:warning.subject",
+                "hacker-elite:hardware.market.warning.body", "hacker-elite:hardware.market." .. kind)
+            host.warn_hardware_order(kind, host.order_amount(), host.order_price())
+            return nil
+        end
+    }''', encoding="utf-8")
     behavior_script(custom, "install").write_text('''return {
         accepts = function(payload) return #payload > 0 end,
         dispatch = function(_, deadline, now)
-            host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price())
+            local kind = host.order_kind()
+            assert(not host.install_hardware_order(kind, host.order_amount(), host.order_price()))
+            host.installation_notice("hacker-elite:hardware.market.sender", "org.example.hardware-market:installed.subject",
+                "hacker-elite:hardware.market.installed.body", "hacker-elite:hardware.market." .. kind)
             if now == deadline + 2 then error("Installation interrupted") end
             return nil
         end
@@ -194,10 +205,15 @@ end}
         "install-handler-legacy": "host.apply()",
         "install-handler-price": "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price() + 1)",
         "install-handler-phase": "host.warn_hardware_order(host.order_kind(), host.order_amount(), host.order_price())",
+        "install-handler-missing-notice": (
+            "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price())"
+        ),
     }.items():
         pack = root / name
         replacement = gameplay_pack(pack)
         replacement["dependencies"] = {"hacker-elite": base_manifest["version"]}
+        if name == "install-handler-missing-notice":
+            replacement["requires"].append("hardware-install-notice-v1")
         event = "events.hardware-install"
         declaration = dict(base_manifest["behaviors"][event], script="scripts/flow.lua")
         replacement["behaviors"] = {"event": declaration}

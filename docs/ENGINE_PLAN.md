@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware installation outcome mail composition to Lua.**
-Have the pack choose the catalog recipe for each installation or refund
-outcome. Reuse the warning's checked sender and item recipe. Preserve paid
-orders across save and restore, including a retry when the inbox is full.
+**Move gateway exchange delivery mail composition to Lua.**
+Let the gateway exchange event choose the catalog recipe for its ready notice.
+Share the checked sender and delivery operation with scheduled hardware
+notices. Verify an already queued order across restore and a failed inbox write.
 
 ## Desktop and core simulation priorities
 
