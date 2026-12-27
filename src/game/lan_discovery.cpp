@@ -25,7 +25,7 @@ public:
           _behavior(kind == LanDiscoveryKind::Force ? "hacker-elite:tasks.lan-force" :
                     kind == LanDiscoveryKind::Spoof ? "hacker-elite:tasks.lan-spoof" :
                     kind == LanDiscoveryKind::Probe ? "hacker-elite:tasks.lan-probe" : "hacker-elite:tasks.lan-scan"),
-          _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof), _force(kind == LanDiscoveryKind::Force) {
+          _kind(kind), _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof), _force(kind == LanDiscoveryKind::Force) {
         const auto selected = content.behavior(_behavior);
         const auto &exports = selected.declaration.exports;
         const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments, ScriptKind result) {
@@ -53,6 +53,7 @@ public:
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _cancel->store(true); }
     const LanDiscoveryState &state() const { return _state; }
+    LanDiscoveryKind kind() const { return _kind; }
     void attach(std::shared_ptr<LanDiscoveryPresentation> view) {
         require(current() && !_busy);
         _view = std::move(view);
@@ -433,6 +434,7 @@ private:
     float _version;
     std::string_view _behavior;
     std::uint32_t _node = 0;
+    LanDiscoveryKind _kind;
     bool _probe, _spoof, _force;
     bool _probeUsesMonitor = false;
     TaskHandle _handle;
@@ -441,12 +443,10 @@ private:
     bool _busy = false;
 };
 
-TaskHandle GameSession::addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind) {
-    auto task = std::make_unique<LanDiscoveryTask>(*this, content, version, kind);
+TaskHandle GameSession::addLanDiscoveryTask(const ContentSet &content, const FileData &program, LanDiscoveryKind kind) {
+    auto task = std::make_unique<LanDiscoveryTask>(*this, content, program.version, kind);
     auto *payload = task.get();
-    const auto handle = _tasks->add(kind == LanDiscoveryKind::Scan ? "LAN_Scan" :
-                                   kind == LanDiscoveryKind::Probe ? "LAN_Probe" :
-                                   kind == LanDiscoveryKind::Spoof ? "LAN_Spoof" : "LAN_Force", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }
@@ -454,6 +454,12 @@ const LanDiscoveryState *GameSession::lanDiscovery(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     const auto *task = entry ? dynamic_cast<const LanDiscoveryTask *>(entry->task.get()) : nullptr;
     return task ? &task->state() : nullptr;
+}
+std::optional<LanDiscoveryKind> GameSession::lanDiscoveryKind(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto *task = entry ? dynamic_cast<const LanDiscoveryTask *>(entry->task.get()) : nullptr;
+    if (!task) return {};
+    return task->kind();
 }
 void GameSession::attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

@@ -93,7 +93,7 @@ std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
     throw std::runtime_error("Invalid installed software launch arguments");
 }
 
-std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
+std::string softwareTaskCapability(const ContentSet &content, const SessionGateway &gateway, const FileData &program) {
     using enum ScriptKind;
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
     const auto router = content.behavior(softwareLaunchRouter);
@@ -102,6 +102,9 @@ std::string softwareTaskCapability(const ContentSet &content, const FileData &pr
 
     unsigned selections = 0;
     const auto rule = content.activate(softwareLaunchRouter, {
+        {"has_gateway_upgrade", {String}, Boolean, [&](std::span<const ScriptValue> input) -> ScriptValue {
+            return std::ranges::find(gateway.upgrades, std::get<std::string>(input.front())) != gateway.upgrades.end();
+        }},
         {"select_provider", {String}, String, [&](std::span<const ScriptValue> input) -> ScriptValue {
             if (++selections > 16)
                 throw std::runtime_error("Too many software launch selectors");
@@ -1208,13 +1211,19 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
-    if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
-        std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
-        return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
-                                   title == "LAN_Probe" ? LanDiscoveryKind::Probe :
-                                   title == "LAN_Spoof" ? LanDiscoveryKind::Spoof : LanDiscoveryKind::Force);
     const auto &program = (*found)->data;
-    const auto capability = softwareTaskCapability(content, program);
+    const auto capability = softwareTaskCapability(content, _state->gateway, program);
+    using LanTool = std::pair<std::string_view, LanDiscoveryKind>;
+    constexpr LanTool lanTools[] = {
+        {"lan-scan", LanDiscoveryKind::Scan}, {"lan-probe", LanDiscoveryKind::Probe},
+        {"lan-spoof", LanDiscoveryKind::Spoof}, {"lan-force", LanDiscoveryKind::Force},
+    };
+    const auto lan = std::ranges::find(lanTools, capability, &LanTool::first);
+    if (lan != std::end(lanTools)) {
+        if (std::ranges::find(_state->gateway.upgrades, "HUD_LANView") == _state->gateway.upgrades.end())
+            return {};
+        return addLanDiscoveryTask(content, program, lan->second);
+    }
     if (capability == "tutorial")
         return _tasks->add(program.title, program.version,
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));

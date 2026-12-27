@@ -56,4 +56,18 @@ local function play()
   return nil
 end
 
-return {play = play}
+local function lan_title()
+  return host.custom() and "Pack_Lan_Scan" or "LAN_Scan"
+end
+
+local function lan_without_view()
+  expect_declined(lan_title(), 6)
+  return nil
+end
+
+local function lan_with_view()
+  launch(lan_title(), 2.5, "lanscan", 6)
+  return nil
+end
+
+return {play = play, lan_without_view = lan_without_view, lan_with_view = lan_with_view}

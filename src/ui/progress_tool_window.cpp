@@ -131,18 +131,28 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     const auto record = session.tasks() ? session.tasks()->record(task) : std::nullopt;
     if (!record || !s.routeAction) throw std::runtime_error("Progress tool is not current");
 
-    const bool lan = session.lanDiscovery(task) != nullptr;
-    s.lanScan = lan && record->title == "LAN_Scan";
-    s.lanProbe = lan && record->title == "LAN_Probe";
-    s.lanNode = lan && !s.lanScan;
+    const auto lan = session.lanDiscoveryKind(task);
+    s.lanScan = lan == LanDiscoveryKind::Scan;
+    s.lanProbe = lan == LanDiscoveryKind::Probe;
+    s.lanNode = lan.has_value() && !s.lanScan;
     if (!lan && (!session.securityDisable(task) || !s.world))
         throw std::runtime_error("Progress tool cannot publish work");
+
+    std::string layoutKey = record->title;
+    if (lan) {
+        switch (*lan) {
+        case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
+        case LanDiscoveryKind::Probe: layoutKey = "LAN_Probe"; break;
+        case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
+        case LanDiscoveryKind::Force: layoutKey = "LAN_Force"; break;
+        }
+    }
 
     ButtonManager::Replacement replacement(buttons, {});
     const std::weak_ptr<State> weak = _state;
     constexpr std::array<std::string_view, 5> lanPhases{"scanning", "links", "finished", "failed", "unavailable"};
     constexpr std::array<std::string_view, 2> disablerPhases{"success", "failed"};
-    s.panel.compose(resources, std::to_string(task.instance), record->title,
+    s.panel.compose(resources, std::to_string(task.instance), std::move(layoutKey),
         lan ? std::span<const std::string_view>(lanPhases) : std::span<const std::string_view>(disablerPhases), {
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;

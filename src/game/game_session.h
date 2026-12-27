@@ -649,6 +649,7 @@ public:
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
     void goIpLookup(TaskHandle handle, std::optional<std::uint32_t> now = {});
     const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;
+    std::optional<LanDiscoveryKind> lanDiscoveryKind(TaskHandle handle) const;
     void attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view);
     void goLanScan(TaskHandle handle);
     bool targetLanTool(TaskHandle handle, std::uint32_t node, LanProbePlacement placement);
@@ -932,7 +933,7 @@ private:
     TaskHandle addAgentDirectoryTask(const ContentSet &content, const FileData &program);
     class IpLookupTask;
     class LanDiscoveryTask;
-    TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);
+    TaskHandle addLanDiscoveryTask(const ContentSet &content, const FileData &program, LanDiscoveryKind kind);
     TaskHandle addIpLookupTask(const ContentSet &content, const std::string &title, float version, bool probe);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;

@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed LAN tool selection into Lua.**
-Let the pack select the LAN Scan, Probe, Spoof and Force task capabilities.
-Keep the HUD upgrade and installed-file checks at task admission. Verify the
-bundled Software menu path with and without LAN View.
+**Move installed Firewall and Proxy Disabler selection into Lua.**
+Let the pack select the existing disabler task kinds for installed software.
+Use the typed task kind for progress-panel selection so a replacement can
+use a different installed name. Verify launch and close with the current
+disabler task rules.
 
 ## Desktop and core simulation priorities
 

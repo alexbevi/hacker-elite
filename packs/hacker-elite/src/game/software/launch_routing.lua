@@ -1,18 +1,21 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local providers = {
-  "hacker-elite:software.tutorial",
-  "hacker-elite:software.challenge-tools",
-  "hacker-elite:software.log-tools",
-  "hacker-elite:software.campaign-programs",
-  "hacker-elite:software.gateway-drivers",
-  "hacker-elite:software.launch",
+  {target = "hacker-elite:software.lan-tools", upgrade = "HUD_LANView"},
+  {target = "hacker-elite:software.tutorial"},
+  {target = "hacker-elite:software.challenge-tools"},
+  {target = "hacker-elite:software.log-tools"},
+  {target = "hacker-elite:software.campaign-programs"},
+  {target = "hacker-elite:software.gateway-drivers"},
+  {target = "hacker-elite:software.launch"},
 }
 
 local function select()
   for _, provider in ipairs(providers) do
-    local capability = host.select_provider(provider)
-    if capability ~= "legacy" then return capability end
+    if not provider.upgrade or host.has_gateway_upgrade(provider.upgrade) then
+      local capability = host.select_provider(provider.target)
+      if capability ~= "legacy" then return capability end
+    end
   end
   return "legacy"
 end

@@ -11,8 +11,10 @@ After the remaining native launch branches, it invokes the selected
 provider with the installed title, version and integer category. The router
 may call `host.select_provider(qualified_target)` up to 16 times per launch.
 The host supplies the same installed file metadata to each selected provider,
-using the provider's two- or three-argument signature. A provider runs with
-no host bindings. Self-delegation and incompatible contracts fail the launch.
+using the provider's two- or three-argument signature. The router can query
+`host.has_gateway_upgrade(installed_id)`. The bundled router checks for LAN View
+before asking the LAN selector, so other providers can still handle the file
+when that upgrade is absent. A delegated provider runs with no host bindings. Self-delegation and incompatible contracts fail the launch.
 
 The router and its providers require `software-launch-v1`, a null state
 schema and one string-returning `select` export. A replacement router can
@@ -20,6 +22,7 @@ choose which providers to consult. The bundled router uses the order below.
 
 | Provider | Inputs and bundled selection |
 | --- | --- |
+| [`software.lan-tools`](../../packs/hacker-elite/src/game/software/lan_tools.lua) | Title and version. Selects LAN Scan, Probe, Spoof and Force when LAN View is installed. |
 | [`software.tutorial`](../../packs/hacker-elite/src/game/software/tutorial.lua) | Title and version. Selects Tutorial from the installed file. |
 | [`software.challenge-tools`](../../packs/hacker-elite/src/game/software/challenge_tools.lua) | Title and version. Maps Decrypter and Decypher to their typed tasks. |
 | [`software.log-tools`](../../packs/hacker-elite/src/game/software/log_tools.lua) | Title and version. Maps Log Deleter, Log Undeleter, and Log Modifier to their typed tasks. |
@@ -34,6 +37,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 
 | Result | Checked action |
 | --- | --- |
+| `lan-scan`, `lan-probe`, `lan-spoof`, `lan-force` | Start the corresponding [LAN task](tasks.md#lan-scan) after checking LAN View. The CPU row identifies the installed program and the progress panel follows the task kind. |
 | `tutorial` | Start a [Tutorial task](tutorial.md) with the installed title and version. Onboarding uses its separate start action. |
 | `decrypter`, `decypher` | Start the corresponding challenge task with its selected gameplay rule. |
 | `log-deleter`, `log-undeleter`, `log-modifier` | Start the corresponding log task with its selected gameplay rule. |

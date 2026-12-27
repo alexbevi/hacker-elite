@@ -790,6 +790,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.lan-tools": {
+      "script": "src/game/software/lan_tools.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
     "software.tutorial": {
       "script": "src/game/software/tutorial.lua",
       "state_schema": null,

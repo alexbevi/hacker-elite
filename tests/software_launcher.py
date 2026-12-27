@@ -57,6 +57,17 @@ def fixtures(root, base):
     pack["behaviors"]["challenge_tools"] = challenge_rule
     pack["replacements"]["hacker-elite:" + challenge_target] = "challenge_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/challenge_tool_launch.lua", folder / challenge_rule["script"])
+    lan_target = "software.lan-tools"
+    lan_rule = copy.deepcopy(manifest["behaviors"][lan_target])
+    lan_rule["script"] = "scripts/lan_tools.lua"
+    pack["behaviors"]["lan_tools"] = lan_rule
+    pack["replacements"]["hacker-elite:" + lan_target] = "lan_tools"
+    (folder / lan_rule["script"]).write_text("""
+return {select = function(title)
+  if title == "Pack_Lan_Scan" then return "lan-scan" end
+  return "legacy"
+end}
+""", encoding="utf-8")
     (folder / "scripts/launch.lua").write_text("""
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)

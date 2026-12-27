@@ -630,6 +630,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{custom ? "Pack_Log_Edit" : "Log_Modifier", 2, 2, 0, 0, 3.f, 1}, 20},
             {{custom ? "Pack_Decrypter" : "Decrypter", 2, 2, 0, 0, 1.5f, 4}, 23},
             {{custom ? "Pack_Decypher" : "Decypher", 2, 2, 0, 0, 2.5f, 4}, 26},
+            {{custom ? "Pack_Lan_Scan" : "LAN_Scan", 2, 2, 0, 0, 2.5f, 6}, 35},
         });
         if (custom) {
             require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 29).has_value(),
@@ -645,7 +646,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1000);
         const Test::InspectionScenario launch(*renderer, *window, root, "file_tool_launch.lua");
         using enum ScriptKind;
-        launch("play", desktop, *shared, 1000, {
+        const std::vector<ScriptHostFunction> inspection{
             {"custom", {}, Boolean, [&](auto) { return custom; }},
             {"selected_instance", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->selected().instance); }},
             {"selected_title", {}, String, [&](auto) {
@@ -657,7 +658,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 return task ? double(task->version) : 0.0;
             }},
             {"task_count", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->snapshot().size()); }},
-        });
+        };
+        auto now = launch("play", desktop, *shared, 1000, inspection);
+        now = launch("lan_without_view", desktop, *shared, now, inspection);
+        model.gateway.upgrades.emplace_back("HUD_LANView");
+        launch("lan_with_view", desktop, *shared, now, inspection);
     }
     for (const float version : {2.f, 5.f}) {
         auto shared = sharedData("task-launch");
