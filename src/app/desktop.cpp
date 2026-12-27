@@ -741,19 +741,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
             break;
         auto change = _session->prepareHighSecurityFinish(highSecurity->presentation());
         if (const auto *authentication = change.authentication()) {
-            if (_session->lanAuthenticationPage()) {
-                prepareNavigationPublication();
-                if (!_lanNavigation || !_lanNavigation->currentLan())
-                    throw std::logic_error("LAN authentication status requires its current server");
-                _session->commitHighSecurity(change);
-                resumeLanAfterAuthentication();
-            } else if (destination() == Destination::BankPublic) {
-                installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
-                                            .administration = serviceAdministrationAccess(authentication),
-                                            .transition = &change});
-            } else {
-                installComputerMenu(RemoteMenu::Main, {PendingHighSecurityChange{change}});
-            }
+            publishHighSecurityLanding(change, *authentication);
         } else {
             prepareNavigationPublication();
             highSecurity->publishDenial(change, _now);
@@ -772,6 +760,40 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
         return;
     }
     throw std::logic_error("Unsupported high-security navigation");
+}
+void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication) {
+    const auto site = dialSite(_session->state()->route.back());
+    const bool lanAuthentication = _session->lanAuthenticationPage() != nullptr;
+    const bool mainframeFiles = site.kind == Destination::Mainframe || _session->lanMainServerPage();
+    std::vector<ScriptValue> args{std::string(site.key)};
+    if (lanAuthentication) {
+        args.emplace_back(std::string("resume-lan"));
+    } else if (site.kind == Destination::BankPublic) {
+        args.emplace_back(std::string("administration"));
+    } else {
+        args.emplace_back(std::string("main-menu"));
+        if (mainframeFiles) args.emplace_back(std::string("files"));
+    }
+    const auto landing = _shared->content->invokeView("hacker-elite:high-security-landing", "handle", args, {});
+    const auto offered = std::span(args).subspan(1);
+    if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
+        throw std::runtime_error("Unsupported high-security landing for " + std::string(site.key));
+
+    if (landing == "resume-lan") {
+        prepareNavigationPublication();
+        if (!_lanNavigation || !_lanNavigation->currentLan())
+            throw std::logic_error("LAN authentication status requires its current server");
+        _session->commitHighSecurity(change);
+        resumeLanAfterAuthentication();
+    } else if (landing == "administration") {
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                    .administration = serviceAdministrationAccess(&authentication),
+                                    .transition = &change});
+    } else if (landing == "files") {
+        installFiles(_now, {PendingHighSecurityChange{change}});
+    } else {
+        installComputerMenu(RemoteMenu::Main, {PendingHighSecurityChange{change}});
+    }
 }
 void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action) {
     auto *registration = _remotePage.get<AccountRegistrationPage>();
@@ -873,7 +895,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     stageAuthenticationCue("userid", site.key);
 
     if (landing == "files") {
-        installFiles(_now, &*authentication);
+        installFiles(_now, {&*authentication});
     } else if (landing == "customer-menu") {
         installCustomerBank(_now, &*authentication);
     } else if (landing == "challenges") {
@@ -912,7 +934,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() || destination() == Destination::InternalServices))
-        installFiles(_now, nullptr, choice);
+        installFiles(_now, {}, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !admin) {
         installComputerMenu(RemoteMenu::Administration);
@@ -1894,18 +1916,18 @@ void Desktop::installRemoteLinks() {
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-const SessionAuthentication *Desktop::MenuLogin::grant() const {
+const SessionAuthentication *Desktop::RemoteLogin::grant() const {
     if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
         return finish->change.authentication();
     return std::get<SessionAuthentication *>(source);
 }
-void Desktop::MenuLogin::commit(GameSession &session) const {
+void Desktop::RemoteLogin::commit(GameSession &session) const {
     if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
         session.commitHighSecurity(finish->change);
     else if (auto *login = std::get<SessionAuthentication *>(source))
         session.commitAuthentication(*login);
 }
-void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
+void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
     installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
@@ -2086,14 +2108,16 @@ void Desktop::prepareNavigationPublication() {
         throw std::runtime_error("Desktop start must supply a remote page");
     _sounds.preparePublication();
 }
-void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authentication,
-                           const RetainedLanMenuChoice *choice) {
+void Desktop::installFiles(std::uint32_t now, RemoteLogin login, const RetainedLanMenuChoice *choice) {
     prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
+    const auto *grant = login.grant();
+    const auto controls = grant && _remotePage.get<HighSecurityPage>() ? RemotePageReplacement::SourceControls::Keep
+                                                                      : RemotePageReplacement::SourceControls::Replace;
+    RemotePageReplacement replacement(*this, controls);
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                 authentication, choice, selectedView(FileServerPage::operation()));
-    if (authentication)
-        _session->commitAuthentication(*authentication);
+                                                 grant, choice, selectedView(FileServerPage::operation()));
+    if (grant)
+        login.commit(*_session);
     else
         _session->recordFileServerEntry(choice);
     replacement.publish(std::move(next));

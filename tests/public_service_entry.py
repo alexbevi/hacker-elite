@@ -629,6 +629,18 @@ if __name__ == '__main__':
             menu_scenarios(command, root, "lan_menu.lua")
             sys.exit(0)
         if '--mainframe-menu' in sys.argv:
+            version = json.loads((base / "manifest.json").read_text())["version"]
+            for name, destination in [("high-security-files", "files"), ("high-security-incompatible", "administration")]:
+                landing = view_pack(root, version, name, "high-security-landing")
+                (landing / "layout.lua").write_text(f'''local function empty() return "" end
+                local function handle(site, ...)
+                  local offered = {{}}
+                  for _, option in ipairs({{...}}) do offered[option] = true end
+                  assert(site == "mainframe" and offered["main-menu"] and offered.files and not offered.administration)
+                  return "{destination}"
+                end
+                return {{open = empty, compose = empty, handle = handle}}
+                ''', encoding="utf-8")
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)
         lan_preview_fixture(root)

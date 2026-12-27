@@ -263,12 +263,13 @@ private:
     struct PendingHighSecurityChange {
         SessionHighSecurityChange &change;
     };
-    struct MenuLogin {
+    struct RemoteLogin {
         std::variant<SessionAuthentication *, PendingHighSecurityChange> source;
         const SessionAuthentication *grant() const;
         void commit(GameSession &session) const;
     };
-    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
+    void publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication);
+    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {});
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
@@ -277,7 +278,7 @@ private:
     void installVoiceAnalysis(std::uint32_t now);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     void prepareNavigationPublication();
-    void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
+    void installFiles(std::uint32_t now, RemoteLogin login = {},
                       const RetainedLanMenuChoice *choice = nullptr);
     void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr);
@@ -292,7 +293,7 @@ private:
     struct RemoteEntry {
         RemoteRoute destination = RemoteMenu::Main;
         const RemoteView *reload = nullptr;
-        MenuLogin login{};
+        RemoteLogin login{};
         RemoteTransition *transition = nullptr;
         RemoteBranch branch{};
     };

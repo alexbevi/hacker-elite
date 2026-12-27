@@ -6,6 +6,9 @@ local function cases()
     for _, name in ipairs({"admin", "operator", "reader", "limited", "retry", "stale", "reload"}) do
         host.scenario(name, "en", "", "", name == "reload" and "shortcuts" or "", 12345, false)
     end
+    host.scenario("direct-files", "en", "high-security-files", "", "", 12345, false)
+    host.scenario("files-denied", "en", "high-security-files", "", "", 12345, false)
+    host.scenario("invalid-landing", "en", "high-security-incompatible", "", "", 12345, false)
     return nil
 end
 
@@ -32,15 +35,15 @@ local function dial(level)
     return address
 end
 
-local function proceed(level, retry)
+local function proceed(level, collision)
     local control, before, epoch = host.control(finish), host.record(), host.fact("access")
-    if retry then
-        host.reserve("menuscreen_subtitle")
+    if collision then
+        host.reserve(collision)
         click(finish)
         assert(host.modal() and host.control(finish) == control and not host.exists("menuscreen_maintitle"))
         assert(host.principal() == "" and host.fact("access") == epoch and host.record() == before)
         host.dismiss()
-        host.release("menuscreen_subtitle")
+        host.release(collision)
     end
     click(finish)
     assert(host.principal() == "Valid" and host.fact("security") == level, host.diagnostic())
@@ -104,11 +107,32 @@ local function reload(address, files)
 end
 
 local function run(name)
-    local level = levels[name] or 1
+    local level = name == "files-denied" and 4 or levels[name] or 1
     local address = dial(level)
     local disk = host.disk()
-    proceed(level, name == "retry")
     local files = "menuscreentext 0 4 " .. address
+    if name == "files-denied" or name == "invalid-landing" then
+        local control, before, epoch = host.control(finish), host.record(), host.fact("access")
+        click(finish)
+        local diagnostic = host.diagnostic()
+        local expected = name == "files-denied" and "File server requires current remote access" or "Unsupported high-security landing"
+        assert(host.modal() and host.contains(diagnostic, expected), diagnostic)
+        assert(host.control(finish) == control and host.principal() == "" and host.fact("access") == epoch)
+        assert(host.challenge_level(0) == level and host.challenge_level(1) == 1 and host.fact("highSecurityHacks") == 0)
+        assert(host.record() == before and host.disk() == disk)
+        return nil
+    end
+    if name == "direct-files" then
+        proceed(level, "fileserverscreen_maintitle")
+        assert(host.caption("fileserverscreen_maintitle") == "Fixture Company" and not host.exists(files))
+        local completed = host.record()
+        click("fileserverscreen_click 3 " .. address)
+        host.tick(1200)
+        assert(host.exists(files) and host.principal() == "Valid" and host.record() == completed)
+        assert(host.disk() == disk)
+        return nil
+    end
+    proceed(level, name == "retry" and "menuscreen_subtitle" or nil)
     local logs = "menuscreentext 1 5 " .. address
     local console = "menuscreentext 2 6 " .. address
     assert(host.caption("menuscreen_maintitle") == "Fixture Company")

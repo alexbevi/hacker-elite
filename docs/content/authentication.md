@@ -691,10 +691,20 @@ If that screen is already open, Desktop rebuilds its controls for the new
 access epoch. The reset preserves the saved challenge levels and score.
 The player can complete the challenges with the rotated credential.
 
-On final Proceed, the [game entry](runtime.md#game-entry) selects
-`mainframe.menu` using the pending grant. The [remote menu](#remote-computer-menus)
-opens File Server, Logs and Console on native pages 4, 5 and 6. Each returns
-to page 3 with the last accepted menu selection.
+On final Proceed, the [high-security landing policy](../../packs/hacker-elite/src/app/high_security_landing.lua)
+receives `handle(site, ...)` once the completed grant has been prepared.
+It receives the site key and offered destination IDs without any credentials
+or grant details. The default chooses `main-menu` for ordinary completed
+challenges, `administration` for bank administration, and `resume-lan`
+for a LAN authentication node. Mainframe and LAN Main Server can also choose
+`files` when the pending grant permits `files.list`.
+
+The host prepares the selected view before publishing the grant and reset
+challenge levels. An incompatible selection, denied permission or failed
+view retains the challenge screen and its current proof. The default
+[Mainframe menu](#remote-computer-menus) opens File Server, Logs and Console
+on native pages 4, 5 and 6. Each returns to page 3 with the last accepted
+menu selection.
 
 The default `world.authentication` provider allows `files.list` through level 3
 and `logs.read` and `console.open` through level 1. It denies other operations.

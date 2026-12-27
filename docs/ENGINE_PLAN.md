@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select completed high-security destinations in Lua.**
-Move the destination choice after the last security requirement to the pack.
-Preserve proof validation and publish the completed grant with its prepared view.
+**Select high-security child views in Lua.**
+Let the pack choose the form for a requested Password, Voice or Cypher
+challenge. Preserve the parent proof, child scope and return path.
 
 ## Desktop and core simulation priorities
 
