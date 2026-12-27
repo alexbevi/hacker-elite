@@ -204,7 +204,7 @@ private:
     void applyPlotScene(const WorldEvent &event);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
-    void applyMissionDeadline(const WorldEvent &event);
+    bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
     void applyNpcMissionAttempt(const WorldEvent &event);
     void warnGatewaySeizure(const WorldEvent &event);
@@ -298,8 +298,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             }},
         {WorldEventKind::NpcMissionAttempt,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
-        {WorldEventKind::MissionDeadline,
-            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyMissionDeadline(event); }},
         {.kind = WorldEventKind::GatewayExchange,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
                 deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
@@ -375,7 +373,31 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);
     const auto entry = std::ranges::find(packEvents, kind, &PackEventAdapter::kind);
-    if (entry != packEvents.end()) {
+    std::optional<bool> expiryAllowed;
+    if (kind == WorldEventKind::MissionDeadline) {
+        using enum ScriptKind;
+        const auto assignment = missionDeadlineAssignment(event).value();
+        const auto mission = std::ranges::find(_after.missions, assignment, &SessionMission::id);
+        const auto check = [&, mission](std::span<const ScriptValue>) -> ScriptValue {
+            if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
+            expiryAllowed = false;
+            if (mission != _after.missions.end()) expiryAllowed = missionExpiryAllowed(*mission, event.date);
+            return *expiryAllowed;
+        };
+        const auto remove = [&, mission](std::span<const ScriptValue>) -> ScriptValue {
+            if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
+            _effects.expiredContributions.push_back(mission->id);
+            _after.missions.erase(mission);
+            expiryAllowed = false;
+            return {};
+        };
+        actions.push_back({"expiry_allowed", {}, Boolean, check});
+        actions.push_back({"expire_assignment", {}, Nil, remove});
+        actions.push_back({"apply", {}, Nil, [check, remove](auto) -> ScriptValue {
+            if (std::get<bool>(check({}))) remove({});
+            return {};
+        }});
+    } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
             if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
@@ -397,10 +419,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
 }
 
-void SessionSecurity::ScheduledDispatch::applyMissionDeadline(const WorldEvent &event) {
-    const auto mission = std::ranges::find(_after.missions, missionDeadlineAssignment(event).value(), &SessionMission::id);
-    if (mission == _after.missions.end()) return;
-    if (!mission->definition) throw std::runtime_error("Mission deadline requires an authored assignment");
+bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMission &mission,
+                                                              std::uint32_t deadline) const {
+    if (!mission.definition) throw std::runtime_error("Mission deadline requires an authored assignment");
 
     const auto &content = *_security._content;
     const auto selected = content.behavior(missionDeadlineTarget);
@@ -412,13 +433,10 @@ void SessionSecurity::ScheduledDispatch::applyMissionDeadline(const WorldEvent &
         expire->second.arguments != std::vector{Integer, String, Integer, Integer} || expire->second.result != Boolean)
         throw std::runtime_error("Invalid mission deadline policy contract");
 
-    const std::array<ScriptValue, 4> args{std::int64_t(mission->id), *mission->definition,
-                                          std::int64_t(_after.date), std::int64_t(event.date)};
+    const std::array<ScriptValue, 4> args{std::int64_t(mission.id), *mission.definition,
+                                          std::int64_t(_after.date), std::int64_t(deadline)};
     auto rule = content.activate(missionDeadlineTarget, {}, _security._cancellation);
-    if (std::get<bool>(rule->invoke("expire", args, _security._cancellation))) {
-        _effects.expiredContributions.push_back(mission->id);
-        _after.missions.erase(mission);
-    }
+    return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
 }
 
 void SessionSecurity::ScheduledDispatch::applyPlotScene(const WorldEvent &event) {

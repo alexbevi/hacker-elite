@@ -5,6 +5,7 @@ local target = "hacker-elite:events.mission-deadline"
 local function cases()
   host.test("canonical_assignment_id", target, "")
   host.test("expire_once", target, "")
+  host.test("retain_without_approval", target, "")
   return nil
 end
 
@@ -18,9 +19,21 @@ local function canonical_assignment_id()
 end
 
 local function expire_once()
-  host.expect_call("apply")
+  host.stub_boolean("expiry_allowed", true)
+  host.expect_call("expire_assignment")
   host.dispatch("42", 100, 110)
   return nil
 end
 
-return { cases = cases, canonical_assignment_id = canonical_assignment_id, expire_once = expire_once }
+local function retain_without_approval()
+  host.stub_boolean("expiry_allowed", false)
+  host.dispatch("42", 100, 110)
+  return nil
+end
+
+return {
+  cases = cases,
+  canonical_assignment_id = canonical_assignment_id,
+  expire_once = expire_once,
+  retain_without_approval = retain_without_approval,
+}

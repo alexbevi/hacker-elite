@@ -160,8 +160,9 @@ families stay unsupported.
 The [stateless pack event](sessions.md#stateless-pack-events)
 `hacker-elite:events.mission-deadline` carries the active authored assignment
 ID as a canonical decimal unsigned 32-bit integer greater than zero. It
-dispatches only after its due date and requests one checked expiry evaluation.
-For a still-active assignment, the adapter activates the selected
+dispatches only after its due date. The handler calls `host.expiry_allowed()`
+to check the captured assignment. A missing assignment returns false.
+For a still-active assignment, the host activates the selected
 `hacker-elite:missions.deadline` behavior with `mission-deadline-v1`,
 `behaviors-v1`, and null state schema. Its single export has no host operations.
 
@@ -169,9 +170,12 @@ For a still-active assignment, the adapter activates the selected
 expire(assignment_id: integer, definition: string, date: integer, deadline: integer) -> boolean
 ```
 
-The definition is qualified. A true result removes the captured assignment.
-False retains the assignment and consumes this deadline. The default expires
-due assignments. An invalid result or script failure discards the complete
+The definition is qualified. The bundled handler calls
+`host.expire_assignment()` only after a true result. The host removes the captured
+assignment once and publishes the expiry with the world update. A false result
+consumes the deadline and retains the assignment, if it still exists. Earlier
+event providers can still call `host.apply()` for the combined check and expiry.
+The default policy approves due assignments. An invalid result or script failure discards the complete
 update, including any earlier expiry in the due batch. Equal-date deadlines
 keep insertion order, including after save and restore. The
 [assignment contract](missions.md#mission-contribution-offer-preparation)

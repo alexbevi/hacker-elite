@@ -189,6 +189,20 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
                     unchanged && unchanged->record == saved->record,
                 "Late deadline policy failure changed the live assignments or the saved queue");
     }
+    const auto unchecked = ContentSet::load({base, root / "timed", root / "deadline-unchecked"}, &data);
+    {
+        auto candidate = prepareSession(storage, unchecked, profile, {});
+        GameSession rejected;
+        rejected.publish(candidate, unchecked);
+        auto &state = *rejected.state();
+        state.date = due + 1;
+        state.worldNextUpdate = due;
+        const auto before = encodeSessionRecord(state, unchecked);
+        rejects([&] { (void)rejected.prepareWorldUpdate(); });
+        const auto unchanged = storage.load(profile, unchecked);
+        require(encodeSessionRecord(state, unchecked) == before && unchanged && unchanged->record == saved->record,
+                "Unchecked expiry changed live assignments or the legacy save");
+    }
     const auto keeping = ContentSet::load({base, root / "timed", root / "deadline-keep"}, &data);
     {
         auto retained = prepareSession(storage, keeping, profile, {});
@@ -208,6 +222,14 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     require(live.state()->sameWorld(*reopened.state()) && deadlines(*live.state()).empty() &&
                 live.state()->missions.size() == 1,
             "Authored expiry repeated payment, left an assignment or diverged after restart");
+    const auto compatibility = ContentSet::load({base, root / "timed", root / "deadline-apply"}, &data);
+    auto compatibleRestore = prepareSession(storage, compatibility, profile, {});
+    GameSession compatible;
+    compatible.publish(compatibleRestore, compatibility);
+    tick(compatible, due + 1);
+    require(compatible.state()->sameWorld(*reopened.state()),
+            "The combined expiry operation changed legacy replay effects");
+
     reopened.save(storage, content);
     auto settled = prepareSession(storage, content, profile, {});
     require(settled.state()->sameWorld(*reopened.state()) && deadlines(*settled.state()).empty(),

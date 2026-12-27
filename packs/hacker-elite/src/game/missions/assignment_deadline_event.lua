@@ -6,7 +6,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.apply()
+  if host.expiry_allowed() then host.expire_assignment() end
   return nil
 end
 

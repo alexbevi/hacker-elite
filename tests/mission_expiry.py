@@ -72,6 +72,23 @@ def fixtures(root, base):
             f'  {outcome}\n'
             'end}\n'
         )
+    event_target = "events.mission-deadline"
+    event_source = (base / model["behaviors"][event_target]["script"]).read_text(encoding="utf-8")
+    for name, dispatch in {
+        "deadline-apply": "host.apply()",
+        "deadline-unchecked": "host.expire_assignment()",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = copy.deepcopy(model["behaviors"][event_target])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"event": declaration}
+        manifest["replacements"] = {"hacker-elite:" + event_target: "event"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / declaration["script"]).write_text(event_source.replace(
+            "if host.expiry_allowed() then host.expire_assignment() end", dispatch), encoding="utf-8")
+
     upkeep = """
 host.expire_logs(now - 40 * 86400)
 host.expire_news(now - 30 * 86400, true)
