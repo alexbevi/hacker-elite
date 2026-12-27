@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move NPC mission-uptake dispatch into Lua.**
-Let the pack handler request the selected uptake attempt and choose the
-successor. Preserve queued attempts, offer transfers, and tied expiry and
-uptake across save and restore.
+**Move named NPC mission-attempt dispatch into Lua.**
+Expose the captured investigator and a checked attempt operation to the pack
+handler. Verify saved queue-head selection, tied attempts, and publication of
+their accepted outcomes.
 
 ## Desktop and core simulation priorities
 

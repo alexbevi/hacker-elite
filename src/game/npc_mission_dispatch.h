@@ -80,8 +80,7 @@ struct NpcMissionDispatchCandidate {
     WorldSchedule schedule;
     NpcDispatchObservation observation;
 };
-// The candidate includes any named attempt and the proposed next dispatch date.
-// The event handler requests the successor before the world update publishes.
+// The candidate includes any named attempt. The event handler chooses the next dispatch date.
 NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content, const SessionState &state,
     const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source = {},
     ScriptCancellation cancellation = {});

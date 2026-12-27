@@ -41,9 +41,22 @@ host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil 
 accepts=function(payload)return payload=="" end,
 dispatch=function()host.apply();host.reschedule(host.next_deadline()+13);return nil end}'''),
         },
+        'handler-legacy': {'events.npc-dispatch': (None, '''return {
+accepts=function(p)return p=="" end,
+dispatch=function()host.apply();host.reschedule(host.next_deadline());return nil end}''')},
+        'handler-cadence': {
+            'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('m.next_deadline=function()error("npc-uptake-private")end')),
+            'events.npc-dispatch': (None, '''return {
+accepts=function(p)return p=="" end,
+dispatch=function(_,deadline)
+    host.dispatch_npc_mission()
+    host.reschedule(deadline+28800+45)
+    return nil
+end}'''),
+        },
         'event-error': {'events.npc-dispatch': (None,
             'return {accepts=function(p)return p=="" end,'
-            'dispatch=function()host.apply();error("npc-uptake-private")end}')},
+            'dispatch=function()host.dispatch_npc_mission();error("npc-uptake-private")end}')},
         'assignment-error': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'error("npc-uptake-private")'))},
         'assignment-budget': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'while true do end'))},
         'assignment-double': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('host.links()', 'host.links();host.links()'))},

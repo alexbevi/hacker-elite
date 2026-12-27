@@ -192,7 +192,7 @@ std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initi
         require(checkActive()&&next>0&&next<=UINT32_MAX&&(initial?next>=date:next>date));return std::uint32_t(next);
     } catch(const ScriptError &error) {
         cancel();throw ScriptError(error.reason,"NPC dispatch deadline failed: "+_provider);
-    } catch(...) {cancel();throw std::runtime_error("NPC dispatch deadline failed: "+_provider);}
+    } catch(...) {cancel();throw ScriptError(ScriptFailure::Runtime,"NPC dispatch deadline failed: "+_provider);}
 }
 SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state,ScriptCancellation cancellation, bool opening) {
     if(state.npcWorld||!state.population)return state;
@@ -357,7 +357,6 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
         after.randomSeed=mission.randomSeed;observed.mission=mission.mission;observed.attemptDate=mission.attemptDate;
         stage="attempt-scheduling";
         if(mission.mission)result.schedule.insert(WorldEventKind::NpcMissionAttempt,mission.attemptDate,person->name);
-        stage="recurring-deadline";observed.nextDate=rule.nextDeadline(notificationDate);
         stage="validation";stopped();after.validate(content);result.schedule.validate();stopped();return result;
     } catch(const ScriptError &error) {
         throw ScriptError(error.reason,std::string("NPC mission dispatch failed: ")+stage+" provider="+(provider.empty()?"none":provider));

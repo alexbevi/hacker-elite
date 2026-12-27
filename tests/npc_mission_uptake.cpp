@@ -229,7 +229,8 @@ void failures(const ContentSet &content,const Resources::Reader &reader,const fs
     }
     require(rejected&&hash(*f.game.state(),content)==before,"Failed uptake published birth, queue, grants, money, RNG or schedule");
 }
-void pairedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root) {
+void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path &base, const Resources::Reader &reader,
+                  const fs::path &root) {
     constexpr auto kind = WorldEventKind::NpcMissionDispatch;
     constexpr std::uint32_t period = 28800;
     const auto balance = [](const SessionState &state) {
@@ -299,6 +300,26 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
                 auto replayed = resumed.prepareWorldUpdate();
                 require(replayed.state().sameWorld(change.state()),
                         "NPC dispatch changed the selected actors, follow-up events or RNG after reopening");
+
+                for (const std::string_view provider : {"handler-legacy", "handler-cadence"}) {
+                    const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
+                    auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
+                    GameSession replacement;
+                    replacement.publish(restored, selected);
+                    auto expected = change.state();
+                    if (provider == "handler-cadence") {
+                        auto &events = expected.worldSchedule->events;
+                        for (auto &event : events)
+                            if (worldEventKind(event) == kind) event.date += 45;
+                        std::ranges::sort(events, {}, [](const auto &event) {
+                            return std::pair{event.date, event.sequence};
+                        });
+                    }
+                    auto update = replacement.prepareWorldUpdate();
+                    replacement.commitSecurity(update);
+                    require(replacement.state()->sameWorld(expected),
+                            "Replacing the uptake handler changed transfers, attempts, RNG or successor order");
+                }
             }
             f.game.commitSecurity(change);
             return *f.game.state();
@@ -867,7 +888,7 @@ int main(int argc,char **argv) {
             require(eventRejected && hash(*failed.game.state(), failedEvent) == eventBefore,
                     "Pack event failure published partial uptake or exposed its error text");
             boundaries(content,resources.reader(),root/"boundaries");
-            pairedUptake(content, resources.reader(), root / "paired");
+            pairedUptake(icu, content, base, resources.reader(), root / "paired");
             tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake", ContestedOffer::Authored);
             tiedExpiryAndUptake(content, resources.reader(), root / "generated-trace-expiry", ContestedOffer::Generated);
             recordUptake(content, resources.reader(), root / "record-uptake");

@@ -281,7 +281,6 @@ private:
     struct PackEventAdapter {
         WorldEventKind kind;
         void (*apply)(ScheduledDispatch &, const WorldEvent &);
-        std::uint32_t (*deadline)(ScheduledDispatch &, std::uint32_t) = nullptr;
         bool mustConsume = false;
     };
     static std::span<const PackEventAdapter> packEventAdapters();
@@ -317,11 +316,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::NpcMissionDispatch,
-            [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMission(event); },
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
-                return dispatch._effects.npcDispatches.back().nextDate;
-            }},
         {WorldEventKind::NpcMissionAttempt,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMissionAttempt(event); }},
         {.kind = WorldEventKind::GatewayExchange,
@@ -428,6 +422,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool generationApplied = false;
     bool fineExpiryApplied = false;
     bool resetApplied = false;
+    bool npcDispatchApplied = false;
     if (event.pack->stateless) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
@@ -475,6 +470,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                  _effects.reset = true;
              },
              [this](auto date) { return _security._reset.nextDeadline(date); }});
+        addRecurringEventBindings(actions, event,
+            {"npc-dispatch", false, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
+             [this, &event] { applyNpcMission(event); },
+             [&content, cancellation](auto date) {
+                 return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
+             }});
     }
     bool applied = false;
     const auto packEvents = packEventAdapters();
@@ -511,19 +512,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             entry->apply(*this, event);
             return {};
         }});
-        if (entry->deadline) {
-            actions.push_back({"next_deadline", {}, Integer, [&](auto) -> ScriptValue {
-                if (!applied) throw std::runtime_error("Recurring deadline requires the event effect");
-                return std::int64_t(entry->deadline(*this, event.date));
-            }});
-        }
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
     if (entry != packEvents.end() && entry->mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
-    if (applied && kind == WorldEventKind::NpcMissionDispatch)
+    if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
 }
 

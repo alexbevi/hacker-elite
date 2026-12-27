@@ -4,9 +4,9 @@ local function accepts(payload)
   return payload == ""
 end
 
-local function dispatch()
-  host.apply()
-  host.reschedule(host.next_deadline())
+local function dispatch(_, deadline)
+  host.dispatch_npc_mission()
+  host.reschedule(host.npc_dispatch_deadline(deadline))
   return nil
 end
 

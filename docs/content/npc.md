@@ -1159,11 +1159,14 @@ assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 
 The publisher schedules an `npc-attempt` with the raw investigator name after
 an assignment. A later attempt resolves the current queue head by that name.
-The [shared Lua recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-runs as `hacker-elite:events.npc-dispatch`. It applies the selected dispatch
-rule and requests its successor from the prior notification date. The dispatch
+The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_dispatch_event.lua)
+runs as `hacker-elite:events.npc-dispatch`. It can request the selected uptake
+attempt once with `host.dispatch_npc_mission()` and independently ask
+`host.npc_dispatch_deadline(date)` to evaluate the selected cadence.
+The default requeues from the prior notification date. The dispatch
 observation records the consumed event sequence and the deadline actually
-queued. Each callback in a batch sees
+queued. Legacy handlers can still use `host.apply()` followed by
+`host.next_deadline()`. Each callback in a batch sees
 the board, assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.

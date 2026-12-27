@@ -1962,7 +1962,7 @@
       "state_schema": null
     },
     "events.npc-dispatch": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/missions/npc_dispatch_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
