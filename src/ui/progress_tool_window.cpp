@@ -128,17 +128,13 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     s.world = std::move(publishWorld);
     s.routeAction = std::move(routeAction);
     s.sounds = sounds;
-    const auto record = session.tasks() ? session.tasks()->record(task) : std::nullopt;
-    if (!record || !s.routeAction) throw std::runtime_error("Progress tool is not current");
+    if (!s.routeAction) throw std::runtime_error("Progress tool is not current");
 
     const auto lan = session.lanDiscoveryKind(task);
     s.lanScan = lan == LanDiscoveryKind::Scan;
     s.lanProbe = lan == LanDiscoveryKind::Probe;
     s.lanNode = lan.has_value() && !s.lanScan;
-    if (!lan && (!session.securityDisable(task) || !s.world))
-        throw std::runtime_error("Progress tool cannot publish work");
-
-    std::string layoutKey = record->title;
+    std::string layoutKey;
     if (lan) {
         switch (*lan) {
         case LanDiscoveryKind::Scan: layoutKey = "LAN_Scan"; break;
@@ -146,6 +142,11 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
         case LanDiscoveryKind::Spoof: layoutKey = "LAN_Spoof"; break;
         case LanDiscoveryKind::Force: layoutKey = "LAN_Force"; break;
         }
+    } else {
+        const auto disabler = session.securityDisableKind(task);
+        if (!disabler || !s.world)
+            throw std::runtime_error("Progress tool cannot publish work");
+        layoutKey = *disabler == SecurityDisableKind::Firewall ? "Firewall_Disable" : "Proxy_Disable";
     }
 
     ButtonManager::Replacement replacement(buttons, {});

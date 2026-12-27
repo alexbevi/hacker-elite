@@ -22,6 +22,7 @@ choose which providers to consult. The bundled router uses the order below.
 
 | Provider | Inputs and bundled selection |
 | --- | --- |
+| [`software.security-disablers`](../../packs/hacker-elite/src/game/software/security_disablers.lua) | Title and version. Selects the Firewall and Proxy Disablers. |
 | [`software.lan-tools`](../../packs/hacker-elite/src/game/software/lan_tools.lua) | Title and version. Selects LAN Scan, Probe, Spoof and Force when LAN View is installed. |
 | [`software.tutorial`](../../packs/hacker-elite/src/game/software/tutorial.lua) | Title and version. Selects Tutorial from the installed file. |
 | [`software.challenge-tools`](../../packs/hacker-elite/src/game/software/challenge_tools.lua) | Title and version. Maps Decrypter and Decypher to their typed tasks. |
@@ -37,6 +38,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 
 | Result | Checked action |
 | --- | --- |
+| `firewall-disable`, `proxy-disable` | Start the corresponding [disabler task](security.md#playable-security-disabling-tools-on-canonical-targets). The CPU row identifies the installed program and the progress panel follows the task kind. |
 | `lan-scan`, `lan-probe`, `lan-spoof`, `lan-force` | Start the corresponding [LAN task](tasks.md#lan-scan) after checking LAN View. The CPU row identifies the installed program and the progress panel follows the task kind. |
 | `tutorial` | Start a [Tutorial task](tutorial.md) with the installed title and version. Onboarding uses its separate start action. |
 | `decrypter`, `decypher` | Start the corresponding challenge task with its selected gameplay rule. |

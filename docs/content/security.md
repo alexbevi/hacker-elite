@@ -1368,10 +1368,11 @@ separate kernel/codec behavior from the live UI acceptance.
 
 The selected tasks.proxy-disable and tasks.firewall-disable exports connect to
 [SecurityDisableTask](../../src/game/security_disable_task.cpp) and
-[ProgressToolWindow](../../src/ui/progress_tool_window.cpp). The installed raw titles
-Proxy_Disable and Firewall_Disable select their independent rules through normal
-owned-file/version admission. Both appear in Security, matching the retail
-catalogue's category 3.
+[ProgressToolWindow](../../src/ui/progress_tool_window.cpp). The bundled
+[launch selector](software.md#installed-software-launch-rule) maps
+`Proxy_Disable` and `Firewall_Disable` to their respective task kinds after
+installed-file and version validation. Both appear in Security, matching the
+retail catalogue's category 3.
 
 Lua still owns work budgets, advancement, trace requests, version/eligibility
 checks and partial outcomes. Each admitted visible task tick calls advance once
@@ -1433,8 +1434,9 @@ One [native progress panel](../../src/ui/task_progress_view.cpp) serves
 the selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
 for disablers and LAN Scan, Probe, Spoof and Force, and the [Decypher view](software.md#decypher-task-and-current-page-publication).
 `open()` returns view state.
-`compose(state, instance, title)` receives the task instance as a string and
-the installed program title. It returns `"window"` after declaring the following.
+`compose(state, instance, program)` receives the task instance as a string
+and the canonical program key for the task kind. It returns `"window"` after
+declaring the following.
 
 | Host operation | Required declarations |
 | --- | --- |

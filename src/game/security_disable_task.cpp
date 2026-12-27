@@ -11,10 +11,11 @@ class GameSession::SecurityDisableTask final : public Task {
   public:
     SecurityDisableTask(GameSession &session, const ContentSet &content, SecurityDisableKind kind, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision),
-          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, kind, _token), _version(version) {}
+          _token(std::make_shared<std::atomic_bool>(false)), _rule(content, kind, _token), _kind(kind), _version(version) {}
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _token->store(true); }
     const SecurityDisableState &state() const { return _state; }
+    SecurityDisableKind kind() const { return _kind; }
     bool current() const {
         const auto registry = _registry.lock();
         return !_token->load() && registry && registry == _session._tasks && registry->active() &&
@@ -106,6 +107,7 @@ class GameSession::SecurityDisableTask final : public Task {
     std::uint32_t _sample = 0;
     std::shared_ptr<std::atomic_bool> _token;
     SecurityDisableRule _rule;
+    SecurityDisableKind _kind;
     float _version;
     TaskHandle _handle;
     SecurityDisableState _state;
@@ -113,15 +115,24 @@ class GameSession::SecurityDisableTask final : public Task {
     std::weak_ptr<SecurityDisablePresentation> _view;
     bool _busy = false;
 };
-TaskHandle GameSession::addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, float version) {
+TaskHandle GameSession::addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, const FileData &program) {
     require(usesGameplay(content), "Security Disable launch requires active gameplay content");
-    auto task = std::make_unique<SecurityDisableTask>(*this, content, kind, version); auto *payload = task.get();
-    const auto handle = _tasks->add(kind == SecurityDisableKind::Firewall ? "Firewall_Disable" : "Proxy_Disable", version, std::move(task)); payload->bind(handle); return handle;
+    auto task = std::make_unique<SecurityDisableTask>(*this, content, kind, program.version);
+    auto *payload = task.get();
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
+    payload->bind(handle);
+    return handle;
 }
 const SecurityDisableState *GameSession::securityDisable(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     const auto *task = entry ? dynamic_cast<const SecurityDisableTask *>(entry->task.get()) : nullptr;
     return task ? &task->state() : nullptr;
+}
+std::optional<SecurityDisableKind> GameSession::securityDisableKind(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto *task = entry ? dynamic_cast<const SecurityDisableTask *>(entry->task.get()) : nullptr;
+    if (!task) return {};
+    return task->kind();
 }
 void GameSession::attachSecurityDisable(TaskHandle handle, std::shared_ptr<SecurityDisablePresentation> view) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

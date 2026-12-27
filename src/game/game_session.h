@@ -637,6 +637,7 @@ public:
     bool targetSecurityBypass(TaskHandle handle, std::string_view endpoint, std::size_t ordinal);
     void toggleSecurityBypass(TaskHandle handle);
     const SecurityDisableState *securityDisable(TaskHandle handle) const;
+    std::optional<SecurityDisableKind> securityDisableKind(TaskHandle handle) const;
     void attachSecurityDisable(TaskHandle handle, std::shared_ptr<SecurityDisablePresentation> view);
     void goSecurityDisable(TaskHandle handle);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
@@ -925,7 +926,7 @@ private:
     std::optional<TaskHandle> addSecurityBypassTask(std::string_view title, float version, const ContentSet &content);
     void endSecurityBypasses() noexcept;
     class SecurityDisableTask;
-    TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, float version);
+    TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, const FileData &program);
     TaskHandle addDecrypterTask(const ContentSet &content, const FileData &program);
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);

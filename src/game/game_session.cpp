@@ -1209,10 +1209,12 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (found == _state->gateway.files.entries().end()) return {};
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
-    if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
-    if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     const auto &program = (*found)->data;
     const auto capability = softwareTaskCapability(content, _state->gateway, program);
+    if (capability == "firewall-disable")
+        return addSecurityDisableTask(content, SecurityDisableKind::Firewall, program);
+    if (capability == "proxy-disable")
+        return addSecurityDisableTask(content, SecurityDisableKind::Proxy, program);
     using LanTool = std::pair<std::string_view, LanDiscoveryKind>;
     constexpr LanTool lanTools[] = {
         {"lan-scan", LanDiscoveryKind::Scan}, {"lan-probe", LanDiscoveryKind::Probe},

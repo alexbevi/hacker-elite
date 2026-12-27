@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed Firewall and Proxy Disabler selection into Lua.**
-Let the pack select the existing disabler task kinds for installed software.
-Use the typed task kind for progress-panel selection so a replacement can
-use a different installed name. Verify launch and close with the current
-disabler task rules.
+**Move installed password-tool selection into Lua.**
+Let the pack select the existing Password Breaker and Dictionary Hacker
+task kinds. Preserve the installed-version admission rules and verify the
+Software menu and CPU reopen paths.
 
 ## Desktop and core simulation priorities
 

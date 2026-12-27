@@ -790,6 +790,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.security-disablers": {
+      "script": "src/game/software/security_disablers.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
     "software.lan-tools": {
       "script": "src/game/software/lan_tools.lua",
       "state_schema": null,

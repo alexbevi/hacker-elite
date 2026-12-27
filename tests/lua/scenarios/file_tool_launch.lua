@@ -53,6 +53,8 @@ local function play()
   launch(custom and "Pack_Log_Edit" or "Log_Modifier", 3, "logmodifier")
   launch(custom and "Pack_Decrypter" or "Decrypter", 1.5, "decrypter", 4)
   launch(custom and "Pack_Decypher" or "Decypher", 2.5, "decypher", 4)
+  launch(custom and "Pack_Firewall_Disabler" or "Firewall_Disable", 1.5, "firewalldisable", 3)
+  launch(custom and "Pack_Proxy_Disabler" or "Proxy_Disable", 2.5, "proxydisable", 3)
   return nil
 end
 

@@ -57,6 +57,15 @@ def fixtures(root, base):
     pack["behaviors"]["challenge_tools"] = challenge_rule
     pack["replacements"]["hacker-elite:" + challenge_target] = "challenge_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/challenge_tool_launch.lua", folder / challenge_rule["script"])
+    disabler_target = "software.security-disablers"
+    disabler_rule = copy.deepcopy(manifest["behaviors"][disabler_target])
+    disabler_rule["script"] = "scripts/disablers.lua"
+    pack["behaviors"]["disablers"] = disabler_rule
+    pack["replacements"]["hacker-elite:" + disabler_target] = "disablers"
+    (folder / disabler_rule["script"]).write_text("""
+local programs = {Pack_Firewall_Disabler = "firewall-disable", Pack_Proxy_Disabler = "proxy-disable"}
+return {select = function(title) return programs[title] or "legacy" end}
+""", encoding="utf-8")
     lan_target = "software.lan-tools"
     lan_rule = copy.deepcopy(manifest["behaviors"][lan_target])
     lan_rule["script"] = "scripts/lan_tools.lua"

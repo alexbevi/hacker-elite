@@ -631,6 +631,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{custom ? "Pack_Decrypter" : "Decrypter", 2, 2, 0, 0, 1.5f, 4}, 23},
             {{custom ? "Pack_Decypher" : "Decypher", 2, 2, 0, 0, 2.5f, 4}, 26},
             {{custom ? "Pack_Lan_Scan" : "LAN_Scan", 2, 2, 0, 0, 2.5f, 6}, 35},
+            {{custom ? "Pack_Firewall_Disabler" : "Firewall_Disable", 2, 2, 0, 0, 1.5f, 3}, 38},
+            {{custom ? "Pack_Proxy_Disabler" : "Proxy_Disable", 2, 2, 0, 0, 2.5f, 3}, 41},
         });
         if (custom) {
             require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 29).has_value(),

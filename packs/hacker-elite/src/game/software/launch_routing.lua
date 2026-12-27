@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local providers = {
+  {target = "hacker-elite:software.security-disablers"},
   {target = "hacker-elite:software.lan-tools", upgrade = "HUD_LANView"},
   {target = "hacker-elite:software.tutorial"},
   {target = "hacker-elite:software.challenge-tools"},

@@ -7,6 +7,7 @@ local function cases()
 end
 
 local function fallback_to_gateway_drivers()
+  host.stub_string("select_provider", "hacker-elite:software.security-disablers", "legacy")
   host.stub_flag("has_gateway_upgrade", "HUD_LANView", true)
   host.stub_string("select_provider", "hacker-elite:software.lan-tools", "legacy")
   host.stub_string("select_provider", "hacker-elite:software.tutorial", "legacy")
@@ -19,6 +20,7 @@ local function fallback_to_gateway_drivers()
 end
 
 local function unavailable_ends_selection()
+  host.stub_string("select_provider", "hacker-elite:software.security-disablers", "legacy")
   host.stub_flag("has_gateway_upgrade", "HUD_LANView", false)
   host.stub_string("select_provider", "hacker-elite:software.tutorial", "unavailable")
   assert(host.select("Tutorial", 1.0, 10) == "unavailable")
