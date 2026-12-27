@@ -63,6 +63,28 @@ def references():
     return records
 
 
+def sync_lua_vectors(vectors, *, write=False):
+    suite = Path(__file__).parent / "lua/game/software/decypher_test.lua"
+    start = "local vectors = {\n"
+    end = "}\n\nlocal function cases()"
+    source = suite.read_text(encoding="utf-8")
+    before, rest = source.split(start, 1)
+    current, after = rest.split(end, 1)
+    rows = []
+    for vector in vectors:
+        expected = vector["expected"]
+        if vector["kind"] != "advance" or "error" in expected:
+            continue
+        args = tuple(vector[key] for key in ("required", "completed", "units", "version", "locked"))
+        result = (expected["completed"], expected["outcome"], expected["locked"])
+        rows.append("  {" + ", ".join(json.dumps(value) for value in (*args, *result)) + "},\n")
+    generated = "".join(rows)
+    if write:
+        suite.write_text(before + start + generated + end + after, encoding="utf-8")
+    else:
+        assert current == generated, "Run python3 tests/decypher.py --write-lua-vectors"
+
+
 def fixtures(root, base):
     manifest = json.loads((base/'manifest.json').read_text())
     default = behavior_script(base, 'tasks.decypher').read_text()
@@ -114,14 +136,19 @@ def fixtures(root, base):
 
 
 if __name__ == '__main__':
+    vectors = references()
+    if sys.argv[1:] == ["--write-lua-vectors"]:
+        sync_lua_vectors(vectors, write=True)
+        sys.exit(0)
+    sync_lua_vectors(vectors)
+    boundary = [v for v in vectors if v["kind"] == "target" or "error" in v["expected"]]
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite decypher ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        vectors = references()
-        write_json(root/'vectors.json', vectors)
+        write_json(root/'vectors.json', boundary)
         result = subprocess.run([str(binary),str(data),str(base),str(root)], capture_output=True,text=True,timeout=100)
         assert 'decypher-private-marker' not in result.stdout+result.stderr
         print(result.stdout,end='')
         assert result.returncode == 0,result.stderr
-        print(len(vectors),'independent Decypher target/work vectors passed')
+        print(len(boundary), "independent Decypher target and rejection vectors passed")

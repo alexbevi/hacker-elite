@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Run Decypher's work and cell vectors in Lua.**
-Use the Lua gameplay runner for default progress and cell outcomes.
-Keep native target validation, RNG publication and live task coverage in C++.
-Preserve the reference vectors and check replacement callbacks through the
-existing task adapter.
+**Run Log Deleter's admission and work vectors in Lua.**
+Reuse the independent per-unit oracle to check the default provider's work
+state, ordered edits and outcomes in the Lua gameplay runner. Keep session
+RNG publication, copied-bank integrity and live task coverage at the C++ boundary.
 
 ## Desktop and core simulation priorities
 

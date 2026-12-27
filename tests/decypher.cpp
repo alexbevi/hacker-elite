@@ -2,7 +2,6 @@
 #include "game/decypher.h"
 #include "resources/detail.h"
 #include <atomic>
-#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -43,20 +42,19 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             require(!unsupported.checkActive(), "Nonterminating native arithmetic stayed active");
             continue;
         }
-        nlohmann::json actual;
-        if (v.at("kind") == "target") {
-            const auto result = [&] {
-                try { return rule.target(v.at("difficulty").get<std::int32_t>(), v.at("monitor").get<bool>(), SessionRandom(v.at("seed").get<std::uint32_t>())); }
-                catch (const std::exception &why) { throw std::runtime_error(v.dump()+": "+why.what()); }
-            }();
-            actual = {
-                {"required", result.required}, {"trace", result.trace}, {"random", std::get<std::uint32_t>(result.random.state().value())}};
-        } else {
-            const auto result = rule.advance(work(v));
-            actual = {{"completed", result.completed},
-                      {"locked", result.locked},
-                      {"outcome", result.outcome == DecypherOutcome::Complete ? "complete" : "progress"}};
-        }
+        const auto result = [&] {
+            try {
+                return rule.target(v.at("difficulty").get<std::int32_t>(), v.at("monitor").get<bool>(),
+                                   SessionRandom(v.at("seed").get<std::uint32_t>()));
+            } catch (const std::exception &why) {
+                throw std::runtime_error(v.dump() + ": " + why.what());
+            }
+        }();
+        const nlohmann::json actual{
+            {"required", result.required},
+            {"trace", result.trace},
+            {"random", std::get<std::uint32_t>(result.random.state().value())},
+        };
         if (actual != v.at("expected"))
             throw std::runtime_error("Native candidate differs: " + v.dump() + " actual " + actual.dump());
     }
@@ -146,7 +144,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         require(std::string_view(why.what()).find("decypher-v1 requires behaviors-v1") != std::string_view::npos,
                 "Feature rejected for an unrelated reason");
     }
-    std::cout << "Decypher native candidates, custom outcomes, fresh VMs and failure guards passed\n";
+    std::cout << "Decypher target RNG, replacement outcomes, fresh VMs and publication guards passed\n";
 }
 } // namespace
 #ifdef _WIN32

@@ -324,15 +324,14 @@ Every query activates a fresh selected VM. There are no page, UI timing,
 coordinate, live-authority or storage hosts. The following C++ coordinator
 connects these candidates to purchased work.
 
-The [rule check](../../tests/decypher.py) compares candidates with independent
-rational binary80/binary32-store vectors, including every partial percentage,
-zero CPU/version fractions, signed wrapping, integer indefinite, all-lock
-boundaries and unsupported native loops. Target vectors compare required work,
-trace and the final twelve-draw RNG state. Custom outcomes, fresh VMs, module
-and invocation phases, malformed contracts/candidates, provider errors, budgets,
-cancellation and discarded input RNG have separate checks. This establishes
-candidate behavior; the task check below owns integration, and neither establishes
-native gameplay parity.
+The [Lua gameplay runner](../../tests/lua/game/software/decypher_test.lua)
+checks work and cell outcomes against independent rational binary80/binary32
+store vectors. These cover every partial percentage, zero CPU, fractional
+versions, signed wrapping, integer indefinite and all-lock boundaries.
+The [native adapter check](../../tests/decypher.py) maintains the oracle and
+checks unsupported-loop rejection, target work and trace choice, the final
+twelve-draw RNG state, replacement outcomes, VM lifetime and failure guards.
+The live task check below covers session integration.
 
 ### Task controls and targeting
 
