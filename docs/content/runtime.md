@@ -1120,6 +1120,22 @@ keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
 A rejected policy leaves the selection in place and reports a view error.
 A view pack can replace the policy through normal view selection.
 
+### Frontend update order
+
+The retained [`hacker-elite:frontend-update`](../../packs/hacker-elite/src/app/frontend_update.lua)
+view supplies `update(screen)`, where `screen` is `terminal`, `desktop`,
+`boot`, `menu`, `login`, `connection`, `public`, or `loading`.
+The default returns `"startup clock screen music autosave preferences"`.
+A replacement can reorder those six phases and must include each once.
+
+Frontend validates the complete order before any phase runs and reuses it
+until the next screen kind is observed. The screen phase updates the current
+owner when reached, including after a startup transition. Native code owns
+the clock and Desktop worker hold, screen publication and retirement,
+audio output, and checked autosave and preference writes. An invalid view
+or sequence reports an error once and keeps the native recovery order and
+current screen usable.
+
 ### Desktop frame order
 
 Desktop retains the selected

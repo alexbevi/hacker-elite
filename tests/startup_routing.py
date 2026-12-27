@@ -9,6 +9,7 @@ from pathlib import Path
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 from desktop import fixtures as desktop_fixtures
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
@@ -19,6 +20,12 @@ def fixtures(root, base):
     manifest = json.loads((rejected / "manifest.json").read_text())
     manifest["views"]["entry"]["script"] = "src/app/rejected.lua"
     write_json(rejected / "manifest.json", manifest)
+
+    pack = view_pack(root, "0.1.0", "startup-bad-update", "frontend-update")
+    (pack / "layout.lua").write_text(
+        'return { update = function() return "startup clock screen music autosave screen" end }',
+        encoding="utf-8",
+    )
 
     broken_feedback = root / "bad-feedback-base"
     shutil.copytree(base, broken_feedback)

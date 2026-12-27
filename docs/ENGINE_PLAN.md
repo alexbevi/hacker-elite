@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move frontend update service order into Lua.**
-Give the pack a retained update view for the active screen and shared
-frame services. Preserve the selected clock, screen retirement, autosave
-and preference publication, with the SDL pump and recovery kept native.
+**Move frontend input routing into Lua.**
+Start with active-screen delivery and global close handling. Preserve
+window filtering, capture, focus, command publication and retirement.
+Keep SDL event normalization and emergency recovery native.
 
 ## Desktop and core simulation priorities
 

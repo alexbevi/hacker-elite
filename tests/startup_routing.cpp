@@ -177,6 +177,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Startup retry did not pass a fresh roster observation to the entry");
     }
     {
+        auto f = fixture(false, "bad-update");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        auto *loading = frontend.loading();
+        require(loading && !frontend.failed(), "Invalid frame fixture failed before its first update");
+        const auto before = snapshot(f.config);
+        frontend.update(101);
+        require(frontend.failed() && frontend.loading() == loading && loading->messages.visible() &&
+                    snapshot(f.config) == before, "An invalid frontend order lost startup state or saved a preference");
+        loading->messages.close();
+        frontend.update(102);
+        require(!loading->messages.visible(), "Invalid frontend order ran again after retirement");
+        click(frontend, loading->buttons, "onboarding_return", 103);
+        require(frontend.login() && f.shared->preferences->firstTime() == false,
+                "Native recovery lost the route back to Login");
+    }
+    {
         auto f = fixture(true, "rejected");
         const auto before = snapshot(f.config);
         Frontend frontend(*window, *renderer, *f.shared, 0);

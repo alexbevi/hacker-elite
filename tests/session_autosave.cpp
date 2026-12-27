@@ -79,7 +79,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&] {
+    const auto sharedData = [&](bool autosaveFirst = false) {
         const auto profiles = root / ("autosave-active-" + std::to_string(++serial));
         fs::create_directory(profiles);
         std::vector<std::string> args{"test",     "--login",    "macos",        utf8(root),   utf8(data),
@@ -88,9 +88,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+        if (autosaveFirst)
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "autosave-first"}, &shared->data));
         return std::pair{std::move(shared), profiles};
     };
-    const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
+    const auto put = [&](const CatalogLoginData &shared, bool booted = true, unsigned speed = 0) {
         OnboardingProfile profile{{"Agent", "autosave-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -108,7 +110,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         state.criminal.emplace();
         state.financial.emplace();
         state.bootComplete = booted;
-        state.speed = 0;
+        state.speed = speed;
         state.account.balance = 4567;
         state.draft = {"test@uplink.net", "Retained", "Draft", {}};
         shared.sessions->save(state, *shared.content);
@@ -155,6 +157,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         token->store(false);
         canceled.start(200000);
         require(!canceled.running() && !canceled.due(300000), "Stopped scheduler restarted after cancellation");
+    }
+    for (const bool autosaveFirst : {false, true}) {
+        auto [shared, profiles] = sharedData(autosaveFirst);
+        const auto profile = put(*shared, true, 1);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        frontend.update(1);
+        frontend.update(2);
+        const auto entered = open(frontend);
+        require(frontend.desktop() && frontend.session()->speed == 1, "Running autosave fixture did not restore");
+        const auto before = frontend.session()->date;
+        frontend.update(entered + 62000);
+        require(frontend.session()->date == before + 1 && frontend.autosavePending() && !frontend.failed(),
+                "Frontend update lost elapsed time or its autosave attempt");
+        collect(frontend, entered + 62000);
+        const auto saved = shared->sessions->load(profile, *shared->content);
+        require(saved && saved->state.date == (autosaveFirst ? before : before + 1),
+                "Autosave did not capture the date selected by the frontend update order");
     }
     {
         auto [shared, profiles] = sharedData();

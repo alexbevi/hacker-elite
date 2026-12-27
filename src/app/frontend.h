@@ -11,6 +11,7 @@
 #include "ui/loading_sequence.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
+#include <array>
 #include <functional>
 #include <future>
 #include <map>
@@ -62,6 +63,18 @@ public:
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
+    enum class UpdateScreen { Terminal, Desktop, Boot, Menu, Login, Connection, Public, Loading };
+    enum class UpdatePhase { Startup, Clock, Screen, Music, Autosave, Preferences };
+    using UpdateOrder = std::array<UpdatePhase, 6>;
+    static constexpr UpdateOrder recoveryUpdateOrder{
+        UpdatePhase::Startup, UpdatePhase::Clock, UpdatePhase::Screen,
+        UpdatePhase::Music, UpdatePhase::Autosave, UpdatePhase::Preferences,
+    };
+    UpdateScreen activeUpdateScreen() const;
+    void selectUpdateOrder(UpdateScreen screen, std::uint32_t now);
+    void reportUpdateFailure(std::uint32_t now);
+    void updateClock(std::uint32_t now);
+    void updateScreen(std::uint32_t now);
     void serviceMusic();
     void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
@@ -182,6 +195,9 @@ private:
     std::unique_ptr<LoadingSequenceView> _loadingView;
     ViewCanvas::Images _menuImages;
     std::unique_ptr<PublicServerForm> _publicScreen;
+    std::unique_ptr<ScriptProgram> _updateView;
+    std::optional<UpdateScreen> _plannedScreen;
+    UpdateOrder _updateOrder = recoveryUpdateOrder;
     bool _close = false, _failed = false;
 };
 } // namespace HackerElite

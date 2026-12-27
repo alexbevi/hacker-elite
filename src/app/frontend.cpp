@@ -9,6 +9,7 @@
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -105,6 +106,13 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
       _openingRandom(std::move(openingRandom)),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
+    try {
+        _updateView = shared.content->activateView("hacker-elite:frontend-update");
+        static const std::array<std::string, 1> exports{"update"};
+        _updateView->requireExports(exports);
+    } catch (const std::exception &) {
+        reportUpdateFailure(now);
+    }
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     if (_loading) serviceSounds(_loading->takeSoundCommands());
@@ -1404,9 +1412,67 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_desktop) serviceSounds(_desktop->takeSoundCommands());
 }
-void Frontend::update(std::uint32_t now) {
-    if (_close) return;
-    if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
+Frontend::UpdateScreen Frontend::activeUpdateScreen() const {
+    using enum UpdateScreen;
+    if (_terminal) return Terminal;
+    if (_desktop) return Desktop;
+    if (_boot) return Boot;
+    if (_menu) return Menu;
+    if (_login) return Login;
+    if (_connection) return Connection;
+    if (_publicScreen) return Public;
+    return Loading;
+}
+
+void Frontend::reportUpdateFailure(std::uint32_t now) {
+    _updateView.reset();
+    _updateOrder = recoveryUpdateOrder;
+    _failed = true;
+    std::fputs("Hacker Elite: Frontend update policy failed; using native recovery order\n", stderr);
+    try {
+        auto &messages = activeMessages();
+        if (!messages.visible()) {
+            const auto &catalogs = _shared->content->catalogs();
+            messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                               catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+        }
+    } catch (...) {
+    }
+}
+
+void Frontend::selectUpdateOrder(UpdateScreen screen, std::uint32_t now) {
+    if (!_updateView || screen == _plannedScreen) return;
+    static constexpr std::array<std::string_view, recoveryUpdateOrder.size()> names{
+        "startup", "clock", "screen", "music", "autosave", "preferences",
+    };
+    static constexpr std::array<std::string_view, 8> screens{
+        "terminal", "desktop", "boot", "menu", "login", "connection", "public", "loading",
+    };
+    try {
+        const std::array<ScriptValue, 1> args{std::string(screens[static_cast<std::size_t>(screen)])};
+        const auto result = std::get<std::string>(_updateView->invoke("update", args));
+        std::string_view remaining(result);
+        std::array<bool, names.size()> used{};
+        UpdateOrder candidate{};
+        for (auto &phase : candidate) {
+            const auto separator = remaining.find(' ');
+            const auto name = remaining.substr(0, separator);
+            const auto match = std::ranges::find(names, name);
+            if (match == names.end()) throw std::runtime_error("Unknown frontend update phase");
+            const auto index = static_cast<std::size_t>(match - names.begin());
+            if (std::exchange(used[index], true)) throw std::runtime_error("Duplicate frontend update phase");
+            phase = recoveryUpdateOrder[index];
+            remaining = separator == remaining.npos ? std::string_view{} : remaining.substr(separator + 1);
+        }
+        if (!remaining.empty()) throw std::runtime_error("Excess frontend update phases");
+        _updateOrder = candidate;
+        _plannedScreen = screen;
+    } catch (const std::exception &) {
+        reportUpdateFailure(now);
+    }
+}
+
+void Frontend::updateClock(std::uint32_t now) {
     try {
         if (_opening) _opening->updateOpeningMenus(now);
         if (!_desktop || _desktop->canAdvanceSessionClock())
@@ -1417,33 +1483,74 @@ void Frontend::update(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
         if (_desktop) _desktop->reportClockFailure(now);
     }
-    if (_terminal) {
+}
+
+void Frontend::updateScreen(std::uint32_t now) {
+    switch (activeUpdateScreen()) {
+    case UpdateScreen::Terminal:
         _terminal->update(now);
         consumeTerminal(now);
-    }
-    else if (_desktop) {
+        break;
+    case UpdateScreen::Desktop:
         _desktop->update(now);
         consumeDesktop(now);
-    }
-    else if (_boot) {_boot->update(now);consumeBoot(now);}
-    else if (_menu) _menu->update(now);
-    else if (_login) _login->update(now);
-    else if(_connection){_connection->update(now);consumeConnection(now);}
-    else if (_publicScreen) {
+        break;
+    case UpdateScreen::Boot:
+        _boot->update(now);
+        consumeBoot(now);
+        break;
+    case UpdateScreen::Menu:
+        _menu->update(now);
+        break;
+    case UpdateScreen::Login:
+        _login->update(now);
+        break;
+    case UpdateScreen::Connection:
+        _connection->update(now);
+        consumeConnection(now);
+        break;
+    case UpdateScreen::Public:
         _publicScreen->update(now, _optionsPreferences.buttonAnimation);
         consumePublicScreen(now);
-    }
-    else {
+        break;
+    case UpdateScreen::Loading:
         _loading->update(now);
         serviceSounds(_loading->takeSoundCommands());
         if (_loading->takeError()) {
-            _failed = true; std::fprintf(stderr, "Hacker Elite: Initial loading failed\n");
+            _failed = true;
+            std::fputs("Hacker Elite: Initial loading failed\n", stderr);
         }
         if (_loading->takeCompletionRequest()) leaveSequence(*_loading, SequenceExit::Complete, now);
+        break;
     }
-    serviceMusic();
-    serviceAutosave(now);
-    servicePreferences(now);
+}
+
+void Frontend::update(std::uint32_t now) {
+    if (_close) return;
+    selectUpdateOrder(activeUpdateScreen(), now);
+    for (const auto phase : _updateOrder) {
+        if (_close) return;
+        switch (phase) {
+        case UpdatePhase::Startup:
+            if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
+            break;
+        case UpdatePhase::Clock:
+            updateClock(now);
+            break;
+        case UpdatePhase::Screen:
+            updateScreen(now);
+            break;
+        case UpdatePhase::Music:
+            serviceMusic();
+            break;
+        case UpdatePhase::Autosave:
+            serviceAutosave(now);
+            break;
+        case UpdatePhase::Preferences:
+            servicePreferences(now);
+            break;
+        }
+    }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     if (_terminal) _terminal->draw();

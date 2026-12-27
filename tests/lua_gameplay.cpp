@@ -177,6 +177,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_route_style", {String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
+        {"frontend_plan", {String}, String, callUpdate},
         {"expect_service", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};

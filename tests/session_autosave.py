@@ -9,10 +9,24 @@ from pathlib import Path
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 from login_restore import fixtures as restore_fixtures
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     restore_fixtures(root, base)
+    pack = view_pack(root, "0.1.0", "autosave-first", "frontend-update")
+    (pack / "layout.lua").write_text("""local previous
+    return { update = function(screen)
+        assert(screen ~= previous)
+        local from = previous
+        previous = screen
+        if screen == "desktop" then
+            assert(from == "login")
+            return "startup autosave clock screen music preferences"
+        end
+        return "startup clock screen music autosave preferences"
+    end }
+""", encoding="utf-8")
     for name in ["feature", "target"]:
         target = root / ("autosave-retired-" + name)
         manifest = gameplay_pack(target)
