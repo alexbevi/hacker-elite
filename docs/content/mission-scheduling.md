@@ -107,9 +107,11 @@ provider. RNG-only ticks can publish the cursor and RNG without copying the
 world. Both inline and worker ticks use the same provider. The worker captures
 only supported disconnected Very Fast updates with bundled gameplay rules.
 
-On a connected tick, C++ still prepares activity and visits the person tree
-before updating the event queue. The Player's security update runs at the
-Player node in that traversal.
+On an ordered connected tick, C++ captures the recipient tree and runs the
+Player's security update at the Player node. The selected
+[connected sweep provider](mail.md#canonical-employer-routing) requests its two
+recipient batches and dispatches due events through the same checked queue
+operation used by the disconnected sweep.
 
 Each scheduler pass detaches the complete strictly due prefix before invoking
 its callbacks. After a nonempty first pass, the selected

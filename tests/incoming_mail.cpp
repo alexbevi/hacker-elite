@@ -1676,7 +1676,8 @@ void recipientPreorder(const ContentSet &content, SessionState state) {
     require(mail.prepare(restored).state.sameWorld(ordered.state), "Saved reports changed recipient order on reopening");
 }
 
-void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, bool failing) {
+enum class TraceMailCase { Ordered, HeldPrefix, Rejected };
+void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, TraceMailCase scenario) {
     auto input = seed;
     input.generation = 0;
     const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
@@ -1716,23 +1717,26 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
             "Closed world gate admitted mail or a trace hop");
     ++world.date;
     const auto before = world;
-    if (failing) {
+    if (scenario == TraceMailCase::Rejected) {
         rejects([&] { (void)game.prepareLiveWorldUpdate(); });
         require(world.sameWorld(before) && game.security() && game.security()->progress.cursor == 0,
                 "Late recipient failure published the earlier mail or trace");
         return;
     }
     SessionRandom random(before.randomSeed);
-    const auto early = random.draw(100000, 199999);
+    const bool held = scenario == TraceMailCase::HeldPrefix;
+    const auto early = held ? 0 : random.draw(100000, 199999);
     for (int i = 0; i < 12; ++i) random.draw(0, INT32_MAX);
     const auto late = random.draw(200000, 299999);
     auto update = game.prepareLiveWorldUpdate();
     require(world.sameWorld(before), "Connected recipient work published before commit");
     game.commitSecurity(update);
     require(game.security()->progress.cursor == 1 && world.randomSeed == random.state() &&
-                world.news->size() == 2 && world.news->front().type == late && world.news->back().type == early &&
-                (*world.findIncomingMail(mailbox))->messages.empty() && (*world.findIncomingMail(person))->messages.empty(),
-            "Recipient callbacks did not bracket the Player trace hop");
+                world.news->size() == (held ? 1 : 2) && world.news->front().type == late &&
+                (held || world.news->back().type == early) &&
+                (*world.findIncomingMail(mailbox))->messages.size() == (held ? 1 : 0) &&
+                (*world.findIncomingMail(person))->messages.empty(),
+            "Selected recipient callbacks did not preserve the captured batches around the Player trace hop");
 }
 
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool surveyOnly) {
@@ -1759,8 +1763,12 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     contributedReportProgress(selected("two-reports"), known, false);
     contributedReportProgress(ContentSet::load({base, root / "two-reports", root / "zzz-failure"}, &icu), known, true);
     recipientPreorder(content, known);
-    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", false);
-    recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", true);
+    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", TraceMailCase::Ordered);
+    recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", TraceMailCase::Rejected);
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "hold-early-mail"}, &icu),
+        known, root / "trace-mail-held", TraceMailCase::HeldPrefix);
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
+        known, root / "trace-sweep-failure", TraceMailCase::Rejected);
     const auto broken = selected("module");
     require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
     auto projection = known;

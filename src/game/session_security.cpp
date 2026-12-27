@@ -169,7 +169,7 @@ struct WorldSweepPhases {
 };
 
 void runWorldSweep(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
-                   const WorldSweepPhases &phases) {
+                   const WorldSweepPhases &phases, std::string_view entry = "sweep") {
     using enum ScriptKind;
     bool running = false;
     bool activityApplied = false;
@@ -192,25 +192,31 @@ void runWorldSweep(const ContentSet &content, std::string_view target, const Scr
             return {};
         };
     };
-    auto rule = content.activate(target, {
-        {"computer_activity", {}, Nil, once(activityApplied, phases.activity)},
+    std::vector<ScriptHostFunction> operations{
         {"has_recipient_mail", {}, Boolean, [&](auto) -> ScriptValue {
             active();
             return phases.hasMail();
         }},
         {"deliver_recipient_mail", {}, Nil, once(mailApplied, phases.deliverMail)},
-        {"dispatch_due_events", {}, Nil, once(scheduleApplied, phases.dispatch)},
-    }, cancellation);
-
-    running = true;
+    };
+    if (phases.activity)
+        operations.push_back({"computer_activity", {}, Nil, once(activityApplied, phases.activity)});
+    if (phases.dispatch)
+        operations.push_back({"dispatch_due_events", {}, Nil, once(scheduleApplied, phases.dispatch)});
     try {
-        rule->invoke("sweep", {}, cancellation);
+        auto rule = content.activate(target, std::move(operations), cancellation);
+        running = true;
+        rule->invoke(entry, {}, cancellation);
+    } catch (const ScriptError &error) {
+        if (childFailure) std::rethrow_exception(childFailure);
+        throw ScriptError(error.reason, "World sweep evaluation failed");
     } catch (...) {
         if (childFailure) std::rethrow_exception(childFailure);
         throw;
     }
     if (childFailure) std::rethrow_exception(childFailure);
-    if (!activityApplied || !scheduleApplied) throw std::runtime_error("World sweep omitted a required operation");
+    if ((phases.activity && !activityApplied) || (phases.dispatch && !scheduleApplied))
+        throw std::runtime_error("World sweep omitted a required operation");
 }
 const char *securityEventName(SecurityEvent event) noexcept {
     switch (event) {
@@ -1925,7 +1931,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->generated = data->generated || activity.addedComputers();
         std::move(activity).apply(*data->after);
     };
+    constexpr std::string_view connectedSweep = "hacker-elite:world.connected-sweep";
     std::optional<MailRecipientOrder> recipientOrder;
+    bool deliveredBeforePlayer = false;
     const auto stageRecipients = [&](std::optional<std::span<const MailRecipient>> batch) {
         const WorldDispatchTiming timing("recipient-mail");
         snapshot();
@@ -1982,17 +1990,26 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             data->fineFailureProvider = owner->_content->behavior("hacker-elite:missions.fine-failure").provider;
         }
     };
-    const auto recipients = [&] {
+    const auto finishConnectedSweep = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
-        stageWorldActivity();
         const WorldDispatchTiming timing("world-preparation");
-        if (needsRecipientSweep()) {
-            prepareWorldCandidate();
-            stageRecipients(recipientOrder ? std::optional{std::span<const MailRecipient>(recipientOrder->recipients)
-                .subspan(recipientOrder->beforePlayer)} : std::nullopt);
-        }
-        stageWorldDispatch();
+        runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
+            .activity = stageWorldActivity,
+            .hasMail = needsRecipientSweep,
+            .deliverMail = [&] {
+                if (!needsRecipientSweep()) throw std::runtime_error("World sweep has no recipient mail");
+                prepareWorldCandidate();
+                if (recipientOrder) {
+                    const auto batch = std::span<const MailRecipient>(recipientOrder->recipients)
+                        .subspan(recipientOrder->beforePlayer);
+                    stageRecipients(batch);
+                } else {
+                    stageRecipients(std::nullopt);
+                }
+            },
+            .dispatch = stageWorldDispatch,
+        });
         if (!data->after) data->dispatchAllowed = false;
     };
     const auto finish = [&] {
@@ -2047,7 +2064,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             stageActivity(source, source.randomSeed, *worldDeadline);
             if (data->after && !data->after->connected) {
                 data->after->worldNextUpdate = *worldDeadline;
-                recipients();
+                finishConnectedSweep();
                 return finish();
             }
         }
@@ -2055,8 +2072,14 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (worldDeadline && *worldDeadline != source.worldNextUpdate && recipientSource.actorWorld &&
             hasRecipientMail(recipientSource)) {
             recipientOrder = captureMailRecipientOrder(recipientSource);
-            if (recipientOrder->beforePlayer)
-                stageRecipients(std::span<const MailRecipient>(recipientOrder->recipients).first(recipientOrder->beforePlayer));
+            runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
+                .hasMail = [&] { return recipientOrder->beforePlayer != 0; },
+                .deliverMail = [&] {
+                    if (!recipientOrder->beforePlayer) throw std::runtime_error("World sweep has no pre-Player recipients");
+                    stageRecipients(std::span<const MailRecipient>(recipientOrder->recipients).first(recipientOrder->beforePlayer));
+                    deliveredBeforePlayer = true;
+                },
+            }, "before_player");
         }
     }
     const auto address = before.computerAddressAt(before.route.back());
@@ -2161,12 +2184,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
         lost = preparePlayerDisconnect(*data, after, previous);
         after.worldNextUpdate = worldDeadline ? *worldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
-        recipients();
+        finishConnectedSweep();
         return finish();
     }
     const auto finalEvent = afterMonitor ? SecurityEvent::TraceUpdate : event;
     auto result = owner->_rule.evaluate(finalEvent, context, previous, SessionRandom(random));
-    if (recipientOrder && recipientOrder->beforePlayer && result.state.nextUpdate == source.worldNextUpdate)
+    if (deliveredBeforePlayer && result.state.nextUpdate == source.worldNextUpdate)
         throw std::runtime_error("Selected security update declined a staged recipient sweep");
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
@@ -2203,7 +2226,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         result.state.nextUpdate = data->after->worldNextUpdate;
     }
     progress(result.random.state(), result.state.nextUpdate);
-    recipients();
+    finishConnectedSweep();
     return finish();
 }
 SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountReference &account) {

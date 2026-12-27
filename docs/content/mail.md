@@ -465,7 +465,16 @@ Cross-recipient dispatch visits the saved actor cohort in raw-name tree preorder
 On an admitted connected tick with world-security-v11, the Player node
 separates recipient work before and after the Player's monitor, pursuit and
 physical trace. Both batches use the same captured actor order and private
-world. The sweep skips the Player's inbox. Pending mail without a captured
+world. The selected [`hacker-elite:world.connected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
+provider uses `before_player()` to request the first batch. Only the
+mail query and delivery hosts are available during that call. The later
+`sweep()` export uses the [world sweep phase API](sessions.md#session-starting-date-and-world-warm-up)
+and can deliver only the remaining batch when an order was captured. A
+replacement can hold a batch for a later tick. The default delivers each
+available batch once and runs due events after the second batch. A provider
+failure discards both batches and the Player update and reports a generic
+sweep error with the original failure kind.
+The sweep skips the Player's inbox. Pending mail without a captured
 actor follows in raw mailbox-key order. Per-recipient head, mission scan and
 removal order retain the recovered behavior.
 [Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)

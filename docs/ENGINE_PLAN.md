@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected recipient sweep order into Lua.**
-Expose the captured mail batches on either side of the Player update.
-Preserve the Player's security work at its position in the person tree and
-the due scheduler after recipient processing. Keep connection lifetime and
-candidate publication native.
+**Move desktop update phase order into Lua.**
+Start with the presentation services that run after input. Preserve the
+existing timer boundaries, pause behavior and stop points when the desktop
+retires. Reuse a retained presentation instance and measure the update cost.
 
 ## Desktop and core simulation priorities
 

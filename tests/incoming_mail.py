@@ -205,6 +205,30 @@ def other_fixtures(root, base, model):
         (folder / reply['script']).write_text(source.replace('FAIL',
             'if body == "late" then error("incoming-private-marker") end' if name.endswith('-error') else ''))
 
+    target = 'world.connected-sweep'
+    for name, before_player, tail in [
+        ('hold-early-mail', '', ''),
+        ('failed-connected-sweep', 'host.deliver_recipient_mail();', 'error("incoming-private-marker")'),
+    ]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/sweep.lua')
+        manifest['behaviors'] = {'sweep': declaration}
+        manifest['replacements'] = {'hacker-elite:' + target: 'sweep'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / declaration['script']).write_text(f"""return {{
+            before_player=function() {before_player} return nil end,
+            sweep=function()
+                host.computer_activity()
+                if host.has_recipient_mail() then host.deliver_recipient_mail() end
+                host.dispatch_due_events()
+                {tail}
+                return nil
+            end
+        }}""")
+
     for name, query, failure in [
         ('plot-reply', '', ''), ('plot-reply-error', '', 'error("incoming-private-marker")'),
         ('tracer-reply', 'if host.tracer_address() ~= "10.20.30.41" then return false end', ''),
