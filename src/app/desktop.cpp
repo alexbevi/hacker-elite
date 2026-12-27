@@ -3969,10 +3969,10 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
     attachFileToolPresentation(*_session, state, window->presentation());
     _taskWindows.add(std::move(window));
 }
-void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
+void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<DecypherWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-        *_shared->resources, _buttons, *_session, task, now, _shared->localized, [this] {
+        *_shared->resources, _buttons, *_session, task, now, _shared->localized, std::move(target), [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
         }, taskWindowActions(task, "decypher")));
@@ -4188,7 +4188,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("progress-tool", [&](std::string target) { presentProgressTool(handle, now, std::move(target)); },
                 Layout::Script);
     else if (_session->decypher(handle))
-        present("decypher", [&](std::string) { presentDecypher(handle, now); });
+        present("decypher", [&](std::string target) { presentDecypher(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->passwordBreaker(handle))
         present("password-breaker", [&](std::string) { presentPasswordBreaker(handle); });
     else if (_session->tutorial(handle))

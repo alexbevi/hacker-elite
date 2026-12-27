@@ -30,7 +30,7 @@ if __name__ == '__main__':
         target = "progress-tool-window"
         view = view_pack(root, model["version"], "progress-view", target, {
             "success": message("Work verified"), "go": message("Start checked work"),
-        })
+        }, modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
         layout = (base / model["views"][target]["script"]).read_text()
         (view / "layout.lua").write_text(
             layout.replace('control("title", 265,', 'control("title", 245,')

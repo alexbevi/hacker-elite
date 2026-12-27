@@ -1,31 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/decypher_window.h"
-#include "ui/render_state.h"
+#include "ui/task_progress_view.h"
 #include "math/extended_float.h"
-#include "ui/button_background.h"
-#include "ui/caption_reveal.h"
-#include "ui/text_box.h"
 #include <algorithm>
 
 namespace HackerElite {
 namespace {
-void check(bool ok) {
-    if (!ok)
-        throw std::runtime_error(SDL_GetError());
-}
+using enum TaskProgressView::Role;
 struct Commit final : DecypherPresentationCommit {
     std::function<bool()> valid;
     std::function<void()> operation;
     Commit(std::function<bool()> v, std::function<void()> o) : valid(std::move(v)), operation(std::move(o)) {}
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
-};
-struct Caption {
-    std::string language;
-    bool reference = false;
-    CaptionReveal reveal;
-    std::optional<TextBox> shaped;
-    Caption(const IcuData &data, std::string text) : reveal(data, std::move(text)) {}
 };
 struct Movement {
     SDL_Point from, to;
@@ -45,110 +32,52 @@ std::int32_t decypherProgressWidth(const DecypherState &state) {
     }
 }
 struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_from_this<State> {
-    SDL_Renderer &renderer;
-    const IcuData &data;
+    TaskProgressView panel;
     const ContentSet &content;
-    std::string locale;
-    const FontSet &fonts;
     ButtonManager &buttons;
     GameSession &session;
     TaskHandle handle;
     std::uint64_t revision, serial = 0;
     std::uint32_t now;
-    bool reference, alive = true, selectRequested = false, closeRequested = false;
+    bool alive = true, selectRequested = false, closeRequested = false;
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
     TaskWindowActionHandler routeAction;
-    std::array<std::shared_ptr<Button>, 4> controls;
-    std::unique_ptr<ImageTexture> icon;
-    std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
-    TextRenderer legacy, shaped;
-    std::unique_ptr<Caption> caption;
-    std::optional<std::array<Movement, 4>> movement;
+    std::array<SDL_Point, ControlCount> offsets;
+    std::optional<std::array<Movement, ControlCount>> movement;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
-          ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local,
+          ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local, std::string view,
           std::function<std::shared_ptr<DecypherGrid>()> resolve, TaskWindowActionHandler route)
-        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
-          revision(s.revision()), now(time), reference(!local && locale == "en"),
-          resolveGrid(std::move(resolve)), routeAction(std::move(route)), legacy(r, f.get(FontRole::Small)),
-          shaped(r, f.cascade(FontRole::Small)) {}
-    ~State() { retire(); }
+        : panel(r, d, c, std::move(l), f, b, local, std::move(view)), content(c), buttons(b),
+          session(s), handle(h), revision(s.revision()), now(time),
+          resolveGrid(std::move(resolve)), routeAction(std::move(route)) {}
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-               session.decypher(handle) &&
-               std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
+               session.decypher(handle) && panel.active();
     }
     void retire() noexcept {
-        if (!std::exchange(alive, false))
-            return;
-        for (const auto &b : controls)
-            buttons.remove(b);
+        if (std::exchange(alive, false)) panel.remove();
     }
     std::shared_ptr<DecypherGrid> grid() const override { return active() ? resolveGrid() : nullptr; }
-    CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "hacker-elite:decypher.ui." + std::string(key));
-    }
-    void shape(Caption &value) {
-        if (value.reference)
-            (void)fonts.get(FontRole::Small).layoutLegacy(value.reveal.text());
-        else
-            value.shaped = prepareTextLine(data, value.reveal.text(), value.language, "decypher.caption",
-                                           fonts, {0, 0, 120, 13}, FontRole::Small);
-    }
-    void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255) {
-        RenderState restore(renderer);
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        if (value.reference)
-            legacy.drawLegacy(value.reveal.text(), x + 5, y + 9, {255, 255, 255}, opacity);
-        else if (value.shaped) {
-            const auto &line = value.shaped->lines.front();
-            const SDL_Rect clip{x + 5, y, 115, 13};
-            check(SDL_SetRenderClipRect(&renderer, &clip));
-            shaped.drawShaped(line.shaped.runs, x + 5 - line.left, y + 9, {255, 255, 255}, opacity);
-        }
-    }
-    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool animate) {
-        const auto value = selected(key);
-        const auto &text = value.message.text;
-        if (text.find_first_of("\r\n\v\f") != text.npos)
-            throw std::runtime_error("Decypher caption must be a single line");
-        auto result = std::make_unique<Caption>(data, text);
-        result->language = value.message.locale;
-        result->reference = reference && value.provider == "hacker-elite" &&
-                            value.message.locale == "en" &&
-                            std::ranges::all_of(text, [](unsigned char c) { return c < 128; });
-        shape(*result);
-        paint(*result, 0, 0, 0);
-        if (animate) {
-            const TextBuffer buffer(data, text);
-            if (buffer.graphemes() > INT32_MAX / 50)
-                throw std::runtime_error("Decypher caption duration exhausted");
-            result->reveal = CaptionReveal(data, caption->reveal.text());
-            result->reveal.start(text, now, buffer.graphemes() * 50);
-            shape(*result);
-        }
-        return result;
-    }
     std::unique_ptr<DecypherPresentationCommit> prepare(const DecypherChange &change) override {
         if (!active() || serial == UINT64_MAX)
             throw std::runtime_error("Decypher window is stale or exhausted");
-        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
         if (change.position)
-            *next = prepareCaption("status.working", true);
-        const auto width = change.work ? decypherProgressWidth(change.after) : controls[2]->bounds.w;
+            *next = panel.prepareCaption("working", now);
+        const auto width = change.work ? decypherProgressWidth(change.after) : panel.controls()[Progress]->bounds.w;
         auto motion = movement;
-        std::array<SDL_Rect, 4> before;
-        for (unsigned i = 0; i < 4; ++i)
-            before[i] = controls[i]->bounds;
+        std::array<SDL_Rect, ControlCount> before;
+        for (unsigned i = 0; i < ControlCount; ++i)
+            before[i] = panel.controls()[i]->bounds;
         if (change.position) {
             const auto &p = *change.position;
-            if (p.x < INT32_MIN + 153 || p.x > INT32_MAX - 153 || p.y < INT32_MIN + 15 ||
-                p.y > INT32_MAX - 15)
-                throw std::runtime_error("Decypher movement exceeds control coordinates");
-            constexpr std::array offsets{SDL_Point{0, 0}, SDL_Point{20, 0}, SDL_Point{20, 1},
-                                         SDL_Point{140, 1}};
-            motion = std::array<Movement, 4>{};
-            for (unsigned i = 0; i < 4; ++i) {
-                const SDL_Point to{p.x + offsets[i].x, p.y + offsets[i].y};
+            motion = std::array<Movement, ControlCount>{};
+            for (unsigned i = 0; i < ControlCount; ++i) {
+                const auto x = std::int64_t(p.x) + offsets[i].x;
+                const auto y = std::int64_t(p.y) + offsets[i].y;
+                if (x < INT32_MIN || x > INT32_MAX || y < INT32_MIN || y > INT32_MAX)
+                    throw std::runtime_error("Decypher movement exceeds control coordinates");
+                const SDL_Point to{int(x), int(y)};
                 const auto dx = std::int64_t(to.x) - before[i].x, dy = std::int64_t(to.y) - before[i].y;
                 if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
                     throw std::runtime_error("Decypher movement displacement exhausted");
@@ -157,15 +86,15 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
         }
         const auto expected = serial;
         const auto sampled = now;
-        const auto text = controls[2]->caption;
+        const auto text = panel.controls()[Progress]->caption;
         const std::weak_ptr<State> weak = shared_from_this();
         auto valid = [weak, expected, sampled, before, text] {
             const auto self = weak.lock();
             if (!self || !self->active() || self->serial != expected || self->now != sampled ||
-                self->controls[2]->caption != text)
+                self->panel.controls()[Progress]->caption != text)
                 return false;
-            for (unsigned i = 0; i < 4; ++i) {
-                const auto &a = self->controls[i]->bounds, &b = before[i];
+            for (unsigned i = 0; i < ControlCount; ++i) {
+                const auto &a = self->panel.controls()[i]->bounds, &b = before[i];
                 if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h)
                     return false;
             }
@@ -174,81 +103,55 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
         return std::make_unique<Commit>(std::move(valid),
                                         [weak, next, width, motion, retired = change.retired]() mutable {
                                             const auto self = weak.lock();
-                                            self->controls[2]->bounds.w = width;
+                                            self->panel.controls()[Progress]->bounds.w = width;
                                             self->movement = motion;
                                             if (*next)
-                                                self->caption = std::move(*next);
+                                                self->panel.acceptCaption(std::move(*next));
                                             ++self->serial;
                                             if (retired)
                                                 self->retire();
                                         });
     }
-    void moveTo(SDL_Point p) noexcept {
-        controls[0]->bounds.x = p.x;
-        controls[0]->bounds.y = p.y;
-        for (unsigned i = 1; i < 4; ++i) {
-            controls[i]->bounds.x = p.x + (i == 3 ? 140 : 20);
-            controls[i]->bounds.y = p.y + (i == 1 ? 0 : 1);
+    void moveTo(SDL_Point point) noexcept {
+        for (unsigned i = 0; i < ControlCount; ++i) {
+            auto &bounds = panel.controls()[i]->bounds;
+            bounds.x = point.x + offsets[i].x;
+            bounds.y = point.y + offsets[i].y;
         }
     }
 };
 DecypherWindow::DecypherWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                std::string locale, const FontSet &fonts, const Resources &resources,
                                ButtonManager &buttons, GameSession &session, TaskHandle task,
-                               std::uint32_t now, bool localized,
+                               std::uint32_t now, bool localized, std::string target,
                                std::function<std::shared_ptr<DecypherGrid>()> resolveGrid,
                                TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session,
-                                     task, now, localized, std::move(resolveGrid), std::move(routeAction))) {
+                                     task, now, localized, std::move(target), std::move(resolveGrid), std::move(routeAction))) {
     auto &s = *_state;
     if (!session.decypher(task) || !s.resolveGrid || !s.routeAction)
         throw std::runtime_error("Decypher task or context is unavailable");
     ButtonManager::Replacement replacement(buttons, {});
-    constexpr std::array names{"title ", "border ", "progress ", "close "};
-    constexpr std::array boxes{SDL_Rect{265, 450, 20, 15}, SDL_Rect{285, 450, 120, 15},
-                               SDL_Rect{285, 450, 120, 13}, SDL_Rect{405, 450, 13, 13}};
     const std::weak_ptr<State> weak = _state;
-    for (unsigned i = 0; i < 4; ++i) {
-        const auto id = "decypher_" + std::string(names[i]) + std::to_string(task.instance);
-        if (buttons.get(id))
-            throw std::runtime_error("Decypher control is already registered");
-        s.controls[i] = buttons.add(id, boxes[i]);
-        s.controls[i]->on(PointerAction::Move, [weak](Button &b) {
-            if (const auto self = weak.lock(); self && self->active())
-                self->buttons.hover(self->buttons.get(b.id()), self->now);
-        });
-        s.controls[i]->on(PointerAction::Down, [weak](Button &b) {
-            if (const auto self = weak.lock(); self && self->active())
-                self->buttons.press(self->buttons.get(b.id()));
-        });
-        s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
+    constexpr std::array<std::string_view, 1> phases{"working"};
+    s.panel.compose(resources, std::to_string(task.instance), "Decypher", phases, {
+        .activeTime = [weak]() -> std::optional<std::uint32_t> {
+            if (const auto self = weak.lock(); self && self->active()) return self->now;
+            return {};
+        },
+        .submit = [weak](TaskProgressView::Action action) {
             if (const auto self = weak.lock(); self && self->active()) {
-                if (i == 1 || i == 2)
-                    self->selectRequested = true;
-                else if (i == 3)
-                    self->closeRequested = true;
+                if (action == TaskProgressView::Action::Close) self->closeRequested = true;
+                else self->selectRequested = true;
             }
-        });
+        },
+    });
+    const auto origin = s.panel.controls()[Title]->bounds;
+    for (unsigned i = 0; i < ControlCount; ++i) {
+        const auto bounds = s.panel.controls()[i]->bounds;
+        const auto delta = s.panel.motionAdjustment(static_cast<TaskProgressView::Role>(i));
+        s.offsets[i] = {bounds.x - origin.x + delta.x, bounds.y - origin.y + delta.y};
     }
-    const auto image = [&](const std::string &name) {
-        return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
-    };
-    s.icon = image("software/dec.tif");
-    s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
-    s.borders = {std::make_unique<ImageTexture>(
-                     renderer, makeButtonBackground(120, 15, {.2f, .2f, .4f}, {.3f, .3f, .5f})),
-                 std::make_unique<ImageTexture>(
-                     renderer, makeButtonBackground(120, 15, {.2f, .2f, .5f}, {.5f, .5f, .6f})),
-                 std::make_unique<ImageTexture>(
-                     renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.7f, .7f, .6f}))};
-    for (const auto &[i, key] : std::array{std::pair{0, "icon.tooltip"}, std::pair{2, "progress.tooltip"},
-                                           std::pair{3, "close.tooltip"}}) {
-        auto tip = s.selected(key).message.text;
-        buttons.validateTooltip(tip);
-        s.controls[i]->tooltip = std::move(tip);
-    }
-    s.caption = s.prepareCaption("status.target", false);
-    s.controls[2]->caption = s.caption->reveal.text();
     session.attachDecypher(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -256,13 +159,11 @@ DecypherWindow::~DecypherWindow() { _state->retire(); }
 TaskHandle DecypherWindow::task() const { return _state->handle; }
 bool DecypherWindow::active() const { return _state->active(); }
 bool DecypherWindow::animating() const {
-    return active() && (_state->movement || _state->caption->reveal.active());
+    return active() && (_state->movement || _state->panel.revealing());
 }
 void DecypherWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void DecypherWindow::raise() {
-    if (active())
-        for (const auto &b : _state->controls)
-            _state->buttons.bringToFront(b->id());
+    if (active()) _state->panel.raise();
 }
 void DecypherWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
@@ -289,14 +190,14 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
         }
         if (s.movement) {
             bool done = true;
-            for (unsigned i = 0; i < 4; ++i) {
+            for (unsigned i = 0; i < ControlCount; ++i) {
                 const auto &m = (*s.movement)[i];
                 const auto elapsed = std::min(now - m.started, 1000u);
                 const auto p = elapsed == 1000 ? m.to
                                                : SDL_Point{m.from.x + int(double(m.xRate) * elapsed),
                                                            m.from.y + int(double(m.yRate) * elapsed)};
-                s.controls[i]->bounds.x = p.x;
-                s.controls[i]->bounds.y = p.y;
+                s.panel.controls()[i]->bounds.x = p.x;
+                s.panel.controls()[i]->bounds.y = p.y;
                 done = done && elapsed == 1000;
             }
             if (done)
@@ -309,11 +210,7 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
                 raise();
             }
         }
-        s.caption->reveal.update(now);
-        if (s.controls[2]->caption != s.caption->reveal.text()) {
-            s.shape(*s.caption);
-            s.controls[2]->caption = s.caption->reveal.text();
-        }
+        s.panel.advanceCaption(now);
     } catch (...) {
         s.retire();
         if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
@@ -330,37 +227,6 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
     }
 }
 void DecypherWindow::draw() {
-    if (!active())
-        return;
-    auto &s = *_state;
-    RenderState restore(s.renderer);
-    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
-    const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &bar = s.controls[2]->bounds,
-               &close = s.controls[3]->bounds;
-    s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
-    const auto appearance = s.buttons.state(s.controls[1]);
-    s.borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
-    check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
-    if (appearance != ButtonState::Normal) {
-        check(SDL_SetRenderDrawColorFloat(&s.renderer, .3f, .3f, .7f, 1));
-        const SDL_FRect box{float(border.x), float(border.y), 120, 15};
-        check(SDL_RenderRect(&s.renderer, &box));
-    }
-    float shade = float(bar.w) / 100.f;
-    if (s.buttons.state(s.controls[2]) == ButtonState::Highlighted)
-        shade *= 2;
-    check(SDL_SetRenderDrawColorFloat(&s.renderer, 0, std::clamp(1.5f - shade, 0.f, 1.f),
-                                      std::clamp(shade, 0.f, 1.f), .6f));
-    SDL_Rect viewport{};
-    check(SDL_GetRenderViewport(&s.renderer, &viewport));
-    const auto edge = std::int64_t(bar.x) + bar.w;
-    const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(bar.x, edge)),
-               right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(bar.x, edge));
-    if (right > left) {
-        const SDL_FRect box{float(left), float(bar.y), float(right - left), 13};
-        check(SDL_RenderFillRect(&s.renderer, &box));
-    }
-    s.paint(*s.caption, bar.x, bar.y);
-    s.close[unsigned(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
+    if (active()) _state->panel.draw();
 }
 } // namespace HackerElite

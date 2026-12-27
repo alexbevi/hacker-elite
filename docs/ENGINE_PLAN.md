@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decypher task-window composition into Lua.**
-Use a selected view for the task panel's controls and status captions.
-Keep the challenge grid's checked publication and cancellation contract.
-Verify the bundled and replacement task windows through a live attempt.
+**Move Password Breaker and Dictionary Hacker window composition into Lua.**
+Use one shared view for the panel, rows, captions and artwork.
+Keep checked attempt publication and cancellation in the native adapter.
+Verify the bundled and replacement views through an active attempt.
 
 ## Desktop and core simulation priorities
 

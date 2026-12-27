@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/task_progress_view.h"
+#include "app/view_arguments.h"
+#include "content/content_set.h"
+#include "ui/button_background.h"
+#include "ui/render_state.h"
+#include "ui/view_image.h"
+#include <algorithm>
+
+namespace HackerElite {
+namespace {
+void check(bool ok) {
+    if (!ok) throw std::runtime_error(SDL_GetError());
+}
+constexpr std::array<std::string_view, TaskProgressView::ControlCount> controlRoles{"title", "border", "progress", "close"};
+constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "pressed"};
+
+std::size_t indexOf(auto const &names, const ScriptValue &value) {
+    const auto found = std::ranges::find(names, ViewArguments::string(value));
+    if (found == names.end()) throw std::runtime_error("Unknown progress panel role");
+    return std::size_t(found - names.begin());
+}
+
+} // namespace
+
+TaskProgressView::TaskProgressView(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+                                   std::string locale, const FontSet &fonts, ButtonManager &buttons,
+                                   bool localized, std::string target)
+    : _renderer(renderer), _data(data), _content(content), _locale(std::move(locale)), _target(std::move(target)),
+      _fonts(fonts), _buttons(buttons), _reference(!localized && _locale == "en"),
+      _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)) {}
+
+TaskProgressView::~TaskProgressView() { remove(); }
+
+void TaskProgressView::compose(const Resources &resources, std::string instance, std::string title,
+                               std::span<const std::string_view> phases, Input input) {
+    const auto layout = _content.invokeView(_target, "open", {}, {});
+    if (layout.empty() || layout.size() > 256) throw std::runtime_error("Invalid progress tool view state");
+
+    using namespace ViewArguments;
+    using enum ScriptKind;
+    std::size_t imageBytes = 0;
+    const auto image = [&](const ScriptValue &asset) {
+        return std::make_unique<ImageTexture>(_renderer, loadViewImage(resources, string(asset), -1, 0, imageBytes));
+    };
+    const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(title)};
+    const auto result = _content.invokeView(_target, "compose", args, {
+        {"control", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [&](auto a) -> ScriptValue {
+            const auto role = indexOf(controlRoles, a[0]);
+            const auto &id = string(a[1]);
+            const auto &action = string(a[6]);
+            const auto &tip = string(a[7]);
+            if (_controls[role] || id.empty() || id.size() > 256 || id.find('\0') != id.npos || _buttons.get(id))
+                throw std::runtime_error("Invalid or duplicate progress tool control");
+            if (!action.empty() && action != "primary" && action != "close" && action != "hover")
+                throw std::runtime_error("Unknown progress tool action");
+            const SDL_Rect bounds{number(a[2], 0, 1023), number(a[3], 0, 767),
+                number(a[4], role == Progress ? 0 : 1, 1024), number(a[5], 1, 768)};
+            if (bounds.x + bounds.w > 1024 || bounds.y + bounds.h > 768 || (role == Border && bounds.w <= 5))
+                throw std::runtime_error("Progress tool control exceeds the canvas");
+
+            auto &control = _controls[role];
+            control = _buttons.add(id, bounds);
+            if (!tip.empty()) {
+                control->tooltip = _content.viewText(_target, _locale, tip).message.text;
+                _buttons.validateTooltip(control->tooltip);
+            }
+            if (action.empty()) {
+                for (const auto pointer : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+                    control->on(pointer, {});
+                return {};
+            }
+            control->on(PointerAction::Move, [buttons = &_buttons, active = input.activeTime](Button &button) {
+                if (const auto now = active()) buttons->hover(buttons->get(button.id()), *now);
+            });
+            control->on(PointerAction::Down, [buttons = &_buttons, active = input.activeTime](Button &button) {
+                if (active()) buttons->press(buttons->get(button.id()));
+            });
+            if (action != "hover") {
+                const auto request = action == "close" ? Action::Close : Action::Primary;
+                control->on(PointerAction::Up, [submit = input.submit, request](Button &) { submit(request); });
+            } else {
+                control->on(PointerAction::Up, {});
+            }
+            return {};
+        }},
+        {"icon", {String}, Nil, [&](auto a) -> ScriptValue {
+            if (_icon) throw std::runtime_error("Duplicate progress tool icon");
+            _icon = image(a[0]);
+            return {};
+        }},
+        {"close_images", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
+            if (_close.front()) throw std::runtime_error("Duplicate progress tool close artwork");
+            for (std::size_t i = 0; i < _close.size(); ++i) _close[i] = image(a[i]);
+            return {};
+        }},
+        {"border", {String, Number, Number, Number, Number, Number, Number}, Nil, [&](auto a) -> ScriptValue {
+            const auto appearance = indexOf(appearances, a[0]);
+            if (!_controls[Border] || _borders[appearance]) throw std::runtime_error("Invalid progress tool border");
+            const auto channel = [&](std::size_t i) {
+                const auto value = std::get<double>(a[i]);
+                if (!(value >= 0 && value <= 1)) throw std::runtime_error("Progress tool border color out of range");
+                return static_cast<float>(value);
+            };
+            const auto bounds = _controls[Border]->bounds;
+            _borders[appearance] = std::make_unique<ImageTexture>(_renderer, makeButtonBackground(bounds.w, bounds.h,
+                {channel(1), channel(2), channel(3)}, {channel(4), channel(5), channel(6)}));
+            return {};
+        }},
+        {"motion_adjustment", {String, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
+            const auto role = indexOf(controlRoles, a[0]);
+            if (role == Title) throw std::runtime_error("Cannot adjust the progress panel anchor");
+            _motionAdjustments[role] = {number(a[1], -1024, 1024), number(a[2], -768, 768)};
+            return {};
+        }},
+        {"caption", {String, String, Integer}, Nil, [&](auto a) -> ScriptValue {
+            const auto &phase = string(a[0]);
+            const auto &key = string(a[1]);
+            const auto delay = number(a[2], 0, 1000);
+            if (phase.empty() || phase.size() > 32 || key.empty() || !_captions.emplace(phase, CaptionSpec{key, delay}).second)
+                throw std::runtime_error("Invalid progress tool caption");
+            return {};
+        }},
+    });
+    const auto hasEntry = [](const auto &entry) { return bool(entry); };
+    const auto hasCaption = [&](std::string_view phase) { return _captions.contains(phase); };
+    if (result != "window" || !std::ranges::all_of(_controls, hasEntry) || !_icon || !_close.front() ||
+        !std::ranges::all_of(_borders, hasEntry) || !hasCaption("title") ||
+        !std::ranges::all_of(phases, hasCaption))
+        throw std::runtime_error("Incomplete progress tool layout");
+    if (_captions.at("title").millisPerGrapheme)
+        throw std::runtime_error("Initial progress tool caption must be immediate");
+
+    _caption = prepareCaption("title", 0);
+    _controls[Progress]->caption = _caption->reveal.text();
+}
+
+bool TaskProgressView::active() const {
+    return std::ranges::all_of(_controls, [&](const auto &button) { return button && _buttons.contains(button); });
+}
+
+void TaskProgressView::remove() noexcept {
+    for (const auto &button : _controls) _buttons.remove(button);
+}
+
+void TaskProgressView::raise() {
+    for (const auto &button : _controls) _buttons.bringToFront(button->id());
+}
+
+void TaskProgressView::advanceCaption(std::uint32_t now) {
+    _caption->reveal.update(now);
+    if (_controls[Progress]->caption == _caption->reveal.text()) return;
+
+    shape(*_caption);
+    _controls[Progress]->caption = _caption->reveal.text();
+}
+
+void TaskProgressView::shape(Caption &value) {
+    const auto &text = value.reveal.text();
+    if (value.reference) (void)_fonts.get(FontRole::Small).layoutLegacy(text);
+    else value.shaped = prepareTextLine(_data, text, value.language, _target, _fonts,
+        {0, 0, _controls[Border]->bounds.w, _controls[Progress]->bounds.h}, FontRole::Small);
+}
+void TaskProgressView::paint(const Caption &value, int x, int y, std::uint8_t opacity) {
+    RenderState restore(_renderer); check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    if (value.reference) _legacy.drawLegacy(value.reveal.text(),x+5,y+9,{255,255,255},opacity);
+    else if (value.shaped) {
+        const auto &line = value.shaped->lines.front();
+        const SDL_Rect box{x+5,y,_controls[Border]->bounds.w - 5,_controls[Progress]->bounds.h}; check(SDL_SetRenderClipRect(&_renderer,&box));
+        _shaped.drawShaped(line.shaped.runs,x+5-line.left,y+9,{255,255,255},opacity);
+    }
+}
+std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std::string_view phase, std::uint32_t now) {
+    const auto &spec = _captions.at(std::string(phase));
+    const auto message = _content.viewText(_target, _locale, spec.key);
+    const auto &text = message.message.text;
+    if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Progress caption must be a single line");
+    auto result = std::make_unique<Caption>(_data, text);
+    result->language = message.message.locale;
+    result->reference = _reference && message.provider == "hacker-elite" && message.message.locale == "en" &&
+        std::ranges::all_of(text, [](unsigned char c) {return c < 128;});
+    shape(*result); paint(*result,0,0,0);
+    if (spec.millisPerGrapheme) {
+        const TextBuffer buffer(_data, text);
+        if (buffer.graphemes() > std::size_t(INT32_MAX / spec.millisPerGrapheme))
+            throw std::runtime_error("Progress tool caption duration exhausted");
+        result->reveal = CaptionReveal(_data, _caption->reveal.text());
+        result->reveal.start(text, now, buffer.graphemes() * spec.millisPerGrapheme);
+        shape(*result);
+    }
+    return result;
+}
+
+void TaskProgressView::draw() {
+    RenderState restore(_renderer);
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    const auto &icon = _controls[Title]->bounds, &border = _controls[Border]->bounds, &bar = _controls[Progress]->bounds, &close = _controls[Close]->bounds;
+    _icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    const auto appearance = _buttons.state(_controls[Border]);
+    _borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255,255,255}, 217);
+    check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_BLEND));
+    if (appearance != ButtonState::Normal) {
+        check(SDL_SetRenderDrawColorFloat(&_renderer,.3f,.3f,.7f,1));
+        const SDL_FRect box{float(border.x),float(border.y),float(border.w),float(border.h)}; check(SDL_RenderRect(&_renderer,&box));
+    }
+    float shade = float(bar.w) / 100.f;
+    if (_buttons.state(_controls[Progress]) == ButtonState::Highlighted) shade *= 2;
+    check(SDL_SetRenderDrawColorFloat(&_renderer,0,std::clamp(1.5f-shade,0.f,1.f),std::clamp(shade,0.f,1.f),.6f));
+    SDL_Rect viewport{}; check(SDL_GetRenderViewport(&_renderer,&viewport));
+    const auto edge = std::int64_t(bar.x) + bar.w;
+    const auto left = std::max<std::int64_t>(0,std::min<std::int64_t>(bar.x,edge));
+    const auto right = std::min<std::int64_t>(viewport.w,std::max<std::int64_t>(bar.x,edge));
+    if (right > left) { const SDL_FRect box{float(left),float(bar.y),float(right-left),float(bar.h)}; check(SDL_RenderFillRect(&_renderer,&box)); }
+    paint(*_caption,bar.x,bar.y);
+    _close[unsigned(_buttons.state(_controls[Close]))]->draw(close.x,close.y,ImageDrawMode::Blend);
+}
+} // namespace HackerElite

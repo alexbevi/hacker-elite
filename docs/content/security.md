@@ -1429,17 +1429,20 @@ Internal Services sources.
 
 #### Progress tool view
 
-The selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
-also presents LAN Scan, Probe, Spoof and Force. `open()` returns view state.
+One [native progress panel](../../src/ui/task_progress_view.cpp) serves
+the selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
+for disablers and LAN Scan, Probe, Spoof and Force, and the [Decypher view](software.md#decypher-task-and-current-page-publication).
+`open()` returns view state.
 `compose(state, instance, title)` receives the task instance as a string and
 the installed program title. It returns `"window"` after declaring the following.
 
 | Host operation | Required declarations |
 | --- | --- |
-| `control(role, id, x, y, w, h, action, tooltip)` | One control each for `title`, `border`, `progress` and `close`. `primary` starts a disabler or scanner, or requests selection for a LAN-node tool. `close` requests dismissal. An empty action is passive. The tooltip may be empty or use a qualified catalog key. |
+| `control(role, id, x, y, w, h, action, tooltip)` | One control each for `title`, `border`, `progress` and `close`. `primary` starts a disabler or scanner, or requests selection for Decypher or a LAN-node tool. `close` requests dismissal. `hover` responds to hover and press without a release action. An empty action is passive. The tooltip may be empty or use a qualified catalog key. |
 | `icon(asset)`, `close_images(normal, hover, pressed)` | TIFF paths relative to the graphics resource root. |
 | `border(appearance, r1, g1, b1, r2, g2, b2)` | One two-color gradient per `normal`, `hover` and `pressed` appearance. Use channel values in [0, 1] after declaring the border control. |
-| `caption(phase, key, millisPerGrapheme)` | The immediate `title` plus `success` and `failed` for a disabler, or `scanning`, `links`, `finished`, `failed` and `unavailable` for a LAN tool. Captions use qualified catalog keys. Zero delay shows the full caption immediately. |
+| `caption(phase, key, millisPerGrapheme)` | The immediate `title` plus `success` and `failed` for a disabler, or `scanning`, `links`, `finished`, `failed` and `unavailable` for a LAN tool, or `working` for Decypher. Captions use qualified catalog keys. Zero delay shows the full caption immediately. |
+| `motion_adjustment(role, dx, dy)` | Optional Decypher adjustment to a control's offset relative to the title when following or landing. The initial layout stays as declared. |
 
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.

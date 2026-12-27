@@ -13,7 +13,7 @@ from criminal_entry import entry_assets
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def matrix_pack(root):
@@ -77,11 +77,27 @@ def rule_packs(root,base):
     write_json(folder/'manifest.json',manifest)
 
 
+def task_panel_pack(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    target = "decypher-window"
+    panel = view_pack(root, model["version"], "decypher-panel", target, {
+        "select": message("Pick a panel"), "working": message("Analyse vérifiée"),
+    }, modules={"progress_panel": base / "src/ui/widgets/progress_panel.lua"})
+    source = (base / model["views"][target]["script"]).read_text()
+    (panel / "layout.lua").write_text(
+        source.replace('control("title", 265,', 'control("title", 255,')
+        .replace('motion_adjustment("progress", 0, 1)', 'motion_adjustment("progress", 2, 3)')
+        .replace('catalog .. "status.target"', '"decypher-panel:select"')
+        .replace('catalog .. "status.working", 50', '"decypher-panel:working", 30')
+    )
+
+
 if __name__=='__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite Decypher task ') as directory:
         root=Path(directory);fixtures(root,base);entry_assets(root);rule_packs(root,base)
         matrix_pack(root)
+        task_panel_pack(root, base)
         (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []

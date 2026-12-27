@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "ui/button_manager.h"
+#include "ui/caption_reveal.h"
+#include "ui/text_box.h"
+#include "ui/text_renderer.h"
+#include <array>
+#include <map>
+#include <span>
+
+namespace HackerElite {
+class ContentSet;
+class ImageTexture;
+class Resources;
+
+class TaskProgressView {
+public:
+    enum Role : std::size_t { Title, Border, Progress, Close, ControlCount };
+    using Controls = std::array<std::shared_ptr<Button>, ControlCount>;
+    enum class Action { Primary, Close };
+    struct Input {
+        std::function<std::optional<std::uint32_t>()> activeTime;
+        std::function<void(Action)> submit;
+    };
+    struct Caption {
+        std::string language;
+        bool reference = false;
+        CaptionReveal reveal;
+        std::optional<TextBox> shaped;
+
+        Caption(const IcuData &data, std::string text) : reveal(data, std::move(text)) {}
+    };
+
+    TaskProgressView(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+                     const FontSet &fonts, ButtonManager &buttons, bool localized, std::string target);
+    ~TaskProgressView();
+    TaskProgressView(const TaskProgressView &) = delete;
+    TaskProgressView &operator=(const TaskProgressView &) = delete;
+
+    void compose(const Resources &resources, std::string instance, std::string title,
+                 std::span<const std::string_view> phases, Input input);
+    const Controls &controls() const { return _controls; }
+    SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
+    bool active() const;
+    void remove() noexcept;
+    void raise();
+    void draw();
+
+    std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now);
+    void acceptCaption(std::unique_ptr<Caption> caption) noexcept { _caption = std::move(caption); }
+    void advanceCaption(std::uint32_t now);
+    bool revealing() const { return _caption->reveal.active(); }
+
+private:
+    struct CaptionSpec {
+        std::string key;
+        int millisPerGrapheme;
+    };
+
+    void shape(Caption &value);
+    void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255);
+
+    SDL_Renderer &_renderer;
+    const IcuData &_data;
+    const ContentSet &_content;
+    std::string _locale, _target;
+    const FontSet &_fonts;
+    ButtonManager &_buttons;
+    bool _reference;
+    Controls _controls;
+    std::array<SDL_Point, ControlCount> _motionAdjustments{};
+    std::unique_ptr<ImageTexture> _icon;
+    std::array<std::unique_ptr<ImageTexture>, 3> _close, _borders;
+    TextRenderer _legacy, _shaped;
+    std::map<std::string, CaptionSpec, std::less<>> _captions;
+    std::unique_ptr<Caption> _caption;
+};
+} // namespace HackerElite

@@ -7,10 +7,10 @@ import shutil
 from catalog_fixture import write_json
 
 
-def view_pack(root, base_version, name, target, messages=None):
+def view_pack(root, base_version, name, target, messages=None, *, modules=None):
     folder = root / name
     folder.mkdir()
-    write_json(folder / 'manifest.json', {
+    manifest = {
         'format_version': 1, 'id': name, 'version': '1.0.0',
         'title': name, 'default_locale': 'en' if messages else None,
         'catalogs': {'en': 'en.json'} if messages else {},
@@ -19,7 +19,15 @@ def view_pack(root, base_version, name, target, messages=None):
         'views': {'window': {'script': 'layout.lua', 'replaces': 'hacker-elite:' + target}},
         'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                        'source': 'Original test fixture'},
-    })
+    }
+    if modules:
+        manifest['views']['window']['imports'] = list(modules)
+        manifest['view_modules'] = {}
+        for module, source in modules.items():
+            script = f'{module}.lua'
+            shutil.copyfile(source, folder / script)
+            manifest['view_modules'][module] = {'script': script}
+    write_json(folder / 'manifest.json', manifest)
     if messages:
         write_json(folder / 'en.json', {'format_version': 1, 'locale': 'en', 'messages': messages})
     return folder

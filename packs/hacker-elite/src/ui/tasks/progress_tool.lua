@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local panel = (...).progress_panel
+
 local tools = {
   Proxy_Disable = {catalog = "proxy-disable", controls = "proxydisable"},
   Firewall_Disable = {catalog = "firewall-disable", controls = "firewalldisable"},
@@ -24,11 +26,7 @@ local function compose(_, instance, title)
   control("border", 285, y, 120, 15, tool.node and "primary")
   control("progress", 285, y + 1, 0, 13, tool.node and "primary", "progress.tooltip")
   control("close", 405, y + 1, 13, 13, "close", "close.tooltip")
-  host.icon(tool.node and "software/lan.tif" or "software/go.tif")
-  host.close_images("close.tif", "close_h.tif", "close_c.tif")
-  host.border("normal", 0.2, 0.2, 0.4, 0.3, 0.3, 0.5)
-  host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)
-  host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)
+  panel.art(tool.node and "software/lan.tif" or "software/go.tif")
 
   host.caption("title", key .. "title", 0)
   if tool.lan then

@@ -56,7 +56,8 @@ struct Fixture {
         if (!pack.empty())
             args.insert(args.end(), {"--pack", path(root / pack)});
         if (!restart && retail.empty() && name == "ui-custom")
-            args.insert(args.end(), {"--pack", path(root / "matrix"), "--dev-pack", path(base)});
+            args.insert(args.end(), {"--pack", path(root / "matrix"), "--pack", path(root / "decypher-panel"),
+                                     "--dev-pack", path(base)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -605,7 +606,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         ButtonManager buttons;
         auto view = std::make_unique<DecypherWindow>(
             renderer, f.shared->data, *f.shared->content, "en", f.shared->assets->fonts, *f.shared->resources,
-            buttons, f.session, h, 0, false, [] { return std::shared_ptr<DecypherGrid>{}; },
+            buttons, f.session, h, 0, false, "hacker-elite:decypher-window", [] { return std::shared_ptr<DecypherGrid>{}; },
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(h, TaskRetirement::Closed);
             });
@@ -659,9 +660,10 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         if (name == "default" && retail.empty()) gridDrawing(renderer, *f.shared, f.session);
         const auto h = t.launch(f.session);
         const auto suffix = " " + std::to_string(h.instance);
-        require(t.button("decypher_progress" + suffix)->bounds.w == 120 &&
-                    t.button("decypher_progress" + suffix)->caption == "Select target",
-                "Initial native Decypher controls differ");
+        const bool replacementPanel = name == "custom" && retail.empty();
+        const auto progress = t.button("decypher_progress" + suffix);
+        require(progress->bounds.w == 120 && progress->caption == (replacementPanel ? "Pick a panel" : "Select target"),
+                "Initial selected Decypher controls differ");
         t.click("decypher_border" + suffix);
         require(f.session.tasks()->selected() == h, "Border did not select Decypher");
         const auto before = f.record();
@@ -719,10 +721,11 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         }
         require(t.button("decypher_title" + suffix)->bounds.x == 130 &&
                     t.button("decypher_title" + suffix)->bounds.y == 380 &&
-                    t.button("decypher_progress" + suffix)->bounds.y == 381,
+                    progress->bounds.x == (replacementPanel ? 162 : 150) &&
+                    progress->bounds.y == (replacementPanel ? 383 : 381),
                 "Native target movement endpoint differs");
         require(t.button("decypher_progress" + suffix)->caption ==
-                    (name == "custom" ? "Décodage" : "Decyphering..."),
+                    (replacementPanel ? "Analyse vérifiée" : name == "custom" ? "Décodage" : "Decyphering..."),
                 "Caption reveal lost selected text");
         const auto work = *f.session.decypher(h);
         const auto seed = f.session.state()->randomSeed;

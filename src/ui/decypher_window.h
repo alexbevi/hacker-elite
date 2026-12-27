@@ -13,7 +13,7 @@ class DecypherWindow : public TaskWindow {
     // next visible terminal/wrong-page tick removes the task.
     DecypherWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                    const FontSet &fonts, const Resources &resources, ButtonManager &buttons,
-                   GameSession &session, TaskHandle task, std::uint32_t now, bool localized,
+                   GameSession &session, TaskHandle task, std::uint32_t now, bool localized, std::string target,
                    std::function<std::shared_ptr<DecypherGrid>()> resolveGrid, TaskWindowActionHandler routeAction);
     ~DecypherWindow() override;
     DecypherWindow(const DecypherWindow &) = delete;
