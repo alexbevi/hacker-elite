@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway device confirmation presentation into Lua.**
-Use a selected view for confirmation layout, labels, and reveal timing. Keep
-arming, cancellation and checked device publication under the session's
-existing contract. Verify the missing-device message and dismissal with the
-bundled and replacement views.
+**Move Security Bypass window presentation into Lua.**
+Use a selected view for the panel geometry, status labels, and artwork.
+Keep targeting, pause and checked task operations in the session. Verify
+the bundled presentation and a replacement window through an active task.
 
 ## Desktop and core simulation priorities
 

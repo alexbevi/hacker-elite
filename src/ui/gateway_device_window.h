@@ -33,9 +33,15 @@ public:
 
 private:
     enum class Phase { Ready, Armed, Missing };
-    CatalogSelection caption(std::string_view key) const;
-    RemoteText label(std::string_view key, SDL_Rect bounds) const;
-    void revealTitle(std::string_view key, std::uint32_t now);
+    struct TitleReveal {
+        CatalogSelection label;
+        std::uint32_t duration = 0;
+    };
+    std::string openView(std::string_view view) const;
+    void bind(Button &button, Request action);
+    void composeConfirmation();
+    void revealTitle(Phase phase, std::uint32_t now);
+    const TitleReveal &titleFor(Phase phase) const;
     void composeSensor();
     void updateSensorAppearance(std::string_view phase, std::int32_t proximity);
 
@@ -56,7 +62,7 @@ private:
     RemoteTextPainter _text;
     std::array<RemoteText, 3> _labels;
     CaptionReveal _titleReveal;
-    std::optional<CatalogSelection> _nextTitle;
+    std::array<TitleReveal, 2> _confirmationTitles;
     std::shared_ptr<std::optional<Request>> _intent = std::make_shared<std::optional<Request>>();
 };
 } // namespace HackerElite

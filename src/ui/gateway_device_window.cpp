@@ -3,13 +3,23 @@
 #include "ui/gateway_device_window.h"
 #include "app/view_arguments.h"
 #include "game/game_session.h"
+#include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 constexpr std::string_view sensorView = "hacker-elite:motion-sensor-window";
-constexpr std::array confirmationBounds{SDL_Rect{40, 20, 107, 15}, SDL_Rect{20, 20, 20, 15},
-                                        SDL_Rect{147, 20, 20, 15}};
+constexpr std::string_view confirmationView = "hacker-elite:gateway-confirmation-window";
+constexpr std::array<std::string_view, 3> controlRoles{"title", "confirm", "cancel"};
+constexpr std::array<std::string_view, 2> revealRoles{"armed", "missing"};
+
+template<std::size_t Size>
+std::size_t roleIndex(const std::array<std::string_view, Size> &roles, const ScriptValue &value) {
+    const auto match = std::ranges::find(roles, ViewArguments::string(value));
+    if (match == roles.end()) throw std::runtime_error("Unknown Gateway confirmation role");
+    return static_cast<std::size_t>(match - roles.begin());
+}
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
@@ -25,33 +35,11 @@ GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &
     const auto *device = session.gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
     _sensor = device->kind == GatewaySecurityDevice::MotionSensor;
-    const auto id = std::to_string(task.instance);
-    const auto bind = [&](Button &button, Request action) {
-        button.on(PointerAction::Up, [intent = std::weak_ptr(_intent), action](Button &) {
-            if (auto request = intent.lock()) *request = action;
-        });
-    };
     if (_sensor) {
         composeSensor();
         bind(*_controls.registrations().front(), Request::Close);
     } else {
-        constexpr std::array ids{"gatenuke_title ", "gatenuke_yes ", "gatenuke_no "};
-        constexpr std::array keys{"destroy.title", "destroy.yes", "destroy.no"};
-        for (std::size_t i = 0; i < keys.size(); ++i) {
-            _labels[i] = label(keys[i], confirmationBounds[i]);
-            auto button = _controls.add(ids[i] + id, confirmationBounds[i]);
-            button->caption = _labels[i].text;
-            if (i == 0) {
-                button->on(PointerAction::Up, {});
-                button->on(PointerAction::Down, {});
-            } else {
-                button->tooltip = caption(std::string(keys[i]) + ".tooltip").message.text;
-                buttons.validateTooltip(button->tooltip);
-                bind(*button, i == 1 ? Request::Confirm : Request::Close);
-            }
-        }
-        (void)label("destroy.confirm", confirmationBounds.front());
-        (void)label("destroy.missing", confirmationBounds.front());
+        composeConfirmation();
     }
     _session.setGatewayDeviceVisible(task, true);
 }
@@ -65,32 +53,97 @@ bool GatewayDeviceWindow::active() const {
            });
 }
 
-CatalogSelection GatewayDeviceWindow::caption(std::string_view key) const {
-    return _content.catalogs().lookup(_locale, "hacker-elite:gateway.devices.ui." + std::string(key));
+std::string GatewayDeviceWindow::openView(std::string_view view) const {
+    auto state = _content.invokeView(view, "open", {}, {});
+    if (state.empty() || state.size() > 256)
+        throw std::runtime_error("Invalid Gateway device view state");
+    return state;
 }
-RemoteText GatewayDeviceWindow::label(std::string_view key, SDL_Rect bounds) const {
-    return prepareRemoteText(_data, _fonts, caption(key), RemoteTextStyle::Button, bounds, _reference);
+
+void GatewayDeviceWindow::bind(Button &button, Request action) {
+    button.on(PointerAction::Up, [intent = std::weak_ptr(_intent), action](Button &) {
+        if (auto request = intent.lock()) *request = action;
+    });
 }
-void GatewayDeviceWindow::revealTitle(std::string_view key, std::uint32_t now) {
-    auto target = caption(key);
-    const auto count = TextBuffer(_data, target.message.text).graphemes();
-    if (count > 65536) throw std::runtime_error("Gateway confirmation is too long");
-    _titleReveal.start(target.message.text, now, static_cast<std::uint32_t>(count) * 50);
-    _nextTitle = std::move(target);
+
+void GatewayDeviceWindow::composeConfirmation() {
+    using enum ScriptKind;
+    struct Control {
+        SDL_Rect bounds;
+        CatalogSelection label;
+        std::string tooltip;
+    };
+    std::array<std::optional<Control>, controlRoles.size()> controls;
+    std::array<std::optional<TitleReveal>, revealRoles.size()> titles;
+    const std::array<ScriptValue, 1> args{openView(confirmationView)};
+    const auto message = [&](const ScriptValue &value) {
+        return _content.viewText(confirmationView, _locale, ViewArguments::string(value));
+    };
+    const auto result = _content.invokeView(confirmationView, "compose", args, {
+        {"control", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [&](auto values) -> ScriptValue {
+            auto &control = controls[roleIndex(controlRoles, values[0])];
+            if (control) throw std::runtime_error("Duplicate Gateway confirmation control");
+            auto tip = ViewArguments::string(values[6]).empty() ? std::string{} : message(values[6]).message.text;
+            _controls.buttons().validateTooltip(tip);
+            control = Control{ViewArguments::region(values.subspan(1)), message(values[5]), std::move(tip)};
+            return {};
+        }},
+        {"reveal", {String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
+            auto &title = titles[roleIndex(revealRoles, values[0])];
+            if (title) throw std::runtime_error("Duplicate Gateway confirmation reveal");
+            auto text = message(values[1]);
+            const auto count = TextBuffer(_data, text.message.text).graphemes();
+            const auto rate = ViewArguments::number(values[2], 1, 60000);
+            const auto duration = std::uint64_t(count) * rate;
+            if (count > 65536 || duration > std::numeric_limits<std::int32_t>::max())
+                throw std::runtime_error("Gateway confirmation reveal is too long");
+            title = TitleReveal{std::move(text), static_cast<std::uint32_t>(duration)};
+            return {};
+        }}
+    });
+    const auto present = [](const auto &value) { return value.has_value(); };
+    if (result != "window" || !std::ranges::all_of(controls, present) || !std::ranges::all_of(titles, present))
+        throw std::runtime_error("Incomplete Gateway confirmation layout");
+
+    constexpr std::array ids{"gatenuke_title ", "gatenuke_yes ", "gatenuke_no "};
+    const auto instance = std::to_string(_task.instance);
+    for (std::size_t i = 0; i < titles.size(); ++i) {
+        (void)prepareRemoteText(_data, _fonts, titles[i]->label, RemoteTextStyle::Button,
+                                controls.front()->bounds, _reference);
+        _confirmationTitles[i] = std::move(*titles[i]);
+    }
+    for (std::size_t i = 0; i < controls.size(); ++i) {
+        auto &control = *controls[i];
+        _labels[i] = prepareRemoteText(_data, _fonts, control.label, RemoteTextStyle::Button, control.bounds, _reference);
+        auto button = _controls.add(ids[i] + instance, control.bounds);
+        button->caption = _labels[i].text;
+        button->tooltip = std::move(control.tooltip);
+        if (i == 0) {
+            button->on(PointerAction::Up, {});
+            button->on(PointerAction::Down, {});
+        } else {
+            bind(*button, i == 1 ? Request::Confirm : Request::Close);
+        }
+    }
+}
+
+const GatewayDeviceWindow::TitleReveal &GatewayDeviceWindow::titleFor(Phase phase) const {
+    return _confirmationTitles[phase == Phase::Armed ? 0 : 1];
+}
+void GatewayDeviceWindow::revealTitle(Phase phase, std::uint32_t now) {
+    const auto &title = titleFor(phase);
+    _titleReveal.start(title.label.message.text, now, title.duration);
+    _phase = phase;
 }
 void GatewayDeviceWindow::arm(std::uint32_t now) {
-    revealTitle("destroy.confirm", now);
-    _phase = Phase::Armed;
+    revealTitle(Phase::Armed, now);
 }
 void GatewayDeviceWindow::showMissingDevice(std::uint32_t now) {
-    revealTitle("destroy.missing", now);
-    _phase = Phase::Missing;
+    revealTitle(Phase::Missing, now);
 }
 void GatewayDeviceWindow::composeSensor() {
     using enum ScriptKind;
-    _sensorState = _content.invokeView(sensorView, "open", {}, {});
-    if (_sensorState.empty() || _sensorState.size() > 256)
-        throw std::runtime_error("Invalid Motion Sensor view state");
+    _sensorState = openView(sensorView);
 
     std::optional<SDL_Rect> bounds;
     const std::array<ScriptValue, 1> args{_sensorState};
@@ -129,10 +182,11 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
         if (!_titleReveal.active()) return;
         _titleReveal.update(now);
         if (_titleReveal.text() == _labels.front().text) return;
-        auto current = *_nextTitle;
+        auto current = titleFor(_phase).label;
         current.message.text = _titleReveal.text();
-        auto next = prepareRemoteText(_data, _fonts, current, RemoteTextStyle::Button, confirmationBounds.front(), _reference);
-        _controls.registrations().front()->caption = next.text;
+        auto &control = *_controls.registrations().front();
+        auto next = prepareRemoteText(_data, _fonts, current, RemoteTextStyle::Button, control.bounds, _reference);
+        control.caption = next.text;
         _labels.front() = std::move(next);
         return;
     }
@@ -166,7 +220,7 @@ void GatewayDeviceWindow::draw() {
         return;
     }
     for (std::size_t i = 0; i < controls.size(); ++i) {
-        _backgrounds.button(confirmationBounds[i], _controls.buttons().state(controls[i]));
+        _backgrounds.button(controls[i]->bounds, _controls.buttons().state(controls[i]));
         _text.draw(_labels[i]);
     }
 }

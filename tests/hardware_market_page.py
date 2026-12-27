@@ -28,6 +28,21 @@ def fixture(root, base):
         .replace("key .. tooltip)", 'level >= 2 and "sensor-view:busy" or key .. tooltip)'),
         encoding="utf-8",
     )
+    view = "gateway-confirmation-window"
+    layout = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
+    confirmation = view_pack(root, model["version"], "confirmation-view", view, {
+        "title": message("Confirm?"),
+        "armed": message("Continue?"),
+        "missing": message("Device absent"),
+    })
+    (confirmation / "layout.lua").write_text(
+        layout.replace('40, 20, 107, 15, key .. "title"', '66, 20, 116, 15, "confirmation-view:title"')
+        .replace('20, 20, 20, 15, key .. "yes"', '42, 20, 24, 15, key .. "yes"')
+        .replace('147, 20, 20, 15, key .. "no"', '182, 20, 24, 15, key .. "no"')
+        .replace('key .. "confirm", 50', '"confirmation-view:armed", 90')
+        .replace('key .. "missing", 50', '"confirmation-view:missing", 80'),
+        encoding="utf-8",
+    )
     with ZipFile(root / "graphics.dat", "a") as archive:
         theme = archive.read("graphics/theme.txt").decode()
         for icon, name in enumerate(("cpu", "memory", "modem", "security", "exit")):

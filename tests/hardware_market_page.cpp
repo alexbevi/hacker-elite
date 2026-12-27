@@ -118,10 +118,21 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
 
     const auto before = state.gateway;
     auto nuke = launch("Gateway_Nuke");
+    const auto confirmation = desktop.buttons().get("gatenuke_title " + nuke);
+    const SDL_Rect titleBounds = custom ? SDL_Rect{66, 20, 116, 15} : SDL_Rect{40, 20, 107, 15};
+    require(confirmation && SDL_RectsEqual(&confirmation->bounds, &titleBounds) &&
+                confirmation->caption == (custom ? "Confirm?" : "Nuke Gateway?"),
+            "Gateway dialog ignored the selected confirmation layout");
     click("gatenuke_yes " + nuke);
-    desktop.update(now += 700);
-    require(state.gateway == before && desktop.buttons().get("gatenuke_title " + nuke)->caption == "Are you sure?",
-            "The first confirmation changed the gateway");
+    desktop.update(now += 500);
+    const std::string_view armedCaption = custom ? "Continue?" : "Are you sure?";
+    require(!confirmation->caption.empty() && confirmation->caption != armedCaption &&
+                armedCaption.starts_with(confirmation->caption),
+            "Armed caption did not honor its selected reveal timing");
+    desktop.update(now += 400);
+    require(state.gateway == before && confirmation->caption == armedCaption &&
+                desktop.buttons().get(confirmation->id()) == confirmation,
+            "The first confirmation changed the gateway or replaced the title control");
     click("gatenuke_no " + nuke);
     require(state.gateway == before && !session.tasks()->first("Gateway_Nuke"), "No did not cancel the driver");
 
@@ -131,8 +142,14 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     nuke = launch("Gateway_Nuke");
     click("gatenuke_yes " + nuke);
     click("gatenuke_yes " + nuke);
-    desktop.update(now += 1000);
-    require(desktop.buttons().get("gatenuke_title " + nuke)->caption == "No explosives found" &&
+    const auto missingTitle = desktop.buttons().get("gatenuke_title " + nuke);
+    const std::string_view missingCaption = custom ? "Device absent" : "No explosives found";
+    desktop.update(now += 700);
+    require(missingTitle && !missingTitle->caption.empty() && missingTitle->caption != missingCaption &&
+                missingCaption.starts_with(missingTitle->caption),
+            "Missing-device caption did not honor its selected reveal timing");
+    desktop.update(now += 450);
+    require(missingTitle->caption == missingCaption &&
                 !state.gateway.selfDestructed && state.gateway.files == before.files,
             "A driver without the physical device changed the gateway");
     click("gatenuke_yes " + nuke);
@@ -398,7 +415,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                                        "--profiles", utf8(profiles), "--fallback", utf8(font), "--locale", "en"};
     if (custom)
         arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
-                                           "--pack", utf8(root / "sensor-view"), "--dev-pack", utf8(base)});
+                                           "--pack", utf8(root / "sensor-view"), "--pack", utf8(root / "confirmation-view"),
+                                           "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);

@@ -365,8 +365,8 @@ for changing the mounted model.
 ### Gateway device drivers
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
-files through the task registry. The C++ controller owns confirmation.
-The [desktop task router](runtime.md#desktop-task-window-routing) decides
+files through the task registry. C++ handles the confirmation state and its
+checked device operations. The [desktop task router](runtime.md#desktop-task-window-routing) decides
 whether to accept dismissal. Clicking the sensor, choosing No, or
 acknowledging a missing-device message sends a close request.
 
@@ -383,6 +383,18 @@ zero, yellow for one and red for higher values.
   phase is `"initial"`; changes use `"proximity"` with the signed observation.
   The tooltip comes from the selected view's catalog scope. Updates retain the
   existing button and apply the color and tooltip together.
+
+The selected [Gateway confirmation view](../../packs/hacker-elite/src/ui/tasks/gateway_confirmation.lua)
+defines the three controls and caption reveals. C++ resolves the catalog keys
+and prepares all labels before publishing the window.
+
+- `open()` supplies the view state. `compose(state)` uses
+  `host.control(role, x, y, width, height, label, tooltip)` once for each
+  of `title`, `confirm`, and `cancel`. Use an empty key for no tooltip.
+- `host.reveal(phase, label, milliseconds_per_grapheme)` declares an
+  `armed` label and a `missing` label. The reveal updates the existing
+  title control when the session reports that phase. Return `"window"`
+  from composition.
 
 The stateless `hacker-elite:gateway.devices` behavior requires
 `gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed
