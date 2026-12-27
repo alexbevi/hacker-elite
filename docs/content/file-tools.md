@@ -4,6 +4,9 @@
 
 ## Decrypter work rule
 
+The [installed software rule](software.md#installed-software-launch-rule)
+selects the Decrypter task. It uses the verified installed title and version.
+
 The selected `hacker-elite:tasks.decrypter` provider requires
 `decrypter-v1`, `behaviors-v1` and a null state schema. It exports:
 

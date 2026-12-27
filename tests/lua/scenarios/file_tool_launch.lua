@@ -4,10 +4,10 @@ local function click(id)
   host.mouse(id, false)
 end
 
-local function select_program(title)
+local function select_program(title, category)
   click("hud_software")
   host.tick(600)
-  host.point_at("hud_swmenu 1")
+  host.point_at("hud_swmenu " .. category)
   host.tick(600)
   local row = host.find_control("hud_software ", title)
   assert(row ~= "", title .. " is absent from the Software menu")
@@ -16,8 +16,8 @@ local function select_program(title)
   click(row)
 end
 
-local function launch(title, version, prefix)
-  select_program(title)
+local function launch(title, version, prefix, category)
+  select_program(title, category or 1)
   local instance = host.selected_instance()
   local selected, installed_version = host.selected_title(), host.selected_version()
   assert(instance > 0 and selected == title and installed_version == version,
@@ -28,24 +28,31 @@ local function launch(title, version, prefix)
   local control = host.control(close)
   host.activate("svb_priority 0")
   host.tick(1)
-  assert(host.diagnostic() == "" and host.control(close) == control, "CPU reopen replaced the log tool")
+  assert(host.diagnostic() == "" and host.control(close) == control, "CPU reopen replaced the task control")
   click(close)
   host.tick(1)
   assert(host.task_count() == 0 and not host.exists(close) and not host.exists("svb_priority 0"),
-         "Closing the log tool left a task or controls")
+         "Closing the tool left a task or controls")
+end
+
+local function expect_declined(title, category)
+  select_program(title, category)
+  assert(host.modal() and host.diagnostic() == "" and host.task_count() == 0 and not host.exists("svb_priority 0"),
+         "Replacement admitted " .. title)
+  host.dismiss()
 end
 
 local function play()
   local custom = host.custom()
   if custom then
-    select_program("Log_Modifier")
-    assert(host.modal() and host.diagnostic() == "" and host.task_count() == 0 and not host.exists("svb_priority 0"),
-           "Replacement admitted the bundled Log Modifier")
-    host.dismiss()
+    expect_declined("Log_Modifier", 1)
+    expect_declined("Decypher", 4)
   end
   launch(custom and "Pack_Log_Delete" or "Log_Deleter", 1.5, "logdeleter")
   launch(custom and "Pack_Log_Recover" or "Log_UnDeleter", 2, "logundeleter")
   launch(custom and "Pack_Log_Edit" or "Log_Modifier", 3, "logmodifier")
+  launch(custom and "Pack_Decrypter" or "Decrypter", 1.5, "decrypter", 4)
+  launch(custom and "Pack_Decypher" or "Decypher", 2.5, "decypher", 4)
   return nil
 end
 

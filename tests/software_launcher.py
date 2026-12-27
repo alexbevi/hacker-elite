@@ -27,7 +27,7 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
     shutil.copyfile(tests / "lua/scenarios/task_window_routing.lua", root / "task_window_routing.lua")
-    shutil.copyfile(tests / "lua/scenarios/log_tool_launch.lua", root / "log_tool_launch.lua")
+    shutil.copyfile(tests / "lua/scenarios/file_tool_launch.lua", root / "file_tool_launch.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
     folder = root / "software-task-launch"
@@ -45,6 +45,12 @@ def fixtures(root, base):
     pack["behaviors"]["log_tools"] = log_rule
     pack["replacements"]["hacker-elite:" + log_target] = "log_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/log_tool_launch.lua", folder / log_rule["script"])
+    challenge_target = "software.challenge-tools"
+    challenge_rule = copy.deepcopy(manifest["behaviors"][challenge_target])
+    challenge_rule["script"] = "scripts/challenge_tools.lua"
+    pack["behaviors"]["challenge_tools"] = challenge_rule
+    pack["replacements"]["hacker-elite:" + challenge_target] = "challenge_tools"
+    shutil.copyfile(tests / "fixtures/rule-packs/challenge_tool_launch.lua", folder / challenge_rule["script"])
     (folder / "scripts/launch.lua").write_text("""
 local file_tools = {"file-copier", "file-deleter", "defrag"}
 return {select = function(title, version)

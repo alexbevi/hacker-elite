@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed Decrypter and Decypher selection into Lua.**
-Let the pack map installed programs to the typed challenge tasks. Preserve
-file validation, binary32 versions and the existing cancellation paths.
-Verify the bundled tools and launch under replacement titles.
+**Move installed Tutorial selection into Lua.**
+Let the pack select a Tutorial task for an installed executable. Preserve the
+separate onboarding start, the replay checkpoint and the existing CPU and
+window lifecycles. Verify the bundled menu action and a replacement title.
 
 ## Desktop and core simulation priorities
 

@@ -783,6 +783,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.challenge-tools": {
+      "script": "src/game/software/challenge_tools.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
     "software.log-tools": {
       "script": "src/game/software/log_tools.lua",
       "state_schema": null,

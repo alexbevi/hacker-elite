@@ -919,13 +919,13 @@ private:
     class FileCopierTask;
     class DecrypterTask;
     class DecypherTask;
-    TaskHandle addDecypherTask(const ContentSet &content, float version);
+    TaskHandle addDecypherTask(const ContentSet &content, const FileData &program);
     class SecurityBypassTask;
     std::optional<TaskHandle> addSecurityBypassTask(std::string_view title, float version, const ContentSet &content);
     void endSecurityBypasses() noexcept;
     class SecurityDisableTask;
     TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, float version);
-    TaskHandle addDecrypterTask(const ContentSet &content, float version);
+    TaskHandle addDecrypterTask(const ContentSet &content, const FileData &program);
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class AgentDirectoryTask;

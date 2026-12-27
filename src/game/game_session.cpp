@@ -80,6 +80,7 @@ constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch"
 constexpr std::string_view gatewayDriverLaunchTarget = "hacker-elite:software.gateway-drivers";
 constexpr std::string_view campaignLaunchTarget = "hacker-elite:software.campaign-programs";
 constexpr std::string_view logToolLaunchTarget = "hacker-elite:software.log-tools";
+constexpr std::string_view challengeToolLaunchTarget = "hacker-elite:software.challenge-tools";
 
 std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, std::string_view target,
                                                      const std::vector<ScriptKind> &arguments) {
@@ -96,7 +97,10 @@ std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, 
 std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
     using enum ScriptKind;
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
-    for (const auto target : {logToolLaunchTarget, campaignLaunchTarget, gatewayDriverLaunchTarget, softwareLaunchTarget}) {
+    constexpr std::array targets{
+        challengeToolLaunchTarget, logToolLaunchTarget, campaignLaunchTarget, gatewayDriverLaunchTarget, softwareLaunchTarget,
+    };
+    for (const auto target : targets) {
         const bool takesCategory = target == gatewayDriverLaunchTarget;
         const auto rule = softwareLaunchRule(content, target,
             takesCategory ? std::vector{String, Number, Integer} : std::vector{String, Number});
@@ -1193,8 +1197,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (found == _state->gateway.files.entries().end()) return {};
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
-    if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
-    if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
@@ -1208,6 +1210,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 
     const auto capability = softwareTaskCapability(content, program);
+    if (capability == "decrypter") return addDecrypterTask(content, program);
+    if (capability == "decypher") return addDecypherTask(content, program);
     if (capability == "log-deleter") return addLogDeleterTask(content, program);
     if (capability == "log-undeleter") return addLogUndeleterTask(content, program);
     if (capability == "log-modifier") return addLogModifierTask(content, program);

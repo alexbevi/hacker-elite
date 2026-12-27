@@ -217,10 +217,13 @@ class GameSession::DecrypterTask final : public Task {
     bool _busy = false;
     const float _version;
 };
-TaskHandle GameSession::addDecrypterTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addDecrypterTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "Decrypter launch requires active gameplay content");
-    auto task = std::make_unique<DecrypterTask>(*this, content, version); auto *payload = task.get();
-    const auto handle = _tasks->add("Decrypter", version, std::move(task)); payload->bind(handle); return handle;
+    auto task = std::make_unique<DecrypterTask>(*this, content, program.version);
+    auto *payload = task.get();
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
+    payload->bind(handle);
+    return handle;
 }
 const DecrypterState *GameSession::decrypter(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

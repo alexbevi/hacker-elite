@@ -611,17 +611,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{custom ? "Pack_Log_Delete" : "Log_Deleter", 2, 2, 0, 0, 1.5f, 1}, 14},
             {{custom ? "Pack_Log_Recover" : "Log_UnDeleter", 2, 2, 0, 0, 2.f, 1}, 17},
             {{custom ? "Pack_Log_Edit" : "Log_Modifier", 2, 2, 0, 0, 3.f, 1}, 20},
+            {{custom ? "Pack_Decrypter" : "Decrypter", 2, 2, 0, 0, 1.5f, 4}, 23},
+            {{custom ? "Pack_Decypher" : "Decypher", 2, 2, 0, 0, 2.5f, 4}, 26},
         });
-        if (custom)
-            require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 23).has_value(),
+        if (custom) {
+            require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 29).has_value(),
                     "Could not install the declined log tool");
+            require(model.gateway.files.insert({"Decypher", 2, 2, 0, 0, 1.f, 4}, 32).has_value(),
+                    "Could not install the declined challenge tool");
+        }
 
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         desktop.start(0);
         consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
         desktop.update(1000);
-        const Test::InspectionScenario launch(*renderer, *window, root, "log_tool_launch.lua");
+        const Test::InspectionScenario launch(*renderer, *window, root, "file_tool_launch.lua");
         using enum ScriptKind;
         launch("play", desktop, *shared, 1000, {
             {"custom", {}, Boolean, [&](auto) { return custom; }},

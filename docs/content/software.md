@@ -12,6 +12,7 @@ providers in the order below. Each provider exports `select`, requires
 
 | Provider | Inputs and bundled selection |
 | --- | --- |
+| [`software.challenge-tools`](../../packs/hacker-elite/src/game/software/challenge_tools.lua) | Title and version. Maps Decrypter and Decypher to their typed tasks. |
 | [`software.log-tools`](../../packs/hacker-elite/src/game/software/log_tools.lua) | Title and version. Maps Log Deleter, Log Undeleter, and Log Modifier to their typed tasks. |
 | [`software.campaign-programs`](../../packs/hacker-elite/src/game/software/campaign_programs.lua) | Title and version. Selects `revelation-release` for Revelation and `faith` for Faith. |
 | [`software.gateway-drivers`](../../packs/hacker-elite/src/game/software/gateway_drivers.lua) | Title, version and integer category. Admits version 1 in category 2 for `Motion_Sensor` and `Gateway_Nuke`. |
@@ -24,6 +25,7 @@ or `legacy` to ask the next provider. A provider error fails the launch.
 
 | Result | Checked action |
 | --- | --- |
+| `decrypter`, `decypher` | Start the corresponding challenge task with its selected gameplay rule. |
 | `log-deleter`, `log-undeleter`, `log-modifier` | Start the corresponding log task with its selected gameplay rule. |
 | `revelation-release`, `faith` | Start the campaign task after checking the required gameplay provider. Desktop supplies the launch clock for Revelation. |
 | `motion-sensor`, `self-destruct` | Start the corresponding Gateway device task. |
@@ -366,8 +368,9 @@ The task/controller integration below consumes these candidates.
 
 ### Decypher task and current-page publication
 
-GameSession admits the canonical installed Decypher title and exact binary32
-version through runInstalledSoftware. C++ owns Idle/Work/Finished phases, the
+The [installed software rule](#installed-software-launch-rule) selects the
+Decypher task. GameSession verifies the installed title and exact binary32
+version. C++ owns Idle/Work/Finished phases, the
 weakly attached DecypherPresentation and shared CPU dispatch. Targeting requires
 the selected task, a visible window and a live configured cypher page. A running
 task ignores another target without resetting its work, then drops selection,

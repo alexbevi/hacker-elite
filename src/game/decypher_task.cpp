@@ -137,11 +137,11 @@ class GameSession::DecypherTask final : public Task {
     std::weak_ptr<DecypherPresentation> _view;
     bool _busy = false;
 };
-TaskHandle GameSession::addDecypherTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addDecypherTask(const ContentSet &content, const FileData &program) {
     require(usesGameplay(content), "Decypher launch requires active gameplay content");
-    auto task = std::make_unique<DecypherTask>(*this, content, version);
+    auto task = std::make_unique<DecypherTask>(*this, content, program.version);
     auto *payload = task.get();
-    const auto handle = _tasks->add("Decypher", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     return handle;
 }
