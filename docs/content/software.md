@@ -629,6 +629,14 @@ with other forms.
   to request the selected finish rule. Return the same state for a command
   and an empty string for an unhandled action. A requested child must be
   present even when a replacement supplies its own controls.
+- [`hacker-elite:high-security-child`](../../packs/hacker-elite/src/app/high_security_child.lua)
+  receives `handle(site, adapter)` for an offered challenge. The adapter is
+  `userid`, `password`, `voice` or `cypher` and describes the host form contract.
+  Return a registered game-entry operation of at most 128 bytes. The default
+  uses `<site>.<adapter>`. The host checks the form against the adapter's
+  collection and bindings before publication. The selected operation stays
+  with the child during F5. An invalid operation preserves the parent and its
+  progress.
 - A denial with unchanged levels preserves the controls. If the rule edits
   levels, prepare the replacement form against the candidate, then restore
   the original registrations for the final authority check before publishing

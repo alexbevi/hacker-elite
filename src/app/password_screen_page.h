@@ -15,7 +15,8 @@ public:
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       Entry entry = Entry::Current, const GameEntry::SelectView &select = {});
+                       Entry entry = Entry::Current, const GameEntry::SelectView &select = {},
+                       std::string_view operation = {});
     ~PasswordScreenPage() override;
     PasswordScreenPage(const PasswordScreenPage &) = delete;
     PasswordScreenPage &operator=(const PasswordScreenPage &) = delete;

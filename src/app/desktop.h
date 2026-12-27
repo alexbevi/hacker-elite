@@ -202,6 +202,7 @@ private:
     void preparePasswordSubmission(std::string_view attempt);
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
+    void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
     void installLinks(bool runTutorial);
     struct DialogText {
@@ -258,7 +259,8 @@ private:
     };
     void publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change, const DialogText &confirmation);
     using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
-    void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{});
+    void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{},
+                               std::string_view operation = {});
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     struct PendingHighSecurityChange {
         SessionHighSecurityChange &change;
@@ -271,11 +273,12 @@ private:
     void publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication);
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, RemoteLogin login = {});
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
-                         RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId);
+                         RemoteComputerPage::Entry first = RemoteComputerPage::Entry::UserId, std::string_view operation = {});
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
-    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
+    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind,
+                             HighSecuritySource source = CurrentRemotePage{}, std::string_view operation = {});
     void resumeLanAfterAuthentication();
-    void installVoiceAnalysis(std::uint32_t now);
+    void installVoiceAnalysis(std::uint32_t now, std::string_view operation);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     void prepareNavigationPublication();
     void installFiles(std::uint32_t now, RemoteLogin login = {},

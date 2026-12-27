@@ -707,22 +707,11 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     const auto kind = highSecurity->kind();
     switch (action) {
     case Password:
-        if (kind != Kind::Parent)
-            break;
-        if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage())
-            installPasswordScreen(_now);
-        else
-            installComputer(_now);
-        return;
     case Voice:
-        if (kind != Kind::Parent)
-            break;
-        installVoiceAnalysis(_now);
-        return;
     case Cypher:
         if (kind != Kind::Parent)
             break;
-        installHighSecurity(_now, Kind::Cypher);
+        openHighSecurityChild(*highSecurity, action);
         return;
     case Proceed: {
         if (kind == Kind::AdministrationCypher) {
@@ -760,6 +749,33 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
         return;
     }
     throw std::logic_error("Unsupported high-security navigation");
+}
+void Desktop::openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action) {
+    const auto select = [&](std::string adapter) {
+        const std::array<ScriptValue, 2> args{std::string(parent.siteKey()), std::move(adapter)};
+        auto operation = _shared->content->invokeView("hacker-elite:high-security-child", "handle", args, {});
+        if (operation.empty() || operation.size() > 128)
+            throw std::runtime_error("Invalid high-security child view operation");
+        return operation;
+    };
+
+    using enum HighSecurityPage::Request;
+    switch (action) {
+    case Password:
+        if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage())
+            installPasswordScreen(_now, CurrentRemotePage{}, select("password"));
+        else
+            installComputer(_now, nullptr, RemoteComputerPage::Entry::UserId, select("userid"));
+        return;
+    case Voice:
+        installVoiceAnalysis(_now, select("voice"));
+        return;
+    case Cypher:
+        installHighSecurity(_now, HighSecurityPage::Kind::Cypher, CurrentRemotePage{}, select("cypher"));
+        return;
+    default:
+        throw std::logic_error("Unsupported high-security child");
+    }
 }
 void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, const SessionAuthentication &authentication) {
     const auto site = dialSite(_session->state()->route.back());
@@ -1736,7 +1752,7 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
             .recordsPermitted=destination()==Destination::BankPublic && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
-void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
+void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, std::string_view operation) {
     prepareNavigationPublication();
     const auto *prepared = std::get_if<PreparedConnection>(&source);
     auto *connection = prepared ? &prepared->connection : nullptr;
@@ -1774,7 +1790,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
         entry = Entry::LanLogServer;
     }
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        *snapshot, now, entry, [this](std::string_view route) { return selectedView(route); });
+        *snapshot, now, entry, [this](std::string_view route) { return selectedView(route); }, operation);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -1932,7 +1948,8 @@ void Desktop::installComputerMenu(RemoteMenu menu, RemoteLogin login) {
     if (!kind) throw std::logic_error("Missing remote computer");
     installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
 }
-void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry first) {
+void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry first,
+                              std::string_view operation) {
     prepareNavigationPublication();
     auto *menu = computer();
     auto *service = publicService();
@@ -1954,6 +1971,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const auto *snapshot = connection ? &connection->candidate : _session->state();
     auto screen = connection ? RemoteComputerPage::Screen::connect(*_session, *snapshot, first)
                              : RemoteComputerPage::Screen::login(*_session, *snapshot);
+    if (!operation.empty())
+        screen.operation = operation;
     const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, std::move(screen), views);
@@ -1971,7 +1990,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     _attachTaskViews = !connection;
     replacement.commit();
 }
-void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source) {
+void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source,
+                                  std::string_view operation) {
     prepareNavigationPublication();
     const auto *prepared = std::get_if<PreparedConnection>(&source);
     auto *connection = prepared ? &prepared->connection : nullptr;
@@ -1998,7 +2018,8 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
 
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                    *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
-                                                   CypherGrid::Clock{}, [this](std::string_view route) { return selectedView(route); });
+                                                   CypherGrid::Clock{}, [this](std::string_view route) { return selectedView(route); },
+                                                   operation);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2018,7 +2039,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     _remotePage.install(std::move(next)).start();
     _attachTaskViews=!connection; replacement.commit();
 }
-void Desktop::installVoiceAnalysis(std::uint32_t now) {
+void Desktop::installVoiceAnalysis(std::uint32_t now, std::string_view operation) {
     prepareNavigationPublication();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     if(!live() || !highSecurity || highSecurity->kind()!=HighSecurityPage::Kind::Parent ||
@@ -2027,7 +2048,7 @@ void Desktop::installVoiceAnalysis(std::uint32_t now) {
     ButtonManager::Replacement replacement(_buttons,{});
     auto next = std::make_unique<VoiceAnalysisPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         *_session->state(), now, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoiceAnalyserClock{},
-        [this](std::string_view route) { return selectedView(route); });
+        [this](std::string_view route) { return selectedView(route); }, operation);
     next->draw();
     clearRemote();
     _remotePage.install(std::move(next)).start();

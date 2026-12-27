@@ -23,6 +23,8 @@ local function cases(synthetic)
             add(name, name)
         end
         add("blocked-landing", "signin")
+        add("incompatible-child", "incompatible-child")
+        add("alternate-child", "alternate-child", "checklist")
         add("retry")
         add("stale")
         add("reload", "", "shortcuts")
@@ -199,6 +201,16 @@ local function cypher(name, preview)
     assert(host.unlocked() == 420)
     local capture = name == "default" or name == "custom"
     if capture then host.capture(name .. "-cypher-unlocked") end
+    if name == "alternate-child" then
+        local before, epoch = host.record(), host.fact("access")
+        reload("routing")
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "The requested view is no longer registered"), diagnostic)
+        assert(host.control(grid) == old and host.unlocked() == 420)
+        assert(host.record() == before and host.fact("access") == epoch and host.has_identity())
+        host.dismiss()
+        host.manifest("original")
+    end
     click(grid)
     assert(host.unlocked() == 420)
     click(submit)
@@ -300,6 +312,15 @@ local function run(name, synthetic)
     local title = title_for(name)
     setup(name, title)
     if not dial(name, title, false) then return nil end
+    if name == "incompatible-child" then
+        local parent, before, epoch = host.control(finish), host.record(), host.fact("access")
+        click(first)
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "requires the codes collection"), diagnostic)
+        assert(host.control(finish) == parent and not host.exists(control) and not host.has_identity())
+        assert(host.record() == before and host.fact("access") == epoch)
+        return nil
+    end
     local empty = name == "empty"
     if not empty then
         local preview = name == "default" and synthetic

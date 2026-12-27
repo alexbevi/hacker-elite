@@ -13,7 +13,8 @@ class VoiceAnalysisPage final : public PanePresentation {
     // The renderer, shared services and session outlive the page and prepared playback.
     VoiceAnalysisPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                       MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                      std::uint32_t uiSeed, VoiceAnalyserClock clock = {}, const GameEntry::SelectView &select = {});
+                      std::uint32_t uiSeed, VoiceAnalyserClock clock = {}, const GameEntry::SelectView &select = {},
+                       std::string_view operation = {});
     ~VoiceAnalysisPage() override;
     VoiceAnalysisPage(const VoiceAnalysisPage &) = delete;
     VoiceAnalysisPage &operator=(const VoiceAnalysisPage &) = delete;

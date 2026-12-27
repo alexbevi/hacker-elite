@@ -55,7 +55,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<std::string> known, error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time, Entry entry, const GameEntry::SelectView &select)
+          const SessionState &snapshot, std::uint32_t time, Entry entry, const GameEntry::SelectView &select,
+          std::string_view operation)
         : renderer(r), shared(s), buttons(b), session(game), messages(m),
           route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), now(time) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
@@ -96,7 +97,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         challenge = *captured;
         if (parent) requirements = *parent;
         company = computer->company;
-        form.emplace(*shared.content, select, site() + ".password", "codes", "Password");
+        const auto name = operation.empty() ? site() + ".password" : std::string(operation);
+        form.emplace(*shared.content, select, name, "codes", "Password");
         const auto key = direct || reset || logServer ? std::string_view(route.back()) : game.passwordScreenKey();
         const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
         const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
@@ -222,8 +224,9 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     }
 };
 PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-    GameSession &game, const SessionState &snapshot, std::uint32_t now, Entry entry, const GameEntry::SelectView &select)
-    : _state(std::make_shared<State>(r, s, b, m, game, snapshot, now, entry, select)) {
+    GameSession &game, const SessionState &snapshot, std::uint32_t now, Entry entry,
+    const GameEntry::SelectView &select, std::string_view operation)
+    : _state(std::make_shared<State>(r, s, b, m, game, snapshot, now, entry, select, operation)) {
     _state->self = _state;
     if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword || _state->siteRole || _state->plotPersonal)
         _state->source=std::make_shared<State::Source>(_state);
@@ -237,7 +240,7 @@ void PasswordScreenPage::reload(const ContentSet &content, std::uint32_t now) {
     if (!s.active() || s.messages.visible()) throw std::logic_error("Password form is no longer current");
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PasswordScreenPage next(s.renderer, s.shared, s.buttons, s.messages, s.session, *s.session.state(),
-                            now, Entry::Current, [&content](std::string_view) { return &content; });
+                            now, Entry::Current, [&content](std::string_view) { return &content; }, s.form->operation);
     next.draw();
     _state.swap(next._state);
     start();

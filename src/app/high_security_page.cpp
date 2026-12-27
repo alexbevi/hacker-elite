@@ -89,7 +89,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     std::optional<Request> request;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           const SessionState &snapshot, Kind mode, std::uint32_t time, std::uint32_t seed,
-          CypherGrid::Clock timer, const GameEntry::SelectView &select, std::shared_ptr<CypherGrid> retained = {})
+          CypherGrid::Clock timer, const GameEntry::SelectView &select, std::string_view operation,
+          std::shared_ptr<CypherGrid> retained = {})
         : renderer(r), shared(s), session(g), buttons(b), messages(m),
           digits(r, s.assets->fonts.cascade(FontRole::Medium)), route(snapshot.route), revision(g.revision()),
           kind(mode), now(time), grid(std::move(retained)), clock(std::move(timer)) {
@@ -126,10 +127,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
                 throw std::logic_error("Cypher page requires a configured cypher child");
             if (!grid) grid = std::make_shared<CypherGrid>(seed);
         }
-        if (grid)
-            form.emplace(*shared.content, select, site() + ".cypher", "", "Cypher");
-        else
-            form.emplace(*shared.content, select, site() + ".challenges", "challenges", "Challenge list");
+        if (grid) {
+            const auto name = operation.empty() ? std::string(site()) + ".cypher" : std::string(operation);
+            form.emplace(*shared.content, select, name, "", "Cypher");
+        } else {
+            form.emplace(*shared.content, select, std::string(site()) + ".challenges", "challenges", "Challenge list");
+        }
         if (!clock)
             clock = [] { return static_cast<double>(SDL_GetTicksNS()) / 1000000.; };
     }
@@ -160,7 +163,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     bool active() const noexcept override { return started && registered() && current(); }
     unsigned unlocked() const noexcept override { return grid ? grid->unlocked() : CypherGrid::cellCount; }
-    std::string site() const {
+    std::string_view site() const {
         if (kind == Kind::AdministrationCypher) return "internal";
         switch (family) {
         case Family::Criminal: return "criminal";
@@ -210,7 +213,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             });
         ViewList::Model model{grid ? 0 : int(challenges.size()), false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        model.extra = {site(), displayName};
+        model.extra = {std::string(site()), displayName};
         if (grid) {
             model.surface = [this](SDL_Rect bounds, ButtonState state) { drawGrid(bounds, state); };
         } else {
@@ -251,9 +254,10 @@ struct HighSecurityPage::State : CypherTargetPresentation {
 HighSecurityPage::HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                    ButtonManager &buttons, MessageBox &messages, GameSession &session,
                                    const SessionState &snapshot, Kind kind, std::uint32_t now,
-                                   std::uint32_t uiSeed, CypherGrid::Clock clock, const GameEntry::SelectView &select)
+                                   std::uint32_t uiSeed, CypherGrid::Clock clock,
+                                   const GameEntry::SelectView &select, std::string_view operation)
     : HighSecurityPage(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, kind,
-                                               now, uiSeed, std::move(clock), select)) {}
+                                               now, uiSeed, std::move(clock), select, operation)) {}
 HighSecurityPage::HighSecurityPage(std::shared_ptr<State> state) : _state(std::move(state)) {
     _state->self = _state;
     _state->source = std::make_shared<State::Source>(_state);
@@ -273,6 +277,7 @@ void HighSecurityPage::start() noexcept {
 }
 HighSecurityPage::Kind HighSecurityPage::kind() const { return _state->kind; }
 std::string_view HighSecurityPage::routeName() const { return _state->form->operation; }
+std::string_view HighSecurityPage::siteKey() const { return _state->site(); }
 TutorialRemotePage HighSecurityPage::observation() const { return _state->form->observation; }
 bool HighSecurityPage::animating() const { return _state->active() && (_state->grid || _state->view->animating()); }
 void HighSecurityPage::update(std::uint32_t now) {
@@ -331,7 +336,7 @@ void HighSecurityPage::replaceView(const ContentSet &content, std::uint32_t now,
     ButtonManager::Replacement replacement(s.buttons, previous);
     HighSecurityPage next(std::make_shared<State>(s.renderer, s.shared, s.buttons, s.messages, s.session,
                                                   snapshot, s.kind, now, 0, s.clock,
-                                                  [&content](std::string_view) { return &content; }, s.grid));
+                                                  [&content](std::string_view) { return &content; }, s.form->operation, s.grid));
     if (change) {
         ButtonManager::Replacement source(s.buttons, next._state->registrations());
         source.attach(previous);

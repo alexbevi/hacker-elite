@@ -14,13 +14,15 @@ class HighSecurityPage final : public PanePresentation {
     enum class Request { Password, Cypher, Proceed, Target, Voice };
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
-                     std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const GameEntry::SelectView &select = {});
+                     std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const GameEntry::SelectView &select = {},
+                       std::string_view operation = {});
     ~HighSecurityPage() override;
     HighSecurityPage(const HighSecurityPage &) = delete;
     HighSecurityPage &operator=(const HighSecurityPage &) = delete;
     void start() noexcept;
     Kind kind() const;
     std::string_view routeName() const;
+    std::string_view siteKey() const;
     TutorialRemotePage observation() const;
     void update(std::uint32_t now);
     void draw() override;

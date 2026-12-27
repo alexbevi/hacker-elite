@@ -113,7 +113,8 @@ struct VoiceAnalysisPage::State {
             error = failure.what();
         }
     }
-    void build(const SessionState &snapshot, const GameEntry::SelectView &selectView, std::uint32_t now) {
+    void build(const SessionState &snapshot, const GameEntry::SelectView &selectView,
+               std::uint32_t now, std::string_view operation) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const auto *requirements = session.highSecurityRequirements(snapshot);
         if (!snapshot.connected || route.size() < 2 || !computer || !requirements ||
@@ -125,7 +126,8 @@ struct VoiceAnalysisPage::State {
         else if (computer->security.type == 4) site = "mainframe";
         else if (hasBankAdministration(snapshot, computer->address)) site = "bank";
 
-        GameEntry::Form candidate(*shared.content, selectView, site + ".voice", "", "Voice");
+        const auto name = operation.empty() ? site + ".voice" : std::string(operation);
+        GameEntry::Form candidate(*shared.content, selectView, name, "", "Voice");
         auto next = std::make_unique<ViewList>(renderer, ViewSource(shared, candidate.content), buttons, messages,
             candidate.target, [weak = self, generation = layout + 1](const std::string &action, int) {
                 if (const auto owner = weak.lock(); owner && owner->layout == generation)
@@ -148,11 +150,12 @@ struct VoiceAnalysisPage::State {
 };
 VoiceAnalysisPage::VoiceAnalysisPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
                                      GameSession &g, const SessionState &snapshot, std::uint32_t now,
-                                     std::uint32_t seed, VoiceAnalyserClock clock, const GameEntry::SelectView &select)
+                                     std::uint32_t seed, VoiceAnalyserClock clock,
+                                     const GameEntry::SelectView &select, std::string_view operation)
     : _state(std::make_shared<State>(r, s, b, m, g, snapshot, now, seed, std::move(clock))) {
     _state->self = _state;
     ButtonManager::Replacement replacement(b, {});
-    _state->build(snapshot, select, now);
+    _state->build(snapshot, select, now, operation);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 VoiceAnalysisPage::~VoiceAnalysisPage() {
@@ -167,7 +170,7 @@ void VoiceAnalysisPage::reload(const ContentSet &content, std::uint32_t now) {
     if (s.proof && s.proof->identity)
         proof->identity.emplace(s.session.prepareVoiceReturn(*s.proof->identity, proof));
     ButtonManager::Replacement replacement(s.buttons, registrations());
-    s.build(*s.session.state(), [&content](std::string_view) { return &content; }, now);
+    s.build(*s.session.state(), [&content](std::string_view) { return &content; }, now, s.form->operation);
     s.publish(std::move(proof), s.phase);
     replacement.commit();
 }

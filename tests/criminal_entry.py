@@ -12,11 +12,23 @@ from desktop import fixtures
 from effect_voices import wav
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import entry_fixture, reload_fixture
+from view_fixture import entry_fixture, reload_fixture, view_pack
 
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
+    for name, adapter, route in [
+            ("incompatible-child", "userid", "criminal.cypher"),
+            ("alternate-child", "cypher", "internal.cypher")]:
+        pack = view_pack(root, model["version"], name, "high-security-child")
+        (pack / "layout.lua").write_text(f'''local function empty() return "" end
+        local function handle(site, adapter)
+            assert(site == "criminal")
+            if adapter == "{adapter}" then return "{route}" end
+            return site .. "." .. adapter
+        end
+        return {{open = empty, compose = empty, handle = handle}}
+        ''', encoding="utf-8")
     high = behavior_script(base, 'world.high-security').read_text()
     for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice', 'adjust', 'bad-adjust']:
         folder = root / name

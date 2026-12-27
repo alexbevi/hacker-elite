@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select high-security child views in Lua.**
-Let the pack choose the form for a requested Password, Voice or Cypher
-challenge. Preserve the parent proof, child scope and return path.
+**Select authentication return views in Lua.**
+Let the pack choose the challenge list after a child supplies a valid proof.
+Check that an invalid choice leaves the child current and the proof unspent.
 
 ## Desktop and core simulation priorities
 
