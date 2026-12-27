@@ -102,6 +102,7 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
 struct Desktop::GatewayForm final : PanePresentation {
     std::optional<ViewForm::Event> pending;
     ViewForm form;
+    std::optional<ViewForm::Model> returnTo;
     bool failed = false;
 
     GatewayForm(Desktop &desktop, const ContentSet &content, ViewForm::Model model)
@@ -337,6 +338,27 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     }
     if (state.connected)
         throw std::runtime_error("Gateway dialogs and tutorial launch require a disconnected session");
+    if (command.name == "pack.form.open") {
+        failure = FailureRoute::Desktop;
+        if (command.argument.empty() || command.argument.size() > 128 || command.argument.find(':') != std::string::npos)
+            throw std::runtime_error("Pack form requires a local view name");
+        const auto &provider = gateway->form.provider();
+        auto operation = provider.substr(0, provider.find(':')) + ":" + command.argument;
+        ViewForm::Model model{std::move(operation), state.route.front(), {}, {}, _now};
+        model.desktopForm = true;
+        model.requireControls = true;
+        installPackDesktopForm(std::move(model), gateway->returnTo.value_or(gateway->form.model()));
+        return;
+    }
+    if (command.name == "pack.form.back") {
+        failure = FailureRoute::Desktop;
+        if (!command.argument.empty() || !gateway->returnTo)
+            throw std::runtime_error("Pack form has no return destination");
+        auto model = *gateway->returnTo;
+        model.start = _now;
+        installPackDesktopForm(std::move(model), std::nullopt);
+        return;
+    }
     if (command.name == "pack.action") {
         failure = FailureRoute::Desktop;
         const auto &provider = gateway->form.provider();
@@ -3032,10 +3054,18 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
     }
 }
 std::unique_ptr<Desktop::GatewayForm> Desktop::prepareGatewayForm(ViewForm::Model model) {
-    if (model.operation.empty() || model.operation.size() > 128)
+    if (model.operation.empty() || model.operation.size() > (model.desktopForm ? 257u : 128u))
         throw std::runtime_error("Invalid gateway form operation");
     const auto *views = selectedView(model.operation);
     return std::make_unique<GatewayForm>(*this, views ? *views : *_shared->content, std::move(model));
+}
+void Desktop::installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo) {
+    prepareNavigationPublication();
+    RemotePageReplacement replacement(*this);
+    auto next = prepareGatewayForm(std::move(model));
+    next->returnTo = std::move(returnTo);
+    next->draw();
+    replacement.publish(std::move(next));
 }
 void Desktop::installConnectionFailure(Connection &connection) {
     const auto outcome = connection.change.outcome();

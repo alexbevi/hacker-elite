@@ -2006,6 +2006,22 @@ selected view provider's pack. The argument contains only the local name.
 The view can keep its current page while the action prepares and publishes
 its event. A rejected action leaves the saved queue and live world intact.
 
+#### Independently registered desktop forms
+
+Declare `desktop-forms-v1` alongside `views-v1` and set
+`"desktop_form": true` on a named view. A disconnected Gateway form can
+issue `host.command("pack.form.open", local_view_name)` to open a declared
+form from its selected provider's pack. It uses the shared form composition
+interface. Its `handle(state, action, running, connected)` receives either
+the control's action or the key name from a non-repeated key press.
+
+`host.command("pack.form.back", "")` recomposes the Gateway form that opened
+the pack form. Opening another pack form from the child keeps that same
+return destination. The host preflights each destination before retiring
+the visible controls. Forms can use the same [pack action](#pack-actions-from-gateway-forms)
+and development reload paths as Gateway forms. Registering a form is a
+presentation edit and does not contribute to gameplay identity.
+
 ### Private view modules
 
 Declare shared presentation code in the provider pack. For example, several

@@ -29,6 +29,7 @@ public:
         std::map<std::string, std::int64_t> numbers{};
         std::function<CatalogSelection(const ContentSet &, std::string_view)> text{};
         std::string diagram{};
+        bool desktopForm = false;
     };
     struct Event {
         Engine::Input input;
@@ -60,6 +61,7 @@ public:
     bool animating() const;
     TutorialRemotePage observation() const;
     std::string_view operation() const { return _model.operation; }
+    const Model &model() const { return _model; }
     const ContentSet &content() const;
     const std::string &provider() const;
     SDL_Point point(std::size_t index) const { return _model.points.at(index); }

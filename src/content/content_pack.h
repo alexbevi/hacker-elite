@@ -71,6 +71,7 @@ private:
         ViewSource file;
         std::string replaces;
         std::vector<std::string> moduleOrder;
+        bool desktopForm = false;
     };
     struct Entry {
         std::string text;

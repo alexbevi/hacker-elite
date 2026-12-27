@@ -198,6 +198,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto shared = load("event-action");
         auto &storage = *shared->sessions;
         const auto &content = *shared->content;
+        const auto unregistered = ContentSet::load({base, root / "unregistered-action"}, &shared->data);
+        require(!unregistered.desktopForm("notice-fixture:survey") && content.desktopForm("notice-fixture:survey") &&
+                    unregistered.sha256() == content.sha256(), "Desktop form registration changed gameplay identity");
         GameSession session;
         prepare(*shared, session);
         const auto profile = session.state()->profile;

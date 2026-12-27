@@ -38,6 +38,7 @@ inline TutorialRemotePage observe(const ContentSet &content, std::string_view op
 using SelectView = std::function<const ContentSet *(std::string_view)>;
 
 struct Form {
+    enum class Direct { Desktop };
     const ContentSet &content;
     std::string operation, target, page;
     TutorialRemotePage observation;
@@ -52,6 +53,13 @@ struct Form {
           page(content.invokeView(target, "open", {}, {})) {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
         observation = observe(content, operation, role);
+    }
+
+    Form(const ContentSet &views, std::string_view name, Direct)
+        : content(views), operation(name), target(name), observation(TutorialRemotePage::None) {
+        if (!views.desktopForm(target)) throw std::runtime_error("The requested desktop form is not registered");
+        page = content.invokeView(target, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
     }
 
     ViewAction submit(std::span<const ScriptValue> args) const {

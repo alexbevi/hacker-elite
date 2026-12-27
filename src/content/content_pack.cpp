@@ -198,6 +198,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     GameplayPack result;
     result.requirements = features;
     result.requirements.erase("views-v1");
+    result.requirements.erase("desktop-forms-v1");
     Json normalized = Json::object(), modules = Json::object();
     // Reject oversized candidates before hashing; actual reads enforce the budget again.
     std::set<std::string> declaredScripts;
@@ -318,7 +319,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
                                            const std::string &context) {
     constexpr auto formatFeatures = std::to_array<std::string_view>({
         "behaviors-v1", "catalogs-v1", "messageformat-v1", "mission-contributions-v1",
-        "optional-exports-v1", "translations-v1", "views-v1",
+        "optional-exports-v1", "translations-v1", "views-v1", "desktop-forms-v1",
     });
     const auto &requirements = manifest.at("requires");
     if (!requirements.is_array() || requirements.empty())
@@ -342,6 +343,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
         fail(context, "optional-exports-v1 requires behaviors-v1");
     contract.validatePrerequisites(features, context);
     const bool views = features.contains("views-v1");
+    if (!views && features.contains("desktop-forms-v1")) fail(context, "desktop-forms-v1 requires views-v1");
     if (!views && manifest.contains("entry")) fail(context, "entry requires views-v1");
     if (!views && manifest.contains("view_modules")) fail(context, "view_modules requires views-v1");
     if (manifest.contains("views") != views) fail(context, "views and views-v1 require each other");
@@ -594,8 +596,13 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
         for (const auto &[id, entry] : entries.items()) {
             const auto label = context + " view '" + id + "'";
             if (!identifier(id, false)) fail(label, "invalid local view id");
-            fields(entry, {"script"}, label, {"replaces", "imports"});
+            fields(entry, {"script"}, label, {"replaces", "imports", "desktop_form"});
             View view;
+            if (entry.contains("desktop_form")) {
+                if (!features.contains("desktop-forms-v1") || !entry.at("desktop_form").is_boolean() || id == "entry")
+                    fail(label, "desktop_form requires desktop-forms-v1 and a named non-entry view");
+                view.desktopForm = entry.at("desktop_form").get<bool>();
+            }
             view.file = readViewSource(entry, label);
             view.moduleOrder = entriesInOrder(view.file);
             if (entry.contains("replaces")) {

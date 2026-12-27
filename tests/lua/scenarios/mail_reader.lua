@@ -286,13 +286,27 @@ local function restore_pack_notice()
 end
 
 local function request_pack_notice()
+  local launcher = host.control("open_survey")
+  click("open_unregistered")
+  assert(host.modal() and host.control("open_survey") == launcher and host.unchanged())
+  assert(host.contains(host.diagnostic(), "desktop form is not registered"))
+  host.dismiss()
+  click("open_survey")
   assert(host.count() == 1 and host.caption("request_survey") == "Request survey")
+  assert(not host.exists("open_survey"))
+  local request = host.control("request_survey")
   click("foreign_request")
   assert(host.modal() and host.unchanged())
   assert(host.diagnostic() ~= "")
   host.dismiss()
   click("request_survey")
   assert(host.count() == 1 and not host.modal())
+  host.key("Escape", true)
+  assert(host.control("request_survey") == request)
+  host.key("Escape", false)
+  assert(not host.exists("request_survey") and host.control("open_survey") ~= launcher)
+  host.activate_retired(request)
+  assert(host.exists("open_survey") and not host.modal())
   return nil
 end
 

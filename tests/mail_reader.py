@@ -27,9 +27,10 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
     target = "actions.request" if view_action else "opening-events"
     pack["requires"].append("pack-event-notice-v1")
     if view_action:
-        pack["requires"] += ["views-v1", "pack-session-actions-v1"]
+        pack["requires"] += ["views-v1", "desktop-forms-v1", "pack-session-actions-v1"]
         pack["views"] = {
-            "survey": {"script": "scripts/survey.lua", "replaces": "hacker-elite:gateway-login"},
+            "launcher": {"script": "scripts/launcher.lua", "replaces": "hacker-elite:gateway-login"},
+            "survey": {"script": "scripts/survey.lua", "desktop_form": True},
         }
     else:
         pack["requires"].append("pack-opening-events-v1")
@@ -56,6 +57,8 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
             "notice.subject": message("Survey reminder"),
             "notice.body": message("The new survey is ready."),
             "survey.request": message("Request survey"),
+            "survey.open": message("Open survey desk"),
+            "survey.unregistered": message("Open an unregistered form"),
         },
     })
     (folder / "scripts/flow.lua").write_text(f"""
@@ -76,6 +79,19 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
         }}
     """, encoding="utf-8")
     if view_action:
+        (folder / "scripts/launcher.lua").write_text("""
+            local function compose()
+              host.text("open_survey", "notice-fixture:survey.open", "button", 170, 200, 180, 24, "survey", "")
+              host.text("open_unregistered", "notice-fixture:survey.unregistered", "button", 170, 230, 180, 24,
+                  "launcher", "")
+              return "form"
+            end
+            local function handle(state, action)
+              host.command("pack.form.open", action)
+              return state
+            end
+            return { open = function() return "launcher" end, compose = compose, handle = handle }
+        """, encoding="utf-8")
         (folder / "scripts/survey.lua").write_text("""
             local function compose()
               host.text("request_survey", "notice-fixture:survey.request", "button", 170, 200, 180, 24, "request", "")
@@ -85,6 +101,7 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
             local function handle(state, action)
               if action == "request" then host.command("pack.action", action) end
               if action == "foreign" then host.command("pack.action", "hacker-elite:request") end
+              if action == "Escape" then host.command("pack.form.back", "") end
               return state
             end
             return { open = function() return "survey" end, compose = compose, handle = handle }
@@ -98,6 +115,11 @@ def fixtures(root, base):
                       'host.reschedule(deadline + 180); error("discard notice and successor")')
     event_notice_pack(root, base, "event-notice-foreign", "undeclared:notice.body")
     event_notice_pack(root, base, "event-action", "notice-fixture:notice.body", view_action=True)
+    unregistered = shutil.copytree(root / "mail-event-action", root / "unregistered-action")
+    manifest = json.loads((unregistered / "manifest.json").read_text())
+    manifest["requires"].remove("desktop-forms-v1")
+    del manifest["views"]["survey"]["desktop_form"]
+    write_json(unregistered / "manifest.json", manifest)
     reload_fixture(root, "alternate-mail")
     pack = root / "alternate-mail"
     manifest_path = pack / "replacement.json"

@@ -12,8 +12,9 @@ struct ViewForm::Display {
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
 
-    Display(const ContentSet &content, std::string_view operation)
-        : form(content, operation, "", "Editable form") {}
+    Display(const ContentSet &content, const Model &model)
+        : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop)
+                                 : GameEntry::Form(content, model.operation, "", "Editable form")) {}
 
     Display(const GameEntry::Form &current, std::string page) : form(current) {
         form.page = std::move(page);
@@ -71,7 +72,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
                                                      std::vector<ScriptHostFunction> extra, std::string page) {
     const auto start = _model.localNavigation ? now : _model.start;
-    auto next = page.empty() ? std::make_shared<Display>(content, _model.operation)
+    auto next = page.empty() ? std::make_shared<Display>(content, _model)
                              : std::make_shared<Display>(_display->form, std::move(page));
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
@@ -203,6 +204,10 @@ void ViewForm::event(const SDL_Event &event) {
 }
 
 std::string ViewForm::resolve(const Event &event) const {
+    if (_model.desktopForm) {
+        if (event.repeated || (event.input.kind != "action" && event.input.kind != "key")) return {};
+        return event.input.key;
+    }
     return GameEntry::handle(content(), operation(), event.input, event.repeated);
 }
 

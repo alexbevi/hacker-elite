@@ -250,6 +250,7 @@ private:
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
     std::unique_ptr<GatewayForm> prepareGatewayForm(ViewForm::Model model);
+    void installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicServerForm> preparePublic(const PublicNavigation &page, std::uint32_t now);
     void clearRemote();
