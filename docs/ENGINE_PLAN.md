@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move record-database sequencing into the Lua opening flow.**
-Let phased population request the criminal and Social Security databases
-individually before creating the academic database. Preserve the bundled order,
-record contents and RNG, and keep the combined operation for earlier providers.
+**Move late opening world births into the Lua session sequence.**
+Let Lua request mounted LAN births, plot-company births and log-bank preparation
+on the private candidate after company officials are assigned. Preserve the
+bundled order, the RNG handoff and the restored-session path.
 
 ## Desktop and core simulation priorities
 

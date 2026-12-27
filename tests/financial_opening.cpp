@@ -773,8 +773,9 @@ void verifyOpeningPopulation(const SessionState &state, const fs::path &fixture)
     require(bool(expected >> std::ws) && expected.eof(), "Unread native population records");
 }
 
-void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &legacy, const ContentSet &missingGateway,
-                                   const OnboardingProfile &profile, const CompanyWorldSource &source, const fs::path &root) {
+void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &legacy,
+                                   const std::array<ContentSet, 2> &incomplete, const OnboardingProfile &profile,
+                                   const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
     checkpoint(home, profile);
     const SessionStorage storage(home);
@@ -789,14 +790,16 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &
     require(combined.publicRouteOpened && prepared.publicRouteOpened && combined.state.sameWorld(prepared.state),
             "Combined opening host changed world facts, logs or RNG compared with the separate steps");
     const auto original = construction.state;
-    bool rejected = false;
-    try {
-        (void)prepareOpeningWorld(missingGateway, construction.state, openingSource, WorldOpeningMode::Warmup);
-    } catch (const ScriptError &error) {
-        rejected = error.reason == ScriptFailure::Runtime;
+    for (const auto &rules : incomplete) {
+        bool rejected = false;
+        try {
+            (void)prepareOpeningWorld(rules, construction.state, openingSource, WorldOpeningMode::Warmup);
+        } catch (const ScriptError &error) {
+            rejected = error.reason == ScriptFailure::Runtime;
+        }
+        require(rejected && construction.state.sameWorld(original),
+                "Missing opening phase must fail before publishing world changes");
     }
-    require(rejected && construction.state.sameWorld(original),
-            "Opening without a gateway must fail before publishing world changes");
     verifyOpeningGovernmentRecords(prepared.state, root / "opening_government_services.txt");
     verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
     const auto previousStage = stage;
@@ -1036,7 +1039,7 @@ void verifyFixedSites(const SessionState &state, bool custom) {
                 "Fixed mailbox lost its host, creation order or targetability");
     }
 }
-void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool customEarly) {
+auto openingRecordComputers(const SessionState &state, bool socialFirst = false) {
     const auto &people = state.population->people;
     const auto &computers = state.companyWorld->computers;
     require(state.criminal && state.criminal->host && state.socialSecurity && state.socialSecurity->host &&
@@ -1045,8 +1048,17 @@ void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bo
     const auto social = std::ranges::find(computers, *state.socialSecurity->host, &SessionComputer::address);
     const auto academic = std::ranges::find(computers, *state.population->academicHost, &SessionComputer::address);
     const auto firstHome = std::ranges::find(computers, people.front().localHost, &SessionComputer::address);
-    require(criminal < social && social < academic && academic < firstHome && firstHome != computers.end(),
+    const auto firstDatabase = socialFirst ? social : criminal;
+    const auto secondDatabase = socialFirst ? criminal : social;
+    require(firstDatabase < secondDatabase && secondDatabase < academic && academic < firstHome && firstHome != computers.end(),
             "Opening put record databases after a person or in the wrong order");
+    return std::array{criminal, social, academic};
+}
+
+void verifyOpeningRecords(const SessionState &state, bool fixedServicesFirst, bool customEarly) {
+    const auto [criminal, social, academic] = openingRecordComputers(state);
+    const auto &people = state.population->people;
+    const auto &computers = state.companyWorld->computers;
     const auto &companies = state.companyWorld->companies;
     const auto ordinary = std::ranges::find_if(companies, [](const auto &company) {
         return company.type == 2 && !company.publicHost.empty();
@@ -1150,8 +1162,14 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "opening gateway placement";
-    verifyOpeningGatewayPlacement(defaults, selected("combined-opening-companies"), selected("opening-without-gateway"),
+    verifyOpeningGatewayPlacement(defaults, selected("combined-opening-companies"),
+                                  {selected("opening-without-gateway"), selected("opening-without-social-db")},
                                   profile, source, root);
+    stage = "selected database sequence";
+    const auto socialFirst = selected("social-db-first");
+    const auto databaseOpening = createOpeningSession(socialFirst, profile, source.mask(), SessionRandom(34872), {});
+    const auto world = prepareOpeningWorld(socialFirst, databaseOpening.state, source, WorldOpeningMode::Warmup);
+    (void)openingRecordComputers(world.state, true);
     verifyProvisionalGateway(selected("opening-localhost-custom"), selected("opening-localhost-invalid"),
                             profile, source, root);
     stage = "Player registration";

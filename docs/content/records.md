@@ -1411,15 +1411,19 @@ known academic and social data.
 
 When the selected `world.population` and `world.criminal` both declare
 `record-opening-v1`, a new session with unknown population and record domains
-can compose database creation inside the population initializer. Call
-`open_record_worlds() -> boolean` once before declaring a person. It prepares
-the selected criminal database, then the social database, with an empty
-people list. The default calls it after declaring Government and before
-creating the academic database. In the [fixed-service opening](world.md#fixed-services-during-session-opening),
-this happens before ordinary company creation. The host returns false when
-record opening mode is unavailable.
+can compose database creation inside the population initializer. A population
+provider that declares `record-database-opening-v1` can call
+`open_criminal_database() -> nil` and `open_social_security_database() -> nil`
+once each. Each call uses the selected database provider and carries its RNG
+into the next step. Finish both phases before binding the academic database
+or declaring people. The default opens the criminal database first, then
+Social Security, after Government and before [fixed services](world.md#fixed-services-during-session-opening).
 
-When the host returns true, the initializer calls
+Earlier population providers use `open_record_worlds() -> boolean` once for
+the same sequence. When record opening is unavailable, the separate hosts
+are absent and the combined host returns false.
+
+After preparing both databases, the initializer calls
 `opening_social_record(person_id: integer, sort_field: string) -> nil`
 and `opening_criminal_record(person_id: integer, sort_field: string) -> nil`
 once each for the latest person before declaring another. Each host uses the
@@ -1431,6 +1435,7 @@ in that order when all domains participate. A provider failure discards the
 complete opening candidate. The database
 exports and persisted records keep their existing shapes.
 
-The [opening check](../../tests/financial_opening.py) verifies the database
-order and saved records. Custom record rules expose consecutive draws to
-check the order within each person.
+The [opening check](../../tests/financial_opening.py) compares the separate and
+combined calls on the same seed, exercises a pack that opens Social Security
+first, and rejects an opening that skips a database. Custom record rules expose
+consecutive draws to check the order within each person.

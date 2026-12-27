@@ -502,6 +502,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool readCompanyNames = inputs.openingNames && openingFinancial;
     const bool earlyRecords = openingRecordHosts && inputs.initial && !state.criminal && !state.socialSecurity &&
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
+    const bool separateRecordDatabases = earlyRecords && selected.requirements.contains("record-database-opening-v1");
     const bool earlyGateway = openingPeople &&
         content.behavior(initializedComputersTarget).requirements.contains(std::string(fixedGatewayOpeningFeature));
     const bool scriptedGateway = earlyGateway && selected.requirements.contains("opening-gateway-phase-v1");
@@ -576,7 +577,6 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
-    bool openingRecordsDeclared = false;
     bool fixedServicesOpened = false;
     bool publicRouteRequested = false;
     bool companiesOpened = false;
@@ -652,10 +652,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         active(); const auto &bytes = readResource(key);
         return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
     }};
+    const auto openingDatabasesReady = [&] {
+        return candidate.criminal.has_value() && candidate.socialSecurity.has_value();
+    };
     const auto openingRecordsComplete = [&] {
         if (!earlyRecords) return true;
         const auto count = candidate.population->people.size();
-        return openingRecordsDeclared && openingRecordCounts[0] == count && openingRecordCounts[1] == count;
+        return openingDatabasesReady() && openingRecordCounts[0] == count && openingRecordCounts[1] == count;
     };
     const auto recordPublicConnection = [&] {
         AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
@@ -800,7 +803,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     };
     const auto requireCompanyBirthPhase = [&] {
         writing();
-        require(!openingPeople || !openingRecordsDeclared,
+        require(!openingPeople || (!candidate.criminal && !candidate.socialSecurity),
                 "Opening company factories must run before the record databases");
     };
     const auto declaredCompany = [&](std::string_view name) -> SessionCompany * {
@@ -1196,6 +1199,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 computer(a[0]);
                 require(!candidate.population->academicHost, "Academic role was already declared");
+                require(!separateRecordDatabases || openingDatabasesReady(),
+                        "Academic role requires the opening record databases");
                 candidate.population->academicHost = string(a[0]); return {};
             }});
         declarations.push_back({"academic_record", {ScriptKind::Integer}, ScriptKind::Nil,
@@ -1203,21 +1208,37 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         declarations.push_back({"registered_record", {}, ScriptKind::Nil,
             [&, record](std::span<const ScriptValue>) -> ScriptValue { record({}); return {}; }});
         if (openingRecordHosts) {
-            declarations.push_back({"open_record_worlds", {}, ScriptKind::Boolean,
-                [&](std::span<const ScriptValue>) -> ScriptValue {
-                    writing();
-                    if (!earlyRecords) return false;
-                    require(!openingRecordsDeclared && candidate.population->people.empty(),
-                            "Opening record databases must be prepared once before the first person");
-                    candidate.randomSeed = random.state();
-                    try {
-                        candidate = prepareCriminalWorld(content, candidate, openingSource, cancellation);
-                        candidate = prepareSocialSecurity(content, candidate, openingSource, cancellation);
-                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
-                    random = SessionRandom(candidate.randomSeed);
-                    openingRecordsDeclared = true;
-                    return true;
-                }});
+            const auto openRecordDatabase = [&](bool criminalDatabase) {
+                const bool prepared = criminalDatabase ? candidate.criminal.has_value() : candidate.socialSecurity.has_value();
+                require(!prepared && candidate.population->people.empty(),
+                        "Opening record database must be prepared once before the first person");
+                const auto prepare = criminalDatabase ? prepareCriminalWorld : prepareSocialSecurity;
+                candidate.randomSeed = random.state();
+                try {
+                    candidate = prepare(content, candidate, openingSource, cancellation);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                random = SessionRandom(candidate.randomSeed);
+            };
+            if (separateRecordDatabases) {
+                for (const bool criminalDatabase : {true, false}) {
+                    const auto name = criminalDatabase ? "open_criminal_database" : "open_social_security_database";
+                    declarations.push_back({name, {}, ScriptKind::Nil,
+                        [&, criminalDatabase, openRecordDatabase](std::span<const ScriptValue>) -> ScriptValue {
+                            writing();
+                            openRecordDatabase(criminalDatabase);
+                            return {};
+                        }});
+                }
+            } else {
+                declarations.push_back({"open_record_worlds", {}, ScriptKind::Boolean,
+                    [&, openRecordDatabase](std::span<const ScriptValue>) -> ScriptValue {
+                        writing();
+                        if (!earlyRecords) return false;
+                        openRecordDatabase(true);
+                        openRecordDatabase(false);
+                        return true;
+                    }});
+            }
         }
         if (scriptedGateway) {
             declarations.push_back({"open_gateway", {}, ScriptKind::Nil,
@@ -1236,7 +1257,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         }
         if (openingPeople) {
             const auto openFixedServices = [&] {
-                require(!fixedServicesOpened && openingRecordsDeclared && candidate.population->people.empty(),
+                require(!fixedServicesOpened && openingDatabasesReady() && candidate.population->people.empty(),
                         "Opening fixed services require the record phase and must precede people");
                 candidate.randomSeed = random.state();
                 try {
@@ -1330,7 +1351,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         auto &count = openingRecordCounts[criminalRecord];
                         if (!factory) {
                             const auto &people = candidate.population->people;
-                            require(earlyRecords && openingRecordsDeclared && people.back().id == value.id &&
+                            require(earlyRecords && openingDatabasesReady() && people.back().id == value.id &&
                                         count + 1 == people.size(), "Opening record requires the latest person once per database");
                         }
                         const auto &role = criminalRecord ? candidate.criminal->host : candidate.socialSecurity->host;

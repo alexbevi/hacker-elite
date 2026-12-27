@@ -129,6 +129,15 @@ local function spawn(name, alias, devices, agent)
     if agent then host.agent(id, handle, rank) end
     return id
 end
+local function open_record_databases()
+    if host.open_criminal_database then
+        host.open_criminal_database()
+        host.open_social_security_database()
+        return true
+    end
+    return host.open_record_worlds and host.open_record_worlds()
+end
+
 local function initialize(registered_name)
     if host.open_gateway then host.open_gateway() end
     host.world()
@@ -156,7 +165,7 @@ local function initialize(registered_name)
     if host.create_lan then host.create_lan(government) end
     if host.initialize_stock then host.initialize_stock(government) end
 
-    local opening_records = host.open_record_worlds and host.open_record_worlds()
+    local opening_records = open_record_databases()
     local academic = "443.65.765.2"
     local ax, ay = position()
     computer(academic, "International Academic Database", government, ax, ay, true, false, 0, 35, 3, 90)

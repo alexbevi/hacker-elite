@@ -18,7 +18,7 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     population = model["behaviors"]["world.population"]
     flow = (base / population["script"]).read_text()
-    for name in ("combined-opening-companies", "opening-without-gateway"):
+    for name in ("combined-opening-companies", "opening-without-gateway", "opening-without-social-db", "social-db-first"):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = name
@@ -34,6 +34,15 @@ def fixtures(root, base):
             gateway_step = "    if host.open_gateway then host.open_gateway() end\n"
             assert flow.count(gateway_step) == 1
             script = flow.replace(gateway_step, "")
+        if name in ("opening-without-social-db", "social-db-first"):
+            manifest["requires"] += [
+                "opening-fixed-services-v1", "opening-gateway-phase-v1", "record-database-opening-v1",
+            ]
+            criminal_step = "        host.open_criminal_database()\n"
+            social_step = "        host.open_social_security_database()\n"
+            bundled_order = criminal_step + social_step
+            assert flow.count(bundled_order) == 1
+            script = flow.replace(bundled_order, criminal_step if name == "opening-without-social-db" else social_step + criminal_step)
         manifest["behaviors"] = {"population": dict(population, script="scripts/flow.lua")}
         manifest["replacements"] = {"hacker-elite:world.population": "population"}
         write_json(folder / "manifest.json", manifest)
