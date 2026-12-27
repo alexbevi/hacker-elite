@@ -15,8 +15,8 @@ local function payload()
 end
 
 local function successor()
-  host.expect_call("apply")
-  host.expect_count("next_deadline", 600)
+  host.expect_call("update_recent_hacks")
+  host.stub_index_integer("recent_hack_deadline", 100, 600)
   host.expect_integer("reschedule", 600)
   host.dispatch("", 100, 110)
   return nil

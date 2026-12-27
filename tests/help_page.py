@@ -116,7 +116,8 @@ def variants(root, base):
 
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)
-    manifest["requires"] += ["recent-hacks-v1", "mission-expiry-v1", "world-housekeeping-v1", "plot-scene-v1"]
+    manifest["requires"] += ["recent-hacks-v1", "optional-exports-v1", "mission-expiry-v1", "world-housekeeping-v1",
+                             "plot-scene-v1"]
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
     behavior["script"] = "scripts/flow.lua"

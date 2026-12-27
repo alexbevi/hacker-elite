@@ -903,8 +903,9 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         OnboardingProfile profile;
         require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Recent-hack profile is absent");
         SessionStorage storage(home);
-        for (const bool custom : {false, true}) {
-            const auto selected = custom ? ContentSet::load({base, root / "recent-hacks-custom"}, &data) : content;
+        for (const std::string_view provider : {"", "recent-hacks-custom", "recent-hacks-legacy"}) {
+            const bool custom = !provider.empty();
+            const auto selected = custom ? ContentSet::load({base, root / provider}, &data) : content;
             const auto stored = storage.load(profile, selected);
             require(stored && recentHackEvent(stored->state).date == date(4, 1), "Saved recent-hack deadline changed");
             auto opening = prepareSession(storage, selected, profile, {}, {}, nullptr, reader(root));
@@ -1003,6 +1004,19 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         }
         require(current.worldSchedule == expectedQueue && counters(current, Test::companyInternal) == expected &&
                     current.randomSeed == rng, "Tied recent-hack events lost a counter update or successor");
+        if (!rollover) {
+            const auto deferred = ContentSet::load({base, root / "recent-hacks-defer"}, &data);
+            auto deferredOpening = prepareSession(storage, deferred, tied.profile, {}, {}, nullptr, reader(root));
+            GameSession replacement;
+            replacement.publish(deferredOpening, deferred);
+            advance(replacement, processing);
+            auto &deferredState = *replacement.state();
+            auto deferredQueue = expectedQueue;
+            for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
+            require(deferredState.worldSchedule == deferredQueue && deferredState.randomSeed == rng &&
+                        counters(deferredState, Test::companyInternal) == RecentHacks{56, 20, 4},
+                    "Replacement handler could not defer both counter updates from the saved tie");
+        }
         reopened.save(storage, content);
         auto stored = storage.load(tied.profile, content);
         require(stored && stored->state.worldSchedule == expectedQueue &&

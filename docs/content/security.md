@@ -1659,9 +1659,12 @@ effects remain unsupported; live tracing alone does not complete chapter 2.
 ### Scheduled recent-hack updates
 
 The saved [stateless pack event](sessions.md#stateless-pack-events)
-`recent-hack-check` uses the [shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-as `hacker-elite:events.recent-hack-check`. It applies the selected
-`hacker-elite:world.recent-hacks` rule and requests the successor. That rule
+`recent-hack-check` uses its [Lua handler](../../packs/hacker-elite/src/game/world/recent_hack_event.lua).
+It can call `host.update_recent_hacks()` once and query
+`host.recent_hack_deadline(date)` independently. Both use the selected
+`hacker-elite:world.recent-hacks` rule. Other stateless handlers can use these
+operations with `recent-hacks-v1`. Existing recent-hack handlers can still call
+`host.apply()` followed by `host.next_deadline()`. The rule
 requires `recent-hacks-v1` and has no provider state. `next_deadline(date, year, month, day, initial) -> integer`
 receives the current game date when seeding a missing event and the event's
 scheduled date when recurring. Only this invocation can call
@@ -1674,11 +1677,16 @@ otherwise schedules day 1 of the following month at 01:01:01. In the current
 date-only opening, initialization uses the post-warm-up date. Older saves
 without the event seed from their saved date.
 
-For each canonical computer, including offline computers, C++ calls
-`update(day, recent, current, previous) -> nil` with the day at dispatch time.
-The calls share one activation per event and follow the saved computer order.
-Each call must emit exactly one set of signed int32 values using
-`host.counters(recent, current, previous)`. The default moves current into
+The rule's `update_hosts(day, count) -> nil` receives the dispatch day and
+number of canonical computers, including offline computers. Lua chooses
+which one-based indices in saved computer order to update. It reads counters
+with `host.recent(index)`, `host.current_period(index)` and
+`host.previous_period(index)`. It can call
+`host.set_counters(index, recent, current, previous)` once per index with
+signed int32 counters. Providers with the legacy
+`update(day, recent, current, previous) -> nil` still receive one call per
+computer and must publish that computer's counters using `host.counters`.
+The default visits each computer in order. It moves current into
 previous and clears current on day 1. On other days it subtracts previous
 divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.

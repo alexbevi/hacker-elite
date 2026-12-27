@@ -10797,10 +10797,9 @@ from +4 with 32-bit wrapping. Both branches clamp negative values at +4 and
 reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the split
 between the current date and the saved deadline for the pack registry mapping.
 
-[Scheduled dispatch](../../src/game/scheduled_world_dispatch.cpp) visits the captured
-canonical computer cohort. The selected
-[world.recent-hacks](../content/security.md#scheduled-recent-hack-updates) rule
-updates each host's saved counters and chooses the successor. The focused
+The selected [recent-hack rule and handler](../content/security.md#scheduled-recent-hack-updates)
+visit the canonical computer cohort, update its saved counters and choose the
+successor. The focused
 schedule check uses synthetic counters, calendar boundaries, a replacement
 provider across restart, and a callback failure after staging a computer.
 It checks the occurrence text selected for deletion news. The

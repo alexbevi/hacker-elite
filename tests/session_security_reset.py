@@ -68,11 +68,23 @@ update=function(day,recent,current,previous)
     host.counters(math.max(0,recent-39),current,0)
     return nil
 end}'''
-    scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks)
-    scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks.replace(
-        'return nil', 'if current==10 then error("reset-publication-private-marker") end;return nil'))
+    scripts['recent-hacks-legacy'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks)
+    recent_hosts = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
+update_hosts=function(day,count)
+    for index=1,count do
+        local current=host.current_period(index)
+        host.set_counters(index, math.max(0,host.recent(index)-39),current,0)
+    end
+    return nil
+end}'''
+    scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts)
+    scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts.replace(
+        'current,0)\n', 'current,0)\n        if current==10 then host.set_counters(index,0,0,0) end\n'))
     scripts['recent-hacks-deadline-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks.replace(
         'return d+(i and 7 or 17)', 'if not i then error("reset-publication-private-marker") end; return d + 7 '))
+    scripts['recent-hacks-defer'] = ('events.recent-hack-check', 'recent-hacks-v1', '''return {
+accepts=function(payload) return payload=="" end,
+dispatch=function(_,deadline) host.reschedule(host.recent_hack_deadline(deadline)+45); return nil end}''')
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -80,6 +92,11 @@ end}'''
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
+        if target == 'world.recent-hacks':
+            legacy = name in {'recent-hacks-legacy', 'recent-hacks-deadline-error'}
+            exports = declaration['exports']
+            exports.pop('update_hosts' if legacy else 'update')
+            exports['update' if legacy else 'update_hosts'].pop('optional')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {f'hacker-elite:{target}': 'rule'}
         write_json(folder / 'manifest.json', manifest)

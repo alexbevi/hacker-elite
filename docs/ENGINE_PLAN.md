@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recent-hack counter iteration and recurrence into Lua.**
-Expose checked reads and writes for canonical hosts. Let the pack choose
-which counters to update and when to requeue the event. Verify calendar
-rollovers and tied saved events with default and replacement rules.
+**Move loan-interest event dispatch into Lua.**
+Let the pack handler invoke the selected interest rule and request its
+successor. Preserve the required interest phase, ordered account changes,
+and ties across a saved replay.
 
 ## Desktop and core simulation priorities
 

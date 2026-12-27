@@ -1930,7 +1930,7 @@
       "state_schema": null
     },
     "events.recent-hack-check": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/world/recent_hack_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -2093,9 +2093,11 @@
       "script": "src/game/world/recent_hacks.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "integer", "integer", "integer", "boolean"], "result": "integer"},
-        "update": {"function": "update", "arguments": ["integer", "integer", "integer", "integer"], "result": "nil"}
+        "update": {"function": "update", "arguments": ["integer", "integer", "integer", "integer"], "result": "nil", "optional": true},
+        "update_hosts": {"function": "update_hosts", "arguments": ["integer", "integer"], "result": "nil", "optional": true}
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 4096}
     },
     "world.security-reset": {
       "script": "src/game/world/security_reset.lua",

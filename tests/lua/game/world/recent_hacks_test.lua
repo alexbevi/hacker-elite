@@ -15,21 +15,32 @@ local function weekly_deadline()
   return nil
 end
 
+local function counters(index, recent, current, previous)
+  host.stub_index_integer("recent", index, recent)
+  host.stub_index_integer("current_period", index, current)
+  host.stub_index_integer("previous_period", index, previous)
+end
+
 local function rollover()
-  host.expect_three_integers("counters", 31, 0, 12)
-  host.update(1, 31, 12, 44)
+  counters(1, 31, 12, 44)
+  host.expect_four_integers("set_counters", 1, 31, 0, 12)
+  host.update_hosts(1, 1)
   return nil
 end
 
 local function signed_decay()
-  host.expect_three_integers("counters", 41, 3, 0)
-  host.update(9, 40, 3, -7)
+  counters(1, 40, 3, -7)
+  counters(2, 56, 20, 4)
+  host.expect_four_integers("set_counters", 1, 41, 3, 0)
+  host.expect_four_integers("set_counters", 2, 55, 20, 4)
+  host.update_hosts(9, 2)
   return nil
 end
 
 local function wrapped_decay()
-  host.expect_three_integers("counters", 0, 10, 0)
-  host.update(9, 2147483647, 10, -8)
+  counters(1, 2147483647, 10, -8)
+  host.expect_four_integers("set_counters", 1, 0, 10, 0)
+  host.update_hosts(9, 1)
   return nil
 end
 
