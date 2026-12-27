@@ -9822,7 +9822,8 @@ void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const Ca
 }
 
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
-                                     const Resources::Reader &reader, bool defcon, bool recordDisconnect = true) {
+                                     const Resources::Reader &reader, bool defcon, bool recordDisconnect = true,
+                                     bool sweepFirst = false) {
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
     const SessionStorage storage(home);
     constexpr std::uint32_t menuStart = 100;
@@ -9834,7 +9835,9 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
 
     opening.updateOpeningMenus(menuStart + 1001);
     const auto &leadState = *opening.state();
+    const auto sweepDate = cutover + (sweepFirst ? 0 : 1);
     require(leadState.date == cutover + 1 && leadState.unregisteredOpening() && leadState.uplinkRating == 0 &&
+                leadState.worldNextUpdate == sweepDate + 2 &&
                 leadState.plotPhase == PlotScene{1, 2} && leadState.plotAgents.size() == 2 && fs::is_empty(home),
             "The first menu sweep did not run the inquiry on the private unregistered world");
     const auto roles = leadState.plotAgents;
@@ -9850,12 +9853,12 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
                 computer->passwordChallenge->difficulty == 50 &&
                 std::ranges::count_if(*leadState.news, [&](const auto &story) {
                     const auto *headline = std::get_if<SessionText>(&story.headline);
-                    return story.date == leadState.date && headline && headline->key == "hacker-elite:plot.inquiry.headline";
+                    return story.date == sweepDate && headline && headline->key == "hacker-elite:plot.inquiry.headline";
                 }) == 1, "The pre-registration inquiry lost the lead's home or dated bulletin");
     const auto homeAddress = computer->address;
     const auto phaseDate = leadState.date;
     const auto followUp = campaignEvent(leadState, {1, 3});
-    const auto earliest = phaseDate + 4 * 86400;
+    const auto earliest = sweepDate + 4 * 86400;
     require(followUp.date >= earliest && followUp.date <= earliest + 11 * 3600 &&
                 (followUp.date - earliest) % 3600 == 0, "The inquiry queued the wrong follow-up deadline");
 
@@ -10071,12 +10074,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Full) {
             verifyRegistrationFlow(root, base, *shared);
-            for (const bool disconnect : {true, false}) {
+            for (const std::string_view variant : {"", "checkpoint-disconnect-only", "opening-sweep-first"}) {
                 std::vector<fs::path> packs{base, root / "boot-fixtures/inquiry-at-cutover"};
-                if (!disconnect) packs.push_back(root / "boot-fixtures/checkpoint-disconnect-only");
+                if (!variant.empty()) packs.push_back(root / "boot-fixtures" / variant);
                 const auto content = ContentSet::load(packs, &shared->data);
-                verifyInquiryBeforeRegistration(root / (disconnect ? "opening-disconnect" : "opening-keep-log"),
-                                                 content, shared->resources->reader(), shared->defconMap, disconnect);
+                verifyInquiryBeforeRegistration(root / (variant.empty() ? "opening-disconnect" : variant),
+                                                 content, shared->resources->reader(), shared->defconMap,
+                                                 variant != "checkpoint-disconnect-only",
+                                                 variant == "opening-sweep-first");
             }
         }
         unsigned openingStarts = 0;

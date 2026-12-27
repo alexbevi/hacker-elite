@@ -43,6 +43,17 @@ def fixtures(root, base):
     write_json(handoff / "manifest.json", manifest)
     (handoff / "scripts/flow.lua").write_text(
         'return {close = function(entry) return entry == "connected-checkpoint" end}', encoding="utf-8")
+    menu_update = root / "boot-fixtures/opening-sweep-first"
+    manifest = gameplay_pack(menu_update)
+    manifest["id"] = "opening-sweep-first"
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].append("opening-menu-update-v1")
+    target = "session.opening-menu-update"
+    manifest["behaviors"] = {"update": dict(model["behaviors"][target], script="scripts/flow.lua")}
+    manifest["replacements"] = {f"hacker-elite:{target}": "update"}
+    write_json(menu_update / "manifest.json", manifest)
+    (menu_update / "scripts/flow.lua").write_text(
+        'return {order = function() return "sweep clock" end}', encoding="utf-8")
     for name, register in {
         "registration-rank-first": "host.set_rank(); host.open_account(); host.deliver()",
         "registration-duplicate-delivery": "host.open_account(); host.set_rank(); host.deliver(); host.deliver()",

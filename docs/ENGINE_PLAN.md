@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the live opening-menu update order into the pack.**
-Let Lua order the session clock and world sweep while the Player is in
-onboarding. Preserve the default clock-before-sweep order and verify the
-first live update at the warm-up boundary and registration cutover.
+**Move opening gateway placement policy into the pack.**
+Let Lua supply the provisional localhost position during warm-up.
+Preserve the reserved position used by the bundled opening and restore
+the selected gateway position at the checked handoff.
 
 ## Desktop and core simulation priorities
 

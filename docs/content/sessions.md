@@ -105,8 +105,13 @@ The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up.
 An interactive opening keeps the warm-up's world cursor until the first
-live menu update. That frame advances the selected clock and then checks the
-world gate, so a due callback sees the frame's game date. With the bundled
+live menu update. The stateless
+[`hacker-elite:session.opening-menu-update`](../../packs/hacker-elite/src/game/world/opening_menu_update.lua)
+rule requires `opening-menu-update-v1`. Its `order() -> string` returns
+`clock sweep` or `sweep clock`. The host validates the order before preparing
+the menu world and reuses it until gateway boot. The default advances the
+selected clock before checking the world gate, so a due callback sees the
+frame's updated game date. A paused opening skips both operations. With the bundled
 initializer and ordered world construction, the private world stays live
 from the public server through the remaining menus, including idle frames.
 `NEWAGENT` has an empty password and a pending bank until the form is

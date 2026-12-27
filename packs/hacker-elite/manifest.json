@@ -15,6 +15,7 @@
     "opening-registration-v1",
     "opening-registration-flow-v1",
     "opening-route-handoff-v1",
+    "opening-menu-update-v1",
     "session-clock-v2",
     "security-device-toggle-v1",
     "file-defrag-v1",
@@ -470,6 +471,13 @@
       "state_schema": null,
       "exports": {
         "close": {"function": "close", "arguments": ["string"], "result": "boolean"}
+      }
+    },
+    "session.opening-menu-update": {
+      "script": "src/game/world/opening_menu_update.lua",
+      "state_schema": null,
+      "exports": {
+        "order": {"function": "order", "arguments": [], "result": "string"}
       }
     },
     "session.opening-mode": {

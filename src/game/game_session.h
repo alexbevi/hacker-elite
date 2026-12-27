@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include <array>
 #include "game/company_contacts.h"
 #include "game/link_discovery.h"
 #include "game/session_storage.h"
@@ -102,7 +103,7 @@ public:
     const SessionState *state() const { return _state.get(); }
     bool gatewayExchanged() const { return _gatewayExchanged; }
     bool gatewayRecovered() const { return _gatewayRecovered; }
-    bool runningInMenus() const { return _menuResources.has_value(); }
+    bool runningInMenus() const { return _menus.has_value(); }
     void updateOpeningMenus(std::uint32_t now);
     void registerOpeningPlayer(const AgentRegistration &registration, const ContentSet &content);
     void selectOpeningGateway(const GatewaySelection &gateway, WorldPoint location) noexcept;
@@ -135,7 +136,13 @@ private:
     std::unique_ptr<SoftwareMarket> _market;
     std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
-    std::optional<Resources::Reader> _menuResources;
+    struct OpeningMenus {
+        enum class Step { Clock, Sweep };
+        static std::array<Step, 2> selectOrder(const ContentSet &content);
+        Resources::Reader resources;
+        std::array<Step, 2> order;
+    };
+    std::optional<OpeningMenus> _menus;
     std::optional<std::int32_t> _pendingRegisteredRank;
     bool _openingGatewaySelected = false;
 };

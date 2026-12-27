@@ -372,11 +372,30 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
+std::array<SessionOpening::OpeningMenus::Step, 2>
+SessionOpening::OpeningMenus::selectOrder(const ContentSet &content) {
+    constexpr auto target = "hacker-elite:session.opening-menu-update";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto order = exports.find("order");
+    if (!selected.requirements.contains("opening-menu-update-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || order == exports.end() || !order->second.arguments.empty() ||
+        order->second.result != ScriptKind::String)
+        throw std::runtime_error("Invalid opening menu update contract");
+
+    const auto rule = content.activate(target, {});
+    const auto choice = std::get<std::string>(rule->invoke("order", {}));
+    if (choice == "clock sweep") return {Step::Clock, Step::Sweep};
+    if (choice == "sweep clock") return {Step::Sweep, Step::Clock};
+    throw std::runtime_error("Invalid opening menu update order");
+}
+
 SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const ContentSet &content,
     bool defcon, SessionRandom random,
     const Resources::Reader &resources, std::uint32_t now, const InitialOfferObserver &beforeInitialOffers) {
     if (!supportsOpeningBeforeGatewaySelection(content))
         throw std::logic_error("The selected initializer needs the gateway choice");
+    const auto order = SessionOpening::OpeningMenus::selectOrder(content);
     const OnboardingProfile profile{{std::string(SessionState::unregisteredPlayerName), {}}, {0, defcon},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     std::optional<Image> mask;
@@ -388,19 +407,23 @@ SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const C
         return createOpeningSession(content, profile, source.mask(), random, std::move(cancellation));
     }, {}, &source, resources, beforeInitialOffers);
     opening._clock->rebase(now);
-    opening._menuResources = resources;
+    opening._menus.emplace(SessionOpening::OpeningMenus{resources, order});
     return opening;
 }
 void SessionOpening::updateOpeningMenus(std::uint32_t now) {
-    if (!_menuResources || !_state->speed) return;
+    if (!_menus || !_state->speed) return;
     try {
-        _clock->update(*_state, now);
         std::optional<Image> mask;
         const CompanyWorldSource source{[&] {
-            if (!mask) mask = loadSessionMask(*_menuResources, _state->profile.gateway.defcon);
+            if (!mask) mask = loadSessionMask(_menus->resources, _state->profile.gateway.defcon);
             return *mask;
-        }, [read = *_menuResources](std::string_view path) { return read.read(path); }};
-        _security->advanceOpening(*_state, source);
+        }, [read = _menus->resources](std::string_view path) { return read.read(path); }};
+        for (const auto step : _menus->order) {
+            switch (step) {
+            case OpeningMenus::Step::Clock: _clock->update(*_state, now); break;
+            case OpeningMenus::Step::Sweep: _security->advanceOpening(*_state, source); break;
+            }
+        }
     } catch (...) {
         _state->speed = 0;
         throw;
@@ -416,13 +439,13 @@ void SessionOpening::registerOpeningPlayer(const AgentRegistration &registration
     _pendingRegisteredRank.reset();
 }
 void SessionOpening::selectOpeningGateway(const GatewaySelection &gateway, WorldPoint location) noexcept {
-    if (!_menuResources) return;
+    if (!_menus) return;
     _state->profile.gateway = gateway;
     _state->hosts.front().location = location;
     _openingGatewaySelected = true;
 }
 void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const ContentSet &content) {
-    if (!_menuResources) return;
+    if (!_menus) return;
     if (_pendingRegisteredRank || !_openingGatewaySelected || !_state->profile.identity || !profile.identity ||
         !_state->profile.identity->sameSavedGameplay(*profile.identity) ||
         profile.registration != _state->profile.registration || profile.gateway != _state->profile.gateway ||
@@ -434,11 +457,11 @@ void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const 
     reserveWorldOwners(candidate);
     auto authentication = std::make_unique<WorldAuthentication>(content, ScriptCancellation{},
         &*candidate.companyWorld, &*candidate.initializedWorld, &*candidate.criminal);
-    auto security = std::make_shared<SessionSecurity>(content, candidate, ScriptCancellation{}, *_menuResources);
+    auto security = std::make_shared<SessionSecurity>(content, candidate, ScriptCancellation{}, _menus->resources);
     *_state = std::move(candidate);
     _authentication = std::move(authentication);
     _security = std::move(security);
-    _menuResources.reset();
+    _menus.reset();
 }
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation,
