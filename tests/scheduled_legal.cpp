@@ -166,6 +166,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto rejected = storage.load(profile(late), late);
         require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
                 "Late warning failure published status, news or queue changes");
+        for (const auto name : {"changed-subject", "wrong-warning-phase", "legacy-event"}) {
+            stage = name;
+            const auto replacement = load(name);
+            game.reset();
+            auto selected = prepareSession(storage, replacement, profile(replacement), {}, {}, nullptr, read);
+            game.publish(selected, replacement);
+            const auto original = *game.state();
+            if (std::string_view(name) == "legacy-event") {
+                auto legacy = game.prepareWorldUpdate();
+                require(legacy.state().actorFacts(PersonActor{7})->status == 1 && legacy.state().news->size() == 1,
+                        "Legacy warning handler lost due legal effects");
+            } else {
+                rejects([&] { (void)game.prepareWorldUpdate(); });
+            }
+            const auto saved = storage.load(profile(replacement), replacement);
+            require(game.state()->sameWorld(original) && saved && saved->record == archived->record,
+                    "Replacement warning published early or changed the saved queue");
+        }
+        stage = "saved pending legal events";
         game.reset();
         const auto changed = load("custom");
         auto opening = prepareSession(storage, changed, profile(changed), {}, {}, nullptr, read);

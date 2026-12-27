@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move person legal event dispatch into Lua.**
-Route arrest and federal shooting events and their warnings through named
-operations. Preserve the saved subject, reason, dates, ordering and terminal
-publication. Remove the remaining generic C++ one-shot adapter.
+**Move world scheduler pass policy into Lua.**
+Let the pack request a second due pass when the first pass changes the queue.
+Keep ordered detachment and atomic publication native. Verify that newly
+queued work and exact-date boundaries behave the same after restore.
 
 ## Desktop and core simulation priorities
 

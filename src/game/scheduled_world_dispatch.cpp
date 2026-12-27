@@ -278,18 +278,13 @@ private:
     friend class SessionSecurity;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void evaluate(const WorldEvent &event);
-    struct PackEventAdapter {
-        WorldEventKind kind;
-        void (*apply)(ScheduledDispatch &, const WorldEvent &);
-    };
-    static std::span<const PackEventAdapter> packEventAdapters();
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
-    void applyPersonLegal(const WorldEvent &event);
+    void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
     void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
@@ -307,20 +302,6 @@ private:
     EventEffects _effects;
     const CompanyWorldSource &_source;
 };
-
-std::span<const SessionSecurity::ScheduledDispatch::PackEventAdapter>
-SessionSecurity::ScheduledDispatch::packEventAdapters() {
-    static constexpr auto personLegal = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
-        dispatch.applyPersonLegal(event);
-    };
-    static constexpr PackEventAdapter events[]{
-        {.kind = WorldEventKind::ArrestWarning, .apply = personLegal},
-        {.kind = WorldEventKind::Arrest, .apply = personLegal},
-        {.kind = WorldEventKind::ShotByFedsWarning, .apply = personLegal},
-        {.kind = WorldEventKind::ShotByFeds, .apply = personLegal},
-    };
-    return events;
-}
 
 WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &candidate) {
     // Pending callbacks see a valid candidate without a half-detached queue.
@@ -529,11 +510,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              }});
     }
     bool applied = false;
-    const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);
     const bool gatewaySeizure = isGatewaySeizureEvent(kind);
     const bool hardwareDelivery = kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
-    const auto entry = std::ranges::find(packEvents, kind, &PackEventAdapter::kind);
+    const bool personLegal = isPersonLegalEvent(kind);
     std::optional<bool> expiryAllowed;
     if (kind == WorldEventKind::MissionDeadline) {
         using enum ScriptKind;
@@ -595,19 +575,14 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addGatewaySeizureBindings(actions, event, applied);
     } else if (kind == WorldEventKind::BankRobbery) {
         addBankRobberyBindings(actions, event, applied);
-    } else if (entry != packEvents.end()) {
-        using enum ScriptKind;
-        actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
-            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
-            entry->apply(*this, event);
-            return {};
-        }});
+    } else if (personLegal) {
+        addPersonLegalBindings(actions, event, applied);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
     const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||
-        kind == WorldEventKind::GatewayExchange || kind == WorldEventKind::BankRobbery || entry != packEvents.end();
+        kind == WorldEventKind::GatewayExchange || kind == WorldEventKind::BankRobbery || personLegal;
     if (mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
@@ -660,9 +635,27 @@ void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<Scri
     actions.push_back({"apply", {}, Nil, [resolve, &event](auto) { return resolve(event.pack->payload); }});
 }
 
-void SessionSecurity::ScheduledDispatch::applyPersonLegal(const WorldEvent &event) {
-    _after = preparePersonLegal(*_security._content, _after, _source, worldEventKind(event), *event.legal, _security._cancellation);
-    _effects.legal = true;
+void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<ScriptHostFunction> &actions,
+                                                                const WorldEvent &event, bool &applied) {
+    using enum ScriptKind;
+    const auto kind = worldEventKind(event);
+    const auto &payload = event.legal.value();
+    const bool warning = kind == WorldEventKind::ArrestWarning || kind == WorldEventKind::ShotByFedsWarning;
+    const auto apply = [this, kind, &payload, &applied](std::string_view subject) -> ScriptValue {
+        if (subject != payload.name) throw std::runtime_error("Person legal event requires the saved subject");
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        _after = preparePersonLegal(*_security._content, _after, _source, kind, payload, _security._cancellation);
+        _effects.legal = true;
+        return {};
+    };
+    actions.push_back({"legal_event_kind", {}, String, [kind](auto) -> ScriptValue {
+        return std::string(worldEventKindName(kind));
+    }});
+    actions.push_back({"legal_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
+    actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [apply](auto args) {
+        return apply(std::get<std::string>(args[0]));
+    }});
+    actions.push_back({"apply", {}, Nil, [apply, &payload](auto) { return apply(payload.name); }});
 }
 
 void SessionSecurity::ScheduledDispatch::applyNpcMission(const WorldEvent &event) {

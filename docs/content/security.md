@@ -291,12 +291,16 @@ admission remains unfinished.
 
 ### Pending person legal publication
 
-Arrests, shootings and their independent warnings use
-[stateless pack events](sessions.md#stateless-pack-events) that each request
-one checked effect from `hacker-elite:world.person-legal`. Opening converts
-legacy rows in place, preserving the captured person, reason, optional arrest
-address, date and insertion sequence. The scheduler invokes the selected rule
-through preparePersonLegal in strict due-prefix and insertion order.
+The [stateless Lua handlers](sessions.md#stateless-pack-events) for arrests,
+shootings and their independent warnings read `host.legal_event_kind()` and
+`host.legal_subject()`. They call `host.warn_person_legal(subject)` or
+`host.resolve_person_legal(subject)` once to consume the entry. The host
+checks the saved subject and exposes only the operation for the queued phase.
+Legacy handlers can use `host.apply()`. Both paths invoke the selected
+`hacker-elite:world.person-legal` rule with the complete captured payload.
+
+Opening converts legacy rows in place, preserving the subject, reason,
+optional arrest address, wrapped date, deadline and insertion sequence.
 The event's saved deadline controls dispatch, and news uses the processing
 date. A later arrest still assigns status after a shooting. Default warnings
 leave person/address resolution, proximity and RNG untouched.

@@ -32,6 +32,23 @@ if __name__ == '__main__':
             'local function describe(address, bank)\n'
             '    if host.has_computer() and host.computer_type()==16 then error("legal-private-marker") end', 1)
         (folder / 'scripts/flow.lua').write_text(source)
+        target = 'events.arrest-warning'
+        for name, effect in [
+            ('legacy-event', 'host.apply()'),
+            ('changed-subject', 'host.warn_person_legal(host.legal_subject() .. " different")'),
+            ('wrong-warning-phase', 'host.resolve_person_legal(host.legal_subject())'),
+        ]:
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            declaration = copy.deepcopy(model['behaviors'][target])
+            declaration['script'] = 'scripts/event.lua'
+            manifest['behaviors'] = {'warning': declaration}
+            manifest['replacements'] = {'hacker-elite:' + target: 'warning'}
+            (folder / declaration['script']).write_text(
+                'return {accepts=function(payload) return payload == "v1" end, '
+                f'dispatch=function() {effect}; return nil end}}')
+            write_json(folder / 'manifest.json', manifest)
         for suffix in [[], ['restart']]:
             result = subprocess.run([str(binary), str(root), str(data), str(base), *suffix],
                                     capture_output=True, text=True, cwd=root, timeout=210)

@@ -1986,7 +1986,7 @@
       "state_schema": null
     },
     "events.arrest-warning": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -1994,7 +1994,7 @@
       "state_schema": null
     },
     "events.arrest": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -2002,7 +2002,7 @@
       "state_schema": null
     },
     "events.shot-by-feds-warning": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -2010,7 +2010,7 @@
       "state_schema": null
     },
     "events.shot-by-feds": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/security/person_legal_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

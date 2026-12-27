@@ -8,16 +8,34 @@ local function cases()
   return nil
 end
 
-local function apply_once()
-  host.expect_call("apply")
+local function dispatch(kind, subject, operation)
+  host.stub_text("legal_event_kind", kind)
+  host.stub_text("legal_subject", subject)
+  host.expect_string(operation, subject)
   host.dispatch("v1", 10, 11)
   return nil
 end
 
+local function arrest_warning()
+  return dispatch("arrest-warning", "Captured warning", "warn_person_legal")
+end
+
+local function arrest()
+  return dispatch("arrest", "Captured person", "resolve_person_legal")
+end
+
+local function federal_warning()
+  return dispatch("shot-by-feds-warning", "Captured warning", "warn_person_legal")
+end
+
+local function federal_outcome()
+  return dispatch("shot-by-feds", "PLAYER", "resolve_person_legal")
+end
+
 return {
   cases = cases,
-  arrest_warning = apply_once,
-  arrest = apply_once,
-  federal_warning = apply_once,
-  federal_outcome = apply_once,
+  arrest_warning = arrest_warning,
+  arrest = arrest,
+  federal_warning = federal_warning,
+  federal_outcome = federal_outcome,
 }
