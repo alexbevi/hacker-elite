@@ -272,6 +272,11 @@ supplies samples to the canvas and validates playback and returns.
   `denied` or `granted`. Only the granted phase accepts `command("access", "")`.
   The default view has no Return shortcut. A replacement may change the
   action or artwork. It never receives the recorded name or selects a match.
+- The selected [indicator view](../../packs/hacker-elite/src/ui/screens/voice_analysis_indicator.lua)
+  receives `handle(phase)` on attachment, reload and playback preparation.
+  It returns `"on"` or `"off"` to select a prepared indicator state.
+  The bundled view selects `"on"` on grant. Access still requires the
+  checked phase and current proof.
 - [F5](runtime.md#development-reload) reconstructs the form using elapsed
   time since entry. It keeps the waveform, playback deadline and result.
   A successful reload retires old callbacks, prepared playback changes and
@@ -282,10 +287,11 @@ The analyser window resolves the current child for each Start or Finish action.
 It retains no starting page. Finish can reach a newly created child that did
 not observe Start. A missing current child changes only the analyser.
 
-Start marks the current child as playing/denied and retires its preceding result.
+Start marks the current child as playing and retires its preceding result.
 Finish invokes the selected identity query once against the current computer and
-prepares its granted/denied status. The analyser phase, child status and audio
-request publish only after both views are current. A deferred Finish also compares
+prepares its granted or denied result. The indicator is selected before
+publication. The analyser phase, child result, indicator and audio request
+publish only after both views are current. A deferred Finish also compares
 the complete world captured for that query. Failed text/resource preparation,
 retired/replaced controls, replay and same-route reconnection cannot publish an
 old result. Provider failure has no fallback; the shared task registry retires a

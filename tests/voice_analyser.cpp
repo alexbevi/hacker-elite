@@ -678,6 +678,43 @@ void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::p
     rejects([&]{f.game.commitAuthentication(*oldEpoch);});
     require(!page->current() && f.record()==reconnected,"Same-route reconnect retained old voice authority");
 }
+void indicatorPolicy(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::path &base) {
+    stage = "voice indicator policy";
+    f.connect(Test::companyInternal);
+    auto &shared = *f.shared;
+    const auto custom = ContentSet::load({base, root / "voice-indicator-custom"}, &shared.data);
+    const auto rejected = ContentSet::load({base, root / "voice-indicator-rejected"}, &shared.data);
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    VoiceAnalysisPage page(renderer, shared, buttons, messages, f.game, *f.game.state(), 0, 8);
+    page.start();
+    const auto world = f.record();
+    page.reload(custom, 1);
+    const auto access = buttons.get("voicescreen_access");
+    require(access && access->caption == "Access granted" && page.phase() == VoiceAnalysisPage::Phase::Awaiting,
+            "Reload did not select the replacement indicator");
+    buttons.activate(access->id());
+    require(!page.takeAccessRequest() && !page.authenticate(), "The displayed indicator supplied authority");
+
+    auto result = page.preparePlayback(VoicePlaybackAction::Finish, "Speaker");
+    require(result->current() && access->caption == "Access granted", "Preparation changed the live indicator");
+    result->publish();
+    require(page.phase() == VoiceAnalysisPage::Phase::Granted && access->caption == "Access denied",
+            "Playback did not commit the replacement indicator");
+    buttons.activate(access->id());
+    require(page.takeAccessRequest() && page.authenticate() && !f.game.remoteIdentity(),
+            "The replacement indicator changed the checked Access command");
+
+    page.reload(rejected, 2);
+    const auto retainedAccess = buttons.get("voicescreen_access");
+    const auto proof = page.presentation();
+    rejects([&] { page.preparePlayback(VoicePlaybackAction::Start, {}); });
+    require(retainedAccess && buttons.contains(retainedAccess) && retainedAccess->caption == "Access granted" &&
+                page.phase() == VoiceAnalysisPage::Phase::Granted && page.presentation() == proof && proof->active() &&
+                page.authenticate() && f.record() == world,
+            "Rejected indicator changed controls, playback, proof or world");
+}
+
 void reloadWindow(Fixture &f, Desktop &page, SDL_Renderer &renderer, TaskHandle task, TaskHandle other,
                   std::uint32_t &now) {
     auto target = f.gatewayTarget(task, f.addSample());
@@ -819,6 +856,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"child");child(f,*renderer,root,base,false);}
     {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,base,true);}
     {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,base,false,true);}
+    {Fixture f(root,data,base,font,"child-indicator");indicatorPolicy(f,*renderer,root,base);}
     {Fixture f(root,data,base,font,"child-bad-text",2,"voice-bad-text");f.connect(Test::companyInternal);
         ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalysisPage page(*renderer,*f.shared,b,m,f.game,*f.game.state(),0,0);});

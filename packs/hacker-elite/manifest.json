@@ -353,6 +353,7 @@
     "company-contacts": { "script": "src/ui/screens/company_contacts.lua", "imports": ["remote"] },
     "remote-phone": { "script": "src/ui/screens/remote_phone.lua", "imports": ["remote"] },
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
+    "voice-analysis-indicator": { "script": "src/ui/screens/voice_analysis_indicator.lua" },
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-server-about": { "script": "src/ui/screens/public_server_about.lua", "imports": ["public_server", "welcome"] },

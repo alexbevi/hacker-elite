@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analysis child indicator selection into the pack.**
-Let the view select its indicator from the checked playback outcome. Preserve
-the native proof lifetime, accepted access command and stale-control rejection.
+**Move frontend wake policy into the pack.**
+Pass animation, autosave, menu and audio activity to Lua. Preserve the
+earliest native service deadline, idle blocking and input recovery if the
+pack's wake policy fails.
 
 ## Desktop and core simulation priorities
 

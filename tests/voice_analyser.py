@@ -70,6 +70,16 @@ def packs(root, base):
     ):
         caption_pack = view_pack(root, model["version"], name, caption_target)
         (caption_pack / "layout.lua").write_text(script, encoding="utf-8")
+    indicator_target = "voice-analysis-indicator"
+    indicator = (base / model["views"][indicator_target]["script"]).read_text(encoding="utf-8")
+    for name, script in (
+        ("voice-indicator-custom", indicator.replace('and "on" or "off"', 'and "off" or "on"')),
+        ("voice-indicator-rejected", indicator.replace(
+            '  return phase ==', '  if phase == "playing" then return "invalid" end\n  return phase ==',
+        )),
+    ):
+        indicator_pack = view_pack(root, model["version"], name, indicator_target)
+        (indicator_pack / "layout.lua").write_text(script, encoding="utf-8")
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}

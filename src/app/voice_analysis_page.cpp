@@ -10,6 +10,14 @@ namespace HackerElite {
 namespace {
 constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
 
+bool selectIndicator(const ContentSet &content, VoiceAnalysisPage::Phase phase) {
+    const std::array<ScriptValue, 1> args{std::string(phases.at(static_cast<unsigned>(phase)))};
+    const auto indicator = content.invokeView("hacker-elite:voice-analysis-indicator", "handle", args, {});
+    if (indicator == "on") return true;
+    if (indicator == "off") return false;
+    throw std::runtime_error("Invalid Voice Analysis indicator");
+}
+
 struct Commit final : VoiceAnalyserCommit {
     std::function<bool()> valid;
     std::function<void()> operation;
@@ -97,7 +105,6 @@ struct VoiceAnalysisPage::State {
         proof = std::move(next);
         phase = result;
         request = false;
-        view->setIndicator(phase == Phase::Granted);
         ++serial;
     }
     void select(const std::string &action) {
@@ -136,7 +143,7 @@ struct VoiceAnalysisPage::State {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {site, site == "computer" ? computer->name : computer->company};
-        model.indicator = phase == Phase::Granted;
+        model.indicator = selectIndicator(candidate.content, phase);
         next->compose(candidate.page, route.back(), model, opened);
         if (!next->hasSamplePlot()) throw std::runtime_error("Missing Voice Analysis sample plot");
         if (view) {
@@ -211,15 +218,18 @@ std::unique_ptr<VoiceAnalyserCommit> VoiceAnalysisPage::preparePlayback(VoicePla
             proof->identity.emplace(std::move(*result));
         phase = proof->identity ? Phase::Granted : Phase::Denied;
     }
+    const bool indicator = selectIndicator(s.form->content, phase);
     const std::weak_ptr<State> weak = _state;
     return std::make_unique<Commit>(
         [weak, serial = s.serial, before] {
             const auto s = weak.lock();
             return s && s->active() && s->serial == serial && (!before || s->session.state()->sameWorld(*before));
         },
-        [weak, serial = s.serial, proof, phase] {
-            if (const auto owner = weak.lock(); owner && owner->serial == serial)
+        [weak, serial = s.serial, proof, phase, indicator] {
+            if (const auto owner = weak.lock(); owner && owner->serial == serial) {
+                owner->view->setIndicator(indicator);
                 owner->publish(proof, phase);
+            }
         });
 }
 bool VoiceAnalysisPage::takeAccessRequest() {
