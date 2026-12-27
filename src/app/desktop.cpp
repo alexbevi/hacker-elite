@@ -83,7 +83,7 @@ struct DesktopOperation {
 
 template<class Action, std::size_t Count>
 std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
-                                 const DesktopOperation<Action> (&operations)[Count], Action legacyFirst = {}) {
+                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {}) {
     const auto view = content.activateView(target);
     std::istringstream order(std::get<std::string>(view->invoke("order", {})));
     std::vector<Action> candidate;
@@ -94,8 +94,13 @@ std::vector<Action> desktopOrder(const ContentSet &content, std::string_view tar
             throw std::runtime_error("Unknown or repeated Desktop operation");
         candidate.push_back(operation->action);
     }
-    if (legacyFirst && candidate.size() + 1 == Count && std::ranges::find(candidate, legacyFirst) == candidate.end())
-        candidate.insert(candidate.begin(), legacyFirst);
+    auto prefix = candidate.begin();
+    for (const auto action : legacyPrefix) {
+        if (prefix != candidate.end() && *prefix == action)
+            ++prefix;
+        else if (std::ranges::find(candidate, action) == candidate.end())
+            prefix = candidate.insert(prefix, action) + 1;
+    }
     if (candidate.size() != Count)
         throw std::runtime_error("Desktop order omitted operations");
     return candidate;
@@ -3441,22 +3446,29 @@ bool Desktop::deliverSimulationInput(Desktop &desktop, const SDL_Event &event, s
     return true;
 }
 
-bool Desktop::prepareDesktopInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now) {
-    if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
-        event.button.windowID == window && _session->tasks()) {
-        constexpr auto policy = "hacker-elite:desktop-input";
-        try {
-            const std::array<ScriptValue, 2> args{std::string("secondary-release"), std::int64_t(_session->state()->speed)};
-            const auto action = _shared->content->invokeView(policy, "handle", args, {});
-            if (action == "deselect-task")
-                _session->tasks()->deselect();
-            else if (!action.empty())
-                throw std::runtime_error("Unknown desktop input action");
-        } catch (const std::exception &error) {
-            record(policy, error.what());
-            _viewFailure = true;
-        }
+bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
+    if (event.type != SDL_EVENT_MOUSE_BUTTON_UP || event.button.button != SDL_BUTTON_RIGHT ||
+        event.button.windowID != SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer)) ||
+        !desktop._session->tasks()) return false;
+
+    constexpr auto policy = "hacker-elite:desktop-input";
+    try {
+        const std::array<ScriptValue, 2> args{
+            std::string("secondary-release"), std::int64_t(desktop._session->state()->speed),
+        };
+        const auto action = desktop._shared->content->invokeView(policy, "handle", args, {});
+        if (action == "deselect-task")
+            desktop._session->tasks()->deselect();
+        else if (!action.empty())
+            throw std::runtime_error("Unknown desktop input action");
+    } catch (const std::exception &error) {
+        desktop.record(policy, error.what());
+        desktop._viewFailure = true;
     }
+    return false;
+}
+
+bool Desktop::prepareDesktopInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now) {
     if (routeCapturedPointer(event, window)) return true;
     _header->setEventTime(now);
     for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
@@ -3506,7 +3518,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     bool prepared = false;
     for (const auto handler : _earlyInputHandlers) {
-        if (!prepared && handler != deliverSimulationInput) {
+        if (!prepared && handler != deliverSimulationInput && handler != deliverSecondaryRelease) {
             if (prepareDesktopInput(event, window, now)) return;
             prepared = true;
         }
@@ -3524,6 +3536,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
 void Desktop::prepareEarlyInput(const ContentSet &content) {
     static constexpr DesktopOperation<EarlyInput> handlers[]{
         {"remote-simulation", deliverSimulationInput},
+        {"secondary-release", deliverSecondaryRelease},
         {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
                 if (!tool->event(event)) continue;
@@ -3610,7 +3623,8 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
     try {
-        _earlyInputHandlers = desktopOrder(content, target, handlers, &Desktop::deliverSimulationInput);
+        constexpr std::array<EarlyInput, 2> legacyPrefix{deliverSimulationInput, deliverSecondaryRelease};
+        _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const EarlyInput>{legacyPrefix});
     } catch (const std::exception &) {
         record(target, "Invalid Desktop early input order; using recovery order");
         for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);

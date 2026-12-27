@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move secondary-release precedence into the desktop input order.**
-Let the pack place the existing deselection policy alongside remote simulation
-and ordinary handlers. Preserve same-window validation, paused selection and
-the release that follows a retired view.
+**Move captured pointer precedence into the desktop input order.**
+Place the existing capture route alongside simulation and secondary release.
+Keep coordinate tracking and live-owner checks in C++. Replay a captured drop
+and a replacement policy that changes input precedence.
 
 ## Desktop and core simulation priorities
 

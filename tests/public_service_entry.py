@@ -481,6 +481,11 @@ def alternate_topic_forms(root, base):
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(base / module["script"], destination)
     manifest["views"] |= {"entry": entry, "featured": reader, "exercise": exercise}
+    manifest["views"]["input"] = {"script": "input.lua", "replaces": "hacker-elite:desktop-early-input"}
+    (folder / "input.lua").write_text(
+        'return {order = function() return "secondary-release remote-simulation file-tool ip-lookup remote-page '
+        'composer-edit public-form computer-menu public-service password composer-enter" end}',
+        encoding="utf-8")
     manifest["views"]["window"]["imports"] = router["imports"]
     (folder / "layout.lua").write_text("""
 local topics = (...).service_topics

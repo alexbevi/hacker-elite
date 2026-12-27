@@ -120,7 +120,7 @@ local function exercise(name)
   end
 
   local declined = name == "declined"
-  check_secondary_release(not declined)
+  check_secondary_release(not declined and not completed)
   assert(host.exists(close) and host.record() == saved)
   host.click(close)
   assert(not host.connected() and host.route() == "127.0.0.1" and not host.authorized())

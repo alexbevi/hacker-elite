@@ -1217,9 +1217,10 @@ Desktop calls the selected
 [`hacker-elite:desktop-input`](../../packs/hacker-elite/src/app/desktop_input.lua)
 with `handle("secondary-release", speed)` for a right-button release on the
 desktop's SDL window. The bundled policy returns `"deselect-task"` at positive
-game speed and an empty string to retain the selection. Publish deselection
-before delivering the rest of the desktop event. A rejected policy leaves
-the selection in place and reports a view error.
+game speed and an empty string to retain the selection. The early input
+order determines when this operation runs. It can change selection and then
+passes the event to the next handler. A rejected policy leaves the selection
+in place and reports a view error.
 
 The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop_pointer_capture.lua)
 exports `route(event, owner)`. Desktop calls it for same-window `motion` and
@@ -1238,15 +1239,16 @@ The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop validates the list when it opens and
 tries the handlers in that order until one accepts the event. Relaunch after
-editing the policy. Older lists can omit `remote-simulation`, which Desktop
-inserts first.
+editing the policy. For older lists, Desktop inserts an omitted
+`remote-simulation` first and an omitted `secondary-release` before the
+first ordinary handler, after the simulation if it comes first.
 
 The bundled order gives `remote-simulation` first access while a live
-simulation is open. Desktop prepares ordinary input once, before the first
-ordinary handler. That preparation includes secondary releases, pointer
-capture and updating the event time of existing views. A pack can move
-`remote-simulation` later in the order to give ordinary input precedence.
-The closed or retired simulation then declines subsequent events.
+simulation is open, then tries `secondary-release`. A pack can place
+deselection ahead of simulation or ordinary input. Desktop prepares ordinary
+input once before the first ordinary handler, including checking pointer
+capture and updating the event time of existing views. A closed or retired
+simulation declines subsequent events.
 
 Development shortcuts are checked before the early input order. The bundled
 ordinary handlers give file tools, IP Lookup and the remote page the first
