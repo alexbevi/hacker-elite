@@ -1621,14 +1621,23 @@ Return the same state with either command, or omit the command to ignore
 input. Pane names are `hardware`, `memory`, `status`, `finance`, `send-mail`
 and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
-The [desktop route](#desktop-pane-routing) resolves each request before
-selection changes. Neither `none` nor `software` highlights an icon.
+The [desktop route](#desktop-pane-routing) resolves each built-in request
+before selection changes. Neither `none` nor `software` highlights an icon.
+
+In the base section, `host.toggle_when(form_id)` can bind an image to a
+[registered desktop form](#independently-registered-desktop-forms) in the
+selected toolbar provider's pack. Use the qualified view ID as the
+destination of `navigate`. Desktop opens that form in the local pane slot
+and reports its qualified ID as `selected`. Return `navigate` with `none`
+to close it. Selection changes after the form is prepared successfully.
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 
 [Development reload](#development-reload) prepares all three parts together,
 preserves the selected pane and installed upgrades, and places each part at its
 previous control layer. Replaced controls appear at their settled positions.
+A candidate toolbar must still bind the currently selected pack form.
+A pane keeps its accepted form source across toolbar reloads.
 
 ### Quicksave widget
 

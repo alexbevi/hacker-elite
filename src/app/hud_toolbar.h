@@ -2,12 +2,19 @@
 #pragma once
 #include "app/view_source.h"
 #include "ui/message_box.h"
+#include <variant>
 
 namespace HackerElite {
 enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Software, ConnectionAnalysis };
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
+    struct PackPane {
+        std::string target;
+        bool operator==(const PackPane &) const = default;
+    };
+    using Request = std::variant<HudAction, PackPane>;
+
     static constexpr std::string_view operation = "hud.toolbar";
     // The desktop owns shared controls/dialogs and selected content. Preparation
     // changes no session; the consumer opens a destination before acknowledging it.
@@ -24,12 +31,12 @@ public:
     static HudAction destination(std::string_view name);
     static std::string_view name(HudAction action);
     std::string_view selection() const;
-    void setSelection(HudAction action);
+    void setSelection(Request pane);
     void installUpgrade(HudUpgrade upgrade, std::uint32_t now);
     void removeUpgrade(HudUpgrade upgrade);
     bool takeLanViewRequest();
     bool animating() const;
-    std::optional<HudAction> takeRequest();
+    std::optional<Request> takeRequest();
     std::optional<std::string> takeError();
     void draw();
     void drawLanView(bool highlighted);

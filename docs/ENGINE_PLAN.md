@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Open a registered form from a pack-defined toolbar button.**
-Allow the toolbar view to declare an action that opens its registered form.
-Verify that the new button has its own selection and the existing toolbar
-buttons retain their behavior.
+**Move the bundled Status pane onto the shared local form.**
+Supply its read-only status snapshot through the form boundary and keep its
+layout, close action and caption timing in Lua. Exercise the same pane route
+in the bundled pack and a replacement.
 
 ## Desktop and core simulation priorities
 

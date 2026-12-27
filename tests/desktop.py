@@ -229,6 +229,77 @@ return {accepts = function(payload) return payload == "" end, dispatch = dispatc
 """, encoding="utf-8")
 
 
+def local_toolbar_fixtures(root):
+    pack = root / "pane-action-rules"
+    manifest = json.loads((pack / "manifest.json").read_text())
+    manifest["requires"].append("desktop-forms-v1")
+    manifest["views"]["report"] = {"script": "report.lua", "desktop_form": True}
+    (pack / "report.lua").write_bytes((pack / "layout.lua").read_bytes())
+    manifest["views"]["history"] = {"script": "history.lua", "desktop_form": True}
+    (pack / "history.lua").write_text("""
+local function compose()
+    host.text("report_history", "pane-action-rules:notice.subject", "button", 720, 180, 180, 25, "close", "")
+    return "form"
+end
+local function handle(state, action)
+    if action == "close" then host.command("close", "") end
+    return state
+end
+return {open = function() return "history" end, compose = compose, handle = handle}
+""", encoding="utf-8")
+    source = """
+local report, history = "pane-action-rules:report", "pane-action-rules:history"
+
+local function icon(id, image, x, y, action)
+    host.image(id, "hud/" .. image .. ".tif", "hud/" .. image .. "_h.tif",
+        "hud/" .. image .. "_c.tif", x, y, 24, 24, 85, action, "")
+    host.toggle_when(action)
+end
+
+local function compose(_, height, part)
+    local y = height - 42
+    if part == "lan-view" then
+        host.text("hud_lanview", "hacker-elite:public-service.lan-router.view.toggle", "button",
+            222, y, 32, 24, "lan-view", "")
+    elseif part == "connection-analysis" then
+        icon("hud_analyser", "analyser", 195, y, "connection-analysis")
+    else
+        icon("hud_sendmail", "newmail", 168, y, "send-mail")
+        for i, item in ipairs(panes) do
+            local action = item == "report" and report or history
+            icon("hud_pack_" .. item, "pack-toolbar", offset + 27 * i, y, action)
+        end
+    end
+    return "form"
+end
+
+local function handle(state, action, analysis, selected, lan)
+    if action == "lan-view" and lan then
+        host.command("toggle-lan", "")
+    elseif action == "send-mail" or action == report or action == history or
+           (action == "connection-analysis" and analysis) then
+        host.command("navigate", action == selected and "none" or action)
+    end
+    return state
+end
+
+return {open = function() return "toolbar" end, compose = compose, handle = handle}
+"""
+    for name, configuration in (
+        ("toolbar", 'local panes, offset = {"report", "history"}, 260'),
+        ("toolbar-omitted", 'local panes, offset = {"history"}, 260'),
+        ("toolbar-edited", 'local panes, offset = {"history", "report"}, 275'),
+    ):
+        script = f"{name}.lua"
+        (pack / script).write_text(configuration + "\n" + source, encoding="utf-8")
+        manifest["views"]["toolbar"] = {"script": script, "replaces": "hacker-elite:hud-toolbar"}
+        write_json(pack / f"{name}.json", manifest)
+
+    for suffix, rgb in (("", (220, 0, 0)), ("_h", (0, 0, 220)), ("_c", (0, 220, 0))):
+        target = root / f"graphics/hud/pack-toolbar{suffix}.tif"
+        target.write_bytes(tiff(24, 24, 3, bytes(rgb) * (24 * 24)))
+
+
 def shell_request_fixtures(root):
     from view_fixture import view_pack
 
@@ -344,9 +415,11 @@ if __name__ == "__main__":
                 shell_request_fixtures(Path(temp))
                 local_form_fixture(Path(temp))
                 local_action_fixture(Path(temp))
+                local_toolbar_fixtures(Path(temp))
                 action = [*args, temp, tests / "lua/scenarios/local_pack_action.lua"]
-                subprocess.run(action, cwd=temp, check=True, timeout=120)
+                subprocess.run([*action, "--case", "local_pack_action"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*action, "--resume", "local_pack_action"], cwd=temp, check=True, timeout=120)
+                subprocess.run([*action, "--case", "local_pack_toolbar"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")

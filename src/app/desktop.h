@@ -194,7 +194,8 @@ private:
                                            CompanyContactPage::Request, PublicServiceRequest,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
-                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
+                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction,
+                                           HudToolbar::PackPane>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
@@ -207,6 +208,7 @@ private:
     void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
     void handleAction(PublicServiceRequest action, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
+    void handleAction(const HudToolbar::PackPane &action, FailureRoute &failure);
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
     void handleAction(VoiceAccess action, FailureRoute &failure);
     void handleAction(HighSecurityPage::Request action, FailureRoute &failure);
@@ -356,7 +358,7 @@ private:
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
     InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
     std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source, std::string_view operation);
-    void installLocal(HudAction pane, const MailPrefill *reply = nullptr);
+    void installLocal(HudToolbar::Request pane, const MailPrefill *reply = nullptr);
     std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
     void showSoftware(std::string_view overlay);
     void retireLocal();

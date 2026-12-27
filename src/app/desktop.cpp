@@ -124,11 +124,13 @@ struct Desktop::GatewayForm final : PanePresentation {
 };
 struct Desktop::PackPane final : LocalPane {
     Desktop &desktop;
+    std::shared_ptr<const ContentSet> retainedToolbarSource;
     ViewForm form;
     std::optional<Command> pending;
 
-    PackPane(Desktop &d, const ContentSet &content, std::string operation, std::uint32_t now)
-        : desktop(d),
+    PackPane(Desktop &d, const ContentSet &content, std::string operation, std::uint32_t now,
+             std::shared_ptr<const ContentSet> toolbarSource = {})
+        : desktop(d), retainedToolbarSource(std::move(toolbarSource)),
           form(*d._renderer, *d._shared, content, d._buttons, d._messages,
                {.operation = std::move(operation), .address = {}, .extra = {}, .editors = {}, .start = now,
                 .requireControls = true, .localNavigation = true, .desktopForm = true},
@@ -2947,6 +2949,12 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         throw std::runtime_error("Invalid desktop pane transition");
     }
 }
+void Desktop::handleAction(const HudToolbar::PackPane &action, FailureRoute &failure) {
+    prepareNavigationPublication();
+    failure = FailureRoute::Desktop;
+    installLocal(action);
+}
+
 std::string Desktop::selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const {
     const std::array<ScriptValue, 2> args{std::string(kind), std::string(context)};
     auto operation = _shared->content->invokeView(policy, "handle", args, {});
@@ -2988,18 +2996,28 @@ std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Sourc
                                              std::move(isCurrent), _now, operation);
 }
 
-void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
-    if (pane == HudAction::None) {
+void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
+    if (pane == HudToolbar::Request{HudAction::None}) {
         retireLocal();
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
-        const auto operation = selectDesktopForm("hacker-elite:desktop-pane-form", HudToolbar::name(pane),
-                                                 reply ? "reply" : "show");
+        const auto *pack = std::get_if<HudToolbar::PackPane>(&pane);
+        const auto operation = pack ? pack->target
+            : selectDesktopForm("hacker-elite:desktop-pane-form", HudToolbar::name(std::get<HudAction>(pane)),
+                                reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
-        const auto &content = selected ? *selected : *_shared->content;
+        std::shared_ptr<const ContentSet> toolbarSource;
+        if (pack && !selected) {
+            const auto accepted = _viewSources.find(HudToolbar::operation);
+            if (accepted != _viewSources.end()) toolbarSource = accepted->second;
+        }
+        const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
+        const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
         const bool registeredForm = content.desktopForm(operation);
+        if (pack && !registeredForm)
+            throw std::runtime_error("The requested desktop form is not registered");
         const auto route = registeredForm ? ViewRoute{} : GameEntry::lookup(content, operation);
         if (!registeredForm && route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (!route.parent.empty())
@@ -3008,7 +3026,7 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
             throw std::runtime_error("A reply requires a local mail composer");
 
         if (registeredForm) {
-            next.install(std::make_unique<PackPane>(*this, content, operation, _now));
+            next.install(std::make_unique<PackPane>(*this, content, operation, _now, std::move(toolbarSource)));
         } else if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
@@ -3038,7 +3056,7 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         _localPane = std::move(next);
         replacement.commit();
     }
-    _toolbar->setSelection(pane);
+    _toolbar->setSelection(std::move(pane));
     _notifications->setSelection({});
 }
 void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
@@ -3728,8 +3746,12 @@ void Desktop::prepareShellRequests(const ContentSet &content) {
                 d._logoff = true;
         }},
         {"toolbar", [](Desktop &d, std::uint32_t now) {
-            if (auto action = d._toolbar->takeRequest())
-                d.request(LocalNavigation{*action}, now);
+            const auto action = d._toolbar->takeRequest();
+            if (!action) return;
+            if (const auto *pane = std::get_if<HudToolbar::PackPane>(&*action))
+                d.request(*pane, now);
+            else
+                d.request(LocalNavigation{std::get<HudAction>(*action)}, now);
         }},
         {"lan-view", [](Desktop &d, std::uint32_t) {
             if (!d._toolbar->takeLanViewRequest() || !d.live() || d._messages.visible() ||

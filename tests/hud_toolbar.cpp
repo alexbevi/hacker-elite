@@ -121,7 +121,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     buttons.get("hud_software")->bounds.w == 53,
                 "Software icon bounds differ");
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudAction::SendMail,
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::SendMail},
                 "Newest overlapping toolbar control did not receive input");
         messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100);
@@ -147,7 +147,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         std::pair{"hud_sendmail", HudAction::SendMail}}) {
             toolbar.setSelection(HudAction::None);
             click(toolbar, buttons, id);
-            require(toolbar.takeRequest() == action && !toolbar.takeRequest(),
+            require(toolbar.takeRequest() == HudToolbar::Request{action} && !toolbar.takeRequest(),
                     "Default toolbar route or one-shot intent differs");
             pixel(toolbar, buttons, id, {220, 0, 0});
             toolbar.setSelection(action);
@@ -157,7 +157,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             pointer(toolbar, buttons, id, SDL_EVENT_MOUSE_BUTTON_DOWN);
             pixel(toolbar, buttons, id, {220, 0, 0});
             click(toolbar, buttons, id);
-            require(toolbar.takeRequest() == HudAction::None, "Selected toolbar button did not request local close");
+            require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+                    "Selected toolbar button did not request local close");
         }
         toolbar.setSelection(HudAction::None);
         toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 701);
@@ -173,13 +174,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
         pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         click(toolbar, buttons, "hud_analyser");
-        require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Analyser did not request its local pane");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::ConnectionAnalysis},
+                "Analyser did not request its local pane");
         toolbar.setSelection(HudAction::ConnectionAnalysis);
         pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
         pixel(toolbar, buttons, "hud_analyser", {230, 10, 10});
         click(toolbar, buttons, "hud_analyser");
-        require(toolbar.takeRequest() == HudAction::None, "Selected analyser did not request local close");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+                "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
         toolbar.setSelection(HudAction::Memory);
         require(!buttons.get("hud_lanview"), "LAN View appeared before attachment");
@@ -195,13 +198,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.removeUpgrade(HudUpgrade::LanView);
         require(!buttons.get("hud_lanview") && !toolbar.takeLanViewRequest(), "Removed LAN View retained an intent");
         click(toolbar, buttons, "hud_software");
-        require(toolbar.takeRequest() == HudAction::Software,
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Software},
                 "Software menu did not issue its independent toggle intent");
         pixel(toolbar, buttons, "hud_memory", {0, 220, 0});
         rejects([&] { toolbar.setSelection(HudAction::Software); });
         click(toolbar, buttons, "hud_hardware");
         click(toolbar, buttons, "hud_finance");
-        require(toolbar.takeRequest() == HudAction::Hardware, "Pending intent was overwritten before consumption");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Hardware},
+                "Pending intent was overwritten before consumption");
         messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 740);
         auto dialog = buttons.get("msgbox_title");
@@ -252,11 +256,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("inspect")->bounds.x == 269, "Upgrade did not truncate its stored float displacement");
         toolbar.update(600);
         click(toolbar, buttons, "shortcut");
-        require(toolbar.takeRequest() == HudAction::Finance, "Replacement shortcut did not redirect");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Finance},
+                "Replacement shortcut did not redirect");
         toolbar.setSelection(HudAction::Finance);
         pixel(toolbar, buttons, "shortcut", {0, 220, 0});
         click(toolbar, buttons, "shortcut");
-        require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Selected destination ignored");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::ConnectionAnalysis},
+                "Selected destination ignored");
         toolbar.setSelection(HudAction::ConnectionAnalysis);
         click(toolbar, buttons, "inspect");
         toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
@@ -296,10 +302,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Toolbar ignored the frozen catalog text");
         toolbar.update(700);
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudAction::Hardware, "Translated toolbar redirected navigation");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Hardware},
+                "Translated toolbar redirected navigation");
         toolbar.setSelection(HudAction::Hardware);
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudAction::None, "Translated toolbar changed same-button closing");
+        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
+                "Translated toolbar changed same-button closing");
         pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));
     }
