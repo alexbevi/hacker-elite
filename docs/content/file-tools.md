@@ -782,7 +782,12 @@ See the [mail contract](mail.md) for attachments.
 `hacker-elite:file-copier-window` selects the
 [task view](../../packs/hacker-elite/src/ui/tasks/file_copier.lua) independently of
 the copy rule. Creation starts with Select source and a full progress width
-independently of the task's current phase.
+independently of the task's current phase. The view selects captions and
+progress actions through the [work handler](#file-tool-work-presentation).
+The default shows Downloading immediately on entry, updates width while
+downloading and on arrival at the destination phase, then reveals Select
+memory slot. Storing retains the display until the next visible tick resets
+it to Select source and full width.
 [Native geometry and timing](../evidence/file-copier.md#presentation-mapping-for-t9b2)
 
 ### File tool window bindings
@@ -846,16 +851,25 @@ accepted layout for later openings.
 
 #### File tool work presentation
 
-File Deleter, Decrypter, Log Deleter and Log Undeleter can opt in during
+File Copier, File Deleter, Decrypter, Log Deleter and Log Undeleter can opt in during
 composition. C++ calls
 `handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`
 once per ordered work observation using one VM for the prepared update. Return
 a declared caption recipe name or an empty string to keep the caption. Call
 `caption_percent(integer)` once if the recipe needs a percent argument.
-`status.target` supplies the initial caption. For Decrypter, phases are `target`,
-`decrypting` and `finished`, outcomes are `progress`, `decrypted` and `failed`,
-the slot is −1, and the cursor and extent fields are zero. Decrypter also
-receives two trailing booleans, `sourceMissing` and `worked`.
+`status.source` supplies File Copier's initial caption. The other tools use
+`status.target`.
+
+- File Copier phases are `source`, `downloading`, `destination` and `stored`.
+  Its outcome is the checked action, one of `none`, `bind-source`, `store`,
+  `attach`, `clear-source` or `retire`. Retired changes skip the handler.
+  The trailing `event` argument is `target` or `work`.
+- Decrypter phases are `target`, `decrypting` and `finished`. Outcomes are
+  `progress`, `decrypted` and `failed`. The two trailing booleans are
+  `sourceMissing` and `worked`.
+
+File Copier and Decrypter pass −1 for slot and zero for the cursor and extent
+fields.
 
 With `work_progress_policy()`, call `update_progress()` to display the current
 observation's counters or `reset_progress()` to restore the full bar. Supply

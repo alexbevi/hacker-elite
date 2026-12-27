@@ -94,6 +94,32 @@ return {open = empty, compose = compose, handle = empty}
     view = manifest["views"]["copier"]
     source = source.replace("275, 422, 90, 14", "295, 422, 90, 14")
     source = source.replace("380, 421, 13, 13", "265, 421, 16, 13")
+    manifest["default_locale"] = "en"
+    manifest["catalogs"] = {"en": "en.json"}
+    write_json(live / "en.json", {
+        "format_version": 1,
+        "locale": "en",
+        "messages": {"ready": message("Copy ready")},
+    })
+    source = source.replace('    return "window"', """
+    host.work_captions()
+    host.work_progress_policy()
+    host.caption("status.source", "hacker-elite:file-copier.ui.status.source", 50)
+    host.caption("status.ready", "copier-live-layout:ready", 0)
+    return "window"
+""".rstrip())
+    source = source.replace("handle = empty", "handle = handle")
+    source = source.replace("return {open", """local function handle(version, previous, phase, action, slot, previousCursor, cursor, extent,
+                      previousCompleted, required, completed, event)
+    if phase == "source" and previous ~= phase then
+        host.reset_progress()
+        return "status.source"
+    end
+    if phase == "destination" and previous == "downloading" then return "status.ready" end
+    if event == "work" and phase == "downloading" then host.update_progress() end
+    return ""
+end
+return {open""")
     for name, script in (
         ("replacement", source),
         ("invalid", source.replace("close_c.tif", "missing-copier-close.tif")),

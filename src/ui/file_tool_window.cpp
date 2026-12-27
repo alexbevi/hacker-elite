@@ -155,7 +155,8 @@ struct FileToolLayout {
 
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
     const bool defrag = kind == FileToolKind::Defrag;
-    const bool canDeclareWork = kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
+    const bool copier = kind == FileToolKind::Copier;
+    const bool canDeclareWork = copier || kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
                                 kind == FileToolKind::LogDeleter || kind == FileToolKind::LogUndeleter;
     using enum ScriptKind;
     using namespace ViewArguments;
@@ -333,7 +334,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     if (layout.workProgressPolicy && !layout.workCaptions)
         throw std::runtime_error("File tool work progress requires work captions");
     if (layout.workCaptions)
-        requireCaptions({"status.target"});
+        requireCaptions({copier ? "status.source" : "status.target"});
     else if (kind == FileToolKind::Decrypter)
         requireCaptions({"status.target", "status.decrypting", "status.finished", "status.failed"});
     else if (kind == FileToolKind::LogDeleter)
@@ -377,6 +378,23 @@ std::array<ScriptValue, 11> workPresentationArgs(float version, const LogRecover
             std::string(logRecoveryOutcomeName(sample.outcome)), std::int64_t(sample.work.slot),
             std::int64_t{0}, std::int64_t{0}, std::int64_t{0},
             std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed)};
+}
+
+struct FileCopierObservation {
+    FileCopierState work;
+    FileCopierChangeKind kind;
+    FileCopierAction action;
+};
+
+std::array<ScriptValue, 12> workPresentationArgs(float version, const FileCopierState &before,
+                                                 const FileCopierObservation &sample) {
+    constexpr std::array phases{"source", "downloading", "destination", "stored"};
+    return {double(version), std::string(phases.at(static_cast<std::size_t>(before.phase))),
+            std::string(phases.at(static_cast<std::size_t>(sample.work.phase))),
+            std::string(fileCopierActionName(sample.action)),
+            std::int64_t{-1}, std::int64_t{0}, std::int64_t{0}, std::int64_t{0},
+            std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed),
+            std::string(sample.kind == FileCopierChangeKind::Work ? "work" : "target")};
 }
 
 struct FileDeleterObservation {
@@ -680,19 +698,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         auto progress = workProgress;
         if (!change.retired) {
-            const bool changed = change.before.phase != change.after.phase;
-            if (changed && change.after.phase == FileCopierPhase::Downloading)
-                *next = prepareCaption("status.downloading", true);
-            if ((change.kind == FileCopierChangeKind::Work && change.before.phase == FileCopierPhase::Downloading) ||
-                (changed && change.after.phase == FileCopierPhase::Destination)) {
-                progress = WorkProgress{change.after.required, change.after.completed};
-            }
-            if (changed && change.after.phase == FileCopierPhase::Destination)
-                *next = prepareCaption("status.destination");
-            if ((changed && change.after.phase == FileCopierPhase::Source) ||
-                change.action == FileCopierAction::ClearSource) {
-                progress.reset();
-                *next = prepareCaption("status.source");
+            const FileCopierObservation sample{change.after, change.kind, change.action};
+            if (workCaptions) {
+                *next = prepareWorkPresentation(std::span<const FileCopierObservation>(&sample, 1),
+                                                change.before, values.version, progress);
+            } else {
+                observeWorkProgress(progress, change.before, sample);
+                if (copierResetsPresentation(change.before, sample))
+                    *next = prepareCaption("status.source");
+                else if (change.before.phase != change.after.phase && change.after.phase == FileCopierPhase::Downloading)
+                    *next = prepareCaption("status.downloading", true);
+                else if (change.before.phase != change.after.phase && change.after.phase == FileCopierPhase::Destination)
+                    *next = prepareCaption("status.destination");
             }
         }
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
@@ -761,6 +778,20 @@ struct FileToolWindow::State final : FileToolPresentation,
         observeLegacyProgress(progress, previous, sample.work);
     }
 
+    static bool copierResetsPresentation(const FileCopierState &previous, const FileCopierObservation &sample) {
+        return sample.action == FileCopierAction::ClearSource ||
+               (previous.phase != sample.work.phase && sample.work.phase == FileCopierPhase::Source);
+    }
+
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const FileCopierState &previous,
+                                    const FileCopierObservation &sample) {
+        if (copierResetsPresentation(previous, sample))
+            progress.reset();
+        else if ((sample.kind == FileCopierChangeKind::Work && previous.phase == FileCopierPhase::Downloading) ||
+                 (previous.phase != sample.work.phase && sample.work.phase == FileCopierPhase::Destination))
+            progress = WorkProgress{sample.work.required, sample.work.completed};
+    }
+
     static void observeWorkProgress(std::optional<WorkProgress> &progress, const DecrypterState &,
                                     const DecrypterObservation &sample) {
         if (sample.sourceMissing)
@@ -772,6 +803,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     template<class Work>
     static bool canPresentProgress(const Work &work) { return work.slot >= 0; }
 
+    static bool canPresentProgress(const FileCopierState &work) { return work.phase != FileCopierPhase::Source; }
     static bool canPresentProgress(const FileDeleterState &work) { return work.phase != FileDeleterPhase::Target; }
     static bool canPresentProgress(const DecrypterState &work) { return work.phase != DecrypterPhase::Target; }
 

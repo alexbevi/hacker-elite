@@ -25,6 +25,9 @@ void stateInput(const FileCopierState &state, bool bound) {
 }
 void sourceInput(FileCopierSource source) { require(source.bound || (!source.remote && !source.available)); }
 } // namespace
+std::string_view fileCopierActionName(FileCopierAction action) {
+    return actions.at(static_cast<std::size_t>(action));
+}
 FileCopierRule::FileCopierRule(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
@@ -167,7 +170,7 @@ bool FileCopierRule::requestsPickup(const FileCopierEvaluation &result) {
     const auto action = static_cast<unsigned>(result.action);
     require(_event == Event::Idle && phase <= 3 && action < actions.size());
     try {
-        const std::array<ScriptValue, 2> args{std::int64_t(phase), std::string(actions[action])};
+        const std::array<ScriptValue, 2> args{std::int64_t(phase), std::string(fileCopierActionName(result.action))};
         const auto pickup = std::get<bool>(_reselection->invoke("pickup", args, _cancellation));
         require(checkActive());
         return pickup;

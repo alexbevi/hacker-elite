@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Copier's work presentation into the pack view.**
-Pass source, download and destination transitions to the view. Check caption
-selection and bar reset with a replacement view while preserving checked file
-and attachment publication.
+**Move Defrag's work presentation into the pack view.**
+Expose scan progress and completion to the view. Preserve successful bank
+publication and rollback when a replacement view rejects completion.
 
 ## Desktop and core simulation priorities
 

@@ -271,8 +271,10 @@ progress. Session-reset-during-preparation checks cover both returning and
 throwing callbacks. Prepared render services/session outlive the command.
 
 The [Lua task view](../content/file-tools.md#file-copier-window) declares
-the four control rectangles, artwork and release actions. The native adapter
-owns control lifetimes, caption timing, movement and progress calculations.
+the four control rectangles, artwork and release actions. It selects
+caption recipes and progress actions from task observations. The native
+adapter owns control lifetimes, caption reveal, movement interpolation
+and progress width conversion.
 The default window opens with Select source and width 120 even when the task
 already has work in progress. Seven file-copier.ui catalog keys have
 [native use-site provenance](content-origins.json).

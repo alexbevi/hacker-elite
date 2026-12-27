@@ -27,6 +27,7 @@ struct FileCopierWork {
     bool visible, connected;
 };
 enum class FileCopierAction { None, BindSource, Store, Attach, ClearSource, Retire };
+std::string_view fileCopierActionName(FileCopierAction action);
 struct FileCopierEvaluation {
     FileCopierState state;
     FileCopierAction action;
