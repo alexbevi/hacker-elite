@@ -4165,6 +4165,7 @@ void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::stri
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
         _shared->localized, std::move(target), recreate, [this, handle](const ContentSet &content, TaskWindowAction action) {
@@ -4175,7 +4176,7 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string 
                 _taskFailure = true;
                 return false;
             }
-        }));
+        }, accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     presentTaskWindow(handle, now, TaskWindowEntry::Reopen);

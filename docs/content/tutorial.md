@@ -159,6 +159,12 @@ whole graphemes, gates Next on the accepted lesson, and manages dragging and
 control lifetimes. The bundled view uses the existing English geometry, with
 localized expansion up to 200 pixels.
 
+With [development reload](runtime.md#development-reload) enabled, **F5** over
+the Tutorial replaces its layout, labels, actions and hint bindings. The
+current lesson, reveal in progress, and manually moved position carry over.
+The task and CPU row remain live. A failed candidate leaves the current view
+and its controls usable.
+
 ### Chapter-two observation reads
 
 The selected rule reads the facts needed by

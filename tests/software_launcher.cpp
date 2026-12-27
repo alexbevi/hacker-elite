@@ -873,6 +873,41 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
+    {
+        auto shared = sharedData();
+        shared->developmentPacks = {base, root / "software-tutorial-reload"};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Tutorial", 2, 2, 0, 0, 1.f, 10}, 17}});
+        model.validate(*shared->content);
+
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+        const auto task = session.tasks()->first("Tutorial");
+        require(task && !desktop.takeError(), "Tutorial reload fixture did not launch");
+        const auto files = snapshot(root / "active");
+        const Test::InspectionScenario reload(*renderer, *window, root, "tutorial_reload.lua");
+        using enum ScriptKind;
+        reload("play", desktop, *shared, 2003, {
+            {"instance", {}, String, [&](auto) { return std::to_string(task.instance); }},
+            {"lesson", {}, String, [&](auto) {
+                const auto *tutorial = session.tutorial(task);
+                return tutorial && tutorial->lesson ? tutorial->lesson->id : std::string{};
+            }},
+            {"revision", {}, Integer, [&](auto) {
+                const auto *tutorial = session.tutorial(task);
+                return tutorial ? std::int64_t(tutorial->revision) : -1;
+            }},
+        });
+        require(session.tasks()->snapshot().empty(), "Reloaded Tutorial survived Close");
+        require(snapshot(root / "active") == files, "Tutorial reload wrote profile data");
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload", "task-launch"}) {
         const std::string program = variant == "task-launch" ? "Pack_Campaign_Tracker" : "Revelation_Tracker";

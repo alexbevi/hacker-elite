@@ -1720,7 +1720,8 @@ Status restarts its caption reveals. With the pointer over a
 [Agent Directory](tasks.md#agent-directory-view),
 [Voice Analyser](file-tools.md#voice-analyser-view),
 [Revelation Tracker](tasks.md#revelation-tracker-view),
-[Trace Tracker](security.md#trace-tracker-view), or a
+[Trace Tracker](security.md#trace-tracker-view), the
+[Tutorial](tutorial.md#tutorial-window-view), or a
 [LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
 that window. Progress panels retain task work, the visible progress width,
 and any LAN node placement. The candidate supplies the current phase caption

@@ -29,6 +29,7 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/task_window_routing.lua", root / "task_window_routing.lua")
     shutil.copyfile(tests / "lua/scenarios/file_tool_launch.lua", root / "file_tool_launch.lua")
     shutil.copyfile(tests / "lua/scenarios/progress_tool_reload.lua", root / "progress_tool_reload.lua")
+    shutil.copyfile(tests / "lua/scenarios/tutorial_reload.lua", root / "tutorial_reload.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
     folder = root / "software-task-launch"
@@ -213,6 +214,23 @@ end}
         write_json(reload_pack / (phase + ".json"), reload_manifest)
         (reload_pack / (phase + ".lua")).write_text(script, encoding="utf-8")
     shutil.copyfile(reload_pack / "listening.json", reload_pack / "manifest.json")
+
+    target = "tutorial-window"
+    tutorial_pack = view_pack(root, manifest["version"], "software-tutorial-reload", target,
+                              {"title": message("Reloaded Tutorial")})
+    tutorial = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
+    moved = (tutorial.replace('local x, y = 200, 400', 'local x, y = 220, 400')
+             .replace('control("next", "next",', 'control("next", "advance",')
+             .replace('ui .. label, action', '(label == "title" and "software-tutorial-reload:title" or ui .. label), action'))
+    tutorial_manifest = json.loads((tutorial_pack / "manifest.json").read_text(encoding="utf-8"))
+    for name, script in (
+        ("moved", moved),
+        ("bad", moved.replace('return "lesson"', 'error("fixture Tutorial reveal rejection")')),
+    ):
+        tutorial_manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(tutorial_pack / (name + ".json"), tutorial_manifest)
+        (tutorial_pack / (name + ".lua")).write_text(script, encoding="utf-8")
+    shutil.copyfile(tutorial_pack / "moved.json", tutorial_pack / "manifest.json")
 
     target = "progress-tool-window"
     progress_pack = view_pack(root, manifest["version"], "software-progress-reload", target,

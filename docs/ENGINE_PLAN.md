@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to the Tutorial window.**
-Rebuild the open Tutorial view from the live step and its current controls.
-Keep the lesson, navigation state and session task on a successful reload.
-Verify that an invalid candidate preserves the active lesson and view.
+**Extend live reload to Gateway device windows.**
+Reload the open Motion Sensor or Gateway Nuke window without restarting its
+task or resetting its observation or countdown. Verify that the accepted view
+remains usable after a rejected candidate.
 
 ## Desktop and core simulation priorities
 

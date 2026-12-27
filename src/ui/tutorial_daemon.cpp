@@ -49,22 +49,27 @@ ThemeColor channels(Rgb color) {
 } // namespace
 struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
-          const Theme &theme, ButtonManager &b, GameSession &s, TaskHandle h, bool localized,
-          std::string view, TaskWindowActionHandler route)
-        : renderer(r), data(d), content(c), locale(std::move(language)), target(std::move(view)), fonts(f), buttons(b), session(s), handle(h),
-          routeAction(std::move(route)), sessionRevision(s.revision()), reference(!localized && locale == "en"), painter(r, f, theme),
-          backgrounds(r, theme) {}
+          const Theme &t, const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, bool local,
+          std::string view, TaskWindowActionHandler route, std::shared_ptr<const ContentSet> selection)
+        : renderer(r), data(d), base(c), accepted(std::move(selection)), locale(std::move(language)),
+          target(std::move(view)), fonts(f), theme(t), resources(assets), buttons(b), session(s), handle(h),
+          routeAction(std::move(route)), sessionRevision(s.revision()), localized(local),
+          reference(!local && locale == "en"), painter(r, f, t), backgrounds(r, t) {}
     SDL_Renderer &renderer;
     const IcuData &data;
-    const ContentSet &content;
+    const ContentSet &base;
+    std::shared_ptr<const ContentSet> accepted;
     std::string locale, target, viewState;
     const FontSet &fonts;
+    const Theme &theme;
+    const Resources &resources;
     ButtonManager &buttons;
     GameSession &session;
     TaskHandle handle;
     TaskWindowActionHandler routeAction;
     std::uint64_t sessionRevision, outcomeRevision = 0;
-    bool reference, cancelled = false, menu = false, canContinue = false;
+    bool localized, reference, positioned = false;
+    bool cancelled = false, menu = false, canContinue = false;
     TaskWindowMovement movement;
     Intent pending = Intent::None;
     std::optional<std::string> error;
@@ -82,6 +87,8 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
     std::unique_ptr<ImageTexture> panel;
+    const ContentSet &content() const { return accepted ? *accepted : base; }
+    void compose();
     bool live() const {
         return !cancelled && session.revision() == sessionRevision && session.state() &&
                session.state()->bootComplete && session.tasks() && session.tasks()->active() &&
@@ -184,6 +191,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         menu = visible;
     }
     void moveTo(SDL_Point origin) {
+        positioned = true;
         const int x = origin.x, y = origin.y;
         const SDL_Point translation{x + 1 - labels[Title].bounds.x, y + 1 - labels[Title].bounds.y};
         for (std::size_t i = 0; i < labels.size(); ++i) {
@@ -253,7 +261,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         std::optional<int> millis;
         using enum ScriptKind;
         const std::array<ScriptValue, 2> args{viewState, std::string(id)};
-        const auto result = content.invokeView(target, "handle", args, {
+        const auto result = content().invokeView(target, "handle", args, {
             {"reveal", {Integer}, Nil, [&](auto a) -> ScriptValue {
                 if (millis) throw std::runtime_error("Duplicate tutorial reveal duration");
                 millis = ViewArguments::number(a[0], 0, 60000);
@@ -311,16 +319,9 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         }
     }
 };
-TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
-                               std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
-                               ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
-                               bool localized, std::string target, std::optional<TutorialObservation> recreate,
-                               TaskWindowActionHandler routeAction)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session, handle,
-                                     localized, std::move(target), std::move(routeAction))) {
-    auto &s = *_state;
-    if (!s.live() || !s.routeAction)
-        throw std::invalid_argument("Tutorial view requires a current task and action handler");
+void TutorialDaemon::State::compose() {
+    auto &s = *this;
+    const auto &content = s.content();
     s.viewState = content.invokeView(s.target, "open", {}, {});
     if (s.viewState.empty() || s.viewState.size() > 256) throw std::runtime_error("Invalid tutorial view state");
 
@@ -397,8 +398,21 @@ TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, cons
         s.specs[i].follow.y += bounds.y - anchor.y + 1;
     }
     s.nextBottomGap = s.labels[Body].bounds.y + s.initialHeight - s.labels[Next].bounds.y;
+    for (std::size_t i = 0; i < MenuStart; ++i) s.create(i);
+}
+
+TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+                               std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
+                               ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
+                               bool localized, std::string target, std::optional<TutorialObservation> recreate,
+                               TaskWindowActionHandler routeAction, std::shared_ptr<const ContentSet> accepted)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, resources, buttons,
+                                     session, handle, localized, std::move(target), std::move(routeAction), std::move(accepted))) {
+    auto &s = *_state;
+    if (!s.live() || !s.routeAction)
+        throw std::invalid_argument("Tutorial view requires a current task and action handler");
     try {
-        for (std::size_t i = 0; i < MenuStart; ++i) s.create(i);
+        s.compose();
         if (recreate)
             session.tutorialEvent(handle, TutorialEvent::Recreate, *recreate);
         s.synchronize(now);
@@ -415,6 +429,41 @@ bool TutorialDaemon::animating() const {
            ((_state->reveal && _state->reveal->active()) || std::ranges::any_of(_state->hintButtons,
                [this](const auto &hint) { return _state->visibleHint(hint.lock()); }));
 }
+std::string_view TutorialDaemon::layoutView() const { return _state->target; }
+bool TutorialDaemon::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
+    return button && active() && std::ranges::find(_state->controls, button) != _state->controls.end();
+}
+void TutorialDaemon::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.live() || s.pending != Intent::None)
+        throw std::runtime_error("Tutorial reload is inactive");
+
+    std::vector<std::shared_ptr<Button>> previous;
+    for (const auto &control : s.controls)
+        if (s.buttons.contains(control)) previous.push_back(control);
+    using Replacement = ButtonManager::Replacement;
+    Replacement replacement(s.buttons, previous);
+    auto next = std::make_shared<State>(s.renderer, s.data, s.base, s.locale, s.fonts, s.theme, s.resources,
+                                        s.buttons, s.session, s.handle, s.localized, s.target, s.routeAction,
+                                        std::move(content));
+    next->compose();
+    next->synchronize(now);
+    if (s.positioned) {
+        const auto &anchor = s.labels[Title].bounds;
+        next->moveTo({anchor.x - 1, anchor.y - 1});
+    }
+    if (!next->menu && next->outcomeRevision == s.outcomeRevision && s.reveal) {
+        next->body = next->bodyText(s.reveal->text());
+        next->controls[Body]->caption = s.reveal->text();
+        next->reveal = std::move(s.reveal);
+    }
+    next->movement = s.movement;
+    next->movement.release();
+    s.retire();
+    _state = std::move(next);
+    replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+}
+
 std::optional<std::string> TutorialDaemon::takeError() { return std::exchange(_state->error, {}); }
 void TutorialDaemon::cancel() {
     if (_state)
@@ -460,7 +509,7 @@ void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
             return;
         }
         if (const auto pointer = s.buttons.pointerPosition())
-            s.movement.motion(*pointer, [&] { return s.routeAction(s.content, TaskWindowAction::Select); });
+            s.movement.motion(*pointer, [&] { return s.routeAction(s.content(), TaskWindowAction::Select); });
     }
 }
 void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) {
@@ -472,7 +521,7 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
     try {
         switch (std::exchange(s.pending, Intent::None)) {
         case Intent::Title:
-            if (s.routeAction(s.content, TaskWindowAction::Select)) s.movement.pickUp();
+            if (s.routeAction(s.content(), TaskWindowAction::Select)) s.movement.pickUp();
             break;
         case Intent::Next:
             s.session.tutorialEvent(s.handle, TutorialEvent::Continue, observation);
@@ -490,7 +539,7 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
             s.session.tutorialEvent(s.handle, TutorialEvent::SelectFuture, observation);
             break;
         case Intent::Close:
-            if (s.routeAction(s.content, TaskWindowAction::Close)) {
+            if (s.routeAction(s.content(), TaskWindowAction::Close)) {
                 s.retire();
                 return;
             }

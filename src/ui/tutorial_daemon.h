@@ -8,12 +8,13 @@
 
 namespace HackerElite {
 // Presentation only. Shared services and session outlive this task view.
-class TutorialDaemon : public TaskWindow {
+class TutorialDaemon : public ReloadableTaskWindow {
 public:
     TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                    const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
                    GameSession &session, TaskHandle task, std::uint32_t now, bool forceLocalized,
-                   std::string target, std::optional<TutorialObservation> recreate, TaskWindowActionHandler routeAction);
+                   std::string target, std::optional<TutorialObservation> recreate, TaskWindowActionHandler routeAction,
+                   std::shared_ptr<const ContentSet> accepted = {});
     ~TutorialDaemon() override;
     TutorialDaemon(const TutorialDaemon &) = delete;
     TutorialDaemon &operator=(const TutorialDaemon &) = delete;
@@ -29,6 +30,9 @@ public:
     void raise() override;
     bool active() const override;
     bool animating() const override;
+    std::string_view layoutView() const override;
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     std::optional<std::string> takeError();
     void cancel();
 
