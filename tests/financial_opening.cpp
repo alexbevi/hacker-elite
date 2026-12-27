@@ -884,6 +884,42 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     require(saved->state.companyWorld == state.companyWorld && saved->state.actorWorld == state.actorWorld,
             "Reopening the first save changed company or mailbox identities");
 }
+void verifyProvisionalGateway(const ContentSet &custom, const ContentSet &invalid,
+                              const OnboardingProfile &profile, const CompanyWorldSource &source, const fs::path &root) {
+    const auto home = root / "provisional-gateway";
+    checkpoint(home, profile);
+    const SessionStorage storage(home);
+    const auto openingMask = source.mask();
+    bool observed = false;
+    const auto prepare = [&](const ContentSet &content) {
+        return prepareLoadedSession(storage, content, profile, {}, [&](ScriptCancellation cancellation) {
+            return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(cancellation));
+        }, {}, &source, {}, [&](const SessionState &candidate) {
+            observed = true;
+            require(candidate.findHost("127.0.0.1")->location == WorldPoint{285, 74},
+                    "Opening world did not see the selected provisional position");
+        });
+    };
+    bool rejected = false;
+    try {
+        (void)prepare(invalid);
+    } catch (const std::runtime_error &error) {
+        if (std::string_view(error.what()).find("out-of-map coordinate") == std::string_view::npos) throw;
+        rejected = true;
+    }
+    require(rejected && !observed && !storage.load(profile, custom),
+            "Invalid provisional position reached world preparation or wrote a save");
+    auto opening = prepare(custom);
+    require(observed && opening.state()->findHost("127.0.0.1")->location == WorldPoint{175, 94} &&
+                !storage.load(profile, custom),
+            "Opening did not restore the chosen gateway position before publication");
+    GameSession game;
+    game.publish(opening, custom);
+    const auto saved = storage.load(profile, custom);
+    require(saved && saved->state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
+            "First save retained the provisional gateway position");
+}
+
 std::size_t historyCount(const SessionState &state) {
     std::size_t count = 0;
     for (const auto &bank : state.financial->banks)
@@ -1103,6 +1139,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "opening gateway placement";
     verifyOpeningGatewayPlacement(defaults, profile, source, root);
+    verifyProvisionalGateway(selected("opening-localhost-custom"), selected("opening-localhost-invalid"),
+                            profile, source, root);
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
                        selected("registration-record-budget"), profile, source);

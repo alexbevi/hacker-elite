@@ -10,6 +10,7 @@
     "session-world-warm-up-v1",
     "starter-missions-v1",
     "gateway-locations-v1",
+    "opening-localhost-v1",
     "session-initialize-v6",
     "opening-delivery-v1",
     "opening-registration-v1",
@@ -510,6 +511,13 @@
       },
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512}
+    },
+    "world.opening-localhost": {
+      "script": "src/game/world/opening_localhost.lua",
+      "state_schema": null,
+      "exports": {
+        "coordinate": {"function": "coordinate", "arguments": ["boolean", "string"], "result": "integer"}
+      }
     },
     "world.gateway-locations": {
       "script": "src/gateway_locations.lua",

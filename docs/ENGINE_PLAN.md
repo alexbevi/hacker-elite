@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening gateway placement policy into the pack.**
-Let Lua supply the provisional localhost position during warm-up.
-Preserve the reserved position used by the bundled opening and restore
-the selected gateway position at the checked handoff.
+**Move the opening connection decision into the pack.**
+Let Lua decide whether phased world creation records the initial public
+connection before ordinary company generation. Preserve the bundled
+connection and its date and keep route and log publication checked.
 
 ## Desktop and core simulation priorities
 

@@ -102,8 +102,9 @@ placement and data files, including births from due events. The mounted
 placement mask scales in bottom-up order before conversion to top-left map
 coordinates. [Mask evidence](../evidence/session-start-date.md#placement-mask-filtering)
 The loan-interest
-scheduler sees no registered Player accounts during these ticks. The ordered
-opening reserves localhost at `(284, 73)` during generation and warm-up.
+scheduler sees no registered Player accounts during these ticks. Ordered
+opening uses [the provisional localhost position](#session-creation) during
+generation and warm-up.
 An interactive opening keeps the warm-up's world cursor until the first
 live menu update. The stateless
 [`hacker-elite:session.opening-menu-update`](../../packs/hacker-elite/src/game/world/opening_menu_update.lua)
@@ -1763,6 +1764,16 @@ coordinates for a given snapshot. Failed providers have no fallback. Changing
 physical slot meaning requires replacing this behavior. The
 [map view](runtime.md#nearest-gateway) receives the resolved points. F5 can
 replace the view without rerunning the coordinate provider.
+
+The stateless [provisional localhost rule](../../packs/hacker-elite/src/game/world/opening_localhost.lua)
+`hacker-elite:world.opening-localhost` requires `opening-localhost-v1` and
+exports `coordinate(defcon: boolean, axis: string) -> integer`. During
+ordered warm-up, it supplies x and y within the same map bounds. The
+default returns `(284, 73)` for either map, as recorded in the
+[native opening evidence](../evidence/session-start-date.md#native-world-warm-up).
+The chosen gateway position takes over when the player selects a gateway
+or when creation from a connected checkpoint completes warm-up. A rejected
+coordinate discards the candidate before world generation.
 
 `hacker-elite:session.initialize` owns both `initialize()` and
 `deliver()`. Date-only session creation calls them in the same VM with the

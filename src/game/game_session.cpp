@@ -9,6 +9,7 @@
 #include "game/high_security.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
+#include "game/gateway_locations.h"
 #include "resources/gateway_definitions.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
@@ -100,7 +101,6 @@ GatewayRestore restoreGateway(const ContentSet &content, SessionState &state, Se
     throw std::runtime_error("Gateway restore selected an unavailable transition");
 }
 
-constexpr WorldPoint openingLocalhost{284, 73};
 SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -519,7 +519,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         auto &localHost = state->hosts.front();
         if (!state->unregisteredOpening()) selectedGateway = localHost.location;
         // The native world reserves localhost here until the gateway selection screen.
-        localHost.location = openingLocalhost;
+        localHost.location = resolveOpeningLocalhost(content, profile.gateway.defcon, cancellation);
     }
 
     if (origin == SessionOrigin::Restored && !state->remoteFilesInitialized)

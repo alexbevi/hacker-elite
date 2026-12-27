@@ -5,6 +5,8 @@
 #include <array>
 namespace HackerElite {
 class ContentSet;
+WorldPoint resolveOpeningLocalhost(const ContentSet &content, bool defcon,
+                                  ScriptCancellation cancellation = {});
 std::array<WorldPoint, 8> resolveGatewayLocations(const ContentSet &content, bool defcon,
                                                ScriptCancellation cancellation = {});
 }

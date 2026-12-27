@@ -16,6 +16,19 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
+    for name, x in (("opening-localhost-custom", 285), ("opening-localhost-invalid", 594)):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("opening-localhost-v1")
+        target = "world.opening-localhost"
+        manifest["behaviors"] = {"position": dict(model["behaviors"][target], script="scripts/position.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "position"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/position.lua").write_text(
+            f'return {{coordinate = function(defcon, axis) assert(defcon); return axis == "x" and {x} or 74 end}}',
+            encoding="utf-8")
     for name in ('ordered_fixed_locations.txt', 'opening_government_services.txt',
                  'opening_protovision.txt', 'opening_late_fixed_sites.txt',
                  'opening_ordinary_companies.txt', 'opening_bank_companies.txt', 'opening_population.txt'):
