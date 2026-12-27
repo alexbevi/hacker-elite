@@ -16,7 +16,8 @@ local function order_payload()
 end
 
 local function deliver_once()
-  host.expect_call("apply")
+  host.stub_text("exchange_definition", "Gateway")
+  host.expect_string("deliver_gateway_exchange", "Gateway")
   host.dispatch(payload, 100, 101)
   return nil
 end

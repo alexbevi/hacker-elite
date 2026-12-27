@@ -2042,7 +2042,7 @@
       "state_schema": null
     },
     "events.gateway-exchange": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/hardware/gateway_exchange_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

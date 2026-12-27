@@ -574,6 +574,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         };
         sweep(deadline);
         require(pendingGatewayExchange(world) && world.gateway == oldGateway, "Exchange became ready at equality");
+        if (dynamic) reopened.save(*shared->sessions, *shared->content);
         if (retryDelivery) {
             world.date = deadline + 1;
             world.worldNextUpdate = 0;
@@ -596,8 +597,48 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     world.gateway.definition == oldGateway.definition && world.messages.size() == initialMessages + 2 &&
                     world.messages.back().subject.key.ends_with("ready.subject"),
                 "Due order did not publish Ready mail while preserving the current gateway");
+        if (dynamic) {
+            const auto saved = diskSnapshot(home);
+            for (const std::string_view handler : {"exchange-handler-legacy", "exchange-handler-observe",
+                                                  "exchange-handler-mismatch", "exchange-handler-error"}) {
+                const auto selected = ContentSet::load({base, root / handler}, &shared->data);
+                auto opened = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
+                GameSession replay;
+                replay.publish(opened, selected);
+                auto &candidate = *replay.state();
+                candidate.date = deadline + 1;
+                candidate.worldNextUpdate = 0;
+                if (handler == "exchange-handler-legacy" || handler == "exchange-handler-observe") {
+                    auto pending = replay.prepareWorldUpdate();
+                    replay.commitSecurity(pending);
+                    require(candidate.sameWorld(world), "Replacement handler changed the captured gateway exchange");
+                } else {
+                    const auto before = encodeSessionRecord(candidate, selected);
+                    bool rejected = false;
+                    try {
+                        (void)replay.prepareWorldUpdate();
+                    } catch (const std::runtime_error &) {
+                        rejected = true;
+                    }
+                    require(rejected && encodeSessionRecord(candidate, selected) == before,
+                            "Invalid Ready handler changed a paid order or its active gateway");
+                }
+                require(diskSnapshot(home) == saved, "Replacement gateway handler wrote the checkpoint");
+            }
+        }
         reopened.save(*shared->sessions, *shared->content);
-        if (dynamic) std::filesystem::remove(authoredPath);
+        if (dynamic) {
+            std::filesystem::remove(authoredPath);
+            const auto saved = diskSnapshot(home);
+            const auto broken = ContentSet::load({base, root / "exchange-install-error"}, &shared->data);
+            bool rejected = false;
+            try {
+                (void)prepareSession(*shared->sessions, broken, profile, {}, {}, nullptr, shared->resources->reader());
+            } catch (const std::runtime_error &) {
+                rejected = true;
+            }
+            require(rejected && diskSnapshot(home) == saved, "Failed installation discarded the saved Ready exchange");
+        }
         GameSession installed;
         auto upgrade = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
                                       shared->resources->reader());

@@ -16,7 +16,7 @@ from tiff_probe import tiff
 
 
 def variants(root, base):
-    for name, version in (("exchange-custom", 1), ("exchange-retry", 2)):
+    for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1)):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append(f"gateway-exchange-v{version}")
@@ -25,7 +25,8 @@ def variants(root, base):
         declaration["script"] = "scripts/flow.lua"
         if version == 1:
             declaration["exports"].pop("deliver")
-            script = "return {order=function() return -2 end, install=function() return nil end}"
+            install = 'error("Installation interrupted")' if name == "exchange-install-error" else "return nil"
+            script = f"return {{order=function() return -2 end, install=function() {install} end}}"
         else:
             declaration["exports"]["deliver"].pop("optional")
             script = behavior_script(base, "gateway.exchange").read_text().replace(
@@ -36,6 +37,25 @@ def variants(root, base):
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
+    model = json.loads((base / "manifest.json").read_text())
+    deliver = "host.deliver_gateway_exchange(host.exchange_definition())"
+    for name, body in {
+        "exchange-handler-legacy": "host.apply()",
+        "exchange-handler-observe": "assert(host.exchange_cpu_limit() == 3 and host.exchange_memory_limit() == 40 "
+                                    "and host.exchange_security_limit() == 2 and host.exchange_value() == 19000); " + deliver,
+        "exchange-handler-mismatch": 'host.deliver_gateway_exchange(host.exchange_definition() .. " different")',
+        "exchange-handler-error": deliver + '; error("Ready interrupted")',
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        event = "events.gateway-exchange"
+        manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            'return {accepts=function(payload) return #payload > 0 end,'
+            f'dispatch=function() {body}; return nil end}}', encoding="utf-8")
     for name, entries in {
         "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
         "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},

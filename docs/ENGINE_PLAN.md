@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway exchange dispatch into Lua.**
-Expose the saved exchange order and checked installation to the pack
-handler. Verify paid orders across restart, rejection of changes to captured
-terms, and rollback when installation fails.
+**Move gateway seizure dispatch into Lua.**
+Expose the saved seizure facts and checked warning and resolution operations
+to the pack handler. Verify captured gateway identities, saved event order
+and rollback of the staged world on failure.
 
 ## Desktop and core simulation priorities
 

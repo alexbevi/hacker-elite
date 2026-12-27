@@ -285,6 +285,7 @@ private:
     static std::span<const PackEventAdapter> packEventAdapters();
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
@@ -312,10 +313,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {.kind = WorldEventKind::GatewayExchange,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
-                deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
-            }},
         {.kind = WorldEventKind::GatewaySeizureWarning,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); }},
         {.kind = WorldEventKind::GatewaySeizure,
@@ -414,6 +411,32 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
             if (std::get<std::string>(args[0]) != category || std::get<std::int64_t>(args[1]) != order.amount ||
                 std::get<std::int64_t>(args[2]) != order.price)
                 throw std::runtime_error("Hardware delivery requires the saved order");
+            return deliver();
+        }});
+    actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
+}
+
+void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,
+                                                                    const WorldEvent &event, bool &applied) {
+    using enum ScriptKind;
+    const auto order = gatewayExchangeOrder(event);
+    const auto deliver = [this, &event, &applied]() -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        deliverGatewayExchange(*_security._content, _after, event, _security._cancellation);
+        return {};
+    };
+    actions.push_back({"exchange_definition", {}, String, [name = order.definition](auto) -> ScriptValue { return name; }});
+    actions.push_back({"exchange_cpu_limit", {}, Integer,
+        [limit = order.maxCpus](auto) -> ScriptValue { return std::int64_t(limit); }});
+    actions.push_back({"exchange_memory_limit", {}, Integer,
+        [limit = order.maxMemory](auto) -> ScriptValue { return std::int64_t(limit); }});
+    actions.push_back({"exchange_security_limit", {}, Integer,
+        [limit = order.maxSecurity](auto) -> ScriptValue { return std::int64_t(limit); }});
+    actions.push_back({"exchange_value", {}, Integer, [value = order.value](auto) -> ScriptValue { return std::int64_t(value); }});
+    actions.push_back({"deliver_gateway_exchange", {String}, Nil,
+        [deliver, name = order.definition](auto args) -> ScriptValue {
+            if (std::get<std::string>(args[0]) != name)
+                throw std::runtime_error("Gateway exchange requires the saved definition");
             return deliver();
         }});
     actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
@@ -546,6 +569,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
     } else if (hardwareDelivery) {
         addHardwareDeliveryBindings(actions, event, applied);
+    } else if (kind == WorldEventKind::GatewayExchange) {
+        addGatewayExchangeBindings(actions, event, applied);
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -557,7 +582,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
-    if ((hardwareDelivery || kind == WorldEventKind::PlotScene || entry != packEvents.end()) && (!applied || successor))
+    const bool mustConsume = hardwareDelivery || kind == WorldEventKind::PlotScene ||
+        kind == WorldEventKind::GatewayExchange || entry != packEvents.end();
+    if (mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);

@@ -621,8 +621,14 @@ no charge, notice or RNG change. An accepted purchase publishes the signed
 account change, scheduled definition and purchase mail together.
 
 On a world update strictly after the deadline, the
-[stateless pack event](sessions.md#stateless-pack-events)
-`hacker-elite:events.gateway-exchange` requests one checked Ready transition.
+[Lua handler](../../packs/hacker-elite/src/game/hardware/gateway_exchange_event.lua)
+for `hacker-elite:events.gateway-exchange` requests one checked Ready transition.
+The handler reads the saved name with `host.exchange_definition()`, the
+captured limits with `host.exchange_cpu_limit()`, `host.exchange_memory_limit()`
+and `host.exchange_security_limit()`, and the model value with
+`host.exchange_value()`. `host.deliver_gateway_exchange(definition)`
+requires the exact saved name and consumes the event with its captured terms.
+Legacy handlers can use `host.apply()`.
 Its payload retains the purchased order and optional definition snapshot.
 Opening converts typed orders in place, preserving the saved deadline and
 insertion sequence. The transition calls `deliver(date, deadline) -> boolean`
