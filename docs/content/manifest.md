@@ -71,6 +71,10 @@ verify real targets, mailbox delivery, progress and deadlines in play.
 The catalog probe reads one directory and validates every declared catalog
 before publishing a text snapshot. It neither scans for packs nor runs Lua.
 Unknown fields, unsupported format versions and unknown required features fail.
+The [manifest reader](../../src/content/content_pack.cpp) validates the format
+and delegates game feature IDs and prerequisites to the
+[Hacker Elite registry](../../src/game/pack_features.cpp). Both checks run
+before catalog files and Lua sources are loaded.
 
 An original example manifest, containing no recovered game content:
 

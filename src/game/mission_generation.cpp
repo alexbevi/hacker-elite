@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_name_index.h"
 #include "game/mission_generation.h"
-#include "content/mission_generation_version.h"
+#include "game/mission_generation_version.h"
 #include "game/all_file_generation.h"
 #include "game/bank_transfer.h"
 #include "game/access_codes.h"

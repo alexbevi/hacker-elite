@@ -34,8 +34,9 @@ runs a single application pack. Configure `-DPACK_ENGINE_ONLY=ON` to build
 and hashing. The host needs no game target, retail data or game-specific debug
 registry. Both applications use the same bounded VM,
 [view calls, input and command binding](src/engine/view.h) and
-[record operations](src/engine/record_bindings.cpp). Hacker Elite still
-starts in Frontend and owns its existing session format. The Lua
+[record operations](src/engine/record_bindings.cpp). The game pack reader
+takes a [caller-supplied feature contract](docs/content/manifest.md#manifest-and-plain-catalogs).
+Hacker Elite still starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses the first screen
 for an admitted map or quick-link dial. Desktop checks the choice against
 the host's capabilities before publishing the page and connection together.

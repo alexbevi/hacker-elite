@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate game feature validation from manifest parsing.**
-Move Hacker Elite's supported feature IDs and prerequisite checks behind a
-game-supplied contract. Keep format validation in the shared loader. Build
-the loader independently of the game feature registry and verify that
-existing manifests, rejection diagnostics and gameplay digests are preserved.
+**Move Hacker Elite pack identity policy out of the manifest reader.**
+Supply the reservation of the former base pack ID and the gameplay record
+identity through the game adapter. Preserve the public pack ID, existing
+pack and selection digests, and legacy save loading. Exercise those rules
+alongside the independently linked reader.
 
 ## Desktop and core simulation priorities
 

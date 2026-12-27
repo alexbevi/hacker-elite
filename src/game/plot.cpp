@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/plot.h"
-#include "content/plot_scene_version.h"
+#include "game/plot_scene_version.h"
 #include "debug/log.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"

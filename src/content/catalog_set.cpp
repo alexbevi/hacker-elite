@@ -16,14 +16,15 @@ namespace {
 
 } // namespace
 
-CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
+CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const ManifestFeatureContract &contract,
+                            const IcuData *data) {
     if (directories.empty() || directories.size() > 128)
         fail("expected 1..128 enabled pack directories");
     CatalogSet result;
     std::size_t inputBytes = 0;
     constexpr std::size_t maxSelectionBytes = 256 * 1024 * 1024;
     for (const auto &directory : directories) {
-        auto pack = ContentPack::load(directory, data);
+        auto pack = ContentPack::load(directory, contract, data);
         const auto id = pack.identity().id;
         if (pack._inputBytes > maxSelectionBytes - inputBytes)
             fail("pack '" + id + "' exceeds the 256 MiB total input budget");

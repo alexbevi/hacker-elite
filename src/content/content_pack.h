@@ -19,6 +19,11 @@ bool validContentPackId(std::string_view id);
 bool validCatalogLocale(std::string_view locale);
 bool validMissionDefinitionId(std::string_view id);
 
+struct ManifestFeatureContract {
+    bool (&supports)(std::string_view feature);
+    void (&validatePrerequisites)(const std::set<std::string> &features, const std::string &context);
+};
+
 struct PackIdentity {
     std::string id, version, title;
     std::string defaultLocale; // Empty without owned catalogs.
@@ -35,6 +40,8 @@ public:
     // Parses a catalog/source candidate. CatalogSet resolves text; gameplay providers remain separate.
     // Formatted entries require data during loading and retain its shared runtime afterward.
     static ContentPack load(const std::filesystem::path &directory, const IcuData *data = nullptr);
+    static ContentPack load(const std::filesystem::path &directory, const ManifestFeatureContract &contract,
+                            const IcuData *data = nullptr);
     const PackIdentity &identity() const { return _identity; }
     // Borrowed immutable candidate data; this owner never executes Lua.
     const std::optional<GameplayPack> &gameplay() const { return _gameplay; }

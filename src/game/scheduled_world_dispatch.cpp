@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
 
-#include "content/mission_generation_version.h"
+#include "game/mission_generation_version.h"
 #include "game/all_deletion_news.h"
 #include "game/bank_robbery_outcome.h"
 #include "game/company_stock.h"

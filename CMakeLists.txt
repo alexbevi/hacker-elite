@@ -109,10 +109,12 @@ target_link_libraries(hacker-elite-font-probe PRIVATE hacker-elite-fonts hacker-
 add_executable(hacker-elite-shape-probe tools/shape_probe.cpp)
 target_link_libraries(hacker-elite-shape-probe PRIVATE hacker-elite-layout hacker-elite-fonts
     hacker-elite-i18n hacker-elite-resources miniz nlohmann_json::nlohmann_json)
-add_library(hacker-elite-content STATIC src/content/content_pack.cpp src/content/catalog_set.cpp
+add_library(pack-content-reader STATIC src/content/content_pack.cpp src/content/catalog_set.cpp
     src/content/json_detail.cpp src/content/sha256.cpp)
-target_include_directories(hacker-elite-content PUBLIC src)
-target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2 hacker-elite-debug)
+target_include_directories(pack-content-reader PUBLIC src)
+target_link_libraries(pack-content-reader PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2 hacker-elite-debug)
+add_library(hacker-elite-content STATIC src/game/pack_features.cpp)
+target_link_libraries(hacker-elite-content PUBLIC pack-content-reader)
 add_executable(hacker-elite-catalog-probe tools/catalog_probe.cpp)
 target_link_libraries(hacker-elite-catalog-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
 add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
@@ -192,7 +194,7 @@ add_executable(hacker-elite-audio-probe tools/audio_probe.cpp)
 target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static nlohmann_json::nlohmann_json)
 
 set(project_targets pack-record pack-runtime pack-engine hacker-elite-math hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
-    hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
+    hacker-elite-fonts hacker-elite-font-probe pack-content-reader hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-audio-content hacker-elite-menu-music-probe hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)
 list(APPEND project_targets hacker-elite-preferences hacker-elite-preferences-probe)
@@ -1801,7 +1803,7 @@ if(BUILD_TESTING)
     target_link_libraries(login-rendering PRIVATE hacker-elite-login)
     list(APPEND project_targets login-rendering)
     add_executable(catalog-lifecycle tests/catalog_lifecycle.cpp)
-    target_link_libraries(catalog-lifecycle PRIVATE hacker-elite-content)
+    target_link_libraries(catalog-lifecycle PRIVATE pack-content-reader)
     list(APPEND project_targets catalog-lifecycle)
     add_executable(catalog-selection-lifecycle tests/catalog_selection_lifecycle.cpp)
     target_link_libraries(catalog-selection-lifecycle PRIVATE hacker-elite-content)

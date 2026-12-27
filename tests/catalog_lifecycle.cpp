@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "content/content_pack.h"
+#include "content/catalog_set.h"
 
 #include <fstream>
 #include <iostream>
@@ -13,10 +13,23 @@ void require(bool condition, const char *message) {
         throw std::runtime_error(message);
 }
 
+bool supportsFeature(std::string_view feature) {
+    return feature == "fixture-catalog-v1" || feature == "fixture-base-v1";
+}
+
+void validatePrerequisites(const std::set<std::string> &features, const std::string &context) {
+    if (features.contains("fixture-catalog-v1") && !features.contains("fixture-base-v1"))
+        throw std::runtime_error(context + ": fixture-catalog-v1 requires fixture-base-v1");
+}
+
 void run(const std::filesystem::path &root) {
-    const auto original = HackerElite::ContentPack::load(root);
+    constexpr HackerElite::ManifestFeatureContract contract{supportsFeature, validatePrerequisites};
+    const auto original = HackerElite::ContentPack::load(root, contract);
+    const auto catalogs = HackerElite::CatalogSet::load({root}, contract);
     require(original.identity().id == "org.example.fixture", "Expected the synthetic fixture before mutation");
     const auto translated = original.lookup("fr", "org.example.fixture:sample.greeting");
+    require(catalogs.lookup("fr", "org.example.fixture:sample.greeting").message.text == translated.text,
+            "Catalog selection did not use the supplied feature contract");
     {
         std::ofstream broken(root / "locales" / "fr.json", std::ios::binary);
         broken << "broken";
@@ -24,7 +37,7 @@ void run(const std::filesystem::path &root) {
     }
     bool failed = false;
     try {
-        const auto replacement = HackerElite::ContentPack::load(root);
+        const auto replacement = HackerElite::ContentPack::load(root, contract);
         (void)replacement;
     } catch (const std::exception &) {
         failed = true;

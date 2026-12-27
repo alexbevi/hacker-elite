@@ -22,6 +22,8 @@ public:
     // Explicit enabled directories. Validate dependencies/contributions before publication.
     // data may be omitted for plain-only selections; compiled messages retain its runtime.
     static CatalogSet load(const std::vector<std::filesystem::path> &directories, const IcuData *data = nullptr);
+    static CatalogSet load(const std::vector<std::filesystem::path> &directories, const ManifestFeatureContract &contract,
+                           const IcuData *data = nullptr);
     CatalogSelection lookup(std::string_view locale, std::string_view qualifiedId) const;
     CatalogSelection format(std::string_view locale, std::string_view qualifiedId,
                             const MessageArguments &arguments) const;

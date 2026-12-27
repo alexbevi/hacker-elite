@@ -302,13 +302,25 @@ class CatalogProbe(unittest.TestCase):
     def test_owned_snapshot_and_failed_replacement(self):
         if not CONTRACT:
             self.skipTest("C++ lifecycle executable was not supplied")
-        result = subprocess.run(
-            [CONTRACT, str(self.pack)],
-            cwd=self.root,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=10,
-        )
+        def run_lifecycle():
+            return subprocess.run(
+                [CONTRACT, str(self.pack)],
+                cwd=self.root,
+                capture_output=True,
+                encoding="utf-8",
+                timeout=10,
+            )
+
+        self.manifest["requires"].append("fixture-catalog-v1")
+        write_json(self.pack / "manifest.json", self.manifest)
+        self.rejected("unsupported or duplicate required feature 'fixture-catalog-v1'")
+        invalid = run_lifecycle()
+        self.assertEqual(invalid.returncode, 1, invalid.stdout)
+        self.assertIn("fixture-catalog-v1 requires fixture-base-v1", invalid.stderr)
+
+        self.manifest["requires"].append("fixture-base-v1")
+        write_json(self.pack / "manifest.json", self.manifest)
+        result = run_lifecycle()
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
