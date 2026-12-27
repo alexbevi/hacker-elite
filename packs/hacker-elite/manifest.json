@@ -296,7 +296,7 @@
     "login": { "script": "src/ui/screens/login.lua" },
     "options": { "script": "src/ui/screens/options.lua" },
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
-    "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
+    "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"], "desktop_form": true, "desktop_snapshot": "compact-map" },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "connection-systems"},
     "high-security-entry": {"script": "src/app/high_security_entry.lua", "imports": ["challenge_list"]},

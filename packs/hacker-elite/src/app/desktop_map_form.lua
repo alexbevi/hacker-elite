@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local operations = {
-    compact = "map.compact",
+    compact = "hacker-elite:compact-map",
     expanded = "map.expanded",
 }
 

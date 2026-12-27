@@ -12,7 +12,6 @@ local function open(operation)
     if operation == "hud.header" then return "hacker-elite:hud-header" end
     if operation == "desktop.panes" then return "hacker-elite:desktop-panes" end
     if operation == "hud.toolbar" then return "hacker-elite:hud-toolbar" end
-    if operation == "map.compact" then return "hacker-elite:compact-map" end
     if operation == "map.expanded" then return "hacker-elite:expanded-map" end
     if operation == "hud.notifications" then return "hacker-elite:hud-notifications" end
     if operation == "hud.cpu" then return "hacker-elite:hud-cpu" end
@@ -41,7 +40,7 @@ local function handle(operation, kind, action)
 end
 
 local function compose(operation, role)
-    if operation == "desktop.panes" or operation == "map.compact" or operation == "map.expanded" then return "none" end
+    if operation == "desktop.panes" or operation == "map.expanded" then return "none" end
     if operation == "hud.header" or operation == "hud.toolbar" or operation == "hud.cpu" or operation == "hud.notifications" then return "none" end
     if operation == "gateway.restore" or operation == "gateway.links" then return "none" end
     assert(forms[operation] and role == "form")

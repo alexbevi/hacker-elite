@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the compact map in its pack.**
-Bind the compact map to its route and trace presentation facts. Preserve
-map expansion and the independent reload shortcut.
+**Register the expanded map in its pack.**
+Bind its location and route presentation through the selected form.
+Preserve camera state, checked route edits and the handoff to the compact map.
 
 ## Desktop and core simulation priorities
 

@@ -99,8 +99,8 @@ local function reader_forms()
 end
 
 local function map_forms()
-    assert(host.step_text("handle", "compact", "disconnected") == "map.compact")
-    assert(host.step_text("handle", "compact", "connected") == "map.compact")
+    assert(host.step_text("handle", "compact", "disconnected") == "hacker-elite:compact-map")
+    assert(host.step_text("handle", "compact", "connected") == "hacker-elite:compact-map")
     assert(host.step_text("handle", "expanded", "disconnected") == "map.expanded")
     assert(host.step_text("handle", "expanded", "connected") == "map.expanded")
     assert(host.step_text("handle", "unknown", "disconnected") == "")

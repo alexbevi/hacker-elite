@@ -162,8 +162,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto mapOperation = selectDesktopForm("hacker-elite:desktop-map-form", "compact",
                                                 initial.connected ? "connected" : "disconnected");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
-                                        initial, *shared.resources, 1024, shared.localized, ScriptCancellation{},
-                                        mapOperation);
+                                        initial, *shared.resources, 1024, mapOperation, shared.localized);
     const std::array<ScriptValue, 1> args{_paneRoute.page};
     if (content.invokeView(_paneRoute.target, "compose", args, {ViewAudio::cue("close_sound", _emptyClose)}) != "form")
         throw std::runtime_error("Invalid desktop pane route");

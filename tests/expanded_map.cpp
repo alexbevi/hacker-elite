@@ -374,7 +374,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto large = make(*shared, session, largeButtons, largeMessages);
             large->start();
             CompactMap small(shared->data, *shared->content, "en", fonts, smallButtons, smallMessages,
-                             session, state, *shared->resources, 1024);
+                             session, state, *shared->resources, 1024, "hacker-elite:compact-map");
             CompactMapView smallView(*renderer, fonts, shared->assets->theme, small);
             small.start();
             std::vector<Frame> frames;

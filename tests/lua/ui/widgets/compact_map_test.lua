@@ -2,17 +2,9 @@
 local target = "hacker-elite:compact-map"
 
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("layout", target, "")
   host.test("actions", target, "")
   host.test("replacement", target, "alternate-map")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("map.compact") == target)
-  assert(host.event("map.compact", "key", "Return", 0, 0, false) == "")
-  assert(host.event("map.compact", "action", "expand", 0, 0, false) == "expand")
   return nil
 end
 
@@ -53,4 +45,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, layout = layout, actions = actions, replacement = replacement }
+return { cases = cases, layout = layout, actions = actions, replacement = replacement }
