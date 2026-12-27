@@ -34,7 +34,7 @@ FileToolInteraction interaction(const GameSession &session, const TaskRegistry &
 class GameSession::DefragTask final : public Task {
 public:
     DefragTask(GameSession &session, const ContentSet &content)
-        : session(session), revision(session.revision()) {
+        : session(session), content(content), revision(session.revision()) {
         constexpr auto target = "hacker-elite:files.defrag";
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;
@@ -68,6 +68,14 @@ public:
             place->second.arguments != std::vector{Integer, Integer} || place->second.result != Boolean)
             throw std::runtime_error("Invalid gateway compaction placement rule");
         placementRule = content.activate(placementTarget);
+
+        const auto finalPlacement = content.behavior(finalPlacementTarget);
+        const auto &finalExports = finalPlacement.declaration.exports;
+        const auto choose = finalExports.find("choose");
+        if (!finalPlacement.requirements.contains("file-defrag-v1") || finalPlacement.declaration.stateSchema ||
+            finalExports.size() != 1 || choose == finalExports.end() ||
+            choose->second.arguments != std::vector{Integer, Integer} || choose->second.result != Integer)
+            throw std::runtime_error("Invalid gateway compaction final placement rule");
     }
     void cancel() noexcept override { stopped = true; }
     void attach(const std::shared_ptr<FileToolPresentation> &presentation) { view = presentation; }
@@ -122,6 +130,8 @@ public:
         } else retire();
     }
 private:
+    static constexpr std::string_view finalPlacementTarget = "hacker-elite:files.defrag-final-placement";
+
     bool shouldFinish(std::int32_t done, std::int32_t total) {
         const std::array<ScriptValue, 2> args{std::int64_t(done), std::int64_t(total)};
         bool complete;
@@ -167,17 +177,60 @@ private:
         placed += size;
         transit.pop_front();
     }
+    void placePending(std::vector<std::int32_t> &memory) const {
+        if (transit.empty()) return;
+
+        struct FreeRange {
+            std::int32_t start, size;
+        };
+        std::vector<FreeRange> free;
+        const auto end = memory.end();
+        auto next = memory.begin();
+        while (next != end) {
+            const auto start = std::find(next, end, -1);
+            if (start == end) break;
+            next = std::find_if(start, end, [](auto slot) { return slot != -1; });
+            free.push_back({static_cast<std::int32_t>(start - memory.begin()), static_cast<std::int32_t>(next - start)});
+        }
+
+        using enum ScriptKind;
+        bool choosing = false;
+        auto selection = content.activate(finalPlacementTarget, {
+            {"free_size", {Integer}, Integer, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto index = std::get<std::int64_t>(args[0]);
+                if (!choosing || index < 1 || index > static_cast<std::int64_t>(free.size()))
+                    throw std::runtime_error("Invalid gateway compaction free range");
+                return std::int64_t(free[static_cast<std::size_t>(index - 1)].size);
+            }},
+        });
+        for (const auto file : transit) {
+            const auto size = snapshot->at(file)->data.size;
+            const std::array<ScriptValue, 2> args{std::int64_t(size), std::int64_t(free.size())};
+            choosing = true;
+            std::int64_t index;
+            try {
+                index = std::get<std::int64_t>(selection->invoke("choose", args));
+            } catch (...) {
+                throw std::runtime_error("Gateway compaction final placement failed: " + selection->provider());
+            }
+            choosing = false;
+            if (index < 1 || index > static_cast<std::int64_t>(free.size()))
+                throw std::runtime_error("Invalid gateway compaction final placement");
+            const auto range = free.begin() + (index - 1);
+            if (size > range->size)
+                throw std::runtime_error("Invalid gateway compaction final placement");
+            std::fill_n(memory.begin() + range->start, size, file);
+            range->start += size;
+            range->size -= size;
+            if (!range->size)
+                free.erase(range);
+        }
+    }
     void publish(FileToolPresentation &presentation, const std::function<void()> &beforeSwap = {}) {
         if (session.state()->gateway.files != *snapshot)
             throw std::logic_error("Gateway file bank changed during compaction");
         auto memory = layout;
-        for (const auto index : transit) {
-            const auto size = snapshot->at(index)->data.size;
-            const auto available = std::search_n(memory.begin(), memory.end(), size, -1);
-            if (available == memory.end())
-                throw std::runtime_error("Gateway compaction could not place a pending file");
-            std::fill_n(available, size, index);
-        }
+        placePending(memory);
         auto candidate = FileBank::restore(snapshot->entries(), std::move(memory), snapshot->formatted(), snapshot->nextId());
         bool published = false;
         presentation.publishFileBank({}, candidate, [&] {
@@ -192,6 +245,7 @@ private:
     }
 
     GameSession &session;
+    const ContentSet &content;
     std::uint64_t revision;
     bool stopped = false, finished = false;
     std::weak_ptr<FileToolPresentation> view;

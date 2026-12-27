@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag final slot selection into Lua.**
-Let the pack choose a free range for each pending file when a pass completes
-or the player stops it. Preserve default first-fit order and check every
-placement before publishing the prepared bank.
+**Move gateway exchange removal notices into Lua.**
+Give the pack the ordered list of removed hardware and let it select and
+compose the notice from catalog entries. Keep capacity checks and installation
+publication in C++. Verify the bundled notice and an alternate Lua composition
+through the saved gateway exchange flow.
 
 ## Desktop and core simulation priorities
 

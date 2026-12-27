@@ -189,12 +189,21 @@ packed prefix. The default places it as soon as it fits. A replacement may
 defer the move. The host rejects a move outside the scanned space or over
 occupied slots, and it preserves the queue order.
 
-C++ owns bank validation and publication through the task and Memory views.
-Completion fills the progress bar and publishes the prepared layout.
-Early completion and manual Stop put pending files into the first available
-slots of the private bank before publishing the partial layout. A changed bank rejects publication
-and keeps the newer live data. Saving while the task is active retains the
-last published layout. Completed layouts use the existing save format.
+The selected [`hacker-elite:files.defrag-final-placement`](../../packs/hacker-elite/src/game/software/defrag_final_placement.lua)
+provider uses the same feature and exports
+`choose(size: integer, count: integer) -> integer`. On completion or manual
+Stop, it chooses one free range for each pending file in queue order. During
+each call, `host.free_size(index)` reports the length of a free range. Range
+indices run from 1 through `count` in ascending slot order. The default
+returns the first range large enough, or 0 if none fits. C++ requires a valid
+fitting range, places the file at its start, and updates the ranges before
+calling the rule for the next file.
+
+C++ validates the entire private layout before publishing it through the task
+and Memory views. An invalid final choice or a changed live bank discards the
+prepared layout. Completion fills the progress bar. Saving while the task is
+active retains the last published layout. Completed layouts use the existing
+save format.
 The [native scan and close evidence](../evidence/file-banks.md#gateway-memory-defragmentation)
 documents the original live transit behavior.
 

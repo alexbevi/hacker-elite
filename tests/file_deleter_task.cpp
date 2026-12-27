@@ -60,7 +60,7 @@ struct Fixture {
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
             name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty" ||
             name=="defrag-early" || name=="defrag-overdue" || name=="defrag-defer-full" ||
-            name=="defrag-oversize")
+            name=="defrag-oversize" || name=="defrag-last-fit-close" || name=="defrag-bad-final")
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
@@ -352,7 +352,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     const Test::InspectionScenario defrag(*renderer, *window, root, "defrag.lua");
     for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
                                    "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue",
-                                   "defrag-defer-full", "defrag-oversize"}) {
+                                   "defrag-defer-full", "defrag-oversize", "defrag-last-fit-close", "defrag-bad-final"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
         if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
@@ -362,7 +362,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         gateway.files = FileBank(9);
         const auto tool = gateway.files.insert({"Defrag", 2, 1, 0, 0, 1.f, 1}, 7);
         const auto second = gateway.files.insert({"Second", 1, 2, 1, 0, 1.f}, 4);
-        const auto first = gateway.files.insert({"First", 1, 2, 0, 2, 1.f}, name == "defrag-oversize" ? 0 : 1);
+        const bool lastFit = name == "defrag-last-fit-close";
+        const auto first = gateway.files.insert({"First", 1, lastFit ? 1 : 2, 0, 2, 1.f},
+                                                name == "defrag-oversize" ? 0 : 1);
         const auto metadata = gateway.files.insert({"Zero size", 1, 0}, 0);
         require(tool && second && first && metadata && !gateway.files.findPlacement({"Large", 1, 4}),
                 "Invalid fragmented gateway fixture");
@@ -409,19 +411,20 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Stale compaction overwrote newer file edits");
             continue;
         }
-        if (name == "defrag-overdue" || name == "defrag-oversize") {
+        if (name == "defrag-overdue" || name == "defrag-oversize" || name == "defrag-bad-final") {
             for (int i = 0; i < 120 && session.hasDefragTask(task); ++i)
                 advance(100);
             const auto error = desktop.takeError();
-            const auto expected = name == "defrag-overdue" ? "Invalid gateway compaction completion"
-                                                          : "Invalid gateway compaction placement";
+            const auto expected = name == "defrag-overdue" ? "Invalid gateway compaction completion" :
+                                  name == "defrag-oversize" ? "Invalid gateway compaction placement" :
+                                                               "Invalid gateway compaction final placement";
             require(!session.hasDefragTask(task) && gateway.files == original && error &&
                         error->find(expected) != std::string::npos,
                     "Invalid compaction continued or published its private bank");
             continue;
         }
         const int partialWidth = replacement ? 6 : 8;
-        if (replacement || name == "defrag-close") {
+        if (replacement || name == "defrag-close" || lastFit) {
             for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < partialWidth; ++i)
                 advance(100);
             const auto width = desktop.buttons().get(progress)->bounds.w;
@@ -462,10 +465,12 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     gateway.files.nextId() == original.nextId() && gateway.files.formatted() == original.formatted(),
                 "Compaction changed file IDs, metadata, format or lifetime");
         const bool full = name.ends_with("-full");
-        require(gateway.files.atMemory(0) && gateway.files.atMemory(0)->id == *first &&
-                    gateway.files.atMemory(full ? 2 : 4) && gateway.files.atMemory(full ? 2 : 4)->id == *second &&
-                    gateway.files.atMemory(full ? 4 : 7) && gateway.files.atMemory(full ? 4 : 7)->id == *tool &&
-                    gateway.files.findPlacement({"Large", 1, 4}).has_value() == full,
+        const auto *placedFirst = gateway.files.atMemory(lastFit ? 8 : 0);
+        const auto *placedSecond = gateway.files.atMemory(full ? 2 : 4);
+        const auto *placedTool = gateway.files.atMemory(full ? 4 : 7);
+        require(placedFirst && placedFirst->id == *first && placedSecond && placedSecond->id == *second &&
+                    placedTool && placedTool->id == *tool &&
+                    gateway.files.findPlacement({"Large", 1, 4}).has_value() == (full || lastFit),
                 "Compaction did not produce the expected stable partial or full layout");
         session.save(*f.shared->sessions, *f.shared->content);
         const auto restored = f.shared->sessions->load(f.profile, *f.shared->content);

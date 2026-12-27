@@ -156,6 +156,37 @@ return {open = empty, compose = compose, handle = empty}
             pack['replacements'] = {f'hacker-elite:{placement}': 'placement'}
             (folder / 'scripts/placement.lua').write_text(source)
             write_json(folder / 'manifest.json', pack)
+        final_placement = 'files.defrag-final-placement'
+        for name, source in [
+            ('defrag-last-fit-close', '''return {choose = function(size, count)
+                for i = count, 1, -1 do
+                    if host.free_size(i) >= size then return i end
+                end
+                return 0
+            end}'''),
+            ('defrag-bad-final', '''local placed = false
+            return {choose = function(_, count)
+                if placed then return count + 1 end
+                placed = true
+                return 1
+            end}'''),
+        ]:
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack['dependencies'] = {'hacker-elite': model['version']}
+            pack['requires'].append('file-defrag-v1')
+            pack['behaviors'] = {}
+            pack['replacements'] = {}
+            for target, script, name in [
+                (placement, 'return {place = function() return false end}', 'defer'),
+                (final_placement, source, 'choose'),
+            ]:
+                rule = copy.deepcopy(model['behaviors'][target])
+                rule['script'] = f'scripts/{name}.lua'
+                pack['behaviors'][name] = rule
+                pack['replacements'][f'hacker-elite:{target}'] = name
+                (folder / rule['script']).write_text(script)
+            write_json(folder / 'manifest.json', pack)
         manifest,_ = translation_fixture(root/'bad-caption',namespace='hacker-elite',locale='en',
             messages={'file-deleter.ui.status.finished':message('\U0010ffff')},replaces=['file-deleter.ui.status.finished'])
         manifest['dependencies'] = {'hacker-elite':model['version']}
