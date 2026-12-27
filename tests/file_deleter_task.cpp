@@ -60,6 +60,7 @@ struct Fixture {
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom") args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
+        if (name == "defrag-window-close") args.insert(args.end(), {"--pack", path(root / "defrag-close-policy")});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen deletion checkpoint");
@@ -367,6 +368,11 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             const auto width = desktop.buttons().get(progress)->bounds.w;
             require(width >= partialWidth && width <= partialWidth + 5 && gateway.files == original,
                     "Compaction published in-transit files or missed the partial scan");
+            if (name == "defrag-window-close") {
+                now = defrag("keep_running", desktop, *f.shared, now, {
+                    {"original_bank", {}, ScriptKind::Boolean, [&](auto) { return gateway.files == original; }},
+                });
+            }
             if (replacement) now = defrag("reload", desktop, *f.shared, now);
         }
         if (name.ends_with("-close")) {

@@ -151,6 +151,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     ButtonManager &buttons;
     FileToolState values;
     std::string layoutTarget;
+    std::shared_ptr<const ContentSet> accepted;
     FileToolWindowOptions options;
     std::uint32_t now;
     bool reference, alive = true;
@@ -179,6 +180,7 @@ struct FileToolWindow::State final : FileToolPresentation,
           now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
+    const ContentSet &viewContent() const { return accepted ? *accepted : content; }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
     bool isCopier() const { return values.kind == FileToolKind::Copier; }
     bool active() const noexcept override {
@@ -648,19 +650,20 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
                                    std::string locale, const FontSet &fonts, const Resources &resources,
                                    ButtonManager &buttons, FileToolState state, std::uint32_t now,
                                    bool localized, FileToolWindowOptions options, std::string layoutTarget,
-                                   const ContentSet *layout)
+                                   std::shared_ptr<const ContentSet> accepted)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, resources, buttons, std::move(state), now,
                                     localized)) {
     auto &s = *_state;
     s.options = std::move(options);
     s.layoutTarget = std::move(layoutTarget);
+    s.accepted = std::move(accepted);
     const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
     if (!s.options.execute || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
-    const auto &viewContent = layout ? *layout : content;
+    const auto &viewContent = s.viewContent();
     const auto prepared = target.empty() ? std::nullopt : std::optional(prepareLayout(viewContent, target, s.isDefrag()));
     s.installChrome(s.prepareChrome(prepared ? &*prepared : nullptr));
     if (s.isDefrag()) {
@@ -717,6 +720,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.caption->shaped = std::move(shaped);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
+    s.accepted = std::move(content);
 }
 bool FileToolWindow::animating() const {
     return active() && (_state->movement || _state->caption->reveal->active() ||
@@ -739,9 +743,14 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         s.retire();
         return;
     }
+    auto action = std::exchange(s.requestedAction, std::nullopt);
+    if (blocked) action.reset();
+    if (s.options.allowAction && (action == FileToolAction::Select || action == FileToolAction::Close)) {
+        const auto request = action == FileToolAction::Select ? TaskWindowAction::Select : TaskWindowAction::Close;
+        if (!s.options.allowAction(s.viewContent(), request)) action.reset();
+    }
     try {
-        const auto action = std::exchange(s.requestedAction, std::nullopt);
-        if (!blocked && action == FileToolAction::Close) {
+        if (action == FileToolAction::Close) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Close});
             s.retire();
             return;
@@ -754,9 +763,9 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         }
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
-        if (!blocked && action == FileToolAction::Start && s.values.interaction.running && !s.defragStarted)
+        if (action == FileToolAction::Start && s.values.interaction.running && !s.defragStarted)
             s.options.execute({s.values.interaction.identity, FileToolAction::Start});
-        if (!blocked && action == FileToolAction::Select) {
+        if (action == FileToolAction::Select) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Select});
             s.values.interaction.selected = true;
         }

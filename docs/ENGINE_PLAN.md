@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route file-tool selection and close through the Lua shell.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) for
-File Copier, File Deleter and Defrag. Keep the typed file-tool commands as
-the publication boundary. Verify that an ignored close leaves running work
-intact and an accepted Defrag close publishes its in-progress compaction
-through the checked session operation.
+**Route the remaining file-tool selection and close requests through Lua.**
+Extend the [task router](content/runtime.md#desktop-task-window-routing) to
+Decrypter, Log Deleter, Log Undeleter and Log Modifier. Preserve their typed
+session commands and pending work. Verify that a denied close leaves open
+editor fields intact and that an accepted close invalidates retired controls.
 
 ## Desktop and core simulation priorities
 

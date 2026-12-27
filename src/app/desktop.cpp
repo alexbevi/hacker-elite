@@ -33,6 +33,16 @@ ViewAction taskWindowRoute(const ContentSet &content, std::string_view capabilit
     return choice;
 }
 
+bool allowsTaskWindowAction(const ContentSet &content, std::string_view capability, TaskWindowAction action) {
+    const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
+    const auto expected = action == TaskWindowAction::Select ? "select" : "close";
+    const auto choice = taskWindowRoute(content, capability, phase, true);
+    if (!choice.command) return false;
+    if (choice.command->name != expected || !choice.command->argument.empty())
+        throw std::runtime_error("Incompatible task window action");
+    return true;
+}
+
 constexpr auto owner = "Desktop navigation";
 void check(bool ok) {
     if (!ok)
@@ -3898,8 +3908,13 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
 }
-void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target) {
+void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;
+    if (!target.empty()) {
+        options.allowAction = [this, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
+            return live() && allowsTaskWindowAction(content, capability, action);
+        };
+    }
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
         prepareSessionCommand(*_session, std::move(command)).commit(*_session);
@@ -3927,10 +3942,11 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
             else remote();
         };
     }
-    const auto *layout = selectedView(target);
+    const auto accepted = _viewSources.find(target);
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, state, now, _shared->localized, std::move(options), std::move(target), layout);
+        _buttons, state, now, _shared->localized, std::move(options), std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second);
     attachFileToolPresentation(*_session, state, window->presentation());
     _taskWindows.add(std::move(window));
 }
@@ -3957,12 +3973,7 @@ TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task, std::string_
         auto *tasks = _session->tasks();
         if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
             return;
-        const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
-        const auto expected = action == TaskWindowAction::Select ? "select" : "close";
-        const auto choice = taskWindowRoute(content, capability, phase, true);
-        if (!choice.command) return;
-        if (choice.command->name != expected || !choice.command->argument.empty())
-            throw std::runtime_error("Incompatible task window action");
+        if (!allowsTaskWindowAction(content, capability, action)) return;
         if (action == TaskWindowAction::Select) {
             tasks->select(task);
             return;
@@ -4103,15 +4114,19 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     };
 
     if (auto fileTool = sessionFileTool(*_session, handle)) {
-        const auto show = [&](std::string target) { presentFileTool(std::move(*fileTool), now, std::move(target)); };
+        const auto routeFileTool = [&](std::string_view capability, Layout layout = Layout::Native) {
+            present(capability, [&](std::string target) {
+                presentFileTool(std::move(*fileTool), now, std::move(target), capability);
+            }, layout);
+        };
         switch (fileTool->kind) {
-        case FileToolKind::Copier: return present("file-copier", show, Layout::Script);
-        case FileToolKind::Deleter: return present("file-deleter", show, Layout::Script);
-        case FileToolKind::Defrag: return present("defrag", show, Layout::Script);
-        case FileToolKind::Decrypter: return present("decrypter", show);
-        case FileToolKind::LogDeleter: return present("log-deleter", show);
-        case FileToolKind::LogUndeleter: return present("log-undeleter", show);
-        case FileToolKind::LogModifier: return present("log-modifier", show);
+        case FileToolKind::Copier: return routeFileTool("file-copier", Layout::Script);
+        case FileToolKind::Deleter: return routeFileTool("file-deleter", Layout::Script);
+        case FileToolKind::Defrag: return routeFileTool("defrag", Layout::Script);
+        case FileToolKind::Decrypter: return routeFileTool("decrypter");
+        case FileToolKind::LogDeleter: return routeFileTool("log-deleter");
+        case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter");
+        case FileToolKind::LogModifier: return routeFileTool("log-modifier");
         }
     }
     if (_session->voiceAnalyser(handle))

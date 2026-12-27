@@ -730,17 +730,20 @@ returns `"window"` and declares each control role once.
 
 The title anchors movement. C++ moves the controls together, computes the
 signed progress width from the authored extent and checked work counters, and
-binds the release actions to the task's checked commands. Stable control IDs
-and the select and cancellation lifetimes are native. Invalid composition or
-art retires the candidate controls before the window can be published.
+binds release actions to the task's checked commands. The
+[desktop task router](runtime.md#desktop-task-window-routing) can accept or
+ignore selection and close requests. Defrag's start control submits the
+checked start command. Invalid composition or art retires candidate controls
+before the window can be published.
 
 The adapter picks phase captions from each tool's catalog family.
 Reference English stays unclipped. Localized captions clip horizontally at
 the authored progress edge and reveal whole graphemes with the native timing.
 
 In [development mode](runtime.md#development-reload), point at a file tool
-window and press **F5**. The replacement keeps the window origin, movement,
-caption reveal and the same task. A copy or deletion keeps its source.
+window and press **F5**. The replacement can update selection and close policy
+with the layout. It keeps the window origin, movement, caption reveal and task.
+A copy or deletion keeps its source.
 Defrag keeps the active private scan and its work counters. Its progress width uses the new layout's
 extent. Failed layout or art preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's

@@ -671,19 +671,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const char *title;
             const char *close;
             float version;
+            std::string_view focus{};
         };
         for (const auto &tool : std::array{
                  Tool{"IP_Lookup", "iplookup_close", 1},
                  Tool{"Uplink_Agent_List", "agent_directory_close", 1},
                  Tool{"Voice_Analyser", "analyser_close", 2},
                  Tool{"Trace_Tracker", "tracetracker_close", 2},
+                 Tool{"File_Copier", "filecopier_close", 1, "filecopier_border"},
+                 Tool{"File_Deleter", "filedeleter_close", 1, "filedeleter_border"},
              }) {
             const auto task = launch(tool.title, tool.version, 10);
+            if (!tool.focus.empty()) session.tasks()->select(survivor);
             show("svb_priority 1");
             const auto close = std::string(tool.close) + " " + std::to_string(task.instance);
             const auto error = desktop.takeError();
             require(!error && desktop.buttons().get(close),
                     ("Cannot open " + std::string(tool.title) + ": " + error.value_or("missing controls")).c_str());
+            if (!tool.focus.empty()) {
+                now = windows("focus", desktop, *shared, now, {
+                    {"focus_id", {}, ScriptKind::String, [&](auto) {
+                        return std::string(tool.focus) + " " + std::to_string(task.instance);
+                    }},
+                    {"focus_expected", {}, ScriptKind::Boolean, [&](auto) {
+                        return session.tasks()->selected() == (keepOpen ? survivor : task);
+                    }},
+                });
+                session.tasks()->select(survivor);
+            }
             now = windows("close", desktop, *shared, now, {
                 {"close_id", {}, ScriptKind::String, [&](auto) { return close; }},
                 {"survivor_id", {}, ScriptKind::String, [&](auto) { return survivorControl; }},

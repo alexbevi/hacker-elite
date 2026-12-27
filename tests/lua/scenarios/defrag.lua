@@ -20,6 +20,19 @@ local function start()
     return nil
 end
 
+local function keep_running()
+    local original = host.control(close)
+    local width = host.bounds(progress, "w")
+    host.mouse(close, false)
+    assert(host.diagnostic() == "" and host.control(close) == original and host.original_bank())
+    for _ = 1, 5 do
+        host.tick(100)
+        if host.bounds(progress, "w") > width then break end
+    end
+    assert(host.bounds(progress, "w") > width and host.original_bank())
+    return nil
+end
+
 local function reload()
     local width = host.bounds(progress, "w")
     local prior = host.control(close)
@@ -40,4 +53,4 @@ local function memory()
     return nil
 end
 
-return {start = start, reload = reload, memory = memory}
+return {start = start, keep_running = keep_running, reload = reload, memory = memory}

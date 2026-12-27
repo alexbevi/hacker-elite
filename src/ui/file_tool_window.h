@@ -13,6 +13,7 @@ class MessageBox;
 class Theme;
 struct FileToolWindowOptions {
     std::function<void(FileToolCommand)> execute;
+    std::function<bool(const ContentSet &, TaskWindowAction)> allowAction;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
     std::function<void(std::optional<std::string_view>, const FileBank &, const std::function<void()> &)> publishFileBank;
     MessageBox *messages = nullptr;
@@ -24,7 +25,7 @@ class FileToolWindow : public ReloadableTaskWindow {
     FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Resources &resources, ButtonManager &buttons, FileToolState state,
                      std::uint32_t now, bool localized, FileToolWindowOptions options, std::string layoutTarget,
-                     const ContentSet *layout);
+                     std::shared_ptr<const ContentSet> accepted);
     std::string_view layoutView() const override;
     ~FileToolWindow() override;
     FileToolWindow(const FileToolWindow &) = delete;
