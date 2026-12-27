@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
-#include "content/pack_compatibility.h"
+#include "game/pack_compatibility.h"
 #include "game/session_random.h"
 #include "game/world_schedule.h"
 #include "game/world_point.h"

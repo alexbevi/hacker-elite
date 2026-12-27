@@ -35,7 +35,9 @@ and hashing. The host needs no game target, retail data or game-specific debug
 registry. Both applications use the same bounded VM,
 [view calls, input and command binding](src/engine/view.h) and
 [record operations](src/engine/record_bindings.cpp). The game pack reader
-takes a [caller-supplied feature contract](docs/content/manifest.md#manifest-and-plain-catalogs).
+and selection runtime take a
+[caller-supplied pack contract](docs/content/manifest.md#manifest-and-plain-catalogs)
+for feature validation and record identity.
 Hacker Elite still starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses the first screen
 for an admitted map or quick-link dial. Desktop checks the choice against

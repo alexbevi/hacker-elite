@@ -74,7 +74,10 @@ Unknown fields, unsupported format versions and unknown required features fail.
 The [manifest reader](../../src/content/content_pack.cpp) validates the format
 and delegates game feature IDs and prerequisites to the
 [Hacker Elite registry](../../src/game/pack_features.cpp). Both checks run
-before catalog files and Lua sources are loaded.
+before catalog files and Lua sources are loaded. The game adapter also
+supplies the former pack ID reservation and the format labels used for
+gameplay fingerprints. [Save loading](sessions.md#saves-and-compatibility)
+owns the translation of saved references.
 
 An original example manifest, containing no recovered game content:
 

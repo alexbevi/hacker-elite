@@ -33,8 +33,9 @@ bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &pr
 }
 }
 
-ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
-    ContentSet result(CatalogSet::load(directories, data));
+ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directories, const PackLoadContract &contract,
+                            const IcuData *data) {
+    ContentSet result(CatalogSet::load(directories, contract, data));
     std::map<std::string, const BehaviorDeclaration *, std::less<>> declarations;
     for (const auto &id : result._catalogs.order()) {
         const auto &pack = result._catalogs._packs.at(id);
@@ -97,14 +98,14 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         (void)target;
         if (!result._chunks.contains(provider)) result._chunks.emplace(provider, ScriptProgram::newSelectedChunk());
     }
-    const nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
+    const nlohmann::json record{{"kind", contract.selectionRecordKind}, {"runtime_contract", contract.runtimeContract},
                                {"packs", std::move(packs)}, {"providers", result._providers}};
     result._canonical = record.dump();
     result._sha256 = ContentDetail::sha256(result._canonical);
     HE_DEBUG(1, Debug::Component::Content, "Gameplay selection ready targets=%zu replacements=%zu",
              result._providers.size(), replacements.size());
     HE_DEBUG(3, Debug::Component::Content, "Gameplay identity runtime=%.*s sha256=%s",
-             static_cast<int>(scriptRuntimeContract.size()), scriptRuntimeContract.data(), result._sha256.c_str());
+             static_cast<int>(contract.runtimeContract.size()), contract.runtimeContract.data(), result._sha256.c_str());
     return result;
 }
 

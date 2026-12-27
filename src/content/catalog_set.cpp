@@ -16,7 +16,7 @@ namespace {
 
 } // namespace
 
-CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const ManifestFeatureContract &contract,
+CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const PackLoadContract &contract,
                             const IcuData *data) {
     if (directories.empty() || directories.size() > 128)
         fail("expected 1..128 enabled pack directories");

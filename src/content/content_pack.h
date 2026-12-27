@@ -24,6 +24,15 @@ struct ManifestFeatureContract {
     void (&validatePrerequisites)(const std::set<std::string> &features, const std::string &context);
 };
 
+struct PackLoadContract {
+    ManifestFeatureContract features;
+    std::string_view runtimeContract, packRecordKind, selectionRecordKind;
+    struct Rename {
+        std::string_view retired, current;
+    };
+    std::optional<Rename> rename;
+};
+
 struct PackIdentity {
     std::string id, version, title;
     std::string defaultLocale; // Empty without owned catalogs.
@@ -40,7 +49,7 @@ public:
     // Parses a catalog/source candidate. CatalogSet resolves text; gameplay providers remain separate.
     // Formatted entries require data during loading and retain its shared runtime afterward.
     static ContentPack load(const std::filesystem::path &directory, const IcuData *data = nullptr);
-    static ContentPack load(const std::filesystem::path &directory, const ManifestFeatureContract &contract,
+    static ContentPack load(const std::filesystem::path &directory, const PackLoadContract &contract,
                             const IcuData *data = nullptr);
     const PackIdentity &identity() const { return _identity; }
     // Borrowed immutable candidate data; this owner never executes Lua.

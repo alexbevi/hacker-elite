@@ -2,6 +2,8 @@
 
 #include "content/catalog_set.h"
 #include "game/mission_generation_version.h"
+#include "game/pack_compatibility.h"
+#include "game/pack_contract.h"
 #include "game/plot_scene_version.h"
 
 #include <algorithm>
@@ -694,7 +696,14 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr ManifestFeatureContract gameManifestFeatures{supportsFeature, validatePrerequisites};
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v788";
+constexpr PackLoadContract gamePackContract{
+    {supportsFeature, validatePrerequisites},
+    scriptRuntimeContract,
+    "hacker-elite.pack-gameplay.v1",
+    "hacker-elite.gameplay-selection.v1",
+    PackLoadContract::Rename{legacyBasePackId, basePackId},
+};
 
 } // namespace
 
@@ -706,12 +715,16 @@ std::size_t plotSceneVersion(const std::set<std::string> &features) {
     return 0;
 }
 
+const PackLoadContract &hackerElitePackContract() {
+    return gamePackContract;
+}
+
 ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuData *data) {
-    return load(directory, gameManifestFeatures, data);
+    return load(directory, gamePackContract, data);
 }
 
 CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
-    return load(directories, gameManifestFeatures, data);
+    return load(directories, gamePackContract, data);
 }
 
 } // namespace HackerElite

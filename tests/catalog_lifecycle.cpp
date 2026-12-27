@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "content/catalog_set.h"
+#include "content/content_set.h"
 
+#include <nlohmann/json.hpp>
+
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -22,14 +25,41 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         throw std::runtime_error(context + ": fixture-catalog-v1 requires fixture-base-v1");
 }
 
-void run(const std::filesystem::path &root) {
-    constexpr HackerElite::ManifestFeatureContract contract{supportsFeature, validatePrerequisites};
+void checkGameplayIdentity(const std::filesystem::path &owner, const std::filesystem::path &addon,
+                           const HackerElite::PackLoadContract &contract) {
+    const auto pack = HackerElite::ContentPack::load(owner, contract);
+    require(pack.identity().id == "org.hackerelite.base" && pack.gameplay().has_value(),
+            "The independent reader imposed the game's reserved ID");
+    const auto record = nlohmann::json::parse(pack.gameplay()->canonical);
+    require(record.at("kind").get<std::string>() == contract.packRecordKind &&
+                record.at("runtime_contract").get<std::string>() == contract.runtimeContract,
+            "The pack record lost the caller's identity");
+
+    const auto selection = HackerElite::ContentSet::load({addon, owner}, contract);
+    const auto resolved = nlohmann::json::parse(selection.canonical());
+    require(resolved.at("kind").get<std::string>() == contract.selectionRecordKind &&
+                resolved.at("runtime_contract").get<std::string>() == contract.runtimeContract &&
+                resolved.at("packs").at("org.example.flow").at("dependencies") ==
+                    nlohmann::json::array({"org.hackerelite.base"}),
+            "The selection did not publish the caller's identity and dependency");
+    auto rule = selection.activate("org.hackerelite.base:sample.flow");
+    const std::array<HackerElite::ScriptValue, 1> args{std::int64_t{37}};
+    require(std::get<std::int64_t>(rule->invoke("start", args)) == 42,
+            "The independently selected replacement did not run");
+}
+
+void run(const std::filesystem::path &root, const std::filesystem::path &owner, const std::filesystem::path &addon) {
+    constexpr HackerElite::PackLoadContract contract{
+        {supportsFeature, validatePrerequisites},
+        "fixture.lua.1", "fixture.pack-gameplay.v1", "fixture.gameplay-selection.v1", std::nullopt,
+    };
     const auto original = HackerElite::ContentPack::load(root, contract);
     const auto catalogs = HackerElite::CatalogSet::load({root}, contract);
     require(original.identity().id == "org.example.fixture", "Expected the synthetic fixture before mutation");
     const auto translated = original.lookup("fr", "org.example.fixture:sample.greeting");
     require(catalogs.lookup("fr", "org.example.fixture:sample.greeting").message.text == translated.text,
             "Catalog selection did not use the supplied feature contract");
+    checkGameplayIdentity(owner, addon, contract);
     {
         std::ofstream broken(root / "locales" / "fr.json", std::ios::binary);
         broken << "broken";
@@ -69,9 +99,9 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 2)
+        if (argc != 4)
             return 2;
-        run(std::filesystem::path(argv[1]));
+        run(std::filesystem::path(argv[1]), std::filesystem::path(argv[2]), std::filesystem::path(argv[3]));
         std::cout << "Catalog lifecycle checks passed\n";
         return 0;
     } catch (const std::exception &error) {

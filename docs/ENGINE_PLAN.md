@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Hacker Elite pack identity policy out of the manifest reader.**
-Supply the reservation of the former base pack ID and the gameplay record
-identity through the game adapter. Preserve the public pack ID, existing
-pack and selection digests, and legacy save loading. Exercise those rules
-alongside the independently linked reader.
+**Group the remaining file and log tool rules under `src/game/software/`.**
+Move the pack's loose file and log tool modules into their domain directory.
+Update the manifest, source links and test fixtures. Keep behavior IDs
+stable and verify installed pack loading, replacement and save restore.
 
 ## Desktop and core simulation priorities
 

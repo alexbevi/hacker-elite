@@ -39,6 +39,8 @@ class ContentSet {
 public:
     // Discovery/resolution only. Activation is explicit and never falls back to another provider.
     static ContentSet load(const std::vector<std::filesystem::path> &directories, const IcuData *data = nullptr);
+    static ContentSet load(const std::vector<std::filesystem::path> &directories, const PackLoadContract &contract,
+                           const IcuData *data = nullptr);
     const CatalogSet &catalogs() const { return _catalogs; }
     // Copies share the complete immutable selection, including catalogs. The
     // retained token lets storage reuse validation without borrowing this object.

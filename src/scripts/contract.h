@@ -10,8 +10,6 @@
 
 namespace HackerElite {
 
-// Bump when Lua/numeric patches, binding semantics or the exposed VM surface change.
-extern const std::string_view scriptRuntimeContract;
 inline constexpr std::size_t maxScriptSourceBytes = 1024 * 1024;
 enum class ScriptKind { Nil, Boolean, Integer, Number, String };
 inline constexpr std::array<std::string_view, 5> scriptKindNames{"nil", "boolean", "integer", "number", "string"};

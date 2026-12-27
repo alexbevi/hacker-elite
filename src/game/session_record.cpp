@@ -6,7 +6,7 @@
 #include "game/session_record_codec.h"
 #include "game/session_random_json.h"
 #include "content/content_set.h"
-#include "content/pack_compatibility.h"
+#include "game/pack_compatibility.h"
 #include "debug/session_encoding.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_detail.h"

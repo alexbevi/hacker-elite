@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import SOURCE, gameplay_pack
 
 
 class CatalogProbe(unittest.TestCase):
@@ -302,9 +303,20 @@ class CatalogProbe(unittest.TestCase):
     def test_owned_snapshot_and_failed_replacement(self):
         if not CONTRACT:
             self.skipTest("C++ lifecycle executable was not supplied")
+        owner = self.root / "owner"
+        former = gameplay_pack(owner)
+        former["id"] = "org.hackerelite.base"
+        write_json(owner / "manifest.json", former)
+        addon = self.root / "addon"
+        custom = gameplay_pack(addon)
+        custom["dependencies"] = {former["id"]: former["version"]}
+        custom["replacements"] = {former["id"] + ":sample.flow": "sample.flow"}
+        write_json(addon / "manifest.json", custom)
+        (addon / "scripts/flow.lua").write_text(SOURCE.replace("x+1", "x+5"), encoding="utf-8")
+
         def run_lifecycle():
             return subprocess.run(
-                [CONTRACT, str(self.pack)],
+                [CONTRACT, str(self.pack), str(owner), str(addon)],
                 cwd=self.root,
                 capture_output=True,
                 encoding="utf-8",

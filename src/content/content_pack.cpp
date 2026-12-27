@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/content_pack.h"
-#include "content/pack_compatibility.h"
 #include "content/json_detail.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
@@ -17,8 +16,6 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v788";
-
 namespace {
 
 using Json = nlohmann::json;
@@ -192,7 +189,8 @@ std::string readScript(const std::filesystem::path &root, const std::string &pat
 
 GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &root, const PackIdentity &identity,
                           const std::map<std::string, std::string, std::less<>> &dependencies,
-                          const std::set<std::string> &features, std::set<std::string> &paths, std::size_t &total) {
+                          const std::set<std::string> &features, const PackLoadContract &contract,
+                          std::set<std::string> &paths, std::size_t &total) {
     const auto context = "Pack '" + identity.id + "' gameplay";
     const auto &behaviors = manifest.at("behaviors");
     if (!behaviors.is_object() || behaviors.empty() || behaviors.size() > 256)
@@ -296,7 +294,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     for (const auto &feature : result.requirements)
         if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1")
             gameplayFeatures.push_back(feature);
-    Json record{{"kind", "hacker-elite.pack-gameplay.v1"}, {"pack_id", identity.id}, {"runtime_contract", scriptRuntimeContract},
+    Json record{{"kind", contract.packRecordKind}, {"pack_id", identity.id}, {"runtime_contract", contract.runtimeContract},
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
         {"scripts", std::move(modules)}, {"replacements", replacements}};
     if (!result.missions.empty()) record["missions"] = result.missions;
@@ -366,7 +364,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const ManifestF
 }
 } // namespace
 
-ContentPack ContentPack::load(const std::filesystem::path &directory, const ManifestFeatureContract &contract,
+ContentPack ContentPack::load(const std::filesystem::path &directory, const PackLoadContract &contract,
                               const IcuData *icuData) {
     const auto root = std::filesystem::canonical(directory);
     std::size_t total = 0;
@@ -374,15 +372,15 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Mani
     const auto context = Detail::pathString(root) + "/manifest.json";
     fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules", "entry"});
     version(manifest.at("format_version"), context);
-    const auto features = readManifestFeatures(manifest, contract, context);
+    const auto features = readManifestFeatures(manifest, contract.features, context);
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
     const bool views = features.contains("views-v1");
     ContentPack pack;
     auto &identity = pack._identity;
     identity.id = text(manifest.at("id"), context + " id", 128);
-    if (identity.id == legacyBasePackId)
-        fail(context, "reserved pack id '" + identity.id + "' was renamed to 'hacker-elite'");
+    if (contract.rename && identity.id == contract.rename->retired)
+        fail(context, "reserved pack id '" + identity.id + "' was renamed to '" + std::string(contract.rename->current) + "'");
     if (!validContentPackId(identity.id))
         fail(context, "invalid pack id '" + identity.id + "'");
     identity.version = text(manifest.at("version"), context + " version", 32);
@@ -491,8 +489,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Mani
         if (!dependencies.is_object() || dependencies.size() > 128)
             fail(context, "dependencies must be an object with at most 128 pack IDs");
         for (const auto &[id, release] : dependencies.items()) {
-            if (id == legacyBasePackId)
-                fail(context, "dependency '" + id + "' was renamed to 'hacker-elite'. Update qualified references too");
+            if (contract.rename && id == contract.rename->retired)
+                fail(context, "dependency '" + id + "' was renamed to '" + std::string(contract.rename->current) +
+                              "'. Update qualified references too");
             const auto value = text(release, context + " dependency '" + id + "'", 32);
             if (!identifier(id, true) || id == identity.id || !releaseVersion(value))
                 fail(context, "invalid dependency id/version or self dependency '" + id + "'");
@@ -527,7 +526,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Mani
             pack._translations.push_back(std::move(contribution));
         }
     }
-    if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, paths, total);
+    if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, contract, paths, total);
     if (views) {
         const auto readViewSource = [&](const Json &entry, const std::string &label) {
             ViewSource file;
