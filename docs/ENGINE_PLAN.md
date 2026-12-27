@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Run Decrypter's rule vectors in Lua.**
-Move default work and outcome assertions to the Lua gameplay runner.
-Keep C++ checks for candidate validation and file publication. Run the
-same reference vectors and exercise a replacement through the live task.
+**Run Decypher's work and cell vectors in Lua.**
+Use the Lua gameplay runner for default progress and cell outcomes.
+Keep native target validation, RNG publication and live task coverage in C++.
+Preserve the reference vectors and check replacement callbacks through the
+existing task adapter.
 
 ## Desktop and core simulation priorities
 

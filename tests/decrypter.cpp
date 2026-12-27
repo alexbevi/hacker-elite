@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/decrypter.h"
 #include <atomic>
-#include <cmath>
 #include <iostream>
 #include <limits>
 #include <source_location>
@@ -21,46 +20,10 @@ template<class F> void rejects(F operation, std::source_location at = std::sourc
     }
     throw std::runtime_error("Expected rejection at line " + std::to_string(at.line()));
 }
-DecryptionProgress native(std::int32_t required, std::int32_t completed, std::int32_t units,
-                          float version, std::int32_t encrypted) {
-    // Retain the recovered per-unit loop independently of Lua's bulk arithmetic.
-    for (std::int32_t i = 0; i < units; ++i) {
-        completed += version > encrypted ? static_cast<std::int32_t>(version - encrypted) : 1;
-        if (completed >= required) return {completed, version >= encrypted ? Outcome::Decrypted : Outcome::Failed};
-    }
-    return {completed, Outcome::Progress};
-}
 void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base}, &icu);
     DecrypterRule rule(content);
-    require(rule.required(0) == 0 && rule.required(1) == 90 && rule.required(3) == 270 &&
-                rule.required(65536) == 5898240, "Native ninety-unit/GQ requirements differ");
-    unsigned vectors = 0;
-    for (const auto required : {0, 90, 270})
-        for (const auto completed : {0, required ? required - 1 : 0, required})
-            for (const float version : {1.f, 2.f, 7.f})
-                for (const auto encrypted : {0, 1, 2, 7, 8, INT32_MAX})
-                    for (const auto units : {0, 1, 13, 89, 90, 91, INT32_MAX}) {
-                        require(rule.advance(required, completed, units, version, encrypted) ==
-                                    native(required, completed, units, version, encrypted),
-                                "Native unit order, overshoot or level outcome differs");
-                        ++vectors;
-                    }
-    require(rule.advance(5898240, 0, INT32_MAX, 7, 0) == DecryptionProgress{5898242, Outcome::Decrypted} &&
-                rule.advance(5898240, 0, INT32_MAX, 1, 7) == DecryptionProgress{5898240, Outcome::Failed} &&
-                rule.advance(INT32_MAX, 0, INT32_MAX, 1, 1) == DecryptionProgress{INT32_MAX, Outcome::Decrypted},
-            "Large allocations lost crossing-unit work or discarded a failure");
-    require(rule.advance(90, 89, 1, 7, 0) == DecryptionProgress{96, Outcome::Decrypted},
-            "Successful decryption clamped native overshoot");
-    for (const float version : {.5f, 1.25f, 1.5f, 2.5f, 7.75f})
-        for (const auto encrypted : {0, 1, 2, 7, 8})
-            for (const auto required : {0, 90})
-                require(rule.advance(required, 0, 17, version, encrypted) == native(required, 0, 17, version, encrypted),
-                        "Fractional version difference was rounded or forced to one");
-    require(rule.advance(90, 0, INT32_MAX, 1.25f, 1) == DecryptionProgress{0, Outcome::Progress} &&
-                rule.advance(0, 0, 1, 1.25f, 1) == DecryptionProgress{0, Outcome::Decrypted},
-            "Zero increment stalled a zero-sized job or completed positive required work");
     rejects([&] { rule.required(-1); }); rejects([&] { rule.required(65537); });
     rejects([&] { rule.advance(-1, 0, 0, 1, 0); }); rejects([&] { rule.advance(1, -1, 0, 1, 0); });
     rejects([&] { rule.advance(1, 0, -1, 1, 0); }); rejects([&] { rule.advance(1, 0, 0, 1, -1); });
@@ -114,7 +77,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     DecrypterRule cancelled(content, token); require(cancelled.required(1) == 90, "Cancellable required-work query failed");
     token->store(true); rejects([&] { cancelled.advance(90, 0, 1, 1, 0); });
     require(!cancelled.checkActive(), "Cancelled decryption owner remained active");
-    std::cout << vectors << " native decryption vectors, fractional/large work, custom outcomes and guards passed\n";
+    std::cout << "Decrypter caller bounds, replacement outcomes, VM lifetime and publication guards passed\n";
 }
 } // namespace
 #ifdef _WIN32

@@ -46,6 +46,10 @@ work still completes after the first positive allocation. Bulk arithmetic avoids
 iteration proportional to a large allocation while preserving those results.
 The default source costs stay below 5,898,241; an output outside the public
 nonnegative signed-32 counter range fails explicitly.
+The [Lua vectors](../../tests/lua/game/software/decrypter_test.lua) compare
+work and outcomes with the recovered per-unit loop. The
+[native adapter check](../../tests/decrypter.cpp) exercises caller bounds,
+replacement contracts, cancellation and fresh VM lifetimes.
 
 [DecrypterTask](../../src/game/decrypter_task.cpp) now owns targeting, identity,
 phases and checked encryption-field publication. It captures required work at

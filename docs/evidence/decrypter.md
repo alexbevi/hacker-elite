@@ -85,8 +85,9 @@ Base 0.143.0/runtime v139 add one behavior and two exports, for 26/55, all null
 schemas. Catalogs and body 14 do not change. The kernel adds no task or bank mutation; MS8b2 below connects them. Encrypted
 theft generation and a paid default/custom UI/restart journey remain MS8b3.
 
-Local macOS `decrypter-contract` passes 1134 independent per-unit vectors plus
-fractional/zero-increment, overshoot, large-allocation and caller-bound cases.
+The [Lua suite](../../tests/lua/game/software/decrypter_test.lua) retains the
+1,134 per-unit reference vectors plus fractional, overshoot and large-allocation
+cases. `decrypter-contract` exercises the native caller and provider boundary.
 Custom cost/eligibility, early completion, suppressed completion beyond required,
 explicit failure and fresh-export checks use the public replacement API. Invalid
 features/signatures/schema, malformed or out-of-phase publication, provider
