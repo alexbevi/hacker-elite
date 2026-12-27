@@ -100,6 +100,37 @@ void checkScheduledEvent(const ContentSet &content, const PackEvent &event,
 
 }
 
+void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+                           ScriptCancellation cancellation) {
+    constexpr std::string_view suffix = ":opening-events";
+    using enum ScriptKind;
+    for (const auto &[target, provider] : content.providers()) {
+        if (!target.ends_with(suffix)) continue;
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto seed = exports.find("seed");
+        if (provider != target || !selected.requirements.contains("pack-opening-events-v1") ||
+            selected.declaration.stateSchema || exports.size() != 1 || seed == exports.end() ||
+            seed->second.arguments != std::vector{Integer} || seed->second.result != Nil)
+            throw std::runtime_error("Invalid pack opening events provider");
+
+        const auto owner = target.substr(0, target.size() - suffix.size());
+        bool seeding = false;
+        auto rule = content.activate(target, {{"schedule", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto date = std::get<std::int64_t>(args[2]);
+            require(seeding && date >= now && date <= UINT32_MAX);
+            const WorldEvent event{.kind = WorldEventKind::Pack, .pack = PackEvent{
+                owner, std::get<std::string>(args[0]), std::get<std::string>(args[1]), true}};
+            require(worldEventKind(event) == WorldEventKind::Pack);
+            schedule.insertPack(static_cast<std::uint32_t>(date), *event.pack);
+            checkScheduledEvent(content, *event.pack, cancellation);
+            return {};
+        }}}, cancellation);
+        seeding = true;
+        rule->invoke("seed", std::array<ScriptValue, 1>{std::int64_t(now)}, cancellation);
+    }
+}
+
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation) {
     for (const auto &event : schedule.events) {

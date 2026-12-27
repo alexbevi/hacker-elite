@@ -2796,6 +2796,23 @@ through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.
 
+#### Opening stateless events
+
+A pack declaring `pack-opening-events-v1` may export `seed(now) -> nil`
+from its stateless `opening-events` behavior. New worlds invoke these
+behaviors in qualified ID order after the built-in opening schedules.
+Use `host.schedule(name, payload, date)` to queue the pack's own
+`events.<name>` handler at or after `now`. The host derives the owner
+from the behavior target, enforces queue and payload limits, and checks
+the selected handler's `accepts` export before accepting the world.
+Seeders cannot replace another owner's opening behavior or create built-in
+event rows.
+
+Restore loads the existing queue and skips seeding, including after a
+one-shot event has fired or a pack was added to an existing world.
+The [restart check](../../tests/pack_simulation.py) covers two independent
+owners, equal deadlines, a successor and failed opening requests.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on

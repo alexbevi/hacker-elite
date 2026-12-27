@@ -16,7 +16,7 @@ void advance(GameSession &session, const fs::path &mode) {
     auto &live = *session.state();
     const auto &events = live.worldSchedule->events;
     const auto pending = std::ranges::find_if(events, [](const auto &event) {
-        return event.pack && !event.pack->stateless;
+        return worldEventKind(event) == WorldEventKind::Pack;
     });
     if (mode == "later") live.date += 120;
     else {

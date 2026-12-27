@@ -6,6 +6,8 @@
 #include <optional>
 
 namespace HackerElite {
+void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+                           ScriptCancellation cancellation);
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation);
 std::optional<std::uint32_t> dispatchPackEvent(

@@ -23,7 +23,9 @@ def run(home, mode, *packs, reject=False):
         [binary, data, home, mode, base, *packs], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
-    if reject or mode in ("inspect", "open", "reject"):
+    if reject and mode == "new":
+        assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
+    elif reject or mode in ("inspect", "open", "reject"):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -238,7 +240,88 @@ def follow_up(root):
         assert all(event.get("pack", {}).get("owner") != "dispatch-test" for event in queue["events"])
 
 
+def opening_pack(folder, owner, seed):
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest.update(id=owner, title="Stateless opening fixture")
+    manifest["requires"].append("pack-opening-events-v1")
+    manifest["behaviors"] = {
+        "opening-events": {
+            "script": "seed.lua",
+            "state_schema": None,
+            "exports": {"seed": {"function": "seed", "arguments": ["integer"], "result": "nil"}},
+        },
+        "events.pulse": {
+            "script": "pulse.lua",
+            "state_schema": None,
+            "exports": {
+                "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
+                "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"},
+            },
+        },
+    }
+    folder.mkdir()
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    (folder / "seed.lua").write_text("return {seed=function(now) " + seed + "; return nil end}")
+    (folder / "pulse.lua").write_text("""
+        return {
+          accepts = function(payload) return payload == "once" or payload == "repeat" end,
+          dispatch = function(payload, deadline, now)
+            assert(now > deadline)
+            if payload == "repeat" then host.reschedule(deadline + 180) end
+            return nil
+          end
+        }
+    """)
+    return folder
+
+
+def opening_events(root):
+    home = root / "stateless-opening"
+    home.mkdir()
+    first = opening_pack(root / "open-first", "open-first", 'host.schedule("pulse", "once", now + 60)')
+    second = opening_pack(root / "open-second", "open-second", 'host.schedule("pulse", "repeat", now + 60)')
+
+    def pending():
+        return [row for row in latest(home)["state"]["world_schedule"]["events"]
+                if row.get("pack", {}).get("owner") in ("open-first", "open-second")]
+
+    run(home, "new", second, first)
+    one, repeated = pending()
+    assert one["date"] == repeated["date"] == latest(home)["state"]["date"] + 60
+    assert one["sequence"] + 1 == repeated["sequence"]
+    assert one["kind"] == repeated["kind"] == "pack-stateless"
+    assert one["pack"] == dict(owner="open-first", name="pulse", payload="once")
+    assert repeated["pack"] == dict(owner="open-second", name="pulse", payload="repeat")
+
+    for pack in (first, second):
+        (pack / "seed.lua").write_text('error("Opening seed must never run on restore")')
+    run(home, "inspect")
+    run(home, "open", first, reject=True)
+    run(home, "open", first, second)
+    run(home, "equal", second, first)
+    assert pending() == [one, repeated]
+    run(home, "advance", first, second)
+    successor, = pending()
+    assert successor["pack"] == repeated["pack"]
+    assert successor["date"] == repeated["date"] + 180
+    assert successor["sequence"] > repeated["sequence"]
+    run(home, "save", second)
+    assert pending() == [successor]
+
+    for name, statement in (
+        ("invalid-payload", 'host.schedule("pulse", "invalid", now)'),
+        ("missing-handler", 'host.schedule("missing", "once", now)'),
+        ("past-deadline", 'host.schedule("pulse", "once", now - 1)'),
+        ("foreign-event", 'host.schedule("open-first:pulse", "once", now)'),
+    ):
+        broken_home = root / f"{name}-home"
+        broken_home.mkdir()
+        broken = opening_pack(root / name, name, 'host.schedule("pulse", "once", now + 60); ' + statement)
+        run(broken_home, "new", broken, reject=True)
+
+
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
     upgrade(Path(directory))
     follow_up(Path(directory))
+    opening_events(Path(directory))

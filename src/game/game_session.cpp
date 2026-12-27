@@ -25,6 +25,7 @@
 #include "game/mission_board.h"
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
+#include "game/pack_simulation.h"
 #include "game/plot.h"
 #include "game/company_administrators.h"
 #include "game/person_legal.h"
@@ -304,6 +305,7 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
     }, cancellation);
     const std::array<ScriptValue, 1> args{campaignAvailable};
     steps.invoke(*rule, "prepare", args);
+    seedPackOpeningEvents(content, *state.worldSchedule, state.date, cancellation);
 }
 
 void closeOpeningRoute(const ContentSet &content, SessionState &state, std::string_view entry,

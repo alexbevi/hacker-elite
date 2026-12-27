@@ -107,6 +107,9 @@ new queue, company growth precedes generation, and generation precedes expiry
 and interest. Adding an event to a known queue preserves equal-date insertion
 order within the sorted queue.
 
+[Pack opening seeders](sessions.md#opening-stateless-events) can append
+their own events during new-world preparation.
+
 ### Handler registration
 
 The selected pack supplies handlers through the

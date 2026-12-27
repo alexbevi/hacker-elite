@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua seed pack-defined stateless events at world opening.**
-Use declared handlers, checked payloads and explicit dates. Verify that a
-replacement can add an event without a C++ registration and that restoring
-an existing schedule preserves the event's deadline and insertion identity.
+**Deliver a pack-authored inbox notice from a stateless event.**
+Give pack handlers a checked notice operation using their catalog text.
+Verify that a queued event survives restart and its notice appears once
+in the existing mail UI without an event-specific C++ adapter.
 
 ## Desktop and core simulation priorities
 
