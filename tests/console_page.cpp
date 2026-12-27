@@ -1335,10 +1335,12 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     const auto firstSequence = launched.worldSchedule->nextSequence;
     const auto deadline = launched.date + 10;
     const auto victoryEvent = [](const WorldEvent &event) { return event.plotScene() == PlotScene{5, 7}; };
-    const auto releaseCues = [](Desktop &desktop) {
-        return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
+    const auto releaseCues = [](Desktop &desktop, float gain = .25f) {
+        return std::ranges::count_if(desktop.takeSoundCommands(), [&](const SoundCommand &command) {
             const auto *sound = std::get_if<PlaySound>(&command);
-            return sound && sound->resource == "sounds/revelation.wav";
+            if (!sound || sound->resource != "sounds/revelation.wav") return false;
+            require(sound->gain == gain, "Automatic release ignored the selected cue gain");
+            return true;
         });
     };
     const auto releaseTasks = [&] {
@@ -1365,12 +1367,21 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
         const auto target = "30.50.60." + std::to_string(count);
         if (count == 20) {
             auto originalSelection = std::move(fixture.shared->content);
-            for (const auto name : {"outbreak-release", "outbreak-silent"}) {
-                const bool emits = std::string_view(name) == "outbreak-release";
+            struct ReleaseCase {
+                const char *outbreak;
+                const char *feedback;
+                bool emits;
+                bool invalid;
+            };
+            for (const auto &test : {
+                    ReleaseCase{"outbreak-release", "campaign-feedback", true, false},
+                    ReleaseCase{"outbreak-silent", "campaign-feedback", false, false},
+                    ReleaseCase{"outbreak-release", "invalid-campaign-feedback", true, true},
+                }) {
                 fixture.shared->content = std::make_unique<const ContentSet>(
-                    ContentSet::load({base, root / name}, &fixture.shared->data));
+                    ContentSet::load({base, root / test.outbreak, root / test.feedback}, &fixture.shared->data));
                 const auto &selected = *fixture.shared->content;
-                const auto dir = root / (std::string(name) + "-profile");
+                const auto dir = root / (std::string(test.outbreak) + "-" + test.feedback + "-profile");
                 fs::copy(fixture.home, dir, fs::copy_options::recursive);
                 const SessionStorage selectedStorage(dir);
                 auto checkpoint = launched;
@@ -1385,12 +1396,16 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 auto command = prepareInfection(custom, target, selected);
                 custom.commitConsole(command);
                 view.update(now + 1);
-                require(!view.takeError() && releaseCues(view) == (emits ? 1 : 0) &&
-                            bool(custom.tasks()->first("Revelation")) == emits &&
+                const auto diagnostic = view.takeError();
+                require(test.invalid ? diagnostic && diagnostic->find("fixture rejected automatic release feedback") !=
+                                                          std::string::npos : !diagnostic,
+                        "Unexpected campaign feedback diagnostic");
+                require(releaseCues(view, .60f) == (test.emits && !test.invalid ? 1 : 0) &&
+                            bool(custom.tasks()->first("Revelation")) == test.emits &&
                             std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
-                                return event.plotScene() == PlotScene{5, emits ? 5u : 7u} && event.date == deadline;
+                                return event.plotScene() == PlotScene{5, test.emits ? 5u : 7u} && event.date == deadline;
                             }),
-                        "The Desktop inferred a release from a scene or ignored an explicit custom outcome");
+                        "An outbreak did not preserve its release and selected feedback independently");
             }
             fixture.shared->content = std::move(originalSelection);
 

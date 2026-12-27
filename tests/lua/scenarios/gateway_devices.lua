@@ -184,8 +184,8 @@ local function launch_campaign(program)
   return host.capture_selected_task()
 end
 
-local function faith_cues()
-  return host.sounds("sounds/faith.wav", -1)
+local function faith_cues(custom)
+  return host.sounds("sounds/faith.wav", custom and 50 or 25)
 end
 
 local function deadline(seconds)
@@ -210,15 +210,16 @@ local function released_revelation(seconds, program)
   host.set_campaign_fact("revelation-released", 0)
 end
 
-local function faith_without_revelation(program)
+local function faith_without_revelation(program, custom)
   local file = host.install_program(program, 1.0, 1, 10)
   assert(file ~= 0, "Could not install the older Faith executable")
   launch_campaign(program)
-  assert(faith_cues() == 0, "Faith played its CPU cue before receiving work")
+  assert(faith_cues(custom) == 0, "Faith played its CPU cue before receiving work")
   host.tick(110)
   host.update_notice(host.millis())
-  assert(faith_cues() == 1 and host.task_instance(program) == 0 and host.modal()
-         and host.notice() == "No Revelation task is running on this gateway.",
+  local notice = custom and "No active release." or "No Revelation task is running on this gateway."
+  assert(faith_cues(custom) == 1 and host.task_instance(program) == 0 and host.modal()
+         and host.notice() == notice,
          "Faith did not complete with its local-only notice")
   host.dismiss()
   return file
@@ -229,10 +230,10 @@ local function faith_purge(custom, old_file, programs)
   local next_release = launch_campaign("Revelation")
   assert(next_release ~= first_release, "A second Revelation launch reused a live handle")
   local old_faith = launch_campaign(programs.faith)
-  faith_cues()
+  faith_cues(custom)
   host.tick(110)
   host.tick(110)
-  assert(faith_cues() == 2 and host.task_live(old_faith) and host.task_live(first_release)
+  assert(faith_cues(custom) == 2 and host.task_live(old_faith) and host.task_live(first_release)
          and host.task_live(next_release) and not host.modal(), "Older Faith did not keep waiting on each CPU tick")
 
   local version = custom and 2.0 or 2.5
@@ -241,12 +242,13 @@ local function faith_purge(custom, old_file, programs)
   local gateway = host.gateway_snapshot()
   local faith = launch_campaign(programs.faith)
   assert(host.task_version(faith) == version, "Faith did not retain the installed version")
-  faith_cues()
+  faith_cues(custom)
   host.tick(110)
   host.update_notice(host.millis())
+  local notice = custom and "Local release retired." or "Faith purged the local Revelation task."
   assert(not host.task_live(faith) and not host.task_live(first_release) and host.task_live(next_release)
-         and host.task_live(old_faith) and faith_cues() == 2 and host.gateway_snapshot() == gateway
-         and host.modal() and host.notice() == "Faith purged the local Revelation task.",
+         and host.task_live(old_faith) and faith_cues(custom) == 2 and host.gateway_snapshot() == gateway
+         and host.modal() and host.notice() == notice,
          "Faith did not purge the first running Revelation at the selected version boundary")
   host.remove_task(next_release)
   host.remove_task(old_faith)
@@ -306,7 +308,7 @@ local function campaign_programs()
   end
   local seconds = custom and 13 or 11
   released_revelation(seconds, programs.revelation)
-  local gateway = faith_purge(custom, faith_without_revelation(programs.faith), programs)
+  local gateway = faith_purge(custom, faith_without_revelation(programs.faith, custom), programs)
   cpu_order_after_purge(gateway, programs)
   revelation_deadline(custom, gateway, seconds, programs.revelation)
   return nil

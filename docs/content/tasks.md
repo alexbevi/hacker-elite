@@ -349,8 +349,10 @@ session is replaced or restored. Equal deadlines can publish separate
 outcomes.
 
 Desktop consumes each committed release, starts a transient Revelation task
-at the saved campaign version, selects its CPU row and queues
-`sounds/revelation.wav`. Other scheduled scenes do not start a task.
+at the saved campaign version and selects its CPU row. The bundled
+[campaign feedback view](#campaign-task-feedback) chooses
+`sounds/revelation.wav` for the automatic release. Other scheduled scenes do
+not start a task.
 The CPU label uses `hacker-elite:revelation-release.ui.task.title`.
 The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
@@ -378,9 +380,27 @@ before removing a pair. Desktop applies each Faith or Revelation result
 before the scheduler visits the next live task index. A task shifted behind
 that index waits until the next cycle. Work deferred while a background
 world update is pending is serviced before the next CPU cycle after the
-pending update clears. Desktop presents the `faith.ui.*` catalog messages.
-Both tasks are transient.
+pending update clears. The [campaign feedback view](#campaign-task-feedback)
+chooses Faith's cue and catalog notice. Both tasks are transient.
 [Native local Faith task](../evidence/ordinary-missions.md#local-faith-task)
+
+## Campaign task feedback
+
+The selected [campaign feedback view](../../packs/hacker-elite/src/ui/tasks/campaign_feedback.lua)
+receives `handle(event)` and returns the same event. The events are
+`revelation-release` for an automatic release and `faith-waiting`,
+`faith-absent`, or `faith-purged` for a serviced Faith tick. The bundled
+Software menu owns the manual launch cues.
+
+The handler may declare one `host.play(wav, gain_percent)` per event. The WAV
+path is relative to `sounds/`. On Faith events it can also use
+`host.notice(title_key, body_key)` once. Keys resolve in the selected view's
+catalog scope. An active modal retains priority over a new notice.
+
+Desktop validates the feedback and queues the automatic release cue only after
+the task starts. Faith feedback follows the checked task outcome and retains
+CPU callback order. A failed feedback script discards its declarations and
+reports the error. The accepted campaign outcome still takes effect.
 
 ## Agent Directory
 

@@ -30,6 +30,12 @@ def fixture(root, base):
     })
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/gateway_confirmation.lua",
                     confirmation / "layout.lua")
+    feedback = view_pack(root, model["version"], "campaign-feedback", "campaign-task-feedback", {
+        "title": message("Purge utility"),
+        "absent": message("No active release."),
+        "purged": message("Local release retired."),
+    })
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")
     router_id = "task-window-routing"
     routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
     router = view_pack(root, model["version"], "device-router", router_id)

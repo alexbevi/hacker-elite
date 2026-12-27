@@ -3387,14 +3387,59 @@ void Desktop::update(std::uint32_t now) {
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
+namespace {
+struct CampaignFeedback {
+    std::optional<PlaySound> cue;
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+};
+
+CampaignFeedback campaignFeedback(const CatalogLoginData &shared, std::string_view event) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:campaign-task-feedback";
+    const auto &content = *shared.content;
+    CampaignFeedback feedback;
+    const std::array<ScriptValue, 1> args{std::string(event)};
+    const auto result = content.invokeView(target, "handle", args, {
+        ViewAudio::cue("play", feedback.cue),
+        {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            if (feedback.notice || event == "revelation-release")
+                throw std::runtime_error("Invalid campaign task notice");
+            const auto lookup = [&](const ScriptValue &key) {
+                return content.viewText(target, shared.locale, ViewArguments::string(key));
+            };
+            feedback.notice.emplace(lookup(values[0]), lookup(values[1]));
+            return {};
+        }}
+    });
+    if (result != event) throw std::runtime_error("Unexpected campaign feedback result");
+    return feedback;
+}
+
+std::string_view faithFeedbackEvent(FaithOutcome outcome) {
+    switch (outcome) {
+    case FaithOutcome::Waiting: return "faith-waiting";
+    case FaithOutcome::NoRevelation: return "faith-absent";
+    case FaithOutcome::Purged: return "faith-purged";
+    }
+    throw std::logic_error("Unknown Faith outcome");
+}
+}
+
 void Desktop::serviceRevelationRelease() {
     if (!live()) return;
     const auto releases = _session->takeRevelationReleases();
     if (_session->state()->obituary) return;
     for (std::size_t i = 0; i < releases; ++i) {
         try {
-            _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
+            auto feedback = campaignFeedback(*_shared, "revelation-release");
+            if (feedback.cue) _sounds.stage(std::move(*feedback.cue));
             _sounds.preparePublication();
+        } catch (const std::exception &error) {
+            _sounds.discardStaged();
+            record("desktop.campaign-feedback", error.what());
+            _viewFailure = true;
+        }
+        try {
             _session->startRevelationRelease(_taskClock ? _taskClock() : _now);
             _sounds.publish();
         } catch (const std::exception &error) {
@@ -3416,20 +3461,15 @@ void Desktop::serviceCampaignTask(const TaskRecord &task) {
     if (kind == CampaignTaskKind::None) return;
     auto *tasks = _session->tasks();
     if (!tasks->active()) return;
+    std::optional<FaithOutcome> faith;
     try {
         if (kind == CampaignTaskKind::Revelation) {
             if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
                 publishGatewayDestruction(*change);
                 if (live()) tasks->remove(task.handle, TaskRetirement::Finished);
             }
-        } else if (const auto result = _session->applyFaithTick(task.handle)) {
-            _taskSounds.emplace_back(PlaySound{"sounds/faith.wav", .25f});
-            if (*result != FaithOutcome::Waiting) {
-                const auto &catalogs = _shared->content->catalogs();
-                const auto body = *result == FaithOutcome::Purged ? "faith.ui.purged" : "faith.ui.no-revelation";
-                _messages.show(catalogs.lookup(_shared->locale, "hacker-elite:faith.ui.title"),
-                               catalogs.lookup(_shared->locale, std::string("hacker-elite:") + body), _now);
-            }
+        } else {
+            faith = _session->applyFaithTick(task.handle);
         }
     } catch (const std::exception &error) {
         record(kind == CampaignTaskKind::Faith ? "desktop.faith" : "desktop.revelation-release", error.what());
@@ -3438,6 +3478,17 @@ void Desktop::serviceCampaignTask(const TaskRecord &task) {
             try { tasks->remove(task.handle, TaskRetirement::Failed); }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
+    }
+
+    if (!faith) return;
+    try {
+        auto feedback = campaignFeedback(*_shared, faithFeedbackEvent(*faith));
+        if (feedback.cue) _taskSounds.emplace_back(std::move(*feedback.cue));
+        if (feedback.notice)
+            _messages.show(feedback.notice->first, feedback.notice->second, _now);
+    } catch (const std::exception &error) {
+        record("desktop.campaign-feedback", error.what());
+        _viewFailure = true;
     }
 }
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {

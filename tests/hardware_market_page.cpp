@@ -282,7 +282,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     if (custom)
         arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
                                            "--pack", utf8(root / "sensor-view"), "--pack", utf8(root / "confirmation-view"),
-                                           "--pack", utf8(root / "device-router"), "--dev-pack", utf8(base)});
+                                           "--pack", utf8(root / "device-router"), "--pack", utf8(root / "campaign-feedback"),
+                                           "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);

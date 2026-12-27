@@ -12,7 +12,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 if __name__ == '__main__':
     binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:5]]
@@ -56,6 +56,18 @@ if __name__ == '__main__':
     host.schedule_scene(date + 10, 8, 1)
     return nil
 end}''')
+        feedback = view_pack(root, model["version"], "campaign-feedback", "campaign-task-feedback")
+        shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")
+        rejected_feedback = view_pack(root, model["version"], "invalid-campaign-feedback", "campaign-task-feedback")
+        (rejected_feedback / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(event)
+    host.play("revelation.wav", 60)
+    error("fixture rejected automatic release feedback")
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+
         for name, enabled in (("outbreak-release", True), ("outbreak-silent", False)):
             pack = root / name
             manifest = gameplay_pack(pack)

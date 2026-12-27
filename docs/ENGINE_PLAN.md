@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign task feedback into Lua.**
-Deliver the automatic Revelation release and serviced Faith outcomes to
-the pack. Let Lua choose the cue and any notice. Preserve CPU callback
-ordering, the world-update gate, and staged publication on an accepted
-release. Verify installed and automatic release paths with existing scenarios.
+**Move installed log-tool selection into Lua.**
+Map the installed Log Deleter, Log Undeleter, and Log Modifier to their typed
+task capabilities through the pack. Preserve the live file check, task
+version and checked log operations. Verify bundled and replacement launch
+through the Software menu and its existing Lua scenarios.
 
 ## Desktop and core simulation priorities
 
