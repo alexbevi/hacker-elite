@@ -12,7 +12,7 @@ namespace HackerElite {
 RevelationTrackerWindow::RevelationTrackerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                                  MessageBox &messages, GameSession &session, TaskHandle task,
                                                  std::uint32_t now, std::string target,
-                                                 std::shared_ptr<const ContentSet> accepted, RouteAction routeAction)
+                                                 std::shared_ptr<const ContentSet> accepted, TaskWindowActionHandler routeAction)
     : _renderer(renderer), _shared(shared), _session(session), _buttons(buttons), _messages(messages),
       _task(task), _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
     using enum ScriptKind;
@@ -141,8 +141,8 @@ void RevelationTrackerWindow::update(std::uint32_t now) {
         auto state = content().invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
             if (!command->argument.empty()) throw std::runtime_error("Unexpected Revelation Tracker command argument");
-            if (command->name == "close") _routeAction(content(), Action::Close);
-            else if (command->name == "select") _routeAction(content(), Action::Select);
+            if (command->name == "close") _routeAction(content(), TaskWindowAction::Close);
+            else if (command->name == "select") _routeAction(content(), TaskWindowAction::Select);
             else throw std::runtime_error("Unknown Revelation Tracker command");
             if (!active()) return;
         }

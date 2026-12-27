@@ -23,7 +23,8 @@ public:
 
     TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
               GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds, std::uint32_t now,
-              std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver);
+              std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,
+              TaskWindowActionHandler routeAction);
     TaskHandle task() const override;
     bool active() const override;
     bool animating() const override;

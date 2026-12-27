@@ -32,10 +32,13 @@ struct IpLookupWindow::State final : IpLookupPresentation {
     std::shared_ptr<Button> field;
     std::unique_ptr<LoginInput> input;
     std::function<void(const SessionState &, const std::function<void()> &)> publish;
+    TaskWindowActionHandler routeAction;
+
     State(ViewSource shared, ButtonManager &manager, GameSession &game, TaskHandle task, std::uint32_t time,
-          std::string layout, decltype(publish) operation)
+          std::string layout, decltype(publish) operation, TaskWindowActionHandler route)
         : source(std::move(shared)), buttons(manager), session(game), handle(task), revision(game.revision()),
-          now(time), probe(game.ipProbe(task)), target(std::move(layout)), publish(std::move(operation)) {}
+          now(time), probe(game.ipProbe(task)), target(std::move(layout)), publish(std::move(operation)),
+          routeAction(std::move(route)) {}
     ~State() { retire(); }
     void retire() noexcept {
         alive = false;
@@ -81,9 +84,8 @@ struct IpLookupWindow::State final : IpLookupPresentation {
             if (name == "go") session.goIpLookup(handle, now);
             else if (name == "focus") buttons.highlight(field);
             else if (name == "close") {
-                session.tasks()->remove(handle, TaskRetirement::Closed);
-                retire();
-                return;
+                routeAction(source.content, TaskWindowAction::Close);
+                if (!active()) retire();
             } else throw std::runtime_error("Unknown IP Lookup command");
         }
         if (!next.state.empty()) viewState = std::move(next.state);
@@ -93,9 +95,9 @@ struct IpLookupWindow::State final : IpLookupPresentation {
 IpLookupWindow::IpLookupWindow(
     SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages, GameSession &session,
     TaskHandle task, std::uint32_t now, std::string target,
-    std::function<void(const SessionState &, const std::function<void()> &)> publishWorld)
+    std::function<void(const SessionState &, const std::function<void()> &)> publishWorld, TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(std::move(source), buttons, session, task, now,
-                                     std::move(target), std::move(publishWorld))) {
+                                     std::move(target), std::move(publishWorld), std::move(routeAction))) {
     using enum ScriptKind;
     using namespace ViewArguments;
     auto &s = *_state;

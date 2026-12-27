@@ -1748,9 +1748,9 @@ requests `sounds/tracebleep.wav` at 25% gain.
 The view uses the [task panel](runtime.md#task-panels) bindings. It draws a
 passive caption over a two-color gradient, with separate Close and Audio
 controls. The observation supplies the gradient's dynamic channels and the
-mute state selects the artwork. The view can request `close` or
-`toggle-audio`. It maps `title` and the eight status phases above to catalog
-keys. The earlier Trace Tracker-specific composition calls have been replaced
+mute state selects the artwork. The view can send `close` through the
+[desktop task router](runtime.md#desktop-task-window-routing) or request
+`toggle-audio`. It maps `title` and the eight status phases above to catalog keys. The earlier Trace Tracker-specific composition calls have been replaced
 by the shared canvas API.
 
 With the pointer over the Tracker, [development reload](runtime.md#development-reload)

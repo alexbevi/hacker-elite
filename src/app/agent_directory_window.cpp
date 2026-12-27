@@ -9,9 +9,10 @@ namespace HackerElite {
 
 AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                            MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                                           std::string target, std::shared_ptr<const ContentSet> accepted)
+                                           std::string target, std::shared_ptr<const ContentSet> accepted,
+                                           TaskWindowActionHandler routeAction)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _session(session), _task(task),
-      _target(std::move(target)), _accepted(std::move(accepted)) {
+      _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
     compose(content(), content().invokeView(_target, "open", {}, {}), now);
 }
 
@@ -95,10 +96,11 @@ void AgentDirectoryWindow::update(std::uint32_t now) {
         if (command) {
             if (command->name != "close" || !command->argument.empty())
                 throw std::runtime_error("Unknown Agent Directory command");
-            _session.tasks()->remove(_task, TaskRetirement::Closed);
-            return;
+            _routeAction(content(), TaskWindowAction::Close);
+            if (!active()) return;
+        } else if (state != _page.state) {
+            compose(content(), std::move(state), now);
         }
-        if (state != _page.state) compose(content(), std::move(state), now);
     }
     _page.canvas->update(now);
 }

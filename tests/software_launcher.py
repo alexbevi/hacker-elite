@@ -26,6 +26,7 @@ def fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/software_launcher.lua", root / "launcher.lua")
     shutil.copyfile(tests / "lua/scenarios/revelation_tracker.lua", root / "revelation_tracker.lua")
     shutil.copyfile(tests / "lua/scenarios/ip_lookup_window.lua", root / "ip_lookup_window.lua")
+    shutil.copyfile(tests / "lua/scenarios/task_window_routing.lua", root / "task_window_routing.lua")
     manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     launch_target = "software.launch"
     folder = root / "software-task-launch"
@@ -119,6 +120,11 @@ end}
         (reload_pack / (phase + ".lua")).write_text(script, encoding="utf-8")
     shutil.copyfile(reload_pack / "listening.json", reload_pack / "manifest.json")
 
+    keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)
+    (keep_open / "layout.lua").write_text(router_source.replace(
+        prefix, prefix + '''  if phase == "close" and capability ~= "revelation-tracker" then return capability end
+'''), encoding="utf-8")
+
     deferred = '''  if capability == "revelation-tracker" and phase == "launch" then return capability end
 '''
     invalid = '''  if capability == "revelation-tracker" then
@@ -156,6 +162,8 @@ end}
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
     (lookup_art / "go.tif").write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
+    for suffix in ("", "_h", "_c"):
+        (lookup_art / ("play" + suffix + ".tif")).write_bytes(tiff(15, 15, 3, bytes((80, 160, 30)) * 225))
     (root / "file-utility-del.tif").write_bytes(tiff(20, 15, 3, bytes((160, 80, 30)) * 20 * 15))
     for name in ("close", "close_h", "close_c"):
         image = root / "graphics" / (name + ".tif")

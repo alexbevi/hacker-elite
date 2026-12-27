@@ -3952,11 +3952,34 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
             else publish();
         }, &_taskSounds));
 }
+TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task, std::string_view capability) {
+    return [this, task, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
+        auto *tasks = _session->tasks();
+        if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
+            return;
+        const auto phase = action == TaskWindowAction::Select ? "focus" : "close";
+        const auto expected = action == TaskWindowAction::Select ? "select" : "close";
+        const auto choice = taskWindowRoute(content, capability, phase, true);
+        if (!choice.command) return;
+        if (choice.command->name != expected || !choice.command->argument.empty())
+            throw std::runtime_error("Incompatible task window action");
+        if (action == TaskWindowAction::Select) {
+            tasks->select(task);
+            return;
+        }
+        try {
+            tasks->remove(task, TaskRetirement::Closed);
+        } catch (...) {
+            if (!tasks->active()) tasks->cancel();
+            throw;
+        }
+    };
+}
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, now,
-        [this] {
+        taskWindowActions(task, "voice-analyser"), [this] {
             const auto *phone = _remotePage.get<VoicePhonePage>();
             return phone ? phone->observation() : std::nullopt;
         }, VoiceAnalyserClock{},
@@ -3988,33 +4011,19 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string ta
     };
     _taskWindows.add(std::make_unique<IpLookupWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, *_session, task, now,
-        std::move(target), publish));
+        std::move(target), publish, taskWindowActions(task, "ip-lookup")));
 }
 void Desktop::presentAgentDirectory(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task, "agent-directory")));
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second,
-        [this, task](const ContentSet &content, auto action) {
-            using Action = RevelationTrackerWindow::Action;
-            auto *tasks = _session->tasks();
-            if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
-                return;
-            const auto phase = action == Action::Select ? "focus" : "close";
-            const auto expected = action == Action::Select ? "select" : "close";
-            const auto choice = taskWindowRoute(content, "revelation-tracker", phase, true);
-            if (!choice.command) return;
-            if (choice.command->name != expected || !choice.command->argument.empty())
-                throw std::runtime_error("Incompatible task window action");
-            if (action == Action::Select) tasks->select(task);
-            else tasks->remove(task, TaskRetirement::Closed);
-        }));
+        accepted == _viewSources.end() ? nullptr : accepted->second, taskWindowActions(task, "revelation-tracker")));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
@@ -4038,19 +4047,13 @@ void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::strin
             return std::pair{state->highlight(clock, tracing()), state->audio};
         },
         [this, task](std::string_view name) {
-            if (name == "toggle-audio") return _session->toggleTraceTrackerAudio(task);
-            if (name != "close") throw std::runtime_error("Unknown Trace Tracker command");
-            try {
-                _session->tasks()->remove(task, TaskRetirement::Closed);
-            } catch (...) {
-                if (!_session->tasks()->active()) _session->tasks()->cancel();
-                throw;
-            }
+            if (name != "toggle-audio") throw std::runtime_error("Unknown Trace Tracker command");
+            _session->toggleTraceTrackerAudio(task);
         },
     };
     _taskWindows.add(std::make_unique<TaskPanel>(*_renderer, *_shared, _buttons, _messages, *_session, task,
         _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
-        std::move(driver)));
+        std::move(driver), taskWindowActions(task, "trace-tracker")));
 }
 void Desktop::presentSecurityBypass(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");

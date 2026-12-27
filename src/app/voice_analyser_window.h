@@ -16,7 +16,8 @@ class VoiceAnalyserWindow : public ReloadableTaskWindow {
     // Destruction hides the controls; Close removes the transient task.
     VoiceAnalyserWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
         MessageBox &messages, GameSession &session, TaskHandle task, std::vector<SoundCommand> &audio,
-        std::uint32_t now, std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
+        std::uint32_t now, TaskWindowActionHandler routeAction,
+        std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock clock = {},
         VoicePlaybackPreparation playback = {}, std::string target = "hacker-elite:voice-analyser-window",
         std::shared_ptr<const ContentSet> accepted = {});
     ~VoiceAnalyserWindow() override;

@@ -63,6 +63,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     std::function<std::optional<VoicePhoneObservation>()> observePhone;
     VoiceAnalyserClock clock;
     VoicePlaybackPreparation playback;
+    TaskWindowActionHandler routeAction;
     std::shared_ptr<CaptionReveal> reveal;
     CatalogSelection captionSelection;
     VoiceAnalyserCaption captionKind = VoiceAnalyserCaption::AwaitingVoice;
@@ -71,10 +72,11 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     State(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, MessageBox &m,
           GameSession &s, TaskHandle h, std::vector<SoundCommand> &a, std::uint32_t tick,
           std::function<std::optional<VoicePhoneObservation>()> phone, VoiceAnalyserClock timer,
-          VoicePlaybackPreparation playback, std::string viewTarget, std::shared_ptr<const ContentSet> viewContent)
+          VoicePlaybackPreparation playback, std::string viewTarget, std::shared_ptr<const ContentSet> viewContent,
+          TaskWindowActionHandler route)
         : renderer(r), shared(data), accepted(std::move(viewContent)), buttons(b), messages(m), session(s), handle(h),
           audio(a), revision(s.revision()), now(tick), target(std::move(viewTarget)), observePhone(std::move(phone)),
-          clock(std::move(timer)), playback(std::move(playback)) {
+          clock(std::move(timer)), playback(std::move(playback)), routeAction(std::move(route)) {
         if (!clock) clock = [] { return double(SDL_GetTicksNS()) / 1000000.0; };
     }
     ~State() { retire(); }
@@ -105,8 +107,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             throw std::runtime_error("Invalid Voice Analyser view action");
         if (!result.command) return;
         if (result.command->name == "close") {
-            session.tasks()->remove(handle, TaskRetirement::Closed);
-            retire();
+            routeAction(content(), TaskWindowAction::Close);
+            if (!active()) retire();
         } else if (result.command->name == "select") {
             session.selectVoiceAnalyser(handle);
         } else if (result.command->name == "play" && ready()) {
@@ -260,10 +262,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
 };
 VoiceAnalyserWindow::VoiceAnalyserWindow(SDL_Renderer &renderer, const CatalogLoginData &shared,
     ButtonManager &buttons, MessageBox &messages, GameSession &session, TaskHandle task,
-    std::vector<SoundCommand> &audio, std::uint32_t now, std::function<std::optional<VoicePhoneObservation>()> phone,
+    std::vector<SoundCommand> &audio, std::uint32_t now, TaskWindowActionHandler routeAction,
+    std::function<std::optional<VoicePhoneObservation>()> phone,
     VoiceAnalyserClock clock, VoicePlaybackPreparation playback, std::string target, std::shared_ptr<const ContentSet> accepted)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, task, audio, now, std::move(phone),
-                                   std::move(clock), std::move(playback), std::move(target), std::move(accepted))) {
+                                   std::move(clock), std::move(playback), std::move(target), std::move(accepted),
+                                   std::move(routeAction))) {
     auto &s = *_state;
     if (!session.voiceAnalyser(task)) throw std::runtime_error("Voice Analyser task is not current");
     s.viewState = s.content().invokeView(s.target, "open", {}, {});

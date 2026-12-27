@@ -427,7 +427,8 @@ supplies a text reference for `handle` or `identity`, using the catalog key
 when the name is concealed. Pass that reference to `host.text`. Include
 `instance` in control IDs so simultaneously installed controls have distinct
 identities. `handle(state, action, count)` returns the next page state.
-`host.command("close", "")` requests retirement of the live task.
+`host.command("close", "")` requests retirement through the
+[desktop task router](runtime.md#desktop-task-window-routing).
 
 ### Agent Directory launch rule
 

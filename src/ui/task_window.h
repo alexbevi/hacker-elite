@@ -2,11 +2,15 @@
 #pragma once
 
 #include "game/task_registry.h"
+#include <functional>
 #include <memory>
 
 namespace HackerElite {
 class Button;
 class ContentSet;
+enum class TaskWindowAction { Select, Close };
+using TaskWindowActionHandler = std::function<void(const ContentSet &, TaskWindowAction)>;
+
 class TaskWindow {
 public:
     virtual ~TaskWindow() = default;

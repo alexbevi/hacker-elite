@@ -5,19 +5,15 @@
 #include "game/session_hud_state.h"
 #include "ui/scroll_text.h"
 #include "ui/task_window.h"
-#include <functional>
 
 namespace HackerElite {
 class GameSession;
 
 class RevelationTrackerWindow : public ReloadableTaskWindow {
 public:
-    enum class Action { Select, Close };
-    using RouteAction = std::function<void(const ContentSet &, Action)>;
-
     RevelationTrackerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                             MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                            std::string target, std::shared_ptr<const ContentSet> accepted, RouteAction routeAction);
+                            std::string target, std::shared_ptr<const ContentSet> accepted, TaskWindowActionHandler routeAction);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
@@ -51,7 +47,7 @@ private:
     std::string _state;
     std::optional<std::uint32_t> _wake;
     std::shared_ptr<const ContentSet> _accepted;
-    RouteAction _routeAction;
+    TaskWindowActionHandler _routeAction;
     Page _page;
     std::optional<std::vector<RevelationTrackerSite>> _displayed;
 };

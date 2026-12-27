@@ -639,6 +639,62 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     !desktop.buttons().get("svb_priority 0"),
                 "Closing the pack Trace Tracker retained its task or controls");
     }
+    for (const bool keepOpen : {false, true}) {
+        auto shared = sharedData(keepOpen ? "task-keep-open" : "");
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        const auto launch = [&](const char *title, float version, std::size_t slot) {
+            require(model.gateway.files.insert({title, 2, 2, 0, 0, version, 1}, slot).has_value(),
+                    "Cannot install the task-window fixture");
+            const auto handle = session.runInstalledSoftware(title, version, *shared->content, shared->locale,
+                                                              nullptr, std::nullopt, shared->resources->reader());
+            require(handle.has_value(), "Cannot start the task-window fixture");
+            return *handle;
+        };
+        const auto survivor = launch("Revelation_Tracker", 1, 7);
+        std::uint32_t now = 1502;
+        const auto show = [&](std::string_view row) {
+            desktop.update(now++);
+            desktop.buttons().activate(row);
+            desktop.update(now++);
+            now += 500;
+            desktop.update(now++);
+        };
+        show("svb_priority 0");
+        const auto survivorControl = "revelation_tracker_title " + std::to_string(survivor.instance);
+        const Test::InspectionScenario windows(*renderer, *window, root, "task_window_routing.lua");
+        struct Tool {
+            const char *title;
+            const char *close;
+            float version;
+        };
+        for (const auto &tool : std::array{
+                 Tool{"IP_Lookup", "iplookup_close", 1},
+                 Tool{"Uplink_Agent_List", "agent_directory_close", 1},
+                 Tool{"Voice_Analyser", "analyser_close", 2},
+                 Tool{"Trace_Tracker", "tracetracker_close", 2},
+             }) {
+            const auto task = launch(tool.title, tool.version, 10);
+            show("svb_priority 1");
+            const auto close = std::string(tool.close) + " " + std::to_string(task.instance);
+            const auto error = desktop.takeError();
+            require(!error && desktop.buttons().get(close),
+                    ("Cannot open " + std::string(tool.title) + ": " + error.value_or("missing controls")).c_str());
+            now = windows("close", desktop, *shared, now, {
+                {"close_id", {}, ScriptKind::String, [&](auto) { return close; }},
+                {"survivor_id", {}, ScriptKind::String, [&](auto) { return survivorControl; }},
+                {"task_present", {}, ScriptKind::Boolean, [&](auto) { return session.tasks()->contains(task); }},
+                {"survivor_present", {}, ScriptKind::Boolean, [&](auto) { return session.tasks()->contains(survivor); }},
+                {"keep_open", {}, ScriptKind::Boolean, [&](auto) { return keepOpen; }},
+            });
+            if (keepOpen) session.tasks()->remove(task, TaskRetirement::Closed);
+            model.gateway.files.erase(model.gateway.files.atMemory(10)->id);
+        }
+    }
     for (const std::string_view variant : {"", "tracker-view", "tracker-error", "tracker-route",
                                            "tracker-invalid-route", "tracker-reload", "task-launch"}) {
         const std::string program = variant == "task-launch" ? "Pack_Campaign_Tracker" : "Revelation_Tracker";

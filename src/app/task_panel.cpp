@@ -49,14 +49,15 @@ struct TaskPanel::State final : TaskPanelPresentation {
     std::string target, viewState;
     std::shared_ptr<const ContentSet> accepted;
     Driver driver;
+    TaskWindowActionHandler routeAction;
     Panel panel;
 
     State(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, MessageBox &m, GameSession &s, TaskHandle task,
           std::vector<SoundCommand> &audio, std::uint32_t tick, std::string name, std::shared_ptr<const ContentSet> source,
-          Driver behavior)
+          Driver behavior, TaskWindowActionHandler route)
         : renderer(r), shared(data), buttons(b), messages(m), session(s), handle(task), sounds(audio),
           revision(s.revision()), started(tick), now(tick), target(std::move(name)), accepted(std::move(source)),
-          driver(std::move(behavior)) {}
+          driver(std::move(behavior)), routeAction(std::move(route)) {}
 
     const ContentSet &content() const { return accepted ? *accepted : *shared.content; }
 
@@ -151,9 +152,10 @@ struct TaskPanel::State final : TaskPanelPresentation {
 
 TaskPanel::TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds,
-                     std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver)
+                     std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,
+                     TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, task, sounds, now, std::move(target),
-                                     std::move(accepted), std::move(driver))) {
+                                     std::move(accepted), std::move(driver), std::move(routeAction))) {
     auto &s = *_state;
     ButtonManager::Replacement replacement(buttons, {});
     s.viewState = s.content().invokeView(s.target, "open", {}, {});
@@ -217,7 +219,8 @@ void TaskPanel::update(std::uint32_t now, bool blocked) {
         s.viewState = std::move(result.state);
         if (!result.command) continue;
         if (!result.command->argument.empty()) throw std::runtime_error("Unexpected task panel command argument");
-        s.driver.command(result.command->name);
+        if (result.command->name == "close") s.routeAction(s.content(), TaskWindowAction::Close);
+        else s.driver.command(result.command->name);
         if (!active()) return;
     }
 }

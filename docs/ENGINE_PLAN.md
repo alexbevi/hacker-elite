@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend task-window close routing to four more scripted tool windows.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) for IP
-Lookup, Agent Directory, Voice Analyser and Trace Tracker. Keep tool progress
-and revocable controls under checked session operations. Verify that the
-selected shell can close each tool and preserve the other running tasks.
+**Route file-tool selection and close through the Lua shell.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) for
+File Copier, File Deleter and Defrag. Keep the typed file-tool commands as
+the publication boundary. Verify that an ignored close leaves running work
+intact and an accepted Defrag close publishes its in-progress compaction
+through the checked session operation.
 
 ## Desktop and core simulation priorities
 

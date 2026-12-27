@@ -11,7 +11,7 @@ class AgentDirectoryWindow : public ReloadableTaskWindow {
 public:
     AgentDirectoryWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now,
-                         std::string target, std::shared_ptr<const ContentSet> accepted);
+                         std::string target, std::shared_ptr<const ContentSet> accepted, TaskWindowActionHandler routeAction);
 
     TaskHandle task() const override { return _task; }
     bool active() const override;
@@ -39,6 +39,7 @@ private:
     TaskHandle _task;
     std::string _target;
     std::shared_ptr<const ContentSet> _accepted;
+    TaskWindowActionHandler _routeAction;
     Page _page;
 };
 } // namespace HackerElite

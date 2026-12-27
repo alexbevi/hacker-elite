@@ -588,7 +588,8 @@ and returns `"window"`. Use the instance in each registration ID.
 
 `handle(state, action, ready)` returns the same state and can emit one
 `host.command` with an empty argument. `select` starts follow-mouse selection,
-`close` retires the task, and `play` requires a ready sample. The host validates
+`close` requests retirement through the [desktop task router](runtime.md#desktop-task-window-routing),
+and `play` requires a ready sample. The host validates
 the entire layout before attaching the view and discards pending releases when
 modal input blocks the task window.
 

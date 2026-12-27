@@ -219,7 +219,7 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
     double now=.75; auto phone=std::make_unique<VoicePhonePage>(renderer,shared,buttons,messages,f.game,*f.game.state(),1,[&]{return now;});
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
-    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
+    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return phone?phone->observation():std::nullopt;},[&]{return now;});
     const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};
     const auto tick=[&] {
         window->update(static_cast<std::uint32_t>(now),false);
@@ -314,7 +314,11 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     ButtonManager::Replacement attachment(retired, {});
     attachment.attach(retiredControls); attachment.commit(); retired.activate(callback->id());
     require(audio.size()==1,"Retired callback emitted audio");
-    auto recreated=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,static_cast<std::uint32_t>(now),[] {return std::optional<VoicePhoneObservation>{};},[&]{return now;});
+    bool closeRequested = false;
+    auto recreated = std::make_unique<VoiceAnalyserWindow>(
+        renderer, shared, buttons, messages, f.game, h, audio, static_cast<std::uint32_t>(now),
+        [&](const ContentSet &, TaskWindowAction action) { closeRequested = action == TaskWindowAction::Close; },
+        [] { return std::optional<VoicePhoneObservation>{}; }, [&] { return now; });
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Recreated window retained ready phase");
     require(f.game.voiceAnalyser(h)->followMouse,"Recreation reset the retained follow-mouse flag");
     const auto slot=f.addSample();const auto *file=f.game.state()->gateway.files.atMemory(slot);
@@ -326,7 +330,7 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     require(buttons.get(id("analyser_title"))->bounds.x==11 && buttons.get(id("analyser_title"))->bounds.y==101,
         "Source movement lost event time or native offsets");
     buttons.activate(id("analyser_close"));recreated->update(static_cast<std::uint32_t>(now)+1,false);
-    require(!f.game.voiceAnalyser(h),"Close left task active");
+    require(closeRequested && f.game.voiceAnalyser(h), "Close did not request retirement through the host");
 }
 void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
     const auto &shared = *f.shared;
@@ -341,7 +345,7 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     const auto slot = f.addSample();
     const auto open = [&](std::shared_ptr<const ContentSet> accepted) {
         return std::make_unique<VoiceAnalyserWindow>(renderer, shared, buttons, messages, f.game, task, audio, now,
-            std::function<std::optional<VoicePhoneObservation>()>{}, [&] { return double(now); },
+            TaskWindowActionHandler{}, std::function<std::optional<VoicePhoneObservation>()>{}, [&] { return double(now); },
             VoicePlaybackPreparation{}, "hacker-elite:voice-analyser-window", std::move(accepted));
     };
     auto window = open({});
@@ -506,7 +510,7 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     now=75.5;page->update(1001);
     require(f.record()==worldBeforePage,"Voice construction or waveform changed gameplay state/RNG");
     const auto h=f.launch();std::vector<SoundCommand> audio;
-    VoiceAnalyserWindow window(renderer,shared,buttons,messages,f.game,h,audio,tick,[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
+    VoiceAnalyserWindow window(renderer,shared,buttons,messages,f.game,h,audio,tick,{},[]{return std::optional<VoicePhoneObservation>{};},[&]{return now;},
         [&](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             return page?page->preparePlayback(action,name):nullptr;
         });
@@ -785,7 +789,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto target=f.gatewayTarget(h,slot);f.game.commitFileTarget(target);require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Version 1 accepted file input");ready(f,h,view);}
     {Fixture f(root,data,base,font,"bad-text",2,"bad-text");const auto h=f.launch();ButtonManager b;std::vector<SoundCommand>a;
         MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
-        const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,*f.shared,b,m,f.game,h,a,0,{});});
+        const auto before=f.record();rejects([&]{VoiceAnalyserWindow v(*renderer,*f.shared,b,m,f.game,h,a,0,{},{});});
         require(f.record()==before && b.drawing().empty(),"Bad catalog published controls or world");}
     {Fixture f(root,data,base,font,"error",2,"error");const auto slot=f.addSample();const auto h=f.launch();auto view=std::make_shared<View>();f.game.attachVoiceAnalyser(h,view);
         const auto before=f.record();rejects([&]{f.gatewayTarget(h,slot);});require(f.record()==before && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Failed selected load fell back or published");}
