@@ -23,6 +23,24 @@ def fixtures(root, base):
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     scroll_images(root)
     manifest = json.loads((base / "manifest.json").read_text())
+    directory = root / "presentation-update"
+    pack = gameplay_pack(directory)
+    pack["id"] = "org.example.presentation-update"
+    pack["requires"] = ["catalogs-v1", "views-v1"]
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
+    del pack["behaviors"], pack["replacements"]
+    pack["views"] = {
+        "update": {"script": "scripts/update.lua", "replaces": "hacker-elite:desktop-update"}
+    }
+    write_json(directory / "manifest.json", pack)
+    (directory / "scripts/update.lua").write_text("""local ticks = 0
+return { update = function()
+    ticks = ticks + 1
+    if ticks == 2 then error("presentation-private-marker") end
+    host.hud()
+    return "updated"
+end }
+""")
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"

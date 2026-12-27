@@ -51,7 +51,7 @@ struct Fixture {
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
-            name == "send-provider" || name == "interest-glyph" || name == "reward-glyph")
+            name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update")
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
@@ -761,6 +761,23 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
 
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
+    {
+        Fixture f(root, data, base, font, example, "presentation-update");
+        auto &state = *f.session.state();
+        require(f.session.usesGameplay(ContentSet::load({base}, &f.shared->data)),
+                "Desktop presentation replacement changed gameplay identity");
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        state.speed = 0;
+        const auto before = f.encoded();
+        desktop.update(1001);
+        const auto error = desktop.takeError();
+        require(error == "desktop-update: Desktop presentation update failed" &&
+                    desktop.messages().visible() && f.encoded() == before,
+                "Retained presentation failure exposed details or changed the paused world");
+        desktop.update(1002);
+        require(!desktop.takeError(), "Failed presentation instance ran again");
+    }
     {
         Fixture f(root, data, base, font, example, "world-proposals");
         auto &state = *f.session.state();

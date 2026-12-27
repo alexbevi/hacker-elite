@@ -169,6 +169,12 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"stub_flag", {String, String, Boolean}, Nil, cues.stub()},
         {"expect_route_style", {String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
+            auto program = content.activateView(test.target, cues.bindings());
+            auto result = std::get<std::string>(program->invoke("update", args));
+            cues.verify();
+            return result;
+        }},
         {"step_route", {String, String, String, Boolean, Integer, Integer}, String, callView},
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},

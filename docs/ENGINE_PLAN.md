@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop update phase order into Lua.**
-Start with the presentation services that run after input. Preserve the
-existing timer boundaries, pause behavior and stop points when the desktop
-retires. Reuse a retained presentation instance and measure the update cost.
+**Move desktop action and task service order into Lua.**
+Extend the retained presentation update to sequence action consumption,
+dialler and form timers, task updates, and final dialog and tooltip work.
+Keep checked task publication and stop when the Desktop retires.
 
 ## Desktop and core simulation priorities
 

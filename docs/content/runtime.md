@@ -1120,6 +1120,26 @@ keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
 A rejected policy leaves the selection in place and reports a view error.
 A view pack can replace the policy through normal view selection.
 
+### Desktop presentation update
+
+A Desktop retains the selected
+[`hacker-elite:desktop-update`](../../packs/hacker-elite/src/app/desktop_update.lua)
+view. After security has published its result, Desktop calls
+`update(running, expanded, layout, remote_first)` and expects `"updated"`.
+All operations use the current frame's monotonic tick. The arguments
+describe the current game speed, open map or layout, and whether the remote
+page is updated ahead of the retained LAN view.
+
+The view sequences `hud`, `expanded_map` or `compact_map`, `launcher`,
+`finance`, `inspection`, `notification_pane`, `composer`, `memory`,
+`links`, `public_form`, `remote`, `lan`, and `bank_account`. These hosts
+update existing view instances. The default gates finance, memory, links and
+bank refreshes on game speed while presentation timers keep using the frame
+clock. Native code retains view lifetimes, action consumption, task
+progression and the stop checks after world publication. The view contributes
+only to presentation selection. A runtime failure retires the instance and
+reports one generic view error.
+
 ### Desktop task-window routing
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`

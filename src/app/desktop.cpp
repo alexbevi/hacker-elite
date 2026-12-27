@@ -156,6 +156,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     }
     if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
+    preparePresentationUpdate(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3303,6 +3304,74 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     serviceErrors(now);
     serviceTasks(now);
 }
+void Desktop::preparePresentationUpdate(const ContentSet &content) {
+    const auto update = [this](auto action) {
+        return [this, action](auto) -> ScriptValue {
+            if (!_updatingPresentation) throw std::logic_error("Desktop presentation update is inactive");
+            if (live()) action(_now);
+            return {};
+        };
+    };
+    using enum ScriptKind;
+    _presentationUpdate = content.activateView("hacker-elite:desktop-update", {
+        {"hud", {}, Nil, update([this](auto now) {
+            _toolbar->update(now, _buttonAnimations);
+            const auto &published = *_session->state();
+            _header->update(now, sessionHudHeader(published));
+            std::optional<HudNotificationState> notifications;
+            if (published.speed && !sameHudNotifications(_notifications->published(), published))
+                notifications.emplace(sessionHudNotifications(published));
+            _notifications->update(now, published.speed != 0, std::move(notifications), _buttonAnimations);
+        })},
+        {"expanded_map", {}, Nil, update([this](auto now) { if (_expandedActive) _expanded->update(now); })},
+        {"compact_map", {}, Nil, update([this](auto now) { if (!_expandedActive && !_layout) _map->update(now); })},
+        {"launcher", {}, Nil, update([this](auto now) { if (_software) _software->update(now); })},
+        {"finance", {}, Nil, update([this](auto now) { if (auto *pane = financePane()) pane->update(now); })},
+        {"inspection", {}, Nil, update([this](auto now) {
+            if (auto *pane = inspectionPane()) pane->update(now);
+            if (_layout && _layout->animating()) _layout->update(now);
+            if (auto *analysis = analysisPane()) {
+                try {
+                    analysis->update(*_session, now);
+                } catch (const std::exception &error) {
+                    _localPane.reset();
+                    _toolbar->setSelection(HudAction::None);
+                    record("desktop.connection-analysis", error.what());
+                }
+            }
+        })},
+        {"notification_pane", {}, Nil, update([this](auto now) { if (auto *pane = notificationPane()) pane->update(now); })},
+        {"composer", {}, Nil, update([this](auto now) { if (auto *pane = composer()) pane->update(now); })},
+        {"memory", {}, Nil, update([this](auto now) { if (auto *pane = memoryPane()) pane->update(now); })},
+        {"links", {}, Nil, update([this](auto now) { if (auto *pane = linksPage()) pane->update(now); })},
+        {"public_form", {}, Nil, update([this](auto now) {
+            if (auto *pane = publicPage()) pane->update(now, _buttonAnimations);
+        })},
+        {"remote", {}, Nil, update([this](auto now) { _remotePage.update(now); })},
+        {"lan", {}, Nil, update([this](auto now) { if (_lanNavigation) _lanNavigation->update(now); })},
+        {"bank_account", {}, Nil, update([this](auto now) { if (auto *pane = bankAccount()) pane->advance(now); })},
+    });
+    static const std::array<std::string, 1> exports{"update"};
+    _presentationUpdate->requireExports(exports);
+}
+
+void Desktop::updatePresentation() {
+    if (!_presentationUpdate) return;
+    const std::array<ScriptValue, 4> facts{
+        _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
+    };
+    _updatingPresentation = true;
+    try {
+        if (_presentationUpdate->invoke("update", facts) != ScriptValue{std::string("updated")})
+            throw std::runtime_error("Invalid Desktop presentation update result");
+    } catch (const std::exception &) {
+        _presentationUpdate.reset();
+        record("desktop-update", "Desktop presentation update failed");
+        _viewFailure = true;
+    }
+    _updatingPresentation = false;
+}
+
 void Desktop::update(std::uint32_t now) {
     if (!live())
         return;
@@ -3310,50 +3379,8 @@ void Desktop::update(std::uint32_t now) {
     if (auto *service = publicService()) service->dispatchLanRadioTimers(now);
     serviceSecurity();
     if (!live()) return;
-    _toolbar->update(now, _buttonAnimations);
-    const auto &published = *_session->state();
-    _header->update(now, sessionHudHeader(published));
-    std::optional<HudNotificationState> notifications;
-    if (published.speed && !sameHudNotifications(_notifications->published(), published))
-        notifications.emplace(sessionHudNotifications(published));
-    _notifications->update(now, published.speed != 0, std::move(notifications), _buttonAnimations);
-    if (_expandedActive)
-        _expanded->update(now);
-    else if (!_layout)
-        _map->update(now);
-    if (_software)
-        _software->update(now);
-    if (financePane() && _session->state()->speed)
-        financePane()->update(now);
-    if (auto *pane = inspectionPane())
-        pane->update(now);
-    if (_layout && _layout->animating()) _layout->update(now);
-    if (auto *analysis = analysisPane()) {
-        try {
-            analysis->update(*_session, now);
-        } catch (const std::exception &error) {
-            _localPane.reset();
-            _toolbar->setSelection(HudAction::None);
-            record("desktop.connection-analysis", error.what());
-        }
-    }
-    if (notificationPane())
-        notificationPane()->update(now);
-    if (composer())
-        composer()->update(now);
-    if (memoryPane() && _session->state()->speed)
-        memoryPane()->update(now);
-    if (auto *links = linksPage(); links && _session->state()->speed)
-        links->update(now);
-    if (auto *page = publicPage())
-        page->update(now, _buttonAnimations);
-    if (_remotePage.updatesBeforeRetainedLan())
-        _remotePage.update(now);
-    if (_lanNavigation) _lanNavigation->update(now);
-    if (!_remotePage.updatesBeforeRetainedLan())
-        _remotePage.update(now);
-    if (auto *account = bankAccount(); account && _session->state()->speed)
-        account->advance(now);
+    updatePresentation();
+    if (!live()) return;
     consume(now);
     serviceRevelationRelease();
     serviceErrors(now);

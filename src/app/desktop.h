@@ -146,6 +146,8 @@ private:
                                       SessionAuthentication *pending = nullptr);
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
+    void preparePresentationUpdate(const ContentSet &content);
+    void updatePresentation();
     struct DialCompletion {};
     struct LanNodePassword {};
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
@@ -533,5 +535,7 @@ private:
     TooltipView _tooltips;
     MessageBoxView _messageView;
     std::optional<std::string> _error;
+    std::unique_ptr<ScriptProgram> _presentationUpdate;
+    bool _updatingPresentation = false;
 };
 } // namespace HackerElite
