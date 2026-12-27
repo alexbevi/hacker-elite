@@ -29,6 +29,18 @@ def fixtures(root, base):
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")
+    for name, invalid in [("arrival-audio", False), ("arrival-bad-audio", True)]:
+        pack = view_pack(root, "0.1.0", name, "remote-landing-audio")
+        invalid_cache = 'host.cache("../fixture-arrival.wav")' if invalid else ""
+        (pack / "layout.lua").write_text(f'''local function empty() return "" end
+        local function handle(site, landing)
+          assert(site == "public-server" and landing == "about", "Expected the admitted About landing")
+          host.cache("fixture-arrival.wav")
+          {invalid_cache}
+          return ""
+        end
+        return {{open = empty, compose = empty, handle = handle}}
+        ''', encoding="utf-8")
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),

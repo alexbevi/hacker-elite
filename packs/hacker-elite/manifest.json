@@ -269,6 +269,7 @@
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
     "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
+    "remote-landing-audio": {"script": "src/app/remote_landing_audio.lua"},
     "disconnect-notice": {"script": "src/app/disconnect_notice.lua"},
     "rejected-dial": {"script": "src/app/rejected_dial.lua"},
     "desktop-entry": {"script": "src/app/desktop_entry.lua"},

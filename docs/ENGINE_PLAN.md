@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select remote landing sound preloads in Lua.**
-Let the pack request resources for arriving at a remote page. Preserve
-publication order and discard cues when admission or view preparation fails.
+**Select authentication outcome cues in Lua.**
+Move the login cue and its gain to the pack. Preserve the checked grant and
+publish cues only after its destination is accepted.
 
 ## Desktop and core simulation priorities
 

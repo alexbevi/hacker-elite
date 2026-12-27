@@ -4,15 +4,20 @@ local directory = "458.615.48.651"
 local quick_links = {
   quick = server, directory = directory, rejected = private,
   ["rejected-routed"] = private, ["rejected-bad-form"] = private,
+  ["arrival-audio"] = server, ["arrival-audio-view-failure"] = server, ["arrival-bad-audio"] = server,
 }
 local dialler, subtitle = "dialler.number", "publicserver_subtitle"
 local links = "linksscreen_link 0"
+local preload = "sounds/fixture-arrival.wav"
 
 local function cases()
   for _, name in ipairs({"direct", "quick", "directory", "invalid", "rejected"}) do
     host.scenario(name, "en", "alternate-arrival", "", "", 12345, false)
   end
-  host.scenario("rejected-routed", "en", "rejected-routed", "", "", 12345, false)
+  host.scenario("rejected-routed", "en", "rejected-routed", "arrival-audio", "", 12345, false)
+  host.scenario("arrival-audio", "en", "arrival-audio", "", "", 12345, false)
+  host.scenario("arrival-audio-view-failure", "en", "arrival-audio", "connect-public-glyph", "", 12345, false)
+  host.scenario("arrival-bad-audio", "en", "arrival-bad-audio", "", "", 12345, false)
   host.scenario("rejected-bad-form", "en", "rejected-bad-form", "", "", 12345, false)
   host.scenario("public-glyph", "en", "connect-public-glyph", "", "", 12345, false)
   host.scenario("public-conflict", "en", "", "", "", 12345, false)
@@ -42,6 +47,7 @@ local function finish(name)
     click("worldmap_connect")
   end
   assert(host.exists(dialler), host.diagnostic())
+  assert(host.sound_events(preload) == "")
   if name == "dialler-ownership" then host.release(dialler) end
   for _ = 1, 20 do
     host.tick(110)
@@ -57,6 +63,8 @@ local function rollback(name, previous, foreign, world)
     assert(host.contains(error, "Unsupported connection landing for gateway"), error)
   elseif name == "rejected-bad-form" then
     assert(host.contains(error, "Editable form cannot request a data source or parent"), error)
+  elseif name == "arrival-bad-audio" then
+    assert(host.contains(error, "Invalid audio resource component"), error)
   end
   assert(host.fact("connected") == 0 and host.record() == world)
   assert(host.control(links) == previous and not host.exists("publicserver_message"))
@@ -84,7 +92,13 @@ local function run(name)
     foreign = host.control(subtitle)
   end
   finish(name)
-  if name == "direct" or name == "quick" then
+  local sounds = host.sound_events(preload)
+  assert(sounds == (name == "arrival-audio" and "cache" or ""), sounds)
+  if name == "arrival-audio" then
+    assert(host.destination() == server and host.exists("publicserver_message") and not host.modal())
+    host.tick(2000)
+    assert(host.sound_events(preload) == "")
+  elseif name == "direct" or name == "quick" then
     assert(host.destination() == server and host.exists("publicserver_option0"), host.diagnostic())
     assert(not host.exists("publicserver_message") and not host.exists("worldmap_largemap"))
     assert(host.hop(1) == (name == "quick" and server or relay))

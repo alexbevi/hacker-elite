@@ -1493,42 +1493,49 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     }
     const auto site = connection.site;
     const auto first = GameEntry::handle(*_shared->content, "connect", {"site", std::string(site.key)}, false);
-    const auto requireLanding = [site](bool supported) {
+    const auto prepareLanding = [&](bool supported) {
         if (!supported)
             throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
+        const std::array<ScriptValue, 2> args{std::string(site.key), first};
+        const auto result = _shared->content->invokeView("hacker-elite:remote-landing-audio", "handle", args,
+                                                        {ViewAudio::cache(_sounds)});
+        if (!result.empty())
+            throw std::runtime_error("Remote landing audio must return an empty string");
+        _sounds.preparePublication();
     };
     using Service = PublicServicePage::Entry;
     switch (site.kind) {
     case Destination::VoicePhone:
-        requireLanding(first == "call");
+        prepareLanding(first == "call");
         installVoicePhone(connection);
         return;
     case Destination::Protovision:
     case Destination::PlotPersonal:
-        requireLanding(first == "password");
+        prepareLanding(first == "password");
         installPasswordScreen(now, PreparedConnection{connection});
         return;
     case Destination::BankPublic:
-        requireLanding(first == "public-menu");
+        prepareLanding(first == "public-menu");
         installPublicService(now, {.entry = Service::BankMenu, .transition = &connection});
         return;
     case Destination::InterNic:
     case Destination::StockMarket:
         if (first == "public-menu") {
+            prepareLanding(true);
             installPublicService(now, {.entry = Service::Menu, .transition = &connection});
             return;
         }
         [[fallthrough]];
     case Destination::PublicService:
-        requireLanding(first == "public-welcome");
+        prepareLanding(first == "public-welcome");
         installPublicService(now, {.entry = Service::Welcome, .transition = &connection});
         return;
     case Destination::Gateway:
-        requireLanding(first == "links");
+        prepareLanding(first == "links");
         installPublic(std::nullopt, now, &connection);
         return;
     case Destination::PublicServer: {
-        requireLanding(first == "about" || first == "menu");
+        prepareLanding(first == "about" || first == "menu");
         const auto page = first == "about" ? PublicServerForm::about : PublicServerForm::menu;
         installPublic(PublicServerForm::Route{page}, now, &connection);
         return;
@@ -1537,13 +1544,11 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     case Destination::LanMainServer:
         throw std::runtime_error("Unknown connection destination");
     case Destination::Mainframe:
-        requireLanding(first == "challenges");
-        _sounds.stage(CacheSound{"sounds/login.wav"});
+        prepareLanding(first == "challenges");
         installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
         return;
     default:
-        requireLanding(first == "welcome" || first == "userid");
-        _sounds.stage(CacheSound{"sounds/login.wav"});
+        prepareLanding(first == "welcome" || first == "userid");
         using Login = RemoteComputerPage::Entry;
         installComputer(now, &connection, first == "welcome" ? Login::Welcome : Login::UserId);
     }

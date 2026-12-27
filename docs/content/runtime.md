@@ -250,6 +250,15 @@ Continuing or reloading a page never asks for a new landing. Rejected dials
 use the [rejection policy](authentication.md#connection-admission). An admitted
 account shortcut uses its own checked bank transition.
 
+Once Desktop validates a map or quick-link landing, the
+[landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
+receives `handle(site, landing)`. It can request `host.cache(file)` with a
+canonical relative WAV name under `sounds/`, then returns an empty string.
+The default preloads `login.wav` for Welcome, UserID and Challenges.
+Desktop releases the staged requests after the connection and view publish.
+A rejected dial, invalid choice or failed view publishes no landing preloads.
+Continuing or reloading the page does not run the policy again.
+
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
 During login, the main menu must compose with the operations collection
