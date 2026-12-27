@@ -195,7 +195,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         view->visible=false;f.step();require(s.decrypter(h)->phase==DecrypterPhase::Finished,"Hidden terminal task reset");
         view->visible=true;f.step();require(*s.decrypter(h)==DecrypterState{},"Terminal task did not clear fields on next visible tick");
     }
-    for(const auto name : {"default","custom","bad-caption","close"}) {
+    for(const auto name : {"default","custom","bad-caption","close","missing-ui"}) {
         fs::remove_all(root/(std::string(name)+"-profiles"));
         Fixture f(root,icu,base,font,resources,layout,name);auto &s=f.session;
         const bool reload = std::string_view(name) == "default";
@@ -247,16 +247,38 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     }},
                 });
             }
-            for(unsigned i=0;i<200 && s.decrypter(h) && s.decrypter(h)->phase!=DecrypterPhase::Finished;++i)advance(100);
+            if (std::string_view(name) == "missing-ui") {
+                advance(100);
+                advance(100);
+                require(desktop.buttons().get(progress)->bounds.w < 120, "Missing-source check did not reach partial width");
+                s.state()->gateway.files.erase(expectedId);
+                advance(100);
+                require(s.decrypter(h)->phase == DecrypterPhase::Finished && desktop.buttons().get(progress)->bounds.w == 120,
+                    "Missing source did not restore the full bar");
+                advance(1000);
+                require(*s.decrypter(h) == DecrypterState{} && desktop.buttons().get(progress)->caption == "Failed" &&
+                    desktop.buttons().get(progress)->bounds.w == 120, "Reset replaced the missing-source presentation");
+                continue;
+            }
+            float widthBeforeFinish = 0;
+            for (unsigned i = 0; i < 200 && s.decrypter(h) && s.decrypter(h)->phase != DecrypterPhase::Finished; ++i) {
+                widthBeforeFinish = desktop.buttons().get(progress)->bounds.w;
+                advance(100);
+            }
             if (std::string_view(name)=="bad-caption") {
                 require(!s.decrypter(h) && !desktop.buttons().get(progress) && f.record()==before && desktop.takeError(),"Failed terminal caption published encryption");continue;
             }
             require(s.decrypter(h) && s.decrypter(h)->phase==DecrypterPhase::Finished &&
                 s.state()->gateway.files.atMemory(0)->id==expectedId && !s.state()->gateway.files.atMemory(0)->data.encrypted,
                 "Live Memory did not publish decryption");
+            const float finishedWidth = desktop.buttons().get(progress)->bounds.w;
+            if (reload)
+                require(finishedWidth == widthBeforeFinish && finishedWidth > 0 && finishedWidth < 150,
+                    "Replacement view did not retain partial width on completion");
             advance(1000);
-            require(*s.decrypter(h)==DecrypterState{} && desktop.buttons().get(progress)->caption==(reload ? "Work ready" : "Finished"),
-                "Reset replaced the selected terminal caption");
+            require(*s.decrypter(h)==DecrypterState{} && desktop.buttons().get(progress)->caption==(reload ? "Work ready" : "Finished") &&
+                desktop.buttons().get(progress)->bounds.w == finishedWidth,
+                "Reset replaced the selected terminal caption or width");
             auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));
             check(SDL_SaveBMP(pixels.get(),path(fs::temp_directory_path()/(std::string("hacker-elite-decryption-")+name+".bmp")).c_str()));
             require(files(f.home)==disk,"Task implicitly saved encryption state");

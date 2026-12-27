@@ -155,8 +155,8 @@ struct FileToolLayout {
 
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
     const bool defrag = kind == FileToolKind::Defrag;
-    const bool canDeclareWork = kind == FileToolKind::Deleter || kind == FileToolKind::LogDeleter ||
-                                kind == FileToolKind::LogUndeleter;
+    const bool canDeclareWork = kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
+                                kind == FileToolKind::LogDeleter || kind == FileToolKind::LogUndeleter;
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
@@ -330,12 +330,12 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             if (!layout.captions.contains(phase)) throw std::runtime_error("Missing file window caption");
         }
     };
-    if (kind == FileToolKind::Decrypter)
-        requireCaptions({"status.target", "status.decrypting", "status.finished", "status.failed"});
     if (layout.workProgressPolicy && !layout.workCaptions)
         throw std::runtime_error("File tool work progress requires work captions");
     if (layout.workCaptions)
         requireCaptions({"status.target"});
+    else if (kind == FileToolKind::Decrypter)
+        requireCaptions({"status.target", "status.decrypting", "status.finished", "status.failed"});
     else if (kind == FileToolKind::LogDeleter)
         requireCaptions({"status.target", "status.removing", "status.shifting-start", "status.shifting", "status.finished"});
     else if (kind == FileToolKind::LogUndeleter)
@@ -390,6 +390,24 @@ std::array<ScriptValue, 11> workPresentationArgs(float version, const FileDelete
             std::string(phases.at(static_cast<std::size_t>(sample.work.phase))), std::string{},
             std::int64_t{-1}, std::int64_t{0}, std::int64_t{0}, std::int64_t{0},
             std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed)};
+}
+
+struct DecrypterObservation {
+    DecrypterState work;
+    bool sourceMissing;
+    bool worked;
+};
+
+std::array<ScriptValue, 13> workPresentationArgs(float version, const DecrypterState &before,
+                                                 const DecrypterObservation &sample) {
+    constexpr std::array phases{"target", "decrypting", "finished"};
+    constexpr std::array outcomes{"progress", "decrypted", "failed"};
+    return {double(version), std::string(phases.at(static_cast<std::size_t>(before.phase))),
+            std::string(phases.at(static_cast<std::size_t>(sample.work.phase))),
+            std::string(outcomes.at(static_cast<std::size_t>(sample.work.outcome))),
+            std::int64_t{-1}, std::int64_t{0}, std::int64_t{0}, std::int64_t{0},
+            std::int64_t(before.completed), std::int64_t(sample.work.required), std::int64_t(sample.work.completed),
+            sample.sourceMissing, sample.worked};
 }
 
 struct WorkProgress {
@@ -708,14 +726,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         auto progress = workProgress;
         if (!change.retired) {
-            const bool changed = change.before.phase != change.after.phase;
-            if (changed && change.after.phase == DecrypterPhase::Decrypting)
-                *next = prepareCaption("status.decrypting", true);
-            if (change.sourceMissing) progress.reset();
-            else if (change.work) progress = WorkProgress{change.after.required, change.after.completed};
-            if (changed && change.after.phase == DecrypterPhase::Finished)
-                *next = prepareCaption(change.after.outcome == DecryptionOutcome::Decrypted ? "status.finished" : "status.failed");
-            // Native clears the task fields without restoring width or caption.
+            const DecrypterObservation sample{change.after, change.sourceMissing, change.work};
+            if (workCaptions) {
+                *next = prepareWorkPresentation(std::span<const DecrypterObservation>(&sample, 1),
+                                                change.before, values.version, progress);
+            } else {
+                const bool changed = change.before.phase != change.after.phase;
+                if (changed && change.after.phase == DecrypterPhase::Decrypting)
+                    *next = prepareCaption("status.decrypting", true);
+                observeWorkProgress(progress, change.before, sample);
+                if (changed && change.after.phase == DecrypterPhase::Finished)
+                    *next = prepareCaption(change.after.outcome == DecryptionOutcome::Decrypted ? "status.finished" : "status.failed");
+            }
         }
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
                              change.target, change.pickup, change.retired, progress);
@@ -734,10 +756,24 @@ struct FileToolWindow::State final : FileToolPresentation,
             progress = WorkProgress{after.required, after.completed};
     }
 
+    template<class Work, class Sample>
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const Work &previous, const Sample &sample) {
+        observeLegacyProgress(progress, previous, sample.work);
+    }
+
+    static void observeWorkProgress(std::optional<WorkProgress> &progress, const DecrypterState &,
+                                    const DecrypterObservation &sample) {
+        if (sample.sourceMissing)
+            progress.reset();
+        else if (sample.worked)
+            progress = WorkProgress{sample.work.required, sample.work.completed};
+    }
+
     template<class Work>
     static bool canPresentProgress(const Work &work) { return work.slot >= 0; }
 
     static bool canPresentProgress(const FileDeleterState &work) { return work.phase != FileDeleterPhase::Target; }
+    static bool canPresentProgress(const DecrypterState &work) { return work.phase != DecrypterPhase::Target; }
 
     template<class Sample, class Work>
     std::unique_ptr<Caption> prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
@@ -777,7 +813,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             } else if (action == ProgressAction::Reset) {
                 progress.reset();
             } else if (!workProgressPolicy) {
-                observeLegacyProgress(progress, previous, sample.work);
+                observeWorkProgress(progress, previous, sample);
             }
             const auto *recipe = std::get_if<std::string>(&result);
             if (!recipe) throw std::runtime_error("Expected a file tool work caption recipe name");

@@ -57,7 +57,10 @@ if __name__ == '__main__':
         (view / "layout.lua").write_text(
             source.replace('"software/dec.tif"', '"software/dec-alternate.tif"')
             .replace('ui .. "progress.tooltip"', '"decrypter-view:progress"')
-            .replace('ui .. "status.finished", 50', '"decrypter-view:finished", 20')
+            .replace('host.caption("status.finished", ui .. "status.finished", 50)',
+                     'host.caption("status.ready", "decrypter-view:finished", 20)')
+            .replace('outcome == "decrypted" and "status.finished"', 'outcome == "decrypted" and "status.ready"')
+            .replace('elseif worked then', 'elseif worked and phase ~= "finished" then')
         )
         widget = view / "file_tool_window.lua"
         widget.write_text(widget.read_text().replace('120, 15, "select"', '150, 15, "select"')

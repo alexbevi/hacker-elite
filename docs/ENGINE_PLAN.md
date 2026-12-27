@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decrypter's work presentation into the pack view.**
-Expose the phase outcome and captured-source observation to the view. Preserve
-success and failure captions and the native bar retention on reset. Keep
-checked publication and x87 width conversion in the native adapter.
+**Move File Copier's work presentation into the pack view.**
+Pass source, download and destination transitions to the view. Check caption
+selection and bar reset with a replacement view while preserving checked file
+and attachment publication.
 
 ## Desktop and core simulation priorities
 

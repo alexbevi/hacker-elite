@@ -59,8 +59,9 @@ CreateInterface `0x080ba9a0` registers title at 265,450,20x15; border at
 software/dec.tif and the three standard close bitmaps. Native strings are
 Decrypter, Select target, Shows the progress of the decryption, Close the
 Decrypter (and stop decrypting), Decrypting..., Finished and Failed. RemoveInterface
-`0x080ba780` removes those four controls. C++ owns captions, motion, visibility,
-selection and task lifetime. The callbacks and presentation order are mapped below.
+`0x080ba780` removes those four controls. The standalone pack selects captions
+and progress actions. C++ validates the choices and owns rendering, motion,
+visibility, selection and task lifetime. See the [view contract](../content/file-tools.md#decrypter-view).
 
 ## Selected work rule
 

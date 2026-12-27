@@ -70,11 +70,11 @@ metadata persists under save body 14.
 
 The [selected Decrypter panel](../../packs/hacker-elite/src/ui/tasks/decrypter.lua)
 uses the [shared file-tool bindings](#file-tool-window-bindings). It declares
-artwork, tooltips and the `status.target`, `status.decrypting`, `status.finished`
-and `status.failed` captions. The stock view shows Decrypting immediately and
-reveals terminal text at 50 milliseconds per grapheme.
-
-Terminal reset retains the last width and caption. Reselection requires the
+artwork, tooltips and captions, and selects captions and progress actions through
+the [work presentation handler](#file-tool-work-presentation). It shows Decrypting
+immediately, updates width on work, and reveals Finished at 50 milliseconds per
+grapheme. A missing source restores the full bar and reveals Failed at the same
+rate. Terminal reset retains the last width and caption. Reselection requires the
 task to remain the last target. The renderer uses the authored progress extent
 and preserves crossing-unit overshoot and masked x87 integer-indefinite
 conversion for zero or overflow. The work rule checks zero-size arithmetic
@@ -846,12 +846,16 @@ accepted layout for later openings.
 
 #### File tool work presentation
 
-File Deleter, Log Deleter and Log Undeleter can opt in during composition.
-C++ calls `handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`
+File Deleter, Decrypter, Log Deleter and Log Undeleter can opt in during
+composition. C++ calls
+`handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`
 once per ordered work observation using one VM for the prepared update. Return
 a declared caption recipe name or an empty string to keep the caption. Call
 `caption_percent(integer)` once if the recipe needs a percent argument.
-`status.target` supplies the initial caption.
+`status.target` supplies the initial caption. For Decrypter, phases are `target`,
+`decrypting` and `finished`, outcomes are `progress`, `decrypted` and `failed`,
+the slot is −1, and the cursor and extent fields are zero. Decrypter also
+receives two trailing booleans, `sourceMissing` and `worked`.
 
 With `work_progress_policy()`, call `update_progress()` to display the current
 observation's counters or `reset_progress()` to restore the full bar. Supply
