@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use the pack-selected form for the Protovision exercise.**
-Let the shared topic form policy select the exercise operation from the
-authorized briefing. Preserve the checked launch control, exercise clock,
-and transactional disconnect. Verify default and replacement exercise
-forms through saved continuation.
+**Separate game feature validation from manifest parsing.**
+Move Hacker Elite's supported feature IDs and prerequisite checks behind a
+game-supplied contract. Keep format validation in the shared loader. Build
+the loader independently of the game feature registry and verify that
+existing manifests, rejection diagnostics and gameplay digests are preserved.
 
 ## Desktop and core simulation priorities
 

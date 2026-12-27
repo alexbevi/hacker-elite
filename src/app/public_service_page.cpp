@@ -662,7 +662,7 @@ struct PublicServicePage::State {
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
         } else if (simulationPage()) {
-            form.emplace(*shared.content, select, site + ".exercise", "", "Exercise");
+            form.emplace(*shared.content, select, topicForm("exercise"), "", "Exercise");
         } else if (personalMailPage()) {
             form.emplace(*shared.content, select, topicForm("topic", "mail"), "", "Mail settings");
             mailModel(model, snapshot);

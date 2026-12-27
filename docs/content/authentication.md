@@ -896,8 +896,10 @@ Desktop rechecks the live `games.browse` grant before opening the exercise.
 The second row shows the clue about the unlisted Introversion site without
 displaying its address.
 
-The `protovision.exercise` route opens the [signal grid](../../packs/hacker-elite/src/ui/screens/signal_exercise.lua).
-Its form needs a stationary `region` covering the full window so clicks cannot
+The [topic form selector](#service-topic-indexes) chooses the exercise operation
+after those checks. The bundled `protovision.exercise` operation opens the
+[signal grid](../../packs/hacker-elite/src/ui/screens/signal_exercise.lua).
+The selected form needs a stationary `region` covering the full window so clicks cannot
 reach the desktop. Lua lays out eight nodes. Each click starts an independent
 1,200 ms [outline and cue](runtime.md#local-view-effects). Return leaves the
 grid open. F5 preserves active effects and the grant. A rejected layout keeps
@@ -1210,9 +1212,10 @@ rows. Each successive row takes another `1000 // row_count` ms of UI time.
 
 [`hacker-elite:public-topic-form`](../../packs/hacker-elite/src/app/public_topic_form.lua)
 receives `handle(site, phase, topic)` and returns a registered game-entry operation.
-The phase is `welcome`, `index` or `topic`. The last argument is empty except
-for a topic. The bundled provider uses `<site>.public-welcome`,
-`<site>.topic-index` and `<site>.topic.<id>`. C++ supplies the current site's
+The phase is `welcome`, `index`, `topic`, or `exercise` for the authorized
+Protovision launcher. The last argument is empty except for a topic. The
+bundled provider uses `<site>.public-welcome`, `<site>.topic-index`,
+`<site>.topic.<id>` and `protovision.exercise`. C++ supplies the current site's
 authority and the original topic ID to the selected form. F5 reloads a form
 without replacing this routing policy. Relaunch to change the policy.
 

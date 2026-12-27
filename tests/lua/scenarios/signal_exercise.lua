@@ -45,7 +45,17 @@ local function preview()
 end
 
 local function practice(name, saved)
-  assert(host.caption(prefix .. "title") == "Signal exercise")
+  if name == "reopen" then
+    local title = "alternate_exercise_title"
+    local accepted = host.control(title)
+    assert(host.caption(title) == "Signal exercise" and not host.exists(prefix .. "title"))
+    host.key("F5", false)
+    assert(host.diagnostic() == "" and host.control(title) ~= accepted)
+    assert(host.caption(title) == "Signal exercise" and not host.exists(prefix .. "title"))
+    assert(host.authorized() and host.record() == saved)
+  else
+    assert(host.caption(prefix .. "title") == "Signal exercise")
+  end
   assert(host.rgb_pixels(64, 153, 896, 1, 0x2b4147) == 896)
   assert(host.rgb_pixels(512, 370, 1, 1, 0x417174) == 1)
   assert(edges() == 0)

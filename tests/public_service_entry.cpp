@@ -78,7 +78,7 @@ struct Fixture {
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (restore && restore->customTopics)
-            args.insert(args.end(), {"--pack", path(root / "alternate-andromeda")});
+            args.insert(args.end(), {"--pack", path(root / "alternate-topic-forms")});
         if (!restore && name == "access-terminal") development = "bulletin";
         if (name == "plot-personal" || name == "lan-hubs" || name == "lan-anchors" || name == "lan-no-upgrade" ||
             (!restore && name == "andromeda") ||
@@ -90,6 +90,8 @@ struct Fixture {
             development = "ticker";
         if (!development.empty())
             args.insert(args.end(), {"--pack", path(root / development), "--dev-pack", path(base)});
+        else if (restore && restore->customTopics)
+            args.insert(args.end(), {"--dev-pack", path(base)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -1634,7 +1636,8 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     if (completed || checkpoint == SimulationTest::Save) profile += "-checkpoint";
     else if (mode != "preview") profile += "-" + mode;
     Fixture f(root, data, base, font, profile, {},
-              restore ? std::optional(Fixture::Restore{false, completed}) : std::nullopt);
+              restore ? std::optional(Fixture::Restore{.completedSimulation = completed, .customTopics = completed})
+                      : std::nullopt);
     if (!restore) {
         f.session.save(*f.shared->sessions, *f.shared->content);
         return;
