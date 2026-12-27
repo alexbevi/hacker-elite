@@ -594,6 +594,16 @@ void LocalFormPane::failure(const std::exception &why, bool freeze) {
         _dialog = _buttons.get("msgbox_title");
 }
 
+std::string_view LocalFormPane::updateKind() const {
+    if (isInspection()) return "inspection";
+    if (isFinance()) return "finance";
+    if (isMemory()) return "memory";
+    if (isConnectionAnalysis()) return "connection-analysis";
+    if (isNotification()) return "notification";
+    if (isComposer()) return "composer";
+    return "registered";
+}
+
 void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     _now = now;
     if (!_view) return;

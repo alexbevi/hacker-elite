@@ -1,5 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local refresh_while_paused = {
+  ["connection-analysis"] = true,
+  notification = true,
+  composer = true,
+}
+
 local function update(running, expanded, layout, remote_first)
   host.hud()
   if expanded then
@@ -8,14 +14,15 @@ local function update(running, expanded, layout, remote_first)
     host.compact_map()
   end
   host.launcher()
-  if running then
-    host.finance()
+  local form = host.active_local_form()
+  if form == "inspection" or (running and form == "finance") then
+    host.update_local_form()
   end
-  host.inspection()
-  host.notification_pane()
-  host.composer()
+  host.gateway_layout()
+  if refresh_while_paused[form] or (running and form == "memory") then
+    host.update_local_form()
+  end
   if running then
-    host.memory()
     host.links()
   end
   host.public_form()
@@ -28,6 +35,9 @@ local function update(running, expanded, layout, remote_first)
   end
   if running then
     host.bank_account()
+  end
+  if form == "registered" then
+    host.update_local_form()
   end
   return "updated"
 end

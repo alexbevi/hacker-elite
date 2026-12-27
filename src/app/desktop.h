@@ -149,6 +149,7 @@ private:
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
     void preparePresentationUpdate(const ContentSet &content);
+    void updateLocalForm(std::string_view expectedKind = {});
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
@@ -608,6 +609,7 @@ private:
     std::unique_ptr<ScriptProgram> _frameUpdate;
     std::uint32_t _frameOperationsUsed = 0;
     std::uint32_t _frameServicesUsed = 0;
+    bool _localFormScheduledByView = false;
     bool _updatingFrame = false;
 };
 } // namespace HackerElite

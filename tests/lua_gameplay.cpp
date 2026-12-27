@@ -181,6 +181,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
         {"expect_strings", {String, String, String}, Nil, cues.expect()},
         {"expect_region", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
+        {"stub_text", {String, String}, Nil, cues.stub()},
         {"stub_flag", {String, String, Boolean}, Nil, cues.stub()},
         {"stub_string", {String, String, String}, Nil, cues.stub()},
         {"expect_route_style", {String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},

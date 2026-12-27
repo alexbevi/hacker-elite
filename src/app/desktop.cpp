@@ -3747,6 +3747,31 @@ Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, bool enter) {
     return FormDelivery::Form;
 }
 
+void Desktop::updateLocalForm(std::string_view expectedKind) {
+    auto *pane = localFormPane();
+    if (!pane) return;
+    const auto kind = pane->updateKind();
+    if (!expectedKind.empty() && kind != expectedKind) return;
+
+    if (pane->isConnectionAnalysis()) {
+        try {
+            pane->update(_now);
+        } catch (const std::exception &error) {
+            _localPane.reset();
+            _toolbar->setSelection(HudToolbar::ClosePane{});
+            record("desktop.connection-analysis", error.what());
+        }
+        return;
+    }
+
+    const bool registered = kind == "registered";
+    pane->update(_now, !registered || _buttonAnimations);
+    if (registered) {
+        if (auto error = pane->takeError())
+            record(pane->diagnosticSource(), *error);
+    }
+}
+
 void Desktop::preparePresentationUpdate(const ContentSet &content) {
     const auto update = [this](auto action) {
         return [this, action](auto) -> ScriptValue {
@@ -3754,6 +3779,9 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
             if (live()) action(_now);
             return {};
         };
+    };
+    const auto updateLayout = [this](auto now) {
+        if (_layout && _layout->animating()) _layout->update(now);
     };
     using enum ScriptKind;
     _presentationUpdate = content.activateView("hacker-elite:desktop-update", {
@@ -3769,23 +3797,26 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
         {"expanded_map", {}, Nil, update([this](auto now) { if (_expandedActive) _expanded->update(now); })},
         {"compact_map", {}, Nil, update([this](auto now) { if (!_expandedActive && !_layout) _map->update(now); })},
         {"launcher", {}, Nil, update([this](auto now) { if (_software) _software->update(now); })},
-        {"finance", {}, Nil, update([this](auto now) { if (auto *pane = financePane()) pane->update(now); })},
-        {"inspection", {}, Nil, update([this](auto now) {
-            if (auto *pane = localFormPane(); pane && pane->isInspection()) pane->update(now);
-            if (_layout && _layout->animating()) _layout->update(now);
-            if (auto *analysis = analysisPane()) {
-                try {
-                    analysis->update(now);
-                } catch (const std::exception &error) {
-                    _localPane.reset();
-                    _toolbar->setSelection(HudToolbar::ClosePane{});
-                    record("desktop.connection-analysis", error.what());
-                }
-            }
+        {"active_local_form", {}, String, [this](auto) -> ScriptValue {
+            if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
+            _localFormScheduledByView = true;
+            const auto *pane = live() ? localFormPane() : nullptr;
+            return pane ? std::string(pane->updateKind()) : std::string{};
+        }},
+        {"update_local_form", {}, Nil, update([this](auto) {
+            _localFormScheduledByView = true;
+            updateLocalForm();
         })},
-        {"notification_pane", {}, Nil, update([this](auto now) { if (auto *pane = notificationPane()) pane->update(now); })},
-        {"composer", {}, Nil, update([this](auto now) { if (auto *pane = composer()) pane->update(now); })},
-        {"memory", {}, Nil, update([this](auto now) { if (auto *pane = memoryPane()) pane->update(now); })},
+        {"gateway_layout", {}, Nil, update(updateLayout)},
+        {"finance", {}, Nil, update([this](auto) { updateLocalForm("finance"); })},
+        {"inspection", {}, Nil, update([this, updateLayout](auto now) {
+            updateLocalForm("inspection");
+            updateLayout(now);
+            updateLocalForm("connection-analysis");
+        })},
+        {"notification_pane", {}, Nil, update([this](auto) { updateLocalForm("notification"); })},
+        {"composer", {}, Nil, update([this](auto) { updateLocalForm("composer"); })},
+        {"memory", {}, Nil, update([this](auto) { updateLocalForm("memory"); })},
         {"links", {}, Nil, update([this](auto now) { if (auto *pane = linksPage()) pane->update(now); })},
         {"public_form", {}, Nil, update([this](auto now) {
             if (auto *pane = publicPage()) pane->update(now, _buttonAnimations);
@@ -3872,13 +3903,10 @@ void Desktop::updatePresentation() {
     const std::array<ScriptValue, 4> facts{
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
+    _localFormScheduledByView = false;
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() &&
-        !pane->isFinance() && !pane->isMemory() && !pane->isConnectionAnalysis() && !pane->isNotification() && !pane->isComposer()) {
-        pane->update(_now, _buttonAnimations);
-        if (auto error = pane->takeError())
-            record(pane->diagnosticSource(), *error);
-    }
+    // Older replacements leave registered form updates to the host.
+    if (live() && !_localFormScheduledByView) updateLocalForm("registered");
 }
 
 void Desktop::update(std::uint32_t now) {

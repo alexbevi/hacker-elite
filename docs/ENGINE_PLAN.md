@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route local form refreshes through the Lua desktop update.**
-Give the pack a shared update operation for the active form. Preserve which
-views refresh during pause and their order relative to remote views, task
-windows and queued actions. Check the existing presentation update replacements.
+**Route active local form input through the Lua desktop input policy.**
+Use the shared form for delivery and keep native ownership of SDL events and
+registrations. Preserve modal precedence, paused shortcuts, focus and text
+editing. Exercise the default orders and a replacement through Desktop.
 
 ## Desktop and core simulation priorities
 
