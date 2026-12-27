@@ -99,6 +99,17 @@ def fixtures(root, base):
     write_json(root / "desktop-clock-count/manifest.json", manifest)
 
 
+def shell_request_fixtures(root):
+    from view_fixture import view_pack
+
+    for name, order in (
+        ("shell-notifications-first", "logoff notifications lan-view connection-analysis toolbar compact-map expanded-map"),
+        ("shell-invalid-order", "logoff notifications lan-view connection-analysis toolbar compact-map"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "desktop-shell-requests")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+
 def layer_fixtures(root):
     from view_fixture import view_pack
 
@@ -200,6 +211,7 @@ if __name__ == "__main__":
             tests = Path(__file__).parent.resolve()
             args = [runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf"]
             if "--gateway" not in sys.argv:
+                shell_request_fixtures(Path(temp))
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop shell request priority into Lua.**
-Let the pack order pending shell requests before pane-specific command
-delivery. Keep modal guards, stable notification identity checks and checked
-publication native. Exercise competing shell requests under the bundled order
-and a replacement.
+**Route local pane commands through their active owner.**
+Replace the Desktop polling branches for local pane commands with a shared
+command boundary. Keep draft commits and notification identity checks native.
+Verify that a retired pane cannot submit a command after another pane opens.
 
 ## Desktop and core simulation priorities
 

@@ -11,6 +11,9 @@ local function cases()
     host.scenario("inspection_form", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("editor_route", "en", "alternate-editor-route", "", "", 12345, false)
     host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("shell_order", "en", "", "", "", 12345, false)
+    host.scenario("shell_reordered", "en", "shell-notifications-first", "", "", 12345, false)
+    host.scenario("shell_invalid", "en", "shell-invalid-order", "", "", 12345, false)
     return nil
 end
 
@@ -67,6 +70,43 @@ function check.notifications()
     assert(host.exists(body) and not host.exists("email_title"))
     click("hud_sendmail")
     closed(body)
+end
+
+local function queued_shell_requests()
+    host.activate("hud_sendmail")
+    host.activate(message)
+end
+
+local function shell_order(notifications_first)
+    queued_shell_requests()
+    assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+    host.point_at("msgbox_close")
+    assert(host.modal() and not host.exists(body) and not host.exists("email_title"))
+    host.dismiss()
+    host.point_at("hud_sendmail")
+    assert(not host.exists(body) and not host.exists("email_title"), "Blocked requests survived the modal")
+
+    queued_shell_requests()
+    host.point_at("hud_sendmail")
+    assert(host.exists(body) == notifications_first)
+    assert(host.exists("email_title") ~= notifications_first)
+    assert(not host.modal() and host.diagnostic() == "")
+end
+
+function check.shell_order()
+    assert(host.diagnostic() == "")
+    shell_order(false)
+end
+
+function check.shell_reordered()
+    assert(host.diagnostic() == "")
+    shell_order(true)
+end
+
+function check.shell_invalid()
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Invalid Desktop shell request order"), diagnostic)
+    shell_order(false)
 end
 
 local function edit(button)

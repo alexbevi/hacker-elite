@@ -780,6 +780,20 @@ can keep the local pane open when opening an overlay. The editor stays above the
 map and underneath the gateway layout. Its controls retain their identity
 and Tab order across both handoffs.
 
+### Desktop shell requests
+
+[The shell request view](../../packs/hacker-elite/src/app/desktop_shell_requests.lua)
+supplies `order()` when Desktop opens. List each operation once. The default
+runs `logoff toolbar lan-view connection-analysis notifications compact-map
+expanded-map`. Desktop visits the owners in order after collecting remote
+requests and before visiting the remaining pane requests. Each operation
+checks and consumes its current pending request. Later navigation can replace
+a pane opened earlier in the same pass.
+
+C++ checks modal state, the current LAN owner and notification slot and ID
+before publishing the affected navigation. An invalid order is reported once
+and uses the default order for recovery.
+
 ### Connection Analysis pane
 
 `pane.connection-analysis` selects [hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua).

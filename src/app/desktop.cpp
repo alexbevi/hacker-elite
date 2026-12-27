@@ -201,6 +201,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareFormInput(content);
     prepareFallbackInput(content);
     prepareInputFollowup(content);
+    prepareShellRequests(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3290,40 +3291,8 @@ void Desktop::consume(std::uint32_t now) {
     if (auto *links = linksPage())
         if (auto e = links->takeError())
             record("desktop.links", *e);
-    if (_header->takeLogoffRequest())
-        _logoff = true;
-    if (auto action = _toolbar->takeRequest())
-        request(LocalNavigation{*action}, now);
-    if (_toolbar->takeLanViewRequest() && live() && !_messages.visible() && ownsLanView(*_session->state())) {
-        auto *page = _lanNavigation ? _lanNavigation.get() : publicService();
-        if (page && page->currentLan()) {
-            try { page->toggleLanView(); }
-            catch (const std::exception &error) { record("desktop.lan-view", error.what()); }
-        }
-    }
-    if (auto *analysis = analysisPane()) {
-        if (auto error = analysis->takeError()) {
-            record("desktop.connection-analysis", *error);
-            _viewFailure = true;
-        } else if (analysis->takeCloseRequest()) {
-            request(LocalNavigation{LocalAction::Close}, now);
-        }
-    }
-    if (auto notification = _notifications->takeRequest(); notification && live()) {
-        const auto &state = *_session->state();
-        const auto [kind, index, id] = notification->entry;
-        const bool current = kind == NotificationKind::Message
-            ? index < state.messages.size() && state.messages[index].id == id
-            : index < state.missions.size() && state.missions[index].id == id;
-        if (current)
-            request(LocalNavigation{*notification}, now);
-    }
-    if (!_layout)
-        if (auto r = _map->takeRequest())
-            request(*r, now);
-    if (_expandedActive)
-        if (auto r = _expanded->takeRequest())
-            request(*r, now);
+    for (const auto consumeRequest : _shellRequests)
+        consumeRequest(*this, now);
     if (auto *bank = bankMenu()) {
         if (auto error = bank->takeError(now))
             record("desktop.bank-menu", *error);
@@ -3703,6 +3672,70 @@ void Desktop::prepareInputFollowup(const ContentSet &content) {
         record(target, "Invalid Desktop input follow-up order; using recovery order");
         for (const auto &operation : operations)
             _inputFollowups.push_back(operation.action);
+    }
+}
+
+void Desktop::prepareShellRequests(const ContentSet &content) {
+    static constexpr DesktopOperation<ShellRequest> operations[]{
+        {"logoff", [](Desktop &d, std::uint32_t) {
+            if (d._header->takeLogoffRequest())
+                d._logoff = true;
+        }},
+        {"toolbar", [](Desktop &d, std::uint32_t now) {
+            if (auto action = d._toolbar->takeRequest())
+                d.request(LocalNavigation{*action}, now);
+        }},
+        {"lan-view", [](Desktop &d, std::uint32_t) {
+            if (!d._toolbar->takeLanViewRequest() || !d.live() || d._messages.visible() ||
+                !ownsLanView(*d._session->state()))
+                return;
+            auto *page = d._lanNavigation ? d._lanNavigation.get() : d.publicService();
+            if (page && page->currentLan()) {
+                try { page->toggleLanView(); }
+                catch (const std::exception &error) { d.record("desktop.lan-view", error.what()); }
+            }
+        }},
+        {"connection-analysis", [](Desktop &d, std::uint32_t now) {
+            auto *analysis = d.analysisPane();
+            if (!analysis)
+                return;
+            if (auto error = analysis->takeError()) {
+                d.record("desktop.connection-analysis", *error);
+                d._viewFailure = true;
+            } else if (analysis->takeCloseRequest()) {
+                d.request(LocalNavigation{LocalAction::Close}, now);
+            }
+        }},
+        {"notifications", [](Desktop &d, std::uint32_t now) {
+            const auto notification = d._notifications->takeRequest();
+            if (!notification || !d.live())
+                return;
+            const auto &state = *d._session->state();
+            const auto [kind, index, id] = notification->entry;
+            const bool current = kind == NotificationKind::Message
+                ? index < state.messages.size() && state.messages[index].id == id
+                : index < state.missions.size() && state.missions[index].id == id;
+            if (current)
+                d.request(LocalNavigation{*notification}, now);
+        }},
+        {"compact-map", [](Desktop &d, std::uint32_t now) {
+            if (!d._layout)
+                if (auto request = d._map->takeRequest())
+                    d.request(*request, now);
+        }},
+        {"expanded-map", [](Desktop &d, std::uint32_t now) {
+            if (d._expandedActive)
+                if (auto request = d._expanded->takeRequest())
+                    d.request(*request, now);
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-shell-requests";
+    try {
+        _shellRequests = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop shell request order; using recovery order");
+        for (const auto &operation : operations)
+            _shellRequests.push_back(operation.action);
     }
 }
 

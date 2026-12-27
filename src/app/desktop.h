@@ -160,6 +160,7 @@ private:
     void prepareEarlyInput(const ContentSet &content);
     void prepareFallbackInput(const ContentSet &content);
     void prepareInputFollowup(const ContentSet &content);
+    void prepareShellRequests(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -585,6 +586,8 @@ private:
     std::vector<InputHandler> _fallbackInputHandlers;
     using InputFollowup = void (*)(Desktop &, const SDL_Event &);
     std::vector<InputFollowup> _inputFollowups;
+    using ShellRequest = void (*)(Desktop &, std::uint32_t);
+    std::vector<ShellRequest> _shellRequests;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
