@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop simulation input precedence into Lua.**
-Expose active remote-simulation input as an option in the early input policy.
-Keep SDL normalization and live view checks in C++. Exercise simulation input
-and the handoff back to ordinary desktop controls when its view closes.
+**Move secondary-release precedence into the desktop input order.**
+Let the pack place the existing deselection policy alongside remote simulation
+and ordinary handlers. Preserve same-window validation, paused selection and
+the release that follows a retired view.
 
 ## Desktop and core simulation priorities
 

@@ -532,6 +532,12 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
     Snapshots<std::vector<std::uint8_t>> records;
     std::optional<SessionState> snapshot;
     TaskHandle task{};
+    class InputProbeTask final : public Task {
+    public:
+        void tick(std::int32_t) override {}
+        void cancel() noexcept override {}
+    };
+    TaskHandle inputProbe{};
     std::weak_ptr<Button> watched;
     host.insert(host.end(), {
         {"connect", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
@@ -557,6 +563,28 @@ void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, co
             const auto frames = number(a[0]);
             if (frames < 1 || frames > 100) throw std::invalid_argument("Invalid frame count");
             tour.wait(frames);
+            return {};
+        }},
+        {"select_input_probe", {}, Nil, [&](Args) -> ScriptValue {
+            require(!inputProbe, "Input probe already exists");
+            inputProbe = game.tasks()->add("InputProbe", 1.0f, std::make_unique<InputProbeTask>());
+            game.tasks()->select(inputProbe);
+            return {};
+        }},
+        {"input_probe_selected", {}, Boolean, [&](Args) {
+            return inputProbe && game.tasks()->selected() == inputProbe;
+        }},
+        {"retire_input_probe", {}, Nil, [&](Args) -> ScriptValue {
+            require(game.tasks()->remove(inputProbe), "Cannot remove input probe");
+            inputProbe = {};
+            return {};
+        }},
+        {"secondary_release", {}, Nil, [&](Args) -> ScriptValue {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(input.window);
+            event.button.button = SDL_BUTTON_RIGHT;
+            tour.desktop.event(event, ++f.now);
             return {};
         }},
         {"release_at", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {

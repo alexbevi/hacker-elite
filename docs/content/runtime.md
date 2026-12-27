@@ -1236,18 +1236,25 @@ Desktop lifetime. Relaunch after editing it.
 
 The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
-handler ID in that module once. Desktop validates the list when it opens
-and tries the handlers in that order until one accepts the event. Relaunch
-after editing the policy.
+handler ID in that module once. Desktop validates the list when it opens and
+tries the handlers in that order until one accepts the event. Relaunch after
+editing the policy. Older lists can omit `remote-simulation`, which Desktop
+inserts first.
 
-The bundled order gives file tools, IP Lookup and the remote page the first
-opportunity to claim an event. Gateway forms get Enter before the mail
-composer. Each handler checks its own active control, window, pause or
-modal requirements and publishes effects through the existing operations.
-Development shortcuts, remote simulations and an active tutorial drag are
-handled before this order. Events that no early handler accepts continue to
-form and control delivery. An invalid order is reported once and the host
-keeps the prior order.
+The bundled order gives `remote-simulation` first access while a live
+simulation is open. Desktop prepares ordinary input once, before the first
+ordinary handler. That preparation includes secondary releases, pointer
+capture and updating the event time of existing views. A pack can move
+`remote-simulation` later in the order to give ordinary input precedence.
+The closed or retired simulation then declines subsequent events.
+
+Development shortcuts are checked before the early input order. The bundled
+ordinary handlers give file tools, IP Lookup and the remote page the first
+opportunity after preparation. Gateway forms get Enter before the mail
+composer. Handlers check their own active control, window, pause or modal
+requirements. Events that no early handler accepts continue to form and
+control delivery. An invalid order is reported once and uses the recovery
+order.
 
 ### Desktop form input
 

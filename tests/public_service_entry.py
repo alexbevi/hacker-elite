@@ -438,6 +438,13 @@ end}
             finish['script'] = 'scripts/finish.lua'
             manifest['behaviors'] = {'finish': finish}
             manifest['replacements'] = {'hacker-elite:world.protovision-completion': 'finish'}
+            if mode == 'protovision-declined':
+                manifest['requires'].append('views-v1')
+                manifest['views'] = {'input': {'script': 'late-input.lua', 'replaces': 'hacker-elite:desktop-early-input'}}
+                (folder / 'late-input.lua').write_text(
+                    'return {order = function() return "file-tool ip-lookup remote-page composer-edit public-form '
+                    'computer-menu public-service password composer-enter remote-simulation" end}',
+                    encoding='utf-8')
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/finish.lua').write_text(script)
             run(mode)

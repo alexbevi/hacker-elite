@@ -1755,6 +1755,12 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
 bool PublicServicePage::isAdministration() const { return _state->administrationAccess.has_value(); }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 void PublicServicePage::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+bool PublicServicePage::simulationInput(const SDL_Event &input, std::uint32_t now) {
+    if (!_state->live() || !_state->simulationPage()) return false;
+    event(input, now);
+    return true;
+}
+
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state;s.now=now;
     if (s.simulationPage()) {

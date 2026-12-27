@@ -98,6 +98,14 @@ local function failed_close(saved)
   assert(host.sounds(sound, -1) == 0)
 end
 
+local function check_secondary_release(retained)
+  host.select_input_probe()
+  assert(host.input_probe_selected())
+  host.secondary_release()
+  assert(host.input_probe_selected() == retained)
+  host.retire_input_probe()
+end
+
 local function exercise(name)
   local saved = host.record()
   local completed = name == "reopen"
@@ -111,9 +119,13 @@ local function exercise(name)
     return nil
   end
 
+  local declined = name == "declined"
+  check_secondary_release(not declined)
+  assert(host.exists(close) and host.record() == saved)
   host.click(close)
   assert(not host.connected() and host.route() == "127.0.0.1" and not host.authorized())
-  local declined = name == "declined"
+  assert(not host.exists(close))
+  check_secondary_release(false)
   assert(host.objective_mask() == (declined and flags or 0x820))
   assert(host.news_count() == (declined and 1 or 2) and host.article(host.news_count()) == previous)
   if completed or declined then

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local handlers = table.concat({
-  "file-tool", "ip-lookup", "remote-page", "composer-edit", "public-form",
+  "remote-simulation", "file-tool", "ip-lookup", "remote-page", "composer-edit", "public-form",
   "computer-menu", "public-service", "password", "composer-enter",
 }, " ")
 
