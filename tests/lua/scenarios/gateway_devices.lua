@@ -51,7 +51,14 @@ local function sensor(custom)
          "Motion change did not update the live sensor at the expected speed")
   local busy = custom and "Movement detected" or "There is more than one person near your gateway"
   assert(host.tooltip(id) == busy)
-  assert(host.rgb(area.x + 3, area.y + 2) == (custom and 0x4080c0 or 0xff4d4d), "Unexpected busy color")
+  local fill = custom and 0x4080c0 or 0xff4d4d
+  local outline = custom and 0xd2e6fa or 0xffffff
+  assert(host.rgb(area.x + 3, area.y + 2) == fill, "Unexpected busy color")
+  assert(host.rgb(area.x + 1, area.y) == fill, "Inactive indicator displayed an outline")
+  host.point_at(id)
+  assert(host.current() == id and host.rgb(area.x + 1, area.y) == outline, "Unexpected hovered outline")
+  host.down(id)
+  assert(host.pressed(id) and host.rgb(area.x + 1, area.y) == outline, "Unexpected pressed outline")
   click(id)
   assert(not host.exists(id) and host.task_instance("Motion_Sensor") == 0, "Indicator did not dismiss")
 end

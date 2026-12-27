@@ -374,14 +374,18 @@ defines the indicator bounds, colors and tooltips. C++ supplies proximity
 after a visible task observes a change. The bundled indicator uses grey for
 zero, yellow for one and red for higher values.
 
-- `open()` supplies the view state. `compose(state)` declares one
-  `host.indicator(x, y, width, height, outline_rgb)` and returns `"window"`.
-  The outline appears during hover or press.
+- `open()` supplies the view state. `compose(state, instance)` declares one
+  stationary [canvas region](runtime.md#view-execution) and returns `"window"`.
+  The bundled view uses `host.paint_box("active-outline", rgb)` for hover and
+  press and binds the region to the `"cancel"` action.
 - `handle(state, phase, proximity)` publishes one
   `host.appearance(fill_rgb, tooltip_key)` and returns the state. The initial
-  phase is `"initial"`; changes use `"proximity"` with the signed observation.
-  The tooltip comes from the selected view's catalog scope. Updates retain the
-  existing button and apply the color and tooltip together.
+  phase is `"initial"`. Changes use `"proximity"` with the signed observation.
+  The tooltip comes from the selected view's catalog scope. Use an empty key
+  to clear it. Updates retain the existing button and apply color and tooltip
+  together.
+- `handle(state, "cancel")` can request dismissal through
+  `host.command("close", "")`, which is subject to the desktop task router.
 
 The selected [Gateway confirmation view](../../packs/hacker-elite/src/ui/tasks/gateway_confirmation.lua)
 owns the three controls, dialog state and responses. C++ resolves the catalog

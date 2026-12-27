@@ -20,15 +20,9 @@ def fixture(root, base):
     fixtures(root, base)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
-    view = "motion-sensor-window"
-    layout = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
-    sensor = view_pack(root, model["version"], "sensor-view", view, {"busy": message("Movement detected")})
-    (sensor / "layout.lua").write_text(
-        layout.replace("280, 20, 40, 5, 0xffffff", "277, 35, 43, 7, 0xd2e6fa")
-        .replace("0x333333, 0xe6e633, 0xff4d4d", "0x204060, 0x80a0c0, 0x4080c0")
-        .replace("key .. tooltip)", 'level >= 2 and "sensor-view:busy" or key .. tooltip)'),
-        encoding="utf-8",
-    )
+    sensor = view_pack(root, model["version"], "sensor-view", "motion-sensor-window",
+                       {"busy": message("Movement detected")})
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/motion_sensor.lua", sensor / "layout.lua")
     confirmation = view_pack(root, model["version"], "confirmation-view", "gateway-confirmation-window", {
         "title": message("Confirm?"),
         "armed": message("Continue?"),

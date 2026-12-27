@@ -8,12 +8,17 @@ local function open()
   return "sensor"
 end
 
-local function compose()
-  host.indicator(280, 20, 40, 5, 0xffffff)
+local function compose(_, instance)
+  host.region("motionsensor_main " .. instance, 280, 20, 40, 5, "cancel", "")
+  host.paint_box("active-outline", 0xffffff)
   return "window"
 end
 
 local function handle(state, phase, proximity)
+  if phase == "cancel" then
+    host.command("close", "")
+    return state
+  end
   local level = math.max(0, math.min(3, proximity))
   local tooltip = phase == "initial" and "tooltip" or tooltips[level + 1]
   host.appearance(palette[math.min(level, 2) + 1], key .. tooltip)

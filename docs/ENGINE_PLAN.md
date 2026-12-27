@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Compose the Motion Sensor with shared canvas controls.**
-Use a canvas control for the indicator and apply the selected fill, outline
-and tooltip to the existing control on a proximity update. Retire the
-dedicated SDL drawing path and verify bundled and replacement appearance,
-reopen and dismissal through the driver scenario.
+**Move installed Gateway driver admission into Lua.**
+Resolve driver title, version and software category through the selected
+installed-software rule. Keep the live file check and typed task construction
+in C++. Verify bundled admission and a replacement rule through Software and
+the CPU panel.
 
 ## Desktop and core simulation priorities
 

@@ -22,6 +22,7 @@ public:
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
     bool inputRegion(std::string_view id) const;
+    void setRegionAppearance(std::string_view id, Rgb fill, const std::string &tooltipKey);
     struct Caption {
         std::size_t index;
         RemoteText label;

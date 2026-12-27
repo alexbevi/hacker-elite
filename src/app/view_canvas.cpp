@@ -93,6 +93,16 @@ bool ViewCanvas::inputRegion(std::string_view id) const {
     });
 }
 
+void ViewCanvas::setRegionAppearance(std::string_view id, Rgb color, const std::string &tooltipKey) {
+    const auto item = std::ranges::find_if(_items, [&](const auto &entry) { return entry.control->id() == id; });
+    if (item == _items.end() || !item->region || item->duration || item->destination.w <= 0 || item->destination.h <= 0)
+        throw std::runtime_error("Appearance requires an existing stationary region");
+    auto tooltip = tooltipKey.empty() ? std::string{} : lookup(tooltipKey).message.text;
+    _controls.buttons().validateTooltip(tooltip);
+    item->fill = color;
+    item->control->tooltip = std::move(tooltip);
+}
+
 CatalogSelection ViewCanvas::lookup(const std::string &key) const {
     return _shared.content.viewText(_target, _shared.locale, key);
 }
