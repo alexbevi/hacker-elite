@@ -1371,16 +1371,14 @@ The selected tasks.proxy-disable and tasks.firewall-disable exports connect to
 [ProgressToolWindow](../../src/ui/progress_tool_window.cpp). The installed raw titles
 Proxy_Disable and Firewall_Disable select their independent rules through normal
 owned-file/version admission. Both appear in Security, matching the retail
-catalogue's category 3. Live wiring adds no
-Lua binding, signature, behavior, state schema or presentation host.
+catalogue's category 3.
 
 Lua still owns work budgets, advancement, trace requests, version/eligibility
 checks and partial outcomes. Each admitted visible task tick calls advance once
 with the CPU owner's units; the default advances one work unit regardless of
 that input. C++ owns Idle/Analyze/Disable/Failed/Success task phases, current
-endpoint and cancellation, controls, progress conversion, caption reveal and
-terminal presentation time. No login is required to start the tool on a supported
-connected computer.
+endpoint and cancellation, progress conversion, and terminal presentation time.
+The tool can start on a supported connected computer before login.
 
 Go captures the current canonical endpoint, clears work and requests the selected
 analysis budget. It leaves the visible bar and caption intact. Ready requests
@@ -1410,20 +1408,6 @@ retires the failed task. Successful existing disables survive failure of later
 work. Tool/view/clock state is transient; explicit saves retain only the accepted
 canonical world effects under the current save body. Reopen does not recreate a task.
 
-The C++ window uses proxydisable_ or firewalldisable_ followed by
-title/border/progress/close and task instance, independently of text. Each tool
-uses its proxy-disable.ui or firewall-disable.ui catalog prefix for title,
-go.tooltip, progress.tooltip, close.tooltip, status.success and status.failed,
-plus desktop.software.program.proxy_disable or program.firewall_disable under
-hacker-elite. Work bars use
-the recovered extended division and truncation. Zero required work retains native
-integer-indefinite conversion; rendering bounds the resulting rectangle to the
-viewport. English terminal captions use the existing 50-ms reveal contract;
-new text advances by complete graphemes.
-The border and progress controls retain native null pointer callbacks. They do
-not acquire hover/press feedback or request tooltips through pointer movement.
-Their draw branches still accept an explicit programmatic highlight.
-
 Known initialized roles now supply canonical local and built-in remote targets.
 Local Go observes the saved gateway computer, including its native zero systems,
 and uses the same selected two-stage work. Local flag publication does not create
@@ -1442,6 +1426,27 @@ flag restoration. The [paid ALL theft journey](../evidence/all-file-theft.md#pai
 checks refused file targeting, live Firewall work, retained Proxy protection,
 transfers, completion and saved recurring continuation on generated protected
 Internal Services sources.
+
+#### Progress tool view
+
+The selected [progress-tool view](../../packs/hacker-elite/src/ui/tasks/progress_tool.lua)
+also presents LAN Scan, Probe, Spoof and Force. `open()` returns view state.
+`compose(state, instance, title)` receives the task instance as a string and
+the installed program title. It returns `"window"` after declaring the following.
+
+| Host operation | Required declarations |
+| --- | --- |
+| `control(role, id, x, y, w, h, action, tooltip)` | One control each for `title`, `border`, `progress` and `close`. `primary` starts a disabler or scanner, or requests selection for a LAN-node tool. `close` requests dismissal. An empty action is passive. The tooltip may be empty or use a qualified catalog key. |
+| `icon(asset)`, `close_images(normal, hover, pressed)` | TIFF paths relative to the graphics resource root. |
+| `border(appearance, r1, g1, b1, r2, g2, b2)` | One two-color gradient per `normal`, `hover` and `pressed` appearance. Use channel values in [0, 1] after declaring the border control. |
+| `caption(phase, key, millisPerGrapheme)` | The immediate `title` plus `success` and `failed` for a disabler, or `scanning`, `links`, `finished`, `failed` and `unavailable` for a LAN tool. Captions use qualified catalog keys. Zero delay shows the full caption immediately. |
+
+The bundled view keeps the existing control identities and passive disabler bar.
+Its terminal captions advance by complete graphemes at 50 milliseconds each.
+The native adapter prepares caption changes before it publishes work. Disabler
+bars use the recovered extended division and truncation. Zero required work
+retains native integer-indefinite conversion, and the renderer clips the fill
+to the viewport.
 
 ### Initialized-computer recovery boundary
 

@@ -14,7 +14,7 @@ class ProgressToolWindow : public TaskWindow {
     // only Close or a visible terminal/endpoint tick removes the task.
     ProgressToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
-        TaskHandle task, std::uint32_t now, bool localized,
+        TaskHandle task, std::uint32_t now, bool localized, std::string target,
         std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
         TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds = nullptr);
     ~ProgressToolWindow() override;

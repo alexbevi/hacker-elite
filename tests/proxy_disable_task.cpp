@@ -58,6 +58,7 @@ struct Fixture {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login","macos",path(root),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="custom"||name=="ui-custom"||name=="initialized-local-custom")args.insert(args.end(),{"--pack",path(root/"custom")});
+        if(name=="ui-custom")args.insert(args.end(),{"--pack",path(root/"progress-view")});
         if(name=="late-error"||name=="bad-caption")args.insert(args.end(),{"--pack",path(root/name)});
         if(name=="initialized-local-trace")args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
@@ -136,7 +137,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if (remote) f.connect("128.185.0.8");
         const auto task=f.launch(); ButtonManager buttons;
         auto view=std::make_unique<ProgressToolWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
-            *f.shared->resources,buttons,f.session,task,0,false,[](const auto &,const auto &publish){publish();},
+            *f.shared->resources,buttons,f.session,task,0,false,"hacker-elite:progress-tool-window",
+            [](const auto &,const auto &publish){publish();},
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(task, TaskRetirement::Closed);
             });
@@ -273,12 +275,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const bool custom=std::string_view(name)=="ui-custom",strong=std::string_view(name)=="ui-strong";
         Fixture f(root,data,base,font,name,strong?3:1);f.connect();const auto task=f.launch();ButtonManager buttons;
         auto view=std::make_unique<ProgressToolWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
-            *f.shared->resources,buttons,f.session,task,0,false,[](const auto &,const auto &publish){publish();},
+            *f.shared->resources,buttons,f.session,task,0,false,"hacker-elite:progress-tool-window",
+            [](const auto &,const auto &publish){publish();},
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(task, TaskRetirement::Closed);
             });
         const auto id=[&](const char *suffix){return controlPrefix()+suffix+" "+std::to_string(task.instance);};
-        require(buttons.get(id("title"))->bounds.x==265&&buttons.get(id("progress"))->bounds.w==0&&buttons.get(id("progress"))->caption==(firewall?"Firewall Disable":"Proxy Disable"),"Native initial Proxy controls differ");
+        require(buttons.get(id("title"))->bounds.x==(custom?245:265)&&buttons.get(id("progress"))->bounds.w==0&&buttons.get(id("progress"))->caption==(firewall?"Firewall Disable":"Proxy Disable"),"Native initial Proxy controls differ");
         buttons.activate(id("title"));view->update(1,false);
         f.until(task,SecurityDisablePhase::Disable);
         require(buttons.get(id("progress"))->bounds.w==40,"Analysis bar did not retain the first phase's completed width");
@@ -288,8 +291,25 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(f.record()==original&&!f.session.securityDisable(task),"Caption failure published flags or retained task");continue;
         }
         const auto terminal=strong||custom?SecurityDisablePhase::Success:SecurityDisablePhase::Failed;
-        const auto caption=strong||custom?"Success":"Failed";
-        f.until(task,terminal);view->update(f.now+1000,false);view->draw();check(SDL_RenderPresent(renderer.get()));
+        const auto caption=custom?"Work verified":strong?"Success":"Failed";
+        f.until(task, terminal);
+        // The direct adapter last observed time 1 when Go was pressed.
+        const auto revealEnd = custom ? 1 + std::uint32_t(std::string_view(caption).size()) * 25 : f.now + 1000;
+        view->update(revealEnd, false);
+        view->draw();
+        const auto titleBounds = buttons.get(id("title"))->bounds;
+        const SDL_Rect sample{titleBounds.x + 3, titleBounds.y + 3, 1, 1};
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(), &sample),
+                                                                         SDL_DestroySurface);
+        check(bool(pixels));
+        Uint8 r = 0, g = 0, b = 0, a = 0;
+        check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &a));
+        require(r == (custom ? 90 : 80) && g == (custom ? 40 : 160) && b == (custom ? 160 : 30),
+                "Progress tool drew different icon artwork");
+        check(SDL_RenderPresent(renderer.get()));
+        require(buttons.get(id("title"))->tooltip == (custom ? "Start checked work" :
+                    f.shared->content->catalogs().lookup("en", firewall ? "hacker-elite:firewall-disable.ui.go.tooltip" :
+                        "hacker-elite:proxy-disable.ui.go.tooltip").message.text), "Progress tool tooltip differs");
         require(buttons.get(id("progress"))->caption==caption&&buttons.get(id("progress"))->bounds.w==(custom?146:120),"Terminal bar/caption differs");
         buttons.pointer(PointerAction::Move,290,427);buttons.pointer(PointerAction::Down,290,427);buttons.pointer(PointerAction::Up,290,427);
         require(buttons.state(buttons.get(id("progress")))==ButtonState::Normal&&buttons.state(buttons.get(id("border")))==ButtonState::Normal,

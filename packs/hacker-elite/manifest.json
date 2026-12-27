@@ -280,6 +280,7 @@
     "trace-tracker-window": { "script": "src/ui/tasks/trace_tracker.lua" },
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "gateway-confirmation-window": { "script": "src/ui/tasks/gateway_confirmation.lua" },
+    "progress-tool-window": { "script": "src/ui/tasks/progress_tool.lua" },
     "security-bypass-window": { "script": "src/ui/tasks/security_bypass.lua" },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },
     "ip-lookup-window": { "script": "src/ui/tasks/ip_lookup.lua" },

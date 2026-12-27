@@ -3977,10 +3977,10 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
             return page ? page->decypherGrid() : nullptr;
         }, taskWindowActions(task, "decypher")));
 }
-void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
+void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     _taskWindows.add(std::make_unique<ProgressToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, *_session, task, now, _shared->localized,
+        _buttons, *_session, task, now, _shared->localized, std::move(target),
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
@@ -4185,7 +4185,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("security-bypass", [&](std::string target) { presentSecurityBypass(handle, now, std::move(target)); },
                 Layout::Script);
     else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))
-        present("progress-tool", [&](std::string) { presentProgressTool(handle, now); });
+        present("progress-tool", [&](std::string target) { presentProgressTool(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->decypher(handle))
         present("decypher", [&](std::string) { presentDecypher(handle, now); });
     else if (_session->passwordBreaker(handle))

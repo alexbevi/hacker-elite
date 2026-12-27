@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move progress-tool window composition into Lua.**
-Use a selected view for the panel geometry, artwork and status captions.
-Keep target admission and work publication in the session. Verify the
-bundled and replacement views while work advances.
+**Move Decypher task-window composition into Lua.**
+Use a selected view for the task panel's controls and status captions.
+Keep the challenge grid's checked publication and cancellation contract.
+Verify the bundled and replacement task windows through a live attempt.
 
 ## Desktop and core simulation priorities
 

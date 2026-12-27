@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Installed security-disabling task, checked flags and native C++ controls."""
+"""Exercise installed disablers, checked flags and selected Lua progress views."""
 import copy
 import json
 from pathlib import Path
@@ -12,6 +12,7 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from catalog_fixture import write_json, message
 from catalog_selection_fixture import translation_fixture
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 if __name__ == '__main__':
@@ -21,10 +22,23 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite security task ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        (root/'graphics/software/go.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
+        for art, color in (("go", (80, 160, 30)), ("progress-check", (90, 40, 160))):
+            (root / f"graphics/software/{art}.tif").write_bytes(tiff(20, 15, 3, bytes(color) * 20 * 15))
         for name, width, height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
             (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         model = json.loads((base/'manifest.json').read_text())
+        target = "progress-tool-window"
+        view = view_pack(root, model["version"], "progress-view", target, {
+            "success": message("Work verified"), "go": message("Start checked work"),
+        })
+        layout = (base / model["views"][target]["script"]).read_text()
+        (view / "layout.lua").write_text(
+            layout.replace('control("title", 265,', 'control("title", 245,')
+            .replace('tooltip and key .. tooltip or ""',
+                     'tooltip == "go.tooltip" and "progress-view:go" or (tooltip and key .. tooltip or "")')
+            .replace('"software/go.tif"', '"software/progress-check.tif"')
+            .replace('key .. "status.success", 50', '"progress-view:success", 25')
+        )
         scripts = {
             'custom': '''return {
 required=function(s,n)return s=="analyze" and 2 or 3 end,
