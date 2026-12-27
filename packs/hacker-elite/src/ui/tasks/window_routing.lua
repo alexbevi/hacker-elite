@@ -6,6 +6,7 @@ local layouts = {
   ["progress-tool"] = "hacker-elite:progress-tool-window",
   decypher = "hacker-elite:decypher-window",
   decrypter = "hacker-elite:decrypter-window",
+  ["log-modifier"] = "hacker-elite:log-modifier-window",
   ["log-deleter"] = "hacker-elite:log-deleter-window",
   ["log-undeleter"] = "hacker-elite:log-undeleter-window",
   tutorial = "hacker-elite:tutorial-window",

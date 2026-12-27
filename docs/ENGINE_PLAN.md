@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier window and editor composition into Lua.**
-Use the shared file-tool view for the panel and a selected layout for the editor.
-Keep draft ownership, checked publication and cancellation in the task.
-Verify the bundled and replacement views with a live draft and commit.
+**Move Gateway device window selection into Lua.**
+Route each installed device to its selected confirmation or indicator view.
+Remove the native task-window route and verify bundled and replacement devices
+through launch, reopen and dismissal.
 
 ## Desktop and core simulation priorities
 

@@ -432,11 +432,10 @@ the authenticated computer or statement. It accepts targets through the same
 Proxy check used by the other log tools. A modifier target consumes the pointer
 selection without starting Monitor. An invalid or busy target opens no editor.
 
-The C++ editor shows the visible row's type, source and Data1. Commit submits
-the draft, closes the form on admission and shows CPU progress. Before applying
-an edit, C++ verifies the captured pair, connection and access epoch and
-preflights the status caption and visible Logs or statement. A replaced row or
-lost authority ends pending work. The [desktop task router](runtime.md#desktop-task-window-routing)
+Commit submits the draft, closes the form on admission and shows CPU progress.
+Before applying an edit, C++ verifies the captured pair, connection and access
+epoch and preflights the status caption and visible Logs or statement. A replaced
+row or lost authority ends pending work. The [desktop task router](runtime.md#desktop-task-window-routing)
 decides whether Close cancels the task and discards its draft. A hidden task
 pauses. After completion, the next visible CPU update removes the task.
 
@@ -445,6 +444,25 @@ statement can edit a catalog-backed row, initially showing its English recipe
 text. Its edited pair becomes raw evidence, and neighboring catalog recipes
 retain their representation. Pending editor and task work are transient.
 [Native contract](../evidence/access-log-tracing.md#log-modifier-commit).
+
+### Log Modifier view
+
+The [selected Log Modifier view](../../packs/hacker-elite/src/ui/tasks/log_modifier.lua)
+uses the [file-tool bindings](file-tools.md#file-tool-window-bindings) and declares
+the editor in the same composition. The native adapter anchors the editor to
+the task panel, clips placement to the viewport, and owns editable field input
+and checked submission.
+
+| Host | Contract |
+| --- | --- |
+| `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
+| `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
+| `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
+| `editor_type(value, key, destination_label)` | A catalog label for each type from −1 through 7. The boolean chooses whether the second field uses the `to` or `details` label. |
+
+Development reload can move or restyle the live form while preserving the current
+field values and selected type. A rejected replacement leaves the accepted form
+and the task's draft available.
 
 ### Live log tools
 

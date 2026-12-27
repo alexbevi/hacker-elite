@@ -4163,7 +4163,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         case FileToolKind::Decrypter: return routeFileTool("decrypter", Layout::Script);
         case FileToolKind::LogDeleter: return routeFileTool("log-deleter", Layout::Script);
         case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter", Layout::Script);
-        case FileToolKind::LogModifier: return routeFileTool("log-modifier");
+        case FileToolKind::LogModifier: return routeFileTool("log-modifier", Layout::Script);
         }
     }
     if (_session->voiceAnalyser(handle))

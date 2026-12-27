@@ -147,6 +147,20 @@ def variants(root, base, test_machine=False):
         (book / view["script"]).write_text(source.replace("host.anchor(base)", "host.anchor(last)"))
         write_json(book / "reset.json", reset)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
+    target = "log-modifier-window"
+    modifier = view_pack(root, model["version"], "modifier-layout", target, {"submit": message("Apply draft")},
+                         modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+    source = (base / model["views"][target]["script"]).read_text()
+    manifest = json.loads((modifier / "manifest.json").read_text())
+    revised = (source.replace("275, 122, 0x1c1e31", "300, 132, 0x23365a")
+               .replace('"from", 82, 12, 176', '"from", 90, 12, 190')
+               .replace('ui .. "editor.commit"', '"modifier-layout:submit"'))
+    for name, editor in (("replacement", revised), ("invalid", revised.replace('90, 12, 190', '290, 12, 190'))):
+        manifest["views"]["window"]["script"] = name + ".lua"
+        write_json(modifier / (name + ".json"), manifest)
+        (modifier / (name + ".lua")).write_text(editor)
+    shutil.copyfile(modifier / "replacement.json", modifier / "manifest.json")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_layout.lua", root / "log_modifier_layout.lua")
     router = "task-window-routing"
     routes = (base / model["views"][router]["script"]).read_text()
     prefix = "local function handle(capability, phase, visible, following, running)\n"

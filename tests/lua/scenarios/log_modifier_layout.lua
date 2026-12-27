@@ -1,0 +1,44 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function reload()
+  local suffix = " " .. host.instance()
+  local panel = "logmodifier_editor" .. suffix
+  local source = "logmodifier_fromip" .. suffix
+  local submit = "logmodifier_commit" .. suffix
+  local progress = "logmodifier_progress" .. suffix
+  local fields = {source, "logmodifier_data1" .. suffix, "logmodifier_type" .. suffix}
+  local original = {}
+  for _, id in ipairs(fields) do
+    original[id] = {control = host.control(id), text = host.caption(id)}
+  end
+  local editor = host.control(panel)
+  local chrome = host.control(progress)
+
+  local function draft_is_intact()
+    assert(host.control(panel) == editor)
+    for id, prior in pairs(original) do
+      assert(host.control(id) == prior.control and host.caption(id) == prior.text)
+    end
+  end
+
+  host.select_manifest("modifier-layout", "invalid")
+  host.move(source)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Incomplete file editor layout"))
+  assert(host.control(progress) == chrome and host.bounds(panel, "w") == 275)
+  draft_is_intact()
+  host.dismiss()
+
+  host.select_manifest("modifier-layout", "replacement")
+  host.move(source)
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and host.control(progress) ~= chrome)
+  draft_is_intact()
+  local x, y = host.bounds(panel, "x"), host.bounds(panel, "y")
+  assert(host.bounds(panel, "w") == 300 and host.bounds(source, "x") == x + 90)
+  assert(host.caption(submit) == "Apply draft")
+  assert(host.rgb(x + 4, y + 4) == 0x23365a)
+  return nil
+end
+
+return {reload = reload}

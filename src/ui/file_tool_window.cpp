@@ -53,7 +53,7 @@ constexpr ToolProfile profile(FileToolKind kind) {
 constexpr std::array<std::string_view, 4> controlRoles{"title", "border", "progress", "close"};
 constexpr std::array<std::string_view, 4> spriteRoles{"icon", "close", "close-hover", "close-pressed"};
 
-std::size_t roleIndex(const std::array<std::string_view, 4> &roles, std::string_view role) {
+std::size_t roleIndex(const auto &roles, std::string_view role) {
     const auto found = std::ranges::find(roles, role);
     if (found == roles.end()) throw std::runtime_error("Unknown file window role");
     return static_cast<std::size_t>(found - roles.begin());
@@ -64,6 +64,20 @@ struct PhaseCaption {
     int millisPerGrapheme;
 };
 using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
+
+enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorControlCount };
+constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
+enum EditorLabel : std::size_t { FromLabel, DetailsLabel, ToLabel, TypeLabel, TypeValue, SubmitLabel, EditorLabelCount };
+constexpr std::array<std::string_view, EditorLabelCount> editorLabels{"from", "details", "to", "type", "type-value", "submit"};
+
+struct EditorLayout {
+    std::array<SDL_Rect, EditorControlCount> controls{};
+    std::array<SDL_Rect, EditorLabelCount> labels{};
+    std::array<std::string, EditorLabelCount> labelKeys;
+    std::array<std::string, 9> typeKeys;
+    std::array<bool, 9> destinationLabel{};
+    Rgb background{}, field{}, active{}, ink{};
+};
 
 struct FileToolLayout {
     struct Sprite {
@@ -81,6 +95,7 @@ struct FileToolLayout {
     std::array<Control, 4> controls{};
     std::array<Sprite, 4> sprites;
     PhaseCaptions captions;
+    EditorLayout editor;
 };
 
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
@@ -154,6 +169,47 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
                 throw std::runtime_error("Invalid file window caption");
             return {};
         }},
+        {"editor_panel", {Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil,
+         [&](auto values) -> ScriptValue {
+            auto &editor = layout.editor;
+            auto &panel = editor.controls[Panel];
+            if (kind != FileToolKind::LogModifier || panel.w) throw std::runtime_error("Invalid file editor panel");
+            panel = {number(values[0], -1023, 1023), number(values[1], -767, 767),
+                number(values[2], 1, 1024), number(values[3], 1, 768)};
+            editor.background = packedColor(values[4]);
+            editor.field = packedColor(values[5]);
+            editor.active = packedColor(values[6]);
+            editor.ink = packedColor(values[7]);
+            return {};
+        }},
+        {"editor_control", {String, Integer, Integer, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
+            const auto role = roleIndex(editorRoles, string(values[0]));
+            auto &bounds = layout.editor.controls[role];
+            if (kind != FileToolKind::LogModifier || role == Panel || bounds.w)
+                throw std::runtime_error("Invalid file editor control");
+            bounds = region(values.subspan(1));
+            return {};
+        }},
+        {"editor_label", {String, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
+            const auto role = roleIndex(editorLabels, string(values[0]));
+            auto &bounds = layout.editor.labels[role];
+            const auto &key = string(values[4]);
+            if (kind != FileToolKind::LogModifier || bounds.w || (key.empty() != (role == TypeValue)))
+                throw std::runtime_error("Invalid file editor label");
+            bounds = {number(values[1], 0, 1023), number(values[2], 13, 762) - 13,
+                      number(values[3], 1, 1024), 18};
+            layout.editor.labelKeys[role] = key;
+            return {};
+        }},
+        {"editor_type", {Integer, String, Boolean}, Nil, [&](auto values) -> ScriptValue {
+            const auto index = number(values[0], -1, 7) + 1;
+            auto &key = layout.editor.typeKeys[index];
+            if (kind != FileToolKind::LogModifier || !key.empty() || string(values[1]).empty())
+                throw std::runtime_error("Invalid file editor type label");
+            key = string(values[1]);
+            layout.editor.destinationLabel[index] = std::get<bool>(values[2]);
+            return {};
+        }},
     });
     const auto usableLabel = [&](std::size_t role) {
         const auto &control = layout.controls[role];
@@ -175,6 +231,18 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         requireCaptions({"status.target", "status.removing", "status.shifting-start", "status.shifting", "status.finished"});
     if (kind == FileToolKind::LogUndeleter)
         requireCaptions({"status.target", "status.recovering", "status.finished"});
+    if (kind == FileToolKind::LogModifier) {
+        requireCaptions({"status.target", "status.edit", "status.working", "status.finished"});
+        const auto &editor = layout.editor;
+        const auto panel = editor.controls[Panel];
+        const auto fits = [&](SDL_Rect bounds) {
+            return bounds.w > 0 && bounds.x + bounds.w <= panel.w && bounds.y + bounds.h <= panel.h;
+        };
+        if (!panel.w || !std::ranges::all_of(std::span(editor.controls).subspan(1), fits) ||
+            !std::ranges::all_of(editor.labels, fits) ||
+            std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
+            throw std::runtime_error("Incomplete file editor layout");
+    }
     return layout;
 }
 
@@ -224,8 +292,13 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<std::unique_ptr<Caption>, 2> labels;
     bool defragStarted = false;
     std::optional<Movement> movement;
-    enum EditorControl { Panel, From, Data, Type, Submit };
-    std::array<std::shared_ptr<Button>, 5> editor;
+    struct EditorView {
+        EditorLayout layout;
+        std::array<std::string, EditorLabelCount> labels;
+        std::array<std::string, 9> types;
+    };
+    std::optional<EditorView> editorView;
+    std::array<std::shared_ptr<Button>, EditorControlCount> editor;
     std::unique_ptr<LoginInput> input;
     int editedType = 0;
     bool openEditor = false, submitEdit = false;
@@ -258,22 +331,37 @@ struct FileToolWindow::State final : FileToolPresentation,
     void layoutEditor() noexcept {
         if (!editor[Panel]) return;
         const auto &anchor = controls[0]->bounds;
-        const int x = std::clamp(anchor.x, 0, 1024 - 275);
-        const int y = std::clamp(anchor.y, -18, 768 - 122 - 18) + 18;
-        editor[Panel]->bounds = {x, y, 275, 122};
-        editor[From]->bounds = {x + 82, y + 12, 176, 18};
-        editor[Data]->bounds = {x + 82, y + 38, 176, 18};
-        editor[Type]->bounds = {x + 82, y + 64, 176, 18};
-        editor[Submit]->bounds = {x + 176, y + 92, 82, 18};
+        const auto &layout = editorView->layout;
+        const auto panel = layout.controls[Panel];
+        const auto x = int(std::clamp<std::int64_t>(std::int64_t(anchor.x) + panel.x, 0, 1024 - panel.w));
+        const auto y = int(std::clamp<std::int64_t>(std::int64_t(anchor.y) + panel.y, 0, 768 - panel.h));
+        editor[Panel]->bounds = {x, y, panel.w, panel.h};
+        for (std::size_t i = From; i < editor.size(); ++i) {
+            const auto bounds = layout.controls[i];
+            editor[i]->bounds = {x + bounds.x, y + bounds.y, bounds.w, bounds.h};
+        }
     }
-    std::string typeCaption(int type) const {
-        constexpr std::array labels{"deleted", "generic", "action", "connection", "closed", "opened",
-                                    "routed", "transfer-to", "transfer-from"};
-        return selected(std::string("editor.type.") + labels.at(static_cast<std::size_t>(type + 1))).message.text;
+    std::optional<EditorView> prepareEditor(const ContentSet &views, const EditorLayout &layout) const {
+        if (values.kind != FileToolKind::LogModifier) return {};
+        EditorView result{layout, {}, {}};
+        const auto label = [&](const std::string &key, SDL_Rect bounds) {
+            const auto selected = views.viewText(layoutTarget, locale, key);
+            const auto &text = selected.message.text;
+            if (text.find_first_of("\r\n\v\f") != std::string::npos)
+                throw std::runtime_error("File editor labels must be single lines");
+            (void)prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small);
+            return text;
+        };
+        for (std::size_t i = 0; i < result.labels.size(); ++i) {
+            if (i != TypeValue) result.labels[i] = label(layout.labelKeys[i], layout.labels[i]);
+        }
+        for (std::size_t i = 0; i < result.types.size(); ++i)
+            result.types[i] = label(layout.typeKeys[i], layout.labels[TypeValue]);
+        return result;
     }
     void createEditor(const LogModificationDraft &draft) {
         removeEditor();
-        if (!options.messages || !options.theme)
+        if (!options.messages || !options.theme || !editorView)
             throw std::logic_error("Log Modifier editor services are unavailable");
         ButtonManager::Replacement replacement(buttons, {});
         constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
@@ -282,14 +370,14 @@ struct FileToolWindow::State final : FileToolPresentation,
             editor[i] = buttons.add("logmodifier_" + std::string(names[i]) + instance, {});
         editor[From]->caption = draft.source;
         editor[Data]->caption = draft.data1;
-        editor[Submit]->caption = selected("editor.commit").message.text;
+        editor[Submit]->caption = editorView->labels[SubmitLabel];
         editedType = std::clamp(draft.type, -1, 7);
-        editor[Type]->caption = typeCaption(editedType);
+        editor[Type]->caption = editorView->types[editedType + 1];
         const auto weak = weak_from_this();
         editor[Type]->on(PointerAction::Up, [weak](Button &button) {
             if (const auto self = weak.lock(); self && self->input && self->active()) {
                 self->editedType = self->editedType == 7 ? -1 : self->editedType + 1;
-                button.caption = self->typeCaption(self->editedType);
+                button.caption = self->editorView->types[self->editedType + 1];
             }
         });
         editor[Submit]->on(PointerAction::Up, [weak](Button &) {
@@ -307,29 +395,33 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void drawEditor() {
         if (!input) return;
+        const auto &view = *editorView;
+        const auto &layout = view.layout;
         auto fill = [&](const SDL_Rect &rect, const Rgb &color) {
             check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
             const SDL_FRect area{float(rect.x), float(rect.y), float(rect.w), float(rect.h)};
             check(SDL_RenderFillRect(&renderer, &area));
         };
-        fill(editor[Panel]->bounds, {28, 30, 49});
+        fill(editor[Panel]->bounds, layout.background);
         for (const auto index : {From, Data, Type, Submit})
             fill(editor[index]->bounds, buttons.state(editor[index]) == ButtonState::Normal ?
-                Rgb{48, 51, 75} : Rgb{68, 72, 103});
-        const auto draw = [&](std::string text, int x, int baseline, int width) {
-            const SDL_Rect bounds{x, baseline - 13, width, 18};
-            const auto box = prepareTextLine(data, std::move(text), locale, "log-modifier.editor", fonts,
+                layout.field : layout.active);
+        const auto &orig = editor[Panel]->bounds;
+        const auto draw = [&](EditorLabel role, const std::string &text) {
+            auto bounds = layout.labels[role];
+            bounds.x += orig.x;
+            bounds.y += orig.y;
+            const auto box = prepareTextLine(data, text, locale, "file-tool.editor", fonts,
                 bounds, FontRole::Small);
             check(SDL_SetRenderClipRect(&renderer, &bounds));
-            shaped.drawShaped(box.lines.front().shaped.runs, x, baseline, {240, 241, 255}, 255);
+            shaped.drawShaped(box.lines.front().shaped.runs, bounds.x, bounds.y + 13, layout.ink, 255);
         };
-        const auto &orig = editor[Panel]->bounds;
-        draw(selected("editor.from").message.text, orig.x + 12, orig.y + 25, 66);
-        draw(selected(editedType == 4 || editedType == 5 ? "editor.to" : "editor.data").message.text,
-             orig.x + 12, orig.y + 51, 66);
-        draw(selected("editor.type").message.text, orig.x + 12, orig.y + 77, 66);
-        draw(editor[Type]->caption, orig.x + 87, orig.y + 77, 169);
-        draw(editor[Submit]->caption, orig.x + 182, orig.y + 105, 75);
+        const auto detail = layout.destinationLabel[editedType + 1] ? ToLabel : DetailsLabel;
+        draw(FromLabel, view.labels[FromLabel]);
+        draw(detail, view.labels[detail]);
+        draw(TypeLabel, view.labels[TypeLabel]);
+        draw(TypeValue, editor[Type]->caption);
+        draw(SubmitLabel, editor[Submit]->caption);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         input->draw(now / 1000);
     }
@@ -404,19 +496,11 @@ struct FileToolWindow::State final : FileToolPresentation,
         return next;
     }
     void moveTo(SDL_Point position) noexcept {
-        if (!layoutTarget.empty()) {
-            for (std::size_t i = 0; i < controls.size(); ++i) {
-                controls[i]->bounds.x = position.x + movementOffsets[i].x;
-                controls[i]->bounds.y = position.y + movementOffsets[i].y;
-            }
-            moved = true;
-            return;
+        for (std::size_t i = 0; i < controls.size(); ++i) {
+            controls[i]->bounds.x = position.x + movementOffsets[i].x;
+            controls[i]->bounds.y = position.y + movementOffsets[i].y;
         }
-        const auto width = controls[2]->bounds.w;
-        controls[0]->bounds = {position.x, position.y, 20, 15};
-        controls[1]->bounds = {position.x + 20, position.y, 120, 15};
-        controls[2]->bounds = {position.x + 20, position.y + 1, width, 13};
-        controls[3]->bounds = {position.x + 140, position.y + 1, 13, 13};
+        moved = true;
         layoutEditor();
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
@@ -540,13 +624,15 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!active()) throw std::runtime_error("Log Modifier view is inactive");
         const auto phase = next.phase;
         const auto current = values.modifier->phase;
-        const int width = next.required ? fileTaskProgressWidth(next.required, next.required - next.remaining) : 120;
+        const auto progress = next.required ?
+            std::optional(WorkProgress{next.required, next.required - next.remaining}) : std::nullopt;
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
         if (phase != current)
             *preview = prepareCaption(phase == LogModifierPhase::Editing ? "status.edit" :
                                       phase == LogModifierPhase::Working ? "status.working" : "status.finished", true);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
-        auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview), width, destination, false, false));
+        auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview),
+            progressWidth(progress, progressExtent), destination, false, false, progress));
         return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next)]() mutable {
             base->publish();
             self->values.modifier = std::move(accepted);
@@ -602,35 +688,29 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<bool, 4> fitSprites{};
         int extent = 120;
     };
-    Chrome prepareChrome(const ContentSet &views, const FileToolLayout *layout, std::optional<SDL_Point> origin = {}) {
+    Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
-        constexpr std::array boxes{SDL_Rect{265, 450, 20, 15}, SDL_Rect{285, 450, 120, 15},
-                                   SDL_Rect{285, 450, 120, 13}, SDL_Rect{405, 450, 13, 13}};
         const auto weak = weak_from_this();
         for (unsigned i = 0; i < 4; ++i) {
             auto id = prefix + std::string(controlRoles[i]) + " " + std::to_string(values.interaction.identity.task.instance);
             if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
-            auto bounds = layout ? layout->controls[i].bounds : boxes[i];
-            if (layout) {
-                const SDL_Point initial{bounds.x - layout->controls[0].bounds.x, bounds.y - layout->controls[0].bounds.y};
-                next.offsets[i] = layout->controls[i].movementOffset.value_or(initial);
-                if (origin) {
-                    const auto offset = moved ? next.offsets[i] : initial;
-                    bounds.x = origin->x + offset.x;
-                    bounds.y = origin->y + offset.y;
-                }
+            const auto &control = layout.controls[i];
+            auto bounds = control.bounds;
+            const SDL_Point initial{bounds.x - layout.controls[0].bounds.x, bounds.y - layout.controls[0].bounds.y};
+            next.offsets[i] = control.movementOffset.value_or(initial);
+            if (origin) {
+                const auto offset = moved ? next.offsets[i] : initial;
+                bounds.x = origin->x + offset.x;
+                bounds.y = origin->y + offset.y;
             }
             next.controls[i] = buttons.add(std::move(id), bounds);
             if (i == 2) next.extent = bounds.w;
             for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
                 next.controls[i]->on(action, {});
-            std::optional<FileToolAction> action;
-            if (layout) action = layout->controls[i].action;
-            else if (i != 0) action = i == 3 ? FileToolAction::Close : FileToolAction::Select;
-            if (!action) continue;
-            next.controls[i]->on(PointerAction::Up, [weak, action = *action](Button &button) {
+            if (!control.action) continue;
+            next.controls[i]->on(PointerAction::Up, [weak, action = *control.action](Button &button) {
                 if (auto owner = weak.lock(); owner && owner->owns(button) &&
                     owner->requestedAction != FileToolAction::Close)
                     owner->requestedAction = action;
@@ -643,21 +723,15 @@ struct FileToolWindow::State final : FileToolPresentation,
                 if (auto owner = weak.lock(); owner && owner->owns(b)) owner->buttons.press(owner->buttons.get(b.id()));
             });
         }
-        const auto image = [&](std::string name) {
-            return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
-        };
-        if (layout && !isDefrag()) {
+        if (!isDefrag()) {
             std::size_t bytes = 0;
             const auto sprite = [&](std::size_t index) {
-                const auto &art = layout->sprites[index];
+                const auto &art = layout.sprites[index];
                 next.fitSprites[index] = art.fit;
                 return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, art.name, art.opacity, index, bytes));
             };
             next.icon = sprite(0);
             next.close = {sprite(1), sprite(2), sprite(3)};
-        } else if (!isDefrag()) {
-            next.icon = image("software/log.tif");
-            next.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
         }
         const auto &border = next.controls[1]->bounds;
         next.borders = {
@@ -666,12 +740,12 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
         constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
         for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
-            const auto *control = layout ? &layout->controls[i] : nullptr;
+            const auto &control = layout.controls[i];
             const auto key = tooltipKeys[i];
-            if (control && !control->tooltip.empty()) {
+            if (!control.tooltip.empty()) {
                 MessageArguments arguments;
-                if (control->tooltipUsesVersion) arguments.emplace("version", double(values.version));
-                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, control->tooltip, arguments).message.text;
+                if (control.tooltipUsesVersion) arguments.emplace("version", double(values.version));
+                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, control.tooltip, arguments).message.text;
             } else if (!key.empty()) {
                 next.controls[i]->tooltip = selected(key).message.text;
             }
@@ -694,9 +768,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto motion = movement;
         if (position) {
             const auto to = *position;
-            const bool usesLayout = !layoutTarget.empty();
-            const int xMargin = usesLayout ? 1024 : 153;
-            const int yMargin = usesLayout ? 768 : 15;
+            constexpr int xMargin = 1024, yMargin = 768;
             if (to.x < INT32_MIN + xMargin || to.x > INT32_MAX - xMargin ||
                 to.y < INT32_MIN + yMargin || to.y > INT32_MAX - yMargin)
                 throw std::runtime_error("File tool movement exceeds control coordinates");
@@ -737,13 +809,13 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
     const auto &viewContent = s.viewContent();
-    if (target.empty() && s.values.kind != FileToolKind::LogModifier)
-        throw std::invalid_argument("File tool requires a selected layout");
-    auto prepared = target.empty() ? std::nullopt : std::optional(prepareLayout(viewContent, target, s.values.kind));
-    s.installChrome(s.prepareChrome(viewContent, prepared ? &*prepared : nullptr));
-    if (prepared) s.phaseCaptions = std::move(prepared->captions);
+    if (target.empty()) throw std::invalid_argument("File tool requires a selected layout");
+    auto prepared = prepareLayout(viewContent, target, s.values.kind);
+    s.editorView = s.prepareEditor(viewContent, prepared.editor);
+    s.installChrome(s.prepareChrome(viewContent, prepared));
+    s.phaseCaptions = std::move(prepared.captions);
     if (s.isDefrag()) {
-        s.labels = s.prepareLabels(viewContent, target, *prepared, s.controls);
+        s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
     }
     s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
@@ -756,7 +828,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         } else if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
             s.caption = s.prepareCaption(progress.phase == LogModifierPhase::Working ?
                                         "status.working" : "status.finished", true);
-            s.controls[2]->bounds.w = fileTaskProgressWidth(progress.required, progress.required - progress.remaining);
+            s.workProgress = WorkProgress{progress.required, progress.required - progress.remaining};
+            s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         }
     }
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -773,7 +846,8 @@ void FileToolWindow::synchronize(std::optional<FileToolInteraction> state) noexc
 bool FileToolWindow::active() const { return _state->active(); }
 std::string_view FileToolWindow::layoutView() const { return _state->layoutTarget; }
 bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && !layoutView().empty() && _state->owns(*button);
+    return button && _state->active() &&
+        (_state->owns(*button) || std::ranges::find(_state->editor, button) != _state->editor.end());
 }
 void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
@@ -785,7 +859,13 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     const auto bounds = s.controls[0]->bounds;
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(s.buttons, s.controls);
-    auto next = s.prepareChrome(*content, &layout, SDL_Point{bounds.x, bounds.y});
+    auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
+    auto editor = s.prepareEditor(*content, layout.editor);
+    std::string editedType, submit;
+    if (s.input) {
+        editedType = editor->types[s.editedType + 1];
+        submit = editor->labels[SubmitLabel];
+    }
     next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent);
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
@@ -794,6 +874,12 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
+    s.editorView = std::move(editor);
+    if (s.input) {
+        s.editor[Type]->caption.swap(editedType);
+        s.editor[Submit]->caption.swap(submit);
+        s.layoutEditor();
+    }
     s.caption->shaped = std::move(shaped);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
@@ -808,8 +894,8 @@ bool FileToolWindow::event(const SDL_Event &event) {
     auto &s = *_state;
     if (!active() || !s.input || !s.values.interaction.running || s.options.messages->visible())
         return false;
-    if (event.type == SDL_EVENT_KEY_DOWN && s.buttons.highlighted() != s.editor[State::From] &&
-        s.buttons.highlighted() != s.editor[State::Data])
+    if (event.type == SDL_EVENT_KEY_DOWN && s.buttons.highlighted() != s.editor[From] &&
+        s.buttons.highlighted() != s.editor[Data])
         return false;
     return s.input->event(event);
 }
@@ -836,7 +922,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.createEditor(*s.values.modifier->draft);
         if (std::exchange(s.submitEdit, false) && !blocked && s.input) {
             s.options.execute({s.values.interaction.identity, SubmitLogModification{
-                {s.editedType, s.editor[State::From]->caption, s.editor[State::Data]->caption}}});
+                {s.editedType, s.editor[From]->caption, s.editor[Data]->caption}}});
         }
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);

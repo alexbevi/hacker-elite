@@ -139,7 +139,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-deleter-layout", "logs-undeleter-layout",
                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
-                                "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
+                                "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor", "logs-modifier-layout",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -254,6 +254,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         if (replacementLogPanel) shared->developmentPacks = {base, root / (recovery ? "log-undeleter-layout" : "log-deleter-layout")};
+        if (caseName == "logs-modifier-layout") shared->developmentPacks = {base, root / "modifier-layout"};
         OnboardingProfile profile{{"Agent", std::string(secret)},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -1282,6 +1283,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 click(data1); key(SDLK_ESCAPE); type("192.0.2.55");
                 for (int n = 0; n < 4; ++n) click(typeButton);
                 require(*computer.logs == original, "Editor changed the bank before Commit");
+                if (caseName == "logs-modifier-layout") {
+                    const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_layout.lua");
+                    now = editor("reload", desktop, *shared, now, {
+                        {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
+                    });
+                    require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing &&
+                                *computer.logs == original, "Reload changed the accepted draft or its source");
+                }
                 if (caseName == "logs-modifier-close" || caseName == "logs-modifier-keep-editor") {
                     const bool keepEditor = caseName == "logs-modifier-keep-editor";
                     const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_close.lua");
