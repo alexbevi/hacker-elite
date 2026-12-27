@@ -462,10 +462,15 @@ save/reload/UI acceptance or live seizure execution is established here.
 
 ## Pending seizure execution and ordinary endings
 
-The [stateless pack events](sessions.md#stateless-pack-events)
-`hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`
-request one invocation of the selected `hacker-elite:world.gateway-seizure`
-export when strictly due. Opening converts typed rows while preserving dates,
+The [Lua handler](../../packs/hacker-elite/src/game/security/gateway_seizure_event.lua)
+for `hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`
+reads the event stage, subject and gateway with `host.seizure_warning()`,
+`host.seizure_subject()` and `host.seizure_gateway_id()`. It calls either
+`host.warn_gateway_seizure(subject, gateway_id)` or
+`host.resolve_gateway_seizure(subject, gateway_id)` once with the exact
+captured identity, using the selected `hacker-elite:world.gateway-seizure` rule.
+Legacy handlers can invoke the checked effect with `host.apply()`.
+Opening converts typed rows while preserving dates,
 insertion order and the captured seizure data. Warning requires known current
 proximity and applies the selected increment with signed-int32 wrapping. It does
 not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER

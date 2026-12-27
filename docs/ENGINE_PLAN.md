@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway seizure dispatch into Lua.**
-Expose the saved seizure facts and checked warning and resolution operations
-to the pack handler. Verify captured gateway identities, saved event order
-and rollback of the staged world on failure.
+**Move bank-robbery event dispatch into Lua.**
+Expose the saved event facts and a checked bank response to the pack
+handler. Preserve captured values, saved ordering and atomic publication of
+the selected outcome.
 
 ## Desktop and core simulation priorities
 

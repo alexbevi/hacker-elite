@@ -96,7 +96,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto &state = *game.state();
         auto keptEvents = savedEvents;
         std::erase_if(keptEvents, [&](const auto &event) { return event.date < state.date; });
-        auto before=encodeSessionRecord(state,rules);
+        const auto before=encodeSessionRecord(state,rules);
         if (failed) {
             rejects([&]{game.prepareWorldUpdate();});
             require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Late rule failure published earlier warning or ending");
@@ -115,16 +115,34 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             return;
         }
         if (!declined) {
+            const auto originalQueue = *state.worldSchedule;
             state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,state.date-1);
             const auto blocked=encodeSessionRecord(state,rules);
             rejects([&]{game.prepareWorldUpdate();});
             require(encodeSessionRecord(state,rules)==blocked && files(home)==disk,
                     "Later unsupported event published an earlier fatal result");
-            std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::NpcMissionDispatch;});
-            before=encodeSessionRecord(state,rules);
+            state.worldSchedule = originalQueue;
         }
         auto change=game.prepareWorldUpdate();
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
+        if (scenario == Scenario::Default) {
+            for (const auto *handler : {"seizure-handler-legacy", "seizure-handler-mismatch", "seizure-handler-duplicate"}) {
+                const auto replacement = selected(handler);
+                auto restored = prepareSession(storage, replacement, profile, {});
+                GameSession replay;
+                replay.publish(restored, replacement);
+                const auto snapshot = encodeSessionRecord(*replay.state(), replacement);
+                if (std::string_view(handler) == "seizure-handler-legacy") {
+                    auto pending = replay.prepareWorldUpdate();
+                    require(pending.state().sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
+                } else {
+                    rejects([&] { (void)replay.prepareWorldUpdate(); });
+                    require(encodeSessionRecord(*replay.state(), replacement) == snapshot,
+                            "Rejected seizure handler published an earlier warning or resolution");
+                }
+                require(files(home) == disk, "Replacement seizure handler wrote the checkpoint");
+            }
+        }
         const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX)+std::uint32_t(declined?-6:4));
         require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");
         require(seizureEvents(*change.state().worldSchedule) == keptEvents,

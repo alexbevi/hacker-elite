@@ -286,14 +286,15 @@ private:
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
     void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
-    void warnGatewaySeizure(const WorldEvent &event);
-    void resolveGatewaySeizure(const WorldEvent &event);
+    void warnGatewaySeizure(const GatewaySeizureEventData &payload);
+    void resolveGatewaySeizure(const GatewaySeizureEventData &payload);
     void applyMissionGeneration();
     void applyMissionDueCheck();
 
@@ -313,10 +314,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {.kind = WorldEventKind::GatewaySeizureWarning,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); }},
-        {.kind = WorldEventKind::GatewaySeizure,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.resolveGatewaySeizure(event); }},
         {.kind = WorldEventKind::BankRobbery,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); }},
         {.kind = WorldEventKind::ArrestWarning, .apply = personLegal},
@@ -442,6 +439,30 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
     actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
 }
 
+void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
+                                                                   const WorldEvent &event, bool &applied) {
+    using enum ScriptKind;
+    const auto &payload = event.seizure.value();
+    const bool warning = worldEventKind(event) == WorldEventKind::GatewaySeizureWarning;
+    const auto apply = [this, &applied, &payload, warning]() -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        if (warning) warnGatewaySeizure(payload);
+        else resolveGatewaySeizure(payload);
+        return {};
+    };
+    actions.push_back({"seizure_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
+    actions.push_back({"seizure_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
+    actions.push_back({"seizure_gateway_id", {}, Integer,
+        [&payload](auto) -> ScriptValue { return std::int64_t(payload.gatewayId); }});
+    actions.push_back({warning ? "warn_gateway_seizure" : "resolve_gateway_seizure", {String, Integer}, Nil,
+        [apply, &payload](auto args) -> ScriptValue {
+            if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
+                throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
+            return apply();
+        }});
+    actions.push_back({"apply", {}, Nil, [apply](auto) { return apply(); }});
+}
+
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (!event.pack) throw std::runtime_error("Unknown scheduled world event");
 
@@ -512,6 +533,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool applied = false;
     const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);
+    const bool gatewaySeizure = isGatewaySeizureEvent(kind);
     const bool hardwareDelivery = kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
     const auto entry = std::ranges::find(packEvents, kind, &PackEventAdapter::kind);
     std::optional<bool> expiryAllowed;
@@ -571,6 +593,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addHardwareDeliveryBindings(actions, event, applied);
     } else if (kind == WorldEventKind::GatewayExchange) {
         addGatewayExchangeBindings(actions, event, applied);
+    } else if (gatewaySeizure) {
+        addGatewaySeizureBindings(actions, event, applied);
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -582,7 +606,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
-    const bool mustConsume = hardwareDelivery || kind == WorldEventKind::PlotScene ||
+    const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||
         kind == WorldEventKind::GatewayExchange || entry != packEvents.end();
     if (mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
@@ -655,18 +679,16 @@ void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent
     _effects.npcAttempts.push_back(std::move(attempt.observation));
 }
 
-void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload) {
     if (!_after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
     GatewaySeizureRule rule(*_security._content, _security._cancellation);
-    const auto &payload = *event.seizure;
     const auto delta = rule.warning({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId},
                                     *_after.gateway.proximity);
     _after.gateway.proximity = std::bit_cast<std::int32_t>(
         std::uint32_t(*_after.gateway.proximity) + std::uint32_t(delta));
 }
 
-void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent &event) {
-    const auto &payload = *event.seizure;
+void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const GatewaySeizureEventData &payload) {
     bool resolved = payload.name == "PLAYER";
     if (!resolved && _after.actorWorld)
         for (const auto &actor : _after.actorWorld->order) {

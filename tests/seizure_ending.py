@@ -27,6 +27,28 @@ if __name__ == '__main__':
         pressed.parent.mkdir(parents=True,exist_ok=True)
         pressed.write_bytes(tiff(40,40,3,bytes((20,220,50))*1600))
         model=json.loads((base/'manifest.json').read_text())
+        for name, handlers in {
+            'seizure-handler-legacy': {'events.gateway-seizure-warning': 'host.apply()',
+                                       'events.gateway-seizure': 'host.apply()'},
+            'seizure-handler-mismatch': {
+                'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id() + 1)'},
+            'seizure-handler-duplicate': {
+                'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id()); host.apply()'},
+        }.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['behaviors'] = {}
+            manifest['replacements'] = {}
+            for target, body in handlers.items():
+                key = target.split('.')[-1]
+                script = f'scripts/{key}.lua'
+                manifest['behaviors'][key] = dict(model['behaviors'][target], script=script)
+                manifest['replacements'][f'hacker-elite:{target}'] = key
+                (folder / script).write_text(
+                    'return {accepts=function(payload) return payload=="v1" end,'
+                    f'dispatch=function() {body}; return nil end}}', encoding='utf-8')
+            write_json(folder / 'manifest.json', manifest)
         for name,source in {
             'declined': 'return {warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
             'forced': 'return {warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',
