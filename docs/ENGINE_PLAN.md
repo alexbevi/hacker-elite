@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move scheduled plot scene dispatch into Lua.**
-Expose the captured scene and checked plot operation to the pack handler.
-Preserve one-shot consumption and verify saved ties and the publication of
-queued scene effects.
+**Move hardware delivery and warning dispatch into Lua.**
+Expose the saved order and checked delivery effects to the pack handlers.
+Preserve warning and installation order, paid orders across restart, and
+rollback when a replacement rejects a delivery.
 
 ## Desktop and core simulation priorities
 

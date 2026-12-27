@@ -95,6 +95,26 @@ def fixtures(root, base):
             'details': 'The island observatory resumed public reports.'}})
         (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
 
+    model = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
+    play = 'host.run_plot_scene(host.plot_act(), host.plot_scene())'
+    for name, body in {
+        'scene-handler-legacy': 'host.apply()',
+        'scene-handler-mismatch': 'host.run_plot_scene(host.plot_act(), host.plot_scene() + 1)',
+        'scene-handler-duplicate': play + '; host.apply()',
+        'scene-handler-successor': play + '; host.reschedule(deadline + 45)',
+        'scene-handler-omit': '',
+    }.items():
+        pack = root / name
+        manifest = gameplay_pack(pack)
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        event = 'events.plot-scene'
+        manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+        manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
+        write_json(pack / 'manifest.json', manifest)
+        (pack / 'scripts/flow.lua').write_text(
+            'return {accepts=function(payload) return #payload > 0 end,'
+            f'dispatch=function(_, deadline) {body}\nreturn nil end}}', encoding='utf-8')
+
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]

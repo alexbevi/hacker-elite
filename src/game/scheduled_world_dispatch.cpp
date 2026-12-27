@@ -284,7 +284,7 @@ private:
     };
     static std::span<const PackEventAdapter> packEventAdapters();
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
-    void applyPlotScene(const WorldEvent &event);
+    void applyPlotScene(PlotScene scene);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
@@ -323,8 +323,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             .apply = hardwareDelivery},
         {.kind = WorldEventKind::HardwareInstall,
             .apply = hardwareDelivery},
-        {.kind = WorldEventKind::PlotScene,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyPlotScene(event); }},
         {.kind = WorldEventKind::GatewaySeizureWarning,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); }},
         {.kind = WorldEventKind::GatewaySeizure,
@@ -511,6 +509,22 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             return attempt(std::get<std::string>(args[0]));
         }});
         actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
+    } else if (kind == WorldEventKind::PlotScene) {
+        using enum ScriptKind;
+        const auto scene = event.plotScene().value();
+        const auto play = [this, &applied, scene]() -> ScriptValue {
+            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+            applyPlotScene(scene);
+            return {};
+        };
+        actions.push_back({"plot_act", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.act); }});
+        actions.push_back({"plot_scene", {}, Integer, [scene](auto) -> ScriptValue { return std::int64_t(scene.scene); }});
+        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [play, scene](auto args) -> ScriptValue {
+            if (std::get<std::int64_t>(args[0]) != scene.act || std::get<std::int64_t>(args[1]) != scene.scene)
+                throw std::runtime_error("Plot dispatch requires the saved act and scene");
+            return play();
+        }});
+        actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -522,7 +536,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
-    if (entry != packEvents.end() && (!applied || successor))
+    if ((kind == WorldEventKind::PlotScene || entry != packEvents.end()) && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
@@ -548,9 +562,9 @@ bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(const SessionMissi
     return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
 }
 
-void SessionSecurity::ScheduledDispatch::applyPlotScene(const WorldEvent &event) {
+void SessionSecurity::ScheduledDispatch::applyPlotScene(PlotScene scene) {
     const auto hosts = _after.hosts.size();
-    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, event.plotScene().value(), _source,
+    _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, scene, _source,
                                      _security._cancellation));
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
 }

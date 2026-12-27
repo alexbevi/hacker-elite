@@ -234,10 +234,14 @@ When a provider declares multiple scene versions, its highest supported
 version determines the cumulative host surface and phase behavior. Optional
 features still require their own declarations.
 
-The [stateless pack event](#stateless-pack-events) `hacker-elite:events.plot-scene`
-requests one call to the selected `run(date, act, scene) -> nil` with the
-current world date and the scheduled IDs. Only admitted scenes enter the
-strictly due prefix. Opening selects runnable scenes before validating their
+The [Lua handler](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
+for `hacker-elite:events.plot-scene` reads the captured IDs through
+`host.plot_act()` and `host.plot_scene()`. It requests
+`host.run_plot_scene(act, scene)`, which invokes the selected scene rule
+with the current world date and those IDs. A handler must execute the saved
+scene once and consume its entry. The legacy `host.apply()` has the same
+effect. The selected scene rule can queue new scenes. Only admitted scenes enter
+the strictly due prefix. Opening selects runnable scenes before validating their
 event handlers. With no scene provider, pending scenes keep their date and
 sequence outside the runnable queue. New deadlines go before the first
 queued event with a later date. The fast clock can move an existing deadline

@@ -335,6 +335,23 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         }
         auto change = running.prepareLiveWorldUpdate();
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
+        for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
+                                    "scene-handler-successor", "scene-handler-omit"}) {
+            const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);
+            auto opened = prepareSession(sceneStorage, replacement, sceneProfile, {});
+            GameSession replay;
+            replay.publish(opened, replacement);
+            const auto baseline = *replay.state();
+            if (std::string_view(handler) == "scene-handler-legacy") {
+                auto pending = replay.prepareLiveWorldUpdate();
+                replay.commitSecurity(pending);
+                require(replay.state()->sameWorld(change.state()), "Legacy scene handler diverged on the saved tie");
+            } else {
+                rejects([&] { (void)replay.prepareLiveWorldUpdate(); });
+                require(replay.state()->sameWorld(baseline), "Rejected scene handler changed accepted state");
+            }
+            require(snapshot(sceneHome) == savedFiles, "Replacement scene handler wrote the checkpoint");
+        }
         const auto unrelatedDate = beforeScene.date + 1200;
         running.state()->worldSchedule->insertPlotScene(unrelatedDate, {9, 1});
         const auto unrelatedEvent = running.state()->worldSchedule->events.back();

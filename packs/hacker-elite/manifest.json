@@ -1978,7 +1978,7 @@
       "state_schema": null
     },
     "events.plot-scene": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/campaign/plot_scene_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
