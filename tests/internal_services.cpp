@@ -216,7 +216,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto home = root / (std::string(scenario) + "-profiles");
         fs::create_directory(home);
         const bool specialPassword = caseName == "password-unicode" || caseName == "password-long";
-        const bool custom = caseName == "password-custom" || specialPassword;
+        const bool replacementPanel = caseName == "password-custom";
+        const bool custom = replacementPanel || specialPassword;
         const bool fallback = caseName.ends_with("-fallback");
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
@@ -226,6 +227,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (specialPassword || caseName == "password-translated" || caseName == "password-keep-work")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
+        if (replacementPanel) args.insert(args.end(), {"--pack", utf8(root / "password-panel")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -781,7 +783,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 hidden = std::make_unique<PasswordBreakerWindow>(
                     *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
                     shared->assets->theme, *shared->resources, desktop.buttons(), session, task, hiddenSounds,
-                    shared->localized, [](const ContentSet &, TaskWindowAction) { return false; });
+                    shared->localized, "hacker-elite:password-panel", [](const ContentSet &, TaskWindowAction) { return false; });
                 desktop.update(now += 100);
             } else {
                 const auto launch = [&] {
@@ -811,6 +813,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                          "]: " + desktop.takeError().value_or("no controller error"));
             const auto body = "passwordbreaker " + std::to_string(task.instance);
             const auto waiting = desktop.buttons().get(body)->caption;
+            const auto inspectPanel = [&](const std::string &phase) {
+                const Test::InspectionScenario panel(*renderer, *window, root, "password_panel.lua");
+                now = panel(phase, desktop, *shared, now, {
+                    {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},
+                    {"replacement", {}, ScriptKind::Boolean, [&](auto) { return replacementPanel; }},
+                });
+            };
+            if (replacementPanel || caseName == "password") inspectPanel("waiting");
             if (std::string_view(scenario) == "password-translated") {
                 require(waiting == "Choisissez la cible du code" &&
                             desktop.buttons().get("passwordbreaker_fill " + std::to_string(task.instance))->caption ==
@@ -853,6 +863,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "UserID image did not target with native waiting caption/admin fallback");
             require(session.security() && session.security()->progress.tracing,
                     "Accepted Password Breaker target did not begin shared tracing");
+            if (replacementPanel || caseName == "password") inspectPanel("targeted");
             if (caseName == "password-keep-work") {
                 const auto controls = desktop.buttons().get(body);
                 click("passwordbreaker_close " + std::to_string(task.instance));
@@ -1021,7 +1032,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 for (const auto &command : desktop.takeSoundCommands())
                     if (const auto *play = std::get_if<PlaySound>(&command);
                         play && play->resource == "sounds/done.wav") {
-                        require(play->gain == .25f, "Character lock cue has the wrong native gain");
+                        require(play->gain == (replacementPanel ? .40f : .25f), "Character lock cue has the wrong selected gain");
                         ++events;
                     }
             };

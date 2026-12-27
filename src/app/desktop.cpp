@@ -3921,10 +3921,10 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
         throw;
     }
 }
-void Desktop::presentPasswordBreaker(TaskHandle task) {
+void Desktop::presentPasswordBreaker(TaskHandle task, std::string target) {
     _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
-        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized,
+        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized, std::move(target),
         taskWindowActions(task, "password-breaker")));
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
@@ -4191,7 +4191,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("decypher", [&](std::string target) { presentDecypher(handle, now, std::move(target)); },
                 Layout::Script);
     else if (_session->passwordBreaker(handle))
-        present("password-breaker", [&](std::string) { presentPasswordBreaker(handle); });
+        present("password-breaker", [&](std::string target) { presentPasswordBreaker(handle, std::move(target)); },
+                Layout::Script);
     else if (_session->tutorial(handle))
         present("tutorial", [&](std::string) {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;

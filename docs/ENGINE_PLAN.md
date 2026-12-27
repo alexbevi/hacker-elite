@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Password Breaker and Dictionary Hacker window composition into Lua.**
-Use one shared view for the panel, rows, captions and artwork.
-Keep checked attempt publication and cancellation in the native adapter.
-Verify the bundled and replacement views through an active attempt.
+**Move Tutorial task-window composition into Lua.**
+Use a selected view for its window, controls and artwork.
+Keep the existing tutorial task's checked actions and cancellation.
+Verify the bundled and replacement windows through a live tutorial step.
 
 ## Desktop and core simulation priorities
 

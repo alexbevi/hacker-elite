@@ -1149,14 +1149,13 @@ for drawing and control order and keeps modals above the task windows.
 
 | Command | Preconditions and effect |
 | --- | --- |
-| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup`, `voice-analyser`, `trace-tracker`, `security-bypass`, `progress-tool` and `decypher` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
+| `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup`, `voice-analyser`, `trace-tracker`, `security-bypass`, `progress-tool`, `decypher` and `password-breaker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
 | `host.command("raise", "")` | Accepts `reopen` or `foreground` for an existing window, or Security Bypass `focus`. Raises the window without changing the selected task. |
 | `host.command("select", "")` | Accepts a `focus` request for the current window and selects its task. |
 | `host.command("select-and-raise", "")` | Accepts a Security Bypass `focus` request, selects its task and raises the window. |
 | `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |
 
-Native presenters expose `gateway.device`,
-`password-breaker`, `tutorial`, `decrypter`, `log-deleter`,
+Native presenters expose `gateway.device`, `tutorial`, `decrypter`, `log-deleter`,
 `log-undeleter` and `log-modifier`. The capability describes the admitted
 task. It grants no additional gameplay actions. A rejected launch removes
 the candidate task and its controls, preserves the previous selection, and

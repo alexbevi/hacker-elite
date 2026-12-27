@@ -282,6 +282,7 @@
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "gateway-confirmation-window": { "script": "src/ui/tasks/gateway_confirmation.lua" },
     "progress-tool-window": { "script": "src/ui/tasks/progress_tool.lua", "imports": ["progress_panel"] },
+    "password-panel": { "script": "src/ui/tasks/password_panel.lua" },
     "decypher-window": { "script": "src/ui/tasks/decypher.lua", "imports": ["progress_panel"] },
     "security-bypass-window": { "script": "src/ui/tasks/security_bypass.lua" },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },

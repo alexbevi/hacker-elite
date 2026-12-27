@@ -225,23 +225,39 @@ installed mechanism with owned synthetic presentations.
 The [password](authentication.md#remote-password-form) and
 [UserID](authentication.md#remote-userid-form) views select targeting actions
 and the reveal pace. C++ validates the current field, advances whole graphemes
-and plays sounds. The task window retains its caption on target and updates it
-on work. Semantic lock counts map to done.wav at quarter gain. UserID completion
-reveals the code at 50 ms per secret byte by default. Name, its active
-composition and unrelated pending animation are unchanged.
-The C++ phase marker distinguishing target/work/reattachment is not a Lua export
-or argument. Scripts cannot control this presentation phase. The five
-password-breaker.ui catalog IDs own title, waiting,
-body tooltip, Close tooltip and compact CPU caption. Canonical Password_Breaker
-remains unchanged. The [desktop task router](runtime.md#desktop-task-window-routing)
-accepts or ignores focus and close for the shared Password Breaker and
-Dictionary Hacker window.
+and plays sounds. UserID completion reveals the code at 50 ms per secret byte
+by default. Name, its active composition and unrelated pending animation are
+unchanged.
 
-English ASCII work uses native cells. For a partial multibyte grapheme the view
-shows an unlocked ASCII working byte or x until the complete captured grapheme
-is available. Long secrets wrap within the logical viewport so Close remains
-reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
-completion and code identity remain selected-rule outcomes.
+### Password panel view
+
+[Password Breaker and Dictionary Hacker](../../packs/hacker-elite/src/ui/tasks/password_panel.lua)
+share the selected `hacker-elite:password-panel` view. The
+[desktop task router](runtime.md#desktop-task-window-routing) handles its focus
+and close requests. The bundled view gives long displays room to wrap within the
+viewport and plays `done.wav` at quarter gain for each character lock.
+
+- `open()` returns view state. `compose(state, instance, word_list)` uses
+  `host.control(role, id, action, tooltip)` for `body`, `title` and `close`.
+  Actions are `focus`, `close` or empty. Tooltips and the three keys passed to
+  `host.labels(title, waiting, progress)` use qualified catalog IDs.
+  `host.colors(top, bottom, outline)` accepts packed RGB values.
+  `host.close_images(normal, hover, pressed, opacity)` selects TIFF artwork at
+  a percentage opacity. `host.lock_cue(sample, volume)` selects a WAV from
+  `sounds/` and its percentage gain. Composition returns `"window"`.
+- `handle(state, word_list, targeted, count)` returns `"window"` after setting
+  `host.control(role, x, y, w, h)` for each role and
+  `host.rows(x, baseline, label_width, columns, step_x, step_y, cell_width)`.
+  `host.measure(role, x, y, w, h)` measures `title` or `waiting` and returns
+  zero for stock English text, so the view can preserve native dimensions.
+  The adapter reuses the accepted layout while targeting and the grapheme count
+  stay the same.
+
+Native presentation keeps the waiting caption on target and updates the cells
+on work. A partial multibyte grapheme displays a working ASCII glyph or `x`
+until the complete grapheme is available. The adapter supplies just the count for
+layout and prepares the cells, formatted Dictionary Hacker percentage, textures
+and cues before publishing a work change.
 
 ## Dictionary Hacker
 

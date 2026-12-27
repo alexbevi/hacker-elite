@@ -29,6 +29,17 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    target = "password-panel"
+    panel = view_pack(root, model["version"], "password-panel", target, {
+        "waiting": message("Choose a panel"),
+    })
+    source = (base / model["views"][target]["script"]).read_text()
+    (panel / "layout.lua").write_text(
+        source.replace('local x, y = 245, 375', 'local x, y = 225, 375')
+        .replace('breaker .. "waiting"', '"password-panel:waiting"')
+        .replace('host.lock_cue("done.wav", 25)', 'host.lock_cue("done.wav", 40)')
+    )
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/password_panel.lua", root / "password_panel.lua")
     if test_machine:
         observer = "software.trace-tracker"
         original = (base / model["behaviors"][observer]["script"]).read_text()
