@@ -76,7 +76,7 @@ After the first sweep, the default warm-up uses the calendar draws to
 advance time. Retail can also add an elapsed second before a later
 sweep. That second can change where scheduled offers sort relative to
 a starter. [Clock and board comparison](../evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks).
-The selected [`hacker-elite:world.opening-sweep`](../../packs/hacker-elite/src/game/world/opening_sweep.lua)
+The selected [`hacker-elite:world.opening-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
 provider runs once per admitted warm-up or menu tick. Its `sweep()` export
 must call `host.computer_activity()` and `host.dispatch_due_events()` once
 each. It can check `host.has_recipient_mail()` and call

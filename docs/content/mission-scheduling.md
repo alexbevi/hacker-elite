@@ -98,9 +98,19 @@ can replace an event's handler or the rule it invokes through the manifest.
 
 ### Dispatch
 
-Under the shared strict world gate, C++ prepares computer activity, visits the
-person tree, then updates the event queue. On an ordered connected tick, the
-Player's security update runs at the Player node in the person tree.
+The strict world gate admits a disconnected tick before invoking the selected
+[`hacker-elite:world.disconnected-sweep`](../../packs/hacker-elite/src/game/world/sweep.lua)
+provider. It uses the [opening sweep's phase API](sessions.md#session-starting-date-and-world-warm-up).
+The default runs supported computer activity, recipient mail when needed, and
+due events in that order. Idle ticks without activity or callbacks skip the
+provider. RNG-only ticks can publish the cursor and RNG without copying the
+world. Both inline and worker ticks use the same provider. The worker captures
+only supported disconnected Very Fast updates with bundled gameplay rules.
+
+On a connected tick, C++ still prepares activity and visits the person tree
+before updating the event queue. The Player's security update runs at the
+Player node in that traversal.
+
 Each scheduler pass detaches the complete strictly due prefix before invoking
 its callbacks. After a nonempty first pass, the selected
 [`hacker-elite:world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua)

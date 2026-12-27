@@ -621,6 +621,35 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
         require(candidate.sameWorld(seed), "Failed opening sweep published its cursor or effects");
     }
 }
+void disconnectedSweep(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    const auto run = [&](const ContentSet &selected, std::string_view name, bool reverse, bool reject) {
+        Fixture fixture(selected, root / (std::string("live-") + std::string(name)));
+        fixture.due();
+        auto &state = *fixture.session.state();
+        queueMission(state, selected);
+        const auto firstMessage = state.messages.size();
+        const auto before = fixture.encoded();
+        if (reject) {
+            rejects([&] { fixture.session.prepareWorldUpdate(); });
+            require(fixture.encoded() == before, "Failed disconnected sweep published its cursor or effects");
+            return;
+        }
+        auto tick = fixture.session.prepareWorldUpdate();
+        const auto &candidate = tick.state();
+        require(fixture.encoded() == before && tick.completedMissions() == 1 && candidate.account.loan == 3050 &&
+                    candidate.messages.size() > firstMessage + 1 && candidate.worldNextUpdate == state.date + 2,
+                "Disconnected sweep omitted work or changed live state before publication");
+        const bool interestFirst = candidate.messages[firstMessage].subject.key == "hacker-elite:loan-interest.subject";
+        require(interestFirst == reverse, "Disconnected sweep disregarded the selected mail order");
+        const auto expected = candidate;
+        fixture.session.commitSecurity(tick);
+        require(state.sameWorld(expected), "Disconnected sweep publication lost its candidate effects");
+    };
+    run(content, "default", false, false);
+    run(ContentSet::load({base, root / "disconnected-events-first"}, &data), "events-first", true, false);
+    for (const auto name : {"failed", "duplicate", "omitted"})
+        run(ContentSet::load({base, root / (std::string("disconnected-") + name)}, &data), name, false, true);
+}
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
     Test::captureCaughtTestMachine(f.session,content,SessionStorage(f.home));
@@ -666,6 +695,7 @@ int main(int argc, char *argv[]) {
         staleWorldFields(content, root);
         mailOrder(content, root);
         openingSweep(data, content, base, root);
+        disconnectedSweep(data, content, base, root);
         fs::create_directory(root / "frame-default");
         lightweightUpdates(content, root / "frame-default");
         const auto gate = ContentSet::load({base, root / "idle-gate"}, &data);

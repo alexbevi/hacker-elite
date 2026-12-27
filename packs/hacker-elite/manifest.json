@@ -999,8 +999,15 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.disconnected-sweep": {
+      "script": "src/game/world/sweep.lua",
+      "state_schema": null,
+      "exports": {
+        "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
+      }
+    },
     "world.opening-sweep": {
-      "script": "src/game/world/opening_sweep.lua",
+      "script": "src/game/world/sweep.lua",
       "state_schema": null,
       "exports": {
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }

@@ -67,23 +67,24 @@ def fixtures(root, base):
             'return {accepts=function(payload) return payload=="" end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
 
-    target = "world.opening-sweep"
     activity = "host.computer_activity()"
     events = "host.dispatch_due_events()"
-    for name, body in {
-        "opening-events-first": f"{events}; {activity}; host.deliver_recipient_mail()",
-        "opening-failed": f'{activity}; {events}; error("failed after dispatch")',
-        "opening-duplicate": f"{activity}; {events}; {events}",
-        "opening-omitted": activity,
-    }.items():
-        directory = root / name
-        pack = gameplay_pack(directory)
-        pack["dependencies"] = {"hacker-elite": manifest["version"]}
-        pack["behaviors"] = {"sweep": dict(manifest["behaviors"][target], script="scripts/flow.lua")}
-        pack["replacements"] = {f"hacker-elite:{target}": "sweep"}
-        write_json(directory / "manifest.json", pack)
-        (directory / "scripts/flow.lua").write_text(
-            f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
+    for mode in ("opening", "disconnected"):
+        target = f"world.{mode}-sweep"
+        for name, body in {
+            "events-first": f"{events}; {activity}; host.deliver_recipient_mail()",
+            "failed": f'{activity}; {events}; error("failed after dispatch")',
+            "duplicate": f"{activity}; {events}; {events}",
+            "omitted": activity,
+        }.items():
+            directory = root / f"{mode}-{name}"
+            pack = gameplay_pack(directory)
+            pack["dependencies"] = {"hacker-elite": manifest["version"]}
+            pack["behaviors"] = {"sweep": dict(manifest["behaviors"][target], script="scripts/flow.lua")}
+            pack["replacements"] = {f"hacker-elite:{target}": "sweep"}
+            write_json(directory / "manifest.json", pack)
+            (directory / "scripts/flow.lua").write_text(
+                f"return {{sweep=function() {body}; return nil end}}", encoding="utf-8")
 
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {

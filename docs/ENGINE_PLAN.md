@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move disconnected world sweep order into Lua.**
-Reuse the phase boundaries established for opening. Preserve the live
-clock gate, mail before due events, the fast path for idle updates, and
-checked publication on both the SDL thread and the world worker.
+**Move connected recipient sweep order into Lua.**
+Expose the captured mail batches on either side of the Player update.
+Preserve the Player's security work at its position in the person tree and
+the due scheduler after recipient processing. Keep connection lifetime and
+candidate publication native.
 
 ## Desktop and core simulation priorities
 

@@ -28,6 +28,7 @@
 #include <array>
 #include <bit>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <type_traits>
 #include <utility>
@@ -159,6 +160,57 @@ bool hasRecipientMail(const SessionState &state) {
     return (state.mail && !state.mail->pending.empty()) ||
         (state.population && std::ranges::any_of(state.population->people, incoming)) ||
         (state.actorWorld && std::ranges::any_of(state.actorWorld->mailboxes, incoming));
+}
+struct WorldSweepPhases {
+    std::function<void()> activity;
+    std::function<bool()> hasMail;
+    std::function<void()> deliverMail;
+    std::function<void()> dispatch;
+};
+
+void runWorldSweep(const ContentSet &content, std::string_view target, const ScriptCancellation &cancellation,
+                   const WorldSweepPhases &phases) {
+    using enum ScriptKind;
+    bool running = false;
+    bool activityApplied = false;
+    bool mailApplied = false;
+    bool scheduleApplied = false;
+    std::exception_ptr childFailure;
+    const auto active = [&] {
+        if (!running) throw std::runtime_error("World sweep is inactive");
+    };
+    const auto once = [&](bool &applied, auto action) {
+        return [&active, &applied, &childFailure, action = std::move(action)](auto) -> ScriptValue {
+            active();
+            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate world sweep operation");
+            try {
+                action();
+            } catch (...) {
+                childFailure = std::current_exception();
+                throw;
+            }
+            return {};
+        };
+    };
+    auto rule = content.activate(target, {
+        {"computer_activity", {}, Nil, once(activityApplied, phases.activity)},
+        {"has_recipient_mail", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return phases.hasMail();
+        }},
+        {"deliver_recipient_mail", {}, Nil, once(mailApplied, phases.deliverMail)},
+        {"dispatch_due_events", {}, Nil, once(scheduleApplied, phases.dispatch)},
+    }, cancellation);
+
+    running = true;
+    try {
+        rule->invoke("sweep", {}, cancellation);
+    } catch (...) {
+        if (childFailure) std::rethrow_exception(childFailure);
+        throw;
+    }
+    if (childFailure) std::rethrow_exception(childFailure);
+    if (!activityApplied || !scheduleApplied) throw std::runtime_error("World sweep omitted a required operation");
 }
 const char *securityEventName(SecurityEvent event) noexcept {
     switch (event) {
@@ -621,56 +673,19 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
 }
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
                                    LoanInterestAccounts interestAccounts) {
-    using enum ScriptKind;
-    bool running = false;
-    bool activityApplied = false;
-    bool mailApplied = false;
-    bool scheduleApplied = false;
-    std::exception_ptr childFailure;
-    const auto active = [&] {
-        if (!running) throw std::runtime_error("Opening sweep is inactive");
-    };
-    const auto once = [&](bool &applied, auto action) {
-        return [&active, &applied, &childFailure, action](auto) -> ScriptValue {
-            active();
-            if (std::exchange(applied, true)) throw std::runtime_error("Duplicate opening sweep operation");
-            try {
-                action();
-            } catch (...) {
-                childFailure = std::current_exception();
-                throw;
-            }
-            return {};
-        };
-    };
-    auto rule = _content->activate("hacker-elite:world.opening-sweep", {
-        {"computer_activity", {}, Nil, once(activityApplied, [&] {
-            applyComputerActivity(*_content, state, _cancellation, &source);
-        })},
-        {"has_recipient_mail", {}, Boolean, [&](auto) -> ScriptValue {
-            active();
-            return hasRecipientMail(state);
-        }},
-        {"deliver_recipient_mail", {}, Nil, once(mailApplied, [&] {
+    state.worldNextUpdate = next;
+    runWorldSweep(*_content, "hacker-elite:world.opening-sweep", _cancellation, {
+        .activity = [&] { applyComputerActivity(*_content, state, _cancellation, &source); },
+        .hasMail = [&] { return hasRecipientMail(state); },
+        .deliverMail = [&] {
             if (!hasRecipientMail(state)) throw std::runtime_error("Opening sweep has no recipient mail");
             state = prepareRecipients(state, source.read).state;
-        })},
-        {"dispatch_due_events", {}, Nil, once(scheduleApplied, [&] {
+        },
+        .dispatch = [&] {
             std::vector<SecurityBreachObservation> breaches;
             (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
-        })},
-    }, _cancellation);
-
-    state.worldNextUpdate = next;
-    running = true;
-    try {
-        rule->invoke("sweep", {}, _cancellation);
-    } catch (...) {
-        if (childFailure) std::rethrow_exception(childFailure);
-        throw;
-    }
-    if (childFailure) std::rethrow_exception(childFailure);
-    if (!activityApplied || !scheduleApplied) throw std::runtime_error("Opening sweep omitted a required operation");
+        },
+    });
 }
 void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
@@ -1904,7 +1919,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             return;
         }
         snapshot();
-        data->changedComputerLogs = activity.changedLogs();
+        data->changedComputerLogs |= activity.changedLogs();
         activityStopped = activity.stoppedComputers();
         data->plot.revelationReleases += activity.revelationReleases();
         data->generated = data->generated || activity.addedComputers();
@@ -1923,42 +1938,40 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->plot.merge(delivered.plot);
         *data->after = std::move(delivered.state);
     };
-    const auto recipients = [&] {
-        const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
-        if (!world || nextUpdate == source.worldNextUpdate) return;
-        const auto &activityInput = data->after ? *data->after : source;
-        if (!activityPrepared && event == SecurityEvent::Update && supportsLiveComputerActivity(activityInput)) {
-            const auto seed = data->after ? data->after->randomSeed : data->progress->random;
-            stageActivity(activityInput, seed, nextUpdate);
-        }
-        const auto &recipientSource = data->after ? *data->after : source;
-        const bool emptyRecipients = recipientSource.mail && !hasRecipientMail(recipientSource) &&
-            owner->_generation.checkActive() && owner->_interest.checkActive() && owner->_expiry.checkActive() &&
-            owner->_mail.active();
+    const auto stageWorldActivity = [&] {
+        const auto &input = data->after ? *data->after : source;
+        if (activityPrepared || event != SecurityEvent::Update || !supportsLiveComputerActivity(input)) return;
+        const auto seed = data->after ? data->after->randomSeed : data->progress->random;
+        const auto deadline = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
+        stageActivity(input, seed, deadline);
+    };
+    const auto needsRecipientSweep = [&] {
+        const auto &input = data->after ? *data->after : source;
+        return !input.mail || hasRecipientMail(input) || !owner->_generation.checkActive() ||
+            !owner->_interest.checkActive() || !owner->_expiry.checkActive() || !owner->_mail.active();
+    };
+    const auto canSkipDispatch = [&] {
         // RNG-only activity can share the progress path when no callbacks are due.
-        if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
-            source.worldSchedule &&
-            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date)) {
-            data->dispatchAllowed = false;
-            return;
-        }
-        const WorldDispatchTiming timing("world-preparation");
+        return preparation == SecurityPreparation::WorldUpdate && !data->after && source.worldSchedule &&
+            (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date) &&
+            !needsRecipientSweep();
+    };
+    const auto prepareWorldCandidate = [&] {
         snapshot();
-        // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;
+        if (data->beforeValidated) return;
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
-        if (!emptyRecipients)
-            stageRecipients(recipientOrder ? std::optional{std::span<const MailRecipient>(recipientOrder->recipients)
-                .subspan(recipientOrder->beforePlayer)} : std::nullopt);
+    };
+    const auto stageWorldDispatch = [&] {
+        if (canSkipDispatch()) return;
+        prepareWorldCandidate();
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->generated = data->generated || scheduled.generated;
         data->companyGrowth = scheduled.companyGrowth;
         data->changedComputerLogs = data->changedComputerLogs || scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->plot.merge(scheduled.plot);
-        data->actorChanges = scheduled.legal || data->plot.agentStatusChanged;
-        data->changedComputerLogs = data->changedComputerLogs || data->plot.computerLogsChanged;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
@@ -1969,7 +1982,22 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             data->fineFailureProvider = owner->_content->behavior("hacker-elite:missions.fine-failure").provider;
         }
     };
+    const auto recipients = [&] {
+        const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
+        if (!world || nextUpdate == source.worldNextUpdate) return;
+        stageWorldActivity();
+        const WorldDispatchTiming timing("world-preparation");
+        if (needsRecipientSweep()) {
+            prepareWorldCandidate();
+            stageRecipients(recipientOrder ? std::optional{std::span<const MailRecipient>(recipientOrder->recipients)
+                .subspan(recipientOrder->beforePlayer)} : std::nullopt);
+        }
+        stageWorldDispatch();
+        if (!data->after) data->dispatchAllowed = false;
+    };
     const auto finish = [&] {
+        data->actorChanges = scheduled.legal || data->plot.agentStatusChanged;
+        data->changedComputerLogs |= data->plot.computerLogsChanged;
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
@@ -1987,8 +2015,24 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto &before = source;
     if (!source.connected) {
         if (event != SecurityEvent::Update) throw std::logic_error("Security event requires a connected target");
-        progress(source.randomSeed, owner->_rule.idle(source.date, source.worldNextUpdate));
-        recipients();
+        const auto next = owner->_rule.idle(source.date, source.worldNextUpdate);
+        progress(source.randomSeed, next);
+        if (world && next != source.worldNextUpdate) {
+            if (supportsLiveComputerActivity(source) || !canSkipDispatch()) {
+                const WorldDispatchTiming timing("world-preparation");
+                runWorldSweep(*owner->_content, "hacker-elite:world.disconnected-sweep", owner->_cancellation, {
+                    .activity = stageWorldActivity,
+                    .hasMail = needsRecipientSweep,
+                    .deliverMail = [&] {
+                        if (!needsRecipientSweep()) throw std::runtime_error("World sweep has no recipient mail");
+                        prepareWorldCandidate();
+                        stageRecipients(std::nullopt);
+                    },
+                    .dispatch = stageWorldDispatch,
+                });
+            }
+            if (!data->after) data->dispatchAllowed = false;
+        }
         return finish();
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
