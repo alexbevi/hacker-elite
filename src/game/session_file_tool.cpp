@@ -58,6 +58,16 @@ public:
             finish->second.arguments != std::vector{Integer, Integer} || finish->second.result != Boolean)
             throw std::runtime_error("Invalid gateway compaction completion rule");
         completionRule = content.activate(completionTarget);
+
+        constexpr auto placementTarget = "hacker-elite:files.defrag-placement";
+        const auto placement = content.behavior(placementTarget);
+        const auto &placementExports = placement.declaration.exports;
+        const auto place = placementExports.find("place");
+        if (!placement.requirements.contains("file-defrag-v1") || placement.declaration.stateSchema ||
+            placementExports.size() != 1 || place == placementExports.end() ||
+            place->second.arguments != std::vector{Integer, Integer} || place->second.result != Boolean)
+            throw std::runtime_error("Invalid gateway compaction placement rule");
+        placementRule = content.activate(placementTarget);
     }
     void cancel() noexcept override { stopped = true; }
     void attach(const std::shared_ptr<FileToolPresentation> &presentation) { view = presentation; }
@@ -137,15 +147,25 @@ private:
             std::fill_n(layout.begin() + scanned, snapshot->at(file)->data.size, -1);
             transit.push_back(file);
         }
-        if (!transit.empty()) {
-            const auto next = transit.front();
-            const auto size = snapshot->at(next)->data.size;
-            if (size <= scanned + 1 - placed) {
-                std::fill_n(layout.begin() + placed, size, next);
-                placed += size;
-                transit.pop_front();
-            }
+        if (transit.empty()) return;
+
+        const auto next = transit.front();
+        const auto size = snapshot->at(next)->data.size;
+        const auto available = scanned + 1 - placed;
+        const std::array<ScriptValue, 2> args{std::int64_t(size), std::int64_t(available)};
+        bool place;
+        try {
+            place = std::get<bool>(placementRule->invoke("place", args));
+        } catch (...) {
+            throw std::runtime_error("Gateway compaction placement failed: " + placementRule->provider());
         }
+        if (!place) return;
+        if (size > available ||
+            !std::all_of(layout.begin() + placed, layout.begin() + placed + size, [](auto slot) { return slot == -1; }))
+            throw std::runtime_error("Invalid gateway compaction placement");
+        std::fill_n(layout.begin() + placed, size, next);
+        placed += size;
+        transit.pop_front();
     }
     void publish(FileToolPresentation &presentation, const std::function<void()> &beforeSwap = {}) {
         if (session.state()->gateway.files != *snapshot)
@@ -175,7 +195,7 @@ private:
     std::uint64_t revision;
     bool stopped = false, finished = false;
     std::weak_ptr<FileToolPresentation> view;
-    std::unique_ptr<BehaviorInstance> rule, completionRule;
+    std::unique_ptr<BehaviorInstance> rule, completionRule, placementRule;
     std::optional<FileBank> snapshot;
     std::vector<std::int32_t> layout;
     std::deque<std::int32_t> transit;

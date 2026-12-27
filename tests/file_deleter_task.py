@@ -141,6 +141,21 @@ return {open = empty, compose = compose, handle = empty}
             (folder / 'scripts/completion.lua').write_text(
                 f'return {{finished = function(completed, required) return {condition} end}}')
             write_json(folder / 'manifest.json', pack)
+        placement = 'files.defrag-placement'
+        for name, source in [
+            ('defrag-defer-full', 'return {place = function(size) assert(size == 2); return false end}'),
+            ('defrag-oversize', 'return {place = function() return true end}'),
+        ]:
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack['dependencies'] = {'hacker-elite': model['version']}
+            pack['requires'].append('file-defrag-v1')
+            rule = copy.deepcopy(model['behaviors'][placement])
+            rule['script'] = 'scripts/placement.lua'
+            pack['behaviors'] = {'placement': rule}
+            pack['replacements'] = {f'hacker-elite:{placement}': 'placement'}
+            (folder / 'scripts/placement.lua').write_text(source)
+            write_json(folder / 'manifest.json', pack)
         manifest,_ = translation_fixture(root/'bad-caption',namespace='hacker-elite',locale='en',
             messages={'file-deleter.ui.status.finished':message('\U0010ffff')},replaces=['file-deleter.ui.status.finished'])
         manifest['dependencies'] = {'hacker-elite':model['version']}

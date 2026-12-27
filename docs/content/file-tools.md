@@ -180,8 +180,17 @@ work step or any later step within the budget. A zero-work pass must finish
 at start. Reaching the budget without finishing rejects the pass without
 publishing the private bank. Existing work providers keep the same exports.
 
-C++ owns FIFO placement, bank validation and publication through the task and
-Memory views. Completion fills the progress bar and publishes the prepared layout.
+The selected [`hacker-elite:files.defrag-placement`](../../packs/hacker-elite/src/game/software/defrag_placement.lua)
+provider uses the same feature and exports
+`place(size: integer, available: integer) -> boolean`. The host asks once
+per scanned slot when the transit queue has a file waiting. The provider
+receives the first file's size and the number of scanned slots beyond the
+packed prefix. The default places it as soon as it fits. A replacement may
+defer the move. The host rejects a move outside the scanned space or over
+occupied slots, and it preserves the queue order.
+
+C++ owns bank validation and publication through the task and Memory views.
+Completion fills the progress bar and publishes the prepared layout.
 Early completion and manual Stop put pending files into the first available
 slots of the private bank before publishing the partial layout. A changed bank rejects publication
 and keeps the newer live data. Saving while the task is active retains the

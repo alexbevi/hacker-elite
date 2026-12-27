@@ -59,7 +59,8 @@ struct Fixture {
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
             name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty" ||
-            name=="defrag-early" || name=="defrag-overdue")
+            name=="defrag-early" || name=="defrag-overdue" || name=="defrag-defer-full" ||
+            name=="defrag-oversize")
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
@@ -350,7 +351,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     }
     const Test::InspectionScenario defrag(*renderer, *window, root, "defrag.lua");
     for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
-                                   "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue"}) {
+                                   "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue",
+                                   "defrag-defer-full", "defrag-oversize"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
         if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
@@ -360,7 +362,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         gateway.files = FileBank(9);
         const auto tool = gateway.files.insert({"Defrag", 2, 1, 0, 0, 1.f, 1}, 7);
         const auto second = gateway.files.insert({"Second", 1, 2, 1, 0, 1.f}, 4);
-        const auto first = gateway.files.insert({"First", 1, 2, 0, 2, 1.f}, 1);
+        const auto first = gateway.files.insert({"First", 1, 2, 0, 2, 1.f}, name == "defrag-oversize" ? 0 : 1);
         const auto metadata = gateway.files.insert({"Zero size", 1, 0}, 0);
         require(tool && second && first && metadata && !gateway.files.findPlacement({"Large", 1, 4}),
                 "Invalid fragmented gateway fixture");
@@ -407,13 +409,15 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Stale compaction overwrote newer file edits");
             continue;
         }
-        if (name == "defrag-overdue") {
+        if (name == "defrag-overdue" || name == "defrag-oversize") {
             for (int i = 0; i < 120 && session.hasDefragTask(task); ++i)
                 advance(100);
             const auto error = desktop.takeError();
+            const auto expected = name == "defrag-overdue" ? "Invalid gateway compaction completion"
+                                                          : "Invalid gateway compaction placement";
             require(!session.hasDefragTask(task) && gateway.files == original && error &&
-                        error->find("Invalid gateway compaction completion") != std::string::npos,
-                    "An exhausted pass was allowed to continue or published its private bank");
+                        error->find(expected) != std::string::npos,
+                    "Invalid compaction continued or published its private bank");
             continue;
         }
         const int partialWidth = replacement ? 6 : 8;

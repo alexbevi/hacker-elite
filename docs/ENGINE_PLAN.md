@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag placement decisions into Lua.**
-Let the pack choose when a scanned transit entry fits and should move.
-Keep file IDs, bounds, FIFO order, first-fit Stop publication and stale-bank
-checks covered by the existing placement and restore scenarios.
+**Move Defrag final slot selection into Lua.**
+Let the pack choose a free range for each pending file when a pass completes
+or the player stops it. Preserve default first-fit order and check every
+placement before publishing the prepared bank.
 
 ## Desktop and core simulation priorities
 

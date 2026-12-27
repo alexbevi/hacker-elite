@@ -594,6 +594,14 @@
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 768}
     },
+    "files.defrag-placement": {
+      "script": "src/game/software/defrag_placement.lua",
+      "state_schema": null,
+      "exports": {
+        "place": {"function": "place", "arguments": ["integer", "integer"], "result": "boolean"}
+      },
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
+    },
     "files.defrag-completion": {
       "script": "src/game/software/defrag_completion.lua",
       "state_schema": null,
