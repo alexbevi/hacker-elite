@@ -112,12 +112,15 @@ class GameSession::FileDeleterTask final : public Task {
         require(target, "File Deleter target bank is missing");
         const auto original = *target;
         const auto *file = target->atMemory(memory);
-        auto next = _state; auto source = _source;
+        auto next = _state;
+        auto source = _source;
         auto rule = std::make_shared<std::unique_ptr<FileDeleterRule>>();
         auto host = address ? std::optional(std::string(*address)) : std::nullopt;
-        if (_state.phase == FileDeleterPhase::Target && file) {
+        const auto size = file ? file->data.size : -1;
+        if (_rule->acceptsTarget(_state.phase, size, address.has_value())) {
             *rule = std::make_unique<FileDeleterRule>(_content, _token);
-            next.required = (*rule)->required(file->data.size); next.completed = 0;
+            next.required = (*rule)->required(size);
+            next.completed = 0;
             source = Source{host, memory, file->id};
             if (position) {
                 const auto y = std::int64_t(position->y) + position->rowHeight + 1;

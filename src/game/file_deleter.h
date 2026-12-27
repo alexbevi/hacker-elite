@@ -31,6 +31,7 @@ class FileDeleterRule {
     explicit FileDeleterRule(const ContentSet &content, ScriptCancellation cancellation = {});
     FileDeleterRule(const FileDeleterRule &) = delete;
     FileDeleterRule &operator=(const FileDeleterRule &) = delete;
+    bool acceptsTarget(FileDeleterPhase phase, std::int32_t size, bool remote);
     std::int32_t required(std::int32_t size);
     FileDeletionProgress advance(std::int32_t required, std::int32_t completed, std::int32_t units);
     FileDeletionStep tick(const FileDeleterState &state, const FileDeleterSource &source, std::int32_t units);
@@ -38,7 +39,7 @@ class FileDeleterRule {
 
   private:
     const ContentSet *_content;
-    std::string _provider, _stateProvider;
+    std::string _provider, _stateProvider, _targetProvider;
     ScriptCancellation _cancellation;
     bool _failed = false;
 };

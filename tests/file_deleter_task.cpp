@@ -58,7 +58,7 @@ struct Fixture {
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
-            name=="hold-finished" || name=="unguarded-erase")
+            name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty")
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
@@ -113,6 +113,39 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         require(bool(desktop.buttons().get("memory_block 0")),"Restored Memory failed to open");memoryPixels(desktop);
         require(f.record()==before && files(f.home)==disk,"Restored deletion UI wrote or changed the world");
         std::cout<<resume<<" deletion and Memory UI survived a fresh process without a task\n";return;
+    }
+    {
+        Fixture f(root, icu, base, font, resources, layout, "reject-remote");
+        f.connect();
+        f.source();
+        auto &session = f.session;
+        auto &local = session.state()->gateway.files;
+        require(local.insert({"Local victim", 1, 2}, 0).has_value(), "Missing local target");
+        const auto task = f.launch();
+        auto view = std::make_shared<View>();
+        session.attachFileDeleter(task, view);
+        const auto before = f.record();
+        auto remote = f.target();
+        session.commitFileTarget(remote);
+        require(*session.fileDeleter(task) == FileDeleterState{} && !view->last.target &&
+                    !session.tasks()->selected() && session.tasks()->isLastTarget(task) && f.record() == before,
+                "Ignoring a remote target changed the source or skipped target completion");
+        session.tasks()->select(task);
+        auto accepted = session.prepareGatewayFileTarget(FileSelection{local.atMemory(0)->id, 0, FileTargetPosition{15, 140, 14}});
+        session.commitFileTarget(accepted);
+        require(view->last.target && session.fileDeleter(task)->required == 18 && f.record() == before,
+                "Replacement did not accept the local target with its selected work cost");
+    }
+    {
+        Fixture f(root, icu, base, font, resources, layout, "bind-empty");
+        f.connect();
+        f.source();
+        auto &session = f.session;
+        const auto task = f.launch();
+        const auto before = f.record();
+        rejects([&] { (void)session.prepareRemoteFileTarget(FileSelection{std::nullopt, 6, {}}); });
+        require(!session.fileDeleter(task) && f.record() == before,
+                "Invalid binding retained the task or changed the captured bank");
     }
     for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","hold-finished","unguarded-erase","target-error","encryption-change","encryption-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();

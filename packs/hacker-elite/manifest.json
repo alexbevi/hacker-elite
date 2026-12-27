@@ -1114,6 +1114,14 @@
       },
       "state_schema": null
     },
+    "tasks.file-deleter-target": {
+      "script": "src/game/software/file_deleter_target.lua",
+      "exports": {
+        "accept": {"function": "accept", "arguments": ["string", "integer", "boolean"], "result": "boolean"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
+    },
     "tasks.file-deleter-state": {
       "script": "src/game/software/file_deleter_state.lua",
       "exports": {
@@ -1123,7 +1131,7 @@
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.file-deleter": {
-      "script": "src/file_deleter.lua",
+      "script": "src/game/software/file_deleter_work.lua",
       "exports": {
         "required": {
           "function": "required",

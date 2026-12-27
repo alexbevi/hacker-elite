@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Deleter target acceptance into Lua.**
-Let the selected state rule choose whether to bind an offered file and
-request its work cost. Preserve checked target authority, captured FileId
-and selection behavior when the application rejects or discards the target.
+**Move File Copier reselection decisions into Lua.**
+Let the selected rule request reselection after work and source changes.
+Keep selected-handle and last-target checks native and preserve the behavior
+when another tool owns the selection.
 
 ## Desktop and core simulation priorities
 

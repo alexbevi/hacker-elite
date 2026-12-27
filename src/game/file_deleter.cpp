@@ -9,6 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view target = "hacker-elite:tasks.file-deleter";
 constexpr std::string_view stateTarget = "hacker-elite:tasks.file-deleter-state";
+constexpr std::string_view bindingTarget = "hacker-elite:tasks.file-deleter-target";
 
 std::string phaseName(FileDeleterPhase phase) {
     switch (phase) {
@@ -49,10 +50,34 @@ FileDeleterRule::FileDeleterRule(const ContentSet &content, ScriptCancellation c
             stateExports.size() == 1 && tick != stateExports.end() &&
             tick->second.arguments == std::vector{String, Boolean, Boolean, Boolean, Boolean} &&
             tick->second.result == String);
+
+    const auto bindingRule = content.behavior(bindingTarget);
+    _targetProvider = bindingRule.provider;
+    const auto &bindingExports = bindingRule.declaration.exports;
+    const auto accept = bindingExports.find("accept");
+    require(bindingRule.requirements.contains("file-deleter-v1") && !bindingRule.declaration.stateSchema &&
+            bindingExports.size() == 1 && accept != bindingExports.end() &&
+            accept->second.arguments == std::vector{String, Integer, Boolean} &&
+            accept->second.result == Boolean);
 }
 bool FileDeleterRule::checkActive() {
     if (_cancellation && _cancellation->load()) _failed = true;
     return !_failed;
+}
+bool FileDeleterRule::acceptsTarget(FileDeleterPhase phase, std::int32_t size, bool remote) {
+    require(size >= -1 && size <= static_cast<std::int32_t>(FileBank::maxCapacity));
+    if (!checkActive()) throw std::runtime_error("File Deleter rule is inactive");
+    try {
+        auto instance = _content->activate(bindingTarget, {}, _cancellation);
+        const std::array<ScriptValue, 3> args{phaseName(phase), std::int64_t(size), remote};
+        const bool accepted = std::get<bool>(instance->invoke("accept", args, _cancellation));
+        if (accepted && (phase != FileDeleterPhase::Target || size < 0))
+            throw std::logic_error("Cannot bind an unavailable File Deleter target");
+        require(checkActive());
+        return accepted;
+    } catch (...) {
+        throw std::runtime_error("File Deleter target acceptance failed: " + _targetProvider);
+    }
 }
 std::int32_t FileDeleterRule::required(std::int32_t size) {
     require(size >= 0 && std::size_t(size) <= FileBank::maxCapacity);

@@ -94,6 +94,29 @@ return {open = empty, compose = compose, handle = empty}
             manifest['replacements'] = {f'hacker-elite:{target}': 'state'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/flow.lua').write_text(rule)
+        target = 'tasks.file-deleter-target'
+        source = behavior_script(base, target).read_text()
+        for name, script in [
+            ('reject-remote', source.replace('size, _)', 'size, remote)').replace('size >= 0', 'size >= 0 and not remote')),
+            ('bind-empty', 'return {accept = function() return true end}'),
+        ]:
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('file-deleter-v1')
+            declaration = copy.deepcopy(model['behaviors'][target])
+            declaration['script'] = 'scripts/target.lua'
+            manifest['behaviors'] = {'target': declaration}
+            manifest['replacements'] = {f'hacker-elite:{target}': 'target'}
+            (folder / 'scripts/target.lua').write_text(script)
+            if name == 'reject-remote':
+                work = copy.deepcopy(model['behaviors']['tasks.file-deleter'])
+                work['script'] = 'scripts/work.lua'
+                manifest['behaviors']['work'] = work
+                manifest['replacements']['hacker-elite:tasks.file-deleter'] = 'work'
+                (folder / 'scripts/work.lua').write_text(default.replace(
+                    'return size * 9', 'assert(size ~= 6); return size * 9'))
+            write_json(folder / 'manifest.json', manifest)
         folder = root / 'defrag-custom'
         pack = gameplay_pack(folder)
         pack['dependencies'] = {'hacker-elite': model['version']}

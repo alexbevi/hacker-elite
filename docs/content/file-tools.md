@@ -217,6 +217,16 @@ Replacement providers can change cost/progress or suppress/request deletion
 independently of that default comparison. C++ validates a candidate, without
 repeating the factor or deciding completion from the count itself.
 
+Before binding a file, the selected
+[`hacker-elite:tasks.file-deleter-target`](../../packs/hacker-elite/src/game/software/file_deleter_target.lua)
+exports `accept(phase: string, size: integer, remote: boolean) -> boolean`
+under the same feature. The offered size is −1 for an empty slot or
+0..65536 GQ for a live file. The default accepts files in the `target` phase.
+The host rejects acceptance of an empty slot or a busy task. It requests a
+cost from the work provider only after acceptance. A declined offer leaves
+the prior source and counters intact and completes ordinary target selection
+when the caller commits the command.
+
 The selected [`hacker-elite:tasks.file-deleter-state`](../../packs/hacker-elite/src/game/software/file_deleter_state.lua)
 uses the same feature and exports
 `tick(phase, bound, available, remote, connected) -> string`. The phase is
@@ -250,9 +260,9 @@ The task binds an authorized Memory/File Server selection through the shared
 SessionFileTarget command. FileTargetPosition includes row height for the native
 move below the clicked row; FileTaskTargetCommit serves both file tools. The
 command captures the selected handle, source bank and current remote principal/
-route/access epoch, rechecking them before publication. Free/other targets and
-targets while already deleting are ignored but retain native target-completion
-selection behavior.
+route/access epoch, rechecking them before publication. Lua sees only the
+phase, offered size and remote flag. C++ retains the offered FileId and bank.
+Discarding a prepared command leaves the binding and selection intact.
 
 The default Lua rule spends the first visible bound tick entering Deleting
 without spending allocation. Later ticks check the captured source and
