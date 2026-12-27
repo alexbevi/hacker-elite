@@ -3910,11 +3910,9 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;
-    if (!target.empty()) {
-        options.allowAction = [this, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
-            return live() && allowsTaskWindowAction(content, capability, action);
-        };
-    }
+    options.allowAction = [this, capability = std::string(capability)](const ContentSet &content, TaskWindowAction action) {
+        return live() && allowsTaskWindowAction(content, capability, action);
+    };
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
         prepareSessionCommand(*_session, std::move(command)).commit(*_session);

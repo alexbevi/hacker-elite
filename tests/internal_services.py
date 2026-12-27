@@ -110,6 +110,13 @@ def variants(root, base, test_machine=False):
         (book / view["script"]).write_text(source.replace("host.anchor(base)", "host.anchor(last)"))
         write_json(book / "reset.json", reset)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
+    router = "task-window-routing"
+    routes = (base / model["views"][router]["script"]).read_text()
+    prefix = "local function handle(capability, phase, visible)\n"
+    keep_editor = '  if phase == "close" and capability == "log-modifier" then return capability end\n'
+    folder = view_pack(root, model["version"], "logs-modifier-keep-editor", router)
+    (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_editor))
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_close.lua", root / "log_modifier_close.lua")
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",
         messages={"log-modifier.ui.status.finished": message("Invalid\ncaption")},

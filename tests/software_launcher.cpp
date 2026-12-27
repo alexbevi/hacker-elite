@@ -680,6 +680,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                  Tool{"Trace_Tracker", "tracetracker_close", 2},
                  Tool{"File_Copier", "filecopier_close", 1, "filecopier_border"},
                  Tool{"File_Deleter", "filedeleter_close", 1, "filedeleter_border"},
+                 Tool{"Decrypter", "decrypter_close", 1, "decrypter_border"},
+                 Tool{"Log_Deleter", "logdeleter_close", 1, "logdeleter_border"},
+                 Tool{"Log_UnDeleter", "logundeleter_close", 1, "logundeleter_border"},
+                 Tool{"Log_Modifier", "logmodifier_close", 1, "logmodifier_border"},
              }) {
             const auto task = launch(tool.title, tool.version, 10);
             if (!tool.focus.empty()) session.tasks()->select(survivor);

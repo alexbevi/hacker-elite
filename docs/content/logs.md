@@ -436,7 +436,8 @@ The C++ editor shows the visible row's type, source and Data1. Commit submits
 the draft, closes the form on admission and shows CPU progress. Before applying
 an edit, C++ verifies the captured pair, connection and access epoch and
 preflights the status caption and visible Logs or statement. A replaced row or
-lost authority ends pending work. Close cancels pending work, and a hidden task
+lost authority ends pending work. The [desktop task router](runtime.md#desktop-task-window-routing)
+decides whether Close cancels the task and discards its draft. A hidden task
 pauses. After completion, the next visible CPU update removes the task.
 
 Raw banks retain their existing format. A current or additional Player

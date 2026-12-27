@@ -659,7 +659,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.accepted = std::move(accepted);
     const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
-    if (!s.options.execute || !publisherReady)
+    if (!s.options.execute || !s.options.allowAction || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
@@ -745,7 +745,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
     }
     auto action = std::exchange(s.requestedAction, std::nullopt);
     if (blocked) action.reset();
-    if (s.options.allowAction && (action == FileToolAction::Select || action == FileToolAction::Close)) {
+    if (action == FileToolAction::Select || action == FileToolAction::Close) {
         const auto request = action == FileToolAction::Select ? TaskWindowAction::Select : TaskWindowAction::Close;
         if (!s.options.allowAction(s.viewContent(), request)) action.reset();
     }

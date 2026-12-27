@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the remaining file-tool selection and close requests through Lua.**
+**Route progress-tool and Decypher window actions through Lua.**
 Extend the [task router](content/runtime.md#desktop-task-window-routing) to
-Decrypter, Log Deleter, Log Undeleter and Log Modifier. Preserve their typed
-session commands and pending work. Verify that a denied close leaves open
-editor fields intact and that an accepted close invalidates retired controls.
+the native progress-tool and Decypher presenters. Keep target selection and
+retirement under checked session operations. Verify close and focus while
+another task is present and preserve the pending work when a request is ignored.
 
 ## Desktop and core simulation priorities
 

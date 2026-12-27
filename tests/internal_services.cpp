@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "debug/log.h"
-#include "desktop_input.h"
+#include "inspection_scenario.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -138,7 +138,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     bool matched = false;
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
-                                "logs-modifier-stale",
+                                "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -228,7 +228,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
-        if (logModifier && (std::string_view(scenario).ends_with("-custom") || std::string_view(scenario).ends_with("-bad-caption")))
+        if (logModifier && (caseName.ends_with("-custom") || caseName.ends_with("-bad-caption") ||
+                            caseName == "logs-modifier-keep-editor"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
             caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
@@ -1258,6 +1259,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 click(data1); key(SDLK_ESCAPE); type("192.0.2.55");
                 for (int n = 0; n < 4; ++n) click(typeButton);
                 require(*computer.logs == original, "Editor changed the bank before Commit");
+                if (caseName == "logs-modifier-close" || caseName == "logs-modifier-keep-editor") {
+                    const bool keepEditor = caseName == "logs-modifier-keep-editor";
+                    const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_close.lua");
+                    now = editor(keepEditor ? "keep" : "close", desktop, *shared, now, {
+                        {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
+                    });
+                    require(*computer.logs == original, "Closing the editor published a pending draft");
+                    if (!keepEditor) {
+                        require(!session.logModifier(handle), "Accepted close retained the editor task");
+                        continue;
+                    }
+                    require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing,
+                            "Ignored close changed the editing phase");
+                }
                 click("logmodifier_commit " + suffix);
                 const int cost = std::string_view(scenario).ends_with("-custom") ? 2 : 50;
                 require(session.logModifier(handle)->phase == LogModifierPhase::Working &&

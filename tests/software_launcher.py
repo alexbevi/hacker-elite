@@ -123,7 +123,7 @@ end}
     keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)
     (keep_open / "layout.lua").write_text(router_source.replace(
         prefix, prefix + '''  if phase == "close" and capability ~= "revelation-tracker" then return capability end
-  if phase == "focus" and (capability == "file-copier" or capability == "file-deleter") then return capability end
+  if phase == "focus" and capability ~= "revelation-tracker" then return capability end
 '''), encoding="utf-8")
 
     deferred = '''  if capability == "revelation-tracker" and phase == "launch" then return capability end
@@ -162,7 +162,8 @@ end}
     connection_fixtures(root, base)
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
-    (lookup_art / "go.tif").write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
+    for name in ("go", "dec", "log"):
+        (lookup_art / (name + ".tif")).write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
     for suffix in ("", "_h", "_c"):
         (lookup_art / ("play" + suffix + ".tif")).write_bytes(tiff(15, 15, 3, bytes((80, 160, 30)) * 225))
     (root / "file-utility-del.tif").write_bytes(tiff(20, 15, 3, bytes((160, 80, 30)) * 20 * 15))
