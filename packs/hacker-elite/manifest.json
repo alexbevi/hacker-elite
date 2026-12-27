@@ -16,6 +16,7 @@
     "opening-registration-v1",
     "opening-registration-flow-v1",
     "late-world-opening-v1",
+    "opening-schedule-flow-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",
@@ -478,6 +479,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": [], "result": "nil"}
+      }
+    },
+    "session.opening-schedule": {
+      "script": "src/game/world/opening_schedule.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "world.opening-public-connection": {

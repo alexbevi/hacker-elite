@@ -164,8 +164,9 @@ runtime contract to v318 with pack version 0.1.0 and the current save schema.
 
 ## Opening campaign state
 
-After plot-company startup and initial notification scheduling, the new
-session calls `hacker-elite:world.plot-opening.initialize() -> nil`
+After plot-company startup, the
+[Lua scheduling flow](mission-scheduling.md#opening-registration) prepares
+initial notifications and then calls `hacker-elite:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`
 through `plot-opening-v4`, API 1 and `behaviors-v1`. Versions 2 through 4
 expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named

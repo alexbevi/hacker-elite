@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move initial notifications and the campaign scene into the Lua session sequence.**
-Let Lua request initial queue preparation and campaign opening through checked
-operations. Preserve notification insertion order, campaign deadlines and
-the saved queue when opening an existing profile.
+**Move connected-checkpoint finalization into the Lua opening sequence.**
+Let the pack coordinate warm-up, the first menu sweep when required, Player
+registration and closing the opening route. Preserve the private candidate,
+the selected gateway position and retry behavior.
 
 ## Desktop and core simulation priorities
 

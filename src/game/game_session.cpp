@@ -207,6 +207,37 @@ void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, con
     steps.invoke(*rule, "prepare");
 }
 
+void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool campaignAvailable,
+                            const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-schedule";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("opening-schedule-flow-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid opening schedule flow contract");
+
+    constexpr unsigned interest = 1u << 0, notifications = 1u << 1, campaign = 1u << 2;
+    const unsigned required = interest | notifications | (campaignAvailable ? campaign : 0);
+    OpeningSteps steps("Opening schedule", required, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("prepare_interest_deadline", interest, 0, [&] {
+            state = prepareLoanInterestSchedule(content, state, cancellation);
+        }),
+        steps.bind("prepare_notifications", notifications, interest, [&] {
+            state = prepareWorldSchedule(content, state, true, cancellation);
+        }),
+        steps.bind("prepare_campaign", campaign, notifications, [&] {
+            state = prepareOpeningPlot(content, state, cancellation);
+            selectPlotSceneDispatch(content, *state.worldSchedule);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{campaignAvailable};
+    steps.invoke(*rule, "prepare", args);
+}
+
 void closeOpeningRoute(const ContentSet &content, SessionState &state, std::string_view entry,
                        ScriptCancellation cancellation = {}) {
     using enum ScriptKind;
@@ -637,11 +668,11 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (!state->news)
         *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareMissionContactFacts(content, std::move(*state), cancellation);
-    *state = prepareLoanInterestSchedule(content, *state, cancellation);
-    *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
-    if (newPlot) {
-        *state = prepareOpeningPlot(content, *state, cancellation);
-        selectPlotSceneDispatch(content, *state->worldSchedule);
+    if (origin == SessionOrigin::Created) {
+        prepareOpeningSchedule(content, *state, newPlot, cancellation);
+    } else {
+        *state = prepareLoanInterestSchedule(content, *state, cancellation);
+        *state = prepareWorldSchedule(content, *state, false, cancellation);
     }
     state->loanInterestNext = state->worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     disconnect(*state);
