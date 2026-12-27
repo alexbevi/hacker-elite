@@ -69,8 +69,8 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
 
     State(const IcuData &data, const ContentSet &packs, const FontSet &faces, std::string language,
           ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model,
-          bool force, ScriptCancellation token)
-        : form(packs, CompactMap::operation, "", "Compact map"), fonts(&faces), locale(std::move(language)),
+          bool force, ScriptCancellation token, std::string_view route)
+        : form(packs, route, "", "Compact map"), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway),
           controls(data, packs.catalogs(), faces, locale, force, {&manager, &dialogs}),
           session(&owner), cancellation(std::move(token)) {}
@@ -181,9 +181,10 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
 };
 CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
-                       const Resources &resources, int width, bool force, ScriptCancellation cancellation) {
+                       const Resources &resources, int width, bool force, ScriptCancellation cancellation,
+                       std::string_view route) {
     _state = std::make_shared<State>(data, content, fonts, std::move(locale), buttons, messages, session, initial,
-                                     force, std::move(cancellation));
+                                     force, std::move(cancellation), route);
     _state->compose(data, resources, width, force);
     if (_state->stopped()) throw std::runtime_error("Compact map preparation cancelled");
     _state->initial = project(initial, _state->bounds);
@@ -191,6 +192,7 @@ CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::stri
     _state->sync(initial);
 }
 CompactMap::~CompactMap() { cancel(); }
+std::string_view CompactMap::routeName() const { return _state->form.operation; }
 void CompactMap::start() noexcept {
     if (!_state->stopped() && !_state->started) {
         _state->revision = _state->session->revision();
@@ -253,7 +255,7 @@ std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const
     auto &buttons = old.controls.buttons();
     Replacement replacement(buttons, old.controls.registrations());
     CompactMap next(view.data, view.content, view.locale, view.assets.fonts, buttons, old.controls.messages(),
-                    *old.session, *model, view.resources, screenWidth, view.localized, old.cancellation);
+                    *old.session, *model, view.resources, screenWidth, view.localized, old.cancellation, old.form.operation);
     next.setAnimation(animation());
     next.setEventTime(now);
     next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),

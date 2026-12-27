@@ -7,6 +7,7 @@ local function cases()
     host.test("pane_forms", "hacker-elite:desktop-pane-form", "")
     host.test("overlay_forms", "hacker-elite:desktop-overlay-form", "")
     host.test("reader_forms", "hacker-elite:notification-reader-form", "")
+    host.test("map_forms", "hacker-elite:desktop-map-form", "")
     return nil
 end
 
@@ -82,8 +83,17 @@ local function reader_forms()
     return nil
 end
 
+local function map_forms()
+    assert(host.step_text("handle", "compact", "disconnected") == "map.compact")
+    assert(host.step_text("handle", "compact", "connected") == "map.compact")
+    assert(host.step_text("handle", "expanded", "disconnected") == "map.expanded")
+    assert(host.step_text("handle", "expanded", "connected") == "map.expanded")
+    assert(host.step_text("handle", "unknown", "disconnected") == "")
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, overlay_forms = overlay_forms,
-    reader_forms = reader_forms,
+    reader_forms = reader_forms, map_forms = map_forms,
 }

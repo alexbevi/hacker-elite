@@ -7,6 +7,7 @@ local function cases()
         host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
     end
     host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
     return nil
 end
 
@@ -148,6 +149,10 @@ local function reject(button, target, conflict, expected)
 end
 
 function check.failed_map() reject("hud_sendmail", small, large) end
+function check.invalid_map_form()
+    reject("hud_sendmail", small, nil, "Expanded map cannot request a data source or parent")
+    assert(not host.exists(large))
+end
 function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end
 function check.invalid_reply() reject("hud_memory", "hud_finance") end
 function check.missing_upgrade() reject("hud_memory", "hud_software") end

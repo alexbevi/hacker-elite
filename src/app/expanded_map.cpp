@@ -205,8 +205,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     State(SDL_Renderer &output, const IcuData &runtime, const ContentSet &packs, std::string language,
           const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
           const SessionState &initial, std::uint32_t uiSeed, bool localized,
-          ScriptCancellation token)
-        : renderer(&output), data(runtime), form(packs, ExpandedMap::operation, "", "Expanded map"),
+          ScriptCancellation token, std::string_view route)
+        : renderer(&output), data(runtime), form(packs, route, "", "Expanded map"),
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
@@ -932,14 +932,15 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                          const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                          GameSession &session, const SessionState &initial, const Resources &resources, int width,
-                         std::uint32_t seed, bool force, ScriptCancellation cancellation) {
+                         std::uint32_t seed, bool force, ScriptCancellation cancellation, std::string_view route) {
     initial.validate(content);
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
-                                     session, initial, seed, force, std::move(cancellation));
+                                     session, initial, seed, force, std::move(cancellation), route);
     _state->compose(resources, width, initial);
     _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, initial.route.size());
     _state->refresh(initial);
 }
+std::string_view ExpandedMap::routeName() const { return _state->form.operation; }
 std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
     if (_state->buttons->contains(_state->surface)) {
         std::vector<std::shared_ptr<Button>> result;
@@ -979,7 +980,7 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
 
     auto next = std::make_shared<State>(*old.renderer, old.data, content, old.locale, *old.fonts, theme,
                                         *old.buttons, *old.messages, *old.session, *model, old.seed, old.force,
-                                        old.cancellation);
+                                        old.cancellation, old.form.operation);
     next->now = now;
     next->compose(resources, old.screenWidth, *model);
     const auto camera = old.camera->withBounds(next->camera->bounds());

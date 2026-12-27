@@ -125,8 +125,11 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto &content = *shared.content;
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
+    const auto mapOperation = selectDesktopForm("hacker-elite:desktop-map-form", "compact",
+                                                initial.connected ? "connected" : "disconnected");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
-                                        initial, *shared.resources, 1024, shared.localized);
+                                        initial, *shared.resources, 1024, shared.localized, ScriptCancellation{},
+                                        mapOperation);
     const std::array<ScriptValue, 1> args{_paneRoute.page};
     if (content.invokeView(_paneRoute.target, "compose", args, {ViewAudio::cue("close_sound", _emptyClose)}) != "form")
         throw std::runtime_error("Invalid desktop pane route");
@@ -1201,12 +1204,15 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
         if (!_expanded) {
-            const auto *selected = selectedView(ExpandedMap::operation);
+            const auto &world = *_session->state();
+            const auto operation = selectDesktopForm("hacker-elite:desktop-map-form", "expanded",
+                                                     world.connected ? "connected" : "disconnected");
+            const auto *selected = selectedView(operation);
             const auto &content = selected ? *selected : *_shared->content;
             auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, content, _shared->locale,
                                                       _shared->assets->fonts, _shared->assets->theme, _buttons,
-                                                      _messages, *_session, *_session->state(), *_shared->resources,
-                                                      1024, _now, _shared->localized);
+                                                      _messages, *_session, world, *_shared->resources,
+                                                      1024, _now, _shared->localized, ScriptCancellation{}, operation);
             next->setAnimation(animation);
             next->draw();
             _expanded = std::move(next);
@@ -2457,7 +2463,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
             accepted = std::move(candidate);
         } else if (selected == "compact-map") {
-            auto &accepted = _viewSources[std::string(CompactMap::operation)];
+            auto &accepted = _viewSources[std::string(_map->routeName())];
             auto candidate = reloadViews();
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
             accepted = std::move(candidate);
@@ -2488,7 +2494,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
                 mail->synchronizeInput();
             }
         } else if (selected == "expanded-map") {
-            auto &accepted = _viewSources[std::string(ExpandedMap::operation)];
+            auto &accepted = _viewSources[std::string(_expanded->routeName())];
             auto candidate = reloadViews();
             _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
             accepted = std::move(candidate);

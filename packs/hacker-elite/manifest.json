@@ -291,6 +291,7 @@
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},
+    "desktop-map-form": {"script": "src/app/desktop_map_form.lua"},
     "desktop-overlay-form": {"script": "src/app/desktop_overlay_form.lua"},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop_pane_form.lua", "imports": ["toolbar_panes"]},

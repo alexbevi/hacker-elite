@@ -19,7 +19,7 @@ public:
     CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
                const Resources &resources, int screenWidth, bool forceLocalized = false,
-               ScriptCancellation cancellation = {});
+               ScriptCancellation cancellation = {}, std::string_view route = operation);
     ~CompactMap();
     CompactMap(const CompactMap &) = delete;
     CompactMap &operator=(const CompactMap &) = delete;
@@ -36,6 +36,7 @@ public:
 
 private:
     friend class Desktop;
+    std::string_view routeName() const;
     const std::optional<PlaySound> &transitionSound() const noexcept;
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;

@@ -19,7 +19,8 @@ public:
     ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                 const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                 GameSession &session, const SessionState &initial, const Resources &resources, int screenWidth,
-                std::uint32_t uiSeed, bool forceLocalized = false, ScriptCancellation cancellation = {});
+                std::uint32_t uiSeed, bool forceLocalized = false, ScriptCancellation cancellation = {},
+                std::string_view route = operation);
     ~ExpandedMap();
     ExpandedMap(const ExpandedMap &) = delete;
     ExpandedMap &operator=(const ExpandedMap &) = delete;
@@ -39,6 +40,7 @@ public:
 
 private:
     friend class Desktop;
+    std::string_view routeName() const;
     const std::optional<PlaySound> &transitionSound() const noexcept;
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;

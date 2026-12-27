@@ -570,6 +570,20 @@ and can issue `host.command("open", destination)` for `login` or `credits`.
 See the [replacement view](../../tests/fixtures/view-packs/short-report/src/ui/screens/report.lua)
 and [save checks](sessions.md#saved-obituary-presentation).
 
+### Desktop map selection
+
+[`hacker-elite:desktop-map-form`](../../packs/hacker-elite/src/app/desktop_map_form.lua)
+receives `handle(kind, connection)` during desktop preparation for the
+`compact` map and on the first opening of the `expanded` map. Connection
+is `connected` or `disconnected`. Return a registered game-entry operation
+of at most 128 bytes with no collection, snapshot or parent. The defaults
+are `map.compact` and `map.expanded`.
+
+Each map retains its selected operation through collapse, reopening and F5.
+The host validates route edits and preserves camera position and route
+animation across view changes. Failed expanded-map preparation preserves the
+compact map and local pane, including any editable draft.
+
 ### Map route styling
 
 The [compact](#compact-map) and [expanded](#expanded-map) views share

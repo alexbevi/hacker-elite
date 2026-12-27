@@ -10,7 +10,8 @@
   "requires": ["catalogs-v1", "views-v1"],
   "dependencies": {"hacker-elite": "0.1.0"},
   "views": {
-    "pane-form": {"script": "src/app/pane_form.lua", "replaces": "hacker-elite:desktop-pane-form"}
+    "pane-form": {"script": "src/app/pane_form.lua", "replaces": "hacker-elite:desktop-pane-form"},
+    "map-form": {"script": "src/app/map_form.lua", "replaces": "hacker-elite:desktop-map-form"}
   },
   "provenance": {"author": "Hacker Elite contributors", "license": "GPL-3.0-or-later", "source": "Original test fixture"}
 }

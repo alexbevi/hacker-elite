@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop map forms in Lua.**
-Move compact and expanded map operation selection into the pack.
-Keep route authority, per-map selection and position, and failed view
-publication checks at the native boundary.
+**Move File Deleter work-state decisions into Lua.**
+Move start, source loss, completion and reset decisions into the existing
+File Deleter rule. Preserve checked file-bank mutation, retirement and
+presentation publication, and compare default and replacement outcomes.
 
 ## Desktop and core simulation priorities
 
