@@ -10,6 +10,7 @@ local providers = {
   {target = "hacker-elite:software.campaign-programs"},
   {target = "hacker-elite:software.gateway-drivers"},
   {target = "hacker-elite:software.launch"},
+  {target = "hacker-elite:software.bypass-tools"},
 }
 
 local function select()

@@ -923,7 +923,7 @@ private:
     class DecypherTask;
     TaskHandle addDecypherTask(const ContentSet &content, const FileData &program);
     class SecurityBypassTask;
-    std::optional<TaskHandle> addSecurityBypassTask(std::string_view title, float version, const ContentSet &content);
+    std::optional<TaskHandle> addSecurityBypassTask(const ContentSet &content, const FileData &program, SecurityBypassKind kind);
     void endSecurityBypasses() noexcept;
     class SecurityDisableTask;
     TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, const FileData &program);

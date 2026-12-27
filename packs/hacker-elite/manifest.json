@@ -790,6 +790,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.bypass-tools": {
+      "script": "src/game/software/bypass_tools.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
     "software.password-tools": {
       "script": "src/game/software/password_tools.lua",
       "state_schema": null,

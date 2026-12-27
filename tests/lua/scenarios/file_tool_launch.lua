@@ -16,7 +16,7 @@ local function select_program(title, category)
   click(row)
 end
 
-local function launch(title, version, prefix, category)
+local function launch(title, version, prefix, category, bypass_kind)
   select_program(title, category or 1)
   local instance = host.selected_instance()
   local selected, installed_version = host.selected_title(), host.selected_version()
@@ -24,6 +24,7 @@ local function launch(title, version, prefix, category)
          ("Expected %s v%s, got %s v%s (modal %s, %s)"):format(
            title, version, selected, installed_version, tostring(host.modal()), host.diagnostic()))
   assert(host.diagnostic() == "" and host.caption("svb_priority 0") == title)
+  if bypass_kind then assert(host.selected_bypass_kind() == bypass_kind) end
   local close = prefix .. "_close " .. instance
   local control = host.control(close)
   host.activate("svb_priority 0")
@@ -79,9 +80,25 @@ local function lan_with_view()
   return nil
 end
 
+local function bypass_title()
+  return host.custom() and "Pack_Monitor_Tool" or "Monitor_Bypass"
+end
+
+local function bypass_without_analyser()
+  expect_declined(bypass_title(), 5)
+  return nil
+end
+
+local function bypass_with_analyser()
+  launch(bypass_title(), 2.5, "sbypass", 5, 4)
+  return nil
+end
+
 return {
   play = play,
   password_tools = password_tools,
   lan_without_view = lan_without_view,
   lan_with_view = lan_with_view,
+  bypass_without_analyser = bypass_without_analyser,
+  bypass_with_analyser = bypass_with_analyser,
 }

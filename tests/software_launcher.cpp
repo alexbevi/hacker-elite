@@ -635,6 +635,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{custom ? "Pack_Proxy_Disabler" : "Proxy_Disable", 2, 2, 0, 0, 2.5f, 3}, 41},
             {{custom ? "Pack_Password_Tool" : "Password_Breaker", 2, 2, 0, 0, 2.5f, 4}, 44},
             {{custom ? "Pack_Dictionary_Tool" : "Dictionary_Hacker", 2, 2, 0, 0, 1.f, 4}, 47},
+            {{custom ? "Pack_Monitor_Tool" : "Monitor_Bypass", 2, 2, 0, 0, 2.5f, 5}, 50},
         });
         if (custom) {
             require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 29).has_value(),
@@ -653,6 +654,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const std::vector<ScriptHostFunction> inspection{
             {"custom", {}, Boolean, [&](auto) { return custom; }},
             {"selected_instance", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->selected().instance); }},
+            {"selected_bypass_kind", {}, Integer, [&](auto) {
+                const auto *task = session.securityBypass(session.tasks()->selected());
+                return task ? std::int64_t(task->kind) : 0;
+            }},
             {"selected_title", {}, String, [&](auto) {
                 const auto task = session.tasks()->record(session.tasks()->selected());
                 return task ? task->title : std::string{};
@@ -667,7 +672,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         now = launch("password_tools", desktop, *shared, now, inspection);
         now = launch("lan_without_view", desktop, *shared, now, inspection);
         model.gateway.upgrades.emplace_back("HUD_LANView");
-        launch("lan_with_view", desktop, *shared, now, inspection);
+        now = launch("lan_with_view", desktop, *shared, now, inspection);
+        now = launch("bypass_without_analyser", desktop, *shared, now, inspection);
+        model.gateway.upgrades.emplace_back("HUD_ConnectionAnalysis");
+        launch("bypass_with_analyser", desktop, *shared, now, inspection);
     }
     for (const float version : {2.f, 5.f}) {
         auto shared = sharedData("task-launch");

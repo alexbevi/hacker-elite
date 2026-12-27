@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move selection of the installed in-game bypass tools into Lua.**
-Replace the final native title fallback with capabilities selected by the
-pack. Preserve each task's installed-version checks and verify the Software
-menu path and saved state with the existing synthetic fixtures.
+**Extend view reload to task windows.**
+Reload one open task window's pack-owned layout and actions without
+restarting the task. Verify that the CPU row, task handle and progress survive
+the reload, and that a failed candidate leaves the active view usable.
 
 ## Desktop and core simulation priorities
 

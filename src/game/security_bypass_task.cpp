@@ -121,17 +121,15 @@ private:
     bool _retire = false;
 };
 
-std::optional<TaskHandle> GameSession::addSecurityBypassTask(std::string_view title, float version, const ContentSet &content) {
-    constexpr std::array titles{"Proxy_Bypass", "Firewall_Bypass", "Monitor_Bypass"};
-    constexpr std::array<std::int32_t, 3> deviceTypes{1, 2, 4};
-    const auto name = std::ranges::find(titles, title);
-    if (name == titles.end() || !_security || !usesGameplay(content) ||
+std::optional<TaskHandle> GameSession::addSecurityBypassTask(const ContentSet &content, const FileData &program,
+                                                           SecurityBypassKind kind) {
+    if (!_security || !usesGameplay(content) ||
         std::ranges::find(_state->gateway.upgrades, upgrade) == _state->gateway.upgrades.end())
         return {};
-    auto task = std::make_unique<SecurityBypassTask>(*this, content, deviceTypes[name - titles.begin()],
-                                                     version, _security->_cancellation);
+    auto task = std::make_unique<SecurityBypassTask>(*this, content, static_cast<std::int32_t>(kind),
+                                                     program.version, _security->_cancellation);
     auto *owner = task.get();
-    const auto handle = _tasks->add(std::string(title), version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     owner->handle = handle;
     return handle;
 }

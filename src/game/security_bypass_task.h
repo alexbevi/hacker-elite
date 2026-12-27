@@ -4,6 +4,7 @@
 #include <cstdint>
 
 namespace HackerElite {
+enum class SecurityBypassKind : std::int32_t { Proxy = 1, Firewall = 2, Monitor = 4 };
 enum class SecurityBypassPhase { Idle, Active, Paused };
 struct SecurityBypassState {
     std::int32_t kind;

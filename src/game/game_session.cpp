@@ -1276,10 +1276,14 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return _tasks->add(program.title, program.version, std::make_unique<RevelationTrackerTask>());
     if (capability == "trace-tracker")
         return addTraceTrackerTask(content, program);
-    if (capability == "unavailable")
+    if (capability == "proxy-bypass")
+        return addSecurityBypassTask(content, program, SecurityBypassKind::Proxy);
+    if (capability == "firewall-bypass")
+        return addSecurityBypassTask(content, program, SecurityBypassKind::Firewall);
+    if (capability == "monitor-bypass")
+        return addSecurityBypassTask(content, program, SecurityBypassKind::Monitor);
+    if (capability == "unavailable" || capability == "legacy")
         return {};
-    if (capability == "legacy")
-        return addSecurityBypassTask(program.title, program.version, content);
     throw std::runtime_error("Unknown installed software task capability");
 }
 bool GameSession::revelationTracker(TaskHandle handle) const {

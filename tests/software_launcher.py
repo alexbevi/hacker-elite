@@ -57,6 +57,17 @@ def fixtures(root, base):
     pack["behaviors"]["challenge_tools"] = challenge_rule
     pack["replacements"]["hacker-elite:" + challenge_target] = "challenge_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/challenge_tool_launch.lua", folder / challenge_rule["script"])
+    bypass_target = "software.bypass-tools"
+    bypass_rule = copy.deepcopy(manifest["behaviors"][bypass_target])
+    bypass_rule["script"] = "scripts/bypass_tools.lua"
+    pack["behaviors"]["bypass_tools"] = bypass_rule
+    pack["replacements"]["hacker-elite:" + bypass_target] = "bypass_tools"
+    (folder / bypass_rule["script"]).write_text("""
+return {select = function(title)
+  if title == "Pack_Monitor_Tool" then return "monitor-bypass" end
+  return "legacy"
+end}
+""", encoding="utf-8")
     password_target = "software.password-tools"
     password_rule = copy.deepcopy(manifest["behaviors"][password_target])
     password_rule["script"] = "scripts/password_tools.lua"
@@ -246,6 +257,9 @@ end}
     (root / "data/wordlist.txt").write_text("alpha beta gamma\n", encoding="utf-8")
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
+    for name, size in (("proxybypass", 32), ("proxy", 12), ("greenlight", 12), ("redlight", 12),
+                       ("pause", 12), ("pause_h", 12), ("pause_c", 12)):
+        (lookup_art / (name + ".tif")).write_bytes(tiff(size, size, 3, bytes((30, 60, 90)) * size * size))
     for name in ("go", "dec", "log", "lan"):
         (lookup_art / (name + ".tif")).write_bytes(tiff(20, 15, 3, bytes((80, 160, 30)) * 20 * 15))
     for suffix in ("", "_h", "_c"):
