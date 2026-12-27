@@ -773,8 +773,8 @@ void verifyOpeningPopulation(const SessionState &state, const fs::path &fixture)
     require(bool(expected >> std::ws) && expected.eof(), "Unread native population records");
 }
 
-void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &legacy, const OnboardingProfile &profile,
-                                   const CompanyWorldSource &source, const fs::path &root) {
+void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &legacy, const ContentSet &missingGateway,
+                                   const OnboardingProfile &profile, const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
     checkpoint(home, profile);
     const SessionStorage storage(home);
@@ -788,6 +788,15 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const ContentSet &
     const auto combined = prepareOpeningWorld(legacy, construction.state, openingSource, WorldOpeningMode::Warmup);
     require(combined.publicRouteOpened && prepared.publicRouteOpened && combined.state.sameWorld(prepared.state),
             "Combined opening host changed world facts, logs or RNG compared with the separate steps");
+    const auto original = construction.state;
+    bool rejected = false;
+    try {
+        (void)prepareOpeningWorld(missingGateway, construction.state, openingSource, WorldOpeningMode::Warmup);
+    } catch (const ScriptError &error) {
+        rejected = error.reason == ScriptFailure::Runtime;
+    }
+    require(rejected && construction.state.sameWorld(original),
+            "Opening without a gateway must fail before publishing world changes");
     verifyOpeningGovernmentRecords(prepared.state, root / "opening_government_services.txt");
     verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
     const auto previousStage = stage;
@@ -1141,7 +1150,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "opening gateway placement";
-    verifyOpeningGatewayPlacement(defaults, selected("combined-opening-companies"), profile, source, root);
+    verifyOpeningGatewayPlacement(defaults, selected("combined-opening-companies"), selected("opening-without-gateway"),
+                                  profile, source, root);
     verifyProvisionalGateway(selected("opening-localhost-custom"), selected("opening-localhost-invalid"),
                             profile, source, root);
     stage = "Player registration";

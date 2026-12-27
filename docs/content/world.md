@@ -546,8 +546,8 @@ exposes these hosts to the opening population.
 
 An initialized-computer provider with `fixed-gateway-opening-v1` runs its
 existing `initialize(true)` export in two fresh activations. The scoped
-`opening_phase() -> string` host returns `gateway` before population
-initialization and `services` after record database creation. The first
+`opening_phase() -> string` host returns `gateway` during local gateway
+creation and `services` after record database creation. The first
 activation declares exactly the local computer, its owning company and its
 Gateway role. The second receives those captured facts and adds the remaining
 roles without declaring the gateway again. The staged RNG continues between
@@ -555,6 +555,15 @@ phases. The default captures the InterNIC and Player-bank
 [password challenges at birth](records.md#selected-initialized-computer-candidates).
 Runtime v314 adds the phase host and v316 adds the services-phase challenge
 writer. Both use existing saved fields.
+
+When the population provider declares `opening-gateway-phase-v1` and the
+initialized-computer provider supports `fixed-gateway-opening-v1`, the phased
+opening gives population `open_gateway() -> nil`. Call it once before
+`world()`. It runs the gateway activation on the opening candidate and returns
+its RNG state to population. The gateway company is already present when
+Government is declared. Older population providers get the same gateway
+activation before their initializer runs. The new host is absent when the
+selected initialized-computer provider has no gateway phase.
 
 With `fixed-site-opening-v1`, the services phase also receives
 `fixed_land(x, y) -> boolean`, `fixed_occupied(x, y) -> boolean` and

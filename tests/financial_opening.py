@@ -16,20 +16,28 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
-    legacy = root / "combined-opening-companies"
-    manifest = gameplay_pack(legacy)
-    manifest["id"] = "combined-opening-companies"
-    manifest["dependencies"] = {"hacker-elite": model["version"]}
-    manifest["requires"] += [
-        "world-population-v3", "fixed-world-opening-v1", "record-opening-v1", "opening-registration-v1",
-        "financial-opening-v1", "computer-revelation-v1", "internal-services-v1", "company-world-v1",
-        "company-stock-v1", "company-mainframe-creation-v1", "company-lan-creation-v1",
-    ]
     population = model["behaviors"]["world.population"]
-    manifest["behaviors"] = {"population": dict(population, script="scripts/flow.lua")}
-    manifest["replacements"] = {"hacker-elite:world.population": "population"}
-    write_json(legacy / "manifest.json", manifest)
-    shutil.copyfile(base / population["script"], legacy / "scripts/flow.lua")
+    flow = (base / population["script"]).read_text()
+    for name in ("combined-opening-companies", "opening-without-gateway"):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"] += [
+            "world-population-v3", "fixed-world-opening-v1", "record-opening-v1", "opening-registration-v1",
+            "financial-opening-v1", "computer-revelation-v1", "internal-services-v1", "company-world-v1",
+            "company-stock-v1", "company-mainframe-creation-v1", "company-lan-creation-v1",
+        ]
+        script = flow
+        if name == "opening-without-gateway":
+            manifest["requires"] += ["opening-fixed-services-v1", "opening-gateway-phase-v1"]
+            gateway_step = "    if host.open_gateway then host.open_gateway() end\n"
+            assert flow.count(gateway_step) == 1
+            script = flow.replace(gateway_step, "")
+        manifest["behaviors"] = {"population": dict(population, script="scripts/flow.lua")}
+        manifest["replacements"] = {"hacker-elite:world.population": "population"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(script)
     for name, x in (("opening-localhost-custom", 285), ("opening-localhost-invalid", 594)):
         folder = root / name
         manifest = gameplay_pack(folder)

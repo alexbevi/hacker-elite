@@ -497,6 +497,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
     const bool earlyGateway = openingPeople &&
         content.behavior(initializedComputersTarget).requirements.contains(std::string(fixedGatewayOpeningFeature));
+    const bool scriptedGateway = earlyGateway && selected.requirements.contains("opening-gateway-phase-v1");
     const bool populationFeature = selected.requirements.contains("world-population-v2") ||
                                    selected.requirements.contains("world-population-v3");
     const bool naming = factory || (people && selected.requirements.contains("world-population-v3"));
@@ -556,12 +557,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             {definition.x, definition.y}, 1, true, {}, {}, false});
     }
     if (domain == PopulationDomain::Companies || openingPeople) candidate.companyWorld.emplace();
-    if (earlyGateway)
+    const auto openGateway = [&] {
         candidate = prepareFixedComputerOpening(content, candidate, source, FixedComputerOpeningPhase::Gateway, cancellation);
+    };
+    if (earlyGateway && !scriptedGateway) openGateway();
     if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
     else if (financial) { if (!financialRecord) candidate.financial.emplace(); }
-    else if (people && !factory) candidate.population.emplace();
+    else if (people && !factory && !scriptedGateway) candidate.population.emplace();
     auto &world = *candidate.companyWorld;
     SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
@@ -591,7 +594,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         active();
         require(declared, "Company world must be declared before its objects");
     };
-    const auto previousCompanies = world.companies.size();
+    auto previousCompanies = world.companies.size();
     const auto newbornCompany = [&](std::string_view name) -> SessionCompany & {
         writing();
         const auto newborn = std::span(world.companies).subspan(previousCompanies);
@@ -660,7 +663,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     hosts.push_back(math.binary32StoreBinding());
     std::vector<ScriptHostFunction> declarations{
         {"world", {}, ScriptKind::Nil, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); require(!declared, "Company world was already declared"); declared = true; return {};
+            active();
+            require(!declared, "Company world was already declared");
+            if (scriptedGateway) {
+                require(candidate.initializedWorld.has_value(), "Opening world requires the gateway phase");
+                candidate.population.emplace();
+            }
+            declared = true;
+            return {};
         }},
         {"resource", {ScriptKind::String}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active();
@@ -1195,6 +1205,21 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     random = SessionRandom(candidate.randomSeed);
                     openingRecordsDeclared = true;
                     return true;
+                }});
+        }
+        if (scriptedGateway) {
+            declarations.push_back({"open_gateway", {}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue>) -> ScriptValue {
+                    active();
+                    require(!declared && !candidate.initializedWorld,
+                            "Opening gateway must be prepared once before world declaration");
+                    candidate.randomSeed = random.state();
+                    try {
+                        openGateway();
+                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                    random = SessionRandom(candidate.randomSeed);
+                    previousCompanies = world.companies.size();
+                    return {};
                 }});
         }
         if (openingPeople) {

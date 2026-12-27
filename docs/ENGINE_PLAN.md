@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move initial gateway preparation into the Lua opening flow.**
-Let the phased population script request the Player company's gateway
-before it creates Government and the record databases. Preserve their
-bundled order and the earlier provider contract.
+**Move the opening public connection into the Lua world sequence.**
+Let the phased population script request the selected public connection
+after fixed services and before ordinary companies. Preserve the paired
+opening logs, the date-only path and older provider contracts.
 
 ## Desktop and core simulation priorities
 

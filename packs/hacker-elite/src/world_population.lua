@@ -130,6 +130,7 @@ local function spawn(name, alias, devices, agent)
     return id
 end
 local function initialize(registered_name)
+    if host.open_gateway then host.open_gateway() end
     host.world()
     local name, alias, devices, computer, capture = creation_context(false)
     local passwords = resource_tokens("data/wordlist.txt", false)

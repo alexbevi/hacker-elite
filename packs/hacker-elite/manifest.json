@@ -118,6 +118,7 @@
     "record-opening-v1",
     "fixed-world-opening-v1",
     "opening-fixed-services-v1",
+    "opening-gateway-phase-v1",
     "fixed-gateway-opening-v1",
     "fixed-site-opening-v1",
     "ordered-fixed-locations-v1",
