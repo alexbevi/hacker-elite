@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed password-tool selection into Lua.**
-Let the pack select the existing Password Breaker and Dictionary Hacker
-task kinds. Preserve the installed-version admission rules and verify the
-Software menu and CPU reopen paths.
+**Move selection of the installed in-game bypass tools into Lua.**
+Replace the final native title fallback with capabilities selected by the
+pack. Preserve each task's installed-version checks and verify the Software
+menu path and saved state with the existing synthetic fixtures.
 
 ## Desktop and core simulation priorities
 

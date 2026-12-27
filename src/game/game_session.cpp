@@ -1207,10 +1207,12 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
     if (found == _state->gateway.files.entries().end()) return {};
-    if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
-    if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
     const auto &program = (*found)->data;
     const auto capability = softwareTaskCapability(content, _state->gateway, program);
+    if (capability == "password-breaker")
+        return addPasswordTask(content, program, false, resources);
+    if (capability == "dictionary-hacker")
+        return addPasswordTask(content, program, true, resources);
     if (capability == "firewall-disable")
         return addSecurityDisableTask(content, SecurityDisableKind::Firewall, program);
     if (capability == "proxy-disable")

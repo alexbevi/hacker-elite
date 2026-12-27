@@ -57,6 +57,18 @@ def fixtures(root, base):
     pack["behaviors"]["challenge_tools"] = challenge_rule
     pack["replacements"]["hacker-elite:" + challenge_target] = "challenge_tools"
     shutil.copyfile(tests / "fixtures/rule-packs/challenge_tool_launch.lua", folder / challenge_rule["script"])
+    password_target = "software.password-tools"
+    password_rule = copy.deepcopy(manifest["behaviors"][password_target])
+    password_rule["script"] = "scripts/password_tools.lua"
+    pack["behaviors"]["password_tools"] = password_rule
+    pack["replacements"]["hacker-elite:" + password_target] = "password_tools"
+    (folder / password_rule["script"]).write_text("""
+return {select = function(title, version)
+  if title == "Pack_Password_Tool" then return "password-breaker" end
+  if title == "Pack_Dictionary_Tool" and version == 1 then return "dictionary-hacker" end
+  return "legacy"
+end}
+""", encoding="utf-8")
     disabler_target = "software.security-disablers"
     disabler_rule = copy.deepcopy(manifest["behaviors"][disabler_target])
     disabler_rule["script"] = "scripts/disablers.lua"

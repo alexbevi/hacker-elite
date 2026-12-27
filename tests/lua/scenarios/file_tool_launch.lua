@@ -58,6 +58,13 @@ local function play()
   return nil
 end
 
+local function password_tools()
+  local custom = host.custom()
+  launch(custom and "Pack_Password_Tool" or "Password_Breaker", 2.5, "passwordbreaker", 4)
+  launch(custom and "Pack_Dictionary_Tool" or "Dictionary_Hacker", 1.0, "dictionaryhacker", 4)
+  return nil
+end
+
 local function lan_title()
   return host.custom() and "Pack_Lan_Scan" or "LAN_Scan"
 end
@@ -72,4 +79,9 @@ local function lan_with_view()
   return nil
 end
 
-return {play = play, lan_without_view = lan_without_view, lan_with_view = lan_with_view}
+return {
+  play = play,
+  password_tools = password_tools,
+  lan_without_view = lan_without_view,
+  lan_with_view = lan_with_view,
+}

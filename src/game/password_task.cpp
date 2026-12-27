@@ -316,12 +316,12 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
     const auto view = target->view.lock();
     return view && view->active();
 }
-TaskHandle GameSession::addPasswordTask(const ContentSet &content, float version, bool dictionary,
+TaskHandle GameSession::addPasswordTask(const ContentSet &content, const FileData &program, bool dictionary,
                                         Resources::Reader resources) {
     require(usesGameplay(content), "Password launch requires the active gameplay selection");
     auto task = std::make_unique<PasswordTask>(*this, content, dictionary, resources);
     auto *payload = task.get();
-    const auto handle = _tasks->add(dictionary ? "Dictionary_Hacker" : "Password_Breaker", version, std::move(task));
+    const auto handle = _tasks->add(program.title, program.version, std::move(task));
     payload->bind(handle);
     _tasks->select(handle);
     return handle;

@@ -905,8 +905,8 @@ private:
     SessionHostRecords prepareHostRecordsChange(const HostRecordView *view, const ContentSet &content,
                                                 ScriptCancellation cancellation);
     class PasswordTask;
-    TaskHandle addPasswordTask(const ContentSet &content, float version, bool dictionary = false,
-                               Resources::Reader resources = {});
+    TaskHandle addPasswordTask(const ContentSet &content, const FileData &program, bool dictionary,
+                               Resources::Reader resources);
     class VoiceAnalyserTask;
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,

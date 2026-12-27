@@ -633,6 +633,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {{custom ? "Pack_Lan_Scan" : "LAN_Scan", 2, 2, 0, 0, 2.5f, 6}, 35},
             {{custom ? "Pack_Firewall_Disabler" : "Firewall_Disable", 2, 2, 0, 0, 1.5f, 3}, 38},
             {{custom ? "Pack_Proxy_Disabler" : "Proxy_Disable", 2, 2, 0, 0, 2.5f, 3}, 41},
+            {{custom ? "Pack_Password_Tool" : "Password_Breaker", 2, 2, 0, 0, 2.5f, 4}, 44},
+            {{custom ? "Pack_Dictionary_Tool" : "Dictionary_Hacker", 2, 2, 0, 0, 1.f, 4}, 47},
         });
         if (custom) {
             require(model.gateway.files.insert({"Log_Modifier", 2, 2, 0, 0, 1.f, 1}, 29).has_value(),
@@ -662,6 +664,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             {"task_count", {}, Integer, [&](auto) { return std::int64_t(session.tasks()->snapshot().size()); }},
         };
         auto now = launch("play", desktop, *shared, 1000, inspection);
+        now = launch("password_tools", desktop, *shared, now, inspection);
         now = launch("lan_without_view", desktop, *shared, now, inspection);
         model.gateway.upgrades.emplace_back("HUD_LANView");
         launch("lan_with_view", desktop, *shared, now, inspection);
