@@ -364,8 +364,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {999999, 256}, 0,
-                            "hacker-elite:memory-pane", token);
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Files{session, {999999, 256}}, [&] { return !token->load(); }, 0,
+                "hacker-elite:memory-pane");
             pane.draw();
             buttons.remove("memory_title");
             const auto replacement = buttons.add("memory_title", {0, 0, 1, 1});
@@ -433,25 +434,26 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        MemoryPane pane(*renderer, *shared, *shared->content, buttons, messages, session, {}, 0,
-                        "hacker-elite:memory-pane");
+        LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages,
+            LocalFormPane::Files{session, {}}, [&] { return session.state() != nullptr; }, 0,
+            "hacker-elite:memory-pane");
         buttons.activate("memory_title");
         buttons.activate("memory_title");
-        require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");
+        require(pane.takeCommand() && !pane.takeCommand(), "Memory Close was not one-shot");
         require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                               shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                 "Cannot show memory modal");
         buttons.activate("memory_title");
-        require(!pane.takeCloseRequest(), "Shared modal leaked a memory intent");
+        require(!pane.takeCommand(), "Shared modal leaked a memory intent");
         messages.close();
         buttons.remove("memory_block 0");
         const auto foreign = buttons.add("memory_block 0", {0, 0, 1, 1});
         buttons.activate("memory_title");
-        require(pane.takeError() && messages.visible() && !pane.takeCloseRequest(),
+        require(pane.takeError() && messages.visible() && !pane.takeCommand(),
                 "Memory ownership loss did not stop its action");
         messages.close();
         buttons.activate("memory_title");
-        require(!pane.takeError() && !messages.visible() && !pane.takeCloseRequest(),
+        require(!pane.takeError() && !messages.visible() && !pane.takeCommand(),
                 "Failed memory action retried");
         pane.cancel();
         require(buttons.contains(foreign), "Memory cancellation removed a foreign replacement");

@@ -16,11 +16,16 @@ namespace HackerElite {
 class ButtonManager;
 class ContentSet;
 class GameSession;
+class FileBank;
 struct SessionState;
 struct CatalogLoginData;
 class MessageBox;
 struct SessionGateway;
 struct GatewayDefinition;
+
+struct MemoryViewState {
+    int offset = 0, hoveredGroup = 0;
+};
 
 class LocalFormPane final : public LocalPane {
 public:
@@ -38,8 +43,13 @@ public:
     struct Accounts {
         const GameSession &session;
     };
-    using Source = std::variant<Hardware, RegisteredForm, Accounts>;
+    struct Files {
+        GameSession &session;
+        MemoryViewState initial;
+    };
+    using Source = std::variant<Hardware, RegisteredForm, Accounts, Files>;
     using IsCurrent = std::function<bool()>;
+    static constexpr std::string_view filesSnapshot = "gateway-files";
     static constexpr std::string_view accountsSnapshot = "player-accounts";
     static constexpr std::string_view statusSnapshot = "agent-status";
     static constexpr std::string_view hardwareSnapshot = "gateway-hardware";
@@ -51,6 +61,10 @@ public:
     ~LocalFormPane() override;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now, bool animateButtons = true);
+    void event(const SDL_Event &event);
+    void publishWorld(const SessionState &preview, const std::function<void()> &publish);
+    void publishFileBank(const FileBank &preview, const std::function<void()> &publish);
+    MemoryViewState memoryViewState() const;
     void preflight(HudStatusRatings ratings);
     void preflight(const SessionState &candidate);
     void reload(const ContentSet &content, std::uint32_t now);
@@ -59,6 +73,7 @@ public:
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     const std::optional<PlaySound> &closeSound() const override;
+    bool isMemory() const { return _files != nullptr; }
     bool isFinance() const { return _accounts != nullptr; }
     Phase commandPhase() const override { return isFinance() ? Phase::BeforeLayout : Phase::AfterLayout; }
     bool isStatus() const { return _registeredForm && _registeredForm->status.has_value(); }
@@ -71,8 +86,12 @@ public:
 private:
     struct HardwareSnapshot;
     struct AccountTable;
+    struct FileTable;
     std::unique_ptr<ViewForm> compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
-                                      std::optional<PlaySound> &cue, std::uint32_t now, AccountTable *accounts = nullptr);
+                                      std::optional<PlaySound> &cue, std::uint32_t now,
+                                      AccountTable *accounts = nullptr, const FileTable *files = nullptr);
+    void refreshFiles(FileBank bank, int offset, const std::function<void()> &publish = {});
+    void targetFile(int row);
     std::optional<HudStatusRatings> ratings() const;
     bool registered() const;
     void activate(const ViewForm::Event &event);
@@ -86,6 +105,7 @@ private:
     std::optional<RegisteredForm> _registeredForm;
     std::unique_ptr<const HardwareSnapshot> _hardware;
     std::unique_ptr<AccountTable> _accounts;
+    std::unique_ptr<FileTable> _files;
     std::shared_ptr<const ContentSet> _retainedContent;
     IsCurrent _current;
     std::uint32_t _now;

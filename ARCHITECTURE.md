@@ -252,7 +252,7 @@ state to present and any session change to commit.
 Desktop owns one active local pane. [Memory](docs/content/runtime.md#memory-pane)
 uses the same list renderer as other scrollable views. Lua chooses the visible
 slots, gradients, labels, group edges and row actions. The
-[adapter](src/app/memory_pane.cpp) resolves releases against the displayed
+[adapter](src/app/local_form_pane.cpp) resolves releases against the displayed
 file bank and previews pending changes before committing a file target.
 
 The [mail reader](docs/content/runtime.md#mail-reader) and

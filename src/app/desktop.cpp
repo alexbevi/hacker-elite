@@ -2420,7 +2420,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
     const bool inspection = formPane && formPane->isInspection();
     auto *analysis = analysisPane();
-    auto *memory = memoryPane();
     auto *notification = notificationPane();
     auto *mail = composer();
     ReloadableTaskWindow *taskWindow = nullptr;
@@ -2443,7 +2442,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection},
-        {"pane", analysis || memory || notification || mail || (formPane && !inspection)},
+        {"pane", analysis || notification || mail || (formPane && !inspection)},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2564,7 +2563,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
             if (analysis) reloadPane(*analysis, analysis->routeName());
-            else if (memory) reloadPane(*memory, memory->routeName());
             else if (notification) reloadPane(*notification, notification->routeName());
             else if (formPane) reload(*formPane, formPane->operation());
             else {
@@ -2795,7 +2793,7 @@ void Desktop::retireLocal() {
     if (auto *compose = composer())
         compose->storeState();
     if (const auto *memory = memoryPane())
-        _memoryState = memory->viewState();
+        _memoryState = memory->memoryViewState();
     _localPane.reset();
 }
 const std::optional<PlaySound> &Desktop::ActiveLocalPane::closeSound(const std::optional<PlaySound> &fallback) const {
@@ -2959,12 +2957,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         if (reply && snapshot != MailComposer::snapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
-        if (snapshot == MemoryPane::snapshot) {
-            const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
-            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                      state, _now, operation, ScriptCancellation{},
-                                                      std::move(toolbarSource)));
-        } else if (snapshot == MailComposer::snapshot) {
+        if (snapshot == MailComposer::snapshot) {
             const auto draft = composer() ? composer()->draft() : _session->state()->draft;
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                         draft, _now, operation, ScriptCancellation{}, reply,
@@ -2978,6 +2971,10 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             next.draw();
         } else {
             const auto source = [&]() -> LocalFormPane::Source {
+                if (snapshot == LocalFormPane::filesSnapshot) {
+                    const auto current = memoryPane();
+                    return LocalFormPane::Files{*_session, current ? current->memoryViewState() : _memoryState};
+                }
                 if (snapshot == LocalFormPane::accountsSnapshot)
                     return LocalFormPane::Accounts{*_session};
                 if (snapshot == LocalFormPane::hardwareSnapshot)
@@ -3475,8 +3472,6 @@ void Desktop::prepareDesktopInput(std::uint32_t now) {
         pane->setEventTime(now);
     if (_software)
         _software->setEventTime(now);
-    if (auto *memory = memoryPane())
-        memory->setEventTime(now);
     if (_layout)
         _layout->setEventTime(now);
     for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
@@ -3908,7 +3903,7 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() && !pane->isFinance()) {
+    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() && !pane->isFinance() && !pane->isMemory()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);

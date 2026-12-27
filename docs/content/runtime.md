@@ -1006,9 +1006,9 @@ pause. See [native behavior and limits](../evidence/mission-details.md).
 ### Memory pane
 
 The bundled toolbar selects [hacker-elite:memory-pane](../../packs/hacker-elite/src/ui/panes/memory.lua).
-Its form registration requests the `gateway-files` snapshot. The Memory
-adapter binds the file-bank rows and delivers list actions directly to the
-selected form.
+Its form registration requests the `gateway-files` snapshot. The shared
+desktop form binds the live file bank, delivers row and scroll actions to the
+selected Lua view, and owns control retirement.
 Return a nonempty state from `open()` and `"list"` from
 `compose(state, address, initial, capacity, _, _, requested_offset)`.
 On entry create a fixed [list](#list-views) of up to 64 controls. Optionally add
@@ -1028,7 +1028,7 @@ or requested offset to the available window, including after a capacity change.
 a zero-based requested offset for scrollbar input or zero for static controls.
 Return the same state with `host.command(name, "")` to request `highlight`,
 `target`, `scroll` or `close`. Omit the command to ignore input.
-The [adapter](../../src/app/memory_pane.cpp) resolves the displayed row to a
+The [adapter](../../src/app/local_form_pane.cpp) resolves the displayed row to a
 slot and file identity. A changed bank refreshes the view and discards the
 stale release. The [file target](../../src/game/session_file_target.cpp) and
 the rendered rows publish together. A successful F5 reload passes the current

@@ -148,6 +148,48 @@ struct LocalFormPane::AccountTable {
     std::uint32_t start = 0;
 };
 
+struct LocalFormPane::FileTable {
+    explicit FileTable(const Files &source)
+        : session(source.session), bank(session.state()->gateway.files), hovered(source.initial.hoveredGroup),
+          initialOffset(source.initial.offset) {}
+
+    ViewList::Model rows(const FileBank &snapshot, int offset) const {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        const auto capacity = int(snapshot.memory().size());
+        ViewList::Model model{capacity, false, false, {}, {}};
+        model.layout = ViewList::Layout::Strips;
+        model.extra = {std::int64_t(offset)};
+        model.selectedRow = hovered;
+        model.bindings.push_back({"group", {Integer}, Integer, [&snapshot, capacity](auto args) -> ScriptValue {
+            const auto slot = number(args[0], -1, capacity);
+            return std::int64_t(slot < 0 || slot >= capacity ? 0 : snapshot.memory()[slot] + 1);
+        }});
+        const auto file = [&snapshot](const ScriptValue &group) -> const FileData & {
+            const auto *entry = snapshot.at(number(group, 1, FileBank::maxFiles) - 1);
+            if (!entry) throw std::runtime_error("Missing file group");
+            return entry->data;
+        };
+        model.bindings.push_back({"file_type", {Integer}, Integer, [file](auto args) {
+            return std::int64_t(file(args[0]).type);
+        }});
+        model.bindings.push_back({"file_title", {Integer}, String, [file](auto args) {
+            return file(args[0]).title;
+        }});
+        model.decimal = [&snapshot](int index, std::string_view field) {
+            const auto *entry = snapshot.atMemory(index - 1);
+            if (!entry || field != "version") throw std::runtime_error("Missing file version");
+            return double(entry->data.version);
+        };
+        return model;
+    }
+
+    GameSession &session;
+    FileBank bank;
+    int hovered;
+    int initialOffset;
+};
+
 LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
                                std::uint32_t now, std::string_view operation,
@@ -160,9 +202,11 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
     else if (const auto *accounts = std::get_if<Accounts>(&source))
         _accounts = std::make_unique<AccountTable>(accounts->session);
+    else if (const auto *files = std::get_if<Files>(&source))
+        _files = std::make_unique<FileTable>(*files);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
-    _view = compose(content, ratings(), _closeSound, now, _accounts.get());
+    _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get());
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -174,14 +218,15 @@ std::optional<HudStatusRatings> LocalFormPane::ratings() const {
 }
 
 std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
-                                                  std::optional<PlaySound> &cue, std::uint32_t now, AccountTable *accounts) {
+                                                  std::optional<PlaySound> &cue, std::uint32_t now,
+                                                  AccountTable *accounts, const FileTable *files) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
     model.desktopForm = true;
-    model.localNavigation = !isInspection() && !accounts;
+    model.localNavigation = !isInspection() && !accounts && !files;
     model.requireControls = !_hardware || _hardware->display == Display::Pane;
-    if (isInspection() || accounts) bindings.push_back(ViewAudio::cue("close_sound", cue));
+    if (isInspection() || accounts || files) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
         model.snapshot = _hardware->display == Display::Layout ? layoutSnapshot : hardwareSnapshot;
         _hardware->bind(model, bindings);
@@ -195,11 +240,15 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
             return std::ranges::binary_search(_registeredForm->status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    const auto make = [&](ViewList::Model initial) {
+    const auto make = [&](std::optional<ViewList::Model> initial) {
         return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
             [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial));
     };
-    if (!accounts) return make({0, false, false, {}, {}});
+    if (files) {
+        model.snapshot = filesSnapshot;
+        return make(files->rows(files->bank, files->initialOffset));
+    }
+    if (!accounts) return make({});
     model.snapshot = accountsSnapshot;
     std::unique_ptr<ViewForm> next;
     accounts->compose(content, *accounts->session.state(), true, false, now,
@@ -214,25 +263,28 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         return;
     }
     try {
-        if (_accounts) {
-            const auto &state = *_accounts->session.state();
-            const auto row = event.row;
-            auto command = _view->handle(event, {row && _accounts->selectedRow(state) == row, std::int64_t(row)}).command;
-            if (!command) return;
-            if (!command->argument.empty()) throw std::runtime_error("Unexpected Finance argument");
-            if (command->name == "close") _request = Close{};
-            else if (row && (command->name == "select" || command->name == "dial")) {
-                using enum FinanceAccountAction::Kind;
-                _request = FinanceAccountAction{command->name == "select" ? Select : Dial,
-                                                _accounts->references.at(row - 1)};
-            } else throw std::runtime_error("Invalid Finance command");
-            return;
-        }
-        auto command = !isInspection() ? _view->navigate(event, _now) : _view->handle(event).command;
+        const auto row = event.row;
+        auto command = [&] {
+            if (_accounts || _files) {
+                const bool current = _accounts && row && _accounts->selectedRow(*_accounts->session.state()) == row;
+                return _view->handle(event, {current, std::int64_t(row)}).command;
+            }
+            return !isInspection() ? _view->navigate(event, _now) : _view->handle(event).command;
+        }();
         if (!command) return;
         if (command->name == "close" && command->argument.empty())
             _request = Close{};
-        else if (!isInspection() && command->name == "pack.action")
+        else if (_accounts && row && command->argument.empty() &&
+                 (command->name == "select" || command->name == "dial")) {
+            using enum FinanceAccountAction::Kind;
+            _request = FinanceAccountAction{command->name == "select" ? Select : Dial,
+                                            _accounts->references.at(row - 1)};
+        } else if (_files && command->argument.empty()) {
+            if (command->name == "scroll") refreshFiles(_files->session.state()->gateway.files, row);
+            else if (command->name == "highlight") _files->hovered = _view->highlightRow(row);
+            else if (command->name == "target") targetFile(row);
+            else throw std::runtime_error("Invalid Memory command");
+        } else if (!isInspection() && !_accounts && !_files && command->name == "pack.action")
             _request = PackAction{_view->provider(), std::move(command->argument)};
         else if (_hardware && _hardware->display == Display::Pane &&
                  command->name == "layout" && command->argument.empty())
@@ -240,7 +292,7 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         else
             throw std::runtime_error(isInspection() ? "Invalid inspection command" : "Invalid local form command");
     } catch (const std::exception &why) {
-        failure(why, isInspection() || isFinance());
+        failure(why, isInspection() || isFinance() || isMemory());
     }
 }
 
@@ -262,19 +314,71 @@ void LocalFormPane::preflight(const SessionState &candidate) {
     _accounts->refresh(*_view, candidate, _now, true, _current);
 }
 
+MemoryViewState LocalFormPane::memoryViewState() const {
+    return _view && _files ? MemoryViewState{_view->listOffset(), _files->hovered} : MemoryViewState{};
+}
+
+void LocalFormPane::refreshFiles(FileBank bank, int offset, const std::function<void()> &publish) {
+    auto model = _files->rows(bank, offset);
+    model.accept = [&] {
+        if (!_current() || !registered()) throw std::runtime_error("Memory preparation is stale");
+        if (publish) publish();
+    };
+    _view->refresh(model, _now);
+    static_assert(std::is_nothrow_move_assignable_v<FileBank>);
+    _files->bank = std::move(bank);
+}
+
+void LocalFormPane::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    publishFileBank(preview.gateway.files, publish);
+}
+
+void LocalFormPane::publishFileBank(const FileBank &preview, const std::function<void()> &publish) {
+    if (!_files || !_current() || !registered() || _failed)
+        throw std::logic_error("File update has a stale Memory pane");
+    if (_files->bank == preview) publish();
+    else refreshFiles(preview, _view->listOffset(), publish);
+}
+
+void LocalFormPane::targetFile(int row) {
+    auto &session = _files->session;
+    const auto &current = session.state()->gateway.files;
+    if (_files->bank != current) {
+        refreshFiles(current, _view->listOffset());
+        return;
+    }
+    const auto bounds = _view->rowBounds(row);
+    const auto slot = _view->listOffset() + row - 1;
+    const auto *file = _files->bank.atMemory(slot);
+    auto pending = session.prepareGatewayFileTarget(
+        {file ? std::optional(file->id) : std::nullopt, slot, FileTargetPosition{bounds.x, bounds.y, bounds.h}});
+    if (const auto *bank = pending.bankAfter())
+        publishFileBank(*bank, [&] { session.commitFileTarget(pending); });
+    else session.commitFileTarget(pending);
+}
+
+void LocalFormPane::event(const SDL_Event &event) {
+    if (!_view || !_files || !_current()) return;
+    if ((!_failed && !_messages.visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
+        event.type == SDL_EVENT_WINDOW_FOCUS_LOST)
+        _view->listEvent(event);
+}
+
 void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     if (!registered() || !_current() || _request) throw std::runtime_error("Local form reload is inactive");
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
     auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
-    auto next = compose(content, ratings(), cue, now, accounts.get());
+    auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}) : nullptr;
+    auto next = compose(content, ratings(), cue, now, accounts.get(), files.get());
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     _view = std::move(next);
     _accounts = std::move(accounts);
+    _files = std::move(files);
     _closeSound = std::move(cue);
     _now = now;
     _failed = false;
@@ -298,6 +402,11 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     if (_failed) return;
     try {
         if (!registered()) throw std::runtime_error("Local form registrations changed");
+        if (_files) {
+            const auto &bank = _files->session.state()->gateway.files;
+            if (bank != _files->bank) refreshFiles(bank, _view->listOffset());
+            return;
+        }
         _view->update(now, animateButtons);
         if (_accounts && _accounts->delay && now - _accounts->start >= *_accounts->delay)
             _accounts->refresh(*_view, *_accounts->session.state(), now, false, _current);
@@ -318,7 +427,8 @@ void LocalFormPane::raise() {
 
 void LocalFormPane::draw() {
     if (!registered() || !_current()) return;
-    _view->draw(_accounts ? _accounts->selectedRow(*_accounts->session.state()) : 0);
+    if (_files) _view->draw(_files->hovered);
+    else _view->draw(_accounts ? _accounts->selectedRow(*_accounts->session.state()) : 0);
 }
 
 std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
@@ -332,11 +442,12 @@ std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
-    return isInspection() || isFinance() ? _closeSound : _registeredForm->closeSound;
+    return isInspection() || isFinance() || isMemory() ? _closeSound : _registeredForm->closeSound;
 }
 
 std::string_view LocalFormPane::diagnosticSource() const {
     if (isFinance()) return "desktop.finance";
+    if (isMemory()) return "desktop.memory";
     if (!isInspection()) return "desktop.local-form";
     return isStatus() ? "desktop.status" : "desktop.hardware";
 }

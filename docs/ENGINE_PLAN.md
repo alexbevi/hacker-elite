@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Memory onto the shared desktop form.**
-Keep scrolling, hover and file selection under the Lua view. Verify the
-displayed file bank and controls publish with task and world changes, and
-retain the view state through reload and reopen before removing its controller.
+**Move recent-hack event dispatch onto checked pack operations.**
+Give the Lua event the observed day and indexed computer counters, then let it
+choose the updates and successor. Keep the current replacement rule contract
+and verify the saved counters, queue order and rollback across reopen.
 
 ## Desktop and core simulation priorities
 

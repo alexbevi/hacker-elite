@@ -47,7 +47,7 @@ public:
     ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &buttons,
              MessageBox &messages, Model model, Dispatch dispatch,
              std::vector<ScriptHostFunction> bindings = {},
-             ViewList::Model initial = {0, false, false, {}, {}});
+             std::optional<ViewList::Model> initial = {});
     ViewForm(const ViewForm &) = delete;
     ViewForm &operator=(const ViewForm &) = delete;
 
@@ -59,6 +59,10 @@ public:
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
     void refresh(const ViewList::Model &values, std::uint32_t now);
+    void listEvent(const SDL_Event &event);
+    int listOffset() const;
+    SDL_Rect rowBounds(int row) const;
+    int highlightRow(int row);
     void draw(int selectedRow = 0);
     void startTimers(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool animateButtons = true);
@@ -80,7 +84,7 @@ private:
     std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
                                      std::vector<ScriptHostFunction> extra = {}, std::string page = {},
-                                     ViewList::Model form = {0, false, false, {}, {}});
+                                     std::optional<ViewList::Model> initial = {});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;

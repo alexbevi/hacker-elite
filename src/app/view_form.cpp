@@ -28,7 +28,7 @@ struct ViewForm::Display {
 
 ViewForm::ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch,
-                   std::vector<ScriptHostFunction> bindings, ViewList::Model initial)
+                   std::vector<ScriptHostFunction> bindings, std::optional<ViewList::Model> initial)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
       _model(std::move(model)), _dispatch(std::move(dispatch)) {
     _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial));
@@ -70,7 +70,8 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 }
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
-                                                     std::vector<ScriptHostFunction> extra, std::string page, ViewList::Model form) {
+                                                     std::vector<ScriptHostFunction> extra, std::string page,
+                                                     std::optional<ViewList::Model> initial) {
     const auto start = _model.localNavigation ? now : _model.start;
     auto next = page.empty() ? std::make_shared<Display>(content, _model)
                              : std::make_shared<Display>(_display->form, std::move(page));
@@ -79,7 +80,9 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
         });
 
+    ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
+    if (initial) form = std::move(*initial);
     if (!_display) form.images = _model.retainedImages;
     if (!_model.extra.empty()) form.extra = _model.extra;
     form.timed = _model.timed;
@@ -253,6 +256,11 @@ void ViewForm::show(const std::string &reason, std::uint32_t now) {
 void ViewForm::refresh(const ViewList::Model &values, std::uint32_t now) {
     _display->view->compose(_display->form.page, _model.address, values, now);
 }
+
+void ViewForm::listEvent(const SDL_Event &event) { _display->view->event(event); }
+int ViewForm::listOffset() const { return _display->view->offset(); }
+SDL_Rect ViewForm::rowBounds(int row) const { return _display->view->slotBounds(row); }
+int ViewForm::highlightRow(int row) { return _display->view->highlightRow(row); }
 
 void ViewForm::draw(int selectedRow) { _display->draw(selectedRow); }
 void ViewForm::startTimers(std::uint32_t now) noexcept {

@@ -25,7 +25,6 @@
 #include "app/hud_toolbar.h"
 #include "app/link_source.h"
 #include "app/view_form.h"
-#include "app/memory_pane.h"
 #include "app/local_form_pane.h"
 #include "app/software_launcher.h"
 #include "app/notification_pane.h"
@@ -573,7 +572,10 @@ private:
     }
     LocalFormPane *localFormPane() const { return _localPane.get<LocalFormPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
-    MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
+    LocalFormPane *memoryPane() const {
+        auto *pane = localFormPane();
+        return pane && pane->isMemory() ? pane : nullptr;
+    }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }
     NotificationPane *notificationPane() const { return _localPane.get<NotificationPane>(); }
     ActiveLocalPane _localPane;
