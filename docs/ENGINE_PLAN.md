@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Voice Analyser playback cue selection into the pack.**
-Expose the captured sample observation to the view. Keep media validation,
-attachment lifetime and playback publication in the host, and verify a
-replacement cue and rollback through the live analyser.
+**Move Voice Analyser caption selection and restart policy into the pack.**
+Pass accepted task phases and download observations to the selected view.
+Preserve caption reveal timing, source movement and rollback when a
+replacement caption cannot be prepared.
 
 ## Desktop and core simulation priorities
 

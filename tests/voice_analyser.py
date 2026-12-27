@@ -45,6 +45,17 @@ def packs(root, base):
     shutil.copyfile(folder / "moved.json", folder / "manifest.json")
     scenario = Path(__file__).parent / "lua/scenarios/voice_analyser_reload.lua"
     shutil.copyfile(scenario, root / "voice_analyser_reload.lua")
+    audio_target = "voice-analyser-audio"
+    audio = (base / model["views"][audio_target]["script"]).read_text(encoding="utf-8")
+    for name, script in (
+        ("voice-audio-custom", audio.replace(
+            'host.play("analyser/verifyme" .. voice .. ".wav", 100)',
+            'assert(voice == 2)\n  host.play("ringout.wav", 75)',
+        )),
+        ("voice-audio-rejected", audio.replace('return ""', 'return "rejected"', 1)),
+    ):
+        audio_pack = view_pack(root, model["version"], name, audio_target)
+        (audio_pack / "layout.lua").write_text(script, encoding="utf-8")
     folder = root / "voice-launch"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}

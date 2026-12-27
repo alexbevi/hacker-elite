@@ -490,7 +490,8 @@ void waveformProvider(Fixture &f, SDL_Renderer &renderer, bool incomplete) {
     }
     require(f.record() == world, "Waveform provider changed the world or its RNG");
 }
-void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bool broken=false) {
+void child(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const fs::path &base,
+           bool custom, bool broken = false) {
     stage=broken?"failed voice child":custom?"custom voice child":"default voice child";f.connect(Test::companyInternal);
     auto &shared=*f.shared;ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
@@ -521,11 +522,30 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     for(int i=0;i<100 && f.game.voiceAnalyser(h)->phase!=VoiceAnalyserPhase::Ready;++i)f.step();
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Child fixture could not load recording");
     const auto before=f.record();
+    const bool replacementAudio = !custom && !broken;
+    if (replacementAudio) {
+        const auto reloadAudio = [&](std::string_view pack) {
+            auto content = std::make_shared<const ContentSet>(ContentSet::load({base, root / pack}, &shared.data));
+            window.reload(std::move(content), tick);
+        };
+        reloadAudio("voice-audio-rejected");
+        const auto readyState = *f.game.voiceAnalyser(h);
+        rejects([&] { f.game.playVoiceAnalyser(h); });
+        require(audio.empty() && f.record() == before && *f.game.voiceAnalyser(h) == readyState &&
+                    page->phase() == VoiceAnalysisPage::Phase::Awaiting && buttons.contains(access),
+                "Rejected cue selection changed playback, the live child or the world");
+        reloadAudio("voice-audio-custom");
+    }
     audio.resize(maxPendingSoundCommands,PlaySound{"retained.wav",1});
     rejects([&]{f.game.playVoiceAnalyser(h);});
     require(page->phase()==VoiceAnalysisPage::Phase::Awaiting && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,
         "Failed audio preflight changed child or analyser");audio.clear();
     f.game.playVoiceAnalyser(h);require(page->phase()==VoiceAnalysisPage::Phase::Playing,"Play did not start the current child");
+    if (replacementAudio) {
+        const auto *cue = audio.size() == 1 ? std::get_if<PlaySound>(&audio.front()) : nullptr;
+        require(cue && cue->resource == "sounds/ringout.wav" && cue->gain == .75f,
+                "The analyser did not publish the reloaded playback cue");
+    }
     const auto waveform = [&] {
         page->draw();
         const SDL_Rect bounds = buttons.get("voicescreen_analysis")->bounds;
@@ -779,9 +799,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child-waveform",2,"voice-waveform");waveformProvider(f,*renderer,false);}
     {Fixture f(root,data,base,font,"child-waveform-incomplete",2,"voice-waveform-incomplete");waveformProvider(f,*renderer,true);}
-    {Fixture f(root,data,base,font,"child");child(f,*renderer,root,false);}
-    {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,true);}
-    {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,false,true);}
+    {Fixture f(root,data,base,font,"child");child(f,*renderer,root,base,false);}
+    {Fixture f(root,data,base,font,"child-custom",2,"voice-custom");child(f,*renderer,root,base,true);}
+    {Fixture f(root,data,base,font,"child-error",2,"voice-error");child(f,*renderer,root,base,false,true);}
     {Fixture f(root,data,base,font,"child-bad-text",2,"voice-bad-text");f.connect(Test::companyInternal);
         ButtonManager b;MessageBox m(f.shared->data,b,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768);
         const auto before=f.record();rejects([&]{VoiceAnalysisPage page(*renderer,*f.shared,b,m,f.game,*f.game.state(),0,0);});

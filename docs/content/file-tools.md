@@ -553,8 +553,9 @@ input. The standalone guards the native cross-type read described in the evidenc
 Ready playback resolves the sample's raw name against current ordinary population
 voice facts. Missing people reject before state/audio publication. Playback can
 finish after navigation or disconnect; it does not depend on its original phone
-page or downloaded source. Audio requests use verifyme plus the current voice index.
-A playback completion alone grants no identity or bank access. The
+page or downloaded source. The [playback view](#voice-analyser-view) selects
+the cue from the resolved voice index. A playback completion alone grants
+no identity or bank access. The
 [voice child](authentication.md#voice-child-and-playback-publication) now prepares
 its own status and partial return through the optional current-child callback;
 Desktop wires that callback to the current bank child and publishes each return
@@ -657,13 +658,22 @@ and `play` requires a ready sample. The host validates
 the entire layout before attaching the view and discards pending releases when
 modal input blocks the task window.
 
+The selected [playback audio view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_audio.lua)
+receives `handle(voice_index)` when Play has a checked sample. It must call
+`host.play(wav, gain_percent)` once and return an empty string. The bundled
+view selects `analyser/verifyme<voice_index>.wav` at full gain. C++ validates
+the relative WAV path and integer gain, reserves queue capacity and publishes
+the cue with the analyser and any current Voice Analysis child. A rejected
+cue leaves the sample ready and the child unchanged.
+
 In [development mode](runtime.md#development-reload), point at the analyser and
 press **F5**. The selected layout replaces that instance's controls around the
 live title position and retains its movement deadline. The live task keeps
 its sample, waveform, playback deadline, and pending caption reveal. A new
 catalog caption applies immediately when there is no reveal in progress.
-New timing applies to subsequent animations. An incomplete layout, invalid
-timing, or unavailable asset leaves the previous view in place.
+New timing applies to subsequent animations, and an accepted audio view
+applies on the next Play. An incomplete layout, invalid timing, or unavailable
+asset leaves the previous view in place.
 
 ## File Copier rule
 

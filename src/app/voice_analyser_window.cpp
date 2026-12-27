@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analyser_window.h"
 #include "app/view_arguments.h"
+#include "app/view_audio.h"
 #include "app/view_canvas.h"
 #include "content/view_action.h"
 #include "ui/render_state.h"
@@ -233,10 +234,14 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             }
             motion = move;
         }
-        std::optional<SoundCommand> sound;
+        std::optional<PlaySound> sound;
         if (change.playVoice) {
             if (audio.size() >= maxPendingSoundCommands) throw std::runtime_error("Voice Analyser sound queue is full");
-            sound = PlaySound{"sounds/analyser/verifyme" + std::to_string(*change.playVoice) + ".wav", 1};
+            const std::array<ScriptValue, 1> args{std::int64_t(*change.playVoice)};
+            const auto result = content().invokeView("hacker-elite:voice-analyser-audio", "handle", args,
+                                                     {ViewAudio::cue("play", sound)});
+            if (!result.empty() || !sound)
+                throw std::runtime_error("Voice Analyser audio must request one cue and return an empty string");
             audio.reserve(audio.size() + 1);
         }
         std::shared_ptr<VoiceAnalyserCommit> child;
