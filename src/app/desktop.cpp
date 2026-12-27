@@ -3733,17 +3733,37 @@ void Desktop::serviceCampaignTask(const TaskRecord &task, bool afterTick) {
 }
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
+    auto *finance = financePane();
+    auto *status = inspectionPane();
+    bool needsNotifications = !sameHudNotifications(_notifications->published(), after);
+    bool needsFinance = finance && (before.account != after.account || before.financial != after.financial);
+    bool needsStatus = status && status->isStatus() &&
+        (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating);
+    if (!needsNotifications && !needsFinance && !needsStatus) return {};
+
     std::optional<HudNotifications::Change> notifications;
-    if (!sameHudNotifications(_notifications->published(), after)) {
-        notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
-        _notificationView->preflight(*notifications);
-    }
-    if (auto *finance = financePane();
-        finance && (before.account != after.account || before.financial != after.financial))
-        finance->preflight(after);
-    if (auto *pane = inspectionPane(); pane && pane->isStatus() &&
-        (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-        pane->preflight({after.uplinkRating, after.neuromancerRating});
+    const auto prepare = [](bool &needed, auto action) {
+        return [&needed, action](auto) -> ScriptValue {
+            if (!needed) throw std::runtime_error("Duplicate or unavailable world refresh");
+            action();
+            needed = false;
+            return {};
+        };
+    };
+    const std::array<ScriptValue, 3> args{needsNotifications, needsFinance, needsStatus};
+    using enum ScriptKind;
+    const auto result = _shared->content->invokeView("hacker-elite:desktop-world-refresh", "handle", args, {
+        {"prepare_notifications", {}, Nil, prepare(needsNotifications, [&] {
+            notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
+            _notificationView->preflight(*notifications);
+        })},
+        {"prepare_finance", {}, Nil, prepare(needsFinance, [&] { finance->preflight(after); })},
+        {"prepare_status", {}, Nil, prepare(needsStatus, [&] {
+            status->preflight({after.uplinkRating, after.neuromancerRating});
+        })},
+    });
+    if (result != "prepared" || needsNotifications || needsFinance || needsStatus)
+        throw std::runtime_error("Incomplete world refresh preparation");
     return notifications;
 }
 void Desktop::publishMail(PreparedSessionCommand &change) {

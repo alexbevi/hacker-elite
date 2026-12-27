@@ -52,7 +52,7 @@ struct Fixture {
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
-            name == "duplicate-service" || name == "omitted-world-update")
+            name == "duplicate-service" || name == "omitted-world-update" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
@@ -1064,7 +1064,8 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         require(caption(desktop, "status_uplinkrating").ends_with("Beginner"), "Reopened Status lost accepted rank");
     }
     for (const auto name : {"collision", "bad-status", "bad-finance", "cue-capacity", "caught", "caught-collision",
-                            "caught-gateway-collision"}) {
+                            "caught-gateway-collision", "world-refresh-reversed", "world-refresh-omitted",
+                            "world-refresh-duplicate"}) {
         const std::string_view scenario(name);
         Fixture f(root, data, base, font, example, scenario, scenario == "bad-finance");
         if (scenario == "cue-capacity") {
@@ -1073,8 +1074,9 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         }
         Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
         open(desktop, renderer);
-        if (scenario == "bad-status" || scenario == "bad-finance") {
-            click(desktop, renderer, scenario == "bad-status" ? "hud_status" : "hud_finance", 1001);
+        const bool status = scenario == "bad-status" || scenario.starts_with("world-refresh-");
+        if (status || scenario == "bad-finance") {
+            click(desktop, renderer, status ? "hud_status" : "hud_finance", 1001);
             desktop.update(6000);
         }
         if (scenario.starts_with("caught")) f.armCaught();
@@ -1097,11 +1099,15 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.takeSoundCommands();
         const auto original = f.encoded();
         const auto files = disk(root / "active");
-        const auto local = scenario == "bad-status"    ? caption(desktop, "status_uplinkrating")
+        const auto local = status                    ? caption(desktop, "status_uplinkrating")
                            : scenario == "bad-finance" ? caption(desktop, "finance_balance")
                                                        : "";
         desktop.update(6002);
-        if (scenario == "caught") {
+        if (scenario == "world-refresh-reversed") {
+            completed(f, desktop, false);
+            require(caption(desktop, "status_uplinkrating") == local,
+                    "Reordered world refresh changed the Status entry snapshot");
+        } else if (scenario == "caught") {
             completed(f, desktop, false);
             require(!f.session.state()->connected &&
                         f.session.state()->route == std::vector<std::string>{"127.0.0.1"} &&
@@ -1118,8 +1124,14 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
             const auto error = desktop.takeError();
             require(error && error->starts_with("world:") && error->find("world-ui-private-key") == std::string::npos,
                     "World failure diagnostic was missing or disclosed a credential");
+            if (scenario == "world-refresh-omitted")
+                require(error->find("Incomplete world refresh preparation") != std::string::npos,
+                        "Missing preflight did not reject the world candidate");
+            if (scenario == "world-refresh-duplicate")
+                require(error->find("Duplicate or unavailable world refresh") != std::string::npos,
+                        "Duplicate preflight did not reject the world candidate");
             if (!local.empty())
-                require(caption(desktop, scenario == "bad-status" ? "status_uplinkrating" : "finance_balance") == local,
+                require(caption(desktop, status ? "status_uplinkrating" : "finance_balance") == local,
                         "Rejected result changed a visible pane");
             desktop.messages().close();
             if (foreign) {

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop world-publication refresh routing into the pack.**
-Expose changed notification, finance and status facts. Let the pack sequence
-preparation for open views, with native checks that required refreshes and the
-candidate world publish together.
+**Move remote world-publication refresh routing into the pack.**
+Route personal mail and affected remote views from the selected pack while
+keeping access revocation, candidate validation and checked publication in
+the host. Verify mail delivery, remote page rollback and retired callbacks.
 
 ## Desktop and core simulation priorities
 

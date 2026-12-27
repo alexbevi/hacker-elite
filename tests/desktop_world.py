@@ -71,6 +71,22 @@ end }
         }
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/update.lua").write_text(source)
+    refresh_target = "desktop-world-refresh"
+    refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
+    for mode, source in (
+        ("reversed", refresh.replace(
+            "  if status then host.prepare_status() end\n", ""
+        ).replace(
+            "  if notifications then", "  if status then host.prepare_status() end\n  if notifications then"
+        )),
+        ("omitted", refresh.replace("  if status then host.prepare_status() end\n", "")),
+        ("duplicate", refresh.replace(
+            "  if status then host.prepare_status() end",
+            "  if status then host.prepare_status(); host.prepare_status() end",
+        )),
+    ):
+        view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
+        (view / "layout.lua").write_text(source)
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"

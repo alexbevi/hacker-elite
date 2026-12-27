@@ -1223,6 +1223,20 @@ frame view discards pending work, releases the worker hold, stops
 session-clock advancement and reports a generic view error. During that
 condition, native dialog updates keep the error and exit path usable.
 
+### Desktop world refresh
+
+The selected [world refresh view](../../packs/hacker-elite/src/app/desktop_world_refresh.lua)
+receives `handle(notifications, finance, status)` before Desktop commits a
+candidate that changes any of those views. Each boolean identifies a required
+preflight. Finance and Status are offered only when open and affected.
+
+Call `prepare_notifications()`, `prepare_finance()` and `prepare_status()`
+once for each offered preflight, in the order the view chooses, and return
+`"prepared"`. A failed, duplicate or omitted preflight rejects the candidate
+and discards temporary presentation work. C++ owns the world commit and
+installs the accepted notification rows with it. Finance keeps its native
+polling cadence, and Status retains its entry snapshot until reopened.
+
 ### Desktop presentation update
 
 A Desktop retains the selected

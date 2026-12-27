@@ -181,6 +181,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"presentation_tick", {Boolean, Boolean, Boolean, Boolean}, String, callUpdate},
         {"service_tick", {}, String, callUpdate},
         {"frontend_plan", {String}, String, callUpdate},
+        {"world_refresh", {Boolean, Boolean, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"view_decision", {String}, String, [&](Args args) {
             auto result = content.invokeView(test.target, "handle", args, cues.bindings());
             cues.verify();
