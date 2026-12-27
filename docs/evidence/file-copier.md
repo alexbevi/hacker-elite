@@ -236,7 +236,12 @@ claim parity with a hypothetical unmasked trap.
 Native ProgressDraw emits reversed GL vertices for a negative width. The SDL
 view retains the signed control width, normalizes the quad in 64-bit arithmetic
 and clips it to the viewport before drawing. A zero-work readback checks the
-leftward green region without relying on overflowing SDL geometry. The border
+leftward green region without relying on overflowing SDL geometry. The
+[file-tool view](../content/file-tools.md#file-tool-window-bindings) supplies the
+color table using width divided by 100, doubled on hover, with red zero, green
+1.5 minus that value, blue equal to it, and alpha 0.6. Reinspection of ProgressDraw
+at revision `1792877132011:0c9fe5fc:47` confirmed the formula in File Copier and
+Log Deleter. The border
 uses alpha 0.85 and the recovered opposed-corner palettes: normal
 (.2,.2,.4)/(.3,.3,.5), hover (.2,.2,.5)/(.5,.5,.6), pressed
 (.5,.5,.6)/(.7,.7,.6). Only hover/pressed draw the .3,.3,.7 outline. Read-only

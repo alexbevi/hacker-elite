@@ -55,6 +55,8 @@ def variants(root, base, test_machine=False):
             .replace('host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)',
                      'host.border("pressed", 0.1, 0.1, 0.45, 0.1, 0.1, 0.95)')
             .replace("host.border_outline(0.3, 0.3, 0.7)", "host.border_outline(1.0, 0.0, 1.0)")
+            .replace("return 0.0, clampColor(binary32(1.5 - shade)), clampColor(shade), 0.6",
+                     "return width > 0 and multiplier == 1 and 1.0 or 0.0, multiplier == 2 and 1.0 or 0.0, 0.0, 1.0")
             .replace('ui .. "title"', '"' + tool + '-layout:title"')
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.finished" and "' + tool + '-layout:finished" or ui .. key, phase[2])')

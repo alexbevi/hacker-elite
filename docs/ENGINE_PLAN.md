@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the file-tool progress color policy into the pack views.**
-Let the view choose the progress fill for the current work width and hover
-state. Preserve the recovered default colors and negative-width clipping. Reuse
-the accepted style between input or work changes and exercise a replacement
-through live reload.
+**Move Log Modifier's phase-to-caption mapping into the pack view.**
+Pass the current editor or work phase to the view and let it select the caption.
+Preserve the existing timing and preflight a replacement caption before
+publishing work. Check live reload and a failed caption through the task path.
 
 ## Desktop and core simulation priorities
 

@@ -4,6 +4,26 @@ local function empty()
     return ""
 end
 
+local function binary32(value)
+    return (string.unpack("f", string.pack("f", value)))
+end
+
+local function clampColor(value)
+    return math.max(0.0, math.min(1.0, value))
+end
+
+local function progressColor(width, multiplier)
+    local shade = binary32(width / 100) * multiplier
+    return 0.0, clampColor(binary32(1.5 - shade)), clampColor(shade), 0.6
+end
+
+local function progressFills()
+    for width = 0, 150 do
+        local red, green, blue, alpha = progressColor(width, 1)
+        host.progress_fill(width, red, green, blue, alpha, progressColor(width, 2))
+    end
+end
+
 local function create(icon, controls, style)
     local function compose()
         controls()
@@ -11,6 +31,7 @@ local function create(icon, controls, style)
         host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)
         host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)
         host.border_outline(0.3, 0.3, 0.7)
+        progressFills()
         if icon then
             host.move_duration(1000)
             host.sprite("icon", icon)

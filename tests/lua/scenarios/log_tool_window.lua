@@ -40,6 +40,13 @@ local function reload()
   assert(host.tooltip(title) == "Tool panel v1.0")
   assert(host.rgb(x + 4, y + 4) == 0x6267b5)
   check_palette(prefix .. "border" .. suffix)
+  local fill_x = host.bounds(progress, "x") + 2
+  local fill_y = host.bounds(progress, "y") + 2
+  assert(host.bounds(progress, "w") > 3)
+  assert(host.rgb(fill_x, fill_y) == 0xff0000, "Replacement progress fill did not render")
+  host.interact("hover", progress)
+  assert(host.rgb(fill_x, fill_y) == 0x00ff00, "Replacement hovered progress fill did not render")
+  host.interact("reset", progress)
   host.tick(250)
   assert(host.bounds(title, "y") ~= target_y, "Reload shortened the active movement")
   host.tick(750)

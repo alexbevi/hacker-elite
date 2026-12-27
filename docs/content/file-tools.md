@@ -796,6 +796,7 @@ returns `"window"` and declares each control role once.
 | `sprite_style(role, opacity, fit)` | Optional style after declaring a sprite. Opacity is a percentage or −1 to preserve source alpha. `fit` scales artwork to the control rectangle. Defaults are 100 and true. |
 | `border(state, lowR, lowG, lowB, highR, highG, highB)` | Declare normalized RGB corner colors once per `normal`, `hover` or `pressed` state. Low is the top-left and bottom-right color. |
 | `border_outline(r, g, b)` | Declare the normalized RGB outline for hovered and pressed borders once. |
+| `progress_fill(width, r, g, b, a, hoverR, hoverG, hoverB, hoverA)` | Declare the normal and hover fills as normalized RGBA for a signed integer width. Declare consecutive widths in ascending order. Widths outside the supplied range use the nearest endpoint color. |
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter and the log tools declare all their caption phases. Zero displays the full caption immediately. |
@@ -806,6 +807,9 @@ returns `"window"` and declares each control role once.
 Border and outline declarations are optional for existing custom views. Each
 omitted declaration uses the original palette entry. C++ builds the border
 textures from the accepted layout and blends them at the original alpha.
+Progress fills are sampled from the accepted view at composition and reused
+during drawing. Older views that omit them use the original formula. The actual
+signed width still determines the clipped rectangle.
 
 The title anchors movement. The Lua views declare travel time and offsets. C++
 interpolates the controls together while the selected task continues to work.

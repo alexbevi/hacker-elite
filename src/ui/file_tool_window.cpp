@@ -75,14 +75,36 @@ constexpr std::array<BorderColors, 3> legacyBorderColors{{
 }};
 constexpr ThemeColor legacyBorderOutline{.3f, .3f, .7f};
 
-ThemeColor borderColor(std::span<const ScriptValue> values) {
-    const auto channel = [](const ScriptValue &value) {
-        const auto component = std::get<double>(value);
-        if (!(component >= 0 && component <= 1)) throw std::runtime_error("File window border color out of range");
-        return static_cast<float>(component);
-    };
-    return {channel(values[0]), channel(values[1]), channel(values[2])};
+float colorChannel(const ScriptValue &value) {
+    const auto component = std::get<double>(value);
+    if (!(component >= 0 && component <= 1)) throw std::runtime_error("File window color out of range");
+    return static_cast<float>(component);
 }
+
+ThemeColor borderColor(std::span<const ScriptValue> values) {
+    return {colorChannel(values[0]), colorChannel(values[1]), colorChannel(values[2])};
+}
+
+SDL_FColor fillColor(std::span<const ScriptValue> values) {
+    const auto rgb = borderColor(values.first(3));
+    return {rgb.red, rgb.green, rgb.blue, colorChannel(values[3])};
+}
+
+struct ProgressFills {
+    int firstWidth = 0;
+    std::vector<std::array<SDL_FColor, 2>> colors;
+
+    SDL_FColor at(int width, bool hovered) const {
+        if (colors.empty()) {
+            float value = static_cast<float>(width) / 100.f;
+            if (hovered) value *= 2;
+            return {0, std::clamp(1.5f - value, 0.f, 1.f), std::clamp(value, 0.f, 1.f), .6f};
+        }
+        const auto offset = std::int64_t(width) - firstWidth;
+        const auto index = std::clamp(offset, std::int64_t{0}, std::int64_t(colors.size() - 1));
+        return colors[index][hovered];
+    }
+};
 
 struct PhaseCaption {
     std::string key;
@@ -124,6 +146,7 @@ struct FileToolLayout {
     std::optional<std::uint32_t> moveDuration;
     std::array<std::optional<BorderColors>, 3> borderColors;
     std::optional<ThemeColor> borderOutline;
+    ProgressFills progressFills;
     EditorLayout editor;
 };
 
@@ -198,6 +221,16 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         {"border_outline", {Number, Number, Number}, Nil, [&](auto values) -> ScriptValue {
             if (layout.borderOutline) throw std::runtime_error("Duplicate file window border outline");
             layout.borderOutline = borderColor(values);
+            return {};
+        }},
+        {"progress_fill", {Integer, Number, Number, Number, Number, Number, Number, Number, Number},
+         Nil, [&](auto values) -> ScriptValue {
+            const auto width = number(values[0], INT32_MIN, INT32_MAX);
+            auto &fills = layout.progressFills;
+            if (fills.colors.empty()) fills.firstWidth = width;
+            if (width != std::int64_t(fills.firstWidth) + std::int64_t(fills.colors.size()))
+                throw std::runtime_error("File window progress fills must use consecutive widths");
+            fills.colors.push_back({fillColor(values.subspan(1, 4)), fillColor(values.subspan(5, 4))});
             return {};
         }},
         {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -334,6 +367,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
     PhaseCaptions phaseCaptions;
+    ProgressFills progressFills;
     bool moved = false;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
@@ -874,6 +908,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
     s.installChrome(s.prepareChrome(viewContent, prepared));
     s.phaseCaptions = std::move(prepared.captions);
+    s.progressFills = std::move(prepared.progressFills);
     if (s.isDefrag()) {
         s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
@@ -934,6 +969,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
 
     s.installChrome(std::move(next));
     s.phaseCaptions = std::move(layout.captions);
+    s.progressFills = std::move(layout.progressFills);
     s.editorView = std::move(editor);
     if (s.input) {
         s.editor[Type]->caption.swap(editedType);
@@ -1069,10 +1105,8 @@ void FileToolWindow::draw() {
         const SDL_FRect outline{float(border.x), float(border.y), float(border.w), float(border.h)};
         check(SDL_RenderRect(&s.renderer, &outline));
     }
-    float value = static_cast<float>(progress.w) / 100.f;
-    if (s.buttons.state(s.controls[2]) == ButtonState::Highlighted) value *= 2;
-    check(SDL_SetRenderDrawColorFloat(&s.renderer, 0, std::clamp(1.5f - value, 0.f, 1.f), std::clamp(value, 0.f, 1.f),
-                                      .6f));
+    const auto fill = s.progressFills.at(progress.w, s.buttons.state(s.controls[2]) == ButtonState::Highlighted);
+    check(SDL_SetRenderDrawColorFloat(&s.renderer, fill.r, fill.g, fill.b, fill.a));
     SDL_Rect viewport{};
     check(SDL_GetRenderViewport(&s.renderer, &viewport));
     const auto edge = std::int64_t(progress.x) + progress.w;
