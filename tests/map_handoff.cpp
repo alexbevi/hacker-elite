@@ -221,7 +221,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Acknowledgement replayed a caption or changed session identity/RNG/storage");
             frame(desktop);
         }
-        for (const auto name : {"custom", "bad-body", "bad-tip", "conflict", "ack-conflict"}) {
+        for (const auto name : {"custom", "routed", "bad-body", "bad-tip", "conflict", "ack-conflict"}) {
             const bool plain = name == std::string_view("conflict") || name == std::string_view("ack-conflict");
             auto shared = sharedData(plain ? std::string{} : "disconnect-" + std::string(name));
             GameSession session;
@@ -240,7 +240,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 ? desktop.buttons().add("disconnectedscreen_subtitle", {1, 700, 5, 5}) : nullptr;
             const auto controls = desktop.buttons().drawing();
             click(desktop, "worldmap_connect", 1000);
-            if (name == std::string_view("custom") || name == std::string_view("ack-conflict")) {
+            if (name == std::string_view("routed")) {
+                require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
+                            desktop.buttons().contains(map) && !desktop.buttons().contains(remote),
+                        "Replacement notice did not publish the manual disconnect");
+                Test::noticeScenario(*renderer, desktop, *shared, session, root, 1001, "routed");
+            } else if (name == std::string_view("custom") || name == std::string_view("ack-conflict")) {
                 const auto message = desktop.buttons().get("disconnectedscreen_message");
                 require(!model.connected && model.route.size() == 1 && message && !desktop.takeError(),
                         "Disconnect failed after successful preparation");

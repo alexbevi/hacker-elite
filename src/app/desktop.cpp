@@ -285,8 +285,6 @@ void Desktop::handleAction(Entry entry, FailureRoute &) {
             return {};
         }},
     });
-    if (operation.empty() || operation.size() > 128)
-        throw std::runtime_error("Invalid desktop entry form");
     _sounds.preparePublication();
     _remotePage.install(prepareGatewayForm({operation, _candidate->route.front(), {}, {}, _now}));
     _recoveryConnection = std::move(reconnect);
@@ -422,8 +420,11 @@ Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, s
         prepared ? std::move(prepared) : preview ? std::optional<SessionConnectionChange>{}
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
     if (!preview) lostLogins = change->lostLogins();
-    ViewForm::Model notice{"gateway.disconnected", candidate.route.front(),
-                           {preview != nullptr, !lostLogins.empty()}, {}, _now};
+    const bool remote = preview != nullptr;
+    const bool lost = !lostLogins.empty();
+    const std::array<ScriptValue, 2> args{std::string(remote ? "remote" : "manual"), lost};
+    auto operation = _shared->content->invokeView("hacker-elite:disconnect-notice", "handle", args, {});
+    ViewForm::Model notice{std::move(operation), candidate.route.front(), {remote, lost}, {}, _now};
     for (const auto &address : lostLogins) {
         const auto *host = candidate.findHost(address);
         if (!host) continue;
@@ -2872,6 +2873,8 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
     }
 }
 std::unique_ptr<Desktop::GatewayForm> Desktop::prepareGatewayForm(ViewForm::Model model) {
+    if (model.operation.empty() || model.operation.size() > 128)
+        throw std::runtime_error("Invalid gateway form operation");
     const auto *views = selectedView(model.operation);
     return std::make_unique<GatewayForm>(*this, views ? *views : *_shared->content, std::move(model));
 }
@@ -2882,9 +2885,6 @@ void Desktop::installConnectionFailure(Connection &connection) {
     const std::string reason = outcome == ConnectionOutcome::Offline ? "offline" : "private";
     const std::array<ScriptValue, 1> args{reason};
     auto operation = _shared->content->invokeView("hacker-elite:rejected-dial", "handle", args, {});
-    if (operation.empty() || operation.size() > 128)
-        throw std::runtime_error("Invalid rejected dial form");
-
     RemotePageReplacement replacement(*this);
     auto notice = prepareGatewayForm({std::move(operation), connection.candidate.route.front(), {reason}, {}, _now});
     _session->commitConnection(connection.change);

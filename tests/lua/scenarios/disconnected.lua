@@ -88,7 +88,12 @@ local function revoked(scenario, world)
 end
 
 local function run(scenario)
-    if scenario == "manual" or scenario == "early" then
+    if scenario == "routed" then
+        local world = host.record()
+        assert(host.caption("dialogscreen_subtitle") == "Log on complete", host.diagnostic())
+        click("okbutton 0 0 127.0.0.1")
+        assert(host.record() == world)
+    elseif scenario == "manual" or scenario == "early" then
         manual(scenario == "early")
     else
         revoked(scenario, host.record())

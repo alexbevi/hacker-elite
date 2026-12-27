@@ -56,6 +56,7 @@ struct Fixture {
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
+        if (name == "npc-bad-notice") packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -644,7 +645,8 @@ void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::p
 }
 void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
               const fs::path &font,const fs::path &example) {
-    for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision"}) {
+    for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision",
+                         "npc-bad-notice"}) {
         Fixture f(root,data,base,font,example,name);
         if (std::string_view(name) == "npc-connected") f.shared->developmentPacks = {base, root / "notice"};
         f.session.state()->rememberCode({Test::npcTraceTarget,userIdAccessCode("admin","ordinary-private-key")});
@@ -668,6 +670,15 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         if(std::string_view(name).ends_with("collision"))collision=desktop.buttons().add(
             std::string_view(name)=="npc-collision" ? "disconnectedscreen_loginslost" : "disconnectedscreen_click 0 127.0.0.1",{20,30,10,10});
         desktop.takeSoundCommands();desktop.update(1001);
+        if (std::string_view(name) == "npc-bad-notice") {
+            const auto error = desktop.takeError();
+            require(desktop.messages().visible() && error &&
+                        error->find("Editable form cannot request a data source or parent") != std::string::npos &&
+                        f.encoded() == original && disk(root / "active") == files &&
+                        !desktop.buttons().get("disconnectedscreen_loginslost"),
+                    "Rejected remote notice published a pending disconnect or its lost logins");
+            continue;
+        }
         if(collision) {
             require(f.encoded()==original && disk(root/"active")==files && desktop.buttons().contains(collision),
                 "Rejected passive teardown changed world, storage or source controls");

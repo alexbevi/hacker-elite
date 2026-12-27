@@ -1625,10 +1625,14 @@ does not cancel the connection's trace.
 
 ### Disconnection notice
 
-The [entry](runtime.md#game-entry) selects `gateway.disconnected` for manual
-and remote termination. The [view](../../packs/hacker-elite/src/ui/screens/disconnected.lua)
-receives `compose(page, address, initial, count, selected, changed, remote, lost)`
-and returns `"form"`. The address is the gateway. The two selection flags are
+The [disconnect policy](../../packs/hacker-elite/src/app/disconnect_notice.lua)
+receives `handle(source, lost)`. The source is `manual` or `remote`, and
+`lost` indicates captured login revocation. The policy selects a registered
+form with no data source or parent. Desktop prepares the form before it
+commits the disconnect. The default [form](../../packs/hacker-elite/src/ui/screens/disconnected.lua),
+`gateway.disconnected`, receives
+`compose(page, address, initial, count, selected, changed, remote, lost)`
+and returns `"form"`. The address is the gateway and the selection flags are
 false. The view chooses the gateway or remote-host message and starts its
 2000 ms reveal. Remote termination collapses an expanded map.
 
@@ -1648,7 +1652,7 @@ paused, or Return or keypad Enter while running. Disconnected notices request
 `host.command("open", "gateway.links")`. Only recovery can leave the public
 server connected when the player dismisses a notice.
 
-F5 reuses the captured names, termination source and original start time.
+F5 reuses the selected operation, captured names, termination source and original start time.
 Rejection leaves the existing notice active. Neither reload nor dismissal
 runs the disconnect again or writes a save.
 

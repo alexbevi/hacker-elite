@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from view_fixture import notice_scenario
+from view_fixture import notice_scenario, view_pack
 from gameplay_pack_fixture import behavior_script
 from map_handoff import fixtures as desktop_fixtures
 
@@ -16,6 +16,14 @@ from map_handoff import fixtures as desktop_fixtures
 def fixtures(root, base):
     desktop_fixtures(root, base)
     notice_scenario(root)
+    routed = view_pack(root, "0.1.0", "map-handoff-disconnect-routed", "disconnect-notice")
+    (routed / "layout.lua").write_text('''local function empty() return "" end
+    local function handle(source, lost)
+      assert(source == "manual" and not lost, "Expected a manual disconnect without revoked logins")
+      return "gateway.restore"
+    end
+    return {open = empty, compose = empty, handle = handle}
+    ''', encoding="utf-8")
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     from navigation_fixture import translations

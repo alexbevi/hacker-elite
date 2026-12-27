@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select disconnect notices in Lua.**
-Let the pack choose the form after a connection closes. Preserve the checked
-disconnect, lost-authentication details and live map handoff.
+**Select remote landing sound preloads in Lua.**
+Let the pack request resources for arriving at a remote page. Preserve
+publication order and discard cues when admission or view preparation fails.
 
 ## Desktop and core simulation priorities
 
