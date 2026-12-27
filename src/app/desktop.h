@@ -27,7 +27,7 @@
 #include "app/link_source.h"
 #include "app/view_form.h"
 #include "app/memory_pane.h"
-#include "app/inspection_pane.h"
+#include "app/local_form_pane.h"
 #include "app/software_launcher.h"
 #include "app/notification_pane.h"
 #include "ui/pane_presentation.h"
@@ -123,7 +123,6 @@ public:
 private:
     using PublicNavigation = PublicServerForm::Route;
     struct GatewayForm;
-    struct PackPane;
     struct Disconnection;
     struct Connection;
     class RemotePageReplacement;
@@ -356,8 +355,9 @@ private:
     void navigationFailure(const std::exception &why, std::uint32_t now);
     enum class PaneHandoff { Keep, Retire };
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
-    InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
-    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source, std::string_view operation);
+    LocalFormPane::Hardware gatewaySource(LocalFormPane::Display display);
+    std::unique_ptr<LocalFormPane> prepareLocalForm(const ContentSet &content, LocalFormPane::Source source,
+                                                  std::string_view operation);
     void installLocal(HudToolbar::Request pane, const MailPrefill *reply = nullptr);
     std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
     void showSoftware(std::string_view overlay);
@@ -536,7 +536,7 @@ private:
     std::unique_ptr<HudCpu> _cpu;
     std::unique_ptr<HudNotifications> _notifications;
     GatewayDefinitions _gatewayDefinitions;
-    std::unique_ptr<InspectionPane> _layout;
+    std::unique_ptr<LocalFormPane> _layout;
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<SoundCommand> _taskSounds;
     TaskWindows _taskWindows;
@@ -568,7 +568,7 @@ private:
         std::unique_ptr<LocalPane> _pane;
     };
     FinancePane *financePane() const { return _localPane.get<FinancePane>(); }
-    InspectionPane *inspectionPane() const { return _localPane.get<InspectionPane>(); }
+    LocalFormPane *localFormPane() const { return _localPane.get<LocalFormPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
     MailComposer *composer() const { return _localPane.get<MailComposer>(); }

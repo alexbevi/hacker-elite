@@ -1126,7 +1126,8 @@ and play no cue. [Native layout and timing](../evidence/hardware-pane.md)
 ### Status pane
 
 `pane.status` selects the [Status form](../../packs/hacker-elite/src/ui/panes/status.lua)
-through `hacker-elite:status-pane`. During composition, `host.number(0, "uplink")`
+through `hacker-elite:status-pane`. Status uses the shared local form owner
+with the read-only `agent-status` snapshot. During composition, `host.number(0, "uplink")`
 and `host.number(0, "neuromancer")` read the saved indices. `host.completed(id)`
 tests an unsigned 32-bit objective ID against the entry snapshot.
 The default view uses [shared labels](../../packs/hacker-elite/src/ui/agent_labels.lua)

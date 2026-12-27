@@ -48,7 +48,7 @@ Native item catalog reconstruction is separate.
 The [Hardware form](../content/runtime.md#hardware-pane) requests the
 [gateway overlay](../content/runtime.md#gateway-layout). The pack chooses the
 layout, occupied slots, images, tooltip arguments and close action. Both views
-use the same modem cap. The [adapter](../../src/app/inspection_pane.cpp)
+use the same modem cap. The [adapter](../../src/app/local_form_pane.cpp)
 reads the selected definition, including a restored snapshot. The canvas
 decodes only requested images and clips them at intrinsic size. Logical
 resolution remains 1024×768.

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the bundled Status pane onto the shared local form.**
-Supply its read-only status snapshot through the form boundary and keep its
-layout, close action and caption timing in Lua. Exercise the same pane route
-in the bundled pack and a replacement.
+**Publish inbox deletion through the active pane command boundary.**
+Keep the Lua reader's delete decision and carry the captured message identity
+to the session transaction. Exercise a successful deletion, a stale request,
+and a failed publication without losing the selected reader.
 
 ## Desktop and core simulation priorities
 

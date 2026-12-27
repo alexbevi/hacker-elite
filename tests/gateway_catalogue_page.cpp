@@ -766,12 +766,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             ButtonManager buttons;
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             {
-                InspectionPane hardware(*renderer, *shared, *shared->content, buttons, messages,
-                    InspectionPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now, "pane.hardware");
+                LocalFormPane hardware(*renderer, *shared, *shared->content, buttons, messages,
+                    LocalFormPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now, "pane.hardware");
                 require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
             }
-            InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
-                InspectionPane::Hardware{fresh.state()->gateway, *definition, InspectionPane::Display::Layout},
+            LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Hardware{fresh.state()->gateway, *definition, LocalFormPane::Display::Layout},
                 [] { return true; }, now, "overlay.gateway");
             layout.draw();
             const auto picture = buttons.get("gateway_picture");

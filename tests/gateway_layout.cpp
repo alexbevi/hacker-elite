@@ -315,14 +315,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
-                InspectionPane::Hardware{session.state()->gateway, *definition, InspectionPane::Display::Layout},
+            LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Hardware{session.state()->gateway, *definition, LocalFormPane::Display::Layout},
                 [token] { return !token->load(); }, 0, "overlay.gateway");
             buttons.remove("gateway_close");
             const auto replacement = buttons.add("gateway_close", {0, 0, 1, 1});
             token->store(true);
             buttons.activate("gateway_close");
-            require(!layout.takeRequest(), "Cancelled layout delivered close");
+            require(!layout.takeCommand(), "Cancelled layout delivered close");
             layout.cancel();
             require(buttons.contains(replacement) && buttons.contains(foreign),
                     "Stale layout retirement removed a replacement");
@@ -407,19 +407,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto &gateway = session.state()->gateway;
-        InspectionPane layout(*renderer, *shared, *shared->content, buttons, messages,
-            InspectionPane::Hardware{gateway, *definitions.find(gateway.definition), InspectionPane::Display::Layout},
+        LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
+            LocalFormPane::Hardware{gateway, *definitions.find(gateway.definition), LocalFormPane::Display::Layout},
             [] { return true; }, 0, "overlay.gateway");
         const auto close = buttons.get("gateway_close");
         require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                               shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                 "Cannot prepare shared modal");
         buttons.activate("gateway_close");
-        require(!layout.takeRequest(), "Shared modal allowed close");
+        require(!layout.takeCommand(), "Shared modal allowed close");
         messages.close();
         buttons.activate("gateway_close");
         buttons.activate("gateway_close");
-        require(layout.takeRequest() && !layout.takeRequest() && buttons.contains(close) &&
+        require(layout.takeCommand() && !layout.takeCommand() && buttons.contains(close) &&
                     record == encodeSessionRecord(*session.state(), *shared->content) && snapshot(root / "active") == files,
                 "Close intent repeated, retired controls or mutated state/storage");
     }

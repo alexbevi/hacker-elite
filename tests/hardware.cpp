@@ -375,40 +375,42 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
-        const InspectionPane::Hardware source{session.state()->gateway, *definition};
+        const LocalFormPane::Hardware source{session.state()->gateway, *definition};
         auto token = std::make_shared<std::atomic_bool>(false);
         {
-            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("hw_showgateway");
             buttons.activate("hw_title");
-            require(pane.takeRequest() == InspectionPane::Action::Layout && !pane.takeRequest(),
+            const auto command = pane.takeCommand();
+            require(command && std::holds_alternative<LocalPane::ShowGatewayLayout>(*command) && !pane.takeCommand(),
                     "Hardware replaced or repeated a pending intent");
             require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                                   shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                     "Cannot show hardware modal");
             buttons.activate("hw_title");
-            require(!pane.takeRequest(), "Shared modal leaked a hardware intent");
+            require(!pane.takeCommand(), "Shared modal leaked a hardware intent");
             messages.close();
             buttons.activate("hw_title");
-            require(pane.takeRequest() == InspectionPane::Action::Close && !pane.takeRequest(),
+            const auto close = pane.takeCommand();
+            require(close && std::holds_alternative<LocalPane::Close>(*close) && !pane.takeCommand(),
                     "Hardware Close was not a one-shot fixed intent");
             require(encodeSessionRecord(*session.state(), *shared->content) == state,
                     "Hardware intents changed session state");
         }
         {
-            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [token] { return !token->load(); }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [token] { return !token->load(); }, 0, "pane.hardware");
             const auto old = buttons.get("hw_cpu");
             token->store(true);
             pane.update(10000);
             buttons.activate("hw_title");
-            require(old->caption.empty() && !buttons.get("hw_title") && !pane.takeRequest() && !messages.visible(),
+            require(old->caption.empty() && !buttons.get("hw_title") && !pane.takeCommand() && !messages.visible(),
                     "Cancelled hardware delivered late work");
         }
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Hardware retirement removed a foreign control");
         {
-            InspectionPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
             buttons.remove("hw_cpu");
             const auto replacement = buttons.add("hw_cpu", {0, 0, 1, 1});
             const auto title = buttons.get("hw_title"), upgrades = buttons.get("hw_hudupgrades");
@@ -418,7 +420,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             messages.close();
             pane.update(10000);
             buttons.activate("hw_title");
-            require(!pane.takeError() && !pane.takeRequest() && !messages.visible() &&
+            require(!pane.takeError() && !pane.takeCommand() && !messages.visible() &&
                         buttons.get("hw_title") == title && upgrades->caption.empty(),
                     "Failed hardware owner retried or delivered an intent");
             pane.cancel();

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/inspection_pane.h"
+#include "app/local_form_pane.h"
 #include "game/session_state.h"
 #include "app/view_audio.h"
 #include "app/view_form.h"
@@ -19,7 +19,7 @@ std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::st
 
 } // namespace
 
-struct InspectionPane::HardwareSnapshot {
+struct LocalFormPane::HardwareSnapshot {
     explicit HardwareSnapshot(const Hardware &hardware)
         : definition(hardware.definition), cpus(hardware.gateway.cpus), devices(hardware.gateway.security),
           upgrades(hardware.gateway.upgrades), modem(hardware.gateway.modem), memory(hardware.gateway.memory),
@@ -67,37 +67,46 @@ struct InspectionPane::HardwareSnapshot {
     Display display;
 };
 
-InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
+LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
                                std::uint32_t now, std::string_view operation)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
       _operation(operation),
       _current(std::move(current)), _now(now) {
-    if (!_current || !_current()) throw std::runtime_error("Inspection requires a live booted session");
+    if (!_current || !_current()) throw std::runtime_error("Local form requires a live booted session");
     if (auto *status = std::get_if<HudStatusState>(&source))
         _status = std::move(*status);
+    else if (const auto *hardware = std::get_if<Hardware>(&source))
+        _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
     else
-        _hardware = std::make_unique<const HardwareSnapshot>(std::get<Hardware>(source));
+        _registeredForm = std::get<RegisteredForm>(std::move(source));
     _view = compose(content, ratings(), _closeSound, now);
-    if (!_current()) throw std::runtime_error("Inspection cancelled during preparation");
+    if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
-InspectionPane::~InspectionPane() { cancel(); }
+LocalFormPane::~LocalFormPane() { cancel(); }
 
-std::optional<HudStatusRatings> InspectionPane::ratings() const {
+std::optional<HudStatusRatings> LocalFormPane::ratings() const {
     if (_status) return _status->ratings;
     return {};
 }
 
-std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
+std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
-    std::vector<ScriptHostFunction> bindings{ViewAudio::cue("close_sound", cue)};
+    std::vector<ScriptHostFunction> bindings;
+    if (_registeredForm) {
+        model.desktopForm = true;
+        model.localNavigation = true;
+        model.requireControls = true;
+    } else {
+        bindings.push_back(ViewAudio::cue("close_sound", cue));
+    }
     if (_hardware) {
         if (_hardware->display == Display::Pane) model.snapshot = hardwareSnapshot;
         _hardware->bind(model, bindings);
-    } else {
+    } else if (_status) {
         model.snapshot = statusSnapshot;
         const auto &snapshot = ratings.value();
         model.numbers = {{"uplink", snapshot.uplinkRating}, {"neuromancer", snapshot.neuromancerRating}};
@@ -107,29 +116,38 @@ std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std
             return std::ranges::binary_search(_status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    auto dispatch = [this, canOpen = _hardware && _hardware->display == Display::Pane](ViewForm::Event event) {
-        if (!_view || !_current() || _failed || _request || _messages.visible()) return;
-        try {
-            if (!registered()) throw std::runtime_error("Inspection registrations changed");
-            const auto command = _view->handle(event).command;
-            if (!command) return;
-            if (!command->argument.empty()) throw std::runtime_error("Unexpected inspection argument");
-            if (command->name == "close") _request = Action::Close;
-            else if (canOpen && command->name == "layout") _request = Action::Layout;
-            else throw std::runtime_error("Invalid inspection command");
-        } catch (const std::exception &why) {
-            failure(why);
-        }
-    };
     return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
-                                      std::move(dispatch), std::move(bindings));
+                                      [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings));
 }
 
-bool InspectionPane::registered() const {
+void LocalFormPane::activate(const ViewForm::Event &event) {
+    if (!_view || !_current() || _failed || _request || _messages.visible()) return;
+    if (!registered()) {
+        failure(std::runtime_error("Local form registrations changed"));
+        return;
+    }
+    try {
+        auto command = _registeredForm ? _view->navigate(event, _now) : _view->handle(event).command;
+        if (!command) return;
+        if (command->name == "close" && command->argument.empty())
+            _request = Close{};
+        else if (_registeredForm && command->name == "pack.action")
+            _request = PackAction{_view->provider(), std::move(command->argument)};
+        else if (_hardware && _hardware->display == Display::Pane &&
+                 command->name == "layout" && command->argument.empty())
+            _request = ShowGatewayLayout{};
+        else
+            throw std::runtime_error(_registeredForm ? "Invalid local form command" : "Invalid inspection command");
+    } catch (const std::exception &why) {
+        failure(why, !_registeredForm);
+    }
+}
+
+bool LocalFormPane::registered() const {
     return _view && std::ranges::all_of(_view->registrations(), [this](const auto &b) { return _buttons.contains(b); });
 }
 
-void InspectionPane::preflight(HudStatusRatings ratings) {
+void LocalFormPane::preflight(HudStatusRatings ratings) {
     if (!isStatus() || !_view || !_current() || _failed) throw std::runtime_error("Status preview is inactive");
     // Roll back even a successful preview. Status retains its entry snapshot until reopened.
     ButtonManager::Replacement preview(_buttons, _view->registrations());
@@ -137,13 +155,13 @@ void InspectionPane::preflight(HudStatusRatings ratings) {
     compose(_view->content(), ratings, cue, _now);
 }
 
-void InspectionPane::reload(const ContentSet &content, std::uint32_t now) {
-    if (!registered() || !_current() || _request) throw std::runtime_error("Inspection reload is inactive");
+void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
+    if (!registered() || !_current() || _request) throw std::runtime_error("Local form reload is inactive");
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
     auto next = compose(content, ratings(), cue, now);
-    if (!_current()) throw std::runtime_error("Inspection cancelled during reload");
+    if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     _view = std::move(next);
     _closeSound = std::move(cue);
@@ -152,8 +170,8 @@ void InspectionPane::reload(const ContentSet &content, std::uint32_t now) {
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
-void InspectionPane::failure(const std::exception &why) {
-    _failed = true;
+void LocalFormPane::failure(const std::exception &why, bool freeze) {
+    _failed = freeze;
     _request.reset();
     _error = why.what();
     const auto &catalogs = _shared.content->catalogs();
@@ -162,51 +180,55 @@ void InspectionPane::failure(const std::exception &why) {
         _dialog = _buttons.get("msgbox_title");
 }
 
-void InspectionPane::update(std::uint32_t now) {
+void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     _now = now;
     if (!_view) return;
     if (!_current()) return cancel();
     if (_failed) return;
     try {
-        if (!registered()) throw std::runtime_error("Inspection registrations changed");
-        _view->update(now);
+        if (!registered()) throw std::runtime_error("Local form registrations changed");
+        _view->update(now, animateButtons);
     } catch (const std::exception &why) {
         failure(why);
     }
 }
 
-bool InspectionPane::animating() const {
+bool LocalFormPane::animating() const {
     return _view && !_failed && _view->animating();
 }
 
-void InspectionPane::raise() {
+void LocalFormPane::raise() {
     if (!_view) return;
     for (const auto &control : _view->registrations())
         if (_buttons.contains(control)) _buttons.bringToFront(control->id());
 }
 
-void InspectionPane::draw() {
+void LocalFormPane::draw() {
     if (registered() && _current()) _view->draw();
 }
 
-std::vector<std::shared_ptr<Button>> InspectionPane::registrations() const {
+std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
     if (!_view) return {};
     return _view->registrations();
 }
 
-std::optional<InspectionPane::Action> InspectionPane::takeRequest() {
-    return _view && _current() ? std::exchange(_request, {}) : std::nullopt;
-}
-std::optional<LocalPane::Command> InspectionPane::takeCommand() {
-    const auto action = takeRequest();
-    if (!action) return {};
-    if (*action == Action::Close) return Close{};
-    return ShowGatewayLayout{};
+std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
+    if (!_view || !_current() || (_registeredForm && _messages.visible())) return {};
+    return std::exchange(_request, {});
 }
 
-std::optional<std::string> InspectionPane::takeError() { return std::exchange(_error, {}); }
+const std::optional<PlaySound> &LocalFormPane::closeSound() const {
+    return _registeredForm ? _registeredForm->closeSound : _closeSound;
+}
 
-void InspectionPane::cancel() {
+std::string_view LocalFormPane::diagnosticSource() const {
+    if (_registeredForm) return "desktop.local-form";
+    return _status ? "desktop.status" : "desktop.hardware";
+}
+
+std::optional<std::string> LocalFormPane::takeError() { return std::exchange(_error, {}); }
+
+void LocalFormPane::cancel() {
     _view.reset();
     if (auto dialog = _dialog.lock(); dialog && _buttons.contains(dialog)) _messages.close();
     _dialog.reset();

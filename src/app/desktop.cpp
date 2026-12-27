@@ -122,65 +122,6 @@ struct Desktop::GatewayForm final : PanePresentation {
     bool animating() const override { return !failed && form.animating(); }
     void draw() override { form.draw(); }
 };
-struct Desktop::PackPane final : LocalPane {
-    Desktop &desktop;
-    std::shared_ptr<const ContentSet> retainedToolbarSource;
-    ViewForm form;
-    std::optional<Command> pending;
-
-    PackPane(Desktop &d, const ContentSet &content, std::string operation, std::uint32_t now,
-             std::shared_ptr<const ContentSet> toolbarSource = {})
-        : desktop(d), retainedToolbarSource(std::move(toolbarSource)),
-          form(*d._renderer, *d._shared, content, d._buttons, d._messages,
-               {.operation = std::move(operation), .address = {}, .extra = {}, .editors = {}, .start = now,
-                .requireControls = true, .localNavigation = true, .desktopForm = true},
-               [this](ViewForm::Event event) { activate(event); }) {}
-
-    void activate(const ViewForm::Event &event) {
-        if (pending || !desktop.live() || desktop._messages.visible()) return;
-        try {
-            auto command = form.navigate(event, desktop._now);
-            if (!command) return;
-            if (command->name == "close" && command->argument.empty())
-                pending = Close{};
-            else if (command->name == "pack.action")
-                pending = PackAction{form.provider(), std::move(command->argument)};
-            else
-                throw std::runtime_error("Invalid local form command");
-        } catch (const std::exception &error) {
-            fail(error);
-        }
-    }
-
-    void update(std::uint32_t now) {
-        try {
-            form.update(now, desktop._buttonAnimations);
-        } catch (const std::exception &error) {
-            fail(error);
-        }
-    }
-
-    void fail(const std::exception &error) {
-        desktop.record(diagnosticSource(), error.what());
-        desktop._viewFailure = true;
-    }
-
-    std::unique_ptr<PackPane> prepareReload(SDL_Renderer &, const CatalogLoginData &, const ContentSet &content,
-                                          std::uint32_t now) const {
-        return std::make_unique<PackPane>(desktop, content, std::string(form.operation()), now);
-    }
-
-    std::optional<Command> takeCommand() override {
-        if (desktop._messages.visible()) return {};
-        return std::exchange(pending, {});
-    }
-    std::optional<std::string> takeError() override { return {}; }
-    std::string_view diagnosticSource() const override { return "desktop.local-form"; }
-    const std::optional<PlaySound> &closeSound() const override { return desktop._emptyClose; }
-    std::vector<std::shared_ptr<Button>> registrations() const override { return form.registrations(); }
-    bool animating() const override { return form.animating(); }
-    void draw() override { form.draw(); }
-};
 struct Desktop::Disconnection {
     SessionState candidate;
     std::vector<std::string> before;
@@ -2477,13 +2418,13 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 }
 
 bool Desktop::reloadView(SDL_Keymod modifiers) {
-    auto *inspection = inspectionPane();
+    auto *formPane = localFormPane();
+    const bool inspection = formPane && !formPane->isRegisteredForm();
     auto *analysis = analysisPane();
     auto *finance = financePane();
     auto *memory = memoryPane();
     auto *notification = notificationPane();
     auto *mail = composer();
-    auto *packPane = _localPane.get<PackPane>();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition()) {
@@ -2503,8 +2444,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"task", taskWindow != nullptr},
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
-        {"inspection", inspection != nullptr},
-        {"pane", analysis || finance || memory || notification || mail || packPane},
+        {"inspection", inspection},
+        {"pane", analysis || finance || memory || notification || mail || (formPane && !inspection)},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2546,7 +2487,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             if (selected == "task") return pressed(taskControl);
             if (selected == "launcher") return std::ranges::any_of(_software->registrations(), pressed);
             if (selected == "gateway") return std::ranges::any_of(_layout->registrations(), pressed);
-            if (selected == "inspection") return std::ranges::any_of(inspection->registrations(), pressed);
+            if (selected == "inspection") return std::ranges::any_of(formPane->registrations(), pressed);
             if (selected == "pane") return std::ranges::any_of(_localPane.registrations(), pressed);
             if (selected == "expanded-map") return std::ranges::any_of(_expanded->registrations(), pressed);
             return std::ranges::any_of(_remotePage.registrations(), pressed);
@@ -2622,13 +2563,13 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (selected == "gateway") {
             reload(*_layout, _layout->operation());
         } else if (selected == "inspection") {
-            reload(*inspection, inspection->operation());
+            reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
             if (analysis) reloadPane(*analysis, analysis->routeName());
             else if (finance) reloadPane(*finance, finance->routeName());
             else if (memory) reloadPane(*memory, memory->routeName());
             else if (notification) reloadPane(*notification, notification->routeName());
-            else if (packPane) reloadPane(*packPane, packPane->form.operation());
+            else if (formPane) reload(*formPane, formPane->operation());
             else {
                 auto &accepted = _viewSources[std::string(mail->routeName())];
                 auto candidate = reloadViews();
@@ -2973,7 +2914,7 @@ void Desktop::showSoftware(std::string_view overlay) {
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-InspectionPane::Hardware Desktop::gatewaySource(InspectionPane::Display display) {
+LocalFormPane::Hardware Desktop::gatewaySource(LocalFormPane::Display display) {
     const auto &gateway = _session->state()->gateway;
     if (!gateway.snapshot && _gatewayDefinitions.entries().empty())
         _gatewayDefinitions.load(*_shared->resources);
@@ -2982,17 +2923,15 @@ InspectionPane::Hardware Desktop::gatewaySource(InspectionPane::Display display)
     return {gateway, *definition, display};
 }
 
-std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Source source,
-                                                          std::string_view operation) {
+std::unique_ptr<LocalFormPane> Desktop::prepareLocalForm(const ContentSet &content, LocalFormPane::Source source,
+                                                         std::string_view operation) {
     auto isCurrent = [session = _session, revision = _session->revision(),
                       agent = _session->state()->profile.registration.name] {
         const auto *current = session->state();
         return current && current->bootComplete && session->revision() == revision &&
                current->profile.registration.name == agent;
     };
-    const auto *selected = selectedView(operation);
-    const auto &content = selected ? *selected : *_shared->content;
-    return std::make_unique<InspectionPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
+    return std::make_unique<LocalFormPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
                                              std::move(isCurrent), _now, operation);
 }
 
@@ -3026,7 +2965,8 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             throw std::runtime_error("A reply requires a local mail composer");
 
         if (registeredForm) {
-            next.install(std::make_unique<PackPane>(*this, content, operation, _now, std::move(toolbarSource)));
+            next.install(prepareLocalForm(content, LocalFormPane::RegisteredForm{_emptyClose, std::move(toolbarSource)},
+                                          operation));
         } else if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
@@ -3034,10 +2974,10 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         } else if (route.collection == FinancePane::collection) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation));
-        } else if (route.snapshot == InspectionPane::statusSnapshot) {
-            next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
-        } else if (route.snapshot == InspectionPane::hardwareSnapshot) {
-            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
+        } else if (route.snapshot == LocalFormPane::statusSnapshot) {
+            next.install(prepareLocalForm(content, sessionHudStatus(*_session->state()), operation));
+        } else if (route.snapshot == LocalFormPane::hardwareSnapshot) {
+            next.install(prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Pane), operation));
         } else if (route.collection == ConnectionAnalysisPane::collection) {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
@@ -3100,7 +3040,9 @@ void Desktop::openLayout(PaneHandoff handoff, std::string_view overlay) {
     }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto next = prepareInspection(gatewaySource(InspectionPane::Display::Layout), operation);
+    const auto *selected = selectedView(operation);
+    const auto &content = selected ? *selected : *_shared->content;
+    auto next = prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Layout), operation);
     if (handoff == PaneHandoff::Retire) installLocal(HudAction::None);
     _map->setAnimation(animation);
     if (_expandedActive)
@@ -3417,7 +3359,7 @@ void Desktop::consume(std::uint32_t now) {
     if (_layout) {
         if (auto error = _layout->takeError())
             record("desktop.gateway-layout", *error);
-        if (_layout->takeRequest() == InspectionPane::Action::Close)
+        if (const auto action = _layout->takeCommand(); action && std::holds_alternative<LocalPane::Close>(*action))
             request(LocalNavigation{LocalAction::CloseLayout}, now);
     }
     consumeLocalPane(LocalPane::Phase::AfterLayout, now);
@@ -3528,7 +3470,7 @@ void Desktop::prepareDesktopInput(std::uint32_t now) {
         links->setEventTime(now);
     if (financePane())
         financePane()->setEventTime(now);
-    if (auto *pane = inspectionPane())
+    if (auto *pane = localFormPane())
         pane->setEventTime(now);
     if (auto *pane = notificationPane())
         pane->setEventTime(now);
@@ -3868,7 +3810,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
         {"launcher", {}, Nil, update([this](auto now) { if (_software) _software->update(now); })},
         {"finance", {}, Nil, update([this](auto now) { if (auto *pane = financePane()) pane->update(now); })},
         {"inspection", {}, Nil, update([this](auto now) {
-            if (auto *pane = inspectionPane()) pane->update(now);
+            if (auto *pane = localFormPane(); pane && !pane->isRegisteredForm()) pane->update(now);
             if (_layout && _layout->animating()) _layout->update(now);
             if (auto *analysis = analysisPane()) {
                 try {
@@ -3970,8 +3912,11 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (live())
-        if (auto *pane = _localPane.get<PackPane>()) pane->update(_now);
+    if (auto *pane = localFormPane(); live() && pane && pane->isRegisteredForm()) {
+        pane->update(_now, _buttonAnimations);
+        if (auto error = pane->takeError())
+            record(pane->diagnosticSource(), *error);
+    }
 }
 
 void Desktop::update(std::uint32_t now) {
@@ -4128,7 +4073,7 @@ void Desktop::serviceCampaignTask(const TaskRecord &task, bool afterTick) {
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
     auto *finance = financePane();
-    auto *status = inspectionPane();
+    auto *status = localFormPane();
     bool needsNotifications = !sameHudNotifications(_notifications->published(), after);
     bool needsFinance = finance && (before.account != after.account || before.financial != after.financial);
     bool needsStatus = status && status->isStatus() &&
@@ -4458,8 +4403,9 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 Desktop::FrameActivity Desktop::frameActivity() const {
     if (!live()) return {};
+    const auto *form = localFormPane();
     return {true, _session->state()->connected, _remotePage.get<VoicePhonePage>() != nullptr,
-            inspectionPane() != nullptr, !_taskWindows.empty()};
+            form && !form->isRegisteredForm(), !_taskWindows.empty()};
 }
 std::optional<int> Desktop::nextWakeDelay() const {
     if (const auto *phone = _remotePage.get<VoicePhonePage>(); _frameUpdate && live() && phone)
@@ -4551,9 +4497,9 @@ void Desktop::draw() {
 }
 TutorialObservation Desktop::tutorialObservation() const {
     auto *menu = computer();
-    const auto *inspection = inspectionPane();
+    const auto *inspection = localFormPane();
     const auto pane = inspection && inspection->isStatus() ? TutorialPane::Status
-                      : inspection     ? TutorialPane::Hardware
+                      : inspection && !inspection->isRegisteredForm() ? TutorialPane::Hardware
                       : memoryPane()   ? TutorialPane::Memory
                       : financePane()  ? TutorialPane::Finance
                       : notificationPane() && notificationPane()->isMission() ? TutorialPane::Mission
@@ -4971,7 +4917,8 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     else commit();
     _layout.reset();
     _software.reset();
-    if (analysisPane() || (inspectionPane() && !inspectionPane()->isStatus())) installLocal(HudAction::None);
+    const auto *pane = localFormPane();
+    if (analysisPane() || (pane && !pane->isStatus() && !pane->isRegisteredForm())) installLocal(HudAction::None);
     _toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis);
     _toolbar->removeUpgrade(HudUpgrade::LanView);
 }
