@@ -1007,8 +1007,17 @@ fails, startup discards its candidate.
 
 ### Plot-company startup
 
-After mounted LAN startup, a new world activates
-`hacker-elite:world.plot-companies` with `plot-companies-v1`, API 1 and
+A new world with mounted resources runs the selected stateless
+`hacker-elite:session.late-world-opening.prepare() -> nil` after ordinary
+company officials are assigned. It requires `late-world-opening-v1`.
+The bundled flow calls `import_mounted_lans()`, `create_plot_companies()`
+and `prepare_log_banks()` in that order. Both birth commands must run once
+before the log-bank command. A replacement may change the relative birth
+order. Each command uses the same private candidate, including its RNG state.
+An unavailable, omitted or repeated command rejects the candidate.
+
+The plot-company command activates `hacker-elite:world.plot-companies`
+with `plot-companies-v1`, API 1 and
 `behaviors-v1`. Its stateless `initialize() -> nil` appends to the opening
 candidate before warm-up. A restored world uses its saved companies, people,
 computers, mailboxes and stocks without running the initializer.

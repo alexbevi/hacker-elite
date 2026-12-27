@@ -101,6 +101,54 @@ GatewayRestore restoreGateway(const ContentSet &content, SessionState &state, Se
     throw std::runtime_error("Gateway restore selected an unavailable transition");
 }
 
+class OpeningSteps {
+public:
+    OpeningSteps(std::string_view name, unsigned required, const ScriptCancellation &cancellation)
+        : _name(name), _required(required), _cancellation(cancellation) {}
+
+    ScriptHostFunction bind(std::string name, unsigned operation, unsigned prerequisites, auto apply) {
+        return {std::move(name), {}, ScriptKind::Nil,
+            [this, operation, prerequisites, apply](auto) -> ScriptValue {
+                if (_failure) std::rethrow_exception(_failure);
+                try {
+                    checkCancellation(_cancellation);
+                    if (!_invoking || !(_required & operation) || (_completed & operation) ||
+                        (_completed & prerequisites) != prerequisites)
+                        throw std::runtime_error(std::string(_name) + " step is unavailable");
+                    apply();
+                    _completed |= operation;
+                    return {};
+                } catch (...) {
+                    _failure = std::current_exception();
+                    throw;
+                }
+            }};
+    }
+
+    void invoke(BehaviorInstance &rule, std::string_view entry, std::span<const ScriptValue> args = {}) {
+        _invoking = true;
+        try {
+            rule.invoke(entry, args, _cancellation);
+        } catch (...) {
+            _invoking = false;
+            if (_failure) std::rethrow_exception(_failure);
+            throw;
+        }
+        _invoking = false;
+        if (_failure) std::rethrow_exception(_failure);
+        checkCancellation(_cancellation);
+        if (_completed != _required) throw std::runtime_error(std::string(_name) + " flow omitted required steps");
+    }
+
+private:
+    std::string_view _name;
+    unsigned _required;
+    const ScriptCancellation &_cancellation;
+    unsigned _completed = 0;
+    bool _invoking = false;
+    std::exception_ptr _failure;
+};
+
 SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -116,48 +164,47 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     constexpr unsigned account = 1u << 0, rating = 1u << 1, delivery = 1u << 2;
     const bool pendingBank = state.pendingPlayerBank.has_value();
     const unsigned required = rating | delivery | (pendingBank ? account : 0);
-    unsigned completed = 0;
-    bool invoking = false;
-    std::exception_ptr failure;
-    const auto step = [&](unsigned operation, unsigned prerequisites, auto apply) {
-        return [&, operation, prerequisites, apply](auto) -> ScriptValue {
-            if (failure) std::rethrow_exception(failure);
-            try {
-                checkCancellation(cancellation);
-                if (!invoking || !(required & operation) || (completed & operation) ||
-                    (completed & prerequisites) != prerequisites)
-                    throw std::runtime_error("Opening registration step is unavailable");
-                apply();
-                completed |= operation;
-                return {};
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    };
+    OpeningSteps steps("Opening registration", required, cancellation);
     auto rule = content.activate(target, {
-        {"open_account", {}, Nil, step(account, 0, [&] {
+        steps.bind("open_account", account, 0, [&] {
             state = prepareOpeningRegistration(content, state, cancellation);
             state = preparePlayerFinancial(content, state, true, cancellation);
-        })},
-        {"set_rank", {}, Nil, step(rating, 0, [&] { state.uplinkRating = rank; })},
-        {"deliver", {}, Nil, step(delivery, required & ~delivery, [&] {
+        }),
+        steps.bind("set_rank", rating, 0, [&] { state.uplinkRating = rank; }),
+        steps.bind("deliver", delivery, required & ~delivery, [&] {
             state = prepareOpeningDelivery(content, state, cancellation);
-        })},
+        }),
     }, cancellation);
     const std::array<ScriptValue, 1> args{pendingBank};
-    invoking = true;
-    try {
-        rule->invoke("register", args, cancellation);
-    } catch (...) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
-    if (failure) std::rethrow_exception(failure);
-    checkCancellation(cancellation);
-    if (completed != required) throw std::runtime_error("Opening registration flow omitted required steps");
+    steps.invoke(*rule, "register", args);
     return state;
+}
+
+void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
+                             const Resources::Reader &resources, const ScriptCancellation &cancellation) {
+    constexpr auto target = "hacker-elite:session.late-world-opening";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("late-world-opening-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || !prepare->second.arguments.empty() ||
+        prepare->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Invalid late world opening contract");
+
+    constexpr unsigned lans = 1u << 0, companies = 1u << 1, logs = 1u << 2;
+    OpeningSteps steps("Late world opening", lans | companies | logs, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("import_mounted_lans", lans, 0, [&] {
+            state = prepareAuthoredLans(content, state, source, resources, cancellation);
+        }),
+        steps.bind("create_plot_companies", companies, 0, [&] {
+            state = preparePlotCompanies(content, state, source, cancellation);
+        }),
+        steps.bind("prepare_log_banks", logs, lans | companies, [&] {
+            state = prepareComputerLogs(content, state, cancellation);
+        }),
+    }, cancellation);
+    steps.invoke(*rule, "prepare");
 }
 
 void closeOpeningRoute(const ContentSet &content, SessionState &state, std::string_view entry,
@@ -584,11 +631,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     const bool newPlot = origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted();
-    if (newPlot) {
-        *state = prepareAuthoredLans(content, *state, *worldSource, runtimeResources, cancellation);
-        *state = preparePlotCompanies(content, *state, *worldSource, cancellation);
-        *state = prepareComputerLogs(content, *state, cancellation);
-    }
+    if (newPlot) prepareLateOpeningWorld(content, *state, *worldSource, runtimeResources, cancellation);
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     if (!state->news)

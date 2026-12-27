@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move late opening world births into the Lua session sequence.**
-Let Lua request mounted LAN births, plot-company births and log-bank preparation
-on the private candidate after company officials are assigned. Preserve the
-bundled order, the RNG handoff and the restored-session path.
+**Move initial notifications and the campaign scene into the Lua session sequence.**
+Let Lua request initial queue preparation and campaign opening through checked
+operations. Preserve notification insertion order, campaign deadlines and
+the saved queue when opening an existing profile.
 
 ## Desktop and core simulation priorities
 

@@ -39,6 +39,11 @@ def fixtures(root, base):
          'return {close = function(entry) return entry == "connected-checkpoint" end}'),
         ("opening-sweep-first", "session.opening-menu-update", "opening-menu-update-v1", "update",
          'return {order = function() return "sweep clock" end}'),
+        ("late-world-plot-first", "session.late-world-opening", "late-world-opening-v1", "prepare",
+         "return {prepare = function() host.create_plot_companies(); host.import_mounted_lans(); "
+         "host.prepare_log_banks(); return nil end}"),
+        ("late-world-duplicate", "session.late-world-opening", "late-world-opening-v1", "prepare",
+         "return {prepare = function() host.import_mounted_lans(); host.import_mounted_lans(); return nil end}"),
     ):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)

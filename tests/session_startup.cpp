@@ -9821,6 +9821,35 @@ void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const Ca
     }
 }
 
+void verifyLateWorldOpening(const fs::path &root, const fs::path &base, const CatalogLoginData &shared,
+                            const SessionState &saved) {
+    const auto reader = shared.resources->reader();
+    const auto reordered = ContentSet::load({base, root / "boot-fixtures/late-world-plot-first"}, &shared.data);
+    const auto duplicate = ContentSet::load({base, root / "boot-fixtures/late-world-duplicate"}, &shared.data);
+    const auto home = root / "late-world-opening";
+    require(fs::create_directory(home), "Could not create late world fixture directory");
+    const SessionStorage storage(home);
+    const auto opening = prepareUnregisteredOpening(storage, reordered, shared.defconMap, SessionRandom(12345), reader, 100);
+    const auto &world = *opening.state()->companyWorld;
+    const auto arc = std::ranges::find(world.companies, "ARC", &SessionCompany::name);
+    const auto authored = std::ranges::find(world.companies, "Copper Lab", &SessionCompany::name);
+    require(arc < authored && authored != world.companies.end() &&
+                std::ranges::all_of(world.computers, [](const auto &computer) { return computer.logs.has_value(); }),
+            "Selected late world flow lost birth order or log banks");
+
+    bool rejected = false;
+    try {
+        (void)prepareUnregisteredOpening(storage, duplicate, shared.defconMap, SessionRandom(12345), reader, 100);
+    } catch (const std::runtime_error &error) {
+        if (std::string_view(error.what()) != "Late world opening step is unavailable") throw;
+        rejected = true;
+    }
+    require(rejected && fs::is_empty(home), "Duplicate import succeeded or wrote a partial opening");
+
+    const auto restored = prepareSession(*shared.sessions, duplicate, saved.profile, {}, {}, nullptr, reader);
+    require(restored.state()->sameWorld(saved), "Restore reran late world preparation or changed captured facts");
+}
+
 struct OpeningInquiryOptions {
     bool recordConnect = true;
     bool recordDisconnect = true;
@@ -10452,6 +10481,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         verifyAuthoredLan(state, 5);
+        if (scope == StartupScope::Full) verifyLateWorldOpening(root, base, *shared, written->state);
         require(state.actorWorld && !state.actorWorld->mailboxes.empty() &&
                     std::ranges::all_of(state.actorWorld->mailboxes, [](const auto &mailbox) {
                         return mailbox.localHost && mailbox.remoteHost == mailbox.localHost;
