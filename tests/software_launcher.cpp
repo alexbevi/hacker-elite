@@ -658,12 +658,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         settle(desktop);
-        const auto launch = [&](const char *title, float version, std::size_t slot) {
-            require(model.gateway.files.insert({title, 2, 2, 0, 0, version, 1}, slot).has_value(),
+        const auto launch = [&](const char *title, float version, std::size_t slot, int softwareType = 1) {
+            require(model.gateway.files.insert({title, 2, 2, 0, 0, version, softwareType}, slot).has_value(),
                     "Cannot install the task-window fixture");
             const auto handle = session.runInstalledSoftware(title, version, *shared->content, shared->locale,
                                                               nullptr, std::nullopt, shared->resources->reader());
-            require(handle.has_value(), "Cannot start the task-window fixture");
+            require(handle.has_value(), ("Cannot start the task-window fixture for " + std::string(title)).c_str());
             return *handle;
         };
         const auto survivor = launch("Revelation_Tracker", 1, 7);
@@ -685,6 +685,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             float version;
             std::string_view focus{};
             std::string_view start{};
+            int softwareType = 1;
         };
         for (const auto &tool : std::array{
                  Tool{"IP_Lookup", "iplookup_close", 1},
@@ -702,8 +703,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                  Tool{"Proxy_Disable", "proxydisable_close", 1, {}, "proxydisable_title"},
                  Tool{"Password_Breaker", "passwordbreaker_close", 1, "passwordbreaker"},
                  Tool{"Dictionary_Hacker", "dictionaryhacker_close", 1, "dictionaryhacker"},
+                 Tool{"Motion_Sensor", "motionsensor_main", 1, {}, {}, 2},
              }) {
-            const auto task = launch(tool.title, tool.version, 10);
+            const auto task = launch(tool.title, tool.version, 10, tool.softwareType);
             if (!tool.focus.empty()) session.tasks()->select(survivor);
             show("svb_priority 1");
             const auto close = std::string(tool.close) + " " + std::to_string(task.instance);
@@ -729,6 +731,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 require(pending && pending->phase == SecurityDisablePhase::Analyze && !startupError,
                         ("The progress tool did not start before Close: " + startupError.value_or("missing work")).c_str());
             }
+            const auto beforeDismissal = session.gatewayDevice(task) ? std::optional(model.gateway) : std::nullopt;
             now = windows("close", desktop, *shared, now, {
                 {"close_id", {}, ScriptKind::String, [&](auto) { return close; }},
                 {"survivor_id", {}, ScriptKind::String, [&](auto) { return survivorControl; }},
@@ -736,6 +739,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 {"survivor_present", {}, ScriptKind::Boolean, [&](auto) { return session.tasks()->contains(survivor); }},
                 {"keep_open", {}, ScriptKind::Boolean, [&](auto) { return keepOpen; }},
             });
+            if (beforeDismissal)
+                require(model.gateway == *beforeDismissal, "Sensor dismissal changed the gateway");
             if (keepOpen) {
                 if (!tool.start.empty()) {
                     const auto *pending = session.securityDisable(task);

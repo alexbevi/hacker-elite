@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Gateway device window dismissal through Lua.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) for the
-window's close request. Keep device operations under checked session
-publication. Verify that an ignored dismissal preserves the window and that
-an accepted dismissal retires the requested task without activating the device.
+**Route Tutorial window focus and close through Lua.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) for
+Tutorial task focus and dismissal. Preserve navigation and owned-hint cleanup.
+Verify that ignoring close retains the active chapter and that accepting it
+releases the Tutorial controls and hints.
 
 ## Desktop and core simulation priorities
 

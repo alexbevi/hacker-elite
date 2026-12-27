@@ -112,7 +112,9 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
 }
 std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::takeRequest(bool canDestruct) {
     if (!canDestruct && armed() && *_intent == Request::Confirm) return {};
-    return std::exchange(*_intent, {});
+    const auto request = std::exchange(*_intent, {});
+    if (request == Request::Confirm && _phase == Phase::Missing) return Request::Close;
+    return request;
 }
 void GatewayDeviceWindow::raise() {
     for (const auto &control : _controls.registrations())

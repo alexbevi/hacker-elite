@@ -365,10 +365,12 @@ for changing the mounted model.
 ### Gateway device drivers
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
-files through the task registry. The C++ controller owns the indicator,
-confirmations and close actions. Motion Sensor reports the current gateway
-proximity after a visible task observes a change. Its indicator uses grey
-for zero, yellow for one and red for higher values.
+files through the task registry. The C++ controller owns the indicator and
+confirmation flow. The [desktop task router](runtime.md#desktop-task-window-routing)
+decides whether to accept dismissal. Clicking the sensor, choosing No, or
+acknowledging a missing-device message sends a close request. Motion Sensor
+reports the current gateway proximity after a visible task observes a change.
+Its indicator uses grey for zero, yellow for one and red for higher values.
 
 The stateless `hacker-elite:gateway.devices` behavior requires
 `gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed

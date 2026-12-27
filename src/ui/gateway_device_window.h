@@ -24,7 +24,6 @@ public:
     TaskHandle task() const override { return _task; }
     bool active() const override;
     bool armed() const { return _phase == Phase::Armed; }
-    bool dismissed() const { return _phase == Phase::Missing; }
     void arm(std::uint32_t now);
     void showMissingDevice(std::uint32_t now);
     void update(std::uint32_t now);
