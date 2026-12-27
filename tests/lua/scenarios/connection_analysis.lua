@@ -270,10 +270,27 @@ local function window_policy()
   local first = bypass("Proxy_Bypass")
   click(proxy)
   assert(host.phase("Proxy_Bypass") == "active")
+  host.advance(1000)
+  local custom = host.custom_window_policy()
+  local first_main = "sbypass_main " .. first
+  local pause = "sbypass_pause " .. first
+  local status = "sbypass_status " .. first
+  local first_control = host.control(first_main)
+  assert(host.bounds(first_main, "w") == (custom and 38 or 32))
+  assert(host.bounds(status, "x") - host.bounds(first_main, "x") == (custom and 22 or 19))
+  assert(host.tooltip(pause) == (custom and "Hold Proxy_Bypass" or "Pause or resume Proxy_Bypass"))
+  local function status_color()
+    return host.rgb(host.bounds(status, "x") + 4, host.bounds(status, "y") + 4)
+  end
+  if not host.retail() then assert(status_color() == (custom and 0x4b69b9 or 0x379b46)) end
+  task_button(first, "pause")
+  assert(host.phase("Proxy_Bypass") == "paused" and host.control(first_main) == first_control)
+  if not host.retail() then assert(status_color() == 0xbe373c) end
+  task_button(first, "pause")
+  assert(host.phase("Proxy_Bypass") == "active")
 
   assert(host.buy("firewall-bypass", 5))
   local second = bypass("Firewall_Bypass")
-  local first_main = "sbypass_main " .. first
   local second_main = "sbypass_main " .. second
   local second_control = host.control(second_main)
   assert(host.stacked_above(second_main, first_main))
@@ -281,11 +298,9 @@ local function window_policy()
   host.activate(first_main)
   host.tick(0)
   assert(host.stacked_above(first_main, second_main))
-  local custom = host.custom_window_policy()
   assert(host.selected() == (custom and second or first))
 
   local close = "sbypass_close " .. first
-  local first_control = host.control(first_main)
   host.activate(close)
   host.tick(0)
   if custom then

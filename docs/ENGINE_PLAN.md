@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Security Bypass window presentation into Lua.**
-Use a selected view for the panel geometry, status labels, and artwork.
-Keep targeting, pause and checked task operations in the session. Verify
-the bundled presentation and a replacement window through an active task.
+**Move progress-tool window composition into Lua.**
+Use a selected view for the panel geometry, artwork and status captions.
+Keep target admission and work publication in the session. Verify the
+bundled and replacement views while work advances.
 
 ## Desktop and core simulation priorities
 

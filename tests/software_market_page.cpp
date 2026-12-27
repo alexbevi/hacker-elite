@@ -70,6 +70,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
             test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
+        if (test == "bypass-window-replacement")
+            arguments.insert(arguments.end(), {"--pack", utf8(root / "bypass-panel")});
         std::vector<char *> argv;
         for (auto &value : arguments)
             argv.push_back(value.data());
@@ -341,7 +343,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 {"connected", {}, Boolean, [&](auto) { return session.state()->connected; }},
             };
             const auto inspect = [&](const std::string &name) {
-                now = diagram(name, desktop, *shared, now, bindings);
+                try {
+                    now = diagram(name, desktop, *shared, now, bindings);
+                } catch (const std::exception &error) {
+                    if (auto cause = desktop.takeError())
+                        throw std::runtime_error(std::string(error.what()) + "\n" + *cause);
+                    throw;
+                }
                 if (auto error = desktop.takeError()) throw std::runtime_error(*error);
             };
             inspect("purchase");

@@ -4092,11 +4092,11 @@ void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::strin
         _taskSounds, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second,
         std::move(driver), taskWindowActions(task, "trace-tracker")));
 }
-void Desktop::presentSecurityBypass(TaskHandle task) {
+void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
     _taskWindows.add(std::make_unique<SecurityBypassWindow>(
-        *_renderer, *_shared->resources, _shared->content->catalogs(), _shared->locale, _buttons, _messages,
-        *_session, task));
+        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
+        *_session, task, now, std::move(target)));
 }
 void Desktop::presentGatewayDevice(TaskHandle task) {
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
@@ -4182,7 +4182,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     else if (_session->gatewayDevice(handle))
         present("gateway.device", [&](std::string) { presentGatewayDevice(handle); });
     else if (_session->securityBypass(handle))
-        present("security-bypass", [&](std::string) { presentSecurityBypass(handle); });
+        present("security-bypass", [&](std::string target) { presentSecurityBypass(handle, now, std::move(target)); },
+                Layout::Script);
     else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))
         present("progress-tool", [&](std::string) { presentProgressTool(handle, now); });
     else if (_session->decypher(handle))

@@ -138,6 +138,21 @@ if __name__ == "__main__":
 """
         route_pack = view_pack(root, model["version"], "bypass-window-replacement", router)
         (route_pack / "layout.lua").write_text(routes.replace(prefix, prefix + custom), encoding="utf-8")
+        panel_view = "security-bypass-window"
+        panel = view_pack(root, model["version"], "bypass-panel", panel_view, {
+            "pause": {"format": "icu-mf1", "text": "Hold {program}", "arguments": {"program": "string"}},
+        })
+        panel_manifest = json.loads((panel / "manifest.json").read_text(encoding="utf-8"))
+        panel_manifest["requires"].append("messageformat-v1")
+        write_json(panel / "manifest.json", panel_manifest)
+        panel_source = (base / model["views"][panel_view]["script"]).read_text(encoding="utf-8")
+        (panel / "layout.lua").write_text(
+            panel_source.replace('x, y, 32, 32, "select"', 'x, y, 38, 32, "select"')
+            .replace('host.tooltip(tip .. "pause")', 'host.tooltip("bypass-panel:pause")')
+            .replace('"software/greenlight.tif"', '"software/pause.tif"')
+            .replace("x + 19, y + 19, 12, 12)", "x + 22, y + 19, 12, 12)"),
+            encoding="utf-8",
+        )
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
         analysis_reload_fixture(root, repository)
@@ -171,11 +186,12 @@ if __name__ == "__main__":
                     (analyser / f"{name}{suffix}.tif").write_bytes(tiff(size, size, 3, bytes(pixels)))
             software = root / "graphics/software"
             software.mkdir(exist_ok=True)
-            for name, size in [
-                ("proxybypass", 32), ("proxy", 12), ("greenlight", 12), ("redlight", 12),
-                ("pause", 12), ("pause_h", 12), ("pause_c", 12),
+            for name, size, color in [
+                ("proxybypass", 32, (30, 60, 90)), ("proxy", 12, (30, 60, 90)),
+                ("greenlight", 12, (55, 155, 70)), ("redlight", 12, (190, 55, 60)),
+                ("pause", 12, (75, 105, 185)), ("pause_h", 12, (30, 60, 90)), ("pause_c", 12, (30, 60, 90)),
             ]:
-                (software / f"{name}.tif").write_bytes(tiff(size, size, 3, bytes([30, 60, 90]) * size * size))
+                (software / f"{name}.tif").write_bytes(tiff(size, size, 3, bytes(color) * size * size))
             for suffix in ("", "_h", "_c"):
                 (root / f"graphics/close{suffix}.tif").write_bytes(tiff(24, 24, 3, bytes([30, 60, 90]) * 24 * 24))
             for name, width, height in [

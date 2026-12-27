@@ -203,6 +203,16 @@ handles clicks on the main icon and Close. By default the icon selects and
 raises the task window, and Close retires it. Pause releases the device temporarily.
 Disconnect releases bypasses on the old connection and retires their bound tasks.
 
+The selected [Security Bypass view](../../packs/hacker-elite/src/ui/tasks/security_bypass.lua)
+owns panel geometry, artwork, and tooltips. `open()` supplies the view state.
+`compose(state, instance, kind)` uses canvas image controls and returns
+`"window"`. The first control anchors the panel, and its height determines the
+landing position at a device. The kind is 1 for Proxy, 2 for Firewall and 4 for
+Monitor. `host.program_name(key)` supplies the catalog label used to format
+`host.tooltip(key)` with the named `program` argument. Inputs can request
+`select`, `pause`, or `close`. `host.image_switch()` selects the normal
+image when the task is effective and the pressed image otherwise.
+
 `hacker-elite:tasks.security-bypass` declares `security-bypass-v1` and a
 stateless `target(kind, device, level, version)` export with integer kind,
 device and level plus a numeric version. It returns 0 to ignore the device,

@@ -39,7 +39,7 @@
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
 #include "ui/gateway_device_window.h"
-#include "ui/security_bypass_window.h"
+#include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
@@ -330,7 +330,7 @@ private:
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentGatewayDevice(TaskHandle task);
-    void presentSecurityBypass(TaskHandle task);
+    void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceSecurityBypasses(std::uint32_t now);
     void serviceGatewayDevices();
     void publishGatewayDestruction(SessionSecurityChange &change);

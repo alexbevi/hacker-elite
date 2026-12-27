@@ -2,6 +2,7 @@
 
 local layouts = {
   ["trace-tracker"] = "hacker-elite:trace-tracker-window",
+  ["security-bypass"] = "hacker-elite:security-bypass-window",
   ["voice-analyser"] = "hacker-elite:voice-analyser-window",
   ["ip-lookup"] = "hacker-elite:ip-lookup-window",
   ["file-copier"] = "hacker-elite:file-copier-window",
