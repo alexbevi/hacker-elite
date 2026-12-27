@@ -30,5 +30,6 @@ if __name__ == '__main__':
         root = Path(directory)
         invalid = root / 'invalid'
         replacement(invalid, base, lambda source: source.replace(
-            'if not connected then return "disconnected" end', 'if not connected then return "apply" end'))
+            'if not connected then return "disconnected" end', 'if not connected then return "apply" end')
+            .replace('return visible and (phase == "target" or phase == "editing")', 'return true'))
         subprocess.run([binary, data, base, invalid], check=True, timeout=90)

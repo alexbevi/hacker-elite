@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier's row admission decision into Lua.**
-Give the selected rule the tool phase and whether the physical row is visible.
-Preserve the default existing-row path and consume or reject target requests at
-the current boundary. Keep authorized row capture and stale-target validation
-in C++. Check a replacement decision through the Desktop editor path.
+**Move log-tool work captions into the pack views.**
+Let Log Deleter and Log Undeleter select captions from ordered work observations.
+Preserve the intermediate captions emitted during a batched tick and preflight
+the chosen recipes before publishing any bank or task changes. Check a
+replacement recipe and failed publication through the shared window.
 
 ## Desktop and core simulation priorities
 

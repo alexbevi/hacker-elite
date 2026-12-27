@@ -464,30 +464,28 @@ class GameSession::LogModifierTask final : public Task {
         std::optional<Target> target;
         LogModifierState editor{LogModifierPhase::Editing, std::nullopt};
         auto prepared = std::make_shared<std::unique_ptr<FileToolPresentationCommit>>();
-        if (_state.phase != LogModifierPhase::Working && _state.phase != LogModifierPhase::Finished &&
-            view && view->active()) {
+        if (view && view->active()) {
             const auto &world = *_session._state;
-            if (const auto *bank = findLogBank(world, source); bank && slot < bank->entries().size()) {
-                const auto &pair = bank->entries()[slot];
-                if (pair.visible) {
-                    const auto &row = *pair.visible;
-                    target = Target{source, slot, pair, _session._accessEpoch};
+            const auto *bank = findLogBank(world, source);
+            const auto *account = bank ? nullptr : findAccountLogBank(world, source);
+            const auto *raw = bank && slot < bank->entries().size() ? &bank->entries()[slot] : nullptr;
+            const auto *mixed = account && slot < account->size() ? &account->entries()[slot] : nullptr;
+            const bool visible = (raw && raw->visible) || (mixed && mixed->visible);
+            if (_rule.admitsTarget(_state.phase, visible)) {
+                if (raw) {
+                    const auto &row = *raw->visible;
+                    target = Target{source, slot, *raw, _session._accessEpoch};
                     editor.draft = LogModificationDraft{row.type, row.source, row.data[0].value_or("")};
-                }
-            } else if (const auto *account = findAccountLogBank(world, source); account && slot < account->size()) {
-                const auto &pair = account->entries()[slot];
-                if (pair.visible) {
-                    target = Target{source, slot, pair, _session._accessEpoch};
-                    if (const auto *row = std::get_if<AccessLog>(&*pair.visible))
+                } else {
+                    target = Target{source, slot, *mixed, _session._accessEpoch};
+                    if (const auto *row = std::get_if<AccessLog>(&*mixed->visible)) {
                         editor.draft = LogModificationDraft{row->type, row->source, row->data[0].value_or("")};
-                    else {
-                        const auto &catalogRow = std::get<SessionAccountLog>(*pair.visible);
+                    } else {
+                        const auto &catalogRow = std::get<SessionAccountLog>(*mixed->visible);
                         editor.draft = LogModificationDraft{catalogRow.type, catalogRow.source,
                             formatSessionText(_content, "en", catalogRow.description)};
                     }
                 }
-            }
-            if (target) {
                 *prepared = view->prepare(editor, selection.position);
                 require(bool(*prepared), "Missing Log Modifier editor presentation");
             }

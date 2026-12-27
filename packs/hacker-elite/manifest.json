@@ -3771,6 +3771,12 @@
     "tasks.log-modifier": {
       "script": "src/game/software/log_modifier.lua",
       "exports": {
+        "target": {
+          "function": "target",
+          "arguments": ["string", "boolean"],
+          "result": "boolean",
+          "optional": true
+        },
         "commit": {
           "function": "commit",
           "arguments": [

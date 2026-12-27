@@ -415,6 +415,7 @@ the rule.
 
 | Export | Contract |
 | --- | --- |
+| `target(string phase, boolean visible) -> boolean` | Optional. Decide whether to open the editor for a visible row. The phase is `target`, `editing`, `working` or `finished`. The default and older replacements that omit the export admit visible rows in target or editing. C++ rejects admission without a row to capture or while work or completion is pending. |
 | `commit(number version, integer log_type) -> integer` | Return zero to decline an existing visible row or a positive signed-32 CPU cost. The default returns 50 for both versions. C++ captures the physical slot and submitted fields before work begins. |
 | `advance(integer remaining, integer units, boolean present, boolean connected) -> string` | Return idle to retain pending work, working to spend positive units below the remaining cost, or apply to produce a paired edit. Apply and working require a visible row and live connection. Lost-slot and disconnected end work for the corresponding missing fact after positive CPU allocation. Cancelled ends work without an edit. These result names are lowercase protocol values. |
 | `retire(integer units) -> boolean` | Optional. On a later visible CPU update, decide whether to remove a finished task. Returning false keeps the finished panel and its Close action available. The default rule and older replacements that omit this export retire on that update. |
@@ -430,8 +431,11 @@ its original. An empty Data1 is an allocated empty string.
 [LogModifierRule](../../src/game/log_modifier.h) returns an owned bank
 candidate. The live task binds the editor and draft to one physical row of
 the authenticated computer or statement. It accepts targets through the same
-Proxy check used by the other log tools. A modifier target consumes the pointer
-selection without starting Monitor. An invalid or busy target opens no editor.
+Proxy check used by the other log tools. After that check, the selected rule
+receives the phase and a visibility flag. It receives no row content. C++
+captures the authorized pair after admission and rechecks it at publication.
+A modifier target consumes the pointer selection without starting Monitor.
+A declined target leaves the editor and bank as they were.
 
 Commit submits the draft, closes the form on admission and shows CPU progress.
 Before applying an edit, C++ verifies the captured pair, connection and access

@@ -616,6 +616,11 @@ The phase-5 path would create a paired placeholder after 50 units. The first
 slot. The version-2 branch requires that the same slot become invalid by the
 second call at `0x080d333c`; there is no intervening mutation in SetTarget.
 Blank creation therefore has no demonstrated reachable target in this build.
+Reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the object-type
+and working-phase guards before the first index check, and editor creation
+after the second. The [pack rule](../content/logs.md#selected-log-modifier)
+owns admission in the standalone task. The standalone also blocks capturing
+another row while the finished task awaits retirement.
 
 The [selected commit contract](../content/logs.md#selected-log-modifier)
 uses the existing paired-bank invariant and retains a complete UTF-8 prefix at

@@ -1,4 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local function target(phase, visible)
+    return visible and (phase == "target" or phase == "editing")
+end
+
 local function commit(version, log_type)
     return 50
 end
@@ -15,4 +19,4 @@ local function retire(units)
     return true
 end
 
-return {commit=commit, advance=advance, retire=retire}
+return {target=target, commit=commit, advance=advance, retire=retire}

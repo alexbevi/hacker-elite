@@ -2,8 +2,12 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/access_log.h"
+#include <array>
 
 namespace HackerElite {
+enum class LogModifierPhase { Target, Editing, Working, Finished };
+inline constexpr std::array<std::string_view, 4> logModifierPhaseNames{"target", "editing", "working", "finished"};
+
 struct LogModificationDraft {
     std::int32_t type;
     std::string source, data1;
@@ -25,6 +29,7 @@ struct LogModificationResult {
 class LogModifierRule {
   public:
     explicit LogModifierRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    bool admitsTarget(LogModifierPhase phase, bool visible);
     std::optional<LogModificationWork> commit(const AccessLogBank &bank, std::size_t slot, float version,
                                               LogModificationDraft draft);
     LogModificationResult advance(const AccessLogBank &bank, const LogModificationWork &work, std::int32_t units,
@@ -38,6 +43,6 @@ class LogModifierRule {
     ScriptCancellation _cancellation;
     std::string _provider;
     bool _failed = false;
-    bool _hasRetire = false;
+    bool _hasRetire = false, _hasTarget = false;
 };
 } // namespace HackerElite

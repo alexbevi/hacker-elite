@@ -43,8 +43,10 @@ LogModifierRule::LogModifierRule(const ContentSet &content, ScriptCancellation c
                entry->second.result == result;
     };
     _hasRetire = selected.declaration.exports.contains("retire");
+    _hasTarget = selected.declaration.exports.contains("target");
     require(selected.requirements.contains("log-modifier-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == (_hasRetire ? 3 : 2) &&
+            selected.declaration.exports.size() == 2u + _hasRetire + _hasTarget &&
+            (!_hasTarget || matches("target", {ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Boolean)) &&
             (!_hasRetire || matches("retire", {ScriptKind::Integer}, ScriptKind::Boolean)) &&
             matches("commit", {ScriptKind::Number, ScriptKind::Integer}, ScriptKind::Integer) &&
             matches("advance", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean},
@@ -57,6 +59,22 @@ ScriptValue LogModifierRule::invoke(std::string_view operation, std::span<const 
     auto result = instance->invoke(operation, args, _cancellation);
     require(!_cancellation || !_cancellation->load());
     return result;
+}
+
+bool LogModifierRule::admitsTarget(LogModifierPhase phase, bool visible) {
+    const auto name = logModifierPhaseNames.at(static_cast<std::size_t>(phase));
+    require(!_failed && (!_cancellation || !_cancellation->load()));
+    const bool canCapture = visible && (phase == LogModifierPhase::Target || phase == LogModifierPhase::Editing);
+    if (!_hasTarget)
+        return canCapture;
+    try {
+        const std::array<ScriptValue, 2> args{std::string(name), visible};
+        const auto admitted = std::get<bool>(invoke("target", args));
+        require(!admitted || canCapture);
+        return admitted;
+    } catch (...) {
+        fail("target");
+    }
 }
 
 std::optional<LogModificationWork> LogModifierRule::commit(const AccessLogBank &bank, std::size_t slot, float version,

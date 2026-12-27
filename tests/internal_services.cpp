@@ -140,7 +140,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "logs-deleter-layout", "logs-undeleter-layout",
                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
-                                "logs-modifier-layout", "logs-modifier-retained",
+                                "logs-modifier-layout", "logs-modifier-retained", "logs-modifier-target-denied",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -237,7 +237,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (logModifier && (caseName.ends_with("-custom") || caseName.ends_with("-bad-caption") ||
-                            caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained"))
+                            caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained" ||
+                            caseName == "logs-modifier-target-denied"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
             caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
@@ -1282,6 +1283,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     require(desktop.messages().visible() && session.tasks()->selected() == handle &&
                                 !get("logmodifier_editor " + suffix) && *computer.logs == original &&
                                 !session.security()->progress.tracing, "Proxy denial opened a modifier editor");
+                    continue;
+                }
+                if (caseName == "logs-modifier-target-denied") {
+                    const auto *tool = session.logModifier(handle);
+                    require(tool && tool->phase == LogModifierPhase::Target && !session.tasks()->selected() &&
+                                !session.security()->progress.tracing && !get("logmodifier_editor " + suffix) &&
+                                *computer.logs == original && !desktop.messages().visible(),
+                            "Selected admission denial opened the editor or changed the target world");
                     continue;
                 }
                 require(!session.tasks()->selected() && !session.security()->progress.tracing &&

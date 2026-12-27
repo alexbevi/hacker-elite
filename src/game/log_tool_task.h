@@ -43,7 +43,6 @@ class LogUndeleterPresentation {
     virtual std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) = 0;
     virtual void publishWorld(const SessionState &preview, const std::function<void()> &publish) = 0;
 };
-enum class LogModifierPhase { Target, Editing, Working, Finished };
 struct LogModifierState {
     LogModifierPhase phase = LogModifierPhase::Target;
     std::optional<LogModificationDraft> draft;

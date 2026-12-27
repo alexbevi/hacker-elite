@@ -209,6 +209,8 @@ def variants(root, base, test_machine=False):
     shutil.copytree(Path(__file__).parent / "fixtures/rule-packs/logs-modifier-custom", root / "logs-modifier-custom")
     modifier_replacement(root / "logs-modifier-retained", base, lambda source: source.replace(
         "local function retire(units)\n    return true", "local function retire(units)\n    return false"))
+    modifier_replacement(root / "logs-modifier-target-denied", base, lambda source: source.replace(
+        'return visible and (phase == "target" or phase == "editing")', 'return false'))
     target = "log-modifier-window"
     modifier_modules = {"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"}
     modifier = view_pack(root, model["version"], "modifier-layout", target,

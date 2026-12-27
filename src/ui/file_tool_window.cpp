@@ -111,8 +111,7 @@ struct PhaseCaption {
     int millisPerGrapheme;
 };
 using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
-constexpr std::array<std::string_view, 4> modifierPhases{"target", "editing", "working", "finished"};
-using ModifierCaptions = std::array<std::string, modifierPhases.size()>;
+using ModifierCaptions = std::array<std::string, logModifierPhaseNames.size()>;
 
 enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorControlCount };
 constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
@@ -252,7 +251,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             return {};
         }},
         {"caption_route", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            auto &recipe = layout.modifierCaptions[roleIndex(modifierPhases, string(values[0]))];
+            auto &recipe = layout.modifierCaptions[roleIndex(logModifierPhaseNames, string(values[0]))];
             if (kind != FileToolKind::LogModifier || !recipe.empty() || string(values[1]).empty())
                 throw std::runtime_error("Invalid file editor caption route");
             recipe = string(values[1]);

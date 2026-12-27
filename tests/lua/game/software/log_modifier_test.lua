@@ -10,6 +10,14 @@ local function cases()
 end
 
 local function admission()
+  for _, phase in ipairs({"target", "editing"}) do
+    assert(host.target(phase, true))
+    assert(not host.target(phase, false))
+  end
+  for _, phase in ipairs({"working", "finished"}) do
+    assert(not host.target(phase, true))
+    assert(not host.target(phase, false))
+  end
   for _, version in ipairs({1.0, 2.0}) do
     for log_type = -1, 7 do
       assert(host.commit(version, log_type) == 50)

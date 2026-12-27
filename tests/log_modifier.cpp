@@ -4,6 +4,7 @@
 #include "game/log_undeleter.h"
 #include "game/session_account.h"
 #include <iostream>
+#include <utility>
 
 namespace {
 using namespace HackerElite;
@@ -62,6 +63,20 @@ void verifyPairedEdit(const ContentSet &content) {
           "Commit lost an allocated empty field or kept a partial UTF-8 character");
 }
 
+void verifyInvalidTarget(const ContentSet &content) {
+    for (const auto &[phase, visible] : {std::pair{LogModifierPhase::Target, false},
+                                         std::pair{LogModifierPhase::Working, true}}) {
+        LogModifierRule rule(content);
+        bool rejected = false;
+        try {
+            (void)rule.admitsTarget(phase, visible);
+        } catch (const std::runtime_error &) {
+            rejected = true;
+        }
+        check(rejected, "Provider admitted a missing row or interrupted pending work");
+    }
+}
+
 void verifyFailure(const ContentSet &content) {
     const AccessLog log{100, "40.0.0.1", "operator", 5, 1, {"50.0.0.1", std::nullopt, ""}};
     AccessLogBank bank;
@@ -107,7 +122,9 @@ int main(int argc, char **argv) try {
     const auto base = ContentSet::load({argv[2]}, &icu);
     verifyPairedEdit(base);
     verifyStatement(base);
-    verifyFailure(ContentSet::load({argv[2], argv[3]}, &icu));
+    const auto invalid = ContentSet::load({argv[2], argv[3]}, &icu);
+    verifyInvalidTarget(invalid);
+    verifyFailure(invalid);
     return 0;
 } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
