@@ -51,6 +51,22 @@ def fixtures(root, base):
         "retired-registry": 'error("obsolete event registry should not execute")',
     })
 
+    for name, body in {
+        "interest-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
+        "interest-handler-defer": "host.reschedule(deadline + 2592000 + 45)",
+        "interest-handler-drop": "host.charge_loan_interest()",
+    }.items():
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        handler = "events.loan-interest"
+        pack["behaviors"] = {"event": dict(manifest["behaviors"][handler], script="scripts/flow.lua")}
+        pack["replacements"] = {f"hacker-elite:{handler}": "event"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/flow.lua").write_text(
+            'return {accepts=function(payload) return payload=="" end,'
+            f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
+
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {
         "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",

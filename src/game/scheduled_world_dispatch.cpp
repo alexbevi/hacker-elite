@@ -284,6 +284,7 @@ private:
         bool mustConsume = false;
     };
     static std::span<const PackEventAdapter> packEventAdapters();
+    void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(const WorldEvent &event);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
@@ -342,14 +343,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionGeneration(); },
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return dispatch._security._generation.nextDeadline(date);
-            }},
-        {WorldEventKind::LoanInterest,
-            [](ScheduledDispatch &dispatch, const WorldEvent &event) {
-                dispatch._after.loanInterestNext = event.date;
-                dispatch._after = dispatch._security._interest.prepareEvent(dispatch._after, dispatch._interestAccounts);
-            },
-            [](ScheduledDispatch &dispatch, std::uint32_t) {
-                return dispatch._after.loanInterestNext.value();
             }},
         {WorldEventKind::NpcMissionDispatch,
             [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyNpcMission(event); },
@@ -425,6 +418,31 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     return std::move(_effects);
 }
 
+void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(std::vector<ScriptHostFunction> &actions,
+                                                                const WorldEvent &event, bool &applied) {
+    if (event.pack->owner != "hacker-elite" || event.pack->name != "loan-interest") return;
+
+    using enum ScriptKind;
+    const auto successor = [this]() -> ScriptValue {
+        return std::int64_t(_after.loanInterestNext.value());
+    };
+    const auto charge = [this, &applied, deadline = event.date, successor]() -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        _after.loanInterestNext = deadline;
+        _after = _security._interest.prepareEvent(_after, _interestAccounts);
+        return successor();
+    };
+    actions.push_back({"charge_loan_interest", {}, Integer, [charge](auto) { return charge(); }});
+    actions.push_back({"apply", {}, Nil, [charge](auto) -> ScriptValue {
+        (void)charge();
+        return {};
+    }});
+    actions.push_back({"next_deadline", {}, Integer, [successor, &applied](auto) -> ScriptValue {
+        if (!applied) throw std::runtime_error("Interest deadline requires the event effect");
+        return successor();
+    }});
+}
+
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (!event.pack) throw std::runtime_error("Unknown scheduled world event");
 
@@ -432,7 +450,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool growthApplied = false;
     bool feeApplied = false;
     bool recentHacksApplied = false;
+    bool interestApplied = false;
     if (event.pack->stateless) {
+        addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
         const auto cancellation = _security._cancellation;
         const auto handler = content.behavior(event.pack->owner + ":events." + event.pack->name);

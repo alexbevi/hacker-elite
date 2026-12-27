@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move loan-interest event dispatch into Lua.**
-Let the pack handler invoke the selected interest rule and request its
-successor. Preserve the required interest phase, ordered account changes,
-and ties across a saved replay.
+**Move offer-expiry event dispatch into Lua.**
+Let the pack handler invoke the selected expiry rule and request the next
+check. Verify offer and housekeeping effects, rollback and tied ordering
+under default and replacement handlers.
 
 ## Desktop and core simulation priorities
 

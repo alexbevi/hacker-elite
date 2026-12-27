@@ -13,9 +13,13 @@ BankLoanInterest activates the selected provider through ContentSet::activate;
 its borrowed ContentSet and selected BankLoanTerms must outlive it. One evaluate
 call handles one admitted event, including an empty captured account list.
 The [stateless pack event](sessions.md#stateless-pack-events) `loan-interest`
-uses `hacker-elite:events.loan-interest` and the
-[shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-to apply the selected interest rule and request its successor.
+uses its [Lua handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua).
+`host.charge_loan_interest()` can run once per interest event. It stages the
+selected rule's charges and returns its proposed successor from the saved
+deadline. The handler decides whether to collect and which later deadline
+to request with `host.reschedule(date)`. The completed queue requires at
+least one pending interest event. Existing handlers can still use
+`host.apply()` followed by `host.next_deadline()`.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

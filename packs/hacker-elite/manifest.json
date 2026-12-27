@@ -1954,7 +1954,7 @@
       "state_schema": null
     },
     "events.loan-interest": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/bank/loan_interest_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

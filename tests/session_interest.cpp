@@ -14,6 +14,7 @@
 #include <iostream>
 #include <map>
 #include <source_location>
+#include <span>
 #include <tuple>
 
 using namespace HackerElite;
@@ -200,7 +201,7 @@ void catchUp(const ContentSet &content, const fs::path &root) {
         small.session.commitSecurity(next);
     }
 }
-void pairedInterest(const ContentSet &content, const fs::path &root) {
+void pairedInterest(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
     constexpr auto kind = WorldEventKind::LoanInterest;
     for (const auto gap : {0u, 1u}) {
         Fixture f(content, root / (gap ? "staggered-interest" : "tied-interest"));
@@ -279,6 +280,38 @@ void pairedInterest(const ContentSet &content, const fs::path &root) {
                     second.date == due + gap + 1 && second.body.arguments.at("interest") == MessageArgument{std::int64_t(101)} &&
                     second.body.arguments.at("loan") == MessageArgument{std::int64_t(3151)},
                 "Paired interest notices changed amount or order");
+        if (!gap) {
+            const auto files = disk(f.home);
+            for (const std::string_view provider : {"interest-handler-legacy", "interest-handler-defer",
+                                                    "interest-handler-drop"}) {
+                const auto selected = ContentSet::load({base, root / provider}, &data);
+                auto opened = prepareSession(storage, selected, f.profile, {});
+                GameSession replay;
+                replay.publish(opened, selected);
+                auto &live = *replay.state();
+                live.date = due + 1;
+                live.worldNextUpdate = due;
+                if (provider == "interest-handler-drop") {
+                    const auto before = encodeSessionRecord(live, selected);
+                    rejects([&] { (void)replay.prepareWorldUpdate(); });
+                    require(encodeSessionRecord(live, selected) == before,
+                            "Dropping the required interest phase published staged charges");
+                } else {
+                    auto update = replay.prepareWorldUpdate();
+                    replay.commitSecurity(update);
+                    if (provider == "interest-handler-legacy") {
+                        require(live.sameWorld(charged), "The legacy handler diverged on tied interest");
+                    } else {
+                        auto deferred = expected;
+                        for (auto &event : std::span(deferred.events).first(2)) event.date += 45;
+                        require(live.worldSchedule == deferred && live.loanInterestNext == due + period + 45 &&
+                                    live.account.loan == 3000 && live.messages.size() == messages && live.randomSeed == random,
+                                "Replacement handler could not defer the tied interest charges");
+                    }
+                }
+                require(disk(f.home) == files, "Interest handler replay wrote the saved profile");
+            }
+        }
         reopen();
     }
 }
@@ -595,7 +628,7 @@ int main(int argc, char *argv[]) {
         registration(data, content, base, root);
         defaults(content, root);
         catchUp(content, root);
-        pairedInterest(content, root);
+        pairedInterest(data, content, base, root);
         selected(data, base, root, examples);
         failures(data, content, base, root);
         staleWorldFields(content, root);
