@@ -1993,14 +1993,17 @@ public:
 
     template <typename Page>
     void publish(std::unique_ptr<Page> page) {
-        static_assert(noexcept(page->start()), "Publication requires a non-throwing page start");
         if (_desktop._expandedActive) {
             _desktop._map->setAnimation(_animation);
             _desktop._expanded->clearStatus();
         }
         _desktop._expandedActive = false;
         _desktop.clearRemote();
-        _desktop._remotePage.install(std::move(page)).start();
+        auto &installed = _desktop._remotePage.install(std::move(page));
+        if constexpr (requires { installed.start(); }) {
+            static_assert(noexcept(installed.start()), "Publication requires a non-throwing page start");
+            installed.start();
+        }
         _controls.commit();
     }
 
@@ -2876,27 +2879,18 @@ void Desktop::installConnectionFailure(Connection &connection) {
     const auto outcome = connection.change.outcome();
     if (!live() || outcome == ConnectionOutcome::Allowed || connection.candidate.connected)
         throw std::logic_error("Connection failure requires a rejected dial");
-    auto removed = _remotePage.registrations();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
     const std::string reason = outcome == ConnectionOutcome::Offline ? "offline" : "private";
-    auto notice = prepareGatewayForm({"gateway.connection-failure", connection.candidate.route.front(), {reason}, {}, _now});
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    const std::array<ScriptValue, 1> args{reason};
+    auto operation = _shared->content->invokeView("hacker-elite:rejected-dial", "handle", args, {});
+    if (operation.empty() || operation.size() > 128)
+        throw std::runtime_error("Invalid rejected dial form");
+
+    RemotePageReplacement replacement(*this);
+    auto notice = prepareGatewayForm({std::move(operation), connection.candidate.route.front(), {reason}, {}, _now});
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
     _map->publishConnectionCaption(std::move(connection.mapCaption));
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(notice));
-    replacement.commit();
+    replacement.publish(std::move(notice));
 }
 void Desktop::installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote) {
     if (!live() || (!_session->state()->connected && !publishRemote) ||

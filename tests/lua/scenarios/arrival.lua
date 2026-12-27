@@ -1,7 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local server, relay, private = "234.773.0.666", "128.185.0.8", "128.185.0.4"
 local directory = "458.615.48.651"
-local quick_links = {quick = server, rejected = private, directory = directory}
+local quick_links = {
+  quick = server, directory = directory, rejected = private,
+  ["rejected-routed"] = private, ["rejected-bad-form"] = private,
+}
 local dialler, subtitle = "dialler.number", "publicserver_subtitle"
 local links = "linksscreen_link 0"
 
@@ -9,6 +12,8 @@ local function cases()
   for _, name in ipairs({"direct", "quick", "directory", "invalid", "rejected"}) do
     host.scenario(name, "en", "alternate-arrival", "", "", 12345, false)
   end
+  host.scenario("rejected-routed", "en", "rejected-routed", "", "", 12345, false)
+  host.scenario("rejected-bad-form", "en", "rejected-bad-form", "", "", 12345, false)
   host.scenario("public-glyph", "en", "connect-public-glyph", "", "", 12345, false)
   host.scenario("public-conflict", "en", "", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
@@ -50,6 +55,8 @@ local function rollback(name, previous, foreign, world)
   assert(host.modal() and error ~= "", name)
   if name == "invalid" then
     assert(host.contains(error, "Unsupported connection landing for gateway"), error)
+  elseif name == "rejected-bad-form" then
+    assert(host.contains(error, "Editable form cannot request a data source or parent"), error)
   end
   assert(host.fact("connected") == 0 and host.record() == world)
   assert(host.control(links) == previous and not host.exists("publicserver_message"))
@@ -61,7 +68,9 @@ local function rollback(name, previous, foreign, world)
 end
 
 local function run(name)
-  if name == "rejected" then host.private_site(relay, private, true) end
+  if name == "rejected" or name == "rejected-routed" or name == "rejected-bad-form" then
+    host.private_site(relay, private, name == "rejected")
+  end
   host.set("speed", 1)
   host.save()
   host.reopen()
@@ -85,6 +94,12 @@ local function run(name)
   elseif name == "rejected" then
     assert(host.fact("connected") == 0 and host.exists("messagescreen_click 0 127.0.0.1"), host.diagnostic())
     assert(not host.modal() and not host.exists("publicserver_option0"))
+  elseif name == "rejected-routed" then
+    assert(host.caption("dialogscreen_subtitle") == "Log on complete", host.diagnostic())
+    assert(host.fact("connected") == 0 and host.hop(0) == "127.0.0.1" and host.hop(1) == "")
+    assert(host.principal() == "" and not host.has_security() and not host.modal())
+    click("okbutton 0 0 127.0.0.1")
+    assert(host.exists(links))
   else
     rollback(name, previous, foreign, world)
   end

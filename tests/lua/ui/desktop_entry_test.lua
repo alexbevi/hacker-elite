@@ -7,15 +7,15 @@ local function cases()
 end
 
 local function entry_forms()
-  assert(host.desktop_entry("booted") == "gateway.boot")
-  assert(host.desktop_entry("restored") == "gateway.restore")
-  assert(host.desktop_entry("gateway-exchanged") == "gateway.upgrade")
+  assert(host.view_decision("booted") == "gateway.boot")
+  assert(host.view_decision("restored") == "gateway.restore")
+  assert(host.view_decision("gateway-exchanged") == "gateway.upgrade")
   return nil
 end
 
 local function recovery()
   host.expect_text("reconnect", "234.773.0.666")
-  assert(host.desktop_entry("gateway-recovered") == "gateway.upgrade")
+  assert(host.view_decision("gateway-recovered") == "gateway.upgrade")
   return nil
 end
 

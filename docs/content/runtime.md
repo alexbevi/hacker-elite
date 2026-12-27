@@ -246,9 +246,9 @@ The site describes the dialled host. For example, `company-public` opens
 The choice grants no access. UserID cannot bypass a required challenge.
 Desktop prepares the page before committing the connection. Empty,
 incompatible or failed choices leave the previous page and route intact.
-Continuing or reloading a page never asks for a new landing. Rejected
-dials open `gateway.connection-failure` directly. The account shortcut
-uses its own checked bank transition.
+Continuing or reloading a page never asks for a new landing. Rejected dials
+use the [rejection policy](authentication.md#connection-admission). An admitted
+account shortcut uses its own checked bank transition.
 
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.

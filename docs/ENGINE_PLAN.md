@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select rejected dial presentation in Lua.**
-Let the pack choose the form and message for an offline or private
-destination. Preserve checked connection outcomes and rollback on view failure.
+**Select disconnect notices in Lua.**
+Let the pack choose the form after a connection closes. Preserve the checked
+disconnect, lost-authentication details and live map handoff.
 
 ## Desktop and core simulation priorities
 

@@ -10,13 +10,25 @@ from pathlib import Path
 from initial_loading import dialler_images
 from map_handoff import fixtures as map_fixtures
 from public_server_menu_fixture import menu_images
-from view_fixture import registration_fixture, reload_fixture
+from view_fixture import registration_fixture, reload_fixture, view_pack
 
 
 def fixtures(root, base):
     map_fixtures(root, base)
     dialler_images(root)
     menu_images(root)
+    for name, operation in [
+        ("rejected-routed", "gateway.restore"),
+        ("rejected-bad-form", "gateway.exchange"),
+    ]:
+        pack = view_pack(root, "0.1.0", name, "rejected-dial")
+        (pack / "layout.lua").write_text(f'''local function empty() return "" end
+        local function handle(outcome)
+          assert(outcome == "offline", "Expected the offline outcome")
+          return "{operation}"
+        end
+        return {{open = empty, compose = empty, handle = handle}}
+        ''', encoding="utf-8")
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),

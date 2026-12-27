@@ -2110,16 +2110,21 @@ invoke admission and remains available after a rule failure. A rejected candidat
 never creates an active principal or a briefly visible connected target.
 
 An admitted map or quick-link dial asks the [game entry](runtime.md#game-entry)
-for its first screen. Rejection bypasses that choice. Desktop prepares the
-final header, map and `gateway.connection-failure` before publishing a rejected dial.
-Preparation failure preserves the previous page and session. The
-[view](../../packs/hacker-elite/src/ui/screens/connection_failure.lua) receives
+for its first screen. The [rejected dial policy](../../packs/hacker-elite/src/app/rejected_dial.lua)
+instead receives `handle(outcome)` with `offline` or `private`, including
+on the account shortcut. It returns a registered form operation with no data
+source or parent. Desktop prepares the form, header and map before committing
+the already-checked outcome. A failed selection or preparation preserves the
+previous page and session.
+
+The default returns `gateway.connection-failure`. The
+[form](../../packs/hacker-elite/src/ui/screens/connection_failure.lua) receives
 `compose(page, address, initial, count, selected, changed, outcome)` with
-the local gateway address and either `offline` or `private`. It returns
-`"form"` and selects `desktop.gateway.connection.<outcome>.{title,subtitle,body}`.
+the local gateway address and the original outcome. It returns `"form"`
+and selects `desktop.gateway.connection.<outcome>.{title,subtitle,body}`.
 The message reveals over 2000 ms. The [shared dismissal controls](security.md#disconnection-notice)
-return to Links even during the reveal. F5 keeps the original outcome and
-reveal start time without retrying admission or writing a save.
+return to Links even during the reveal. F5 keeps the selected operation,
+outcome and reveal start time without retrying admission or writing a save.
 
 ### Internal Services administrator File Server
 
