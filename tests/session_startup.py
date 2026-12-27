@@ -47,6 +47,8 @@ def fixtures(root, base):
         ("opening-schedule-too-early", "session.opening-schedule", "opening-schedule-flow-v1", "prepare",
          "return {prepare = function(campaign) assert(campaign); host.prepare_interest_deadline(); "
          "host.prepare_campaign(); host.prepare_notifications(); return nil end}"),
+        ("opening-register-too-early", "session.opening-finalization", "opening-finalization-v1", "finish",
+         "return {finish = function(checkpoint) assert(checkpoint); host.warm_up(); host.register_player(); return nil end}"),
     ):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move connected-checkpoint finalization into the Lua opening sequence.**
-Let the pack coordinate warm-up, the first menu sweep when required, Player
-registration and closing the opening route. Preserve the private candidate,
-the selected gateway position and retry behavior.
+**Move new-world actor preparation into the Lua session sequence.**
+Let Lua request NPC facts, actor indexing, and the initial ratings, connection
+and mail state on the private candidate. Preserve the bundled order and RNG
+handoff, and retain lazy repair on restore.
 
 ## Desktop and core simulation priorities
 

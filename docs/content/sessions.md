@@ -139,8 +139,16 @@ world.
 A checkpoint restored after a restart prepares a world at connection if it
 has no saved world. Opening also prepares at connection when early preparation
 fails or the initializer uses the selected gateway location during setup.
-With no live menu frame, this path checks the world gate at the final warm-up
-date before opening the pending Player account.
+The selected stateless `hacker-elite:session.opening-finalization` rule
+requires `opening-finalization-v1` and exports
+`finish(at_checkpoint, first_sweep, selected_gateway, public_route_opened) -> nil`.
+It calls `warm_up()` on the private candidate. At a connected checkpoint with
+a pending Player account, `check_first_sweep()` checks the world gate at the
+final warm-up date before `register_player()`. The flow then uses
+`place_selected_gateway()` if preparation reserved a temporary location, and
+`close_opening_route()` if the route was opened. For an opening in the menus,
+the later menu actions handle registration, placement and the route. A missing,
+duplicate or out-of-order finalization step rejects the private candidate.
 The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
 records the sweeps on both sides of registration. Loan interest sees an empty
 Player account list during warm-up and while bank registration is pending.

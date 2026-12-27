@@ -256,6 +256,53 @@ void closeOpeningRoute(const ContentSet &content, SessionState &state, std::stri
         AccessLogRule(content, std::move(cancellation)).recordOpeningEvent(state, AccessLogEvent::Disconnect);
 }
 
+struct OpeningFinalization {
+    std::int32_t registeredRank;
+    std::optional<WorldPoint> selectedGateway;
+    bool publicRouteOpened;
+};
+
+void finalizeOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
+                          const Resources::Reader &resources, const OpeningFinalization &opening,
+                          const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.opening-finalization";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto finish = exports.find("finish");
+    if (!selected.requirements.contains("opening-finalization-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || finish == exports.end() || finish->second.result != Nil ||
+        !std::ranges::equal(finish->second.arguments, std::array{Boolean, Boolean, Boolean, Boolean}))
+        throw std::runtime_error("Invalid opening finalization contract");
+
+    constexpr unsigned warmup = 1u << 0, sweep = 1u << 1, registration = 1u << 2, gateway = 1u << 3, route = 1u << 4;
+    const bool atCheckpoint = !state.unregisteredOpening();
+    const bool checkFirstSweep = atCheckpoint && state.pendingPlayerBank.has_value();
+    const auto placeGateway = opening.selectedGateway ? gateway : 0;
+    const unsigned required = warmup | placeGateway | (checkFirstSweep ? sweep : 0) |
+        (atCheckpoint ? registration : 0) | (atCheckpoint && opening.publicRouteOpened ? route : 0);
+
+    SessionSecurity security(content, state, cancellation, resources);
+    OpeningSteps steps("Opening finalization", required, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("warm_up", warmup, 0, [&] { security.warmUp(state, source); }),
+        steps.bind("check_first_sweep", sweep, warmup, [&] { security.advanceOpening(state, source); }),
+        steps.bind("register_player", registration, warmup | (required & sweep), [&] {
+            state = completeOpeningRegistration(content, std::move(state), opening.registeredRank, cancellation);
+        }),
+        steps.bind("place_selected_gateway", gateway, warmup | (required & registration), [&] {
+            state.hosts.front().location = *opening.selectedGateway;
+        }),
+        steps.bind("close_opening_route", route, registration | placeGateway, [&] {
+            closeOpeningRoute(content, state, "connected-checkpoint", cancellation);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 4> args{
+        atCheckpoint, checkFirstSweep, opening.selectedGateway.has_value(), opening.publicRouteOpened,
+    };
+    steps.invoke(*rule, "finish", args);
+}
+
 constexpr std::string_view softwareLaunchRouter = "hacker-elite:software.launch-routing";
 
 std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
@@ -678,17 +725,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     disconnect(*state);
     if (registeredRank) {
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
-        SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
-        openingSecurity.warmUp(*state, *worldSource);
-        if (!state->unregisteredOpening()) {
-            // An opening prepared at connection has no menu frame before registration.
-            if (state->pendingPlayerBank) openingSecurity.advanceOpening(*state, *worldSource);
-            *state = completeOpeningRegistration(content, std::move(*state), *registeredRank, cancellation);
-        }
-        if (selectedGateway)
-            state->hosts.front().location = *selectedGateway;
-        if (publicRouteOpened && !state->unregisteredOpening())
-            closeOpeningRoute(content, *state, "connected-checkpoint", cancellation);
+        finalizeOpeningWorld(content, *state, *worldSource, runtimeResources,
+                             {*registeredRank, selectedGateway, publicRouteOpened}, cancellation);
     }
     if (origin == SessionOrigin::Created && !content.missions().empty())
         *state = prepareMissionContributions(content, *state, cancellation);

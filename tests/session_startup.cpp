@@ -9836,23 +9836,44 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
                 std::ranges::all_of(world.computers, [](const auto &computer) { return computer.logs.has_value(); }),
             "Selected late world flow lost birth order or log banks");
 
+    const auto verifyRejected = [&](auto prepare, std::string_view message) {
+        const auto before = snapshot(home);
+        bool rejected = false;
+        try {
+            prepare();
+        } catch (const std::runtime_error &error) {
+            if (std::string_view(error.what()) != message) throw;
+            rejected = true;
+        }
+        require(rejected && snapshot(home) == before, "Invalid phase order succeeded or wrote a partial opening");
+    };
     const auto duplicate = root / "boot-fixtures/late-world-duplicate";
     const auto earlyCampaign = root / "boot-fixtures/opening-schedule-too-early";
     for (const auto &[pack, message] : std::array{
              std::pair{duplicate, "Late world opening step is unavailable"},
              std::pair{earlyCampaign, "Opening schedule step is unavailable"}}) {
         const auto invalid = ContentSet::load({base, pack}, &shared.data);
-        bool rejected = false;
-        try {
+        verifyRejected([&] {
             (void)prepareUnregisteredOpening(storage, invalid, shared.defconMap, SessionRandom(12345), reader, 100);
-        } catch (const std::runtime_error &error) {
-            if (std::string_view(error.what()) != message) throw;
-            rejected = true;
-        }
-        require(rejected && fs::is_empty(home), "Invalid phase order succeeded or wrote a partial opening");
+        }, message);
     }
 
-    const auto unusedFlows = ContentSet::load({base, duplicate, earlyCampaign}, &shared.data);
+    const auto earlyRegistration = root / "boot-fixtures/opening-register-too-early";
+    const auto invalidCheckpoint = ContentSet::load({base, earlyRegistration}, &shared.data);
+    auto checkpoint = saved.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Could not create the finalization fixture checkpoint");
+    const auto mask = loadSessionMask(reader, saved.profile.gateway.defcon);
+    const CompanyWorldSource source{[&] { return mask; }, [read = reader](std::string_view key) { return read.read(key); }};
+    verifyRejected([&] {
+        (void)prepareSession(storage, invalidCheckpoint, saved.profile, [&](auto stop) {
+            return createOpeningSession(invalidCheckpoint, saved.profile, mask, SessionRandom(12345), std::move(stop));
+        }, {}, &source, reader);
+    }, "Opening finalization step is unavailable");
+
+    const auto unusedFlows = ContentSet::load({base, duplicate, earlyCampaign, earlyRegistration}, &shared.data);
     const auto restored = prepareSession(*shared.sessions, unusedFlows, saved.profile, {}, {}, nullptr, reader);
     require(restored.state()->sameWorld(saved), "Restore reran an opening phase or changed captured facts");
 }

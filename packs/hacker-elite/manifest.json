@@ -17,6 +17,7 @@
     "opening-registration-flow-v1",
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
+    "opening-finalization-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",
@@ -486,6 +487,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.opening-finalization": {
+      "script": "src/game/world/opening_finalization.lua",
+      "state_schema": null,
+      "exports": {
+        "finish": {"function": "finish", "arguments": ["boolean", "boolean", "boolean", "boolean"], "result": "nil"}
       }
     },
     "world.opening-public-connection": {
