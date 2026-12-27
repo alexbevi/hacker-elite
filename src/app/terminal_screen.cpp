@@ -31,23 +31,20 @@ ViewForm::Model TerminalScreen::report(const CatalogLoginData &shared, const Ses
     return model;
 }
 
-ViewForm::Model TerminalScreen::ending(const CatalogLoginData &shared, const SessionText &reason, bool released,
-                                      std::uint32_t now) {
-    auto model = page("ending", now);
+ViewForm::Model TerminalScreen::liveEnding(const CatalogLoginData &shared, std::string operation,
+                                          const SessionText *reason, bool released, std::uint32_t now) {
+    auto model = page(std::move(operation), now);
     model.timed = true;
-    model.extra = {reason.behavior, reason.key, released};
-    bindReason(model, shared, reason);
+    if (reason) {
+        model.extra = {reason->behavior, reason->key, released};
+        bindReason(model, shared, *reason);
+    }
     return model;
 }
 
-ViewForm::Model TerminalScreen::gatewayLoss(std::uint32_t now) {
-    auto model = page("gateway.loss", now);
-    model.timed = true;
-    return model;
-}
-
-TerminalScreen::TerminalScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, ViewForm::Model model)
+TerminalScreen::TerminalScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, Kind kind, ViewForm::Model model)
     : FormScreen(renderer, shared, *shared.content, std::move(model), shared.assets->theme.color("Background").rgb()),
+      _kind(kind),
       _quicksaves(renderer, shared, buttons, messages, QuicksaveBar::Placement::Recovery) {}
 
 void TerminalScreen::reload(const ContentSet &content, std::uint32_t now) {

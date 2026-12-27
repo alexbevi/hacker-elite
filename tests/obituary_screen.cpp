@@ -373,7 +373,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     auto highBits = frozen;
     highBits.specialMissions = (1 << 30) | 2;
     {
-        TerminalScreen report(*renderer, *shared, TerminalScreen::report(*shared, highBits, 0));
+        TerminalScreen report(*renderer, *shared, TerminalScreen::Kind::SavedReport,
+                              TerminalScreen::report(*shared, highBits, 0));
         require(report.buttons.get("obituary_award 1") && !report.buttons.get("obituary_award 0") &&
                     !report.buttons.get("obituary_award 30") &&
                     report.buttons.get("obituary_numberoutof")->caption == "(1 out of 12)",

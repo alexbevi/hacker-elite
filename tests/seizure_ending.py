@@ -11,6 +11,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from obituary_screen import fixtures
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 if __name__ == '__main__':
     binary,data,base = (Path(x).resolve() for x in sys.argv[1:4])
@@ -27,6 +28,12 @@ if __name__ == '__main__':
         pressed.parent.mkdir(parents=True,exist_ok=True)
         pressed.write_bytes(tiff(40,40,3,bytes((20,220,50))*1600))
         model=json.loads((base/'manifest.json').read_text())
+        route = view_pack(root, model['version'], 'bad-ending-route', 'live-ending-destination')
+        (route / 'layout.lua').write_text("""return {handle = function(kind, reason)
+  assert(kind == "fatal" and reason ~= "")
+  return "missing.ending"
+end}
+""", encoding="utf-8")
         for name, handlers in {
             'seizure-handler-legacy': {'events.gateway-seizure-warning': 'host.apply()',
                                        'events.gateway-seizure': 'host.apply()'},

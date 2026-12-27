@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move live ending destination selection into Lua.**
-Select the interstitial from the prepared outcome before the host preflights
-it and commits the save. Verify that gateway loss remains playable after
-restore and that fatal outcomes retain the frozen report and recovery path.
+**Move opening world event eligibility into Lua.**
+Replace the native per-event admission list with the pack's world schedule
+policy, using prepared world facts and the saved queue. Preserve
+existing save deadlines and insertion order, and keep event validation and
+queue publication in the host.
 
 ## Desktop and core simulation priorities
 

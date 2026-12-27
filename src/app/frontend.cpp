@@ -974,7 +974,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
                 stage = "prepare saved obituary view";
                 std::optional<OnboardingProfile> preparedProfile{profile};
                 auto report = std::make_unique<TerminalScreen>(*_renderer, *_shared,
-                    TerminalScreen::report(*_shared, obituary, now));
+                    TerminalScreen::Kind::SavedReport, TerminalScreen::report(*_shared, obituary, now));
                 std::optional<TerminalRecovery> recovery;
                 if (destination == TerminalDestination::RecoverableReport) {
                     recovery.emplace(TerminalRecovery{profile, terminal->generation()});
@@ -1262,16 +1262,28 @@ void Frontend::promptBootRetry(std::uint32_t now) {
 }
 
 void Frontend::bindTerminalPublication(Desktop &desktop) {
-    const auto publish = [this](ViewForm::Model model, const OnboardingProfile *profile,
-                                const Desktop::TerminalAcceptance &accept) {
+    desktop.setTerminalPublication([this](Desktop::LiveEnding kind, const SessionState &after, std::uint32_t now,
+                                          const Desktop::TerminalAcceptance &accept) {
         const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
-        const auto now = model.start;
-        auto next = std::make_unique<TerminalScreen>(*_renderer, *_shared, std::move(model));
+        const bool fatal = kind == Desktop::LiveEnding::Fatal;
+        if (fatal && (!after.obituary || after.obituary->demo || after.obituary->warez))
+            throw std::runtime_error("Ordinary terminal publication is unavailable");
+        const auto *reason = fatal ? &after.obituary->reason : nullptr;
+        const std::array<ScriptValue, 2> args{std::string(fatal ? "fatal" : "gateway-loss"),
+                                              reason ? reason->key : std::string{}};
+        const auto route = _shared->content->activateView("hacker-elite:live-ending-destination");
+        auto operation = std::get<std::string>(route->invoke("handle", args));
+        if (operation.empty() || operation.size() > 256)
+            throw std::runtime_error("Invalid live ending destination");
+        const bool released = fatal && revelationReleased(*_shared->content, after);
+        auto model = TerminalScreen::liveEnding(*_shared, std::move(operation), reason, released, now);
+        const auto screen = fatal ? TerminalScreen::Kind::FatalEnding : TerminalScreen::Kind::GatewayLoss;
+        auto next = std::make_unique<TerminalScreen>(*_renderer, *_shared, screen, std::move(model));
         std::optional<TerminalRecovery> recovery;
-        if (profile) {
-            recovery.emplace(TerminalRecovery{*profile, 0});
+        if (fatal) {
+            recovery.emplace(TerminalRecovery{after.profile, 0});
             try {
-                next->setQuicksaves(readQuicksaves(*profile));
+                next->setQuicksaves(readQuicksaves(after.profile));
             } catch (...) {
                 reportSessionFailure("Quicksaves", "prepare ending controls", std::current_exception());
             }
@@ -1284,17 +1296,6 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         next->form.startTimers(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
         _pendingTerminal = std::move(next);
         if (result.cleanup) std::fputs("Hacker Elite: Ending saved; staging cleanup needs attention\n", stderr);
-    };
-    desktop.setGatewayLossPublication([publish](const SessionState &, std::uint32_t now,
-                                               const Desktop::TerminalAcceptance &accept) {
-        publish(TerminalScreen::gatewayLoss(now), nullptr, accept);
-    });
-    desktop.setTerminalPublication([this, publish](const SessionState &after, std::uint32_t now,
-                                                  const Desktop::TerminalAcceptance &accept) {
-        if (!after.obituary || after.obituary->demo || after.obituary->warez)
-            throw std::runtime_error("Ordinary terminal publication is unavailable");
-        const auto released = revelationReleased(*_shared->content, after);
-        publish(TerminalScreen::ending(*_shared, after.obituary->reason, released, now), &after.profile, accept);
     });
 }
 std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now) {
@@ -1466,7 +1467,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         _terminal = std::move(_pendingTerminal);
         _autosaveNotice.reset(); _exitSaveFailed.reset();
         _onboardingProfile.reset(); _registrationDraft.reset();
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", connectionLost() ? "connection-lost" : "disavowed");
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered live ending");
         return;
     }
     serviceSounds(_desktop->takeSoundCommands());

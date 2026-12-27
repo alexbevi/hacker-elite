@@ -233,6 +233,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"terminal_session_destination", {Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"live_ending_destination", {String, String}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"onboarding_connection_route", {String, String, String}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

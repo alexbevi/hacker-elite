@@ -260,7 +260,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto script = Detail::readFile(root / "ending.lua", 65536);
     const auto brief = ContentSet::load({base, root / "brief-ending"}, &shared->data);
     const auto timing = [&](std::string variant, ViewForm::Model model) {
-        TerminalScreen screen(*renderer, *shared, std::move(model));
+        const auto kind = variant == "loss" ? TerminalScreen::Kind::GatewayLoss : TerminalScreen::Kind::FatalEnding;
+        TerminalScreen screen(*renderer, *shared, kind, std::move(model));
         screen.form.startTimers(1750);
         screen.draw();
         using enum ScriptKind;
@@ -318,10 +319,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     };
     const SessionText ordinary{"hacker-elite:world.gateway-seizure", "hacker-elite:seizure.disavowed.reason", {}};
     for (const auto variant : {"ordinary", "late", "reload", "slots"})
-        timing(variant, TerminalScreen::ending(*shared, ordinary, false, 100));
-    timing("loss", TerminalScreen::gatewayLoss(100));
-    for (const auto key : {"hacker-elite:plot.revelation-victory.ending", "hacker-elite:plot.revelation-deadline.arc-defeat"})
-        timing("campaign", TerminalScreen::ending(*shared, {std::string(plotSceneTarget), key, {}}, false, 100));
+        timing(variant, TerminalScreen::liveEnding(*shared, "ending", &ordinary, false, 100));
+    timing("loss", TerminalScreen::liveEnding(*shared, "gateway.loss", nullptr, false, 100));
+    for (const auto key : {"hacker-elite:plot.revelation-victory.ending", "hacker-elite:plot.revelation-deadline.arc-defeat"}) {
+        const SessionText reason{std::string(plotSceneTarget), key, {}};
+        timing("campaign", TerminalScreen::liveEnding(*shared, "ending", &reason, false, 100));
+    }
     enum class LiveEnding {
         Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
         DefeatThenVictory, VictoryThenDefeat, PairedVictory
@@ -453,6 +456,17 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 front.update(100);
                 require(front.desktop() && front.session()->sameWorld(before) && files(root / "active") == saved,
                         "A failing scene published the campaign ending or reward");
+            }
+            select({base, root / "campaign-ending", root / "bad-ending-route"});
+            {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                require(front.desktop() && front.session(), "Invalid ending route fixture did not restore Desktop");
+                const auto before = *front.session();
+                const auto saved = files(root / "active");
+                front.update(100);
+                require(front.desktop() && front.session()->sameWorld(before) && files(root / "active") == saved,
+                        "An unregistered ending route changed the live world or saved the ending");
             }
             select({base, root / "campaign-ending"});
         }

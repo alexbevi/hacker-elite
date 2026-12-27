@@ -20,6 +20,12 @@ def fixture(root, base):
     fixtures(root, base)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
+    (ending / "layout.lua").write_text("""return {handle = function(kind, reason)
+  assert(kind == "gateway-loss" and reason == "")
+  return "ending"
+end}
+""", encoding="utf-8")
     sensor = view_pack(root, model["version"], "sensor-view", "motion-sensor-window",
                        {"busy": message("Movement detected")})
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/motion_sensor.lua", sensor / "layout.lua")

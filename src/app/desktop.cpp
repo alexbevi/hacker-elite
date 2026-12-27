@@ -3947,7 +3947,7 @@ void Desktop::publishTerminalWorld(WorldUpdateId id, const SessionState &after) 
     if (!_terminalPublication || !_shared->sessions)
         throw std::logic_error("Terminal presenter is unavailable");
     bool accepted = false;
-    _terminalPublication(after, _now, [this, id, &accepted] {
+    _terminalPublication(LiveEnding::Fatal, after, _now, [this, id, &accepted] {
         auto result = _worldUpdates.acceptTerminal(id, *_shared->sessions, *_shared->content);
         accepted = true;
         return result;
@@ -4683,11 +4683,11 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         });
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
-    if (_gatewayLossPublication) {
+    if (_terminalPublication) {
         if (!_shared->sessions)
             throw std::logic_error("Gateway loss requires session storage");
         bool accepted = false;
-        _gatewayLossPublication(change.state(), _now, [&] {
+        _terminalPublication(LiveEnding::GatewayLoss, change.state(), _now, [&] {
             auto result = _session->completeGatewayLoss(change, *_shared->sessions, *_shared->content);
             accepted = true;
             return result;

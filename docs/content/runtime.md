@@ -520,18 +520,25 @@ and [screen journey](../../tests/lua/scenarios/options.lua).
 
 ### Timed endings
 
-The default entry routes `ending` and `gateway.loss` to
+The selected [live ending destination](../../packs/hacker-elite/src/app/live_ending_destination.lua)
+receives `handle(kind, reason_key)` before the save. The kind is `fatal`
+or `gateway-loss`. The reason is the frozen catalog key for a fatal
+ending and empty for gateway loss. Return a registered form operation.
+The prepared outcome owns the save path, the form's inputs and recovery
+eligibility. A missing route or failed first frame rejects publication.
+
+The default destination selects `ending` or `gateway.loss`, and the entry routes both to
 [hacker-elite:ending](../../packs/hacker-elite/src/ui/screens/ending.lua).
 Both use the [local navigation contract](#makers) and the `form` observation.
 Return issues `host.command("open", "login")`.
 
-- For `ending`, `compose` receives the captured reason's producer ID,
+- For a fatal ending, `compose` receives the captured reason's producer ID,
   qualified key and the Revelation release flag after the six standard form
   arguments. Use `host.cell(0, "reason")` for the producer-authorized text.
   The pack chooses the [campaign presentation](sessions.md#selected-campaign-endings)
   independently of the saved report. The [quicksave widget](#quicksave-widget)
   sits above the page, including delayed controls.
-- For `gateway.loss`, `compose` receives just the six standard arguments.
+- For gateway loss, `compose` receives just the six standard arguments.
   The [saved replacement](services.md#gateway-device-drivers) remains playable.
 
 These forms schedule work in declaration order during composition.

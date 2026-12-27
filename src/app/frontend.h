@@ -58,9 +58,9 @@ public:
     LoadingSequence *connection() const { return _connection.get(); }
     LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
-    TerminalScreen *obituary() const { return terminal("report"); }
-    TerminalScreen *disavowed() const { return terminal("ending"); }
-    TerminalScreen *connectionLost() const { return terminal("gateway.loss"); }
+    TerminalScreen *obituary() const { return terminal(TerminalScreen::Kind::SavedReport); }
+    TerminalScreen *disavowed() const { return terminal(TerminalScreen::Kind::FatalEnding); }
+    TerminalScreen *connectionLost() const { return terminal(TerminalScreen::Kind::GatewayLoss); }
     const SessionState *session() const { return _session.state(); }
     PublicServerForm *registration() const { return publicForm(PublicServerForm::registration); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
@@ -198,8 +198,8 @@ private:
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
-    TerminalScreen *terminal(std::string_view operation) const {
-        return _terminal && _terminal->form.operation() == operation ? _terminal.get() : nullptr;
+    TerminalScreen *terminal(TerminalScreen::Kind kind) const {
+        return _terminal && _terminal->kind() == kind ? _terminal.get() : nullptr;
     }
     std::unique_ptr<TerminalScreen> _terminal, _pendingTerminal;
     struct TerminalRecovery {

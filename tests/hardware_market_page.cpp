@@ -245,8 +245,10 @@ void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLogin
         SDL_Delay(1);
         front.update(++now);
     }
-    require(front.connectionLost() && !front.desktop() && !front.session() && !front.obituary(),
-            "Confirmed destruction did not enter Connection Lost");
+    const auto *ending = front.connectionLost();
+    require(ending && ending->form.operation() == (custom ? "ending" : "gateway.loss") &&
+                !front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),
+            "Confirmed destruction did not enter the selected interstitial");
     auto &buttons = front.connectionLost()->buttons;
     require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
             "Connection Lost did not start blank");
@@ -287,7 +289,8 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
                                            "--pack", utf8(root / "sensor-view"), "--pack", utf8(root / "confirmation-view"),
                                            "--pack", utf8(root / "device-router"), "--pack", utf8(root / "campaign-feedback"),
-                                           "--pack", utf8(root / "campaign-router"), "--dev-pack", utf8(base)});
+                                           "--pack", utf8(root / "campaign-router"),
+                                           "--pack", utf8(root / "gateway-ending-route"), "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);

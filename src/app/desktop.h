@@ -101,15 +101,14 @@ public:
     void storeState();
     QuicksaveBar &quicksaves() { return _quicksaves; }
     SessionState quicksaveSnapshot() const;
+    enum class LiveEnding { Fatal, GatewayLoss };
     using TerminalAcceptance = std::function<SessionPublication()>;
-    using TerminalPublication = std::function<void(const SessionState &, std::uint32_t, const TerminalAcceptance &)>;
+    using TerminalPublication = std::function<void(LiveEnding, const SessionState &, std::uint32_t,
+                                                    const TerminalAcceptance &)>;
     // The frontend preflights the destination, accepts the proposal through the
     // checked save path, and retires Desktop after update returns.
     void setTerminalPublication(TerminalPublication callback) {
         _terminalPublication = std::move(callback);
-    }
-    void setGatewayLossPublication(TerminalPublication callback) {
-        _gatewayLossPublication = std::move(callback);
     }
     std::optional<std::string> takeError();
     bool takeDiagnosticFailure();
@@ -394,7 +393,7 @@ private:
     GameSession *_session;
     SessionWorldUpdates _worldUpdates;
     bool _buttonAnimations = true;
-    TerminalPublication _terminalPublication, _gatewayLossPublication;
+    TerminalPublication _terminalPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
     TaskClock _taskClock;
