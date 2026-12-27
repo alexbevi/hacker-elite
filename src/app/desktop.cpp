@@ -3407,16 +3407,17 @@ void Desktop::serviceRevelationRelease() {
 void Desktop::serviceDeferredCampaignTasks() {
     auto *tasks = live() ? _session->tasks() : nullptr;
     if (!tasks || _session->state()->obituary || _worldUpdates.backgroundPending() ||
-        (!tasks->first("Revelation") && !tasks->first("Faith")) || !tasks->active()) return;
+        !_session->hasCampaignTasks() || !tasks->active()) return;
     for (const auto &task : tasks->snapshot()) serviceCampaignTask(task);
 }
 void Desktop::serviceCampaignTask(const TaskRecord &task) {
-    if ((task.title != "Revelation" && task.title != "Faith") || !live() ||
-        _session->state()->obituary || _worldUpdates.backgroundPending()) return;
+    if (!live() || _session->state()->obituary || _worldUpdates.backgroundPending()) return;
+    const auto kind = _session->campaignTaskKind(task.handle);
+    if (kind == CampaignTaskKind::None) return;
     auto *tasks = _session->tasks();
-    if (!tasks || !tasks->active()) return;
+    if (!tasks->active()) return;
     try {
-        if (task.title == "Revelation") {
+        if (kind == CampaignTaskKind::Revelation) {
             if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
                 publishGatewayDestruction(*change);
                 if (live()) tasks->remove(task.handle, TaskRetirement::Finished);
@@ -3431,7 +3432,7 @@ void Desktop::serviceCampaignTask(const TaskRecord &task) {
             }
         }
     } catch (const std::exception &error) {
-        record(task.title == "Faith" ? "desktop.faith" : "desktop.revelation-release", error.what());
+        record(kind == CampaignTaskKind::Faith ? "desktop.faith" : "desktop.revelation-release", error.what());
         _taskFailure = true;
         if (tasks->active()) {
             try { tasks->remove(task.handle, TaskRetirement::Failed); }
@@ -3885,13 +3886,12 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
     if (!live() || !tasks)
         throw std::runtime_error("Software launch requires a live Desktop and task registry");
     try {
-        const bool revelation = selection.title == "Revelation";
         for (const auto &cue : selection.cues) _sounds.stage(cue);
         _sounds.preparePublication();
-        const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;
+        const auto launchClock = [this, now] { return _taskClock ? _taskClock() : now; };
         const auto previous = tasks->selected();
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
-                                                           _shared->locale, &_gatewayDefinitions, launchTime,
+                                                           _shared->locale, &_gatewayDefinitions, launchClock,
                                                            _shared->resources->reader());
         if (!handle) {
             _sounds.discardStaged();

@@ -782,6 +782,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.campaign-programs": {
+      "script": "src/game/software/campaign_programs.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
+      }
+    },
     "software.gateway-drivers": {
       "script": "src/game/software/gateway_drivers.lua",
       "state_schema": null,

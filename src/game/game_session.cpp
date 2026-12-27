@@ -78,6 +78,7 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
 }
 constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch";
 constexpr std::string_view gatewayDriverLaunchTarget = "hacker-elite:software.gateway-drivers";
+constexpr std::string_view campaignLaunchTarget = "hacker-elite:software.campaign-programs";
 
 std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, std::string_view target,
                                                      const std::vector<ScriptKind> &arguments) {
@@ -91,9 +92,10 @@ std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, 
     return content.activate(target);
 }
 
-std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
+std::string softwareTaskCapability(const ContentSet &content, const FileData &program,
+                                   std::string_view target = softwareLaunchTarget) {
     using enum ScriptKind;
-    const auto rule = softwareLaunchRule(content, softwareLaunchTarget, {String, Number});
+    const auto rule = softwareLaunchRule(content, target, {String, Number});
     const std::array<ScriptValue, 2> args{program.title, double(program.version)};
     return std::get<std::string>(rule->invoke("select", args));
 }
@@ -1178,7 +1180,7 @@ void GameSession::startRevelationRelease(std::uint32_t now) {
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
                                                             const GatewayDefinitions *gateways,
-                                                            std::optional<std::uint32_t> launchTime,
+                                                            const TaskClock &launchClock,
                                                             Resources::Reader resources) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
@@ -1197,10 +1199,6 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
-    if (title == "Revelation" && content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1"))
-        return _tasks->add((*found)->data.title, version, std::make_unique<RevelationReleaseTask>(*this, launchTime));
-    if (title == "Faith")
-        return _tasks->add((*found)->data.title, version, std::make_unique<FaithTask>(content));
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
         return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
@@ -1212,6 +1210,17 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Tutorial")
         return _tasks->add(program.title, program.version,
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+
+    const auto campaign = softwareTaskCapability(content, program, campaignLaunchTarget);
+    if (campaign == "revelation-release") {
+        if (!content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1")) return {};
+        const auto start = launchClock ? std::optional{launchClock()} : std::nullopt;
+        return _tasks->add(program.title, program.version, std::make_unique<RevelationReleaseTask>(*this, start));
+    }
+    if (campaign == "faith")
+        return _tasks->add(program.title, program.version, std::make_unique<FaithTask>(content));
+    if (campaign == "unavailable") return {};
+    if (campaign != "legacy") throw std::runtime_error("Unknown installed campaign software capability");
 
     const auto driver = gatewayDriverCapability(content, program);
     if (driver == "motion-sensor")
@@ -1261,6 +1270,20 @@ bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());
 }
+CampaignTaskKind GameSession::campaignTaskKind(const Task &task) {
+    if (dynamic_cast<const RevelationReleaseTask *>(&task)) return CampaignTaskKind::Revelation;
+    if (dynamic_cast<const FaithTask *>(&task)) return CampaignTaskKind::Faith;
+    return CampaignTaskKind::None;
+}
+CampaignTaskKind GameSession::campaignTaskKind(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    return entry ? campaignTaskKind(*entry->task) : CampaignTaskKind::None;
+}
+bool GameSession::hasCampaignTasks() const {
+    return _tasks && std::ranges::any_of(_tasks->_entries, [](const auto &entry) {
+        return campaignTaskKind(*entry->task) != CampaignTaskKind::None;
+    });
+}
 std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(TaskHandle handle, const ContentSet &content) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<RevelationReleaseTask *>(entry->task.get()) : nullptr;
@@ -1273,7 +1296,11 @@ std::optional<FaithOutcome> GameSession::applyFaithTick(TaskHandle handle) {
     const auto faith = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = faith ? dynamic_cast<FaithTask *>(faith->task.get()) : nullptr;
     if (!task || !task->takeTick()) return {};
-    const auto revelation = _tasks->record(_tasks->first("Revelation"));
+    const auto &entries = _tasks->_entries;
+    const auto target = std::ranges::find_if(entries, [](const auto &entry) {
+        return campaignTaskKind(*entry->task) == CampaignTaskKind::Revelation;
+    });
+    const auto *revelation = target == entries.end() ? nullptr : &(*target)->record;
     const auto outcome = task->outcome(faith->record.version, revelation ? revelation->version : 0.f);
     if (outcome == "wait") return FaithOutcome::Waiting;
     if (outcome == "absent" && !revelation && _tasks->remove(handle, TaskRetirement::Finished))

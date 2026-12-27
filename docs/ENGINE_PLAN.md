@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed Revelation and Faith selection into Lua.**
-Let the selected installed-software rule map campaign executables to their
-typed task capabilities. Keep the live file check and the required gameplay
-provider validation in C++. Verify bundled launches and a replacement title
-through the existing Lua campaign journey.
+**Move campaign task feedback into Lua.**
+Deliver the automatic Revelation release and serviced Faith outcomes to
+the pack. Let Lua choose the cue and any notice. Preserve CPU callback
+ordering, the world-update gate, and staged publication on an accepted
+release. Verify installed and automatic release paths with existing scenarios.
 
 ## Desktop and core simulation priorities
 

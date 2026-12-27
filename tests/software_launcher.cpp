@@ -662,7 +662,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(model.gateway.files.insert({title, 2, 2, 0, 0, version, softwareType}, slot).has_value(),
                     "Cannot install the task-window fixture");
             const auto handle = session.runInstalledSoftware(title, version, *shared->content, shared->locale,
-                                                              nullptr, std::nullopt, shared->resources->reader());
+                                                              nullptr, {}, shared->resources->reader());
             require(handle.has_value(), ("Cannot start the task-window fixture for " + std::string(title)).c_str());
             return *handle;
         };

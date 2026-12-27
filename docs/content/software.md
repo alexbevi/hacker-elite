@@ -7,7 +7,16 @@
 [GameSession](../../src/game/game_session.cpp) checks that the live file bank
 contains a type-2 file with the requested canonical title and exact version.
 After the remaining native launch branches, it invokes the selected
-`hacker-elite:software.gateway-drivers` provider. Its only export is
+`hacker-elite:software.campaign-programs` provider. Its only export is
+`select(title: string, version: number) -> string`.
+The [bundled rule](../../packs/hacker-elite/src/game/software/campaign_programs.lua)
+selects `revelation-release` for Revelation and `faith` for Faith. C++ checks
+the selected `gateway-revelation-v1` or `faith-local-v1` gameplay contract,
+respectively. A task keeps its installed title and binary32 version. The
+Revelation task samples the launch clock when launched from the Desktop.
+Return `unavailable` to decline or `legacy` to continue to driver selection.
+
+The selected `hacker-elite:software.gateway-drivers` provider's only export is
 `select(title: string, version: number, category: integer) -> string`.
 The [bundled driver rule](../../packs/hacker-elite/src/game/software/gateway_drivers.lua)
 admits version 1 in category 2 for `Motion_Sensor` and `Gateway_Nuke`.
@@ -16,7 +25,7 @@ A replacement can admit a different installed driver by returning
 Return `unavailable` to decline or `legacy` to continue to the general resolver.
 
 The selected `hacker-elite:software.launch` provider exports
-`select(title: string, version: number) -> string`. Both providers require
+`select(title: string, version: number) -> string`. All three providers require
 `software-launch-v1`, a null state schema and no host bindings. A selected
 provider error fails the launch.
 

@@ -518,6 +518,7 @@ private:
     std::unique_ptr<SessionState> _before, _after;
     GatewayPurchaseOutcome _outcome;
 };
+enum class CampaignTaskKind { None, Revelation, Faith };
 enum class FaithOutcome { Waiting, NoRevelation, Purged };
 
 class GameSession {
@@ -605,7 +606,7 @@ public:
     // Tasks that need gateway definitions retain their own copy.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
-                                                   std::optional<std::uint32_t> launchTime = {},
+                                                   const TaskClock &launchClock = {},
                                                    Resources::Reader resources = {});
     const VoiceAnalyserState *voiceAnalyser(TaskHandle handle) const;
     void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
@@ -614,6 +615,8 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
+    bool hasCampaignTasks() const;
+    CampaignTaskKind campaignTaskKind(TaskHandle handle) const;
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
@@ -906,6 +909,7 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    static CampaignTaskKind campaignTaskKind(const Task &task);
     class GatewayDeviceTask;
     TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content, const FileData &program);
     class TraceTrackerTask;

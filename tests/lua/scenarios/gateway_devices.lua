@@ -192,15 +192,16 @@ local function deadline(seconds)
   return (host.millis() // 1000 + seconds) * 1000
 end
 
-local function released_revelation(seconds)
+local function released_revelation(seconds, program)
   host.set_campaign_fact("revelation-released", 1)
   local gateway = host.gateway_snapshot()
   host.silent()
-  local task = launch_campaign("Revelation")
-  assert(host.task_version(task) == 2.5 and host.caption("svb_priority 0") == "Revelation",
+  local task = launch_campaign(program)
+  assert(host.task_version(task) == 2.5 and host.caption("svb_priority 0") == program,
          "The CPU panel did not select the installed Revelation version")
   local revelation, run = "sounds/revelation.wav", "sounds/runsoftware.wav"
-  assert(host.played_sounds(revelation, run) == revelation .. "\n" .. run, "Unexpected Revelation launch cue order")
+  local expected = program == "Revelation" and revelation .. "\n" .. run or run
+  assert(host.played_sounds(revelation, run) == expected, "Unexpected Revelation launch cue order")
   host.set_speed(1)
   host.tick(deadline(seconds) - host.millis())
   assert(host.gateway_snapshot() == gateway and host.task_live(task),
@@ -209,25 +210,25 @@ local function released_revelation(seconds)
   host.set_campaign_fact("revelation-released", 0)
 end
 
-local function faith_without_revelation()
-  local file = host.install_program("Faith", 1.0, 1, 10)
+local function faith_without_revelation(program)
+  local file = host.install_program(program, 1.0, 1, 10)
   assert(file ~= 0, "Could not install the older Faith executable")
-  launch_campaign("Faith")
+  launch_campaign(program)
   assert(faith_cues() == 0, "Faith played its CPU cue before receiving work")
   host.tick(110)
   host.update_notice(host.millis())
-  assert(faith_cues() == 1 and host.task_instance("Faith") == 0 and host.modal()
+  assert(faith_cues() == 1 and host.task_instance(program) == 0 and host.modal()
          and host.notice() == "No Revelation task is running on this gateway.",
          "Faith did not complete with its local-only notice")
   host.dismiss()
   return file
 end
 
-local function faith_purge(custom, old_file)
-  local first_release = launch_campaign("Revelation")
+local function faith_purge(custom, old_file, programs)
+  local first_release = launch_campaign(programs.revelation)
   local next_release = launch_campaign("Revelation")
   assert(next_release ~= first_release, "A second Revelation launch reused a live handle")
-  local old_faith = launch_campaign("Faith")
+  local old_faith = launch_campaign(programs.faith)
   faith_cues()
   host.tick(110)
   host.tick(110)
@@ -235,10 +236,10 @@ local function faith_purge(custom, old_file)
          and host.task_live(next_release) and not host.modal(), "Older Faith did not keep waiting on each CPU tick")
 
   local version = custom and 2.0 or 2.5
-  assert(host.erase_program(old_file) and host.install_program("Faith", version, 1, 10) ~= 0,
+  assert(host.erase_program(old_file) and host.install_program(programs.faith, version, 1, 10) ~= 0,
          "Could not install the replacement Faith executable")
   local gateway = host.gateway_snapshot()
-  local faith = launch_campaign("Faith")
+  local faith = launch_campaign(programs.faith)
   assert(host.task_version(faith) == version, "Faith did not retain the installed version")
   faith_cues()
   host.tick(110)
@@ -255,12 +256,12 @@ local function faith_purge(custom, old_file)
   return gateway
 end
 
-local function cpu_order_after_purge(gateway)
-  launch_campaign("Revelation")
-  launch_campaign("Faith")
+local function cpu_order_after_purge(gateway, programs)
+  local revelation = launch_campaign(programs.revelation)
+  local faith = launch_campaign(programs.faith)
   local later = host.add_work_counter("Later_Task")
   host.tick(110)
-  assert(host.task_instance("Revelation") == 0 and host.task_instance("Faith") == 0
+  assert(not host.task_live(revelation) and not host.task_live(faith)
          and host.task_live(later) and host.work_count() == 0, "A shifted task received work in the current turn")
   host.tick(110)
   assert(host.work_count() > 0 and host.gateway_snapshot() == gateway, "The shifted task did not resume next cycle")
@@ -268,9 +269,9 @@ local function cpu_order_after_purge(gateway)
   host.dismiss()
 end
 
-local function revelation_deadline(custom, gateway, seconds)
+local function revelation_deadline(custom, gateway, seconds, program)
   local files = host.files_snapshot()
-  local task = launch_campaign("Revelation")
+  local task = launch_campaign(program)
   local reset_at = deadline(seconds)
   host.tick(reset_at - 100 - host.millis())
   assert(host.gateway_snapshot() == gateway and host.task_live(task), "Gateway reset before the selected deadline")
@@ -278,7 +279,7 @@ local function revelation_deadline(custom, gateway, seconds)
   assert(host.gateway_replaced() and host.gateway_number("instance") == 9 and host.gateway_number("proximity") == 0
          and host.gateway_number("cpus") == 1 and host.gateway_number("cpu") == (custom and 80 or 60)
          and host.gateway_number("devices") == 0 and host.files_snapshot() ~= files and not host.connected()
-         and host.task_instance("Revelation") == 0 and host.exists("disconnectedscreen_click 0 127.0.0.1"),
+         and not host.task_live(task) and host.exists("disconnectedscreen_click 0 127.0.0.1"),
          "Revelation did not replace the Gateway and retire at its deadline without an installed device")
   starter_files()
   host.tick(1000)
@@ -291,11 +292,23 @@ local function campaign_programs()
   host.tick(1000)
   assert(host.install_program("Revelation", 2.5, 3, 10) ~= 0, "Could not install Revelation")
   host.set_proximity(2)
+  local programs = {revelation = "Revelation", faith = "Faith"}
+  if custom then
+    programs = {revelation = "Pack_Revelation", faith = "Pack_Faith"}
+    assert(host.install_program(programs.revelation, 2.5, 3, 10) ~= 0, "Could not install the replacement Revelation")
+    local declined = host.install_program("Faith", 1.0, 1, 10)
+    assert(declined ~= 0, "Could not install the bundled Faith fixture")
+    select_program("Faith", 10)
+    assert(host.modal() and host.task_instance("Faith") == 0 and host.diagnostic() == "",
+           "Replacement admitted the bundled Faith executable")
+    host.dismiss()
+    assert(host.erase_program(declined))
+  end
   local seconds = custom and 13 or 11
-  released_revelation(seconds)
-  local gateway = faith_purge(custom, faith_without_revelation())
-  cpu_order_after_purge(gateway)
-  revelation_deadline(custom, gateway, seconds)
+  released_revelation(seconds, programs.revelation)
+  local gateway = faith_purge(custom, faith_without_revelation(programs.faith), programs)
+  cpu_order_after_purge(gateway, programs)
+  revelation_deadline(custom, gateway, seconds, programs.revelation)
   return nil
 end
 

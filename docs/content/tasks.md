@@ -358,10 +358,11 @@ whose visibility button was never created on cold launch.
 
 ## Local Faith executable
 
-Software starts the installed `Faith` executable at its file version. Its
-only running control is its CPU row. On each serviced CPU tick it plays
-`sounds/faith.wav` and checks the first running `Revelation` task in launch
-order. If Revelation is absent, Faith reports that and retires. An older
+The [installed software rule](software.md#installed-software-launch-rule)
+selects the Faith capability for its bundled executable or a replacement
+title. Its only running control is its CPU row. On each serviced CPU tick it
+plays `sounds/faith.wav` and checks the first running Revelation release task
+in launch order by task type. If Revelation is absent, Faith reports that and retires. An older
 Faith version keeps running. An equal or newer version retires both tasks
 and reports the purge. The version comparison uses the two live CPU records.
 A purge before the local Revelation reset prevents that task from resetting

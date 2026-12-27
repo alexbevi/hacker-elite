@@ -103,6 +103,7 @@ def fixture(root, base):
         "install": base_manifest["behaviors"]["events.hardware-install"],
         "devices": base_manifest["behaviors"]["gateway.devices"],
         "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
+        "campaign": base_manifest["behaviors"]["software.campaign-programs"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
     }
     for name, declaration in manifest["behaviors"].items():
@@ -112,11 +113,14 @@ def fixture(root, base):
         "hacker-elite:events.hardware-install": "install",
         "hacker-elite:gateway.devices": "devices",
         "hacker-elite:software.gateway-drivers": "drivers",
+        "hacker-elite:software.campaign-programs": "campaign",
         "hacker-elite:tasks.faith": "faith",
     }
     write_json(custom / "manifest.json", manifest)
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/gateway_driver_launch.lua",
                     behavior_script(custom, "drivers"))
+    shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/campaign_program_launch.lua",
+                    behavior_script(custom, "campaign"))
     script = behavior_script(base, "hardware.market").read_text()
     script = script.replace("{60, 1000}", "{60, 777}")
     script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
