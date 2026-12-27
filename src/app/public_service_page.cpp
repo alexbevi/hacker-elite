@@ -84,15 +84,12 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
     }
     return {};
 }
-bool PublicServicePage::hasTopicIndex(PublicServiceKind kind) {
-    return kind == PublicServiceKind::Introversion || kind == PublicServiceKind::Andromeda ||
-           kind == PublicServiceKind::Protovision || kind == PublicServiceKind::PlotPersonal;
-}
-RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
-    if (kind == PublicServiceKind::Introversion) return RemoteOperation::BrowseProjectNotes;
-    if (kind == PublicServiceKind::Protovision) return RemoteOperation::BrowseGames;
-    if (kind == PublicServiceKind::PlotPersonal) return RemoteOperation::BrowsePersonalComputer;
-    throw std::logic_error("Service has no topics");
+std::optional<PublicServicePage::TopicSite> PublicServicePage::topicSite(PublicServiceKind kind) {
+    if (kind == PublicServiceKind::Andromeda) return TopicSite{"andromeda", {}};
+    if (kind == PublicServiceKind::Introversion) return TopicSite{"introversion", RemoteOperation::BrowseProjectNotes};
+    if (kind == PublicServiceKind::Protovision) return TopicSite{"protovision", RemoteOperation::BrowseGames};
+    if (kind == PublicServiceKind::PlotPersonal) return TopicSite{"plot-personal", RemoteOperation::BrowsePersonalComputer};
+    return {};
 }
 struct PublicServicePage::State {
     struct Source final : HighSecurityPresentation {
@@ -390,15 +387,15 @@ struct PublicServicePage::State {
             throw std::logic_error("Public administration requires matching access");
         const auto *computer=snapshot.computerAt(route.back());
         closedSite = computer && computer->siteNotice.has_value();
-        const bool indexed = hasTopicIndex(kind);
-        if (details && !indexed) throw std::logic_error("Service has no topic index");
+        const auto topics = topicSite(kind);
+        if (details && !topics) throw std::logic_error("Service has no topic index");
         topicAccess = std::move(details);
         if (topicAccess && topicAccess->personalMessage && !personalMailPage())
             throw std::logic_error("Personal message requires its Mail settings page");
-        if (topicAccess && (kind == PublicServiceKind::Andromeda ? topicAccess->principal || !topicAccess->topicsPermitted
-                                                               : !topicAccess->principal))
+        if (topicAccess && (topics->permission.has_value() != topicAccess->principal.has_value() ||
+                            (!topics->permission && !topicAccess->topicsPermitted)))
             throw std::logic_error("Topic authority does not belong to this service");
-        if (indexed &&
+        if (topics &&
             (entry == Entry::Administration || topicAccess.has_value() == welcome ||
              ((kind == PublicServiceKind::Protovision || kind == PublicServiceKind::PlotPersonal) && welcome) ||
              (topicAccess && !topicAccess->topic.empty() && !topicAccess->topicsPermitted)))
@@ -469,8 +466,7 @@ struct PublicServicePage::State {
         return !std::ranges::equal(pending, *topicAccess->personalMailRows);
     }
     std::string_view siteKey() const {
-        if (kind == PublicServiceKind::Andromeda) return "andromeda";
-        if (kind == PublicServiceKind::PlotPersonal) return "plot-personal";
+        if (const auto topics = topicSite(kind)) return topics->name;
         return initializedComputerRoleName(*roles->role(route.back()));
     }
     void mailModel(ViewList::Model &model, const SessionState &snapshot) {
@@ -531,8 +527,7 @@ struct PublicServicePage::State {
     std::string viewSite() const {
         if (kind == PublicServiceKind::AccessTerminal) return "access-terminal";
         if (kind == PublicServiceKind::FixedNotice) return closedSite ? "closed-site" : std::string(siteKey());
-        if (topicAccess ||
-            (welcome && (kind == PublicServiceKind::Andromeda || kind == PublicServiceKind::Introversion)))
+        if (topicAccess || (welcome && topicSite(kind)))
             return std::string(siteKey());
         if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
@@ -540,14 +535,19 @@ struct PublicServicePage::State {
         if (kind == PublicServiceKind::StockMarket) return "stock-market";
         return {};
     }
-    std::string topicRoute(std::string_view id) const {
-        return std::string(siteKey()) + ".topic." + std::string(id);
+    std::string topicForm(std::string_view phase, std::string_view id = {}) const {
+        const std::array<ScriptValue, 3> args{std::string(siteKey()), std::string(phase), std::string(id)};
+        auto operation = shared.content->invokeView("hacker-elite:public-topic-form", "handle", args, {});
+        if (operation.size() > 128 || operation.find('\0') != std::string::npos)
+            throw std::runtime_error("Invalid service topic operation");
+        return operation;
     }
     bool allowedTopic(const std::string &id) const {
         if (!topicAccess->topicsPermitted || id.empty()) return false;
         if (kind == PublicServiceKind::PlotPersonal) return id == "files" || id == "mail";
         if (kind == PublicServiceKind::Protovision && id == "simulation") return false;
-        return !GameEntry::lookup(form->content, topicRoute(id)).target.empty();
+        const auto operation = topicForm("topic", id);
+        return !operation.empty() && !GameEntry::lookup(form->content, operation).target.empty();
     }
     std::optional<PublicServiceRequest> destination(std::string_view name) const {
         if (staticNotice()) return {};
@@ -555,8 +555,9 @@ struct PublicServicePage::State {
         if (welcome) {
             if (kind == PublicServiceKind::Company && name == "contacts") return About;
             if (kind == PublicServiceKind::Introversion && name == "password") return Password;
+            const auto topics = topicSite(kind);
             if (name == "menu" && (kind == PublicServiceKind::InterNic || kind == PublicServiceKind::StockMarket ||
-                                   kind == PublicServiceKind::Andromeda))
+                                   (topics && !topics->permission)))
                 return Menu;
         } else if (administrationAccess) {
             if (name == "menu") return Menu;
@@ -656,20 +657,21 @@ struct PublicServicePage::State {
                 };
             }
         } else if (welcome) {
-            form.emplace(*shared.content, select, site + ".public-welcome", "", "Public welcome");
+            const auto operation = topicSite(kind) ? topicForm("welcome") : site + ".public-welcome";
+            form.emplace(*shared.content, select, operation, "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
             model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
         } else if (simulationPage()) {
             form.emplace(*shared.content, select, site + ".exercise", "", "Exercise");
         } else if (personalMailPage()) {
-            form.emplace(*shared.content, select, topicRoute("mail"), "", "Mail settings");
+            form.emplace(*shared.content, select, topicForm("topic", "mail"), "", "Mail settings");
             mailModel(model, snapshot);
         } else if (topicPage()) {
-            const auto *index = select ? select(site + ".topic-index") : nullptr;
-            form.emplace(index ? *index : *shared.content, select, topicRoute(topicAccess->topic), "", "Service topic");
+            const auto *index = select ? select(topicForm("index")) : nullptr;
+            form.emplace(index ? *index : *shared.content, select, topicForm("topic", topicAccess->topic), "", "Service topic");
             model.extra = {site, topicAccess->topic};
         } else if (topicAccess) {
-            form.emplace(*shared.content, select, site + ".topic-index", "", "Topic index");
+            form.emplace(*shared.content, select, topicForm("index"), "", "Topic index");
             model.extra = {site, company, topicAccess->topicsPermitted};
             model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
                 return allowedTopic(std::get<std::string>(args[0]));

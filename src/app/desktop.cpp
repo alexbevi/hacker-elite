@@ -449,6 +449,7 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     if (!service || !state->connected || !publicServiceKind(*state, state->route.back()))
         throw std::logic_error("Public service requires its current connection");
     const auto kind = service->kind();
+    const auto topics = PublicServicePage::topicSite(kind);
     switch (action) {
     case OpenSimulation: {
         if (!service->canLaunchSimulation())
@@ -487,15 +488,16 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
     }
     case Menu: {
         std::optional<PublicServicePage::TopicAccess> access;
-        if (kind == PublicServiceKind::Andromeda && (service->isWelcome() || service->isTopic())) {
-            access = PublicServicePage::TopicAccess{std::nullopt, true, {}};
-        } else if (service->isTopic()) {
-            const auto *principal = _session->remotePrincipal();
-            if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
-            access = PublicServicePage::TopicAccess{*principal,
-                _session->permitsRemote(PublicServicePage::topicOperation(kind)), {}};
+        if (topics && (service->isTopic() || (service->isWelcome() && !topics->permission))) {
+            if (topics->permission) {
+                const auto *principal = _session->remotePrincipal();
+                if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
+                access = PublicServicePage::TopicAccess{*principal, _session->permitsRemote(*topics->permission), {}};
+            } else {
+                access = PublicServicePage::TopicAccess{std::nullopt, true, {}};
+            }
         } else if (kind == PublicServiceKind::LanRouter || kind == PublicServiceKind::AccessTerminal ||
-                   kind == PublicServiceKind::FixedNotice || PublicServicePage::hasTopicIndex(kind) ||
+                   kind == PublicServiceKind::FixedNotice || topics ||
                    (!service->isWelcome() && !service->isAdministration())) {
             break;
         }
@@ -600,13 +602,13 @@ void Desktop::handleAction(PublicServiceRequest action, FailureRoute &failure) {
         return;
     case Topic: {
         const auto id = service->requestedTopic();
-        if (!PublicServicePage::hasTopicIndex(kind) || service->isWelcome() || service->isTopic() ||
+        if (!topics || service->isWelcome() || service->isTopic() ||
             service->isSimulation() || id.empty())
             throw std::logic_error("Topic requires its current menu");
         std::optional<RemotePrincipal> authority;
-        if (kind != PublicServiceKind::Andromeda) {
+        if (topics->permission) {
             const auto *principal = _session->remotePrincipal();
-            if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(kind)))
+            if (!principal || !_session->permitsRemote(*topics->permission))
                 throw std::logic_error("Topic requires its authorized menu");
             authority = *principal;
         }
@@ -643,6 +645,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const auto &address = state.route.back();
     const auto site = dialSite(address);
     const auto kind = publicServiceKind(state, address);
+    const auto topics = kind ? PublicServicePage::topicSite(*kind) : std::nullopt;
     std::string_view scope = "standalone";
     std::string_view available = "administration";
     if (const auto *node = _session->lanPasswordNode()) {
@@ -656,7 +659,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     } else if (site.kind == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
         scope = "challenge";
         available = "challenges";
-    } else if (kind && *kind != PublicServiceKind::Andromeda && PublicServicePage::hasTopicIndex(*kind)) {
+    } else if (topics && topics->permission) {
         scope = "topics";
         available = "topic-index";
     }
@@ -682,7 +685,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
         publishAuthenticationReturn(passwordScreen->presentation(), std::move(*authentication), "password");
     } else if (landing == "topic-index") {
         PublicServicePage::TopicAccess access{authentication->principal(),
-            _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
+            _session->permitsRemote(*authentication, *topics->permission), {}};
         installPublicService(_now, {.topic = std::move(access), .transition = &*authentication});
     } else {
         auto access = serviceAdministrationAccess(&*authentication);
@@ -1529,7 +1532,8 @@ Desktop::DialSite Desktop::dialSite(std::string_view address) const {
         case PublicServiceKind::FixedNotice: return {Destination::PublicService, "fixed-notice"};
         case PublicServiceKind::Introversion: return {Destination::PublicService, "introversion"};
         case PublicServiceKind::Protovision: return {Destination::Protovision, "protovision"};
-        case PublicServiceKind::Andromeda: return {Destination::PublicService, "andromeda"};
+        case PublicServiceKind::Andromeda:
+            return {Destination::PublicService, PublicServicePage::topicSite(*kind)->name};
         case PublicServiceKind::Bank: return {Destination::BankPublic, "bank"};
         case PublicServiceKind::StockMarket: return {Destination::StockMarket, "stock-market"};
         case PublicServiceKind::PlotPersonal: return {Destination::PlotPersonal, "plot-personal"};

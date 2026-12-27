@@ -240,6 +240,29 @@ local function andromeda(name, address)
   return nil
 end
 
+local function andromeda_alias(name, address)
+  host.pause(false)
+  welcome(address, name, "Andromeda", "Public bulletin", "This relay is open", "Open bulletin")
+  host.pause(false)
+  host.click(advance(address))
+  host.advance(1000)
+  assert(host.caption(menu) == "Bulletin index")
+  host.snapshot()
+  host.click("andromeda_topic charter")
+  host.advance(2000)
+  assert(host.caption(subtitle) == "Directory")
+  assert(host.contains(host.caption(body), "privacy and access"))
+  assert(host.same_world_except_date() and not host.authorized())
+  host.key("Return", false)
+  assert(host.caption(menu) == "Bulletin index")
+  assert(host.same_world_except_date() and host.destination() == address)
+  host.home()
+  host.connect(address, false)
+  assert(host.caption(subtitle) == "Public bulletin" and not host.authorized())
+  host.home()
+  return nil
+end
+
 local function discover(address)
   assert(host.role(address) == "introversion" and not host.listed(address) and host.link(address) == -1)
   local id = host.launch("IP_Lookup", 10)
@@ -462,4 +485,4 @@ local function protovision(name, address)
   return nil
 end
 
-return {andromeda = andromeda, introversion = introversion, personal = personal, protovision = protovision}
+return {andromeda = andromeda, andromeda_alias = andromeda_alias, introversion = introversion, personal = personal, protovision = protovision}

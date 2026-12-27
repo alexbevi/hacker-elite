@@ -972,10 +972,11 @@ It also checks grant retirement on password rotation.
 
 Dialling the saved Andromeda Access Terminal opens a
 [public welcome](#public-welcome-view). The
-[shared C++ service controller](../../src/app/public_service_page.cpp) identifies
-the ARC-affiliated, untargetable type-0 computer by its raw name and address.
-The welcome leads to the [index](#service-topic-indexes) with Charter,
-Directory and Support network in that order. Each announcement page returns to the index by click or Return.
+[shared service adapter](../../src/app/public_service_page.cpp) verifies
+the ARC-affiliated, untargetable type-0 computer using its saved identity.
+The [Lua form selector](#service-topic-indexes) chooses the welcome, index and
+announcements. The default index lists Charter, Directory and Support network
+in that order. Each announcement returns to the index by click or Return.
 The welcome and announcements use the shared two-second caption reveal.
 
 The connection uses normal access logging. The index and announcements need
@@ -1207,6 +1208,14 @@ rows. Each successive row takes another `1000 // row_count` ms of UI time.
 | [`protovision`](#protovision-game-server) | `briefing`, `hints` | `games.browse` |
 | [`plot-personal`](#plot-personal-computer) | `files`, `mail` | `personal.browse` |
 
+[`hacker-elite:public-topic-form`](../../packs/hacker-elite/src/app/public_topic_form.lua)
+receives `handle(site, phase, topic)` and returns a registered game-entry operation.
+The phase is `welcome`, `index` or `topic`. The last argument is empty except
+for a topic. The bundled provider uses `<site>.public-welcome`,
+`<site>.topic-index` and `<site>.topic.<id>`. C++ supplies the current site's
+authority and the original topic ID to the selected form. F5 reloads a form
+without replacing this routing policy. Relaunch to change the policy.
+
 `host.permitted(topic)` checks the prepared index access and site. Denied
 rows are dimmed and inert. `handle(state, action, running, site)` requests
 `host.command("topic", id)`. [PublicServicePage](../../src/app/public_service_page.cpp)
@@ -1218,8 +1227,8 @@ a topic uses the last accepted index provider.
 
 ### Read-only service topics
 
-Each notebook note, bulletin announcement and game-server topic has a
-`<site>.topic.<id>` route. The [reader](../../packs/hacker-elite/src/ui/screens/service_topic.lua)
+Each bundled notebook note, bulletin announcement and game-server topic
+uses its default `<site>.topic.<id>` route. The [reader](../../packs/hacker-elite/src/ui/screens/service_topic.lua)
 takes `site` and `id` after the standard form arguments in both `compose` and
 `handle`. The [shared widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
 reveals the body over two seconds by default and continues while paused.

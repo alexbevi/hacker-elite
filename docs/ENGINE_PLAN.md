@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Andromeda bulletin through the shared remote view path.**
-Let Lua route the public welcome, index and announcements. Remove the
-Andromeda-specific branches from the native service controller while retaining
-checked endpoint identity, access logging and disconnect behavior. Verify the
-default bulletin and a pack-defined route across reconnect and restore.
+**Use the pack-selected form for the Protovision exercise.**
+Let the shared topic form policy select the exercise operation from the
+authorized briefing. Preserve the checked launch control, exercise clock,
+and transactional disconnect. Verify default and replacement exercise
+forms through saved continuation.
 
 ## Desktop and core simulation priorities
 

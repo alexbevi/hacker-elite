@@ -57,7 +57,7 @@ auto fixtureNoticeSites(bool custom) {
     return sites;
 }
 struct Fixture {
-    struct Restore {bool prepareMissing=false, completedSimulation=false;};
+    struct Restore {bool prepareMissing=false, completedSimulation=false, customTopics=false;};
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
     std::uint32_t now=0;
@@ -77,6 +77,8 @@ struct Fixture {
             ((name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
+        if (restore && restore->customTopics)
+            args.insert(args.end(), {"--pack", path(root / "alternate-andromeda")});
         if (!restore && name == "access-terminal") development = "bulletin";
         if (name == "plot-personal" || name == "lan-hubs" || name == "lan-anchors" || name == "lan-no-upgrade" ||
             (!restore && name == "andromeda") ||
@@ -1593,10 +1595,17 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
 }
 void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {
-    Fixture f(root, data, base, font, "andromeda", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
-    Tour t(renderer, f);
-    publicScenario(t, root, "andromeda", restore ? "restored" : "preview", andromedaAddress, "service_topics.lua");
+    {
+        Fixture f(root, data, base, font, "andromeda", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+        if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+        Tour t(renderer, f);
+        publicScenario(t, root, "andromeda", restore ? "restored" : "preview", andromedaAddress, "service_topics.lua");
+    }
+    if (restore) {
+        Fixture selected(root, data, base, font, "andromeda", {}, Fixture::Restore{.customTopics = true});
+        Tour alternate(renderer, selected);
+        publicScenario(alternate, root, "andromeda_alias", "restored", andromedaAddress, "service_topics.lua");
+    }
 }
 void introversionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, bool restricted, bool restore) {

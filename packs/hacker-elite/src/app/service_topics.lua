@@ -6,15 +6,23 @@ local topics = {
   ["plot-personal"] = {"files", "mail"},
 }
 
+local function operation(site, phase, topic)
+  if not topics[site] then return "" end
+  if phase == "welcome" then return site .. ".public-welcome" end
+  if phase == "index" then return site .. ".topic-index" end
+  if phase == "topic" and topic and topic ~= "" then return site .. ".topic." .. topic end
+  return ""
+end
+
 local function register(routes, index, reader)
   for site, rows in pairs(topics) do
-    routes[site .. ".topic-index"] = index
+    routes[operation(site, "index")] = index
     for _, id in ipairs(rows) do
       if site ~= "plot-personal" then
-        routes[site .. ".topic." .. id] = reader
+        routes[operation(site, "topic", id)] = reader
       end
     end
   end
 end
 
-return { rows = topics, register = register }
+return { rows = topics, operation = operation, register = register }

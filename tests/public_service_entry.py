@@ -459,6 +459,52 @@ end}
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Repeat exercise close wrote storage'
 
 
+def andromeda_routes(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    folder = view_pack(root, model["version"], "alternate-andromeda", "public-topic-form")
+    manifest = json.loads((folder / "manifest.json").read_text())
+    entry = dict(model["entry"], replaces="hacker-elite:entry")
+    reader = model["views"]["service-topic"]
+    router = model["views"]["public-topic-form"]
+    imports = set(entry["imports"] + reader["imports"] + router["imports"])
+    manifest["view_modules"] = {name: model["view_modules"][name] for name in imports}
+    for module in manifest["view_modules"].values():
+        destination = folder / module["script"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module["script"], destination)
+    manifest["views"] |= {"entry": entry, "featured": reader}
+    manifest["views"]["window"]["imports"] = router["imports"]
+    (folder / "layout.lua").write_text("""
+local topics = (...).service_topics
+
+local function handle(site, phase, topic)
+    if site == "andromeda" and phase == "topic" and topic == "charter" then
+        return "fixture.featured"
+    end
+    return topics.operation(site, phase, topic)
+end
+
+local function empty() return "" end
+
+return { open = empty, compose = empty, handle = handle }
+""")
+
+    entry_path = folder / entry["script"]
+    entry_source = (base / entry["script"]).read_text()
+    marker = '    ["andromeda.public-welcome"] = public_welcome,'
+    assert entry_source.count(marker) == 1
+    entry_path.write_text(entry_source.replace(
+        marker, marker + '\n    ["fixture.featured"] = form("alternate-andromeda:featured", "none", nil, acknowledge),'
+    ))
+    reader_path = folder / reader["script"]
+    reader_path.parent.mkdir(parents=True, exist_ok=True)
+    reader_source = (base / reader["script"]).read_text()
+    marker = 'subtitle = topic .. "title"'
+    assert reader_source.count(marker) == 1
+    reader_path.write_text(reader_source.replace(marker, 'subtitle = prefix .. "topic.directory.title"'))
+    write_json(folder / "manifest.json", manifest)
+
+
 def read_only_service_entry(command, root, site):
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
@@ -668,6 +714,7 @@ if __name__ == '__main__':
             write_json(reception / f"bad-{name}.json", broken)
         for scenario in ("service_topics.lua", "signal_exercise.lua", "personal_mail.lua", "lan_router.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / scenario, root / scenario)
+        andromeda_routes(root, base)
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')
             sys.exit(0)
