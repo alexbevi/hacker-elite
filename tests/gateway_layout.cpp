@@ -317,7 +317,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         {
             LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
                 LocalFormPane::Hardware{session.state()->gateway, *definition, LocalFormPane::Display::Layout},
-                [token] { return !token->load(); }, 0, "overlay.gateway");
+                [token] { return !token->load(); }, 0, "hacker-elite:gateway-layout");
             buttons.remove("gateway_close");
             const auto replacement = buttons.add("gateway_close", {0, 0, 1, 1});
             token->store(true);
@@ -409,7 +409,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto &gateway = session.state()->gateway;
         LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
             LocalFormPane::Hardware{gateway, *definitions.find(gateway.definition), LocalFormPane::Display::Layout},
-            [] { return true; }, 0, "overlay.gateway");
+            [] { return true; }, 0, "hacker-elite:gateway-layout");
         const auto close = buttons.get("gateway_close");
         require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                               shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),

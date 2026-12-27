@@ -29,6 +29,7 @@ local analysis = "hacker-elite:connection-analysis"
 local composer = "hacker-elite:mail-composer"
 local finance = "hacker-elite:finance-pane"
 local hardware = "hacker-elite:hardware-pane"
+local layout = "hacker-elite:gateway-layout"
 local launcher = "hacker-elite:software-launcher"
 local memory = "hacker-elite:memory-pane"
 local status = "hacker-elite:status-pane"
@@ -54,7 +55,7 @@ local function overlays()
     expect("expand", "none", "layout", false, "")
     expect("collapse", hardware, "expanded", false, "compact")
     expect("collapse", "none", "compact", false, "")
-    expect("layout", hardware, "expanded", false, "layout", "retire")
+    expect("layout", hardware, "expanded", false, "layout", layout)
     expect("layout", hardware, "layout", false, "")
     expect("close-layout", status, "layout", false, "compact")
     expect("close-layout", "none", "expanded", false, "")
@@ -65,6 +66,7 @@ local function replacement()
     expect(hardware, "none", "compact", false, "show", status)
     expect(hardware, status, "compact", false, "")
     expect("expand", composer, "compact", false, "expand", "keep")
+    expect("mission", composer, "compact", false, "layout-keep", layout)
     return nil
 end
 
@@ -83,8 +85,8 @@ end
 local function overlay_forms()
     assert(host.step_text("handle", launcher, "compact") == launcher)
     assert(host.step_text("handle", launcher, "layout") == launcher)
-    assert(host.step_text("handle", "gateway-layout", "expanded") == "overlay.gateway")
-    assert(host.step_text("handle", "gateway-layout", "compact") == "overlay.gateway")
+    assert(host.step_text("handle", layout, "expanded") == layout)
+    assert(host.step_text("handle", layout, "compact") == layout)
     assert(host.step_text("handle", "unknown", "compact") == "")
     return nil
 end

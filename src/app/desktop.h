@@ -364,7 +364,7 @@ private:
     void showSoftware(std::string_view requested, std::string_view overlay);
     void retireLocal();
     void installNotification(NotificationIdentity entry, std::string_view currentPane);
-    void openLayout(PaneHandoff handoff, std::string_view overlay);
+    void openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay);
     void closeLayout();
     void consume(std::uint32_t now);
     void consumeRemoteRequests(std::uint32_t now);

@@ -10,7 +10,7 @@ local function handle(state, action, launcher, current, overlay)
     elseif action == "message" then
         host.command("show", memory)
     elseif action == "mission" then
-        host.command("layout", overlay == "expanded" and "retire" or "keep")
+        host.command(overlay == "expanded" and "layout" or "layout-keep", "hacker-elite:gateway-layout")
     elseif action == "close-layout" then
         host.command("compact", "")
     elseif action == "expand" then

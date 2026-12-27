@@ -1,15 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("default", "hacker-elite:gateway-layout", "")
   host.test("replacement", "hacker-elite:gateway-layout", "alternate-layout")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("overlay.gateway") == "hacker-elite:gateway-layout")
-  assert(host.event("overlay.gateway", "key", "Escape", 0, 0, false) == "")
-  assert(host.event("overlay.gateway", "action", "return", 0, 0, false) == "return")
   return nil
 end
 
@@ -22,7 +14,7 @@ local function actions(close, ignore)
 end
 
 return {
-  cases = cases, route = route,
+  cases = cases,
   default = function() return actions("close", "layout") end,
   replacement = function() return actions("return", "close") end,
 }

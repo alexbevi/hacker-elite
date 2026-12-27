@@ -37,6 +37,7 @@ public:
     using IsCurrent = std::function<bool()>;
     static constexpr std::string_view statusSnapshot = "agent-status";
     static constexpr std::string_view hardwareSnapshot = "gateway-hardware";
+    static constexpr std::string_view layoutSnapshot = "gateway-layout";
     std::string_view operation() const { return _operation; }
     LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,

@@ -296,7 +296,6 @@ one data source for the authorized operation.
 | `login` | [Login screen](#login-screen) | None |
 | `map.compact` | [Compact map](#compact-map) | None |
 | `map.expanded` | [Expanded map](#expanded-map) | None |
-| `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
@@ -740,7 +739,8 @@ action, a launcher visibility flag, the current pane and the overlay
 | Registered launcher ID | `launcher`, ID or `""` | Open the registered launcher, or close it with an empty argument. The local pane stays open. |
 | `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
 | `reply` | `reply`, registered form ID | Open the composer with the current reader's prepared fields and claims. |
-| `expand` or `layout` | `expand` or `layout`, `retire` | Open the overlay and capture the outgoing draft or memory position. |
+| `expand` | `expand`, `retire` | Open the expanded map and capture the outgoing draft or Memory position. |
+| `layout` | `layout`, registered form ID | Suspend the map and open the Gateway diagram. Use `layout-keep` with the same ID to preserve the current local pane. |
 | `collapse` or `close-layout` | `compact`, `""` | Restore the compact map and preserve any local pane. |
 
 The route can redirect an action to another pane. It cannot manufacture a
@@ -761,13 +761,11 @@ requires its original snapshot. A conflicting declaration rejects reload and
 keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
-receives `handle(destination, overlay)` when opening a launcher or
-`gateway-layout`. The overlay argument is the current `compact`,
-`expanded`, or `layout` presentation. For a launcher, return a qualified
-form ID registered for the installed software snapshot. The default
-returns the toolbar's requested launcher ID. For Gateway Layout, return
-the game-entry operation, which defaults to `overlay.gateway`.
-The open overlay retains its operation or form ID during F5.
+receives `handle(destination, overlay)` when opening the launcher or
+Gateway layout. The overlay argument is the current `compact`, `expanded`,
+or `layout` presentation. Return a qualified form ID registered for the
+overlay's snapshot. The default returns the requested ID. The open overlay
+retains its form ID during F5.
 A failed form leaves the overlay stack and local pane intact, and the
 player can dismiss the error and retry.
 
@@ -1094,10 +1092,12 @@ The form allows 7168 host calls and 250000 instructions per composition.
 
 ### Gateway layout
 
-`overlay.gateway` selects [hacker-elite:gateway-layout](../../packs/hacker-elite/src/ui/panes/gateway_layout.lua).
-It reads the same entry snapshot as [Hardware](#hardware-pane) and shares
-its [modem calculation](../../packs/hacker-elite/src/ui/panes/gateway.lua).
-These operations are available during composition.
+The desktop route opens the registered
+[hacker-elite:gateway-layout](../../packs/hacker-elite/src/ui/panes/gateway_layout.lua)
+with its `gateway-layout` snapshot. It reads the installed equipment facts
+used by [Hardware](#hardware-pane) and shares its
+[modem calculation](../../packs/hacker-elite/src/ui/panes/gateway.lua).
+The layout snapshot also supplies diagram geometry during composition.
 
 | Operation | Result |
 | --- | --- |
@@ -2176,7 +2176,8 @@ equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list,
 [`mail-draft`](#mail-composer) for the draft and reply fields, and
 [`connection-systems`](#connection-analysis-pane) for the Analysis diagram.
 The independent [Software launcher](#software-launcher) declares
-`installed-software`. Each adapter validates its expected snapshot before
+`installed-software` and [Gateway layout](#gateway-layout) declares
+`gateway-layout`. Each adapter validates its expected snapshot before
 publishing the form.
 
 A local form without a snapshot can issue `host.command("pack.action", local_action_name)`

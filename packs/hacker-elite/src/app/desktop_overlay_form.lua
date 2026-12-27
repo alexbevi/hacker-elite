@@ -3,7 +3,6 @@
 local toolbar = (...).toolbar_panes
 
 local function handle(kind, _)
-    if kind == "gateway-layout" then return "overlay.gateway" end
     return toolbar.is_form_id(kind) and kind or ""
 end
 

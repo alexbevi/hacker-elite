@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the Gateway layout overlay in its pack.**
-Request the layout by qualified form ID and bind its diagram snapshot.
-Preserve map suspension, local-pane policy and the close handoff.
+**Register the compact map in its pack.**
+Bind the compact map to its route and trace presentation facts. Preserve
+map expansion and the independent reload shortcut.
 
 ## Desktop and core simulation priorities
 

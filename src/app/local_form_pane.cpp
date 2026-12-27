@@ -95,12 +95,12 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
-    model.desktopForm = _registeredForm || (_hardware && _hardware->display == Display::Pane);
+    model.desktopForm = true;
     model.localNavigation = !isInspection();
-    model.requireControls = model.desktopForm;
+    model.requireControls = !_hardware || _hardware->display == Display::Pane;
     if (isInspection()) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
-        if (_hardware->display == Display::Pane) model.snapshot = hardwareSnapshot;
+        model.snapshot = _hardware->display == Display::Layout ? layoutSnapshot : hardwareSnapshot;
         _hardware->bind(model, bindings);
     } else if (isStatus()) {
         model.snapshot = statusSnapshot;

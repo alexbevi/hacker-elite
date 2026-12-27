@@ -773,7 +773,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }
             LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,
                 LocalFormPane::Hardware{fresh.state()->gateway, *definition, LocalFormPane::Display::Layout},
-                [] { return true; }, now, "overlay.gateway");
+                [] { return true; }, now, "hacker-elite:gateway-layout");
             layout.draw();
             const auto picture = buttons.get("gateway_picture");
             const auto cpu = buttons.get("gateway_cpu 2");

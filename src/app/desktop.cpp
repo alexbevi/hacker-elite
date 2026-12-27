@@ -2878,19 +2878,17 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     } else if (name == "compact" && argument.empty() && _expandedActive) {
         prepare(_expanded->transitionSound());
         installMap(false);
-    } else if (!_layout && (name == "layout" || (name == "expand" && !_expandedActive))) {
+    } else if (name == "expand" && !_layout && !_expandedActive) {
         if (argument != "keep" && argument != "retire")
             throw std::runtime_error("Expected a pane handoff");
-        const auto handoff = argument == "keep" ? PaneHandoff::Keep : PaneHandoff::Retire;
-        if (name == "expand") {
-            prepare(_map->transitionSound());
-            installMap(true, handoff);
-        } else {
-            if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_emptyClose));
-            else prepare();
-            failure = FailureRoute::Desktop;
-            openLayout(handoff, overlay);
-        }
+        prepare(_map->transitionSound());
+        installMap(true, argument == "keep" ? PaneHandoff::Keep : PaneHandoff::Retire);
+    } else if (!_layout && (name == "layout" || name == "layout-keep")) {
+        const auto handoff = name == "layout-keep" ? PaneHandoff::Keep : PaneHandoff::Retire;
+        if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_emptyClose));
+        else prepare();
+        failure = FailureRoute::Desktop;
+        openLayout(handoff, argument, overlay);
     } else {
         throw std::runtime_error("Invalid desktop pane transition");
     }
@@ -3036,8 +3034,8 @@ void Desktop::closeLayout() {
     _layout.reset();
     replacement.commit();
 }
-void Desktop::openLayout(PaneHandoff handoff, std::string_view overlay) {
-    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", "gateway-layout", overlay);
+void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay) {
+    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", requested, overlay);
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     if (handoff == PaneHandoff::Retire) {
         const auto local = _localPane.registrations();
