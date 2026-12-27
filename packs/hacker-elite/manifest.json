@@ -13,6 +13,7 @@
     "session-initialize-v6",
     "opening-delivery-v1",
     "opening-registration-v1",
+    "opening-registration-flow-v1",
     "session-clock-v2",
     "security-device-toggle-v1",
     "file-defrag-v1",
@@ -455,6 +456,13 @@
         }
       },
       "state_schema": null
+    },
+    "session.registration-flow": {
+      "script": "src/game/world/registration_flow.lua",
+      "state_schema": null,
+      "exports": {
+        "register": {"function": "register", "arguments": ["boolean"], "result": "nil"}
+      }
     },
     "session.opening-mode": {
       "script": "src/game/world/opening_mode.lua",

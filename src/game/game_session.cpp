@@ -32,6 +32,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <limits>
 #include <stdexcept>
 #include <type_traits>
@@ -102,12 +103,61 @@ GatewayRestore restoreGateway(const ContentSet &content, SessionState &state, Se
 constexpr WorldPoint openingLocalhost{284, 73};
 SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
-    if (state.pendingPlayerBank) {
-        state = prepareOpeningRegistration(content, state, cancellation);
-        state = preparePlayerFinancial(content, state, true, cancellation);
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.registration-flow";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto registration = exports.find("register");
+    if (!selected.requirements.contains("opening-registration-flow-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || registration == exports.end() || registration->second.result != Nil ||
+        !std::ranges::equal(registration->second.arguments, std::array{Boolean}))
+        throw std::runtime_error("Invalid opening registration flow contract");
+
+    constexpr unsigned account = 1u << 0, rating = 1u << 1, delivery = 1u << 2;
+    const bool pendingBank = state.pendingPlayerBank.has_value();
+    const unsigned required = rating | delivery | (pendingBank ? account : 0);
+    unsigned completed = 0;
+    bool invoking = false;
+    std::exception_ptr failure;
+    const auto step = [&](unsigned operation, unsigned prerequisites, auto apply) {
+        return [&, operation, prerequisites, apply](auto) -> ScriptValue {
+            if (failure) std::rethrow_exception(failure);
+            try {
+                checkCancellation(cancellation);
+                if (!invoking || !(required & operation) || (completed & operation) ||
+                    (completed & prerequisites) != prerequisites)
+                    throw std::runtime_error("Opening registration step is unavailable");
+                apply();
+                completed |= operation;
+                return {};
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
+        };
+    };
+    auto rule = content.activate(target, {
+        {"open_account", {}, Nil, step(account, 0, [&] {
+            state = prepareOpeningRegistration(content, state, cancellation);
+            state = preparePlayerFinancial(content, state, true, cancellation);
+        })},
+        {"set_rank", {}, Nil, step(rating, 0, [&] { state.uplinkRating = rank; })},
+        {"deliver", {}, Nil, step(delivery, required & ~delivery, [&] {
+            state = prepareOpeningDelivery(content, state, cancellation);
+        })},
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{pendingBank};
+    invoking = true;
+    try {
+        rule->invoke("register", args, cancellation);
+    } catch (...) {
+        if (failure) std::rethrow_exception(failure);
+        throw;
     }
-    state.uplinkRating = rank;
-    return prepareOpeningDelivery(content, state, cancellation);
+    if (failure) std::rethrow_exception(failure);
+    checkCancellation(cancellation);
+    if (completed != required) throw std::runtime_error("Opening registration flow omitted required steps");
+    return state;
 }
 constexpr std::string_view softwareLaunchRouter = "hacker-elite:software.launch-routing";
 

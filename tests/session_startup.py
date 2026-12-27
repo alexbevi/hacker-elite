@@ -32,6 +32,21 @@ def fixtures(root, base):
     (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
     model = json.loads((base / "manifest.json").read_text())
+    for name, register in {
+        "registration-rank-first": "host.set_rank(); host.open_account(); host.deliver()",
+        "registration-duplicate-delivery": "host.open_account(); host.set_rank(); host.deliver(); host.deliver()",
+    }.items():
+        pack = root / "boot-fixtures" / name
+        manifest = gameplay_pack(pack)
+        manifest["id"] = name
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("opening-registration-flow-v1")
+        target = "session.registration-flow"
+        manifest["behaviors"] = {"flow": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "flow"}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/flow.lua").write_text(
+            f"return {{register = function(pending) assert(pending); {register}; return nil end}}", encoding="utf-8")
     budget_pack = root / "boot-fixtures/startup-budget"
     manifest = gameplay_pack(budget_pack)
     manifest["dependencies"] = {"hacker-elite": model["version"]}

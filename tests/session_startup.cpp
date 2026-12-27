@@ -9788,6 +9788,39 @@ private:
     SignalHandler _signal;
 };
 #endif
+void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const CatalogLoginData &shared) {
+    const auto reader = shared.resources->reader();
+    for (const auto &name : {"registration-rank-first", "registration-duplicate-delivery"}) {
+        const bool duplicate = std::string_view(name) == "registration-duplicate-delivery";
+        const auto content = ContentSet::load({base, root / "boot-fixtures" / name}, &shared.data);
+        const auto home = root / name;
+        require(fs::create_directory(home), "Could not create registration fixture directory");
+        const SessionStorage storage(home);
+        auto opening = prepareUnregisteredOpening(storage, content, shared.defconMap, SessionRandom(12345), reader, 100);
+        const auto before = *opening.state();
+        const AgentRegistration registration{"RegistrationAgent", "startup-private-key"};
+        bool rejected = false;
+        try {
+            opening.registerOpeningPlayer(registration, content);
+        } catch (const std::runtime_error &error) {
+            if (std::string_view(error.what()) != "Opening registration step is unavailable") throw;
+            rejected = true;
+        }
+        require(rejected == duplicate && fs::is_empty(home), "Registration flow published early or accepted a duplicate step");
+        const auto &after = *opening.state();
+        if (duplicate) {
+            require(after.profile.registration == before.profile.registration && after.sameWorld(before) &&
+                        after.randomSeed == before.randomSeed && after.pendingPlayerBank == before.pendingPlayerBank,
+                    "Duplicate delivery leaked registration changes");
+        } else {
+            require(after.profile.registration == registration && after.uplinkRating == 1 && !after.pendingPlayerBank &&
+                        after.messages.size() == before.messages.size() + 1 &&
+                        after.missions.size() == before.missions.size() + 1,
+                    "Selected registration flow lost the account, rank, welcome mail or starter mission");
+        }
+    }
+}
+
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
                                      const Resources::Reader &reader, bool defcon) {
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
@@ -10029,6 +10062,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "The first menu sweep did not use its clock advance before registration");
             }
         }
+        if (scope == StartupScope::Full) verifyRegistrationFlow(root, base, *shared);
         unsigned openingStarts = 0;
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
                           &SessionStorage::save, [&] { ++openingStarts; return SessionRandom(12345); });

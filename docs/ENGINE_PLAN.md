@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening registration sequence into the pack.**
-Let Lua order the checked steps that open the Player account, set the
-registered rank and deliver opening mail and missions. Preserve the
-default registration order and verify that failures discard the candidate.
+**Move the opening route handoff into the pack.**
+Let Lua decide whether to close the opening public route at gateway boot.
+Preserve the bundled disconnect log and its date for live-menu and
+connected-checkpoint startup. Verify that retry does not write it twice.
 
 ## Desktop and core simulation priorities
 

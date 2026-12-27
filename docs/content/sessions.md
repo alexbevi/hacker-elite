@@ -1833,9 +1833,23 @@ early account declaration. `seed_player_bank(cursor: integer) -> nil` captures
 the newly created bank's signed cursor once. The population and database
 initializers see `registration_pending() -> boolean` and defer their Player records.
 
-The selected stateless `hacker-elite:session.registration` calls
-`register() -> nil` once after warm-up and before the registered rank and
-initial delivery. It receives these hosts.
+The stateless [registration flow](../../packs/hacker-elite/src/game/world/registration_flow.lua)
+`hacker-elite:session.registration-flow` requires `opening-registration-flow-v1`
+and exports `register(pending_bank: boolean) -> nil`. The default calls
+`host.open_account()` when the bank is pending, then `host.set_rank()` and
+`host.deliver()`. The account operation runs the selected registration and
+links the Player account. The rank operation applies the initializer's
+captured rank. Delivery runs the selected opening initializer's deferred mail
+and mission step when supported.
+
+A replacement may set rank before opening the account. Each required operation
+must run once. Delivery requires the rank and any pending account. A failed,
+duplicate or missing step discards the changes, including the candidate RNG
+and staged mail. The same flow runs when the Player registers in the menus
+and when a connected checkpoint prepares its world at boot.
+
+The selected stateless `hacker-elite:session.registration` supplies the
+account operation through `register() -> nil`. It receives these hosts.
 
 | Host operation | Contract |
 | --- | --- |
