@@ -9,14 +9,25 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-from catalog_fixture import write_json
+from catalog_fixture import message, write_json
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def fixture(root, base):
     fixtures(root, base)
+    model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    view = "motion-sensor-window"
+    layout = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
+    sensor = view_pack(root, model["version"], "sensor-view", view, {"busy": message("Movement detected")})
+    (sensor / "layout.lua").write_text(
+        layout.replace("280, 20, 40, 5, 0xffffff", "277, 35, 43, 7, 0xd2e6fa")
+        .replace("0x333333, 0xe6e633, 0xff4d4d", "0x204060, 0x80a0c0, 0x4080c0")
+        .replace("key .. tooltip)", 'level >= 2 and "sensor-view:busy" or key .. tooltip)'),
+        encoding="utf-8",
+    )
     with ZipFile(root / "graphics.dat", "a") as archive:
         theme = archive.read("graphics/theme.txt").decode()
         for icon, name in enumerate(("cpu", "memory", "modem", "security", "exit")):

@@ -278,6 +278,7 @@
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window"] },
     "file-deleter-window": { "script": "src/ui/tasks/file_deleter.lua", "imports": ["file_tool_window"] },
     "trace-tracker-window": { "script": "src/ui/tasks/trace_tracker.lua" },
+    "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },
     "ip-lookup-window": { "script": "src/ui/tasks/ip_lookup.lua" },
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window"] },

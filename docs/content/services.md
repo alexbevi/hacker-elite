@@ -365,12 +365,24 @@ for changing the mounted model.
 ### Gateway device drivers
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
-files through the task registry. The C++ controller owns the indicator and
-confirmation flow. The [desktop task router](runtime.md#desktop-task-window-routing)
-decides whether to accept dismissal. Clicking the sensor, choosing No, or
-acknowledging a missing-device message sends a close request. Motion Sensor
-reports the current gateway proximity after a visible task observes a change.
-Its indicator uses grey for zero, yellow for one and red for higher values.
+files through the task registry. The C++ controller owns confirmation.
+The [desktop task router](runtime.md#desktop-task-window-routing) decides
+whether to accept dismissal. Clicking the sensor, choosing No, or
+acknowledging a missing-device message sends a close request.
+
+The selected [Motion Sensor view](../../packs/hacker-elite/src/ui/tasks/motion_sensor.lua)
+defines the indicator bounds, colors and tooltips. C++ supplies proximity
+after a visible task observes a change. The bundled indicator uses grey for
+zero, yellow for one and red for higher values.
+
+- `open()` supplies the view state. `compose(state)` declares one
+  `host.indicator(x, y, width, height, outline_rgb)` and returns `"window"`.
+  The outline appears during hover or press.
+- `handle(state, phase, proximity)` publishes one
+  `host.appearance(fill_rgb, tooltip_key)` and returns the state. The initial
+  phase is `"initial"`; changes use `"proximity"` with the signed observation.
+  The tooltip comes from the selected view's catalog scope. Updates retain the
+  existing button and apply the color and tooltip together.
 
 The stateless `hacker-elite:gateway.devices` behavior requires
 `gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed

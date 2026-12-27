@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/gateway_device_window.h"
+#include "app/view_arguments.h"
 #include "game/game_session.h"
-#include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect sensorBounds{280, 20, 40, 5};
+constexpr std::string_view sensorView = "hacker-elite:motion-sensor-window";
 constexpr std::array confirmationBounds{SDL_Rect{40, 20, 107, 15}, SDL_Rect{20, 20, 20, 15},
                                         SDL_Rect{147, 20, 20, 15}};
 void check(bool ok) {
@@ -15,12 +15,12 @@ void check(bool ok) {
 }
 }
 
-GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const CatalogSet &catalogs,
+GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
     GameSession &session, TaskHandle task, bool localized)
-    : _renderer(renderer), _data(data), _catalogs(catalogs), _locale(std::move(locale)), _fonts(fonts),
+    : _renderer(renderer), _data(data), _content(content), _locale(std::move(locale)), _fonts(fonts),
       _session(session), _task(task), _reference(!localized && _locale == "en"),
-      _controls(data, catalogs, fonts, _locale, localized, {&buttons, &messages}),
+      _controls(data, content.catalogs(), fonts, _locale, localized, {&buttons, &messages}),
       _backgrounds(renderer, theme), _text(renderer, fonts, theme), _titleReveal(data) {
     const auto *device = session.gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
@@ -32,9 +32,8 @@ GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &
         });
     };
     if (_sensor) {
-        auto button = _controls.add("motionsensor_main " + id, sensorBounds);
-        setSensorTooltip("sensor.tooltip");
-        bind(*button, Request::Close);
+        composeSensor();
+        bind(*_controls.registrations().front(), Request::Close);
     } else {
         constexpr std::array ids{"gatenuke_title ", "gatenuke_yes ", "gatenuke_no "};
         constexpr std::array keys{"destroy.title", "destroy.yes", "destroy.no"};
@@ -67,7 +66,7 @@ bool GatewayDeviceWindow::active() const {
 }
 
 CatalogSelection GatewayDeviceWindow::caption(std::string_view key) const {
-    return _catalogs.lookup(_locale, "hacker-elite:gateway.devices.ui." + std::string(key));
+    return _content.catalogs().lookup(_locale, "hacker-elite:gateway.devices.ui." + std::string(key));
 }
 RemoteText GatewayDeviceWindow::label(std::string_view key, SDL_Rect bounds) const {
     return prepareRemoteText(_data, _fonts, caption(key), RemoteTextStyle::Button, bounds, _reference);
@@ -87,10 +86,43 @@ void GatewayDeviceWindow::showMissingDevice(std::uint32_t now) {
     revealTitle("destroy.missing", now);
     _phase = Phase::Missing;
 }
-void GatewayDeviceWindow::setSensorTooltip(std::string_view key) {
-    auto tip = caption(key).message.text;
-    _controls.buttons().validateTooltip(tip);
-    _controls.registrations().front()->tooltip = std::move(tip);
+void GatewayDeviceWindow::composeSensor() {
+    using enum ScriptKind;
+    _sensorState = _content.invokeView(sensorView, "open", {}, {});
+    if (_sensorState.empty() || _sensorState.size() > 256)
+        throw std::runtime_error("Invalid Motion Sensor view state");
+
+    std::optional<SDL_Rect> bounds;
+    const std::array<ScriptValue, 1> args{_sensorState};
+    const auto result = _content.invokeView(sensorView, "compose", args, {
+        {"indicator", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
+            if (bounds) throw std::runtime_error("Expected one Motion Sensor indicator");
+            bounds = ViewArguments::region(values);
+            _sensorOutline = ViewArguments::packedColor(values[4]);
+            return {};
+        }}
+    });
+    if (result != "window" || !bounds) throw std::runtime_error("Incomplete Motion Sensor layout");
+    _controls.add("motionsensor_main " + std::to_string(_task.instance), *bounds);
+    updateSensorAppearance("initial", _proximity);
+}
+void GatewayDeviceWindow::updateSensorAppearance(std::string_view phase, std::int32_t proximity) {
+    using enum ScriptKind;
+    std::optional<Rgb> fill;
+    std::string tooltip;
+    const std::array<ScriptValue, 3> args{_sensorState, std::string(phase), std::int64_t(proximity)};
+    const auto result = _content.invokeView(sensorView, "handle", args, {
+        {"appearance", {Integer, String}, Nil, [&](auto values) -> ScriptValue {
+            if (fill) throw std::runtime_error("Expected one Motion Sensor appearance");
+            fill = ViewArguments::packedColor(values[0]);
+            tooltip = _content.viewText(sensorView, _locale, ViewArguments::string(values[1])).message.text;
+            _controls.buttons().validateTooltip(tooltip);
+            return {};
+        }}
+    });
+    if (result != _sensorState || !fill) throw std::runtime_error("Invalid Motion Sensor appearance");
+    _sensorColor = *fill;
+    _controls.registrations().front()->tooltip = std::move(tooltip);
 }
 void GatewayDeviceWindow::update(std::uint32_t now) {
     if (!_sensor) {
@@ -106,9 +138,8 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
     }
     const auto next = _session.gatewayDevice(_task)->proximity;
     if (_proximity == next) return;
-    constexpr std::array tips{"sensor.clear", "sensor.one", "sensor.several", "sensor.many"};
-    setSensorTooltip(tips[std::clamp(next, 0, 3)]);
     _proximity = next;
+    updateSensorAppearance("proximity", next);
 }
 std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::takeRequest(bool canDestruct) {
     if (!canDestruct && armed() && *_intent == Request::Confirm) return {};
@@ -124,13 +155,12 @@ void GatewayDeviceWindow::draw() {
     if (!active()) return;
     const auto &controls = _controls.registrations();
     if (_sensor) {
-        constexpr std::array colors{Rgb{51, 51, 51}, Rgb{230, 230, 51}, Rgb{255, 77, 77}};
-        const auto color = colors[std::clamp(_proximity, 0, 2)];
-        const SDL_FRect area{sensorBounds.x, sensorBounds.y, sensorBounds.w, sensorBounds.h};
-        check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+        const auto &bounds = controls.front()->bounds;
+        const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        check(SDL_SetRenderDrawColor(&_renderer, _sensorColor.r, _sensorColor.g, _sensorColor.b, 255));
         check(SDL_RenderFillRect(&_renderer, &area));
         if (_controls.buttons().state(controls.front()) != ButtonState::Normal) {
-            check(SDL_SetRenderDrawColor(&_renderer, 255, 255, 255, 255));
+            check(SDL_SetRenderDrawColor(&_renderer, _sensorOutline.r, _sensorOutline.g, _sensorOutline.b, 255));
             check(SDL_RenderRect(&_renderer, &area));
         }
         return;

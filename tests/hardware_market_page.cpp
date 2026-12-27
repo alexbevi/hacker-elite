@@ -85,22 +85,33 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     desktop.update(now += 1000);
     const auto sensor = "motionsensor_main " + launch("Motion_Sensor");
     const auto sensorButton = desktop.buttons().get(sensor);
-    require(sensorButton && sensorButton->bounds.w == 40 && sensorButton->bounds.h == 5,
-            "Motion Sensor did not open its status indicator");
+    const SDL_Rect expected = custom ? SDL_Rect{277, 35, 43, 7} : SDL_Rect{280, 20, 40, 5};
+    require(sensorButton && SDL_RectsEqual(&sensorButton->bounds, &expected) &&
+                sensorButton->tooltip == "Shows the status of the Motion Sensor on your gateway",
+            "Motion Sensor did not open with its selected layout and initial tooltip");
+    const auto pixel = [&](int x, int y) {
+        desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+                                                                          SDL_DestroySurface);
+        require(bool(pixels), "Could not read the motion indicator");
+        Uint8 r, g, b, a;
+        sdl(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+        sdl(SDL_RenderPresent(&renderer));
+        return std::array{int(r), int(g), int(b)};
+    };
+    require(pixel(expected.x + 3, expected.y + 2) ==
+                (custom ? std::array{32, 64, 96} : std::array{51, 51, 51}),
+            "Motion Sensor did not apply its initial color");
     state.speed = 3;
     state.gateway.proximity = 2;
     desktop.update(now += 150);
-    require(state.speed == (custom ? 2u : 1u) &&
-                sensorButton->tooltip == "There is more than one person near your gateway",
-            "Motion change did not update the indicator and restore Normal speed");
-    desktop.draw();
-    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
-                                                                      SDL_DestroySurface);
-    require(bool(pixels), "Could not read the motion indicator");
-    Uint8 r, g, b, a;
-    sdl(SDL_ReadSurfacePixel(pixels.get(), 283, 22, &r, &g, &b, &a));
-    require(r == 255 && g == 77 && b == 77, "Busy motion indicator did not render red");
-    sdl(SDL_RenderPresent(&renderer));
+    const auto tooltip = custom ? "Movement detected" : "There is more than one person near your gateway";
+    require(state.speed == (custom ? 2u : 1u) && desktop.buttons().get(sensor) == sensorButton &&
+                sensorButton->tooltip == tooltip,
+            "Motion change did not update the existing indicator and apply the selected speed");
+    require(pixel(expected.x + 3, expected.y + 2) ==
+                (custom ? std::array{64, 128, 192} : std::array{255, 77, 77}),
+            "Busy motion indicator did not apply its selected color");
     click(sensor);
     require(!desktop.buttons().get(sensor) && !session.tasks()->first("Motion_Sensor"),
             "Closing the indicator left the sensor driver running");
@@ -387,7 +398,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                                        "--profiles", utf8(profiles), "--fallback", utf8(font), "--locale", "en"};
     if (custom)
         arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
-                                           "--dev-pack", utf8(base)});
+                                           "--pack", utf8(root / "sensor-view"), "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);

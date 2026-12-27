@@ -4100,7 +4100,7 @@ void Desktop::presentSecurityBypass(TaskHandle task) {
 }
 void Desktop::presentGatewayDevice(TaskHandle task) {
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
-        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
+        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {

@@ -15,7 +15,7 @@ class GameSession;
 class GatewayDeviceWindow : public TaskWindow {
 public:
     enum class Request { Confirm, Close };
-    GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const CatalogSet &catalogs,
+    GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                         std::string locale, const FontSet &fonts, const Theme &theme,
                         ButtonManager &buttons, MessageBox &messages, GameSession &session,
                         TaskHandle task, bool localized);
@@ -36,11 +36,12 @@ private:
     CatalogSelection caption(std::string_view key) const;
     RemoteText label(std::string_view key, SDL_Rect bounds) const;
     void revealTitle(std::string_view key, std::uint32_t now);
-    void setSensorTooltip(std::string_view key);
+    void composeSensor();
+    void updateSensorAppearance(std::string_view phase, std::int32_t proximity);
 
     SDL_Renderer &_renderer;
     const IcuData &_data;
-    const CatalogSet &_catalogs;
+    const ContentSet &_content;
     std::string _locale;
     const FontSet &_fonts;
     GameSession &_session;
@@ -48,6 +49,8 @@ private:
     bool _reference, _sensor;
     Phase _phase = Phase::Ready;
     std::int32_t _proximity = 0;
+    std::string _sensorState;
+    Rgb _sensorColor{}, _sensorOutline{};
     PublicServerControls _controls;
     ButtonBackgrounds _backgrounds;
     RemoteTextPainter _text;

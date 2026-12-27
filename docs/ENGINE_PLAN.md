@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Motion Sensor presentation into Lua.**
-Use a selected view for indicator geometry, colors, and tooltip selection.
-Keep proximity and checked task operations in the session. Verify default
-appearance and a replacement view that changes the indicator while the
-existing task publishes its proximity updates.
+**Move Gateway device confirmation presentation into Lua.**
+Use a selected view for confirmation layout, labels, and reveal timing. Keep
+arming, cancellation and checked device publication under the session's
+existing contract. Verify the missing-device message and dismissal with the
+bundled and replacement views.
 
 ## Desktop and core simulation priorities
 
