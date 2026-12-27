@@ -10084,11 +10084,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Full) {
             verifyRegistrationFlow(root, base, *shared);
             for (const std::string_view variant : {"", "checkpoint-disconnect-only", "opening-sweep-first",
-                                                   "opening-no-public-connection"}) {
+                                                   "opening-no-public-connection", "population-skips-public-connection"}) {
                 std::vector<fs::path> packs{base, root / "boot-fixtures/inquiry-at-cutover"};
                 if (!variant.empty()) packs.push_back(root / "boot-fixtures" / variant);
                 const auto content = ContentSet::load(packs, &shared->data);
-                const bool connected = variant != "opening-no-public-connection";
+                const bool connected = variant != "opening-no-public-connection" &&
+                                       variant != "population-skips-public-connection";
                 verifyInquiryBeforeRegistration(root / (variant.empty() ? "opening-disconnect" : variant),
                                                  content, shared->resources->reader(), shared->defconMap,
                                                  {.recordConnect = connected,
@@ -10750,6 +10751,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto firstSave = shared->sessions->load(frontend.session()->profile, *shared->content);
         require(firstSave && firstSave->state.worldSchedule == frontend.session()->worldSchedule,
                 "The date-only first save differs from the published queue");
+        const auto &dateOnlyState = firstSave->state;
+        const auto &publicHost = dateOnlyState.initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
+        const auto &logs = dateOnlyState.findComputer(publicHost)->logs->entries();
+        require(std::ranges::none_of(logs, [](const auto &entry) {
+            return entry.original && entry.original->owner == "PLAYER" &&
+                   entry.original->source == "127.0.0.1" && (entry.original->type == 2 || entry.original->type == 3);
+        }), "Date-only opening wrote a public route log");
         verifyOpeningSchedule(firstSave->state);
         fs::remove(authoredFile);
         leave(frontend, 100003);

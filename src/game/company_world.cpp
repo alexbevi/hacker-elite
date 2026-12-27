@@ -385,6 +385,11 @@ bool selectOpeningPublicConnection(const ContentSet &content, const ScriptCancel
     return std::get<bool>(rule->invoke("connect", {}, cancellation));
 }
 
+struct OpeningWarmup {
+    std::optional<CompanyNamingPools> names;
+    bool publicRouteOpened = false;
+};
+
 struct PopulationInputs {
     bool initial = false;
     std::optional<PersonId> financialPerson{};
@@ -392,7 +397,7 @@ struct PopulationInputs {
     std::string_view serverCompany{};
     const LanDefinition *definition = nullptr;
     std::optional<CompanyNamingPools> *openingNames = nullptr;
-    bool openPublicRoute = false;
+    OpeningWarmup *warmup = nullptr;
     const CompanyBirth *birth = nullptr;
 };
 
@@ -485,12 +490,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool openingFinancialHost = !factory && people && selected.requirements.contains("financial-opening-v1");
     const bool openingRecordHosts = !factory && people && selected.requirements.contains("record-opening-v1");
     const bool separateFixedServices = openingPeople && selected.requirements.contains("opening-fixed-services-v1");
+    const bool scriptedPublicRoute = inputs.warmup && selected.requirements.contains("opening-public-route-v1");
+    const bool legacyPublicRoute = inputs.warmup && !scriptedPublicRoute && selectOpeningPublicConnection(content, cancellation);
     const bool earlyFinancial = openingFinancialHost && inputs.initial && !state.financial &&
         content.behavior(financialWorldTarget).requirements.contains("financial-opening-v1");
     std::optional<CompanyNamingPools> companyNames;
-    auto *sharedNames = openingPeople && earlyFinancial && inputs.openingNames &&
+    auto *sharedNames = earlyFinancial && inputs.warmup &&
         content.behavior(companyWorldTarget).requirements.contains(companyNamePoolsFeature) &&
-        content.behavior(financialWorldTarget).requirements.contains(companyNamePoolsFeature) ? inputs.openingNames : nullptr;
+        content.behavior(financialWorldTarget).requirements.contains(companyNamePoolsFeature) ? &inputs.warmup->names : nullptr;
     const bool captureCompanyNames = inputs.openingNames && warmupCompanies;
     const bool readCompanyNames = inputs.openingNames && openingFinancial;
     const bool earlyRecords = openingRecordHosts && inputs.initial && !state.criminal && !state.socialSecurity &&
@@ -571,6 +578,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     bool invoking = false, declared = computerFactory, namesCaptured = false, openingFinancialDeclared = false;
     bool openingRecordsDeclared = false;
     bool fixedServicesOpened = false;
+    bool publicRouteRequested = false;
     bool companiesOpened = false;
     bool authoredOfficials = false;
     std::array<std::size_t, 2> openingRecordCounts{};
@@ -649,10 +657,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         const auto count = candidate.population->people.size();
         return openingRecordsDeclared && openingRecordCounts[0] == count && openingRecordCounts[1] == count;
     };
+    const auto recordPublicConnection = [&] {
+        AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
+        inputs.warmup->publicRouteOpened = true;
+    };
     const auto prepareRecord = [&](PersonId id, bool opening) {
         try {
             candidate.randomSeed = random.state();
-            const bool useBankIndex = factory || (opening && openingPeople && inputs.openingNames);
+            const bool useBankIndex = factory || (opening && inputs.warmup);
             const auto phase = useBankIndex ? PopulationDomain::IndexedFinancialRecord : PopulationDomain::FinancialRecord;
             candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
                 {.initial = opening, .financialPerson = id}).state;
@@ -1229,14 +1241,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 candidate.randomSeed = random.state();
                 try {
                     if (earlyGateway) {
-                        const auto phase = inputs.openingNames ? FixedComputerOpeningPhase::WarmupServices :
+                        const auto phase = inputs.warmup ? FixedComputerOpeningPhase::WarmupServices :
                                                                  FixedComputerOpeningPhase::Services;
                         candidate = prepareFixedComputerOpening(content, candidate, openingSource, phase, cancellation);
                     } else {
                         candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
                     }
-                    if (inputs.openPublicRoute)
-                        AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
+                    if (legacyPublicRoute) recordPublicConnection();
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                 random = SessionRandom(candidate.randomSeed);
                 fixedServicesOpened = true;
@@ -1249,6 +1260,19 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         return {};
                     }});
             }
+            if (scriptedPublicRoute) {
+                declarations.push_back({"open_public_connection", {}, ScriptKind::Boolean,
+                    [&](std::span<const ScriptValue>) -> ScriptValue {
+                        writing();
+                        require(fixedServicesOpened && !companiesOpened && !publicRouteRequested,
+                                "Opening public connection requires fixed services and must precede companies");
+                        publicRouteRequested = true;
+                        try {
+                            if (selectOpeningPublicConnection(content, cancellation)) recordPublicConnection();
+                        } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                        return inputs.warmup->publicRouteOpened;
+                    }});
+            }
             declarations.push_back({"open_companies", {}, ScriptKind::Nil,
                 [&, openFixedServices](std::span<const ScriptValue>) -> ScriptValue {
                     writing();
@@ -1258,7 +1282,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     require(fixedServicesOpened, "Opening companies require the fixed-service phase");
                     candidate.randomSeed = random.state();
                     try {
-                        const auto phase = inputs.openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
+                        const auto phase = inputs.warmup ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
                         candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
                             {.openingNames = sharedNames}).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
@@ -1278,7 +1302,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     candidate.randomSeed = random.state();
                     try {
                         candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        const auto bankPhase = inputs.openingNames ? PopulationDomain::OpeningFinancial : PopulationDomain::Financial;
+                        const auto bankPhase = inputs.warmup ? PopulationDomain::OpeningFinancial : PopulationDomain::Financial;
                         candidate = prepareGeneratedWorld(bankPhase, content, candidate, openingSource,
                             cancellation, {.initial = true, .openingNames = sharedNames}).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
@@ -1919,12 +1943,10 @@ PreparedOpeningWorld prepareOpeningWorld(const ContentSet &content, const Sessio
     const bool fresh = !state.companyWorld && !state.population && !state.socialSecurity && !state.criminal &&
                        !state.initializedWorld && !state.financial;
     if (fresh && supportsPhasedWorldOpening(content)) {
-        std::optional<CompanyNamingPools> names;
-        auto *openingNames = mode == WorldOpeningMode::Warmup ? &names : nullptr;
-        const bool openPublicRoute = openingNames && selectOpeningPublicConnection(content, cancellation);
+        OpeningWarmup warmup;
         auto opening = prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation),
-                                             {.initial = true, .openingNames = openingNames, .openPublicRoute = openPublicRoute});
-        return {std::move(opening.state), openPublicRoute};
+            {.initial = true, .warmup = mode == WorldOpeningMode::Warmup ? &warmup : nullptr});
+        return {std::move(opening.state), warmup.publicRouteOpened};
     }
 
     auto companies = prepareCompanyWorld(content, state, source, cancellation);

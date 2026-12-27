@@ -58,10 +58,17 @@ creation omits the mask draws.
 During phased warm-up, the stateless
 [`hacker-elite:world.opening-public-connection`](../../packs/hacker-elite/src/game/world/opening_public_connection.lua)
 behavior requires `opening-public-connection-v1` and exports `connect() -> boolean`.
-The default returns true. This asks the [selected access-log writer](logs.md#selected-access-log-writes)
-to record the route from localhost to the Uplink public server after fixed
-services and before ordinary company generation. The records use the opening
-date. A replacement may return false to skip opening the route.
+The default population script calls `open_public_connection() -> boolean`
+after fixed services and before ordinary company generation. The host evaluates
+`connect()` once. If it returns true, the [selected access-log writer](logs.md#selected-access-log-writes)
+records the route from localhost to the Uplink public server at the opening
+date, and gateway boot can close the route. The bundled connection rule returns
+true. A replacement can return false, or a population script can skip the call.
+
+Only a phased warm-up with a population provider that declares
+`opening-public-route-v1` exposes the host. Earlier population
+providers still get the selected connection as part of fixed-service
+preparation. Date-only creation skips the route.
 
 At gateway boot, if the route was opened, the stateless
 [`hacker-elite:session.opening-route-handoff`](../../packs/hacker-elite/src/game/world/opening_route_handoff.lua)

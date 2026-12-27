@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening public connection into the Lua world sequence.**
-Let the phased population script request the selected public connection
-after fixed services and before ordinary companies. Preserve the paired
-opening logs, the date-only path and older provider contracts.
+**Move record-database sequencing into the Lua opening flow.**
+Let phased population request the criminal and Social Security databases
+individually before creating the academic database. Preserve the bundled order,
+record contents and RNG, and keep the combined operation for earlier providers.
 
 ## Desktop and core simulation priorities
 

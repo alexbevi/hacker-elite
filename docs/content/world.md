@@ -593,10 +593,10 @@ Runtime v322 added the service bindings.
 
 The population provider can declare `opening-fixed-services-v1` to receive
 `open_fixed_services() -> nil`. Call it once after the record database phase.
-It runs the selected initialized-computer provider and records any selected
-opening public connection. Then call `open_companies() -> nil` once before
-banks and people. It appends ordinary companies using the selected
-`world.companies` initializer, with the fixed locations visible to placement
+It runs the selected initialized-computer provider. During warm-up, the default
+population script then requests the [public connection](sessions.md#session-starting-date-and-world-warm-up).
+Call `open_companies() -> nil` once before banks and people. It appends ordinary
+companies using the selected `world.companies` initializer, with the fixed locations visible to placement
 checks. Its write hosts modify only new companies and computers. The same
 candidate RNG continues across the two steps and back into the population rule.
 Older phased providers use the combined `open_companies()` operation.

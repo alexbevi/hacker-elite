@@ -49,6 +49,25 @@ def fixtures(root, base):
         manifest["replacements"] = {f"hacker-elite:{target}": local_id}
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/flow.lua").write_text(script, encoding="utf-8")
+    name = "population-skips-public-connection"
+    pack = root / "boot-fixtures" / name
+    manifest = gameplay_pack(pack)
+    manifest["id"] = name
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"] += [
+        "world-population-v3", "fixed-world-opening-v1", "record-opening-v1", "opening-registration-v1",
+        "financial-opening-v1", "computer-revelation-v1", "internal-services-v1", "company-world-v1",
+        "company-stock-v1", "company-mainframe-creation-v1", "company-lan-creation-v1",
+        "opening-fixed-services-v1", "opening-gateway-phase-v1", "opening-public-route-v1",
+    ]
+    population = model["behaviors"]["world.population"]
+    script = (base / population["script"]).read_text(encoding="utf-8")
+    connection_step = "    if host.open_public_connection then host.open_public_connection() end\n"
+    assert script.count(connection_step) == 1
+    manifest["behaviors"] = {"population": dict(population, script="scripts/flow.lua")}
+    manifest["replacements"] = {"hacker-elite:world.population": "population"}
+    write_json(pack / "manifest.json", manifest)
+    (pack / "scripts/flow.lua").write_text(script.replace(connection_step, ""), encoding="utf-8")
     for name, register in {
         "registration-rank-first": "host.set_rank(); host.open_account(); host.deliver()",
         "registration-duplicate-delivery": "host.open_account(); host.set_rank(); host.deliver(); host.deliver()",
