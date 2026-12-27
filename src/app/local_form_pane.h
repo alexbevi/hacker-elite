@@ -31,7 +31,6 @@ public:
     };
     struct RegisteredForm {
         std::optional<PlaySound> closeSound;
-        std::shared_ptr<const ContentSet> toolbarSource;
         std::optional<HudStatusState> status;
     };
     using Source = std::variant<Hardware, RegisteredForm>;
@@ -41,7 +40,7 @@ public:
     std::string_view operation() const { return _operation; }
     LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,
-                   std::string_view operation);
+                   std::string_view operation, std::shared_ptr<const ContentSet> retainedContent = {});
     ~LocalFormPane() override;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now, bool animateButtons = true);
@@ -75,6 +74,7 @@ private:
     std::string _operation;
     std::optional<RegisteredForm> _registeredForm;
     std::unique_ptr<const HardwareSnapshot> _hardware;
+    std::shared_ptr<const ContentSet> _retainedContent;
     IsCurrent _current;
     std::uint32_t _now;
     std::unique_ptr<ViewForm> _view;

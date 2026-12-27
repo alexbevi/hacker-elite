@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local toolbar = {}
 toolbar.panes = {
-  { name = "hardware" },
+  { name = "hardware", destination = "hacker-elite:hardware-pane" },
   { name = "memory" },
   { name = "status", destination = "hacker-elite:status-pane" },
   { name = "finance" },

@@ -143,7 +143,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("hud_memory")->bounds.x == 87, "Late rebase restarted accepted animation");
         for (const auto &[id, action] :
              std::array<std::pair<const char *, HudToolbar::Request>, 5>{{
-                 {"hud_hardware", HudAction::Hardware}, {"hud_memory", HudAction::Memory},
+                 {"hud_hardware", HudToolbar::PackPane{"hacker-elite:hardware-pane"}}, {"hud_memory", HudAction::Memory},
                  {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
                  {"hud_finance", HudAction::Finance}, {"hud_sendmail", HudAction::SendMail}}}) {
             toolbar.setSelection(HudAction::None);
@@ -205,7 +205,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         rejects([&] { toolbar.setSelection(HudAction::Software); });
         click(toolbar, buttons, "hud_hardware");
         click(toolbar, buttons, "hud_finance");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Hardware},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
                 "Pending intent was overwritten before consumption");
         messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 740);
@@ -303,9 +303,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Toolbar ignored the frozen catalog text");
         toolbar.update(700);
         click(toolbar, buttons, "hud_hardware");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Hardware},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
                 "Translated toolbar redirected navigation");
-        toolbar.setSelection(HudAction::Hardware);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:hardware-pane"});
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudToolbar::Request{HudAction::None},
                 "Translated toolbar changed same-button closing");

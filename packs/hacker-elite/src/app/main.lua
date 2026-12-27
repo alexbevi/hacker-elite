@@ -91,7 +91,6 @@ local routes = {
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
     ["pane.memory"] = form("hacker-elite:memory-pane", "none", "gateway-files"),
     ["pane.finance"] = form("hacker-elite:finance-pane", "none", "player-accounts"),
-    ["pane.hardware"] = snapshot_form("hacker-elite:hardware-pane", "gateway-hardware"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),
     ["ending"] = ending,

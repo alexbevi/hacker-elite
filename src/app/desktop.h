@@ -356,7 +356,8 @@ private:
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
     LocalFormPane::Hardware gatewaySource(LocalFormPane::Display display);
     std::unique_ptr<LocalFormPane> prepareLocalForm(const ContentSet &content, LocalFormPane::Source source,
-                                                  std::string_view operation);
+                                                  std::string_view operation,
+                                                  std::shared_ptr<const ContentSet> retainedContent = {});
     void installLocal(HudToolbar::Request pane, const MailPrefill *reply = nullptr);
     std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
     void showSoftware(std::string_view overlay);

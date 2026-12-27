@@ -768,7 +768,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             {
                 LocalFormPane hardware(*renderer, *shared, *shared->content, buttons, messages,
-                    LocalFormPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now, "pane.hardware");
+                    LocalFormPane::Hardware{fresh.state()->gateway, *definition}, [] { return true; }, now, "hacker-elite:hardware-pane");
                 require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
             }
             LocalFormPane layout(*renderer, *shared, *shared->content, buttons, messages,

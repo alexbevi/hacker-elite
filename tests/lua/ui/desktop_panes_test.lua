@@ -25,9 +25,11 @@ local function expect(action, current, overlay, launcher, command, argument)
     assert(result == (command == "" and "" or state))
 end
 
+local hardware = "hacker-elite:hardware-pane"
 local status = "hacker-elite:status-pane"
 
 local function navigation()
+    expect(hardware, "finance", "compact", false, "show", hardware)
     expect(status, "finance", "compact", false, "show", status)
     expect("finance", "message", "compact", false, "show", "finance")
     expect("connection-analysis", status, "expanded", false, "show", "connection-analysis")
@@ -44,26 +46,27 @@ end
 local function overlays()
     expect("expand", "send-mail", "compact", false, "expand", "retire")
     expect("expand", "none", "layout", false, "")
-    expect("collapse", "hardware", "expanded", false, "compact")
+    expect("collapse", hardware, "expanded", false, "compact")
     expect("collapse", "none", "compact", false, "")
-    expect("layout", "hardware", "expanded", false, "layout", "retire")
-    expect("layout", "hardware", "layout", false, "")
+    expect("layout", hardware, "expanded", false, "layout", "retire")
+    expect("layout", hardware, "layout", false, "")
     expect("close-layout", status, "layout", false, "compact")
     expect("close-layout", "none", "expanded", false, "")
     return nil
 end
 
 local function replacement()
-    expect("hardware", "none", "compact", false, "show", status)
-    expect("hardware", status, "compact", false, "")
+    expect(hardware, "none", "compact", false, "show", status)
+    expect(hardware, status, "compact", false, "")
     expect("expand", "send-mail", "compact", false, "expand", "keep")
     return nil
 end
 
 local function pane_forms()
-    for _, name in ipairs({ "hardware", "memory", "finance", "connection-analysis" }) do
+    for _, name in ipairs({ "memory", "finance", "connection-analysis" }) do
         assert(host.step_text("handle", name, "show") == "pane." .. name)
     end
+    assert(host.step_text("handle", hardware, "show") == hardware)
     assert(host.step_text("handle", status, "show") == status)
     assert(host.step_text("handle", "send-mail", "show") == "pane.composer")
     assert(host.step_text("handle", "send-mail", "reply") == "pane.composer")

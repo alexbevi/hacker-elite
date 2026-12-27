@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Declare the bundled Hardware destination in the toolbar pack.**
-Use the registered form path for the gateway hardware snapshot. Keep the
-layout overlay independent and preserve the installed equipment display,
-toolbar selection and close behavior.
+**Move the Memory toolbar destination onto the registered form path.**
+Expose the gateway file collection through the registered Memory form.
+Preserve scroll position, file hover state and checked file commands.
 
 ## Desktop and core simulation priorities
 

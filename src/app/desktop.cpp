@@ -2921,7 +2921,8 @@ LocalFormPane::Hardware Desktop::gatewaySource(LocalFormPane::Display display) {
 }
 
 std::unique_ptr<LocalFormPane> Desktop::prepareLocalForm(const ContentSet &content, LocalFormPane::Source source,
-                                                         std::string_view operation) {
+                                                         std::string_view operation,
+                                                         std::shared_ptr<const ContentSet> retainedContent) {
     auto isCurrent = [session = _session, revision = _session->revision(),
                       agent = _session->state()->profile.registration.name] {
         const auto *current = session->state();
@@ -2929,7 +2930,7 @@ std::unique_ptr<LocalFormPane> Desktop::prepareLocalForm(const ContentSet &conte
                current->profile.registration.name == agent;
     };
     return std::make_unique<LocalFormPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
-                                             std::move(isCurrent), _now, operation);
+                                             std::move(isCurrent), _now, operation, std::move(retainedContent));
 }
 
 void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
@@ -2961,12 +2962,16 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             throw std::runtime_error("A reply requires a local mail composer");
 
         if (registeredForm) {
-            LocalFormPane::RegisteredForm source{_emptyClose, std::move(toolbarSource), {}};
-            if (*registeredForm == LocalFormPane::statusSnapshot)
-                source.status = sessionHudStatus(*_session->state());
-            else if (!registeredForm->empty())
+            const auto source = [&]() -> LocalFormPane::Source {
+                if (*registeredForm == LocalFormPane::hardwareSnapshot)
+                    return gatewaySource(LocalFormPane::Display::Pane);
+                if (*registeredForm == LocalFormPane::statusSnapshot)
+                    return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
+                if (registeredForm->empty())
+                    return LocalFormPane::RegisteredForm{_emptyClose, {}};
                 throw std::runtime_error("Unsupported local form snapshot");
-            next.install(prepareLocalForm(content, std::move(source), operation));
+            };
+            next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
         } else if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
@@ -2974,8 +2979,6 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         } else if (route.collection == FinancePane::collection) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation));
-        } else if (route.snapshot == LocalFormPane::hardwareSnapshot) {
-            next.install(prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Pane), operation));
         } else if (route.collection == ConnectionAnalysisPane::collection) {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");

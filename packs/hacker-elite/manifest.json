@@ -370,7 +370,7 @@
     "campaign-task-routing": { "script": "src/app/campaign_task_routing.lua" },
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
     "task-window-routing": { "script": "src/ui/tasks/window_routing.lua" },
-    "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },
+    "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"], "desktop_form": true, "desktop_snapshot": "gateway-hardware" },
     "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"] },
     "status-pane": { "script": "src/ui/panes/status.lua", "imports": ["inspection", "agent_labels"], "desktop_form": true, "desktop_snapshot": "agent-status" },
     "hud-cpu": { "script": "src/ui/widgets/hud_cpu.lua" },

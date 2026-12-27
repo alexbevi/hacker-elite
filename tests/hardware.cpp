@@ -167,7 +167,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     {
         auto shared = sharedData();
-        shared->developmentPacks = {base, root / "hardware-reload"};
+        shared->developmentPacks = {root / "hardware-base", root / "hardware-reload"};
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -378,7 +378,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const LocalFormPane::Hardware source{session.state()->gateway, *definition};
         auto token = std::make_shared<std::atomic_bool>(false);
         {
-            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "hacker-elite:hardware-pane");
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("hw_showgateway");
             buttons.activate("hw_title");
@@ -399,7 +399,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Hardware intents changed session state");
         }
         {
-            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [token] { return !token->load(); }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [token] { return !token->load(); }, 0, "hacker-elite:hardware-pane");
             const auto old = buttons.get("hw_cpu");
             token->store(true);
             pane.update(10000);
@@ -410,7 +410,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Hardware retirement removed a foreign control");
         {
-            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "pane.hardware");
+            LocalFormPane pane(*renderer, *shared, *shared->content, buttons, messages, source, [] { return true; }, 0, "hacker-elite:hardware-pane");
             buttons.remove("hw_cpu");
             const auto replacement = buttons.add("hw_cpu", {0, 0, 1, 1});
             const auto title = buttons.get("hw_title"), upgrades = buttons.get("hw_hudupgrades");

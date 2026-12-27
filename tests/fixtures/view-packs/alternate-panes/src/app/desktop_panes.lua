@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function handle(state, action, launcher, current, overlay)
     local status = "hacker-elite:status-pane"
-    if action == "hardware" then
+    if action == "hacker-elite:hardware-pane" then
         if current == status then return "" end
         host.command("show", status)
     elseif action == "memory" then

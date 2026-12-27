@@ -60,7 +60,7 @@ def fixtures(root, base):
             "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")
 
 
-def reload_fixture(root):
+def reload_fixture(root, base):
     pack = root / "hardware-reload"
     shutil.copytree(root / "hardware-alternate", pack)
     manifest_file = pack / "manifest.json"
@@ -77,22 +77,16 @@ def reload_fixture(root):
         view["script"] = variant.as_posix()
         write_json(pack / (name + ".json"), manifest)
     view["script"] = script.as_posix()
-    wrong_source = script.with_name("wrong-source.lua")
-    (pack / wrong_source).write_text("""return {
-    open = function(operation)
-        assert(operation == "pane.hardware")
-        host.snapshot("agent-status")
-        return "hacker-elite:hardware-pane"
-    end,
-    compose = function() return "none" end,
-    handle = function() return "" end,
-}
-""", encoding="utf-8")
-    manifest["views"]["entry"] = {"script": wrong_source.as_posix(), "replaces": "hacker-elite:entry"}
-    write_json(pack / "wrong-source.json", manifest)
-    del manifest["views"]["entry"]
     del view["replaces"]
     write_json(manifest_file, manifest)
+
+    base_copy = root / "hardware-base"
+    shutil.copytree(base, base_copy)
+    active = base_copy / "manifest.json"
+    shutil.copyfile(active, base_copy / "original.json")
+    wrong_source = json.loads(active.read_text())
+    wrong_source["views"]["hardware-pane"]["desktop_snapshot"] = "agent-status"
+    write_json(base_copy / "wrong-source.json", wrong_source)
 
 
 def app_checks(app, root, data, base):
@@ -121,7 +115,7 @@ if __name__ == "__main__":
         tests = Path(__file__).parent.resolve()
         shutil.copyfile(tests / "lua/scenarios/hardware.lua", Path(directory) / "hardware.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-hardware", Path(directory) / "hardware-alternate")
-        reload_fixture(Path(directory))
+        reload_fixture(Path(directory), Path(base))
         result = subprocess.run(
             [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,

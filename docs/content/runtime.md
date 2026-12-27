@@ -303,7 +303,6 @@ one data source for the authorized operation.
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `pane.memory` | [Memory pane](#memory-pane) | `host.collection("gateway-files")` |
 | `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
-| `pane.hardware` | [Hardware pane](#hardware-pane) | `host.snapshot("gateway-hardware")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -1114,7 +1113,9 @@ to inspect equipment installed since it opened.
 
 ### Hardware pane
 
-`pane.hardware` selects [hacker-elite:hardware-pane](../../packs/hacker-elite/src/ui/panes/hardware.lua).
+The bundled toolbar selects the registered
+[Hardware form](../../packs/hacker-elite/src/ui/panes/hardware.lua)
+`hacker-elite:hardware-pane` with its read-only `gateway-hardware` snapshot.
 During composition, `host.number(0, field)` reads the installed `modem`, gateway
 definition’s `bandwidth`, `memory`, `cpu_count`, `devices_count` or `upgrades_count`.
 `host.cpu(index)` reads an installed speed. `host.equipment(kind, index)`
@@ -1627,7 +1628,7 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. Pane names are `hardware`, `memory`, `finance`, `send-mail`
+input. Pane names are `memory`, `finance`, `send-mail`
 and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each built-in request
@@ -2158,10 +2159,10 @@ underlying desktop. The form must still be registered with the same snapshot in 
 
 A registered local form can declare `desktop_snapshot` to select a supported
 read-only projection. The registration belongs to the original view target.
-A replacement for that target receives the same bindings. Currently
-[`agent-status`](#status-pane) supplies rating and objective facts for
-local inspection, with a compose-time close cue. It is available only in a
-local pane. The host rejects an unavailable snapshot before publication.
+A replacement for that target receives the same bindings. The local projections are [`agent-status`](#status-pane) for ratings and
+completed objectives and [`gateway-hardware`](#hardware-pane) for installed
+equipment. Both support a compose-time close cue. The host rejects an
+unavailable snapshot before publication.
 
 A local form without a snapshot can issue `host.command("pack.action", local_action_name)`
 and return its current state. Desktop takes the request from the active

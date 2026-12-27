@@ -112,7 +112,7 @@ def local_form_fixture(root):
     (pack / "layout.lua").write_text("""
 local function empty() return "" end
 local function handle(pane)
-    if pane == "hardware" then return "local-form:details" end
+    if pane == "hacker-elite:hardware-pane" then return "local-form:details" end
     if pane == "send-mail" then return "pane.composer" end
     if pane == "pane-action-rules:report" or pane == "pane-action-rules:history" then return pane end
     error("Unexpected pane")

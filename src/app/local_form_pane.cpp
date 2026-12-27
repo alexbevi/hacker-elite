@@ -69,9 +69,10 @@ struct LocalFormPane::HardwareSnapshot {
 
 LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
-                               std::uint32_t now, std::string_view operation)
+                               std::uint32_t now, std::string_view operation,
+                               std::shared_ptr<const ContentSet> retainedContent)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
-      _operation(operation),
+      _operation(operation), _retainedContent(std::move(retainedContent)),
       _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Local form requires a live booted session");
     if (const auto *hardware = std::get_if<Hardware>(&source))
@@ -94,11 +95,9 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
-    if (_registeredForm) {
-        model.desktopForm = true;
-        model.localNavigation = !isInspection();
-        model.requireControls = true;
-    }
+    model.desktopForm = _registeredForm || (_hardware && _hardware->display == Display::Pane);
+    model.localNavigation = !isInspection();
+    model.requireControls = model.desktopForm;
     if (isInspection()) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
         if (_hardware->display == Display::Pane) model.snapshot = hardwareSnapshot;

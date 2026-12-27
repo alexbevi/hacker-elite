@@ -3,7 +3,7 @@
 local function handle(pane, reason)
     if pane == "send-mail" and reason == "reply" then return "pane.connection-analysis" end
     if pane == "hacker-elite:status-pane" then return "pane.composer" end
-    if pane == "hardware" then return "pane.connection-analysis" end
+    if pane == "hacker-elite:hardware-pane" then return "pane.connection-analysis" end
     error("Unexpected pane")
 end
 
