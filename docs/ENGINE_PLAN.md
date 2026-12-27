@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate membership fee collection from notice composition.**
-Let Lua compose receipts and notices from the staged collection facts. Preserve
-the existing provider contract, actor order and atomic publication of debits,
-notices and the successor event.
+**Route Status and Hardware panes through their registered operations.**
+Let the Lua operation select the inspection source. Share the checked read
+and view publication path, and remove the dedicated C++ branches in local
+pane installation. Verify toolbar selection, pane replacement and reload.
 
 ## Desktop and core simulation priorities
 

@@ -2,6 +2,7 @@
 
 local target = "hacker-elite:world.membership-fee"
 local receipt = "hacker-elite:membership-fee.receipt"
+local identity = "Uplink Corporation"
 local sender = "hacker-elite:membership-fee.sender"
 local subject = "hacker-elite:membership-fee.subject"
 local body = "hacker-elite:membership-fee.body"
@@ -20,8 +21,8 @@ local function positive_ranks()
   host.stub_index_flag("has_account", 2, true)
   host.stub_index_flag("has_account", 4, false)
   host.expect_two_integers_string("debit", 2, 300, receipt)
-  host.expect_two_integers_three_strings("notice", 2, 300, sender, subject, body)
-  host.expect_two_integers_three_strings("notice", 4, 300, sender, subject, body)
+  host.expect_notice_recipe("send_notice", 2, identity, sender, subject, body, "fee", 300)
+  host.expect_notice_recipe("send_notice", 4, identity, sender, subject, body, "fee", 300)
   host.collect(4)
   return nil
 end

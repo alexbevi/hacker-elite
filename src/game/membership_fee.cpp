@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view sender = "Uplink Corporation";
+constexpr std::string_view legacySender = "Uplink Corporation";
 
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid membership fee contract or recipient");
@@ -116,16 +116,14 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
         else
             debitPerson(after, std::get<PersonActor>(actors[i]).person, -fee, std::move(rawReceipt));
     };
-    const auto notify = [&](std::size_t i, std::int32_t fee, std::span<const ScriptValue> text) {
+    const auto notify = [&](std::size_t i, MailResponse notice) {
         require(!settled[i].notified);
         settled[i].notified = true;
-        auto body = message(text[2]);
-        body.arguments.emplace("fee", std::int64_t(fee));
-        appendActorNotice(after, actors[i], {std::string(sender), message(text[0]), message(text[1]), std::move(body)});
+        appendActorNotice(after, actors[i], std::move(notice));
     };
 
     using enum ScriptKind;
-    auto rule = activate(content, {
+    std::vector<ScriptHostFunction> hosts{
         {"rank", {Integer}, Integer, [&](auto args) -> ScriptValue {
             const auto rank = state.actorFacts(actors[index(args[0])])->ratings.uplink;
             require(rank.has_value());
@@ -140,22 +138,43 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
             const auto receipt = message(args[2]);
             debit(i, fee, receipt, content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key));
             return {};
-        }},
-        {"notice", {Integer, Integer, String, String, String}, Nil, [&](auto args) -> ScriptValue {
-            notify(index(args[0]), feeAmount(args[1]), args.subspan(2));
-            return {};
-        }},
-        {"charge", {Integer, Integer, String, String, String, String}, Nil, [&](auto args) -> ScriptValue {
-            const auto i = index(args[0]);
-            require(!settled[i].debited && !settled[i].notified);
-            const auto fee = feeAmount(args[1]);
-            const auto receipt = message(args[2]);
-            auto rawReceipt = content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key);
-            if (hasAccount(i)) debit(i, fee, receipt, std::move(rawReceipt));
-            notify(i, fee, args.subspan(3));
-            return {};
         }}
-    }, cancellation);
+    };
+    if (content.behavior(membershipFeeTarget).requirements.contains("membership-fee-notice-v1")) {
+        hosts.push_back({"send_notice", {Integer, String, String, String, String, String, Integer}, Nil,
+            [&](auto args) -> ScriptValue {
+                const auto i = index(args[0]);
+                const auto &argument = std::get<std::string>(args[5]);
+                require(mailReplyArgument(argument));
+                auto body = message(args[4]);
+                body.arguments.emplace(argument, std::get<std::int64_t>(args[6]));
+                notify(i, {std::get<std::string>(args[1]), message(args[2]), message(args[3]), std::move(body)});
+                return {};
+            }});
+    } else {
+        const auto legacyNotice = [&](std::int32_t fee, std::span<const ScriptValue> keys) {
+            auto body = message(keys[2]);
+            body.arguments.emplace("fee", std::int64_t(fee));
+            return MailResponse{std::string(legacySender), message(keys[0]), message(keys[1]), std::move(body)};
+        };
+        hosts.push_back({"notice", {Integer, Integer, String, String, String}, Nil,
+            [&, legacyNotice](auto args) -> ScriptValue {
+                notify(index(args[0]), legacyNotice(feeAmount(args[1]), args.subspan(2)));
+                return {};
+            }});
+        hosts.push_back({"charge", {Integer, Integer, String, String, String, String}, Nil,
+            [&, legacyNotice](auto args) -> ScriptValue {
+                const auto i = index(args[0]);
+                require(!settled[i].debited && !settled[i].notified);
+                const auto fee = feeAmount(args[1]);
+                const auto receipt = message(args[2]);
+                auto rawReceipt = content.lookupOwnerDefaultText(membershipFeeTarget, receipt.key);
+                if (hasAccount(i)) debit(i, fee, receipt, std::move(rawReceipt));
+                notify(i, legacyNotice(fee, args.subspan(3)));
+                return {};
+            }});
+    }
+    auto rule = activate(content, std::move(hosts), cancellation);
     invoking = true;
     const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
     (void)rule->invoke("collect", args, cancellation);

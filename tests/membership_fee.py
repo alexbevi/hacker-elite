@@ -15,9 +15,11 @@ from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
 
 
-def replacement(root, model, source):
+def replacement(root, model, source, *, notice=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("membership-fee-v1")
+    if notice:
+        manifest["requires"].extend(["membership-fee-notice-v1", "messageformat-v1"])
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     behavior = copy.deepcopy(model["behaviors"]["world.membership-fee"])
     behavior["script"] = "scripts/flow.lua"
@@ -27,7 +29,16 @@ def replacement(root, model, source):
     (root / behavior["script"]).write_text(source, encoding="utf-8")
 
 
-def fee_rule(finish, amount=125, cadence=19):
+def legacy_charge(amount):
+    return f'host.charge(actor, {amount}, text .. "receipt", text .. "sender", text .. "subject", text .. "body")'
+
+
+def send_notice(amount, body, argument):
+    return (f'host.send_notice(actor, "Uplink Corporation", text .. "sender", text .. "subject", '
+            f'"{body}", "{argument}", {amount})')
+
+
+def fee_rule(effects, finish="return nil", cadence=19):
     return f"""
 local month = 30 * 86400
 local text = "hacker-elite:membership-fee."
@@ -39,7 +50,7 @@ return {{
   collect = function(count)
     for actor = 1, count do
       if host.rank(actor) > 0 then
-        host.charge(actor, {amount}, text .. "receipt", text .. "sender", text .. "subject", text .. "body")
+        {effects}
       end
     end
     {finish}
@@ -56,13 +67,24 @@ if __name__ == "__main__":
         fixtures(root, base)
         scroll_images(root)
         model = json.loads((base / "manifest.json").read_text())
-        replacement(root / "membership-custom", model, fee_rule("return nil"))
-        replacement(root / "membership-compat", model, fee_rule("return nil", amount=300, cadence=0))
-        default = (base / model["behaviors"]["world.membership-fee"]["script"]).read_text(encoding="utf-8")
-        notice = 'host.notice(actor, fee, text .. "sender", text .. "subject", text .. "body")'
-        replacement(root / "membership-split-error", model, default.replace(notice, notice + "\n      " + notice))
-        replacement(root / "membership-error", model, fee_rule('error("private membership fixture failure")'))
         catalog = json.loads((base / "locales/en.json").read_text())["messages"]
+        custom = root / "membership-custom"
+        custom_debit = 'if host.has_account(actor) then host.debit(actor, 125, "org.example.flow:receipt") end'
+        custom_notice = send_notice(125, "org.example.flow:body", "amount")
+        replacement(custom, model, fee_rule(custom_debit + "\n        " + custom_notice), notice=True)
+        body = replace_text(catalog["membership-fee.body"], catalog["membership-fee.body"]["text"].replace("{fee,", "{amount,"))
+        body["arguments"] = {"amount": "integer"}
+        write_json(custom / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
+            "receipt": "Replacement membership receipt",
+            "body": body,
+        }})
+        replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        debit = 'if host.has_account(actor) then host.debit(actor, 300, text .. "receipt") end'
+        notice = send_notice(300, "hacker-elite:membership-fee.body", "fee")
+        duplicate = "\n        ".join([debit, notice, notice])
+        replacement(root / "membership-split-error", model, fee_rule(duplicate, cadence=0), notice=True)
+        replacement(root / "membership-error", model,
+                    fee_rule(legacy_charge(125), 'error("private membership fixture failure")'))
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",
             "membership-fee.receipt": "Localized membership receipt",

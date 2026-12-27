@@ -431,7 +431,7 @@ void membershipNotice(SDL_Renderer &renderer, Fixture &fixture, int fee) {
 }
 
 void checkMembershipWorld(const SessionState &state, int fee, int payments, SessionRandomState random,
-                          std::size_t playerMessages) {
+                          std::size_t playerMessages, bool replacement) {
     const auto &member = *state.findPerson(7);
     const auto &accountless = *state.findPerson(10);
     const auto *bank = state.findFinancialBank(Test::companyInternal);
@@ -443,12 +443,14 @@ void checkMembershipWorld(const SessionState &state, int fee, int payments, Sess
             "Membership payment used the wrong balance owner, account or RNG");
     const auto &receipt = charge.logs.entries().back();
     const auto &mail = state.messages.back();
+    const auto receiptText = replacement ? "Replacement membership receipt" : "Uplink membership fee";
+    const auto argument = replacement ? "amount" : "fee";
     require(receipt.visible && receipt.visible == receipt.original && receipt.visible->date == state.date &&
                 receipt.visible->type == 1 && receipt.visible->suspicious == 0 &&
                 receipt.visible->source == "unknown" && receipt.visible->owner == member.name &&
-                receipt.visible->data[0] == "Uplink membership fee" &&
+                receipt.visible->data[0] == receiptText &&
                 state.messages.size() == playerMessages + payments && mail.sender == "Uplink Corporation" &&
-                mail.date == state.date && std::get<std::int64_t>(mail.body.arguments.at("fee")) == fee,
+                mail.date == state.date && std::get<std::int64_t>(mail.body.arguments.at(argument)) == fee,
             "Membership payment lost its receipt or notice");
     require(member.incomingMail->messages.size() == 1 && accountless.incomingMail->messages.size() == 1 &&
                 member.incomingMail->messages.back().id == std::uint32_t(payments) &&
@@ -540,7 +542,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         require(fixture.encoded() == before, "Membership preparation mutated the live world");
         fixture.session->commitSecurity(accepted);
         rejects([&] { fixture.session->commitSecurity(stale); });
-        checkMembershipWorld(state, charge, 1, random, initialMessages);
+        checkMembershipWorld(state, charge, 1, random, initialMessages, custom);
         require(scheduledEvent(state, MembershipFee).date == due + cadence, "Fee recurrence used the processing date");
         for (auto &event : state.worldSchedule->events)
             if (worldEventKind(event) == WorldEventKind::RecentHackCheck) event.date = due + 3 * period;
@@ -549,7 +551,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         });
         fixture.save();
         advance(due + cadence + 1);
-        checkMembershipWorld(state, charge, 2, random, initialMessages);
+        checkMembershipWorld(state, charge, 2, random, initialMessages, custom);
         const auto bytes = fixture.encoded();
         std::ofstream out(expectations, std::ios::binary);
         out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());

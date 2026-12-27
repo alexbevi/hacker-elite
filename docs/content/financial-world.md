@@ -596,14 +596,22 @@ reads the signed Uplink rating at a one-based index in the reconstructed name
 tree order. The default sends a 300-credit notice to each actor with a positive
 rating and debits the actor if `host.has_account(index)` is true.
 
-The handler can request one `host.debit(index, fee, receipt)` and one
-`host.notice(index, fee, sender, subject, body)` for each actor. A debit
-requires an account. Both operations require a positive signed-32 fee and
-qualified catalog IDs. The receipt is plain text and the body accepts an
-integer argument named `fee`. Existing providers can still use
-`host.charge(index, fee, receipt, sender, subject, body)` to request the
-checked debit when an account exists and deliver the notice. The fee rule
-has no RNG host.
+The behavior can request one `host.debit(index, fee, receipt)` per actor.
+It requires a current account, a positive signed-32 fee and a qualified
+plain-text receipt key. The rule has no RNG host.
+
+With `membership-fee-notice-v1`, Lua requests one
+`host.send_notice(index, identity, from, subject, body, argument, value)` per
+actor. It supplies the raw sender identity, qualified catalog keys and the
+body's named integer argument. The default uses the same fee for the debit
+and notice and delivers the notice after any debit for that actor. The
+checked inbox operation stamps the recipient and dispatch date.
+
+Providers using only `membership-fee-v1` retain
+`host.notice(index, fee, sender, subject, body)` and the combined
+`host.charge(index, fee, receipt, sender, subject, body)`. They use the fixed
+Uplink Corporation sender identity and the `fee` body argument. The combined
+operation debits when a current account exists and then delivers the notice.
 
 The Player debit uses the selected balance-change and overdraft path. A person
 with an account receives a signed wrapping debit on their selected account,
