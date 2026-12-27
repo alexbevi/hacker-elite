@@ -13,10 +13,22 @@ from catalog_fixture import write_json
 from gateway_explanation import fixtures as explanation_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from registration import translation
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     explanation_fixtures(root, base)
+    flow = view_pack(root, "0.1.0", "gated-connection", "gateway-connection-flow")
+    (flow / "layout.lua").write_text('''return {
+      handle = function(event, checkpoint)
+        if event == "return" then return "return" end
+        if event == "complete" then return "enter-session" end
+        if checkpoint == "selected" then return "publish" end
+        return "stay"
+      end,
+      failure = function() return "gateway_failed" end,
+    }
+    ''', encoding="utf-8")
     for pack in ("relay", "lobby"):
         shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / pack, root / pack)
     previous = root / "base-before-completion"

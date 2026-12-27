@@ -437,6 +437,7 @@ void Frontend::retireOnboarding() {
     _exitSaveFailed.reset();
     _connectionView.reset();
     _connection.reset();
+    _connectionFlow.reset();
     _explanationResponse.reset();
     _publicTransition.reset();
     _gatewayPending = false;
@@ -723,30 +724,98 @@ void Frontend::enterConnection(std::uint32_t now) {
     }
     consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
 }
-void Frontend::consumeConnection(std::uint32_t now) {
-    if(_connection->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway connection failed\n",stderr);}
-    if (_connection->takeReturnRequest()) {
-        leaveSequence(*_connection, SequenceExit::Return, now);
-        return;
+std::string Frontend::connectionDecision(std::string_view entry, std::span<const ScriptValue> args) {
+    try {
+        if (!_connectionFlow)
+            _connectionFlow = _shared->content->activateView("hacker-elite:gateway-connection-flow");
+        return std::get<std::string>(_connectionFlow->invoke(entry, args));
+    } catch (...) {
+        _connectionFlow.reset();
+        throw;
     }
-    serviceSounds(_connection->takeSoundCommands());
-    if(_connection->takeCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
-void Frontend::completeConnection(std::uint32_t now) {
-    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
-    if (!_onboardingProfile) return;
-    if (_onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) { enterSession(*_onboardingProfile,now); return; }
+
+void Frontend::consumeConnection(std::uint32_t now) {
+    if (_connection->takeError()) {
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway connection failed\n", stderr);
+    }
+
+    const bool returning = _connection->takeReturnRequest();
+    if (!returning) serviceSounds(_connection->takeSoundCommands());
+
+    std::string_view event = "return";
+    if (!returning) {
+        if (_connection->takeCompletionRequest()) event = "complete";
+        else if (_connection->takeCompletionRetry()) event = "retry";
+        else return;
+    }
+
+    const auto stage = _onboardingProfile ? std::optional{_onboardingProfile->stage} : std::nullopt;
+    const bool selected = stage == OnboardingProfile::Stage::GatewaySelected;
+    const bool connected = stage == OnboardingProfile::Stage::GatewayConnected;
+    std::string action;
+    try {
+        std::string checkpoint = "missing";
+        if (selected) checkpoint = "selected";
+        if (connected) checkpoint = "connected";
+        const std::array<ScriptValue, 2> args{std::string(event), std::move(checkpoint)};
+        action = connectionDecision("handle", args);
+        const bool known = action == "stay" ||
+            (returning && action == "return") ||
+            (!returning && action == "publish" && selected) ||
+            (!returning && action == "enter-session" && connected && event == "retry");
+        if (!known) throw std::runtime_error("Invalid gateway connection operation");
+    } catch (const std::exception &) {
+        action.clear();
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway connection operation rejected\n", stderr);
+    }
+
+    if (action == "return") {
+        leaveSequence(*_connection, SequenceExit::Return, now);
+    } else if (action == "publish") {
+        publishConnection(now);
+    } else if (action == "enter-session") {
+        enterSession(*_onboardingProfile, now);
+    } else if (returning && action.empty()) {
+        const auto &catalogs = _shared->content->catalogs();
+        _connection->messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                        catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+    } else if (!returning) {
+        if (connected) _connection->reportStartupFailure("session_failed", now);
+        else _connection->reportCompletionFailure("gateway_failed", now);
+    }
+}
+
+void Frontend::publishConnection(std::uint32_t now) {
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     OnboardingWriteResult result{OnboardingWriteError::Io,{},{}};
     try {
         auto prepared=_onboardingProfile; prepared->stage=OnboardingProfile::Stage::GatewayConnected;
         if (_shared->onboarding) result=_shared->onboarding->complete(*_onboardingProfile);
         if (result.succeeded()) _onboardingProfile.swap(prepared);
     } catch (const std::exception &) { std::fputs("Hacker Elite: Could not prepare onboarding completion\n",stderr); }
-    if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
-    if (result.succeeded()) { _connection->commitCompletion(); enterSession(*_onboardingProfile,now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
+    if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n", stderr);
+    if (result.succeeded()) {
+        _connection->commitCompletion();
+        enterSession(*_onboardingProfile, now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        return;
+    }
+
     const bool mismatch = result.error == OnboardingWriteError::Mismatch || result.error == OnboardingWriteError::InvalidIdentity;
-    const auto reason = result.cleanup ? "cleanup_failed" : "gateway_failed";
-    _connection->reportCompletionFailure(mismatch ? "gateway_mismatch" : reason, now);
+    std::string reason = "gateway_failed";
+    try {
+        const std::array<ScriptValue, 2> args{mismatch, static_cast<bool>(result.cleanup)};
+        auto feedback = connectionDecision("failure", args);
+        if (feedback != "gateway_mismatch" && feedback != "cleanup_failed" && feedback != "gateway_failed")
+            throw std::runtime_error("Invalid gateway connection failure reason");
+        reason = std::move(feedback);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Gateway connection failure feedback rejected\n", stderr);
+    }
+    _connection->reportCompletionFailure(reason, now);
 }
 
 void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {
@@ -793,7 +862,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 _onboardingProfile.swap(preparedProfile); _restoreProfile.reset();
                 _terminal = std::move(report);
                 _terminalRecovery.swap(recovery);
-                _login.reset(); _connectionView.reset(); _connection.reset();
+                _login.reset(); _connectionView.reset(); _connection.reset(); _connectionFlow.reset();
                 _musicRequest = true;
                 persistPreference(StartupTransition::Resume);
                 servicePreferences(now);
@@ -878,6 +947,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         _login.reset();
         _connectionView.reset();
         _connection.reset();
+        _connectionFlow.reset();
         persistPreference(restored ? StartupTransition::Resume : StartupTransition::GatewayConnected);
         servicePreferences(entered);
         if (result.cleanup)

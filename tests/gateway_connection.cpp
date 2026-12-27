@@ -271,6 +271,40 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         frontend.update(200000);require(Detail::readFile(root/"active/Draft.tmp",256*1024)==savedCompletion && fs::last_write_time(root/"active/Draft.tmp")==savedTime,"Completed frontend wrote again");frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
         click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,200001);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,200002);require(frontend.login() && !frontend.connection() && !frontend.onboardingProfile(),"Return retained gateway connection ownership");fs::remove(root/"active/Draft.usr");fs::remove(root/"active/Draft.tmp");
     }
+    shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "gated-connection"}, &shared->data));
+    {
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(0));
+        explanation(frontend, "Gated");
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, 1109);
+        for (const auto now : {1910U, 2511U, 3011U, 3512U, 4012U, 4513U, 4623U, 4733U, 4843U, 4953U, 8454U})
+            frontend.update(now);
+
+        require(frontend.connection() && frontend.connection()->messages.visible() &&
+                    frontend.connection()->buttons.get("gateway_retry") && !frontend.session() && !frontend.boot() &&
+                    frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
+                    !fs::exists(root / "active/Gated.tmp"),
+                "A replacement bypassed the selected checkpoint or lost Retry");
+        click(frontend, frontend.connection()->buttons.get("msgbox_close")->bounds, 10001);
+        click(frontend, frontend.connection()->buttons.get("gateway_retry")->bounds, 10002);
+        OnboardingProfile profile;
+        require(shared->onboarding->load("Gated", profile).succeeded() &&
+                    profile.stage == OnboardingProfile::Stage::GatewayConnected &&
+                    frontend.connection() && frontend.connection()->messages.visible(),
+                "The selected flow did not publish the checkpoint on Retry");
+        const auto connectedFile = root / "active/Gated.tmp";
+        const auto bytes = Detail::readFile(connectedFile, 256 * 1024);
+        const auto writtenAt = fs::last_write_time(connectedFile);
+        click(frontend, frontend.connection()->buttons.get("msgbox_close")->bounds, 10003);
+        click(frontend, frontend.connection()->buttons.get("gateway_retry")->bounds, 10004);
+        require(frontend.connection()->messages.visible() &&
+                    Detail::readFile(connectedFile, 256 * 1024) == bytes && fs::last_write_time(connectedFile) == writtenAt,
+                "A declined startup retry touched the connected checkpoint");
+        click(frontend, frontend.connection()->buttons.get("msgbox_close")->bounds, 10005);
+        click(frontend, frontend.connection()->buttons.get("onboarding_return")->bounds, 10006);
+        require(frontend.login() && !frontend.connection(), "Return failed after the declined startup retry");
+        fs::remove(root / "active/Gated.usr");
+        fs::remove(connectedFile);
+    }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Connection changed unrelated profile storage");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n'<<"Gateway connection clocks, native branches, scene transactions and handoff passed\n";
 }

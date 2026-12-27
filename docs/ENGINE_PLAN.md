@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway connection completion routing into Lua.**
-Let the pack direct return, completion, and retry from the connection
-sequence. Preserve selected-to-connected checkpoint publication, restored
-session ownership and retry after failed storage.
+**Move gateway boot completion routing into Lua.**
+Let the pack direct return, completion and retry from the boot sequence.
+Preserve save-before-publication, initial-session ownership and retry
+after failed storage.
 
 ## Desktop and core simulation priorities
 

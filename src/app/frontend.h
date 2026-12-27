@@ -15,6 +15,7 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <span>
 #include <string_view>
 
 namespace HackerElite {
@@ -112,7 +113,8 @@ private:
     void enterExplanation(std::uint32_t now);
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
-    void completeConnection(std::uint32_t now);
+    std::string connectionDecision(std::string_view entry, std::span<const ScriptValue> args);
+    void publishConnection(std::uint32_t now);
     void enterSession(const OnboardingProfile &profile, std::uint32_t now);
     void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);
@@ -201,6 +203,7 @@ private:
     std::optional<OnboardingProfile> _onboardingProfile;
     std::unique_ptr<LoadingSequence> _connection;
     std::unique_ptr<LoadingSequenceView> _connectionView;
+    std::unique_ptr<ScriptProgram> _connectionFlow;
     std::unique_ptr<LoadingSequence> _loading;
     std::unique_ptr<LoadingSequenceView> _loadingView;
     ViewCanvas::Images _menuImages;

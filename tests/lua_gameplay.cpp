@@ -187,6 +187,8 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"onboarding_transition", {String, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"connection_decision", {String, String}, String, [&](Args args) { return callRetainedView("handle", args); }},
+        {"connection_failure", {Boolean, Boolean}, String, [&](Args args) { return callRetainedView("failure", args); }},
         {"step_route", {String, String, String, Boolean, Integer, Integer}, String, callView},
         {"expect_hover", {String, String, String, String, String, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_marker", {String, Integer, Boolean, Integer, String, String, String, String}, Nil, cues.expect()},

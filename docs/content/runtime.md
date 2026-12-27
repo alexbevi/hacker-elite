@@ -1648,9 +1648,22 @@ retires the sequence, drops undrained cues and clears any live registration
 or session. The next queued input goes to the new screen. See the
 [replacement routes](../../tests/fixtures/view-packs/membership/src/app/main.lua).
 
-Gateway connection completion, boot completion and Retry stay with the
-checked checkpoint and session operations. They never dispatch an entry
-exit. A Return cannot advance either checkpoint.
+The retained [gateway connection flow](../../packs/hacker-elite/src/app/gateway_connection_flow.lua)
+receives `handle(event, checkpoint)` before acting on `return`, `complete`,
+or `retry`. The checkpoint is `selected`, `connected`, or `missing`.
+Return takes precedence over completion and sends the accepted `return`
+operation to the game entry. `publish` requires a selected checkpoint and
+starts session preparation after the checked write. `enter-session` requires
+a connected checkpoint and a Retry. It leaves the checkpoint bytes untouched.
+`stay` leaves ownership in place. A held or rejected completion or Retry
+keeps the scene and exposes the Retry control with failure feedback.
+Replacements receive checkpoint stages and signals without profile fields.
+
+For a failed write, `failure(mismatch, cleanup)` selects
+`gateway_mismatch`, `cleanup_failed`, or `gateway_failed`. Rejected
+feedback uses the generic gateway failure reason. A successful session
+handoff or Return retires the flow. Boot completion and Retry use checked
+session operations. A Return cannot advance either checkpoint.
 
 ### Button groups
 
