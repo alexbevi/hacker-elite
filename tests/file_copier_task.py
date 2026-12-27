@@ -178,6 +178,22 @@ if __name__ == "__main__":
                     f'if event == "{event}" then error("copier-private-key") end\n    local action = "none"',
                 )
             (folder / "scripts/flow.lua").write_text(source)
+        model = json.loads((base / "manifest.json").read_text())
+        target = "tasks.file-copier-reselect"
+        for name, source in [
+            ("no-reselection", "return {pickup = function() return false end}"),
+            ("bad-reselection", 'return {pickup = function() error("copier-private-key") end}'),
+        ]:
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            manifest["requires"].append("file-copier-v1")
+            declaration = copy.deepcopy(model["behaviors"][target])
+            declaration["script"] = "scripts/pickup.lua"
+            manifest["behaviors"] = {"reselection": declaration}
+            manifest["replacements"] = {f"hacker-elite:{target}": "reselection"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/pickup.lua").write_text(source)
         result = subprocess.run(
             [
                 str(binary),

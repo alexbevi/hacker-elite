@@ -7,6 +7,7 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view behavior = "hacker-elite:tasks.file-copier";
+constexpr std::string_view reselectionBehavior = "hacker-elite:tasks.file-copier-reselect";
 constexpr std::array actions{"none", "bind-source", "store", "attach", "clear-source", "retire"};
 constexpr std::array kinds{"other", "bank", "message"};
 void require(bool ok) {
@@ -33,6 +34,13 @@ FileCopierRule::FileCopierRule(const ContentSet &content, ScriptCancellation can
             evaluate->second.arguments ==
                 std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer} &&
             evaluate->second.result == ScriptKind::Nil);
+    const auto reselection = content.behavior(reselectionBehavior);
+    const auto &reselectionExports = reselection.declaration.exports;
+    const auto pickup = reselectionExports.find("pickup");
+    require(reselection.requirements.contains("file-copier-v1") && !reselection.declaration.stateSchema &&
+            reselectionExports.size() == 1 && pickup != reselectionExports.end() &&
+            pickup->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::String} &&
+            pickup->second.result == ScriptKind::Boolean);
     auto hosts = _math.bindings();
     hosts.push_back(_math.binary32StoreBinding());
     const auto read = [&](std::string name, ScriptKind kind, Event event, auto getter) {
@@ -93,6 +101,7 @@ FileCopierRule::FileCopierRule(const ContentSet &content, ScriptCancellation can
              return {};
          }});
     _instance = content.activate(behavior, std::move(hosts), _cancellation);
+    _reselection = content.activate(reselectionBehavior, {}, _cancellation);
 }
 void FileCopierRule::fail() noexcept {
     _failed = true;
@@ -100,6 +109,7 @@ void FileCopierRule::fail() noexcept {
     _pending.reset();
     _math.end();
     if (_instance) _instance->cancel();
+    if (_reselection) _reselection->cancel();
 }
 bool FileCopierRule::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
@@ -150,5 +160,20 @@ FileCopierEvaluation FileCopierRule::advance(const FileCopierState &current, Fil
     _work = work;
     _event = Event::Tick;
     return invoke(current);
+}
+bool FileCopierRule::requestsPickup(const FileCopierEvaluation &result) {
+    if (!checkActive()) throw std::runtime_error("File Copier rule is inactive");
+    const auto phase = static_cast<unsigned>(result.state.phase);
+    const auto action = static_cast<unsigned>(result.action);
+    require(_event == Event::Idle && phase <= 3 && action < actions.size());
+    try {
+        const std::array<ScriptValue, 2> args{std::int64_t(phase), std::string(actions[action])};
+        const auto pickup = std::get<bool>(_reselection->invoke("pickup", args, _cancellation));
+        require(checkActive());
+        return pickup;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("File Copier reselection failed: " + _reselection->provider());
+    }
 }
 } // namespace HackerElite

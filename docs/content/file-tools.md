@@ -681,9 +681,17 @@ The default preserves one phase transition per Tick, visible-only work,
 source/remote checks before the phase-1 units gate, phase-2 connection-only checks,
 and next-visible-Tick reset after placement. A ready copy rereads/clones its source
 at destination targeting; it does not own a downloaded snapshot. Copying preserves
-metadata, with no encryption/compression/version work multiplier. Native
-last-target reselection, movement, captions and progress colors remain C++ UX.
-No filename, UI control, clock, RNG, arbitrary file or navigation host is exposed.
+metadata, with no encryption/compression/version work multiplier. Movement,
+captions and progress colors remain native presentation. No filename, UI
+control, clock, RNG, arbitrary file or navigation host is exposed.
+
+The selected [`hacker-elite:tasks.file-copier-reselect`](../../packs/hacker-elite/src/game/software/file_copier_reselect.lua)
+uses the same feature and exports `pickup(phase: integer, action: string) -> boolean`.
+It receives the candidate phase and action only after a visible tick that keeps
+the task alive and passes the registry's last-target check. The default requests
+pickup in phases 0 and 2. The host checks eligibility again before committing
+task state and selection. A provider error discards the step before presentation
+or selection changes. Existing work replacements retain their original exports.
 
 [The fast-copy test fixture](../../tests/fixtures/rule-packs/org.example.file-copier/manifest.json) halves
 required work and uses a minimum of one. That is a deliberate custom difference;
@@ -693,7 +701,8 @@ validated C++ effect capabilities. The copier task and its counters are transien
 Checked
 file/UserID targets record completion separately from manual deselection. A
 view can reselect only its still-live completed origin, with no intervening
-selection or explicit empty drop. The selected rule does not read or set the view selection.
+selection or explicit empty drop. Lua requests reselection without receiving a
+handle or editing the registry.
 
 The [File Copier launch capability](software.md#installed-software-launch-rule)
 retains the gateway definitions at admission. Source targeting uses the

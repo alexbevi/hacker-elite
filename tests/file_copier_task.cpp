@@ -136,6 +136,48 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return std::make_unique<Fixture>(root / ("profiles-" + std::to_string(++count)), data, base, resources, variant,
                                          font, extra, std::move(locale));
     };
+    {
+        auto f = fixture(root / "no-reselection");
+        auto &session = f->session;
+        const auto task = f->launch();
+        auto view = std::make_shared<View>();
+        session.attachFileCopier(task, view);
+        f->bind(task);
+        const auto before = f->world();
+        for (int i = 0; i < 100 && session.fileCopier(task)->phase != FileCopierPhase::Destination; ++i)
+            f->step();
+        require(session.fileCopier(task)->phase == FileCopierPhase::Destination && session.tasks()->isLastTarget(task) &&
+                    !session.tasks()->selected() && !view->last.pickup && f->world() == before,
+                "Replacement reselection changed work or selected the ready copier");
+        session.tasks()->select(task);
+        auto destination = session.prepareGatewayFileTarget({{}, -1});
+        require(destination.bankAfter(), "Manually selected copier did not prepare placement");
+        const auto expected = *destination.bankAfter();
+        session.commitFileTarget(destination);
+        f->step();
+        require(*session.fileCopier(task) == FileCopierState{} && !session.tasks()->selected() &&
+                    session.state()->gateway.files == expected,
+                "Replacement reselection prevented placement or automatically picked up the reset copier");
+    }
+    {
+        auto f = fixture(root / "bad-reselection");
+        auto &session = f->session;
+        const auto task = f->launch();
+        auto view = std::make_shared<View>();
+        session.attachFileCopier(task, view);
+        f->bind(task);
+        const auto other = f->launch();
+        const auto before = f->world();
+        f->step();
+        require(session.tasks()->selected() == other && session.fileCopier(task) && !view->last.pickup,
+                "An ineligible copier consulted reselection or displaced the selected task");
+        f->bind(task);
+        const auto publications = view->publications;
+        rejects([&] { f->step(); });
+        require(!session.fileCopier(task) && session.fileCopier(other) && view->publications == publications &&
+                    f->world() == before,
+                "Failed reselection published work or retired a different task");
+    }
     for (bool custom : {false, true}) {
         auto f = fixture(custom ? example : fs::path{});
         auto &s = f->session;

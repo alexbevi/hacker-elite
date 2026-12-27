@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Copier reselection decisions into Lua.**
-Let the selected rule request reselection after work and source changes.
-Keep selected-handle and last-target checks native and preserve the behavior
-when another tool owns the selection.
+**Move Defrag completion decisions into Lua.**
+Let the gateway compaction rule choose when a running pass is complete.
+Preserve the scan order, manual stop behavior and checked publication of
+the compacted file bank.
 
 ## Desktop and core simulation priorities
 

@@ -41,6 +41,7 @@ class FileCopierRule {
     FileCopierEvaluation target(const FileCopierState &current, FileCopierSource source, FileCopierTarget target,
                                 FileCopierBandwidth bandwidth);
     FileCopierEvaluation advance(const FileCopierState &current, FileCopierSource source, FileCopierWork work);
+    bool requestsPickup(const FileCopierEvaluation &result);
     bool checkActive();
 
   private:
@@ -49,7 +50,7 @@ class FileCopierRule {
     void fail() noexcept;
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;
-    std::unique_ptr<BehaviorInstance> _instance;
+    std::unique_ptr<BehaviorInstance> _instance, _reselection;
     std::optional<FileCopierEvaluation> _pending;
     FileCopierSource _source;
     FileCopierTarget _target;

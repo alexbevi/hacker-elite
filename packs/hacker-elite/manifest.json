@@ -1165,8 +1165,16 @@
       "state_schema": null,
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
+    "tasks.file-copier-reselect": {
+      "script": "src/game/software/file_copier_reselect.lua",
+      "exports": {
+        "pickup": {"function": "pickup", "arguments": ["integer", "string"], "result": "boolean"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
+    },
     "tasks.file-copier": {
-      "script": "src/file_copier.lua",
+      "script": "src/game/software/file_copier_work.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
