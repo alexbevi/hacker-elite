@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the order of new-session phases into a Lua entry point.**
-Compose actor preparation, initial missions, later world births, scheduling and
-finalization through the existing checked operations. Preserve each dependency,
-the private candidate and the separate restore path.
+**Move the post-registration onboarding route into Lua.**
+Let the selected game pack choose the next screen after registration and
+gateway selection. Keep profile checkpoint writes, failure retry and screen
+lifetimes in the host. Verify both new and resumed onboarding paths.
 
 ## Desktop and core simulation priorities
 

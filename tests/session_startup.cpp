@@ -9859,11 +9859,13 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
     const auto earlyCampaign = root / "boot-fixtures/opening-schedule-too-early";
     const auto earlyHistory = root / "boot-fixtures/opening-history-too-early";
     const auto earlyOffers = root / "boot-fixtures/opening-offers-too-early";
+    const auto earlySchedule = root / "boot-fixtures/new-world-schedule-too-early";
     for (const auto &[pack, message] : std::array{
              std::pair{duplicate, "Late world opening step is unavailable"},
              std::pair{earlyCampaign, "Opening schedule step is unavailable"},
              std::pair{earlyHistory, "Opening actors step is unavailable"},
-             std::pair{earlyOffers, "Opening missions step is unavailable"}}) {
+             std::pair{earlyOffers, "Opening missions step is unavailable"},
+             std::pair{earlySchedule, "New session world step is unavailable"}}) {
         const auto invalid = ContentSet::load({base, pack}, &shared.data);
         verifyRejected([&] {
             (void)prepareUnregisteredOpening(storage, invalid, shared.defconMap, SessionRandom(12345), reader, 100);
@@ -9886,7 +9888,7 @@ void verifyOpeningPhaseFlows(const fs::path &root, const fs::path &base, const C
     }, "Opening finalization step is unavailable");
 
     const auto unusedFlows = ContentSet::load(
-        {base, duplicate, earlyCampaign, earlyHistory, earlyOffers, earlyRegistration}, &shared.data);
+        {base, duplicate, earlyCampaign, earlyHistory, earlyOffers, earlySchedule, earlyRegistration}, &shared.data);
     const auto restored = prepareSession(*shared.sessions, unusedFlows, saved.profile, {}, {}, nullptr, reader);
     require(restored.state()->sameWorld(saved), "Restore reran an opening phase or changed captured facts");
 }

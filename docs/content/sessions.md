@@ -41,6 +41,16 @@ A selected date-only opening starts after gateway selection. The host rejects
 an unavailable mode before it draws the winning-code mask or initializes
 the world. A saved world bypasses mode selection.
 
+After base world construction, the stateless
+`hacker-elite:session.new-world.prepare(has_late_world, has_warmup, has_contributions) -> nil`
+flow under `new-session-world-v1` sequences the remaining phases on the private
+candidate. It prepares actors, security and mail, initial missions, and company
+officials. It then adds late world births when mounted resources are available,
+prepares mission contacts and the schedule, runs warm-up and finalization when
+selected, and adds pack mission contributions when present. Each available
+phase runs once after its prerequisites. Restore repairs missing saved facts
+through its separate path. Session publication occurs after preparation.
+
 The default date rule declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
 constructing the world and queue. `warm_up(date: integer) -> integer` runs on the

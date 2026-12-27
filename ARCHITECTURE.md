@@ -304,8 +304,11 @@ views on the SDL thread before publishing their gameplay changes.
 
 ### Opening and world preparation
 
-New-world preparation gives the selected opening calendar access to the shared
-recipient, event and starter-mission commands on one disconnected candidate.
+The selected [Lua new-world flow](docs/content/sessions.md#session-starting-date-and-world-warm-up)
+sequences preparation after base world construction. The host validates step
+prerequisites on a private candidate and publishes through the existing save
+boundary. The opening calendar uses shared recipient, event and starter-mission
+commands on the disconnected candidate.
 Selected registration creates the account and Player records on the warmed
 candidate. Delivery then uses its date, RNG and mail/board counters. First-save
 retry retains that completed candidate.

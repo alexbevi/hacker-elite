@@ -371,6 +371,100 @@ void finalizeOpeningWorld(const ContentSet &content, SessionState &state, const 
     steps.invoke(*rule, "finish", args);
 }
 
+void prepareSessionSecurityAndMail(const ContentSet &content, SessionState &state,
+                                   const ScriptCancellation &cancellation) {
+    validateIncomingMailGameplay(state);
+    state = prepareHighSecurityFacts(content, state, cancellation);
+    state = prepareComputerLogs(content, state, cancellation);
+    state = prepareMailState(content, state, cancellation);
+}
+
+void prepareSessionContacts(const ContentSet &content, SessionState &state, bool newWorld,
+                            const ScriptCancellation &cancellation) {
+    if (!state.news) state = prepareLegalNews(content, state, newWorld, cancellation);
+    state = prepareMissionContactFacts(content, std::move(state), cancellation);
+}
+
+void finishSessionSchedule(SessionState &state) {
+    state.loanInterestNext = state.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+    disconnect(state);
+}
+
+struct NewSessionContext {
+    const CompanyWorldSource *worldSource;
+    const Resources::Reader &resources;
+    const InitialOfferObserver &beforeInitialOffers;
+    bool newMailboxes;
+    std::optional<std::int32_t> registeredRank;
+    std::optional<WorldPoint> selectedGateway;
+    bool publicRouteOpened;
+};
+
+std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &content, SessionState &state,
+    const NewSessionContext &context, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:session.new-world";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto prepare = exports.find("prepare");
+    if (!selected.requirements.contains("new-session-world-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
+        !std::ranges::equal(prepare->second.arguments, std::array{Boolean, Boolean, Boolean}))
+        throw std::runtime_error("Invalid new session world contract");
+
+    constexpr unsigned actors = 1u << 0, services = 1u << 1, missions = 1u << 2, officials = 1u << 3,
+        lateWorld = 1u << 4, contacts = 1u << 5, schedule = 1u << 6, finalization = 1u << 7, contributions = 1u << 8;
+    const bool hasLateWorld = context.newMailboxes && context.resources.mounted();
+    const bool hasWarmup = context.registeredRank.has_value();
+    const bool hasContributions = !content.missions().empty();
+    const unsigned required = actors | services | missions | officials | contacts | schedule |
+        (hasLateWorld ? lateWorld : 0) | (hasWarmup ? finalization : 0) | (hasContributions ? contributions : 0);
+
+    std::chrono::steady_clock::duration actorElapsed{};
+    OpeningSteps steps("New session world", required, cancellation);
+    auto rule = content.activate(target, {
+        steps.bind("prepare_actors", actors, 0, [&] {
+            const auto started = std::chrono::steady_clock::now();
+            prepareOpeningActors(content, state, {.newMailboxes = context.newMailboxes},
+                                 hasWarmup && context.newMailboxes, cancellation);
+            actorElapsed = std::chrono::steady_clock::now() - started;
+        }),
+        steps.bind("prepare_security_and_mail", services, actors, [&] {
+            prepareSessionSecurityAndMail(content, state, cancellation);
+            (void)restoreGateway(content, state, SessionOrigin::Created, cancellation);
+        }),
+        steps.bind("prepare_missions", missions, services, [&] {
+            prepareOpeningMissions(content, state, context.worldSource, context.resources,
+                                   context.beforeInitialOffers, cancellation);
+        }),
+        steps.bind("assign_company_officials", officials, missions, [&] {
+            state = prepareCompanyAdministrators(content, state,
+                context.worldSource ? *context.worldSource : CompanyWorldSource{}, cancellation);
+        }),
+        steps.bind("prepare_late_world", lateWorld, officials, [&] {
+            prepareLateOpeningWorld(content, state, *context.worldSource, context.resources, cancellation);
+        }),
+        steps.bind("prepare_contacts", contacts, officials | (required & lateWorld), [&] {
+            prepareSessionContacts(content, state, true, cancellation);
+        }),
+        steps.bind("prepare_schedule", schedule, contacts, [&] {
+            prepareOpeningSchedule(content, state, hasLateWorld, cancellation);
+            finishSessionSchedule(state);
+        }),
+        steps.bind("finalize_opening", finalization, schedule, [&] {
+            if (!context.worldSource) throw std::logic_error("Opening warm-up requires world resources");
+            finalizeOpeningWorld(content, state, *context.worldSource, context.resources,
+                                 {*context.registeredRank, context.selectedGateway, context.publicRouteOpened}, cancellation);
+        }),
+        steps.bind("prepare_mission_contributions", contributions, schedule | (required & finalization), [&] {
+            state = prepareMissionContributions(content, state, cancellation);
+        }),
+    }, cancellation);
+    const std::array<ScriptValue, 3> args{hasLateWorld, hasWarmup, hasContributions};
+    steps.invoke(*rule, "prepare", args);
+    return actorElapsed;
+}
+
 constexpr std::string_view softwareLaunchRouter = "hacker-elite:software.launch-routing";
 
 std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
@@ -750,11 +844,15 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
-    const auto actorStarted = std::chrono::steady_clock::now();
+    auto gatewayRestore = GatewayRestore::Keep;
+    std::chrono::steady_clock::duration actorElapsed{};
     if (origin == SessionOrigin::Created) {
-        prepareOpeningActors(content, *state, {.newMailboxes = newMailboxes},
-                             registeredRank.has_value() && newMailboxes, cancellation);
+        actorElapsed = prepareNewSessionWorld(content, *state,
+            {.worldSource = worldSource, .resources = runtimeResources, .beforeInitialOffers = beforeInitialOffers,
+             .newMailboxes = newMailboxes, .registeredRank = registeredRank, .selectedGateway = selectedGateway,
+             .publicRouteOpened = publicRouteOpened}, cancellation);
     } else {
+        const auto actorStarted = std::chrono::steady_clock::now();
         if (!state->npcWorld && state->population)
             *state = prepareNpcWorld(content, *state, cancellation);
         *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
@@ -763,41 +861,17 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         history.prepareConnections();
         history.prepareIncomingMail();
         *state = history.takeState();
-    }
-    const auto actorElapsed = std::chrono::steady_clock::now() - actorStarted;
-    validateIncomingMailGameplay(*state);
-    *state = prepareHighSecurityFacts(content, *state, cancellation);
-    *state = prepareComputerLogs(content, *state, cancellation);
-    *state = prepareMailState(content, *state, cancellation);
-    const auto gatewayRestore = restoreGateway(content, *state, origin, cancellation);
-    if (origin == SessionOrigin::Created) {
-        prepareOpeningMissions(content, *state, worldSource, runtimeResources, beforeInitialOffers, cancellation);
-    } else {
+        actorElapsed = std::chrono::steady_clock::now() - actorStarted;
+        prepareSessionSecurityAndMail(content, *state, cancellation);
+        gatewayRestore = restoreGateway(content, *state, origin, cancellation);
         *state = prepareMissionBoard(content, *state, cancellation);
-    }
-    *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-    const bool newPlot = origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted();
-    if (newPlot) prepareLateOpeningWorld(content, *state, *worldSource, runtimeResources, cancellation);
-    if (origin == SessionOrigin::Restored)
+        *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-    if (!state->news)
-        *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);
-    *state = prepareMissionContactFacts(content, std::move(*state), cancellation);
-    if (origin == SessionOrigin::Created) {
-        prepareOpeningSchedule(content, *state, newPlot, cancellation);
-    } else {
+        prepareSessionContacts(content, *state, false, cancellation);
         *state = prepareLoanInterestSchedule(content, *state, cancellation);
         *state = prepareWorldSchedule(content, *state, false, cancellation);
+        finishSessionSchedule(*state);
     }
-    state->loanInterestNext = state->worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
-    disconnect(*state);
-    if (registeredRank) {
-        if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
-        finalizeOpeningWorld(content, *state, *worldSource, runtimeResources,
-                             {*registeredRank, selectedGateway, publicRouteOpened}, cancellation);
-    }
-    if (origin == SessionOrigin::Created && !content.missions().empty())
-        *state = prepareMissionContributions(content, *state, cancellation);
     state->validate(content);
     reserveWorldOwners(*state);
     const auto runtimeStarted = std::chrono::steady_clock::now();
