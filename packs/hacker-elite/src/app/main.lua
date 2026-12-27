@@ -74,7 +74,6 @@ local routes = {
     ["map.expanded"] = form("hacker-elite:expanded-map", "none"),
     ["hud.notifications"] = form("hacker-elite:hud-notifications", "none"),
     ["overlay.gateway"] = form("hacker-elite:gateway-layout", "none"),
-    ["pane.connection-analysis"] = form("hacker-elite:connection-analysis", "none", "connection-systems"),
     ["desktop.panes"] = form("hacker-elite:desktop-panes", "none"),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),

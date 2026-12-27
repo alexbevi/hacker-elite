@@ -178,9 +178,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
         pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         click(toolbar, buttons, "hud_analyser");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::ConnectionAnalysis},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:connection-analysis"}},
                 "Analyser did not request its local pane");
-        toolbar.setSelection(HudAction::ConnectionAnalysis);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:connection-analysis"});
         pixel(toolbar, buttons, "hud_analyser", {10, 230, 10});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
         pixel(toolbar, buttons, "hud_analyser", {230, 10, 10});
@@ -265,12 +265,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:finance-pane"});
         pixel(toolbar, buttons, "shortcut", {0, 220, 0});
         click(toolbar, buttons, "shortcut");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::ConnectionAnalysis},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:connection-analysis"}},
                 "Selected destination ignored");
-        toolbar.setSelection(HudAction::ConnectionAnalysis);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:connection-analysis"});
         click(toolbar, buttons, "inspect");
-        toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
-        require(!toolbar.takeRequest() && !buttons.get("inspect"), "Removed upgrade retained an intent");
+        require(toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis), "Removed upgrade retained selection");
+        require(!toolbar.takeRequest() && !buttons.get("inspect") && toolbar.selection() == "none",
+                "Removed upgrade retained an intent or its controls");
         toolbar.installUpgrade(HudUpgrade::ConnectionAnalysis, 700);
         toolbar.update(700, false);
         require(buttons.get("inspect")->bounds.x == 340, "Disabled upgrade animation did not settle");

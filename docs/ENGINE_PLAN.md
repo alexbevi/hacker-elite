@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Connection Analysis onto the registered form path.**
-Let the toolbar's upgrade section bind the registered Analysis form.
-Keep the purchase check on open and retire the pane if the upgrade is removed.
+**Move the Software launcher onto the registered form path.**
+Let the toolbar select the launcher by registered ID. Preserve its separate
+lifetime, ownership checks and task-start publication while removing its
+native toolbar destination.
 
 ## Desktop and core simulation priorities
 

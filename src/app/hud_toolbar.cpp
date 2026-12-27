@@ -15,7 +15,7 @@ struct Destination {
 };
 constexpr Destination destinations[]{
     {HudAction::None, "none"},
-    {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
+    {HudAction::Software, "software"}};
 
 } // namespace
 
@@ -37,7 +37,11 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     ScriptCancellation cancellation;
     std::unique_ptr<ViewCanvas> bar, analysis, lanView;
     bool lanRequested = false;
-    std::map<std::string, int, std::less<>> packPanes;
+    struct PaneBinding {
+        int index;
+        bool requiresUpgrade;
+    };
+    std::map<std::string, PaneBinding, std::less<>> packPanes;
     std::optional<Request> request;
     std::optional<std::string> error;
     Request selected = HudAction::None;
@@ -62,18 +66,33 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
             const auto found = packPanes.find(pack->target);
             if (found == packPanes.end())
                 throw std::runtime_error("Selected pack pane is absent from the toolbar");
-            return found->second;
+            if (!available(found->second))
+                throw std::runtime_error("This toolbar form requires the purchased HUD upgrade");
+            return found->second.index;
         }
         const auto action = std::get<HudAction>(pane);
         if (name(action) == "software") throw std::invalid_argument("Invalid toolbar selection");
         return static_cast<int>(action);
     }
 
-    int registerPackPane(const std::string &target) {
+    int registerPackPane(const std::string &target, bool requiresUpgrade) {
+        if (!form.content.desktopForm(target))
+            throw std::runtime_error("Toolbar selection requires a registered form");
         if (!form.content.canReferenceDesktopForm(form.target, target))
             throw std::runtime_error("Toolbar form requires a declared dependency on its pack");
         const auto index = static_cast<int>(std::size(destinations) + packPanes.size());
-        return packPanes.try_emplace(target, index).first->second;
+        auto &binding = packPanes.try_emplace(target, PaneBinding{index, requiresUpgrade}).first->second;
+        if (!requiresUpgrade) binding.requiresUpgrade = false;
+        return binding.index;
+    }
+
+    bool available(const PaneBinding &binding) const {
+        return !binding.requiresUpgrade || installed(HudUpgrade::ConnectionAnalysis);
+    }
+
+    bool requiresAnalysis(const Request &pane) const {
+        const auto *pack = std::get_if<PackPane>(&pane);
+        return pack && packPanes.at(pack->target).requiresUpgrade;
     }
 
     const auto &upgradeView(HudUpgrade upgrade) const {
@@ -108,14 +127,7 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         });
         if (!lan) host.push_back({"toggle_when", {String}, Nil, [&](auto a) -> ScriptValue {
             const auto &target = std::get<std::string>(a[0]);
-            if (part == "base" && form.content.desktopForm(target)) {
-                view->pressWhen(registerPackPane(target), true);
-                return {};
-            }
-            const auto pane = destination(target);
-            if (pane == HudAction::Software || pane == HudAction::None)
-                throw std::runtime_error("Selection requires a local pane");
-            view->pressWhen(static_cast<int>(pane), true);
+            view->pressWhen(registerPackPane(target, part == "connection-analysis"), true);
             return {};
         }});
         const std::array<ScriptValue, 3> args{form.page, std::int64_t(height), part};
@@ -127,7 +139,11 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     }
 
     Request resolve(std::string_view target) const {
-        if (packPanes.contains(target)) return PackPane{std::string(target)};
+        if (const auto found = packPanes.find(target); found != packPanes.end()) {
+            if (!available(found->second))
+                throw std::runtime_error("This toolbar form requires the purchased HUD upgrade");
+            return PackPane{std::string(target)};
+        }
         return destination(target);
     }
 
@@ -143,10 +159,7 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
                 return;
             }
             if (command->name != "navigate") throw std::runtime_error("Invalid toolbar command");
-            auto pane = resolve(command->argument);
-            if (pane == Request{HudAction::ConnectionAnalysis} && !installed(HudUpgrade::ConnectionAnalysis))
-                throw std::runtime_error("Connection Analysis is unavailable");
-            request = std::move(pane);
+            request = resolve(command->argument);
         } catch (const std::exception &failure) {
             if (stopped()) return;
             failed = true;
@@ -231,7 +244,10 @@ void HudToolbar::rebaseClock(std::uint32_t now) noexcept {
     if (_state->installed(HudUpgrade::ConnectionAnalysis)) _state->analysis->restartSlides(now);
 }
 HudToolbar::Request HudToolbar::resolve(std::string_view target) const { return _state->resolve(target); }
-bool HudToolbar::bindsForm(std::string_view target) const { return _state->packPanes.contains(target); }
+bool HudToolbar::bindsForm(std::string_view target) const {
+    const auto found = _state->packPanes.find(target);
+    return found != _state->packPanes.end() && _state->available(found->second);
+}
 std::string_view HudToolbar::selection() const { return _state->selection(); }
 
 void HudToolbar::setSelection(Request pane) {
@@ -251,17 +267,19 @@ void HudToolbar::installUpgrade(HudUpgrade upgrade, std::uint32_t now) {
     state.now = now;
     attachment.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-void HudToolbar::removeUpgrade(HudUpgrade upgrade) {
+bool HudToolbar::removeUpgrade(HudUpgrade upgrade) {
     auto &state = *_state;
     const auto &view = state.upgradeView(upgrade);
-    if (!view) return;
+    if (!view) return false;
     for (const auto &button : view->registrations()) state.buttons.remove(button);
     if (upgrade == HudUpgrade::LanView) {
         state.lanRequested = false;
-        return;
+        return false;
     }
-    if (state.request == Request{HudAction::ConnectionAnalysis}) state.request.reset();
-    if (state.selected == Request{HudAction::ConnectionAnalysis}) setSelection(HudAction::None);
+    if (state.request && state.requiresAnalysis(*state.request)) state.request.reset();
+    if (!state.requiresAnalysis(state.selected)) return false;
+    setSelection(HudAction::None);
+    return true;
 }
 bool HudToolbar::takeLanViewRequest() {
     return std::exchange(_state->lanRequested, false) && !_state->stopped();

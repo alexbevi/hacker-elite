@@ -23,7 +23,7 @@ local function handle(state, action, launcher, current, overlay)
         if overlay == "expanded" then
             host.command("launcher", launcher and "hide" or "show")
         else
-            host.command("show", "connection-analysis")
+            host.command("show", "hacker-elite:connection-analysis")
         end
     elseif action == "close" or action == "none" then
         host.command("close", "")

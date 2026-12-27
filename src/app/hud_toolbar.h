@@ -5,7 +5,7 @@
 #include <variant>
 
 namespace HackerElite {
-enum class HudAction { None, Software, ConnectionAnalysis };
+enum class HudAction { None, Software };
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:
@@ -35,7 +35,7 @@ public:
     std::string_view selection() const;
     void setSelection(Request pane);
     void installUpgrade(HudUpgrade upgrade, std::uint32_t now);
-    void removeUpgrade(HudUpgrade upgrade);
+    bool removeUpgrade(HudUpgrade upgrade);
     bool takeLanViewRequest();
     bool animating() const;
     std::optional<Request> takeRequest();

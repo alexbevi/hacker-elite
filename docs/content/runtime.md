@@ -298,7 +298,6 @@ one data source for the authorized operation.
 | `map.expanded` | [Expanded map](#expanded-map) | None |
 | `overlay.gateway` | [Gateway layout](#gateway-layout) | None |
 | `desktop.panes` | [Desktop pane routing](#desktop-pane-routing) | None |
-| `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | `host.collection("connection-systems")` |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
@@ -731,14 +730,13 @@ own cues.
 `handle(state, action, launcher, current, overlay)` receives a routed
 action, a launcher visibility flag, the current pane and the overlay
 (`compact`, `expanded` or `layout`). The current pane is a
-[toolbar pane name or qualified form ID](#hud-toolbar), `mission`, `message`
-or `none`. Return
+[qualified toolbar form ID](#hud-toolbar), `mission`, `message` or `none`. Return
 `""` to keep the current presentation or issue one
 `host.command(name, argument)` and return the same state.
 
 | Incoming action | Default command | Effect |
 | --- | --- | --- |
-| Toolbar pane name or registered form ID | `show`, name or ID | Prepare a fresh pane. A qualified ID must be bound by the current toolbar. Connection Analysis requires its upgrade. |
+| Registered toolbar form ID | `show`, ID | Prepare a fresh pane. The current toolbar must offer the destination. |
 | Toolbar `none` or view `close` | `close`, `""` | Retire the local pane and clear its selection. |
 | `software` | `launcher`, `show` or `hide` | Toggle the menu independently of the local pane. |
 | `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
@@ -749,23 +747,19 @@ or `none`. Return
 The route can redirect an action to another pane. It cannot manufacture a
 notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
-receives `handle(pane, reason)` with the resulting toolbar pane name or
-qualified form ID and `show` or `reply`. It returns a registered game-entry
-operation or the qualified ID of a
+receives `handle(pane, reason)` with the qualified form ID and `show` or
+`reply`. It returns the qualified ID of a
 [registered desktop form](#independently-registered-desktop-forms), up to
-257 bytes. The declared snapshot or collection selects the local pane
-adapter and available commands. Toolbar selection stays with the button
-chosen by the pane route. Reply requires a captured reader request and a
-form registered for the `mail-draft` snapshot. If its destination has a
-toolbar button, Desktop selects it. The `connection-systems` collection
-requires the purchased Connection Analysis
-upgrade even when the pack routes another button to it. A local form cannot
-request a parent menu.
+257 bytes. The registration's snapshot selects the adapter and available
+commands. Toolbar selection follows the destination chosen by the pane route.
+Reply requires a captured reader request and a form registered for the
+`mail-draft` snapshot. If its destination has a toolbar button, Desktop
+selects it. A form registered for `connection-systems` requires the purchased
+Connection Analysis upgrade, including when another button routes to it.
 
-F5 resolves the captured form ID against its registration, or the captured
-game-entry operation against the edited entry. The open pane requires its
-original source kind. A conflicting request rejects the reload and keeps the
-current controls.
+F5 resolves the captured form ID against its registration. The open pane
+requires its original snapshot. A conflicting declaration rejects reload and
+keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
 receives `handle(kind, overlay)` when opening the `launcher` or
@@ -812,7 +806,9 @@ and uses the default order for recovery.
 
 ### Connection Analysis pane
 
-`pane.connection-analysis` selects [hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua).
+The toolbar's upgrade section selects
+[hacker-elite:connection-analysis](../../packs/hacker-elite/src/ui/panes/connection_analysis.lua)
+with the registered `connection-systems` snapshot.
 Return an initial phase from `open()` and `"diagram"` from
 `compose(phase, initial, started_ms, connected, name, available, count, monitor, flagged)`.
 The presentation clock runs during pause. A new endpoint or change in
@@ -1638,17 +1634,17 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. The `connection-analysis` destination requires the upgrade. Use `none` to close and `software` for the independent launcher.
-The [desktop route](#desktop-pane-routing) resolves each built-in request
-before selection changes. Neither `none` nor `software` highlights an icon.
+input. Use `none` to close and `software` for the independent launcher.
+Neither destination highlights an icon.
 
-In the base section, `host.toggle_when(form_id)` can bind an image to a
-[registered desktop form](#independently-registered-desktop-forms) in the
-selected toolbar provider's pack or one of its declared direct dependencies.
-Use the qualified view ID as the
-destination of `navigate`. Desktop opens that form in the local pane slot
-and reports its qualified ID as `selected`. Return `navigate` with `none`
-to close it. Selection changes after the form is prepared successfully.
+In the base or Connection Analysis section, `host.toggle_when(form_id)`
+binds an image to a [registered form](#independently-registered-desktop-forms)
+in the selected toolbar provider's pack or a declared direct dependency.
+Use the qualified view ID as the destination of `navigate`. A destination
+bound only in the Analysis section requires that section to be attached.
+Removing the upgrade clears pending requests and retires a selected pane
+that depended on that section. Desktop reports the qualified ID as
+`selected` after successfully preparing the form.
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.
 
@@ -2173,7 +2169,8 @@ projections are [`agent-status`](#status-pane) for ratings and completed
 objectives, [`gateway-hardware`](#hardware-pane) for installed
 equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list, and
 [`player-accounts`](#finance-pane) for Finance's account rows, and
-[`mail-draft`](#mail-composer) for the editable draft and reply fields.
+[`mail-draft`](#mail-composer) for the editable draft and reply fields, and
+[`connection-systems`](#connection-analysis-pane) for the Analysis diagram.
 These projections support a compose-time close cue. The host rejects an
 unavailable snapshot before publication.
 

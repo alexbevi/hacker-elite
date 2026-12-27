@@ -203,7 +203,7 @@ function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") 
 function check.invalid_reply() reject("hud_memory", "hud_finance") end
 function check.missing_upgrade() reject("hud_memory", "hud_software") end
 function check.invalid_form()
-    reject("hud_sendmail", "hud_hardware", nil, "cannot request a data source or parent")
+    reject("hud_sendmail", "hud_hardware", nil, "local form is not registered")
     click("hud_sendmail")
     closed(body)
     click("hud_sendmail")

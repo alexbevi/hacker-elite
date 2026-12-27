@@ -263,7 +263,7 @@ local function compose(_, height, part)
         host.text("hud_lanview", "hacker-elite:public-service.lan-router.view.toggle", "button",
             222, y, 32, 24, "lan-view", "")
     elseif part == "connection-analysis" then
-        icon("hud_analyser", "analyser", 195, y, "connection-analysis")
+        icon("hud_analyser", "analyser", 195, y, "hacker-elite:connection-analysis")
     else
         icon("hud_sendmail", "newmail", 168, y, "hacker-elite:mail-composer")
         for i, item in ipairs(panes) do
@@ -278,7 +278,7 @@ local function handle(state, action, analysis, selected, lan)
     if action == "lan-view" and lan then
         host.command("toggle-lan", "")
     elseif action == "hacker-elite:mail-composer" or action == report or action == history or
-           (action == "connection-analysis" and analysis) then
+           (action == "hacker-elite:connection-analysis" and analysis) then
         host.command("navigate", action == selected and "none" or action)
     end
     return state

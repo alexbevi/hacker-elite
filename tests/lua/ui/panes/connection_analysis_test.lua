@@ -1,15 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-  host.test("route", "hacker-elite:entry", "")
   host.test("default", "hacker-elite:connection-analysis", "")
   host.test("replacement", "hacker-elite:connection-analysis", "alternate-analysis")
-  return nil
-end
-
-local function route()
-  assert(host.lookup("pane.connection-analysis") == "hacker-elite:connection-analysis")
-  assert(host.collection() == "connection-systems" and host.snapshot() == "")
-  assert(host.event("pane.connection-analysis", "action", "select", 0, 0, false) == "select")
   return nil
 end
 
@@ -30,4 +22,4 @@ local function replacement()
   return nil
 end
 
-return { cases = cases, route = route, default = default, replacement = replacement }
+return { cases = cases, default = default, replacement = replacement }

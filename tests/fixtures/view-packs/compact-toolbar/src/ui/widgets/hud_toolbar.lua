@@ -10,7 +10,7 @@ local function compose(state, height, part)
   local action = upgrade and "inspect" or "shortcut"
   host.image(action, "hud/memory.tif", "hud/memory_h.tif", "hud/memory_c.tif",
     upgrade and 340 or 300, y, 24, 24, 85, action, "")
-  host.toggle_when(upgrade and "connection-analysis" or "hacker-elite:finance-pane")
+  host.toggle_when(upgrade and "hacker-elite:connection-analysis" or "hacker-elite:finance-pane")
   host.slide(200, y, 100)
   return "form"
 end
@@ -22,7 +22,7 @@ local function handle(state, action, upgraded, selected, lan_view)
   elseif action == "shortcut" and selected ~= "hacker-elite:finance-pane" then
     host.command("navigate", "hacker-elite:finance-pane")
   elseif action == "inspect" or action == "shortcut" then
-    host.command("navigate", "connection-analysis")
+    host.command("navigate", "hacker-elite:connection-analysis")
   end
   return state
 end

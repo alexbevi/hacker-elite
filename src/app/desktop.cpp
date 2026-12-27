@@ -2846,11 +2846,11 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         prepareNavigationPublication();
     };
     if (name == "show") {
+        failure = FailureRoute::Desktop;
         const auto pane = _toolbar->resolve(argument);
         if (pane == HudToolbar::Request{HudAction::None} || pane == HudToolbar::Request{HudAction::Software})
             throw std::runtime_error("Expected a local pane");
         prepare();
-        failure = FailureRoute::Desktop;
         installLocal(pane);
     } else if (name == "close" && argument.empty()) {
         prepare(_localPane.closeSound(_emptyClose));
@@ -2954,46 +2954,43 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
         const auto registeredForm = content.desktopForm(operation);
-        const auto route = registeredForm ? ViewRoute{} : GameEntry::lookup(content, operation);
-        if (!registeredForm && route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
-        if (!route.parent.empty())
-            throw std::runtime_error("Local pane cannot request a data source or parent");
-        if (reply && registeredForm != MailComposer::snapshot)
+        if (!registeredForm)
+            throw std::runtime_error("The requested local form is not registered");
+        const auto snapshot = *registeredForm;
+        if (reply && snapshot != MailComposer::snapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
-        if (registeredForm == MemoryPane::snapshot) {
+        if (snapshot == MemoryPane::snapshot) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                       state, _now, operation, ScriptCancellation{},
                                                       std::move(toolbarSource)));
-        } else if (registeredForm == FinancePane::snapshot) {
+        } else if (snapshot == FinancePane::snapshot) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation, ScriptCancellation{}, std::move(toolbarSource)));
-        } else if (registeredForm == MailComposer::snapshot) {
+        } else if (snapshot == MailComposer::snapshot) {
             const auto draft = composer() ? composer()->draft() : _session->state()->draft;
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                         draft, _now, operation, ScriptCancellation{}, reply,
                                                         std::move(toolbarSource)));
             next.draw();
-        } else if (registeredForm) {
+        } else if (snapshot == ConnectionAnalysisPane::snapshot) {
+            if (!ownsConnectionAnalysis(*_session->state()))
+                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
+                                                                   *_session, _now, operation, std::move(toolbarSource)));
+            next.draw();
+        } else {
             const auto source = [&]() -> LocalFormPane::Source {
-                if (*registeredForm == LocalFormPane::hardwareSnapshot)
+                if (snapshot == LocalFormPane::hardwareSnapshot)
                     return gatewaySource(LocalFormPane::Display::Pane);
-                if (*registeredForm == LocalFormPane::statusSnapshot)
+                if (snapshot == LocalFormPane::statusSnapshot)
                     return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
-                if (registeredForm->empty())
+                if (snapshot.empty())
                     return LocalFormPane::RegisteredForm{_emptyClose, {}};
                 throw std::runtime_error("Unsupported local form snapshot");
             };
             next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
-        } else if (route.collection == ConnectionAnalysisPane::collection) {
-            if (!ownsConnectionAnalysis(*_session->state()))
-                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
-                                                                   *_session, _now, operation));
-            next.draw();
-        } else {
-            throw std::runtime_error("Local pane cannot request a data source or parent");
         }
         retireLocal();
         _localPane = std::move(next);
@@ -4941,7 +4938,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     _software.reset();
     const auto *pane = localFormPane();
     if (analysisPane() || (pane && !pane->isStatus() && pane->isInspection())) installLocal(HudAction::None);
-    _toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis);
+    if (_toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis)) retireLocal();
     _toolbar->removeUpgrade(HudUpgrade::LanView);
 }
 void Desktop::serviceGatewayDevices() {

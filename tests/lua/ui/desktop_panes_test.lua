@@ -25,6 +25,7 @@ local function expect(action, current, overlay, launcher, command, argument)
     assert(result == (command == "" and "" or state))
 end
 
+local analysis = "hacker-elite:connection-analysis"
 local composer = "hacker-elite:mail-composer"
 local finance = "hacker-elite:finance-pane"
 local hardware = "hacker-elite:hardware-pane"
@@ -36,7 +37,7 @@ local function navigation()
     expect(memory, finance, "compact", false, "show", memory)
     expect(status, finance, "compact", false, "show", status)
     expect(finance, "message", "compact", false, "show", finance)
-    expect("connection-analysis", status, "expanded", false, "show", "connection-analysis")
+    expect(analysis, status, "expanded", false, "show", analysis)
     expect("none", finance, "expanded", false, "close")
     expect("close", "mission", "compact", true, "close")
     expect("mission", "message", "compact", true, "notification")
@@ -67,7 +68,7 @@ local function replacement()
 end
 
 local function pane_forms()
-    assert(host.step_text("handle", "connection-analysis", "show") == "pane.connection-analysis")
+    assert(host.step_text("handle", analysis, "show") == analysis)
     assert(host.step_text("handle", finance, "show") == finance)
     assert(host.step_text("handle", hardware, "show") == hardware)
     assert(host.step_text("handle", memory, "show") == memory)

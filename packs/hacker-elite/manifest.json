@@ -298,7 +298,7 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"] },
     "expanded-map": { "script": "src/ui/widgets/expanded_map.lua", "imports": ["map_controls", "map_locations"] },
-    "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"]},
+    "connection-analysis": {"script": "src/ui/panes/connection_analysis.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "connection-systems"},
     "high-security-entry": {"script": "src/app/high_security_entry.lua", "imports": ["challenge_list"]},
     "high-security-child": {"script": "src/app/high_security_child.lua"},
     "high-security-landing": {"script": "src/app/high_security_landing.lua"},

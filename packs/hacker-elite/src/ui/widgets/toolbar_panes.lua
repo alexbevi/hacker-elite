@@ -6,7 +6,7 @@ toolbar.panes = {
   { name = "status", destination = "hacker-elite:status-pane" },
   { name = "finance", destination = "hacker-elite:finance-pane" },
   { name = "send-mail", destination = "hacker-elite:mail-composer", id = "sendmail", image = "newmail" },
-  { name = "connection-analysis", id = "analyser", upgrade = true },
+  { name = "connection-analysis", destination = "hacker-elite:connection-analysis", id = "analyser", upgrade = true },
 }
 
 function toolbar.find(name)

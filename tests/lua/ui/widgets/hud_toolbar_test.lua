@@ -20,6 +20,7 @@ local function navigate(state, action, upgraded, selected, expected)
   assert(host.command() == "navigate" and host.argument() == expected)
 end
 
+local analysis = "hacker-elite:connection-analysis"
 local memory = "hacker-elite:memory-pane"
 
 local function panes()
@@ -27,11 +28,11 @@ local function panes()
   navigate(state, "send-mail", false, "none", "hacker-elite:mail-composer")
   navigate(state, "send-mail", false, "hacker-elite:mail-composer", "none")
   assert(host.resolve(state, "connection-analysis", false, memory) == "" and host.command() == "")
-  navigate(state, "connection-analysis", true, memory, "connection-analysis")
-  navigate(state, "connection-analysis", true, "connection-analysis", "none")
+  navigate(state, "connection-analysis", true, memory, analysis)
+  navigate(state, "connection-analysis", true, analysis, "none")
   for _, action in ipairs({ "hardware", "memory", "status", "finance" }) do
     local form = "hacker-elite:" .. action .. "-pane"
-    navigate(state, action, true, "connection-analysis", form)
+    navigate(state, action, true, analysis, form)
     navigate(state, action, false, form, "none")
   end
   assert(host.resolve(state, "unknown", true, "none") == "" and host.command() == "")
@@ -41,7 +42,7 @@ end
 local function launcher()
   local state = host.open()
   navigate(state, "software", false, memory, "software")
-  navigate(state, "software", true, "connection-analysis", "software")
+  navigate(state, "software", true, analysis, "software")
   return nil
 end
 
@@ -56,7 +57,7 @@ end
 local function replacement()
   local state = host.open()
   navigate(state, "shortcut", true, "none", "hacker-elite:finance-pane")
-  navigate(state, "shortcut", true, "hacker-elite:finance-pane", "connection-analysis")
+  navigate(state, "shortcut", true, "hacker-elite:finance-pane", analysis)
   return nil
 end
 

@@ -7,7 +7,7 @@ local function compose()
 end
 
 local function handle(state, action, launcher, current, overlay)
-    if toolbar.find(action) or toolbar.is_form_id(action) then
+    if toolbar.is_form_id(action) then
         host.command("show", action)
     elseif action == "none" or action == "close" then
         host.command("close", "")

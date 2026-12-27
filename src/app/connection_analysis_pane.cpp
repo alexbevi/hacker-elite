@@ -6,16 +6,19 @@
 namespace HackerElite {
 ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
-                                               GameSession &session, std::uint32_t now, std::string_view route)
-    : ConnectionAnalysisPane(renderer, shared, views, buttons, messages, now, route) {
+                                               GameSession &session, std::uint32_t now, std::string_view route,
+                                               std::shared_ptr<const ContentSet> retainedContent)
+    : ConnectionAnalysisPane(renderer, shared, views, buttons, messages, now, route, std::move(retainedContent)) {
     update(session, now);
 }
 
 ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
-                                               std::uint32_t now, std::string_view route)
+                                               std::uint32_t now, std::string_view route,
+                                               std::shared_ptr<const ContentSet> retainedContent)
     : _shared(shared), _buttons(buttons), _messages(messages),
-      _form(std::make_shared<GameEntry::Form>(views, route, collection, "Connection Analysis")),
+      _retainedContent(std::move(retainedContent)),
+      _form(std::make_shared<GameEntry::Form>(views, route, GameEntry::Form::Direct::Desktop, snapshot)),
       _frame(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target, now,
              [this](const auto &button, std::string action) {
                  button->on(PointerAction::Up, [this, live = std::weak_ptr(_form), action](Button &control) {
@@ -43,7 +46,8 @@ std::unique_ptr<ConnectionAnalysisPane> ConnectionAnalysisPane::prepareReload(
 void ConnectionAnalysisPane::activate(const std::string &action, const Button &button) {
     try {
         const int row = _diagram.row(button);
-        const auto command = _form->dispatch({"action", action}, false, false, std::int64_t(row)).command;
+        const std::array<ScriptValue, 4> args{_form->page, action, false, std::int64_t(row)};
+        const auto command = _form->submit(args).command;
         if (!command) return;
         if (!command->argument.empty()) throw std::runtime_error("Unexpected diagram argument");
         if (command->name == "close") _close = true;

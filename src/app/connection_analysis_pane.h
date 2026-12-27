@@ -13,11 +13,10 @@ class GameSession;
 
 class ConnectionAnalysisPane final : public LocalPane {
 public:
-    static constexpr std::string_view collection = "connection-systems";
-    static constexpr std::string_view operation = "pane.connection-analysis";
+    static constexpr std::string_view snapshot = "connection-systems";
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
                            ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,
-                           std::string_view route = operation);
+                           std::string_view route, std::shared_ptr<const ContentSet> retainedContent = {});
     std::unique_ptr<ConnectionAnalysisPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                         const ContentSet &views, std::uint32_t now) const;
 
@@ -44,7 +43,8 @@ public:
 
 private:
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
-                           ButtonManager &buttons, MessageBox &messages, std::uint32_t now, std::string_view route);
+                           ButtonManager &buttons, MessageBox &messages, std::uint32_t now, std::string_view route,
+                           std::shared_ptr<const ContentSet> retainedContent = {});
     void activate(const std::string &action, const Button &button);
     void compose(bool initial);
     bool acceptsDevices() const { return _scan.available && _scan.systems.size() <= _capacity; }
@@ -52,6 +52,7 @@ private:
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
+    std::shared_ptr<const ContentSet> _retainedContent;
     std::shared_ptr<GameEntry::Form> _form;
     ViewCanvas _frame;
     ViewDiagram _diagram;
