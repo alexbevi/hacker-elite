@@ -22,15 +22,17 @@ end
 
 local function panes()
   local state = host.open()
-  for _, pane in ipairs({ "hardware", "memory", "status", "finance", "send-mail" }) do
+  for _, pane in ipairs({ "hardware", "memory", "finance", "send-mail" }) do
     navigate(state, pane, false, "none", pane)
     navigate(state, pane, false, pane, "none")
   end
   assert(host.resolve(state, "connection-analysis", false, "memory") == "" and host.command() == "")
   navigate(state, "connection-analysis", true, "memory", "connection-analysis")
   navigate(state, "connection-analysis", true, "connection-analysis", "none")
-  navigate(state, "status", true, "connection-analysis", "status")
-  assert(host.resolve(state, "unknown", true, "status") == "" and host.command() == "")
+  local status = "hacker-elite:status-pane"
+  navigate(state, "status", true, "connection-analysis", status)
+  navigate(state, "status", false, status, "none")
+  assert(host.resolve(state, "unknown", true, status) == "" and host.command() == "")
   return nil
 end
 

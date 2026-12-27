@@ -32,8 +32,9 @@ public:
     struct RegisteredForm {
         std::optional<PlaySound> closeSound;
         std::shared_ptr<const ContentSet> toolbarSource;
+        std::optional<HudStatusState> status;
     };
-    using Source = std::variant<HudStatusState, Hardware, RegisteredForm>;
+    using Source = std::variant<Hardware, RegisteredForm>;
     using IsCurrent = std::function<bool()>;
     static constexpr std::string_view statusSnapshot = "agent-status";
     static constexpr std::string_view hardwareSnapshot = "gateway-hardware";
@@ -51,8 +52,8 @@ public:
     bool animating() const override;
     std::vector<std::shared_ptr<Button>> registrations() const override;
     const std::optional<PlaySound> &closeSound() const override;
-    bool isStatus() const { return _status.has_value(); }
-    bool isRegisteredForm() const { return _registeredForm.has_value(); }
+    bool isStatus() const { return _registeredForm && _registeredForm->status.has_value(); }
+    bool isInspection() const { return isStatus() || _hardware != nullptr; }
     std::optional<Command> takeCommand() override;
     std::optional<std::string> takeError() override;
     std::string_view diagnosticSource() const override;
@@ -72,7 +73,6 @@ private:
     ButtonManager &_buttons;
     MessageBox &_messages;
     std::string _operation;
-    std::optional<HudStatusState> _status;
     std::optional<RegisteredForm> _registeredForm;
     std::unique_ptr<const HardwareSnapshot> _hardware;
     IsCurrent _current;

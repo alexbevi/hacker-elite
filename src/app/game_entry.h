@@ -57,9 +57,11 @@ struct Form {
         observation = observe(content, operation, role);
     }
 
-    Form(const ContentSet &views, std::string_view name, Direct)
+    Form(const ContentSet &views, std::string_view name, Direct, std::string_view snapshot)
         : content(views), operation(name), target(name), observation(TutorialRemotePage::None) {
-        if (!views.desktopForm(target)) throw std::runtime_error("The requested desktop form is not registered");
+        const auto declared = views.desktopForm(target);
+        if (!declared || *declared != snapshot)
+            throw std::runtime_error("The requested desktop form is not registered for this snapshot");
         page = content.invokeView(target, "open", {}, {});
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
     }

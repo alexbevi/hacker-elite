@@ -3,8 +3,9 @@
 local toolbar = (...).toolbar_panes
 
 local function handle(name, _)
+    if toolbar.is_form_id(name) then return name end
     local pane = toolbar.find(name)
-    if not pane then return "" end
+    if not pane or pane.destination then return "" end
     return pane.operation or "pane." .. pane.name
 end
 

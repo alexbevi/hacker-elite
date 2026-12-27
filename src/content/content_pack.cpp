@@ -596,12 +596,17 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
         for (const auto &[id, entry] : entries.items()) {
             const auto label = context + " view '" + id + "'";
             if (!identifier(id, false)) fail(label, "invalid local view id");
-            fields(entry, {"script"}, label, {"replaces", "imports", "desktop_form"});
+            fields(entry, {"script"}, label, {"replaces", "imports", "desktop_form", "desktop_snapshot"});
             View view;
             if (entry.contains("desktop_form")) {
                 if (!features.contains("desktop-forms-v1") || !entry.at("desktop_form").is_boolean() || id == "entry")
                     fail(label, "desktop_form requires desktop-forms-v1 and a named non-entry view");
                 view.desktopForm = entry.at("desktop_form").get<bool>();
+            }
+            if (entry.contains("desktop_snapshot")) {
+                view.desktopSnapshot = text(entry.at("desktop_snapshot"), label + " desktop_snapshot", 128);
+                if (!view.desktopForm || !identifier(view.desktopSnapshot, false) || entry.contains("replaces"))
+                    fail(label, "desktop_snapshot requires an original desktop form and a snapshot identifier");
             }
             view.file = readViewSource(entry, label);
             view.moduleOrder = entriesInOrder(view.file);

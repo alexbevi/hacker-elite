@@ -69,7 +69,7 @@ private:
     };
     struct View {
         ViewSource file;
-        std::string replaces;
+        std::string replaces, desktopSnapshot;
         std::vector<std::string> moduleOrder;
         bool desktopForm = false;
     };

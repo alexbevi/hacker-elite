@@ -15,7 +15,7 @@ struct Destination {
 };
 constexpr Destination destinations[]{
     {HudAction::None, "none"}, {HudAction::Hardware, "hardware"}, {HudAction::Memory, "memory"},
-    {HudAction::Status, "status"}, {HudAction::Finance, "finance"}, {HudAction::SendMail, "send-mail"},
+    {HudAction::Finance, "finance"}, {HudAction::SendMail, "send-mail"},
     {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
 
 } // namespace
@@ -129,6 +129,11 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
         return view;
     }
 
+    Request resolve(std::string_view target) const {
+        if (packPanes.contains(target)) return PackPane{std::string(target)};
+        return destination(target);
+    }
+
     void activate(const std::string &action) {
         if (stopped() || failed || request || lanRequested || messages.visible()) return;
         try {
@@ -141,14 +146,10 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
                 return;
             }
             if (command->name != "navigate") throw std::runtime_error("Invalid toolbar command");
-            if (packPanes.contains(command->argument)) {
-                request = PackPane{command->argument};
-                return;
-            }
-            const auto pane = destination(command->argument);
-            if (pane == HudAction::ConnectionAnalysis && !installed(HudUpgrade::ConnectionAnalysis))
+            auto pane = resolve(command->argument);
+            if (pane == Request{HudAction::ConnectionAnalysis} && !installed(HudUpgrade::ConnectionAnalysis))
                 throw std::runtime_error("Connection Analysis is unavailable");
-            request = pane;
+            request = std::move(pane);
         } catch (const std::exception &failure) {
             if (stopped()) return;
             failed = true;
@@ -232,6 +233,7 @@ void HudToolbar::rebaseClock(std::uint32_t now) noexcept {
     _state->bar->restartSlides(now);
     if (_state->installed(HudUpgrade::ConnectionAnalysis)) _state->analysis->restartSlides(now);
 }
+HudToolbar::Request HudToolbar::resolve(std::string_view target) const { return _state->resolve(target); }
 std::string_view HudToolbar::selection() const { return _state->selection(); }
 
 void HudToolbar::setSelection(Request pane) {

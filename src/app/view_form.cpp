@@ -13,7 +13,7 @@ struct ViewForm::Display {
     std::map<std::string, std::shared_ptr<Button>> fields;
 
     Display(const ContentSet &content, const Model &model)
-        : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop)
+        : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop, model.snapshot)
                                  : GameEntry::Form(content, model.operation, "", "Editable form", "form", model.snapshot)) {}
 
     Display(const GameEntry::Form &current, std::string page) : form(current) {

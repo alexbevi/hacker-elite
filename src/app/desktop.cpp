@@ -2419,7 +2419,7 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
-    const bool inspection = formPane && !formPane->isRegisteredForm();
+    const bool inspection = formPane && formPane->isInspection();
     auto *analysis = analysisPane();
     auto *finance = financePane();
     auto *memory = memoryPane();
@@ -2811,6 +2811,9 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     std::string action;
     if (const auto *toolbar = std::get_if<HudAction>(&navigation)) {
         action = HudToolbar::name(*toolbar);
+    } else if (const auto *pack = std::get_if<HudToolbar::PackPane>(&navigation)) {
+        failure = FailureRoute::Desktop;
+        action = pack->target;
     } else if (notification) {
         if (!_notifications->current(notification->entry))
             throw std::runtime_error("Notification no longer matches its entry");
@@ -2843,8 +2846,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         prepareNavigationPublication();
     };
     if (name == "show") {
-        const auto pane = HudToolbar::destination(argument);
-        if (pane == HudAction::None || pane == HudAction::Software)
+        const auto pane = _toolbar->resolve(argument);
+        if (pane == HudToolbar::Request{HudAction::None} || pane == HudToolbar::Request{HudAction::Software})
             throw std::runtime_error("Expected a local pane");
         prepare();
         failure = FailureRoute::Desktop;
@@ -2890,16 +2893,10 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         throw std::runtime_error("Invalid desktop pane transition");
     }
 }
-void Desktop::handleAction(const HudToolbar::PackPane &action, FailureRoute &failure) {
-    prepareNavigationPublication();
-    failure = FailureRoute::Desktop;
-    installLocal(action);
-}
-
 std::string Desktop::selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const {
     const std::array<ScriptValue, 2> args{std::string(kind), std::string(context)};
     auto operation = _shared->content->invokeView(policy, "handle", args, {});
-    if (operation.empty() || operation.size() > 128)
+    if (operation.empty() || operation.size() > 257)
         throw std::runtime_error("Invalid desktop view operation");
     return operation;
 }
@@ -2942,21 +2939,20 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
         const auto *pack = std::get_if<HudToolbar::PackPane>(&pane);
-        const auto operation = pack ? pack->target
-            : selectDesktopForm("hacker-elite:desktop-pane-form", HudToolbar::name(std::get<HudAction>(pane)),
-                                reply ? "reply" : "show");
+        const auto paneName = pack ? std::string_view(pack->target) : HudToolbar::name(std::get<HudAction>(pane));
+        const auto operation = selectDesktopForm("hacker-elite:desktop-pane-form", paneName,
+                                                 reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
         std::shared_ptr<const ContentSet> toolbarSource;
         if (pack && !selected) {
             const auto accepted = _viewSources.find(HudToolbar::operation);
-            if (accepted != _viewSources.end()) toolbarSource = accepted->second;
+            if (accepted != _viewSources.end() && accepted->second && accepted->second->desktopForm(operation))
+                toolbarSource = accepted->second;
         }
         const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
         const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
-        const bool registeredForm = content.desktopForm(operation);
-        if (pack && !registeredForm)
-            throw std::runtime_error("The requested desktop form is not registered");
+        const auto registeredForm = content.desktopForm(operation);
         const auto route = registeredForm ? ViewRoute{} : GameEntry::lookup(content, operation);
         if (!registeredForm && route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (!route.parent.empty())
@@ -2965,8 +2961,12 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             throw std::runtime_error("A reply requires a local mail composer");
 
         if (registeredForm) {
-            next.install(prepareLocalForm(content, LocalFormPane::RegisteredForm{_emptyClose, std::move(toolbarSource)},
-                                          operation));
+            LocalFormPane::RegisteredForm source{_emptyClose, std::move(toolbarSource), {}};
+            if (*registeredForm == LocalFormPane::statusSnapshot)
+                source.status = sessionHudStatus(*_session->state());
+            else if (!registeredForm->empty())
+                throw std::runtime_error("Unsupported local form snapshot");
+            next.install(prepareLocalForm(content, std::move(source), operation));
         } else if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
@@ -2974,8 +2974,6 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         } else if (route.collection == FinancePane::collection) {
             next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                        _now, operation));
-        } else if (route.snapshot == LocalFormPane::statusSnapshot) {
-            next.install(prepareLocalForm(content, sessionHudStatus(*_session->state()), operation));
         } else if (route.snapshot == LocalFormPane::hardwareSnapshot) {
             next.install(prepareLocalForm(content, gatewaySource(LocalFormPane::Display::Pane), operation));
         } else if (route.collection == ConnectionAnalysisPane::collection) {
@@ -3690,12 +3688,9 @@ void Desktop::prepareShellRequests(const ContentSet &content) {
                 d._logoff = true;
         }},
         {"toolbar", [](Desktop &d, std::uint32_t now) {
-            const auto action = d._toolbar->takeRequest();
-            if (!action) return;
-            if (const auto *pane = std::get_if<HudToolbar::PackPane>(&*action))
-                d.request(*pane, now);
-            else
-                d.request(LocalNavigation{std::get<HudAction>(*action)}, now);
+            auto action = d._toolbar->takeRequest();
+            if (action)
+                std::visit([&](auto &&pane) { d.request(LocalNavigation{std::move(pane)}, now); }, *action);
         }},
         {"lan-view", [](Desktop &d, std::uint32_t) {
             if (!d._toolbar->takeLanViewRequest() || !d.live() || d._messages.visible() ||
@@ -3812,7 +3807,7 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
         {"launcher", {}, Nil, update([this](auto now) { if (_software) _software->update(now); })},
         {"finance", {}, Nil, update([this](auto now) { if (auto *pane = financePane()) pane->update(now); })},
         {"inspection", {}, Nil, update([this](auto now) {
-            if (auto *pane = localFormPane(); pane && !pane->isRegisteredForm()) pane->update(now);
+            if (auto *pane = localFormPane(); pane && pane->isInspection()) pane->update(now);
             if (_layout && _layout->animating()) _layout->update(now);
             if (auto *analysis = analysisPane()) {
                 try {
@@ -3914,7 +3909,7 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (auto *pane = localFormPane(); live() && pane && pane->isRegisteredForm()) {
+    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);
@@ -4426,7 +4421,7 @@ Desktop::FrameActivity Desktop::frameActivity() const {
     if (!live()) return {};
     const auto *form = localFormPane();
     return {true, _session->state()->connected, _remotePage.get<VoicePhonePage>() != nullptr,
-            form && !form->isRegisteredForm(), !_taskWindows.empty()};
+            form && form->isInspection(), !_taskWindows.empty()};
 }
 std::optional<int> Desktop::nextWakeDelay() const {
     if (const auto *phone = _remotePage.get<VoicePhonePage>(); _frameUpdate && live() && phone)
@@ -4520,7 +4515,7 @@ TutorialObservation Desktop::tutorialObservation() const {
     auto *menu = computer();
     const auto *inspection = localFormPane();
     const auto pane = inspection && inspection->isStatus() ? TutorialPane::Status
-                      : inspection && !inspection->isRegisteredForm() ? TutorialPane::Hardware
+                      : inspection && inspection->isInspection() ? TutorialPane::Hardware
                       : memoryPane()   ? TutorialPane::Memory
                       : financePane()  ? TutorialPane::Finance
                       : notificationPane() && notificationPane()->isMission() ? TutorialPane::Mission
@@ -4939,7 +4934,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     _layout.reset();
     _software.reset();
     const auto *pane = localFormPane();
-    if (analysisPane() || (pane && !pane->isStatus() && !pane->isRegisteredForm())) installLocal(HudAction::None);
+    if (analysisPane() || (pane && !pane->isStatus() && pane->isInspection())) installLocal(HudAction::None);
     _toolbar->removeUpgrade(HudUpgrade::ConnectionAnalysis);
     _toolbar->removeUpgrade(HudUpgrade::LanView);
 }

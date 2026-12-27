@@ -44,7 +44,7 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         for (const auto &[name, view] : pack._views) {
             const auto provider = id + ":" + name;
             result._views.emplace(provider, provider);
-            if (view.desktopForm) result._desktopForms.insert(provider);
+            if (view.desktopForm) result._desktopForms.emplace(provider, view.desktopSnapshot);
             result._viewChunks.emplace(id + ":" + view.file.script, ScriptProgram::newSelectedChunk());
             if (view.replaces.empty()) continue;
 

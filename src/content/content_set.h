@@ -48,7 +48,12 @@ public:
     // Qualified target -> qualified selected provider; borrowed until selection destruction/replacement.
     const std::map<std::string, std::string, std::less<>> &providers() const { return _providers; }
     const std::map<std::string, std::string, std::less<>> &views() const { return _views; }
-    bool desktopForm(std::string_view target) const { return _desktopForms.contains(target); }
+    // Empty string for a registered form with no snapshot, nullopt for an unregistered target.
+    std::optional<std::string_view> desktopForm(std::string_view target) const {
+        const auto found = _desktopForms.find(target);
+        if (found == _desktopForms.end()) return {};
+        return found->second;
+    }
     std::string invokeView(std::string_view target, std::string_view entry, std::span<const ScriptValue> arguments,
                            std::vector<ScriptHostFunction> host, ScriptLimits limits = {}) const;
     std::unique_ptr<ScriptProgram> activateView(std::string_view target, std::vector<ScriptHostFunction> host = {},
@@ -78,7 +83,7 @@ private:
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers, _missions, _views;
-    std::set<std::string, std::less<>> _desktopForms;
+    std::map<std::string, std::string, std::less<>> _desktopForms;
     std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks, _viewChunks;
     std::string _canonical, _sha256;
 };

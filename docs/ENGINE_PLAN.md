@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Declare the bundled Status destination in the toolbar pack.**
-Let the toolbar select the registered Status form and its read-only snapshot
-through the same pane path available to replacement packs. Preserve the
-active selection and caption timing while removing its native toolbar case.
+**Declare the bundled Hardware destination in the toolbar pack.**
+Use the registered form path for the gateway hardware snapshot. Keep the
+layout overlay independent and preserve the installed equipment display,
+toolbar selection and close behavior.
 
 ## Desktop and core simulation priorities
 

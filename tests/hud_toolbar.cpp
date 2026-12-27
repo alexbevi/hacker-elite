@@ -142,12 +142,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.update(701);
         require(buttons.get("hud_memory")->bounds.x == 87, "Late rebase restarted accepted animation");
         for (const auto &[id, action] :
-             std::array{std::pair{"hud_hardware", HudAction::Hardware}, std::pair{"hud_memory", HudAction::Memory},
-                        std::pair{"hud_status", HudAction::Status}, std::pair{"hud_finance", HudAction::Finance},
-                        std::pair{"hud_sendmail", HudAction::SendMail}}) {
+             std::array<std::pair<const char *, HudToolbar::Request>, 5>{{
+                 {"hud_hardware", HudAction::Hardware}, {"hud_memory", HudAction::Memory},
+                 {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
+                 {"hud_finance", HudAction::Finance}, {"hud_sendmail", HudAction::SendMail}}}) {
             toolbar.setSelection(HudAction::None);
             click(toolbar, buttons, id);
-            require(toolbar.takeRequest() == HudToolbar::Request{action} && !toolbar.takeRequest(),
+            require(toolbar.takeRequest() == action && !toolbar.takeRequest(),
                     "Default toolbar route or one-shot intent differs");
             pixel(toolbar, buttons, id, {220, 0, 0});
             toolbar.setSelection(action);

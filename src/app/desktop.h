@@ -180,7 +180,7 @@ private:
     struct DialCompletion {};
     struct LanNodePassword {};
     enum class LocalAction { Close, Layout, CloseLayout, Expand, Collapse };
-    using LocalNavigation = std::variant<HudAction, LocalAction, NotificationRequest, MailReplyRequest>;
+    using LocalNavigation = std::variant<HudAction, HudToolbar::PackPane, LocalAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
     struct OpenUserId {};
@@ -193,8 +193,7 @@ private:
                                            CompanyContactPage::Request, PublicServiceRequest,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
-                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction,
-                                           HudToolbar::PackPane>;
+                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
@@ -207,7 +206,6 @@ private:
     void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
     void handleAction(PublicServiceRequest action, FailureRoute &failure);
     void handleAction(const LocalNavigation &action, FailureRoute &failure);
-    void handleAction(const HudToolbar::PackPane &action, FailureRoute &failure);
     void handleAction(const PasswordSubmission &action, FailureRoute &failure);
     void handleAction(VoiceAccess action, FailureRoute &failure);
     void handleAction(HighSecurityPage::Request action, FailureRoute &failure);

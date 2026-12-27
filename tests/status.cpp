@@ -37,8 +37,8 @@ Files snapshot(const fs::path &root) {
 LocalFormPane statusPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                       const GameSession &session, ScriptCancellation cancellation = {}) {
     return LocalFormPane(renderer, shared, *shared.content, buttons, messages,
-                      sessionHudStatus(*session.state()),
-                      [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0, "pane.status");
+                      LocalFormPane::RegisteredForm{{}, {}, sessionHudStatus(*session.state())},
+                      [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0, "hacker-elite:status-pane");
 }
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
     check(SDL_Init(SDL_INIT_VIDEO));

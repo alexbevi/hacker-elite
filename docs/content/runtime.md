@@ -304,7 +304,6 @@ one data source for the authorized operation.
 | `pane.memory` | [Memory pane](#memory-pane) | `host.collection("gateway-files")` |
 | `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | `host.snapshot("gateway-hardware")` |
-| `pane.status` | [Status pane](#status-pane) | `host.snapshot("agent-status")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -729,19 +728,21 @@ collection or parent and the `form` observation. The base entry selects
 [hacker-elite:desktop-panes](../../packs/hacker-elite/src/app/desktop_panes.lua).
 At desktop preparation, `open()` supplies the state. Return `"form"` from
 `compose(state)`. An optional `host.close_sound(sample, percent)` applies
-when a close request has no current pane or closes a registered desktop form.
-Native pane adapters supply their own cues.
+when a close request has no current pane or closes a registered desktop form
+without a snapshot. Inspection forms and native pane adapters supply their
+own cues.
 
 `handle(state, action, launcher, current, overlay)` receives a routed
 action, a launcher visibility flag, the current pane and the overlay
 (`compact`, `expanded` or `layout`). The current pane is a
-[toolbar pane](#hud-toolbar), `mission`, `message` or `none`. Return
+[toolbar pane name or qualified form ID](#hud-toolbar), `mission`, `message`
+or `none`. Return
 `""` to keep the current presentation or issue one
 `host.command(name, argument)` and return the same state.
 
 | Incoming action | Default command | Effect |
 | --- | --- | --- |
-| Toolbar pane name | `show`, pane name | Prepare a fresh pane. Connection Analysis requires its upgrade. |
+| Toolbar pane name or registered form ID | `show`, name or ID | Prepare a fresh pane. A qualified ID must be bound by the current toolbar. Connection Analysis requires its upgrade. |
 | Toolbar `none` or view `close` | `close`, `""` | Retire the local pane and clear its selection. |
 | `software` | `launcher`, `show` or `hide` | Toggle the menu independently of the local pane. |
 | `message` or `mission` | `notification`, `""` | Open the captured entry after checking the slot and ID. |
@@ -752,11 +753,12 @@ action, a launcher visibility flag, the current pane and the overlay
 The route can redirect an action to another pane. It cannot manufacture a
 notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
-receives `handle(pane, reason)` with the resulting toolbar pane name and
-`show` or `reply`. It returns a registered game-entry operation or the
-qualified ID of a [registered desktop form](#independently-registered-desktop-forms),
-at most 128 bytes. A game-entry operation's declared snapshot or collection
-selects the local pane adapter and available commands. Toolbar selection
+receives `handle(pane, reason)` with the resulting toolbar pane name or
+qualified form ID and `show` or `reply`. It returns a registered game-entry
+operation or the qualified ID of a
+[registered desktop form](#independently-registered-desktop-forms), up to
+257 bytes. The declared snapshot or collection selects the local pane
+adapter and available commands. Toolbar selection
 stays with the button chosen by the pane route. A reply must bind the `mail-draft` snapshot. The
 `connection-systems` collection requires the purchased Connection Analysis
 upgrade even when the pack routes another button to it. A local form cannot
@@ -1130,9 +1132,10 @@ and play no cue. [Native layout and timing](../evidence/hardware-pane.md)
 
 ### Status pane
 
-`pane.status` selects the [Status form](../../packs/hacker-elite/src/ui/panes/status.lua)
-through `hacker-elite:status-pane`. Status uses the shared local form owner
-with the read-only `agent-status` snapshot. During composition, `host.number(0, "uplink")`
+The bundled toolbar selects the registered
+[Status form](../../packs/hacker-elite/src/ui/panes/status.lua)
+`hacker-elite:status-pane`. Its declaration requests the read-only
+`agent-status` snapshot. During composition, `host.number(0, "uplink")`
 and `host.number(0, "neuromancer")` read the saved indices. `host.completed(id)`
 tests an unsigned 32-bit objective ID against the entry snapshot.
 The default view uses [shared labels](../../packs/hacker-elite/src/ui/agent_labels.lua)
@@ -1624,7 +1627,7 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. Pane names are `hardware`, `memory`, `status`, `finance`, `send-mail`
+input. Pane names are `hardware`, `memory`, `finance`, `send-mail`
 and `connection-analysis`. The last requires
 the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each built-in request
@@ -2151,9 +2154,16 @@ from its own controls. Return a new state of up to 256 bytes to recompose in
 place. To close the pane, issue `host.command("close", "")` and return the
 current state. A rejected command or failed composition keeps the previous
 controls. F5 reloads the same registered view from `open()` and keeps the
-underlying desktop. The form must still be registered in the candidate pack.
+underlying desktop. The form must still be registered with the same snapshot in the candidate pack.
 
-A local form can issue `host.command("pack.action", local_action_name)`
+A registered local form can declare `desktop_snapshot` to select a supported
+read-only projection. The registration belongs to the original view target.
+A replacement for that target receives the same bindings. Currently
+[`agent-status`](#status-pane) supplies rating and objective facts for
+local inspection, with a compose-time close cue. It is available only in a
+local pane. The host rejects an unavailable snapshot before publication.
+
+A local form without a snapshot can issue `host.command("pack.action", local_action_name)`
 and return its current state. Desktop takes the request from the active
 pane and resolves the [action](sessions.md#pack-actions) in the selected
 view provider's pack. Modal dialogs defer a pending action and replacing the

@@ -74,9 +74,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
       _operation(operation),
       _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Local form requires a live booted session");
-    if (auto *status = std::get_if<HudStatusState>(&source))
-        _status = std::move(*status);
-    else if (const auto *hardware = std::get_if<Hardware>(&source))
+    if (const auto *hardware = std::get_if<Hardware>(&source))
         _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
@@ -87,7 +85,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
 LocalFormPane::~LocalFormPane() { cancel(); }
 
 std::optional<HudStatusRatings> LocalFormPane::ratings() const {
-    if (_status) return _status->ratings;
+    if (isStatus()) return _registeredForm->status->ratings;
     return {};
 }
 
@@ -98,22 +96,21 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     std::vector<ScriptHostFunction> bindings;
     if (_registeredForm) {
         model.desktopForm = true;
-        model.localNavigation = true;
+        model.localNavigation = !isInspection();
         model.requireControls = true;
-    } else {
-        bindings.push_back(ViewAudio::cue("close_sound", cue));
     }
+    if (isInspection()) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
         if (_hardware->display == Display::Pane) model.snapshot = hardwareSnapshot;
         _hardware->bind(model, bindings);
-    } else if (_status) {
+    } else if (isStatus()) {
         model.snapshot = statusSnapshot;
         const auto &snapshot = ratings.value();
         model.numbers = {{"uplink", snapshot.uplinkRating}, {"neuromancer", snapshot.neuromancerRating}};
         bindings.push_back({"completed", {Integer}, Boolean, [this](auto args) {
             const auto id = std::get<std::int64_t>(args[0]);
             if (id < 0 || id > UINT32_MAX) throw std::runtime_error("Invalid objective ID");
-            return std::ranges::binary_search(_status->completedObjectives, static_cast<std::uint32_t>(id));
+            return std::ranges::binary_search(_registeredForm->status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
     return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
@@ -127,19 +124,19 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         return;
     }
     try {
-        auto command = _registeredForm ? _view->navigate(event, _now) : _view->handle(event).command;
+        auto command = !isInspection() ? _view->navigate(event, _now) : _view->handle(event).command;
         if (!command) return;
         if (command->name == "close" && command->argument.empty())
             _request = Close{};
-        else if (_registeredForm && command->name == "pack.action")
+        else if (!isInspection() && command->name == "pack.action")
             _request = PackAction{_view->provider(), std::move(command->argument)};
         else if (_hardware && _hardware->display == Display::Pane &&
                  command->name == "layout" && command->argument.empty())
             _request = ShowGatewayLayout{};
         else
-            throw std::runtime_error(_registeredForm ? "Invalid local form command" : "Invalid inspection command");
+            throw std::runtime_error(isInspection() ? "Invalid inspection command" : "Invalid local form command");
     } catch (const std::exception &why) {
-        failure(why, !_registeredForm);
+        failure(why, isInspection());
     }
 }
 
@@ -213,17 +210,17 @@ std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
 }
 
 std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
-    if (!_view || !_current() || (_registeredForm && _messages.visible())) return {};
+    if (!_view || !_current() || (!isInspection() && _messages.visible())) return {};
     return std::exchange(_request, {});
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
-    return _registeredForm ? _registeredForm->closeSound : _closeSound;
+    return isInspection() ? _closeSound : _registeredForm->closeSound;
 }
 
 std::string_view LocalFormPane::diagnosticSource() const {
-    if (_registeredForm) return "desktop.local-form";
-    return _status ? "desktop.status" : "desktop.hardware";
+    if (!isInspection()) return "desktop.local-form";
+    return isStatus() ? "desktop.status" : "desktop.hardware";
 }
 
 std::optional<std::string> LocalFormPane::takeError() { return std::exchange(_error, {}); }

@@ -117,6 +117,10 @@ end
 local function reload()
   local remote = host.control("linksscreen_link 0")
   local original = host.control(title)
+  local toolbar = host.control("hud_status")
+  host.key("Ctrl+Alt+F5", false)
+  assert(not host.modal() and host.control("hud_status") ~= toolbar)
+  assert(host.control(title) == original and host.control("linksscreen_link 0") == remote)
   host.ratings(2, 10)
 
   reload_manifest("invalid")

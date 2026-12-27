@@ -3,7 +3,7 @@ local toolbar = {}
 toolbar.panes = {
   { name = "hardware" },
   { name = "memory" },
-  { name = "status" },
+  { name = "status", destination = "hacker-elite:status-pane" },
   { name = "finance" },
   { name = "send-mail", operation = "pane.composer", id = "sendmail", image = "newmail" },
   { name = "connection-analysis", id = "analyser", upgrade = true },
@@ -13,6 +13,13 @@ function toolbar.find(name)
   for _, pane in ipairs(toolbar.panes) do
     if pane.name == name then return pane end
   end
+end
+
+function toolbar.is_form_id(name)
+  for i = 1, #name do
+    if name:sub(i, i) == ":" then return true end
+  end
+  return false
 end
 
 return toolbar

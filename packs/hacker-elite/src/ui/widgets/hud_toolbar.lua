@@ -21,7 +21,7 @@ local function compose(state, height, part)
       icon("hud_" .. id, "hud/" .. (pane.image or id), 60 + 27 * offset, y, 24,
         pane.name, "toolbar." .. pane.name)
       if not upgrade then host.image_label(key .. pane.name .. ".label") end
-      host.toggle_when(pane.name)
+      host.toggle_when(pane.destination or pane.name)
       host.slide(60, y, 200 + 100 * offset)
     end
   end
@@ -40,7 +40,8 @@ local function handle(state, action, upgraded, selected, lan_view)
   end
   local pane = toolbar.find(action)
   if not pane or (pane.upgrade and not upgraded) then return "" end
-  host.command("navigate", selected == action and "none" or action)
+  local destination = pane.destination or pane.name
+  host.command("navigate", selected == destination and "none" or destination)
   return state
 end
 
