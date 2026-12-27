@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway confirmation flow into Lua.**
-Let the selected view interpret confirm and cancel in each dialog phase and
-respond to the checked device outcome. Keep the native task lifetime, worker
-transaction gate and save publication. Verify arming, missing-device dismissal,
-cancellation and successful replacement through the Lua driver scenario.
+**Compose the Gateway confirmation dialog with shared task controls.**
+Use the existing task panel primitives for its controls and caption reveal.
+Retire dedicated button and label rendering while preserving the selected
+dialog flow, localized reveals, and checked Gateway publication.
 
 ## Desktop and core simulation priorities
 

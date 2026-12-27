@@ -29,21 +29,13 @@ def fixture(root, base):
         .replace("key .. tooltip)", 'level >= 2 and "sensor-view:busy" or key .. tooltip)'),
         encoding="utf-8",
     )
-    view = "gateway-confirmation-window"
-    layout = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
-    confirmation = view_pack(root, model["version"], "confirmation-view", view, {
+    confirmation = view_pack(root, model["version"], "confirmation-view", "gateway-confirmation-window", {
         "title": message("Confirm?"),
         "armed": message("Continue?"),
         "missing": message("Device absent"),
     })
-    (confirmation / "layout.lua").write_text(
-        layout.replace('40, 20, 107, 15, key .. "title"', '66, 20, 116, 15, "confirmation-view:title"')
-        .replace('20, 20, 20, 15, key .. "yes"', '42, 20, 24, 15, key .. "yes"')
-        .replace('147, 20, 20, 15, key .. "no"', '182, 20, 24, 15, key .. "no"')
-        .replace('key .. "confirm", 50', '"confirmation-view:armed", 90')
-        .replace('key .. "missing", 50', '"confirmation-view:missing", 80'),
-        encoding="utf-8",
-    )
+    shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/gateway_confirmation.lua",
+                    confirmation / "layout.lua")
     router_id = "task-window-routing"
     routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
     router = view_pack(root, model["version"], "device-router", router_id)

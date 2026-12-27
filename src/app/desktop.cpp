@@ -4231,24 +4231,20 @@ void Desktop::serviceGatewayDevices() {
         try {
             view->update(_now);
             if (_messages.visible()) continue;
-            const auto request = view->takeRequest(!_worldUpdates.backgroundPending());
-            if (!request) continue;
-            if (*request == GatewayDeviceWindow::Request::Close) {
+            using Request = GatewayDeviceWindow::Request;
+            auto request = view->takeRequest(_now, !_worldUpdates.backgroundPending());
+            if (request == Request::Replace) {
+                auto change = _session->prepareGatewayDestruction(view->task(), *_shared->content);
+                if (change) {
+                    publishGatewayDestruction(*change);
+                    if (!live()) return;
+                    _session->tasks()->remove(view->task(), TaskRetirement::Closed);
+                    continue;
+                }
+                request = view->deviceUnavailable(_now);
+            }
+            if (request == Request::Close)
                 applyTaskWindowAction(*_shared->content, view->task(), "gateway.device", TaskWindowAction::Close);
-                continue;
-            }
-            if (!view->armed()) {
-                view->arm(_now);
-                continue;
-            }
-            auto change = _session->prepareGatewayDestruction(view->task(), *_shared->content);
-            if (!change) {
-                view->showMissingDevice(_now);
-                continue;
-            }
-            publishGatewayDestruction(*change);
-            if (!live()) return;
-            _session->tasks()->remove(view->task(), TaskRetirement::Closed);
         } catch (const std::exception &error) {
             record("gateway.device", error.what());
             _taskFailure = true;

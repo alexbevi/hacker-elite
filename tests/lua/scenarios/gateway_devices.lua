@@ -98,6 +98,11 @@ local function confirmation(custom)
   assert(host.caption(title) == missing and not host.gateway_replaced() and host.files_snapshot() == files,
          "A driver without the installed device changed the Gateway")
   click("gatenuke_yes" .. suffix)
+  if custom then
+    assert(host.task_instance("Gateway_Nuke") > 0 and host.caption(title) == missing,
+           "The replacement dismissed its notice on confirm")
+    click("gatenuke_no" .. suffix)
+  end
   assert(host.task_instance("Gateway_Nuke") == 0, "Missing-device confirmation did not close")
   host.set_device(device, true)
 end

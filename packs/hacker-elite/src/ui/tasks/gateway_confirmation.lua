@@ -3,7 +3,7 @@
 local key = "hacker-elite:gateway.devices.ui.destroy."
 
 local function open()
-  return "confirmation"
+  return "ready"
 end
 
 local function compose()
@@ -15,7 +15,22 @@ local function compose()
   return "window"
 end
 
-local function handle(state)
+local function handle(state, event)
+  if event == "cancel" then
+    host.command("close", "")
+  elseif event == "device-unavailable" then
+    host.reveal_title("missing")
+    return "missing"
+  elseif event == "confirm" then
+    if state == "ready" then
+      host.reveal_title("armed")
+      return "armed"
+    elseif state == "armed" then
+      host.command("replace", "")
+    elseif state == "missing" then
+      host.command("close", "")
+    end
+  end
   return state
 end
 

@@ -365,11 +365,9 @@ for changing the mounted model.
 ### Gateway device drivers
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
-files through the task registry. C++ handles the confirmation state and its
-checked device operations. The [desktop task router](runtime.md#desktop-task-window-routing)
-selects the indicator or confirmation view for the driver on launch or reopen.
-It also decides whether to accept dismissal. Clicking the sensor, choosing No, or
-acknowledging a missing-device message sends a close request.
+files through the task registry. The [desktop task router](runtime.md#desktop-task-window-routing)
+selects the indicator or confirmation view on launch or reopen and decides
+whether to accept dismissal. Clicking the sensor sends a close request.
 
 The selected [Motion Sensor view](../../packs/hacker-elite/src/ui/tasks/motion_sensor.lua)
 defines the indicator bounds, colors and tooltips. C++ supplies proximity
@@ -386,16 +384,28 @@ zero, yellow for one and red for higher values.
   existing button and apply the color and tooltip together.
 
 The selected [Gateway confirmation view](../../packs/hacker-elite/src/ui/tasks/gateway_confirmation.lua)
-defines the three controls and caption reveals. C++ resolves the catalog keys
-and prepares all labels before publishing the window.
+owns the three controls, dialog state and responses. C++ resolves the catalog
+keys and prepares all labels before publishing the window.
 
-- `open()` supplies the view state. `compose(state)` uses
-  `host.control(role, x, y, width, height, label, tooltip)` once for each
+- `open()` supplies a nonempty state of at most 256 bytes. `compose(state)`
+  uses `host.control(role, x, y, width, height, label, tooltip)` once for each
   of `title`, `confirm`, and `cancel`. Use an empty key for no tooltip.
-- `host.reveal(phase, label, milliseconds_per_grapheme)` declares an
-  `armed` label and a `missing` label. The reveal updates the existing
-  title control when the session reports that phase. Return `"window"`
-  from composition.
+  Declare named reveals with `host.reveal(key, label, milliseconds_per_grapheme)`
+  and return `"window"`.
+- `handle(state, event)` receives `confirm`, `cancel`, or
+  `device-unavailable` and returns the next nonempty state. Call
+  `host.reveal_title(key)` once to start a declared reveal on the existing
+  title control. The composition keys and state names belong to the view.
+- `host.command("replace", "")` requests the checked Gateway operation from
+  a confirm release. C++ defers publication while a world update is pending.
+  A newer input supersedes the deferred request. When the operation returns
+  no replacement, the view receives `device-unavailable`.
+  `host.command("close", "")` asks the desktop router to dismiss the task.
+  A command retains the current state and cannot also start a reveal.
+- The bundled view reveals the armed title on the first Yes and requests
+  replacement on the second. No requests dismissal. A missing device starts
+  the failure caption and the next Yes requests dismissal. Replacement views
+  supply their own `handle` to respond to these inputs.
 
 The stateless `hacker-elite:gateway.devices` behavior requires
 `gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed

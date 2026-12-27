@@ -2,6 +2,7 @@
 
 #include "ui/gateway_device_window.h"
 #include "app/view_arguments.h"
+#include "content/view_action.h"
 #include "game/game_session.h"
 #include <algorithm>
 #include <limits>
@@ -10,7 +11,6 @@
 namespace HackerElite {
 namespace {
 constexpr std::array<std::string_view, 3> controlRoles{"title", "confirm", "cancel"};
-constexpr std::array<std::string_view, 2> revealRoles{"armed", "missing"};
 
 template<std::size_t Size>
 std::size_t roleIndex(const std::array<std::string_view, Size> &roles, const ScriptValue &value) {
@@ -33,9 +33,13 @@ GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &
     const auto *device = session.gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
     _sensor = device->kind == GatewaySecurityDevice::MotionSensor;
+    _viewState = _content.invokeView(_target, "open", {}, {});
+    if (_viewState.empty() || _viewState.size() > 256)
+        throw std::runtime_error("Invalid Gateway device view state");
+
     if (_sensor) {
         composeSensor();
-        bind(*_controls.registrations().front(), Request::Close);
+        bind(*_controls.registrations().front(), Intent::Cancel);
     } else {
         composeConfirmation();
     }
@@ -51,14 +55,7 @@ bool GatewayDeviceWindow::active() const {
            });
 }
 
-std::string GatewayDeviceWindow::openView() const {
-    auto state = _content.invokeView(_target, "open", {}, {});
-    if (state.empty() || state.size() > 256)
-        throw std::runtime_error("Invalid Gateway device view state");
-    return state;
-}
-
-void GatewayDeviceWindow::bind(Button &button, Request action) {
+void GatewayDeviceWindow::bind(Button &button, Intent action) {
     button.on(PointerAction::Up, [intent = std::weak_ptr(_intent), action](Button &) {
         if (auto request = intent.lock()) *request = action;
     });
@@ -72,8 +69,7 @@ void GatewayDeviceWindow::composeConfirmation() {
         std::string tooltip;
     };
     std::array<std::optional<Control>, controlRoles.size()> controls;
-    std::array<std::optional<TitleReveal>, revealRoles.size()> titles;
-    const std::array<ScriptValue, 1> args{openView()};
+    const std::array<ScriptValue, 1> args{_viewState};
     const auto message = [&](const ScriptValue &value) {
         return _content.viewText(_target, _locale, ViewArguments::string(value));
     };
@@ -87,29 +83,28 @@ void GatewayDeviceWindow::composeConfirmation() {
             return {};
         }},
         {"reveal", {String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
-            auto &title = titles[roleIndex(revealRoles, values[0])];
-            if (title) throw std::runtime_error("Duplicate Gateway confirmation reveal");
+            const auto &key = ViewArguments::string(values[0]);
+            if (key.empty() || key.size() > 256 || _confirmationTitles.contains(key))
+                throw std::runtime_error("Invalid Gateway confirmation reveal key");
             auto text = message(values[1]);
             const auto count = TextBuffer(_data, text.message.text).graphemes();
             const auto rate = ViewArguments::number(values[2], 1, 60000);
             const auto duration = std::uint64_t(count) * rate;
             if (count > 65536 || duration > std::numeric_limits<std::int32_t>::max())
                 throw std::runtime_error("Gateway confirmation reveal is too long");
-            title = TitleReveal{std::move(text), static_cast<std::uint32_t>(duration)};
+            _confirmationTitles.emplace(key, TitleReveal{std::move(text), static_cast<std::uint32_t>(duration)});
             return {};
         }}
     });
     const auto present = [](const auto &value) { return value.has_value(); };
-    if (result != "window" || !std::ranges::all_of(controls, present) || !std::ranges::all_of(titles, present))
+    if (result != "window" || !std::ranges::all_of(controls, present))
         throw std::runtime_error("Incomplete Gateway confirmation layout");
 
     constexpr std::array ids{"gatenuke_title ", "gatenuke_yes ", "gatenuke_no "};
     const auto instance = std::to_string(_task.instance);
-    for (std::size_t i = 0; i < titles.size(); ++i) {
-        (void)prepareRemoteText(_data, _fonts, titles[i]->label, RemoteTextStyle::Button,
+    for (const auto &entry : _confirmationTitles)
+        (void)prepareRemoteText(_data, _fonts, entry.second.label, RemoteTextStyle::Button,
                                 controls.front()->bounds, _reference);
-        _confirmationTitles[i] = std::move(*titles[i]);
-    }
     for (std::size_t i = 0; i < controls.size(); ++i) {
         auto &control = *controls[i];
         _labels[i] = prepareRemoteText(_data, _fonts, control.label, RemoteTextStyle::Button, control.bounds, _reference);
@@ -120,31 +115,45 @@ void GatewayDeviceWindow::composeConfirmation() {
             button->on(PointerAction::Up, {});
             button->on(PointerAction::Down, {});
         } else {
-            bind(*button, i == 1 ? Request::Confirm : Request::Close);
+            bind(*button, i == 1 ? Intent::Confirm : Intent::Cancel);
         }
     }
 }
 
-const GatewayDeviceWindow::TitleReveal &GatewayDeviceWindow::titleFor(Phase phase) const {
-    return _confirmationTitles[phase == Phase::Armed ? 0 : 1];
+std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::respond(std::string_view event, std::uint32_t now) {
+    using enum ScriptKind;
+    const TitleReveal *reveal = nullptr;
+    const std::array<ScriptValue, 2> args{_viewState, std::string(event)};
+    auto choice = handleView(_content, _target, args, {
+        {"reveal_title", {String}, Nil, [&](auto values) -> ScriptValue {
+            const auto found = _confirmationTitles.find(ViewArguments::string(values[0]));
+            if (reveal || found == _confirmationTitles.end())
+                throw std::runtime_error("Invalid Gateway confirmation title request");
+            reveal = &found->second;
+            return {};
+        }}
+    });
+    if (choice.state.empty()) throw std::runtime_error("Invalid Gateway confirmation state");
+    if (choice.command) {
+        const auto &[name, argument] = *choice.command;
+        if (!reveal && argument.empty()) {
+            if (name == "close") return Request::Close;
+            if (name == "replace" && event == "confirm") return Request::Replace;
+        }
+        throw std::runtime_error("Invalid Gateway confirmation command");
+    }
+    if (reveal) {
+        _titleReveal.start(reveal->label.message.text, now, reveal->duration);
+        _revealing = reveal;
+    }
+    _viewState = std::move(choice.state);
+    return {};
 }
-void GatewayDeviceWindow::revealTitle(Phase phase, std::uint32_t now) {
-    const auto &title = titleFor(phase);
-    _titleReveal.start(title.label.message.text, now, title.duration);
-    _phase = phase;
-}
-void GatewayDeviceWindow::arm(std::uint32_t now) {
-    revealTitle(Phase::Armed, now);
-}
-void GatewayDeviceWindow::showMissingDevice(std::uint32_t now) {
-    revealTitle(Phase::Missing, now);
-}
+
 void GatewayDeviceWindow::composeSensor() {
     using enum ScriptKind;
-    _sensorState = openView();
-
     std::optional<SDL_Rect> bounds;
-    const std::array<ScriptValue, 1> args{_sensorState};
+    const std::array<ScriptValue, 1> args{_viewState};
     const auto result = _content.invokeView(_target, "compose", args, {
         {"indicator", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
             if (bounds) throw std::runtime_error("Expected one Motion Sensor indicator");
@@ -161,7 +170,7 @@ void GatewayDeviceWindow::updateSensorAppearance(std::string_view phase, std::in
     using enum ScriptKind;
     std::optional<Rgb> fill;
     std::string tooltip;
-    const std::array<ScriptValue, 3> args{_sensorState, std::string(phase), std::int64_t(proximity)};
+    const std::array<ScriptValue, 3> args{_viewState, std::string(phase), std::int64_t(proximity)};
     const auto result = _content.invokeView(_target, "handle", args, {
         {"appearance", {Integer, String}, Nil, [&](auto values) -> ScriptValue {
             if (fill) throw std::runtime_error("Expected one Motion Sensor appearance");
@@ -171,7 +180,7 @@ void GatewayDeviceWindow::updateSensorAppearance(std::string_view phase, std::in
             return {};
         }}
     });
-    if (result != _sensorState || !fill) throw std::runtime_error("Invalid Motion Sensor appearance");
+    if (result != _viewState || !fill) throw std::runtime_error("Invalid Motion Sensor appearance");
     _sensorColor = *fill;
     _controls.registrations().front()->tooltip = std::move(tooltip);
 }
@@ -180,7 +189,7 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
         if (!_titleReveal.active()) return;
         _titleReveal.update(now);
         if (_titleReveal.text() == _labels.front().text) return;
-        auto current = titleFor(_phase).label;
+        auto current = _revealing->label;
         current.message.text = _titleReveal.text();
         auto &control = *_controls.registrations().front();
         auto next = prepareRemoteText(_data, _fonts, current, RemoteTextStyle::Button, control.bounds, _reference);
@@ -193,12 +202,22 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
     _proximity = next;
     updateSensorAppearance("proximity", next);
 }
-std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::takeRequest(bool canDestruct) {
-    if (!canDestruct && armed() && *_intent == Request::Confirm) return {};
-    const auto request = std::exchange(*_intent, {});
-    if (request == Request::Confirm && _phase == Phase::Missing) return Request::Close;
-    return request;
+std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::takeRequest(std::uint32_t now, bool canReplace) {
+    if (const auto intent = std::exchange(*_intent, {})) {
+        _replacementPending = false;
+        if (_sensor) return Request::Close;
+        const auto request = respond(*intent == Intent::Confirm ? "confirm" : "cancel", now);
+        if (request != Request::Replace || canReplace) return request;
+        _replacementPending = true;
+    }
+    if (canReplace && std::exchange(_replacementPending, false)) return Request::Replace;
+    return {};
 }
+
+std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::deviceUnavailable(std::uint32_t now) {
+    return respond("device-unavailable", now);
+}
+
 void GatewayDeviceWindow::raise() {
     for (const auto &control : _controls.registrations())
         _controls.buttons().bringToFront(control->id());
