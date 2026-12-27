@@ -153,6 +153,22 @@ if __name__ == "__main__":
             .replace("x + 19, y + 19, 12, 12)", "x + 22, y + 19, 12, 12)"),
             encoding="utf-8",
         )
+        reload_panel = view_pack(root, model["version"], "bypass-window-reload", panel_view, {
+            "pause": {"format": "icu-mf1", "text": "Hold {program}", "arguments": {"program": "string"}},
+        })
+        reload_manifest = json.loads((reload_panel / "manifest.json").read_text(encoding="utf-8"))
+        reload_manifest["requires"].append("messageformat-v1")
+        moved = (panel_source.replace('x, y, 32, 32, "select"', 'x, y, 38, 32, "select"')
+                 .replace('"sbypass_pause"', '"sbypass_toggle"')
+                 .replace('host.tooltip(tip .. "pause")', 'host.tooltip("bypass-window-reload:pause")'))
+        for name, source in (
+            ("moved", moved),
+            ("bad", moved.replace('return "window"', 'error("fixture bypass layout rejection")')),
+        ):
+            reload_manifest["views"]["window"]["script"] = name + ".lua"
+            write_json(reload_panel / (name + ".json"), reload_manifest)
+            (reload_panel / (name + ".lua")).write_text(source, encoding="utf-8")
+        shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
         analysis_reload_fixture(root, repository)

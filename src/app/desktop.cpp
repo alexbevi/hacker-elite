@@ -4153,9 +4153,10 @@ void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::strin
 }
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
+    const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<SecurityBypassWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target)));
+        *_session, task, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
@@ -4337,13 +4338,13 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
                 using Request = SecurityBypassWindow::Request;
                 switch (*request) {
                 case Request::Select:
-                    applyTaskWindowAction(*_shared->content, view->task(), "security-bypass", TaskWindowAction::Select);
+                    applyTaskWindowAction(view->actionContent(), view->task(), "security-bypass", TaskWindowAction::Select);
                     break;
                 case Request::Pause:
                     _session->toggleSecurityBypass(view->task());
                     break;
                 case Request::Close:
-                    applyTaskWindowAction(*_shared->content, view->task(), "security-bypass", TaskWindowAction::Close);
+                    applyTaskWindowAction(view->actionContent(), view->task(), "security-bypass", TaskWindowAction::Close);
                     break;
                 }
             }

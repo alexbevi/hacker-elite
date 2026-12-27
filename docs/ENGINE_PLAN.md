@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extend live reload to the in-game bypass task window.**
-Reload the current view without altering task selection, pause state or
-placement. Verify that a candidate can change the controls and that a
-rejected candidate leaves the accepted controls usable.
+**Extend live reload to the IP Lookup and Probe window.**
+Replace its Lua controls without losing the entered address, query result
+or task selection. Verify a changed action and retention of the active input
+and result when a candidate fails.
 
 ## Desktop and core simulation priorities
 

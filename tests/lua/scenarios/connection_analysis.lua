@@ -313,6 +313,66 @@ local function window_policy()
   return nil
 end
 
+local function window_reload()
+  assert(host.buy("proxy-bypass", 5))
+  local first = bypass("Proxy_Bypass")
+  click(proxy)
+  host.advance(1000)
+  local suffix = " " .. first
+  local main = "sbypass_main" .. suffix
+  local old_pause = "sbypass_pause" .. suffix
+  local toggle = "sbypass_toggle" .. suffix
+  local close = "sbypass_close" .. suffix
+  local x, y = host.bounds(main, "x"), host.bounds(main, "y")
+  assert(host.phase("Proxy_Bypass") == "active" and host.effective("Proxy_Bypass"))
+  task_button(first, "pause")
+  assert(host.phase("Proxy_Bypass") == "paused" and not host.effective("Proxy_Bypass"))
+
+  assert(host.buy("firewall-bypass", 5))
+  local second = bypass("Firewall_Bypass")
+  local sibling = "sbypass_main " .. second
+  host.set_speed(0)
+  host.tick(1)
+  local selected = host.selected()
+  local sibling_control = host.control(sibling)
+  local cpu = host.control("svb_priority 0")
+  local retired_pause = host.control(old_pause)
+  assert(host.stacked_above(sibling, main))
+
+  host.point_at(old_pause)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.selected() == selected and host.task("Proxy_Bypass") == first)
+  assert(host.control("svb_priority 0") == cpu and host.control(sibling) == sibling_control)
+  assert(host.stacked_above(sibling, main))
+  assert(host.bounds(main, "x") == x and host.bounds(main, "y") == y and host.bounds(main, "w") == 38)
+  assert(host.tooltip(toggle) == "Hold Proxy_Bypass" and not host.exists(old_pause))
+  assert(host.phase("Proxy_Bypass") == "paused" and not host.effective("Proxy_Bypass"))
+  host.activate_retired(retired_pause)
+  host.tick(1)
+  assert(host.phase("Proxy_Bypass") == "paused")
+  host.activate(toggle)
+  host.tick(1)
+  assert(host.phase("Proxy_Bypass") == "active" and host.effective("Proxy_Bypass"))
+
+  host.point_at(toggle)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.task("Proxy_Bypass") == first and host.effective("Proxy_Bypass"))
+  local accepted = host.control(toggle)
+  host.select_manifest("bypass-window-reload", "bad")
+  host.point_at(toggle)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "fixture bypass layout rejection"))
+  assert(host.control(toggle) == accepted and host.effective("Proxy_Bypass"))
+  assert(host.control(sibling) == sibling_control and host.selected() == selected)
+  host.dismiss()
+  host.activate(close)
+  host.tick(1)
+  assert(host.task("Proxy_Bypass") == 0 and host.control(sibling) == sibling_control)
+  return nil
+end
+
 local function report()
   host.disable(2)
   assert(host.buy("ip-probe", 3))
@@ -360,6 +420,6 @@ end
 
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
-  report = report, window_policy = window_policy,
+  report = report, window_policy = window_policy, window_reload = window_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

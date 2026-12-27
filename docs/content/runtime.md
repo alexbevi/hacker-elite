@@ -1721,7 +1721,8 @@ Status restarts its caption reveals. With the pointer over a
 [Voice Analyser](file-tools.md#voice-analyser-view),
 [Revelation Tracker](tasks.md#revelation-tracker-view),
 [Trace Tracker](security.md#trace-tracker-view), the
-[Tutorial](tutorial.md#tutorial-window-view), a Gateway device window, or a
+[Tutorial](tutorial.md#tutorial-window-view), a Gateway device window,
+[Security Bypass](software.md#security-bypass-tasks), or a
 [LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
 that window. Progress panels retain task work, the visible progress width,
 and any LAN node placement. The candidate supplies the current phase caption

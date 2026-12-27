@@ -49,7 +49,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     for (const auto scenario :
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
-          "bypass-window-default", "bypass-window-replacement"}) {
+          "bypass-window-default", "bypass-window-replacement", "bypass-window-reload"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
@@ -76,7 +76,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         for (auto &value : arguments)
             argv.push_back(value.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (test == "analysis-reload") shared->developmentPacks = {base, root / test};
+        if (test == "analysis-reload" || test == "bypass-window-reload") shared->developmentPacks = {base, root / test};
         OnboardingProfile profile{{"Agent", "market-page-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -368,7 +368,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 continue;
             }
             if (bypassWindows) {
-                inspect("window_policy");
+                inspect(test == "bypass-window-reload" ? "window_reload" : "window_policy");
                 require(diskSnapshot(home) == disk, "Task window routing wrote storage implicitly");
                 continue;
             }

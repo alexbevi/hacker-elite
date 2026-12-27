@@ -237,6 +237,9 @@ task panel to the device. The [desktop task router](runtime.md#desktop-task-wind
 handles clicks on the main icon and Close. By default the icon selects and
 raises the task window, and Close retires it. Pause releases the device temporarily.
 Disconnect releases bypasses on the old connection and retires their bound tasks.
+[Development reload](runtime.md#development-reload) changes the visible panel
+while keeping its task, selection, phase, position and any in-progress movement.
+A rejected candidate leaves the accepted controls and their actions available.
 
 The selected [Security Bypass view](../../packs/hacker-elite/src/ui/tasks/security_bypass.lua)
 owns panel geometry, artwork, and tooltips. `open()` supplies the view state.

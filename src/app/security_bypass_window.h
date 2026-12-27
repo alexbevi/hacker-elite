@@ -6,14 +6,18 @@
 namespace HackerElite {
 class GameSession;
 
-class SecurityBypassWindow : public TaskWindow {
+class SecurityBypassWindow : public ReloadableTaskWindow {
 public:
     enum class Request { Select, Pause, Close };
     SecurityBypassWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, TaskHandle task,
-                         std::uint32_t now, std::string target);
+                         std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted = {});
     TaskHandle task() const override { return _task; }
     bool active() const override;
+    std::string_view layoutView() const override { return _target; }
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
+    const ContentSet &actionContent() const;
     std::optional<Request> takeRequest();
     void anchor(SDL_Rect device, std::uint32_t now);
     void update(std::uint32_t now, bool analysisVisible);
@@ -21,14 +25,25 @@ public:
     void draw() override;
 
 private:
+    struct Presentation {
+        std::shared_ptr<const ContentSet> accepted;
+        std::shared_ptr<std::optional<Request>> request = std::make_shared<std::optional<Request>>();
+        std::unique_ptr<ViewCanvas> canvas;
+        std::vector<SDL_Rect> offsets;
+        SDL_Point origin{};
+    };
+    std::unique_ptr<Presentation> compose(std::shared_ptr<const ContentSet> accepted, std::uint32_t now);
+    static void place(Presentation &view, SDL_Point origin);
     void position(SDL_Point origin);
 
+    SDL_Renderer &_renderer;
+    ViewSource _source;
     ButtonManager &_buttons;
+    MessageBox &_messages;
     GameSession &_session;
     TaskHandle _task;
-    std::shared_ptr<std::optional<Request>> _request = std::make_shared<std::optional<Request>>();
-    ViewCanvas _canvas;
-    std::vector<SDL_Rect> _offsets;
+    std::string _target;
+    std::unique_ptr<Presentation> _view;
     SDL_Point _origin{}, _from{}, _to{};
     std::uint32_t _started = 0;
     bool _moving = false, _visible = true;
