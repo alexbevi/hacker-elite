@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 
+from catalog_fixture import message
 from desktop import fixtures
 from view_fixture import reload_fixture, view_pack
 
@@ -21,10 +22,21 @@ if __name__ == "__main__":
         resources = [variant, str(Path(directory).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
         root = Path(directory)
-        for script in ("hud_cpu.lua", "desktop_input.lua"):
+        for script in ("hud_cpu.lua", "desktop_input.lua", "tutorial_window.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / script, root / script)
         model = json.loads((base / "manifest.json").read_text())
         version = model["version"]
+        tutorial_view = view_pack(root, version, "tutorial-layout", "tutorial-window", {
+            "heading": message("Guided Tour"),
+        })
+        source = (base / model["views"]["tutorial-window"]["script"]).read_text(encoding="utf-8")
+        (tutorial_view / "layout.lua").write_text(
+            source.replace("local x, y = 200, 400", "local x, y = 260, 390")
+            .replace('ui .. label, action', 'label == "title" and "tutorial-layout:heading" or ui .. label, action')
+            .replace("host.reveal(duration or 3000)",
+                     'host.reveal(lesson == namespace .. "desktop.welcome" and 600 or duration or 3000)'),
+            encoding="utf-8",
+        )
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
         prefix = "local function handle(capability, phase, visible, following, running)\n"

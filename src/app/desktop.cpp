@@ -4103,10 +4103,11 @@ void Desktop::presentGatewayDevice(TaskHandle task) {
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
 }
-void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
+void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
+                              std::optional<TutorialObservation> recreate) {
     _taskWindows.add(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
-        _shared->localized, recreate, [this, handle](const ContentSet &content, TaskWindowAction action) {
+        _shared->localized, std::move(target), recreate, [this, handle](const ContentSet &content, TaskWindowAction action) {
             try {
                 return applyTaskWindowAction(content, handle, "tutorial", action);
             } catch (const std::exception &error) {
@@ -4194,10 +4195,10 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         present("password-breaker", [&](std::string target) { presentPasswordBreaker(handle, std::move(target)); },
                 Layout::Script);
     else if (_session->tutorial(handle))
-        present("tutorial", [&](std::string) {
+        present("tutorial", [&](std::string target) {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
-            presentTutorial(handle, now, observation);
-        });
+            presentTutorial(handle, now, std::move(target), observation);
+        }, Layout::Script);
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     if (_gatewayLossPublication) {

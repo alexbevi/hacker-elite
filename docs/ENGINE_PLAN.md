@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Tutorial task-window composition into Lua.**
-Use a selected view for its window, controls and artwork.
-Keep the existing tutorial task's checked actions and cancellation.
-Verify the bundled and replacement windows through a live tutorial step.
+**Move Decrypter task-window composition into Lua.**
+Use a selected view for the panel, controls, artwork and captions.
+Keep checked file selection and completion in the task.
+Verify the bundled and replacement views through a live operation.
 
 ## Desktop and core simulation priorities
 

@@ -5,6 +5,7 @@ local layouts = {
   ["security-bypass"] = "hacker-elite:security-bypass-window",
   ["progress-tool"] = "hacker-elite:progress-tool-window",
   decypher = "hacker-elite:decypher-window",
+  tutorial = "hacker-elite:tutorial-window",
   ["password-breaker"] = "hacker-elite:password-panel",
   ["voice-analyser"] = "hacker-elite:voice-analyser-window",
   ["ip-lookup"] = "hacker-elite:ip-lookup-window",

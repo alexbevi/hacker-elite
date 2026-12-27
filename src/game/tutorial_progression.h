@@ -50,6 +50,7 @@ enum class TutorialHint {
     AttachFile,
     SendMail
 };
+std::optional<TutorialHint> tutorialHint(std::string_view tag);
 inline constexpr std::size_t maxTutorialHints = 8;
 struct TutorialObservation {
     TutorialPane pane = TutorialPane::None;

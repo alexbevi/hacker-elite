@@ -340,7 +340,7 @@ private:
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);
     void presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability);
-    void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
+    void presentTutorial(TaskHandle handle, std::uint32_t now, std::string target, std::optional<TutorialObservation> recreate);
     TaskWindowActionHandler taskWindowActions(TaskHandle task, std::string_view capability);
     bool applyTaskWindowAction(const ContentSet &content, TaskHandle task, std::string_view capability,
                                TaskWindowAction action);

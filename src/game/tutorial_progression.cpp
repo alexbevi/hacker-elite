@@ -72,6 +72,11 @@ TutorialRemotePage tutorialRemotePage(std::string_view tag) {
     if (page == pages.end()) throw std::invalid_argument("Unknown tutorial page observation");
     return static_cast<TutorialRemotePage>(page - pages.begin());
 }
+std::optional<TutorialHint> tutorialHint(std::string_view tag) {
+    const auto found = std::ranges::find(hints, tag);
+    if (found == hints.end()) return {};
+    return static_cast<TutorialHint>(found - hints.begin());
+}
 void validateTutorialObservation(const TutorialObservation &observation) {
     (void)name(observation.pane, panes);
     (void)name(observation.map, maps);
@@ -187,13 +192,12 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
         [this](std::span<const ScriptValue> values) -> ScriptValue {
             if (!_invoking || !_pending)
                 throw std::runtime_error("Tutorial hint requires a lesson in this invocation");
-            const auto found = std::ranges::find(hints, std::get<std::string>(values[0]));
-            if (found == hints.end()) throw std::runtime_error("Unknown tutorial hint target");
-            const auto hint = static_cast<TutorialHint>(found - hints.begin());
+            const auto hint = tutorialHint(std::get<std::string>(values[0]));
+            if (!hint) throw std::runtime_error("Unknown tutorial hint target");
             auto &targets = _pending->hints;
-            if (targets.size() == maxTutorialHints || std::ranges::find(targets, hint) != targets.end())
+            if (targets.size() == maxTutorialHints || std::ranges::find(targets, *hint) != targets.end())
                 throw std::runtime_error("Tutorial lesson has too many or duplicate hints");
-            targets.push_back(hint);
+            targets.push_back(*hint);
             return {};
         }});
     hosts.push_back({"suspend", {}, ScriptKind::Nil, [this](std::span<const ScriptValue>) -> ScriptValue {

@@ -2,6 +2,7 @@
 #include "app/frontend.h"
 #include "desktop_input.h"
 #include "game/session_creation.h"
+#include "inspection_scenario.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -893,6 +894,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         selected.tasks()->select(selected.tasks()->first("Tutorial"));
         std::uint32_t now = 0;
         taskRelease(root, *window, withReplacement, selected, now, "replacement");
+    }
+
+    {
+        auto [shared, home] = sharedData("en", false, false, root / "tutorial-layout");
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        desktop.runTutorial(0);
+        const auto task = session.tasks()->first("Tutorial");
+        require(bool(task) && session.tutorial(task)->lesson.has_value(), "Replacement tutorial did not open");
+        const auto prompt = session.tutorial(task)->lesson->narrative.message.text;
+        const Test::InspectionScenario layout(*renderer, *window, root, "tutorial_window.lua");
+        layout("replacement", desktop, *shared, 0, {
+            {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(task.instance); }},
+            {"prompt", {}, ScriptKind::String, [&](auto) { return prompt; }},
+            {"lesson", {}, ScriptKind::String, [&](auto) {
+                const auto *snapshot = session.tutorial(task);
+                return snapshot && snapshot->lesson ? snapshot->lesson->id : std::string{};
+            }},
+        });
+        require(!session.tutorial(task) && !desktop.takeError(), "Replacement tutorial did not retire cleanly");
     }
 
     auto [fallback, fallbackHome] = sharedData("fr");

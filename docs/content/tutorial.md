@@ -121,11 +121,11 @@ paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.
 The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
 mail variant, with English and authored Unicode fixture text. The default rule
-supplies the recovered lesson hints and C++ owns their timing. The
-[desktop task router](runtime.md#desktop-task-window-routing) decides whether
-click pickup, held-drag pickup or Close takes effect. A declined drag keeps
-capture through release. An accepted Close retires the task, controls and
-its owned hints.
+supplies semantic lesson hints. The [Tutorial window](#tutorial-window-view)
+maps them to visible controls. The [desktop task router](runtime.md#desktop-task-window-routing)
+decides whether click pickup, held-drag pickup or Close takes effect. A declined
+drag keeps capture through release. An accepted Close retires the task, controls
+and its owned hints.
 
 Saving leaves a context active. Session reset/republication or observed token
 cancellation retires it permanently. Reload cannot restore a token from the
@@ -133,15 +133,31 @@ unchanged save format; an explicitly constructed replacement starts at 1.1.
 Recreate and desktop selection also restart at 1.1, fixing native menu-mode
 incoherence. T3a3a implements registry-driven destruction/drop-on-load and headless
 scheduling. T3b1 connects actual Desktop pane/map observations and the shared
-TaskClock to a visible C++ daemon. The replay flag requests one fresh context
-after login/boot, leaving persistent world state untouched. Lua decides lesson
-IDs, objectives and Next eligibility; C++ owns controls/menu/reveal/dragging.
-`tutorial.ui.*` catalogs supply native control wording and the authored later-
-chapter notice. Localized text may grow the panel to 200 pixels; larger text
-rejects. The original replay slice kept the v97 gameplay identity. Translation
-contributions retain the selected gameplay identity.
-Default/custom replay contracts exercise the same selected tutorial/CPU APIs.
-See [replay evidence](../evidence/tutorial-replay.md) for UI and acceptance limits.
+TaskClock to a visible daemon. The replay flag requests one fresh context
+after login and boot, leaving persistent world state untouched. Lua decides
+lesson IDs, objectives and Next eligibility. Translation contributions retain
+the selected gameplay identity. See [replay evidence](../evidence/tutorial-replay.md)
+for UI and acceptance limits.
+
+### Tutorial window view
+
+The selected [Tutorial view](../../packs/hacker-elite/src/ui/tasks/tutorial.lua)
+defines its controls and hint bindings. `open()` returns state and
+`compose(state, instance)` returns `"window"` after declaring the panel.
+
+| Host operation | Contract |
+| --- | --- |
+| `control(role, id, x, y, w, h, key, action, tip)` | Declare `title`, `skip`, `close`, `body`, `next`, and `desktop`, `hack`, `future` with their `-description` peers. The label key and optional tooltip are qualified catalog IDs. Actions are `focus`, `next`, `skip`, `close`, `desktop`, `hack`, `future`, or empty. |
+| `follow_adjustment(role, dx, dy)` | Optional offset applied when following the pointer. Held drag translates the existing control positions. |
+| `panel(max_height, top, bottom, outline)` | Declare after the body control. The maximum height bounds localized wrapping. Colors use packed RGB. |
+| `close_images(normal, hover, pressed, opacity)` | Select TIFF resources under the graphics root and a percentage opacity. |
+| `hint(name, source, id)` | Map a lesson hint to `body` with an empty ID, `control` with a control ID, or `route` with a control ID prefix that receives the connected endpoint. Omitting the binding leaves the hint unrendered. |
+
+`handle(state, lesson_id)` chooses one `host.reveal(milliseconds)` duration
+and returns `"lesson"`. Native code wraps and advances the selected text by
+whole graphemes, gates Next on the accepted lesson, and manages dragging and
+control lifetimes. The bundled view uses the existing English geometry, with
+localized expansion up to 200 pixels.
 
 ### Chapter-two observation reads
 
