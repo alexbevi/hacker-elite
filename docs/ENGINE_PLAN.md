@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth event dispatch into Lua.**
-Have the pack handler call the selected growth rule and schedule its
-successor through checked operations. Preserve the event key and validate
-saved ties and replacement handlers without a company-specific native
-dispatch branch.
+**Move monthly membership fee event dispatch into Lua.**
+Let the pack handler choose when to run collection and request a successor.
+Use checked fee operations and preserve the saved event key, paired receipts,
+overdrafts and tied ordering under default and replacement handlers.
 
 ## Desktop and core simulation priorities
 

@@ -240,14 +240,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             [](ScheduledDispatch &dispatch, std::uint32_t date) {
                 return membershipFeeDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
             }},
-        {WorldEventKind::CompanyGrowth,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) {
-                applyMonthlyCompanyGrowth(*dispatch._security._content, dispatch._after, dispatch._security._cancellation);
-                dispatch._effects.companyGrowth = true;
-            },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return companyGrowthDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
-            }},
         {WorldEventKind::OfferExpiry,
             [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 auto expiry = dispatch._security._expiry.expire(dispatch._after);
@@ -369,6 +361,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (!event.pack) throw std::runtime_error("Unknown scheduled world event");
 
     std::vector<ScriptHostFunction> actions;
+    bool growthApplied = false;
+    addCompanyGrowthEventBindings(actions, *_security._content, _after, event, growthApplied, _security._cancellation);
     bool applied = false;
     const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);
@@ -413,6 +407,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    _effects.companyGrowth |= growthApplied;
     if (entry != packEvents.end() && entry->mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (applied && kind == WorldEventKind::NpcMissionDispatch)

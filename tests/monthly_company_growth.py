@@ -94,6 +94,19 @@ def growth_pack(root, model, script, *, legacy=False):
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
 
 
+def handler_pack(root, model, body):
+    manifest = gameplay_pack(root)
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["behaviors"] = {
+        "growth": dict(model["behaviors"]["events.company-growth"], script="scripts/flow.lua")
+    }
+    manifest["replacements"] = {"hacker-elite:events.company-growth": "growth"}
+    write_json(root / "manifest.json", manifest)
+    (root / "scripts/flow.lua").write_text(
+        'return { accepts = function(payload) return payload == "" end,\n'
+        f'dispatch = function(_, deadline) {body}; return nil end }}\n', encoding="utf-8")
+
+
 if __name__ == "__main__":
     binary, icu, base = (Path(arg).resolve() for arg in sys.argv[1:])
     font = Path(__file__).resolve().parent / "fixtures/calendar-fallback.ttf"
@@ -124,6 +137,8 @@ end}""")
 next_deadline = function() error("deadline should not be requested") end,
 apply = function() error("growth should not run during opening") end,
 seed_allowed = function(companies, histories) return companies ~= histories end}""")
+        handler_pack(root / "growth-handler-legacy", model, "host.apply(); host.reschedule(host.next_deadline())")
+        handler_pack(root / "growth-handler-defer", model, "host.reschedule(host.company_growth_deadline(deadline) + 45)")
         write_json(root / "growth.json", {
             "default": reference(False), "custom": reference(True), "tied": reference(False, tied=True)[1],
         })

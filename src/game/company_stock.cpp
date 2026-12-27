@@ -200,4 +200,37 @@ void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidat
     }
     candidate.randomSeed = random.state();
 }
+
+void addCompanyGrowthEventBindings(std::vector<ScriptHostFunction> &actions, const ContentSet &content,
+                                  SessionState &candidate, const WorldEvent &event, bool &applied,
+                                  ScriptCancellation cancellation) {
+    if (!event.pack->stateless) return;
+    const auto &key = *event.pack;
+    const bool originalEvent = key.owner == "hacker-elite" && key.name == "company-growth";
+    if (!originalEvent &&
+        !content.behavior(key.owner + ":events." + key.name).requirements.contains("company-growth-v1")) return;
+
+    using enum ScriptKind;
+    const auto grow = [&content, &candidate, &applied, cancellation](std::span<const ScriptValue>) -> ScriptValue {
+        require(!applied);
+        applyMonthlyCompanyGrowth(content, candidate, cancellation);
+        applied = true;
+        return {};
+    };
+    const auto next = [&content, cancellation](std::int64_t date) -> ScriptValue {
+        require(date > 0 && date <= UINT32_MAX);
+        return std::int64_t(companyGrowthDeadline(content, static_cast<std::uint32_t>(date), false, cancellation));
+    };
+    actions.push_back({"grow_companies", {}, Nil, grow});
+    actions.push_back({"company_growth_deadline", {Integer}, Integer, [next](auto args) -> ScriptValue {
+        return next(std::get<std::int64_t>(args[0]));
+    }});
+    if (originalEvent) {
+        actions.push_back({"apply", {}, Nil, grow});
+        actions.push_back({"next_deadline", {}, Integer, [next, &applied, &event](auto) -> ScriptValue {
+            require(applied);
+            return next(event.date);
+        }});
+    }
+}
 }

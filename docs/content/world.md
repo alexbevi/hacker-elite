@@ -338,9 +338,13 @@ The plot-company constructors still need their birth sequence.
 ### Monthly company growth
 
 The [stateless pack event](sessions.md#stateless-pack-events) `company-growth`
-uses the [shared recurrence handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-to apply growth and request a successor from the selected
-`hacker-elite:world.company-growth` behavior. The behavior requires
+uses its [Lua handler](../../packs/hacker-elite/src/game/world/company_growth_event.lua)
+to apply growth and requeue from the saved deadline. The handler can call
+`host.grow_companies()` once and query `host.company_growth_deadline(date)`
+independently. Both use the selected `hacker-elite:world.company-growth`
+behavior. Other stateless handlers may use these operations by declaring
+`company-growth-v1`. Replacements of the original growth handler can still
+use `host.apply()` followed by `host.next_deadline()`. The behavior requires
 `company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored

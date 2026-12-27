@@ -737,6 +737,27 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                 events[2].sequence == pending.nextSequence + 2 &&
                 std::equal(events.begin() + 3, events.end(), pending.events.begin() + 3, pending.events.end()),
             "Tied growth and fee changed successors or unrelated pending rows");
+
+    const auto saved = disk(fixture.home);
+    const auto verifyReplacement = [&](std::string_view provider, auto verify) {
+        Fixture replacement(*fixture.shared, {fixture.packs.front(), fixture.home.parent_path() / provider}, fixture.home, false);
+        auto &loaded = *replacement.session->state();
+        loaded.date = deadline + 1;
+        loaded.worldNextUpdate = deadline;
+        replacement.world();
+        verify(loaded);
+        require(disk(fixture.home) == saved, "A replacement handler wrote the saved checkpoint");
+    };
+    verifyReplacement("growth-handler-legacy", [&](const SessionState &loaded) {
+        require(loaded.sameWorld(restored), "The legacy handler diverged on tied growth");
+    });
+    verifyReplacement("growth-handler-defer", [&](const SessionState &loaded) {
+        require(loaded.randomSeed == 12345 && loaded.companyWorld->companies == before &&
+                    loaded.account.balance == balance - 300 && loaded.messages.size() == messages + 1 &&
+                    scheduledEvent(loaded, CompanyGrowth).date == events.front().date + 45 &&
+                    std::ranges::count(loaded.worldSchedule->events, CompanyGrowth, worldEventKind) == 2,
+                "The replacement handler could not defer growth while the tied fee ran");
+    });
     fixture.save();
     fixture.restart();
 }
