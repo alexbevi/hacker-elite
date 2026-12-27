@@ -47,6 +47,17 @@ public:
             exports.size() != 2 || !matches("required", 1) || !matches("scan", 3))
             throw std::runtime_error("Invalid gateway compaction rule");
         rule = content.activate(target);
+
+        constexpr auto completionTarget = "hacker-elite:files.defrag-completion";
+        const auto completion = content.behavior(completionTarget);
+        const auto &completionExports = completion.declaration.exports;
+        const auto finish = completionExports.find("finished");
+        using enum ScriptKind;
+        if (!completion.requirements.contains("file-defrag-v1") || completion.declaration.stateSchema ||
+            completionExports.size() != 1 || finish == completionExports.end() ||
+            finish->second.arguments != std::vector{Integer, Integer} || finish->second.result != Boolean)
+            throw std::runtime_error("Invalid gateway compaction completion rule");
+        completionRule = content.activate(completionTarget);
     }
     void cancel() noexcept override { stopped = true; }
     void attach(const std::shared_ptr<FileToolPresentation> &presentation) { view = presentation; }
@@ -58,13 +69,15 @@ public:
         const auto work = std::get<std::int64_t>(rule->invoke("required", args));
         if (work < 0 || work > 3 * std::int64_t(FileBank::maxCapacity) || (!work && !bank.memory().empty()))
             throw std::runtime_error("Invalid gateway compaction work");
+        const auto total = static_cast<std::int32_t>(work);
+        const bool complete = shouldFinish(0, total);
         auto original = bank;
         auto memory = original.memory();
-        auto prepared = presentation->prepareDefrag(0, static_cast<std::int32_t>(work), !work);
+        auto prepared = presentation->prepareDefrag(0, total, complete);
         snapshot.emplace(std::move(original));
         layout.swap(memory);
-        required = static_cast<std::int32_t>(work);
-        finished = !required;
+        required = total;
+        finished = complete;
         prepared->publish();
     }
     void tick(std::int32_t) override {
@@ -76,15 +89,16 @@ public:
         const auto scan = std::get<std::int64_t>(rule->invoke("scan", args));
         if (scan < scanned || scan > capacity)
             throw std::runtime_error("Invalid gateway compaction scan");
+        const bool complete = shouldFinish(done, required);
         while (scanned < scan) {
             ++scanned;
             if (scanned < capacity) scanSlot();
         }
-        auto prepared = presentation->prepareDefrag(done, required, done == required);
-        if (done == required)
+        auto prepared = presentation->prepareDefrag(complete ? required : done, required, complete);
+        if (complete)
             publish(*presentation);
         completed = done;
-        finished = done == required;
+        finished = complete;
         prepared->publish();
     }
     void close(TaskRegistry &registry, TaskHandle task) {
@@ -98,6 +112,18 @@ public:
         } else retire();
     }
 private:
+    bool shouldFinish(std::int32_t done, std::int32_t total) {
+        const std::array<ScriptValue, 2> args{std::int64_t(done), std::int64_t(total)};
+        bool complete;
+        try {
+            complete = std::get<bool>(completionRule->invoke("finished", args));
+        } catch (...) {
+            throw std::runtime_error("Gateway compaction completion failed: " + completionRule->provider());
+        }
+        if ((done == total && !complete) || (!done && total && complete))
+            throw std::runtime_error("Invalid gateway compaction completion");
+        return complete;
+    }
     std::shared_ptr<FileToolPresentation> currentView() const {
         auto presentation = view.lock();
         if (stopped || revision != session.revision() || !session.state() || !presentation || !presentation->active())
@@ -149,7 +175,7 @@ private:
     std::uint64_t revision;
     bool stopped = false, finished = false;
     std::weak_ptr<FileToolPresentation> view;
-    std::unique_ptr<BehaviorInstance> rule;
+    std::unique_ptr<BehaviorInstance> rule, completionRule;
     std::optional<FileBank> snapshot;
     std::vector<std::int32_t> layout;
     std::deque<std::int32_t> transit;

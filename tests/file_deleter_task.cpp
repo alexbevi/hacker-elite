@@ -58,7 +58,8 @@ struct Fixture {
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
         if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom" ||
-            name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty")
+            name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty" ||
+            name=="defrag-early" || name=="defrag-overdue")
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
@@ -349,7 +350,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     }
     const Test::InspectionScenario defrag(*renderer, *window, root, "defrag.lua");
     for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
-                                   "defrag-window-full", "defrag-window-close"}) {
+                                   "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
         if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
@@ -406,6 +407,15 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Stale compaction overwrote newer file edits");
             continue;
         }
+        if (name == "defrag-overdue") {
+            for (int i = 0; i < 120 && session.hasDefragTask(task); ++i)
+                advance(100);
+            const auto error = desktop.takeError();
+            require(!session.hasDefragTask(task) && gateway.files == original && error &&
+                        error->find("Invalid gateway compaction completion") != std::string::npos,
+                    "An exhausted pass was allowed to continue or published its private bank");
+            continue;
+        }
         const int partialWidth = replacement ? 6 : 8;
         if (replacement || name == "defrag-close") {
             for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < partialWidth; ++i)
@@ -434,6 +444,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 advance(100);
             }
             require(desktop.buttons().get(progress)->caption == "Complete", "Compaction did not finish");
+            if (name == "defrag-early")
+                require(desktop.buttons().get(progress)->bounds.w == 120,
+                        "Early compaction completion did not fill its progress bar");
             if (replacement) {
                 require(desktop.buttons().get(progress)->bounds.w == 90,
                         "Defrag did not fill the replacement progress extent");

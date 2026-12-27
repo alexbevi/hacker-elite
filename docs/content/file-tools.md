@@ -169,13 +169,21 @@ The selected host-free `hacker-elite:files.defrag` behavior requires
 
 The default budgets three work units per slot and advances by one per
 scheduled task call. Scan returns the rounded slot reached at that progress.
-C++ validates the bounded work total and monotonic scan position. Replacements
-may change the pace. C++ owns the FIFO placement, bank validation and
-publication through the task and Memory views.
+C++ validates the bounded work total and monotonic scan position. The work
+provider can change the scan pace.
 
-Compaction works on a private bank. Completion publishes the compacted result.
-Closing early puts pending files into the first available slots of the private
-bank before publishing the partial layout. A changed bank rejects publication
+The selected [`hacker-elite:files.defrag-completion`](../../packs/hacker-elite/src/game/software/defrag_completion.lua)
+provider uses the same feature and exports
+`finished(completed: integer, required: integer) -> boolean`. The default
+finishes at the work limit. A replacement can finish a pass after its first
+work step or any later step within the budget. A zero-work pass must finish
+at start. Reaching the budget without finishing rejects the pass without
+publishing the private bank. Existing work providers keep the same exports.
+
+C++ owns FIFO placement, bank validation and publication through the task and
+Memory views. Completion fills the progress bar and publishes the prepared layout.
+Early completion and manual Stop put pending files into the first available
+slots of the private bank before publishing the partial layout. A changed bank rejects publication
 and keeps the newer live data. Saving while the task is active retains the
 last published layout. Completed layouts use the existing save format.
 The [native scan and close evidence](../evidence/file-banks.md#gateway-memory-defragmentation)

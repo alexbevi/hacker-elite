@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag completion decisions into Lua.**
-Let the gateway compaction rule choose when a running pass is complete.
-Preserve the scan order, manual stop behavior and checked publication of
-the compacted file bank.
+**Move Defrag placement decisions into Lua.**
+Let the pack choose when a scanned transit entry fits and should move.
+Keep file IDs, bounds, FIFO order, first-fit Stop publication and stale-bank
+checks covered by the existing placement and restore scenarios.
 
 ## Desktop and core simulation priorities
 

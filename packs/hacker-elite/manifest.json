@@ -594,8 +594,15 @@
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 768}
     },
+    "files.defrag-completion": {
+      "script": "src/game/software/defrag_completion.lua",
+      "state_schema": null,
+      "exports": {
+        "finished": {"function": "finished", "arguments": ["integer", "integer"], "result": "boolean"}
+      }
+    },
     "files.defrag": {
-      "script": "src/defrag.lua",
+      "script": "src/game/software/defrag_work.lua",
       "state_schema": null,
       "exports": {
         "required": {"function": "required", "arguments": ["integer"], "result": "integer"},
