@@ -615,8 +615,8 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
-    bool hasCampaignTasks() const;
-    CampaignTaskKind campaignTaskKind(TaskHandle handle) const;
+    bool hasPendingCampaignTasks() const;
+    CampaignTaskKind pendingCampaignTaskKind(TaskHandle handle) const;
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
@@ -911,7 +911,7 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, const FileData &program, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
-    static CampaignTaskKind campaignTaskKind(const Task &task);
+    static CampaignTaskKind pendingCampaignTaskKind(const Task &task);
     class GatewayDeviceTask;
     TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content, const FileData &program);
     class TraceTrackerTask;

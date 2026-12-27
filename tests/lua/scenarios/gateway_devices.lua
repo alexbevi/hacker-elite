@@ -278,6 +278,11 @@ local function revelation_deadline(custom, gateway, seconds, program)
   host.tick(reset_at - 100 - host.millis())
   assert(host.gateway_snapshot() == gateway and host.task_live(task), "Gateway reset before the selected deadline")
   host.tick(100)
+  if custom then
+    assert(host.gateway_snapshot() == gateway and host.task_live(task),
+           "Revelation bypassed the replacement's deferred route")
+    host.tick(0)
+  end
   assert(host.gateway_replaced() and host.gateway_number("instance") == 9 and host.gateway_number("proximity") == 0
          and host.gateway_number("cpus") == 1 and host.gateway_number("cpu") == (custom and 80 or 60)
          and host.gateway_number("devices") == 0 and host.files_snapshot() ~= files and not host.connected()

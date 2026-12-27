@@ -316,7 +316,7 @@ private:
     void serviceSecurity();
     void serviceRevelationRelease();
     void serviceDeferredCampaignTasks();
-    void serviceCampaignTask(const TaskRecord &task);
+    void serviceCampaignTask(const TaskRecord &task, bool afterTick);
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);

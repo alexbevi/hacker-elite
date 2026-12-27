@@ -3594,7 +3594,7 @@ void Desktop::update(std::uint32_t now) {
 
 void Desktop::tickTasks() {
     try {
-        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { if (live()) serviceCampaignTask(task); };
+        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task, true); };
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
         else _session->updateTasks([this] { return _now; }, tutorialObservation(), afterTick);
     } catch (Debug::DiagnosticError &error) {
@@ -3677,30 +3677,44 @@ void Desktop::serviceRevelationRelease() {
 }
 void Desktop::serviceDeferredCampaignTasks() {
     auto *tasks = live() ? _session->tasks() : nullptr;
-    if (!tasks || _session->state()->obituary || _worldUpdates.backgroundPending() ||
-        !_session->hasCampaignTasks() || !tasks->active()) return;
-    for (const auto &task : tasks->snapshot()) serviceCampaignTask(task);
+    if (!tasks || !_session->hasPendingCampaignTasks() || !tasks->active()) return;
+    for (const auto &task : tasks->snapshot()) serviceCampaignTask(task, false);
 }
-void Desktop::serviceCampaignTask(const TaskRecord &task) {
-    if (!live() || _session->state()->obituary || _worldUpdates.backgroundPending()) return;
-    const auto kind = _session->campaignTaskKind(task.handle);
+void Desktop::serviceCampaignTask(const TaskRecord &task, bool afterTick) {
+    if (!live()) return;
+    const auto kind = _session->pendingCampaignTaskKind(task.handle);
     if (kind == CampaignTaskKind::None) return;
     auto *tasks = _session->tasks();
     if (!tasks->active()) return;
+    const bool worldPending = _worldUpdates.backgroundPending();
+    const bool terminal = bool(_session->state()->obituary);
+    const bool isFaith = kind == CampaignTaskKind::Faith;
+    const std::array<ScriptValue, 4> args{
+        std::string(isFaith ? "faith" : "revelation"), worldPending, terminal, afterTick,
+    };
+    std::string_view diagnostic = "desktop.campaign-task-routing";
     std::optional<FaithOutcome> faith;
     try {
-        if (kind == CampaignTaskKind::Revelation) {
+        const auto operation = _shared->content->invokeView("hacker-elite:campaign-task-routing", "handle", args, {});
+        if (operation.empty()) return;
+        if (worldPending || terminal ||
+            operation != (isFaith ? "apply-faith-tick" : "check-revelation-reset"))
+            throw std::runtime_error("Invalid campaign task route");
+
+        if (operation == "check-revelation-reset") {
+            diagnostic = "desktop.revelation-release";
             if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
                 publishGatewayDestruction(*change);
                 if (live()) tasks->remove(task.handle, TaskRetirement::Finished);
             }
         } else {
+            diagnostic = "desktop.faith";
             faith = _session->applyFaithTick(task.handle);
         }
     } catch (const std::exception &error) {
-        record(kind == CampaignTaskKind::Faith ? "desktop.faith" : "desktop.revelation-release", error.what());
+        record(diagnostic, error.what());
         _taskFailure = true;
-        if (tasks->active()) {
+        if (!worldPending && !terminal && tasks->active()) {
             try { tasks->remove(task.handle, TaskRetirement::Failed); }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }

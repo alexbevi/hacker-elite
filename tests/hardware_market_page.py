@@ -58,6 +58,14 @@ def fixture(root, base):
         "purged": message("Local release retired."),
     })
     shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/campaign_feedback.lua", feedback / "layout.lua")
+    routing = "campaign-task-routing"
+    campaign_router = view_pack(root, model["version"], "campaign-router", routing)
+    source = (base / model["views"][routing]["script"]).read_text(encoding="utf-8")
+    (campaign_router / "layout.lua").write_text(
+        source.replace("handle(kind, world_pending, terminal)", "handle(kind, world_pending, terminal, after_tick)")
+        .replace("if world_pending or terminal then", 'if world_pending or terminal or (after_tick and kind == "revelation") then'),
+        encoding="utf-8",
+    )
     router_id = "task-window-routing"
     routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
     router = view_pack(root, model["version"], "device-router", router_id)

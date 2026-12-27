@@ -378,11 +378,27 @@ is `wait`, `absent` or `purge`. C++ checks that `absent` has no target and
 `purge` has a live target. The task registry prepares both CPU reallocations
 before removing a pair. Desktop applies each Faith or Revelation result
 before the scheduler visits the next live task index. A task shifted behind
-that index waits until the next cycle. Work deferred while a background
-world update is pending is serviced before the next CPU cycle after the
-pending update clears. The [campaign feedback view](#campaign-task-feedback)
+that index waits until the next cycle. The [campaign task router](#campaign-task-routing)
+handles deferred work. The [campaign feedback view](#campaign-task-feedback)
 chooses Faith's cue and catalog notice. Both tasks are transient.
 [Native local Faith task](../evidence/ordinary-missions.md#local-faith-task)
+
+## Campaign task routing
+
+The selected [campaign task router](../../packs/hacker-elite/src/app/campaign_task_routing.lua)
+receives `handle(kind, world_pending, terminal, after_tick)` for live Faith
+and Revelation tasks with a pending observation. The inputs describe the
+checked task type, a pending background world update, an obituary, and
+whether the callback follows a CPU tick. The other call site visits the live
+task snapshot before CPU dispatch.
+
+Return an empty string to defer, `apply-faith-tick` for `faith`, or
+`check-revelation-reset` for `revelation`. The default defers while the
+world update is pending or the session is terminal. Deferred work resumes
+before the next CPU cycle after world publication. The router has no host
+operations. C++ rejects incompatible or blocked operations and owns pending
+observations, task lifetime and checked publication. An invalid route reports
+a task failure and retires the task when the world gate is open.
 
 ## Campaign task feedback
 

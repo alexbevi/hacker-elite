@@ -1244,8 +1244,9 @@ After presentation, Desktop calls `update()` on a separate retained
 [`hacker-elite:desktop-services`](../../packs/hacker-elite/src/app/desktop_services.lua)
 view. This lets a presentation-only replacement keep the standard service
 order. The default consumes actions, handles Revelation releases and errors,
-advances dialler and gateway forms, and prepares task views. It runs deferred
-campaign work and the checked task tick, then refreshes task views, dialogs
+advances dialler and gateway forms, and prepares task views. It runs
+[deferred campaign work](tasks.md#campaign-task-routing) and the checked task
+tick, then refreshes task views, dialogs
 and tooltips. It uses the same frame tick for presentation timers and the
 existing task clock for CPU work. Services may run once each per frame. They
 return false on retirement and perform no work on a retired Desktop. The

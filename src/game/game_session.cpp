@@ -137,6 +137,7 @@ public:
     }
     void tick(std::int32_t) override { _ready = true; }
     void cancel() noexcept override { _ready = false; }
+    bool pending() const noexcept { return _ready; }
     bool takeTick() { return std::exchange(_ready, false); }
     std::string outcome(float version, float revelation) {
         const std::array<ScriptValue, 2> input{double(version), double(revelation)};
@@ -183,6 +184,7 @@ public:
         _pending = static_cast<std::int64_t>(elapsed);
     }
     void cancel() noexcept override { _pending.reset(); }
+    bool pending() const noexcept { return _pending.has_value(); }
     std::optional<std::int64_t> takeElapsed() { return std::exchange(_pending, std::nullopt); }
 
 private:
@@ -1290,18 +1292,20 @@ bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());
 }
-CampaignTaskKind GameSession::campaignTaskKind(const Task &task) {
-    if (dynamic_cast<const RevelationReleaseTask *>(&task)) return CampaignTaskKind::Revelation;
-    if (dynamic_cast<const FaithTask *>(&task)) return CampaignTaskKind::Faith;
+CampaignTaskKind GameSession::pendingCampaignTaskKind(const Task &task) {
+    if (const auto *release = dynamic_cast<const RevelationReleaseTask *>(&task); release && release->pending())
+        return CampaignTaskKind::Revelation;
+    if (const auto *faith = dynamic_cast<const FaithTask *>(&task); faith && faith->pending())
+        return CampaignTaskKind::Faith;
     return CampaignTaskKind::None;
 }
-CampaignTaskKind GameSession::campaignTaskKind(TaskHandle handle) const {
+CampaignTaskKind GameSession::pendingCampaignTaskKind(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
-    return entry ? campaignTaskKind(*entry->task) : CampaignTaskKind::None;
+    return entry ? pendingCampaignTaskKind(*entry->task) : CampaignTaskKind::None;
 }
-bool GameSession::hasCampaignTasks() const {
+bool GameSession::hasPendingCampaignTasks() const {
     return _tasks && std::ranges::any_of(_tasks->_entries, [](const auto &entry) {
-        return campaignTaskKind(*entry->task) != CampaignTaskKind::None;
+        return pendingCampaignTaskKind(*entry->task) != CampaignTaskKind::None;
     });
 }
 std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(TaskHandle handle, const ContentSet &content) {
@@ -1318,7 +1322,7 @@ std::optional<FaithOutcome> GameSession::applyFaithTick(TaskHandle handle) {
     if (!task || !task->takeTick()) return {};
     const auto &entries = _tasks->_entries;
     const auto target = std::ranges::find_if(entries, [](const auto &entry) {
-        return campaignTaskKind(*entry->task) == CampaignTaskKind::Revelation;
+        return dynamic_cast<const RevelationReleaseTask *>(entry->task.get()) != nullptr;
     });
     const auto *revelation = target == entries.end() ? nullptr : &(*target)->record;
     const auto outcome = task->outcome(faith->record.version, revelation ? revelation->version : 0.f);

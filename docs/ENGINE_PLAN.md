@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign task routing into the pack.**
-Expose the live task kind and the world-update gate. Let the pack select the
-checked operation for each eligible task. Preserve deferred servicing and CPU
-callback order across world publication.
+**Move Desktop world-publication refresh routing into the pack.**
+Expose changed notification, finance and status facts. Let the pack sequence
+preparation for open views, with native checks that required refreshes and the
+candidate world publish together.
 
 ## Desktop and core simulation priorities
 
