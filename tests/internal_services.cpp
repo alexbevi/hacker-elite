@@ -147,6 +147,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "password-unicode",
                                 "password-long",
                                 "password-window-failure",
+                                "password-keep-work",
                                 "password-zorder",
                                 "password-translated",
                                 "password-trace-direct",
@@ -222,7 +223,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
-        if (specialPassword || std::string_view(scenario) == "password-translated")
+        if (specialPassword || caseName == "password-translated" || caseName == "password-keep-work")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
@@ -780,7 +781,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 hidden = std::make_unique<PasswordBreakerWindow>(
                     *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
                     shared->assets->theme, *shared->resources, desktop.buttons(), session, task, hiddenSounds,
-                    shared->localized);
+                    shared->localized, [](const ContentSet &, TaskWindowAction) { return false; });
                 desktop.update(now += 100);
             } else {
                 const auto launch = [&] {
@@ -852,6 +853,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "UserID image did not target with native waiting caption/admin fallback");
             require(session.security() && session.security()->progress.tracing,
                     "Accepted Password Breaker target did not begin shared tracing");
+            if (caseName == "password-keep-work") {
+                const auto controls = desktop.buttons().get(body);
+                click("passwordbreaker_close " + std::to_string(task.instance));
+                require(session.passwordBreaker(task) && session.passwordBreaker(task)->targeted &&
+                            desktop.buttons().get(body) == controls && !desktop.takeError(),
+                        "Ignored Close lost the active task or its controls");
+            }
             if (tracing) {
                 if (std::string_view(scenario) == "password-trace-order") {
                     session.state()->date = session.security()->progress.nextUpdate + 1;

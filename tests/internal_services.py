@@ -116,6 +116,9 @@ def variants(root, base, test_machine=False):
     keep_editor = '  if phase == "close" and capability == "log-modifier" then return capability end\n'
     folder = view_pack(root, model["version"], "logs-modifier-keep-editor", router)
     (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_editor))
+    keep_work = '  if phase == "close" and capability == "password-breaker" then return capability end\n'
+    folder = view_pack(root, model["version"], "password-keep-work", router)
+    (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_work))
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_close.lua", root / "log_modifier_close.lua")
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",

@@ -700,6 +700,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                  Tool{"Decypher", "decypher_close", 1, "decypher_border"},
                  Tool{"LAN_Probe", "lanprobe_close", 3, "lanprobe_border"},
                  Tool{"Proxy_Disable", "proxydisable_close", 1, {}, "proxydisable_title"},
+                 Tool{"Password_Breaker", "passwordbreaker_close", 1, "passwordbreaker"},
+                 Tool{"Dictionary_Hacker", "dictionaryhacker_close", 1, "dictionaryhacker"},
              }) {
             const auto task = launch(tool.title, tool.version, 10);
             if (!tool.focus.empty()) session.tasks()->select(survivor);

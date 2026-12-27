@@ -160,6 +160,8 @@ end}
     for name, script in [("adjusted", adjusted), ("edited", edited), ("rejected", rejected)]:
         (root / (name + ".lua")).write_text(script, encoding="utf-8")
     connection_fixtures(root, base)
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data/wordlist.txt").write_text("alpha beta gamma\n", encoding="utf-8")
     lookup_art = root / "graphics/software"
     lookup_art.mkdir(exist_ok=True)
     for name in ("go", "dec", "log", "lan"):

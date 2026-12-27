@@ -3906,7 +3906,8 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now, TaskHandle previ
 void Desktop::presentPasswordBreaker(TaskHandle task) {
     _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
-        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
+        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized,
+        taskWindowActions(task, "password-breaker")));
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
     FileToolWindowOptions options;

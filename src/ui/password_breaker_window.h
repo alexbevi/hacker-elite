@@ -15,7 +15,7 @@ class PasswordBreakerWindow : public TaskWindow {
     PasswordBreakerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                           const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
                           GameSession &session, TaskHandle task, std::vector<SoundCommand> &pendingAudio,
-                          bool localized);
+                          bool localized, TaskWindowActionHandler routeAction);
     ~PasswordBreakerWindow() override;
     PasswordBreakerWindow(const PasswordBreakerWindow &) = delete;
     PasswordBreakerWindow &operator=(const PasswordBreakerWindow &) = delete;

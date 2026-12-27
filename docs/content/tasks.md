@@ -233,7 +233,9 @@ The C++ phase marker distinguishing target/work/reattachment is not a Lua export
 or argument. Scripts cannot control this presentation phase. The five
 password-breaker.ui catalog IDs own title, waiting,
 body tooltip, Close tooltip and compact CPU caption. Canonical Password_Breaker
-remains unchanged.
+remains unchanged. The [desktop task router](runtime.md#desktop-task-window-routing)
+accepts or ignores focus and close for the shared Password Breaker and
+Dictionary Hacker window.
 
 English ASCII work uses native cells. For a partial multibyte grapheme the view
 shows an unlocked ASCII working byte or x until the complete captured grapheme

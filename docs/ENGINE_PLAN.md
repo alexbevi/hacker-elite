@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Password Breaker and Dictionary Hacker window actions through Lua.**
-Extend the [task router](content/runtime.md#desktop-task-window-routing) to
-their shared presenter. Preserve checked task selection and cancellation.
-Verify that ignoring close keeps pending work and that accepting close
-releases only the requested task's controls.
+**Route Security Bypass window focus and close through Lua.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) to decide
+whether to select, raise, or close the Security Bypass window. Keep the session's
+target and progress operations checked. Verify that a denied close preserves
+the live task and that an accepted close leaves another task running.
 
 ## Desktop and core simulation priorities
 

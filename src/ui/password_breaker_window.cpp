@@ -32,6 +32,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     GameSession &session;
     TaskHandle handle;
     std::vector<SoundCommand> &sounds;
+    TaskWindowActionHandler routeAction;
     const std::uint64_t revision;
     bool dictionary;
     bool reference, cancelled = false, closeRequested = false, selectRequested = false;
@@ -46,9 +47,9 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     CatalogSelection titleText, waiting;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
           const Theme &theme, ButtonManager &b, GameSession &game, TaskHandle task, std::vector<SoundCommand> &audio,
-          bool localized)
+          bool localized, TaskWindowActionHandler route)
         : renderer(r), data(d), content(c), locale(std::move(language)), fonts(f), buttons(b), session(game),
-          handle(task), sounds(audio), revision(game.revision()),
+          handle(task), sounds(audio), routeAction(std::move(route)), revision(game.revision()),
           dictionary(game.passwordBreaker(task) && game.passwordBreaker(task)->dictionaryPercent.has_value()),
           reference(!localized && locale == "en"),
           small(r, f.cascade(FontRole::Small)), medium(r, f.cascade(FontRole::Medium)), painter(r, f, theme),
@@ -191,11 +192,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
 PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                              std::string locale, const FontSet &fonts, const Theme &theme,
                                              const Resources &resources, ButtonManager &buttons, GameSession &session,
-                                             TaskHandle task, std::vector<SoundCommand> &audio, bool localized)
+                                             TaskHandle task, std::vector<SoundCommand> &audio, bool localized,
+                                             TaskWindowActionHandler routeAction)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session, task,
-                                     audio, localized)) {
+                                     audio, localized, std::move(routeAction))) {
     auto &s = *_state;
-    if (!session.passwordBreaker(task)) throw std::runtime_error("Password view requires a current task");
+    if (!session.passwordBreaker(task) || !s.routeAction)
+        throw std::runtime_error("Password view requires a current task and action handler");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     const auto names = s.dictionary
         ? std::array{"dictionaryhacker ", "dictionaryhacker_fill ", "dictionaryhacker_close "}
@@ -262,14 +265,10 @@ void PasswordBreakerWindow::update(bool blocked) {
     const bool close = std::exchange(s.closeRequested, false), select = std::exchange(s.selectRequested, false);
     if (blocked) return;
     if (close) {
-        try {
-            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
-        } catch (...) {
-            if (!s.session.tasks()->active()) s.session.tasks()->cancel();
-            throw;
-        }
-        s.retire();
-    } else if (select) s.session.tasks()->select(s.handle);
+        if (s.routeAction(s.content, TaskWindowAction::Close)) s.retire();
+    } else if (select) {
+        s.routeAction(s.content, TaskWindowAction::Select);
+    }
 }
 void PasswordBreakerWindow::raise() {
     for (const auto &b : _state->controls)
