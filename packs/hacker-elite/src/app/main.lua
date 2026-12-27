@@ -89,7 +89,6 @@ local routes = {
     ["pane.composer"] = snapshot_form("hacker-elite:mail-composer", "mail-draft", draft_keys),
     ["pane.mail"] = form("hacker-elite:mail-reader", "none"),
     ["pane.mission"] = form("hacker-elite:mission-details", "none"),
-    ["pane.finance"] = form("hacker-elite:finance-pane", "none", "player-accounts"),
     ["hud.cpu"] = form("hacker-elite:hud-cpu", "none"),
     ["quicksaves"] = form("hacker-elite:quicksaves", "none", "slots"),
     ["ending"] = ending,

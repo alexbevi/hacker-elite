@@ -24,14 +24,12 @@ local memory = "hacker-elite:memory-pane"
 
 local function panes()
   local state = host.open()
-  for _, pane in ipairs({ "finance", "send-mail" }) do
-    navigate(state, pane, false, "none", pane)
-    navigate(state, pane, false, pane, "none")
-  end
+  navigate(state, "send-mail", false, "none", "send-mail")
+  navigate(state, "send-mail", false, "send-mail", "none")
   assert(host.resolve(state, "connection-analysis", false, memory) == "" and host.command() == "")
   navigate(state, "connection-analysis", true, memory, "connection-analysis")
   navigate(state, "connection-analysis", true, "connection-analysis", "none")
-  for _, action in ipairs({ "hardware", "memory", "status" }) do
+  for _, action in ipairs({ "hardware", "memory", "status", "finance" }) do
     local form = "hacker-elite:" .. action .. "-pane"
     navigate(state, action, true, "connection-analysis", form)
     navigate(state, action, false, form, "none")
@@ -57,8 +55,8 @@ end
 
 local function replacement()
   local state = host.open()
-  navigate(state, "shortcut", true, "none", "finance")
-  navigate(state, "shortcut", true, "finance", "connection-analysis")
+  navigate(state, "shortcut", true, "none", "hacker-elite:finance-pane")
+  navigate(state, "shortcut", true, "hacker-elite:finance-pane", "connection-analysis")
   return nil
 end
 

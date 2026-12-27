@@ -3,6 +3,7 @@
 #include "app/view_audio.h"
 #include "game/player_financial.h"
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace HackerElite {
@@ -17,10 +18,12 @@ int selectedRow(const SessionState &model, const std::vector<FinancialAccountRef
 
 FinancePane::FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                          ButtonManager &buttons, MessageBox &messages, const GameSession &session,
-                         std::uint32_t now, std::string_view route, ScriptCancellation cancellation)
+                         std::uint32_t now, std::string_view route, ScriptCancellation cancellation,
+                         std::shared_ptr<const ContentSet> retainedContent)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now),
-      _form(std::make_shared<GameEntry::Form>(content, route, collection, "Finance")),
+      _retainedContent(std::move(retainedContent)),
+      _form(std::make_shared<GameEntry::Form>(content, route, GameEntry::Form::Direct::Desktop, snapshot)),
       _view(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int row) {
                 if (form.lock()) activate(action, row);
@@ -126,7 +129,8 @@ void FinancePane::activate(const std::string &action, int row) {
     try {
         checkControls();
         const bool current = row && selectedRow(*_session.state(), _accounts) == row;
-        const auto command = _form->dispatch({"action", action}, current, false, std::int64_t(row)).command;
+        const std::array<ScriptValue, 4> args{_form->page, action, current, std::int64_t(row)};
+        const auto command = _form->submit(args).command;
         if (!command) return;
         if (!command->argument.empty()) throw std::runtime_error("Unexpected Finance argument");
         if (command->name == "close") _request = Close{};

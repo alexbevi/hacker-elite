@@ -15,7 +15,7 @@ struct Destination {
 };
 constexpr Destination destinations[]{
     {HudAction::None, "none"},
-    {HudAction::Finance, "finance"}, {HudAction::SendMail, "send-mail"},
+    {HudAction::SendMail, "send-mail"},
     {HudAction::Software, "software"}, {HudAction::ConnectionAnalysis, "connection-analysis"}};
 
 } // namespace
@@ -71,10 +71,8 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     }
 
     int registerPackPane(const std::string &target) {
-        const auto &provider = form.content.views().at(form.target);
-        const auto owner = std::string_view(provider).substr(0, provider.find(':'));
-        if (std::string_view(target).substr(0, target.find(':')) != owner)
-            throw std::runtime_error("Toolbar pack pane must belong to the selected toolbar provider");
+        if (!form.content.canReferenceDesktopForm(form.target, target))
+            throw std::runtime_error("Toolbar form requires a declared dependency on its pack");
         const auto index = static_cast<int>(std::size(destinations) + packPanes.size());
         return packPanes.try_emplace(target, index).first->second;
     }

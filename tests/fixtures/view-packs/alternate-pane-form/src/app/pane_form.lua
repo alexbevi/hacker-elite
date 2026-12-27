@@ -2,8 +2,8 @@
 
 local function handle(pane, reason)
     assert(reason == "show")
-    if pane == "finance" then return "hacker-elite:memory-pane" end
-    if pane == "hacker-elite:memory-pane" then return "pane.finance" end
+    if pane == "hacker-elite:finance-pane" then return "hacker-elite:memory-pane" end
+    if pane == "hacker-elite:memory-pane" then return "hacker-elite:finance-pane" end
     if pane == "hacker-elite:status-pane" then return "hacker-elite:hardware-pane" end
     if pane == "hacker-elite:hardware-pane" then return "criminal.challenges" end
     if pane == "send-mail" then return "pane.composer" end

@@ -5,7 +5,7 @@
 #include <variant>
 
 namespace HackerElite {
-enum class HudAction { None, Finance, SendMail, Software, ConnectionAnalysis };
+enum class HudAction { None, SendMail, Software, ConnectionAnalysis };
 enum class HudUpgrade { ConnectionAnalysis, LanView };
 class HudToolbar {
 public:

@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Finance toolbar destination onto the registered form path.**
-Expose the account rows through the registered Finance form.
-Preserve balance refresh timing, account selection and checked bank commands.
+**Move the Send Mail toolbar destination onto the registered form path.**
+Keep draft state and the checked Send command behind the composer adapter.
+Route Compose and Reply to the same registered form with distinct entry inputs.
 
 ## Desktop and core simulation priorities
 

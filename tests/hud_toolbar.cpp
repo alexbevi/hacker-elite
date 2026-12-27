@@ -59,9 +59,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &a : args)
             argv.push_back(a.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (!variant.empty())
-            shared->content = std::make_unique<const ContentSet>(
-                ContentSet::load({base, root / ("toolbar-" + std::string(variant))}, &shared->data));
+        if (!variant.empty()) {
+            std::vector packs{base, root / ("toolbar-" + std::string(variant))};
+            if (variant == "undeclared") packs.push_back(root / "unrelated-toolbar");
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
+        }
         return shared;
     };
     const auto pointer = [&](HudToolbar &toolbar, ButtonManager &buttons, std::string_view id, Uint32 type) {
@@ -146,7 +148,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                  {"hud_hardware", HudToolbar::PackPane{"hacker-elite:hardware-pane"}},
                  {"hud_memory", HudToolbar::PackPane{"hacker-elite:memory-pane"}},
                  {"hud_status", HudToolbar::PackPane{"hacker-elite:status-pane"}},
-                 {"hud_finance", HudAction::Finance}, {"hud_sendmail", HudAction::SendMail}}}) {
+                 {"hud_finance", HudToolbar::PackPane{"hacker-elite:finance-pane"}}, {"hud_sendmail", HudAction::SendMail}}}) {
             toolbar.setSelection(HudAction::None);
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == action && !toolbar.takeRequest(),
@@ -258,9 +260,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("inspect")->bounds.x == 269, "Upgrade did not truncate its stored float displacement");
         toolbar.update(600);
         click(toolbar, buttons, "shortcut");
-        require(toolbar.takeRequest() == HudToolbar::Request{HudAction::Finance},
+        require(toolbar.takeRequest() == HudToolbar::Request{HudToolbar::PackPane{"hacker-elite:finance-pane"}},
                 "Replacement shortcut did not redirect");
-        toolbar.setSelection(HudAction::Finance);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:finance-pane"});
         pixel(toolbar, buttons, "shortcut", {0, 220, 0});
         click(toolbar, buttons, "shortcut");
         require(toolbar.takeRequest() == HudToolbar::Request{HudAction::ConnectionAnalysis},
@@ -277,7 +279,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.update(850);
         require(buttons.get("inspect")->bounds.x == 269, "Reinstalled upgrade did not restart");
         toolbar.removeUpgrade(HudUpgrade::ConnectionAnalysis);
-        toolbar.setSelection(HudAction::Finance);
+        toolbar.setSelection(HudToolbar::PackPane{"hacker-elite:finance-pane"});
         click(toolbar, buttons, "shortcut");
         require(!toolbar.takeRequest() && toolbar.takeError() && messages.visible(),
                 "Replacement bypassed upgrade ownership");
@@ -313,7 +315,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pixel(toolbar, buttons, "hud_hardware", {0, 220, 0});
         check(SDL_RenderPresent(renderer.get()));
     }
-    for (const auto variant : {"bad-tip", "bad-lan"}) {
+    for (const auto variant : {"bad-tip", "bad-lan", "undeclared"}) {
         auto shared = sharedData(variant);
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);

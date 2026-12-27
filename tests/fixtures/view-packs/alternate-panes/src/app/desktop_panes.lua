@@ -17,7 +17,7 @@ local function handle(state, action, launcher, current, overlay)
         host.command("expand", "keep")
     elseif action == "collapse" and overlay == "expanded" then
         host.command("compact", "")
-    elseif action == "finance" then
+    elseif action == "hacker-elite:finance-pane" then
         host.command("reply", "")
     elseif action == "software" then
         if overlay == "expanded" then

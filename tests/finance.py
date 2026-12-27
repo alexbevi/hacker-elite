@@ -136,34 +136,26 @@ def selected_form_fixture(root, base, model, failure):
     shutil.copytree(root / "finance-alternate", folder)
     manifest = json.loads((folder / "manifest.json").read_text())
     manifest["id"] = "finance-selected"
-    entry = dict(model["entry"], replaces="hacker-elite:entry")
+    manifest["requires"].append("desktop-forms-v1")
     finance = model["views"]["finance-pane"]
-    imports = entry["imports"] + finance["imports"]
-    manifest["view_modules"] = {name: model["view_modules"][name] for name in imports}
+    manifest["view_modules"] = {name: model["view_modules"][name] for name in finance["imports"]}
     for module in manifest["view_modules"].values():
         destination = folder / module["script"]
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(base / module["script"], destination)
     manifest["views"] = {
-        "entry": entry,
         "pane-form": {"script": "src/app/pane_form.lua", "replaces": "hacker-elite:desktop-pane-form"},
         "finance": finance,
     }
-    entry_path = folder / entry["script"]
-    entry_path.parent.mkdir(parents=True, exist_ok=True)
-    entry_source = (base / entry["script"]).read_text()
-    stock_route = '["pane.finance"] = form("hacker-elite:finance-pane", "none", "player-accounts"),'
-    assert entry_source.count(stock_route) == 1
-    fixture_route = '["fixture.finance"] = form("finance-selected:finance", "none", "player-accounts"),'
-    selected_entry = entry_source.replace(stock_route, stock_route + "\n    " + fixture_route)
-    entry_path.write_text(selected_entry)
-    (entry_path.parent / "pane_form.lua").write_text("""
+    policy = folder / manifest["views"]["pane-form"]["script"]
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text("""
 return {
     open = function() return "" end,
     compose = function() return "" end,
     handle = function(pane, reason)
-        assert(pane == "finance" and reason == "show")
-        return "fixture.finance"
+        assert(pane == "hacker-elite:finance-pane" and reason == "show")
+        return "finance-selected:finance"
     end,
 }
 """)
@@ -171,11 +163,8 @@ return {
     source = (base / finance["script"]).read_text()
     view_path.write_text(source.replace("finance_title", "selected_finance_title"))
     write_json(folder / "manifest.json", manifest)
-    wrong_source = entry_path.with_name("wrong-source.lua")
-    wrong_route = fixture_route.replace("player-accounts", "gateway-files")
-    wrong_source.write_text(selected_entry.replace(fixture_route, wrong_route))
     candidate = copy.deepcopy(manifest)
-    candidate["views"]["entry"]["script"] = wrong_source.relative_to(folder).as_posix()
+    candidate["views"]["finance"]["desktop_snapshot"] = "gateway-files"
     write_json(folder / "wrong-source.json", candidate)
     for name, script in (
         ("reloaded", source.replace("finance_title", "reloaded_finance_title")),

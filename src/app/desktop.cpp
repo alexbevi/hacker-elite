@@ -2966,6 +2966,9 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                       state, _now, operation, ScriptCancellation{},
                                                       std::move(toolbarSource)));
+        } else if (registeredForm == FinancePane::snapshot) {
+            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                       _now, operation, ScriptCancellation{}, std::move(toolbarSource)));
         } else if (registeredForm) {
             const auto source = [&]() -> LocalFormPane::Source {
                 if (*registeredForm == LocalFormPane::hardwareSnapshot)
@@ -2977,9 +2980,6 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                 throw std::runtime_error("Unsupported local form snapshot");
             };
             next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
-        } else if (route.collection == FinancePane::collection) {
-            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                       _now, operation));
         } else if (route.collection == ConnectionAnalysisPane::collection) {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");

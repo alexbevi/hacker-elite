@@ -116,6 +116,14 @@ const std::string &ContentSet::viewProvider(std::string_view target) const {
     return found->second;
 }
 
+bool ContentSet::canReferenceDesktopForm(std::string_view from, std::string_view target) const {
+    if (!desktopForm(target)) return false;
+    const auto &provider = viewProvider(from);
+    const auto &owner = _catalogs._packs.at(provider.substr(0, provider.find(':')));
+    const std::string pack(target.substr(0, target.find(':')));
+    return pack == owner.identity().id || owner._dependencies.contains(pack);
+}
+
 std::unique_ptr<ScriptProgram> ContentSet::activateView(std::string_view target, std::vector<ScriptHostFunction> host,
                                                         ScriptLimits limits) const {
     const auto &provider = viewProvider(target);

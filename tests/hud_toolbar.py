@@ -12,6 +12,7 @@ from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from hud_header import fixtures as header_fixtures
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
@@ -124,6 +125,17 @@ if __name__ == "__main__":
         invalid = shutil.copytree(Path(temp) / "toolbar-compact", Path(temp) / "toolbar-bad-lan")
         script = invalid / "src/ui/widgets/hud_toolbar.lua"
         script.write_text(script.read_text().replace("370, height - 30", "1024, height - 30"))
+
+        foreign = view_pack(Path(temp), "0.1.0", "unrelated-toolbar", "hud-toolbar")
+        manifest = json.loads((foreign / "manifest.json").read_text())
+        manifest["requires"].append("desktop-forms-v1")
+        manifest["views"]["window"] = {"script": "layout.lua", "desktop_form": True}
+        write_json(foreign / "manifest.json", manifest)
+        (foreign / "layout.lua").write_text("return {}", encoding="utf-8")
+        rejected = shutil.copytree(Path(temp) / "toolbar-compact", Path(temp) / "toolbar-undeclared")
+        script = rejected / "src/ui/widgets/hud_toolbar.lua"
+        script.write_text(script.read_text().replace("hacker-elite:finance-pane", "unrelated-toolbar:window"))
+
         result = subprocess.run(
             [
                 contract,

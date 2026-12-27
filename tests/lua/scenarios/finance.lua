@@ -218,7 +218,7 @@ local function selected_form()
     host.key("F5", false)
   end
   choose_manifest("wrong-source")
-  assert(host.modal() and host.contains(host.diagnostic(), "requires the player-accounts collection"))
+  assert(host.modal() and host.contains(host.diagnostic(), "not registered for this snapshot"))
   assert(host.control(chosen) == old and host.control("linksscreen_link 0") == remote)
   assert(host.account() == original_account and host.bank() == original_bank)
   host.dismiss()

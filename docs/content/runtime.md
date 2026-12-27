@@ -301,7 +301,6 @@ one data source for the authorized operation.
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | `host.collection("connection-systems")` |
 | `pane.composer` | [Mail composer](#mail-composer) | `host.snapshot("mail-draft")` |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
-| `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
 | `hud.header` | [HUD header](#hud-header) | None |
 | `hud.notifications` | [HUD notifications](#hud-notifications) | None |
@@ -1036,10 +1035,12 @@ target and continues through the same checked publication. See the
 
 ### Finance pane
 
-The [desktop pane policy](#desktop-pane-routing) selects the Finance operation.
-The bundled `pane.finance` operation resolves to
-[hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua).
-Finance opens and reloads through the selected operation.
+The bundled toolbar selects the registered
+[hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua)
+with its `player-accounts` snapshot. The
+[desktop pane policy](#desktop-pane-routing) can select another registered
+Finance form with that snapshot. The adapter delivers account and close
+actions directly to the selected form.
 The form receives `compose(state, address, initial, count, _, _, now, previous_count)`.
 Accounts follow saved Player order. The initial call can declare the
 [close sound](#status-pane), frame and loading rows. On later calls
@@ -1630,15 +1631,15 @@ View without changing the local pane. Desktop checks upgrade ownership
 and the current LAN before toggling.
 For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
-input. Pane names are `finance`, `send-mail`
-and `connection-analysis`. The last requires
-the upgrade. Use `none` to close and `software` for the independent launcher.
+input. The named destinations are `send-mail` and `connection-analysis`.
+Connection Analysis requires the upgrade. Use `none` to close and `software` for the independent launcher.
 The [desktop route](#desktop-pane-routing) resolves each built-in request
 before selection changes. Neither `none` nor `software` highlights an icon.
 
 In the base section, `host.toggle_when(form_id)` can bind an image to a
 [registered desktop form](#independently-registered-desktop-forms) in the
-selected toolbar provider's pack. Use the qualified view ID as the
+selected toolbar provider's pack or one of its declared direct dependencies.
+Use the qualified view ID as the
 destination of `navigate`. Desktop opens that form in the local pane slot
 and reports its qualified ID as `selected`. Return `navigate` with `none`
 to close it. Selection changes after the form is prepared successfully.
@@ -2164,7 +2165,8 @@ read-only projection. The registration belongs to the original view target.
 A replacement for that target receives the same bindings. The local
 projections are [`agent-status`](#status-pane) for ratings and completed
 objectives, [`gateway-hardware`](#hardware-pane) for installed
-equipment, and [`gateway-files`](#memory-pane) for Memory's file-bank list.
+equipment, [`gateway-files`](#memory-pane) for Memory's file-bank list, and
+[`player-accounts`](#finance-pane) for Finance's account rows.
 These projections support a compose-time close cue. The host rejects an
 unavailable snapshot before publication.
 

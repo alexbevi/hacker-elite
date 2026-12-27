@@ -10,10 +10,11 @@
 namespace HackerElite {
 class FinancePane final : public LocalPane {
 public:
-    static constexpr std::string_view collection = "player-accounts";
+    static constexpr std::string_view snapshot = "player-accounts";
     FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                 ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
-                std::string_view route, ScriptCancellation cancellation = {});
+                std::string_view route, ScriptCancellation cancellation = {},
+                std::shared_ptr<const ContentSet> retainedContent = {});
     std::string_view routeName() const { return _form->operation; }
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
@@ -52,6 +53,7 @@ private:
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
     bool _failed = false;
+    std::shared_ptr<const ContentSet> _retainedContent;
     std::shared_ptr<GameEntry::Form> _form;
     ViewList _view;
 };

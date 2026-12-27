@@ -593,7 +593,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance");
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane");
             pane.update(1002);
             const auto accepted = buttons.get("finance_account 0")->caption;
             buttons.remove("finance_title");
@@ -619,7 +619,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance");
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane");
             buttons.activate("finance_account 0");
             require(!pane.takeCommand(), "Finance action crossed a shared modal");
         }
@@ -628,7 +628,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         auto cancelled = std::make_shared<std::atomic_bool>(false);
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "pane.finance", cancelled);
+            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane", cancelled);
             const auto row = buttons.get("finance_account 0");
             cancelled->store(true);
             pane.update(100000);
