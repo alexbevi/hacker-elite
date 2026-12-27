@@ -801,6 +801,7 @@ returns `"window"` and declares each control role once.
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
 | `caption(recipe, key, millisPerGrapheme)` | Declare a `status.*` caption recipe with a qualified catalog key and reveal delay. Zero displays the full caption immediately. |
 | `work_captions()` | Opt in to selecting recipes from the ordered [Log Deleter and Log Undeleter work samples](logs.md#log-tool-views). |
+| `work_progress_policy()` | With work captions enabled, let the sample handler choose when to update the progress bar. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |

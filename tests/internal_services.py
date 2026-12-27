@@ -50,6 +50,8 @@ def variants(root, base, test_machine=False):
         widget.write_text(widget.read_text()
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
             .replace("host.move_duration(1000)", "host.move_duration(200)")
+            .replace("slot >= 0 and completed ~= previousCompleted",
+                     "slot >= 0 and completed ~= previousCompleted and completed == required")
             .replace('host.border("normal", 0.2, 0.2, 0.4, 0.3, 0.3, 0.5)',
                      'host.border("normal", 0.45, 0.1, 0.1, 0.95, 0.1, 0.1)')
             .replace('host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)',

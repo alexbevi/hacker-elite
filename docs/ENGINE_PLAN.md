@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move log-tool progress retention into the pack views.**
-Use the ordered work samples to let Log Deleter and Log Undeleter choose when
-to update or retain the progress bar. Preserve the native reset behavior and
-x87 width conversions. Keep clipping and drawing in the shared renderer.
+**Move File Deleter's work presentation into the pack view.**
+Let the view select phase captions and choose which work counters to display.
+Preserve the native distinction between target, deletion and finished phases.
+Keep checked publication and width conversion in the native adapter.
 
 ## Desktop and core simulation priorities
 

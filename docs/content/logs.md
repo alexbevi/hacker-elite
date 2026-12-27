@@ -544,7 +544,7 @@ tooltip. Targeting moves the panel to the clicked row over 1000 ms while work
 advances.
 
 Views that declare `work_captions()` choose work recipes through
-`handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent)`.
+`handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent, previousCompleted, required, completed)`.
 C++ calls it for each ordered sample using one VM for the prepared update.
 It supplies phase and outcome names, the physical slot and the deletion cursor
 and extent. Recovery supplies zero for cursor and extent. Return a declared
@@ -555,9 +555,13 @@ initial caption. Older views keep the legacy phase mapping.
 The adapter preflights each requested caption in order, including intermediate
 captions in a batched update. The last successful request becomes visible on
 publication. Captions and bank edits publish together after validation.
-The rule's terminal reset retains the last bar width. The adapter applies native
-x87 truncation to the authored extent, including integer-indefinite for a zero
-custom divisor. Computer,
+A view that declares `work_progress_policy()` may call `update_progress()` once
+per sample with a nonnegative slot to display that sample's required and completed
+counts. Omit the call to retain the last displayed counts. The bundled views
+update when completed work changes and retain the bar at terminal reset. Older
+views use the same retention rule in the adapter. C++ applies native x87
+truncation to the authored extent, including integer-indefinite for a zero custom
+divisor. Computer,
 NPC-account and current-account logs share each tool's typed task.
 The `remote.logs.denied.*` and `remote.logs.unsupported.body` catalog entries
 supply the corresponding log-access errors.

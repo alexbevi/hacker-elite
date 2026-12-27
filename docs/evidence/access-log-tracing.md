@@ -586,6 +586,10 @@ divides in x87 precision, multiplies by the float 120 constant, changes the
 control word to truncation, writes progress width through FISTP, then restores
 the original control word. The shared C++ progress helper preserves that
 calculation. The decompiler's ROUND spelling does not establish nearest rounding.
+Reinspection of the deletion and recovery Tick routines at revision
+`1792877132011:0c9fe5fc:47` confirmed that work writes the width and the terminal
+reset keeps it. The [pack views](../content/logs.md#log-tool-views) decide when
+to display a work sample. C++ applies the native width conversion.
 
 ## Log Modifier commit
 

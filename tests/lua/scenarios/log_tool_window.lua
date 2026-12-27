@@ -71,6 +71,8 @@ local function retarget()
   host.mouse(target, false)
   host.tick(100)
   assert(host.completed() > 0, "Work waited for the replacement movement")
+  assert(host.progress_width(150) < 150 and host.bounds(progress, "w") == 150,
+         "Replacement view did not retain the previous width during partial work")
   assert(host.bounds(title, "y") ~= target_y, "Movement finished before its declared duration")
   host.set_speed(0)
   local work = host.completed()

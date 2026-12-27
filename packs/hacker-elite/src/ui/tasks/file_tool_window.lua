@@ -60,7 +60,10 @@ end
 
 local function logTool(ui, phases, workCaption)
     local view = create("software/log.tif", function()
-        if workCaption then host.work_captions() end
+        if workCaption then
+            host.work_captions()
+            host.work_progress_policy()
+        end
         targetControls()
         host.version_tooltip("title", ui .. "title")
         host.tooltip("progress", ui .. "progress.tooltip")
@@ -70,7 +73,13 @@ local function logTool(ui, phases, workCaption)
             host.caption(key, ui .. key, phase[2])
         end
     end, {opacity = -1, fit = false})
-    view.handle = workCaption or empty
+    if workCaption then
+        function view.handle(version, previous, phase, outcome, slot, previousCursor, cursor, extent,
+                             previousCompleted, required, completed)
+            if slot >= 0 and completed ~= previousCompleted then host.update_progress() end
+            return workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)
+        end
+    end
     return view
 end
 
