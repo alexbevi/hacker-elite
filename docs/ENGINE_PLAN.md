@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier type cycling into the pack view.**
-Use the view's declared type order for the editor's Next Type action. Preserve
-the native default order and destination labels. Check wraparound, a replacement
-order, and an open editor's draft through view reload. Keep type validation in
-the checked commit path.
+**Move file-tool travel duration into the pack views.**
+Let the shared file-tool view declare how long its panel moves toward a selected
+row. Preserve defaults and keep elapsed-time interpolation and input lifetime in
+C++. Check a replacement duration while work is active and reload during movement.
 
 ## Desktop and core simulation priorities
 

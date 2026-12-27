@@ -204,7 +204,8 @@ def variants(root, base, test_machine=False):
     manifest = json.loads((modifier / "manifest.json").read_text())
     revised = (source.replace("275, 122, 0x1c1e31", "300, 132, 0x23365a")
                .replace('"from", 82, 12, 176', '"from", 90, 12, 190')
-               .replace('ui .. "editor.commit"', '"modifier-layout:submit"'))
+               .replace('ui .. "editor.commit"', '"modifier-layout:submit"')
+               .replace('{6, "transfer-to"}, {7, "transfer-from"}', '{7, "transfer-from"}, {6, "transfer-to"}'))
     for name, editor in (("replacement", revised), ("invalid", revised.replace('90, 12, 190', '290, 12, 190'))):
         manifest["views"]["window"]["script"] = name + ".lua"
         write_json(modifier / (name + ".json"), manifest)

@@ -624,6 +624,9 @@ the work indicator. The live task requires the captured access epoch and a
 matching row throughout work to avoid editing a different row after compaction
 or reconnecting. The native path checks the index and Player connection.
 The existing world/page publication guard covers both copies of the edit.
+The [pack view](../content/logs.md#log-modifier-view) declares the editor's type
+cycle. Read-only reinspection of NextTypeClick at revision
+`1792877132011:0c9fe5fc:47` confirmed the native increment and wrap after 7.
 Earned framing claims are still open.
 
 ## Investigation admission

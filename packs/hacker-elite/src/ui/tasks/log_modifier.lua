@@ -14,10 +14,13 @@ local function editor()
     host.editor_label("type", 12, 77, 66, ui .. "editor.type")
     host.editor_label("type-value", 87, 77, 169, "")
     host.editor_label("submit", 182, 105, 75, ui .. "editor.commit")
-    local types = {"deleted", "generic", "action", "connection", "closed", "opened",
-        "routed", "transfer-to", "transfer-from"}
-    for i, name in ipairs(types) do
-        host.editor_type(i - 2, ui .. "editor.type." .. name, name == "opened" or name == "routed")
+    local types = {
+        {-1, "deleted"}, {0, "generic"}, {1, "action"}, {2, "connection"}, {3, "closed"},
+        {4, "opened", true}, {5, "routed", true}, {6, "transfer-to"}, {7, "transfer-from"},
+    }
+    for _, entry in ipairs(types) do
+        local id, name, destination = table.unpack(entry)
+        host.editor_type(id, ui .. "editor.type." .. name, destination == true)
     end
 end
 

@@ -5,8 +5,9 @@ local function reload()
   local panel = "logmodifier_editor" .. suffix
   local source = "logmodifier_fromip" .. suffix
   local submit = "logmodifier_commit" .. suffix
+  local kind = "logmodifier_type" .. suffix
   local progress = "logmodifier_progress" .. suffix
-  local fields = {source, "logmodifier_data1" .. suffix, "logmodifier_type" .. suffix}
+  local fields = {source, "logmodifier_data1" .. suffix, kind}
   local original = {}
   for _, id in ipairs(fields) do
     original[id] = {control = host.control(id), text = host.caption(id)}
@@ -20,6 +21,19 @@ local function reload()
       assert(host.control(id) == prior.control and host.caption(id) == prior.text)
     end
   end
+
+  local function cycle(first, second)
+    assert(host.caption(kind) == "Connection routed")
+    for _, label in ipairs({first, second, "Deleted", "Other", "Action", "Connection established",
+                            "Connection closed", "Connection opened", "Connection routed"}) do
+      host.mouse(kind, true)
+      host.mouse(kind, false)
+      assert(host.caption(kind) == label)
+    end
+    draft_is_intact()
+  end
+
+  cycle("Transfer sent", "Transfer received")
 
   host.select_manifest("modifier-layout", "invalid")
   host.move(source)
@@ -38,6 +52,7 @@ local function reload()
   assert(host.bounds(panel, "w") == 300 and host.bounds(source, "x") == x + 90)
   assert(host.caption(submit) == "Apply draft")
   assert(host.rgb(x + 4, y + 4) == 0x23365a)
+  cycle("Transfer received", "Transfer sent")
   return nil
 end
 

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <vector>
 
 namespace HackerElite {
 namespace {
@@ -76,6 +77,7 @@ struct EditorLayout {
     std::array<std::string, EditorLabelCount> labelKeys;
     std::array<std::string, 9> typeKeys;
     std::array<bool, 9> destinationLabel{};
+    std::array<int, 9> nextType{};
     Rgb background{}, field{}, active{}, ink{};
 };
 
@@ -103,6 +105,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
+    std::vector<int> typeOrder;
     const auto tooltip = [&](auto values, bool versioned) -> ScriptValue {
         auto &control = layout.controls[roleIndex(controlRoles, string(values[0]))];
         if (!control.tooltip.empty() || string(values[1]).empty()) throw std::runtime_error("Invalid file window tooltip");
@@ -202,12 +205,14 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             return {};
         }},
         {"editor_type", {Integer, String, Boolean}, Nil, [&](auto values) -> ScriptValue {
-            const auto index = number(values[0], -1, 7) + 1;
+            const auto type = number(values[0], -1, 7);
+            const auto index = type + 1;
             auto &key = layout.editor.typeKeys[index];
             if (kind != FileToolKind::LogModifier || !key.empty() || string(values[1]).empty())
                 throw std::runtime_error("Invalid file editor type label");
             key = string(values[1]);
             layout.editor.destinationLabel[index] = std::get<bool>(values[2]);
+            typeOrder.push_back(type);
             return {};
         }},
     });
@@ -242,6 +247,8 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             !std::ranges::all_of(editor.labels, fits) ||
             std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
             throw std::runtime_error("Incomplete file editor layout");
+        for (std::size_t i = 0; i < typeOrder.size(); ++i)
+            layout.editor.nextType[typeOrder[i] + 1] = typeOrder[(i + 1) % typeOrder.size()];
     }
     return layout;
 }
@@ -376,7 +383,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto weak = weak_from_this();
         editor[Type]->on(PointerAction::Up, [weak](Button &button) {
             if (const auto self = weak.lock(); self && self->input && self->active()) {
-                self->editedType = self->editedType == 7 ? -1 : self->editedType + 1;
+                self->editedType = self->editorView->layout.nextType[self->editedType + 1];
                 button.caption = self->editorView->types[self->editedType + 1];
             }
         });

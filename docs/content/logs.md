@@ -458,11 +458,11 @@ and checked submission.
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
-| `editor_type(value, key, destination_label)` | A catalog label for each type from −1 through 7. The boolean chooses whether the second field uses the `to` or `details` label. |
+| `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. Next Type follows declaration order and wraps to the first entry. The boolean chooses whether the second field uses the `to` or `details` label. |
 
-Development reload can move or restyle the live form while preserving the current
-field values and selected type. A rejected replacement leaves the accepted form
-and the task's draft available.
+Development reload can move, restyle or reorder the live form while preserving
+field values and the selected type ID. The next click follows the newly accepted
+order. A rejected replacement leaves the prior form and draft available.
 
 ### Live log tools
 
