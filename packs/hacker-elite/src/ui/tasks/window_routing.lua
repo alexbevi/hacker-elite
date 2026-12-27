@@ -20,6 +20,11 @@ local layouts = {
   ["revelation-tracker"] = "hacker-elite:revelation-tracker-window",
 }
 
+local device_layouts = {
+  ["motion-sensor"] = "hacker-elite:motion-sensor-window",
+  ["self-destruct"] = "hacker-elite:gateway-confirmation-window",
+}
+
 local raise_on_reopen = {
   ["voice-analyser"] = true,
   ["ip-lookup"] = true,
@@ -43,7 +48,7 @@ local raise_when_selected = {
   ["log-modifier"] = true,
 }
 
-local function handle(capability, phase, visible, following, running)
+local function handle(capability, phase, visible, following, running, device_kind)
   if phase == "focus" and visible then
     host.command(focus[capability] or "select", "")
   elseif phase == "close" and visible then
@@ -54,7 +59,11 @@ local function handle(capability, phase, visible, following, running)
     end
   elseif phase == "launch" or phase == "reopen" then
     if not visible then
-      host.command("show", layouts[capability] or "")
+      local target = layouts[capability]
+      if capability == "gateway.device" then
+        target = device_layouts[device_kind]
+      end
+      host.command("show", target or "")
     elseif phase == "reopen" and raise_on_reopen[capability] then
       host.command("raise", "")
     end

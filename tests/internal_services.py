@@ -163,7 +163,7 @@ def variants(root, base, test_machine=False):
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_layout.lua", root / "log_modifier_layout.lua")
     router = "task-window-routing"
     routes = (base / model["views"][router]["script"]).read_text()
-    prefix = "local function handle(capability, phase, visible, following, running)\n"
+    prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"
     keep_editor = '  if phase == "close" and capability == "log-modifier" then return capability end\n'
     folder = view_pack(root, model["version"], "logs-modifier-keep-editor", router)
     (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_editor))

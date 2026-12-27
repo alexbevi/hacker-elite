@@ -126,7 +126,7 @@ if __name__ == "__main__":
         model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
-        prefix = "local function handle(capability, phase, visible, following, running)\n"
+        prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"
         custom = """  if capability == "security-bypass" and visible then
     if phase == "focus" then
       host.command("raise", "")

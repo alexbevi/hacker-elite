@@ -60,7 +60,7 @@ return {open = empty, compose = compose, handle = empty}
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/defrag.lua', root / 'defrag.lua')
         router = 'task-window-routing'
         routes = (base / model['views'][router]['script']).read_text()
-        prefix = 'local function handle(capability, phase, visible, following, running)\n'
+        prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'
         guard = '  if capability == "defrag" and phase == "close" then return capability end\n'
         folder = view_pack(root, model['version'], 'defrag-close-policy', router)
         (folder / 'layout.lua').write_text(routes.replace(prefix, prefix + guard))

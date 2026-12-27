@@ -329,7 +329,7 @@ private:
     void presentPasswordBreaker(TaskHandle task, std::string target);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
-    void presentGatewayDevice(TaskHandle task);
+    void presentGatewayDevice(TaskHandle task, std::string target);
     void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceSecurityBypasses(std::uint32_t now);
     void serviceGatewayDevices();

@@ -4,6 +4,7 @@ local function cases()
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
   host.test("foreground", "hacker-elite:task-window-routing", "")
+  host.test("devices", "hacker-elite:task-window-routing", "")
   return nil
 end
 
@@ -70,4 +71,20 @@ local function foreground()
   return nil
 end
 
-return {cases = cases, route = route, windows = windows, foreground = foreground}
+local function devices()
+  local function expect_route(kind, phase, visible, action, target)
+    assert(host.handle_with_kind("gateway.device", phase, visible, false, false, kind) == "gateway.device")
+    assert(host.command() == action and host.argument() == target)
+  end
+  for kind, target in pairs({
+    ["motion-sensor"] = "hacker-elite:motion-sensor-window",
+    ["self-destruct"] = "hacker-elite:gateway-confirmation-window",
+  }) do
+    expect_route(kind, "launch", false, "show", target)
+    expect_route(kind, "reopen", false, "show", target)
+    expect_route(kind, "reopen", true, "raise", "")
+  end
+  return nil
+end
+
+return {cases = cases, route = route, windows = windows, foreground = foreground, devices = devices}

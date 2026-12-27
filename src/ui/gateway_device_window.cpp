@@ -9,8 +9,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view sensorView = "hacker-elite:motion-sensor-window";
-constexpr std::string_view confirmationView = "hacker-elite:gateway-confirmation-window";
 constexpr std::array<std::string_view, 3> controlRoles{"title", "confirm", "cancel"};
 constexpr std::array<std::string_view, 2> revealRoles{"armed", "missing"};
 
@@ -27,9 +25,9 @@ void check(bool ok) {
 
 GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
-    GameSession &session, TaskHandle task, bool localized)
+    GameSession &session, TaskHandle task, bool localized, std::string target)
     : _renderer(renderer), _data(data), _content(content), _locale(std::move(locale)), _fonts(fonts),
-      _session(session), _task(task), _reference(!localized && _locale == "en"),
+      _session(session), _task(task), _target(std::move(target)), _reference(!localized && _locale == "en"),
       _controls(data, content.catalogs(), fonts, _locale, localized, {&buttons, &messages}),
       _backgrounds(renderer, theme), _text(renderer, fonts, theme), _titleReveal(data) {
     const auto *device = session.gatewayDevice(task);
@@ -53,8 +51,8 @@ bool GatewayDeviceWindow::active() const {
            });
 }
 
-std::string GatewayDeviceWindow::openView(std::string_view view) const {
-    auto state = _content.invokeView(view, "open", {}, {});
+std::string GatewayDeviceWindow::openView() const {
+    auto state = _content.invokeView(_target, "open", {}, {});
     if (state.empty() || state.size() > 256)
         throw std::runtime_error("Invalid Gateway device view state");
     return state;
@@ -75,11 +73,11 @@ void GatewayDeviceWindow::composeConfirmation() {
     };
     std::array<std::optional<Control>, controlRoles.size()> controls;
     std::array<std::optional<TitleReveal>, revealRoles.size()> titles;
-    const std::array<ScriptValue, 1> args{openView(confirmationView)};
+    const std::array<ScriptValue, 1> args{openView()};
     const auto message = [&](const ScriptValue &value) {
-        return _content.viewText(confirmationView, _locale, ViewArguments::string(value));
+        return _content.viewText(_target, _locale, ViewArguments::string(value));
     };
-    const auto result = _content.invokeView(confirmationView, "compose", args, {
+    const auto result = _content.invokeView(_target, "compose", args, {
         {"control", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [&](auto values) -> ScriptValue {
             auto &control = controls[roleIndex(controlRoles, values[0])];
             if (control) throw std::runtime_error("Duplicate Gateway confirmation control");
@@ -143,11 +141,11 @@ void GatewayDeviceWindow::showMissingDevice(std::uint32_t now) {
 }
 void GatewayDeviceWindow::composeSensor() {
     using enum ScriptKind;
-    _sensorState = openView(sensorView);
+    _sensorState = openView();
 
     std::optional<SDL_Rect> bounds;
     const std::array<ScriptValue, 1> args{_sensorState};
-    const auto result = _content.invokeView(sensorView, "compose", args, {
+    const auto result = _content.invokeView(_target, "compose", args, {
         {"indicator", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](auto values) -> ScriptValue {
             if (bounds) throw std::runtime_error("Expected one Motion Sensor indicator");
             bounds = ViewArguments::region(values);
@@ -164,11 +162,11 @@ void GatewayDeviceWindow::updateSensorAppearance(std::string_view phase, std::in
     std::optional<Rgb> fill;
     std::string tooltip;
     const std::array<ScriptValue, 3> args{_sensorState, std::string(phase), std::int64_t(proximity)};
-    const auto result = _content.invokeView(sensorView, "handle", args, {
+    const auto result = _content.invokeView(_target, "handle", args, {
         {"appearance", {Integer, String}, Nil, [&](auto values) -> ScriptValue {
             if (fill) throw std::runtime_error("Expected one Motion Sensor appearance");
             fill = ViewArguments::packedColor(values[0]);
-            tooltip = _content.viewText(sensorView, _locale, ViewArguments::string(values[1])).message.text;
+            tooltip = _content.viewText(_target, _locale, ViewArguments::string(values[1])).message.text;
             _controls.buttons().validateTooltip(tooltip);
             return {};
         }}

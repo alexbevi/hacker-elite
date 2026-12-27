@@ -366,8 +366,9 @@ for changing the mounted model.
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
 files through the task registry. C++ handles the confirmation state and its
-checked device operations. The [desktop task router](runtime.md#desktop-task-window-routing) decides
-whether to accept dismissal. Clicking the sensor, choosing No, or
+checked device operations. The [desktop task router](runtime.md#desktop-task-window-routing)
+selects the indicator or confirmation view for the driver on launch or reopen.
+It also decides whether to accept dismissal. Clicking the sensor, choosing No, or
 acknowledging a missing-device message sends a close request.
 
 The selected [Motion Sensor view](../../packs/hacker-elite/src/ui/tasks/motion_sensor.lua)

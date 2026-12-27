@@ -39,7 +39,7 @@ if __name__ == "__main__":
         )
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
-        prefix = "local function handle(capability, phase, visible, following, running)\n"
+        prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"
         ignore = '  if capability == "tutorial" and (phase == "focus" or phase == "close") then return capability end\n'
         policy = view_pack(root, version, "retain-tutorial", router)
         (policy / "layout.lua").write_text(routes.replace(prefix, prefix + ignore), encoding="utf-8")

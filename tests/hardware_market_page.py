@@ -43,6 +43,24 @@ def fixture(root, base):
         .replace('key .. "missing", 50', '"confirmation-view:missing", 80'),
         encoding="utf-8",
     )
+    router_id = "task-window-routing"
+    routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
+    router = view_pack(root, model["version"], "device-router", router_id)
+    manifest = json.loads((router / "manifest.json").read_text())
+    for folder in (sensor, confirmation):
+        view_manifest = json.loads((folder / "manifest.json").read_text())
+        del view_manifest["views"]["window"]["replaces"]
+        write_json(folder / "manifest.json", view_manifest)
+        manifest["dependencies"][folder.name] = view_manifest["version"]
+    write_json(router / "manifest.json", manifest)
+    (router / "layout.lua").write_text(
+        routes.replace('"hacker-elite:motion-sensor-window"', '"sensor-view:window"')
+        .replace('"hacker-elite:gateway-confirmation-window"', '"confirmation-view:window"')
+        .replace('  if phase == "focus" and visible then',
+                 '  if phase == "launch" and device_kind == "motion-sensor" then return capability end\n'
+                 '  if phase == "focus" and visible then'),
+        encoding="utf-8",
+    )
     with ZipFile(root / "graphics.dat", "a") as archive:
         theme = archive.read("graphics/theme.txt").decode()
         for icon, name in enumerate(("cpu", "memory", "modem", "security", "exit")):

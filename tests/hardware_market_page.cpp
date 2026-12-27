@@ -83,12 +83,25 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
 
     click("okbutton 0 0 127.0.0.1");
     desktop.update(now += 1000);
+    const auto reopen = [&] {
+        desktop.update(++now);
+        require(bool(desktop.buttons().get("svb_priority 0")), "Gateway device has no CPU row");
+        desktop.buttons().activate("svb_priority 0");
+        desktop.update(++now);
+        require(!desktop.takeError(), "CPU reopen rejected the Gateway device route");
+    };
     const auto sensor = "motionsensor_main " + launch("Motion_Sensor");
+    if (custom) {
+        require(!desktop.buttons().get(sensor), "Deferred indicator appeared on launch");
+        reopen();
+    }
     const auto sensorButton = desktop.buttons().get(sensor);
     const SDL_Rect expected = custom ? SDL_Rect{277, 35, 43, 7} : SDL_Rect{280, 20, 40, 5};
     require(sensorButton && SDL_RectsEqual(&sensorButton->bounds, &expected) &&
                 sensorButton->tooltip == "Shows the status of the Motion Sensor on your gateway",
             "Motion Sensor did not open with its selected layout and initial tooltip");
+    reopen();
+    require(desktop.buttons().get(sensor) == sensorButton, "CPU reopen replaced the indicator");
     const auto pixel = [&](int x, int y) {
         desktop.draw();
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
@@ -123,6 +136,8 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     require(confirmation && SDL_RectsEqual(&confirmation->bounds, &titleBounds) &&
                 confirmation->caption == (custom ? "Confirm?" : "Nuke Gateway?"),
             "Gateway dialog ignored the selected confirmation layout");
+    reopen();
+    require(desktop.buttons().get(confirmation->id()) == confirmation, "CPU reopen replaced the confirmation");
     click("gatenuke_yes " + nuke);
     desktop.update(now += 500);
     const std::string_view armedCaption = custom ? "Continue?" : "Are you sure?";
@@ -416,7 +431,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     if (custom)
         arguments.insert(arguments.end(), {"--pack", utf8(root / "custom"), "--pack", utf8(root / "parts"),
                                            "--pack", utf8(root / "sensor-view"), "--pack", utf8(root / "confirmation-view"),
-                                           "--dev-pack", utf8(base)});
+                                           "--pack", utf8(root / "device-router"), "--dev-pack", utf8(base)});
     std::vector<char *> argv;
     for (auto &value : arguments) argv.push_back(value.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);

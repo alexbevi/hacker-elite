@@ -18,7 +18,7 @@ public:
     GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                         std::string locale, const FontSet &fonts, const Theme &theme,
                         ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                        TaskHandle task, bool localized);
+                        TaskHandle task, bool localized, std::string target);
     ~GatewayDeviceWindow() override;
 
     TaskHandle task() const override { return _task; }
@@ -37,7 +37,7 @@ private:
         CatalogSelection label;
         std::uint32_t duration = 0;
     };
-    std::string openView(std::string_view view) const;
+    std::string openView() const;
     void bind(Button &button, Request action);
     void composeConfirmation();
     void revealTitle(Phase phase, std::uint32_t now);
@@ -52,6 +52,7 @@ private:
     const FontSet &_fonts;
     GameSession &_session;
     TaskHandle _task;
+    std::string _target;
     bool _reference, _sensor;
     Phase _phase = Phase::Ready;
     std::int32_t _proximity = 0;

@@ -33,7 +33,13 @@ ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValu
     return choice;
 }
 
-ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase, bool visible) {
+ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase,
+                           bool visible, std::string_view deviceKind = {}) {
+    if (!deviceKind.empty()) {
+        const std::array<ScriptValue, 6> args{
+            std::string(capability), std::string(phase), visible, false, false, std::string(deviceKind)};
+        return taskWindowRoute(content, args);
+    }
     const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
     return taskWindowRoute(content, args);
 }
@@ -4098,10 +4104,10 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
         *_session, task, now, std::move(target)));
 }
-void Desktop::presentGatewayDevice(TaskHandle task) {
+void Desktop::presentGatewayDevice(TaskHandle task, std::string target) {
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
+        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized, std::move(target)));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
@@ -4121,15 +4127,15 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     presentTaskWindow(handle, now, TaskWindowEntry::Reopen);
 }
 void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry) {
-    enum class Layout { Native, Script };
     const bool reopening = entry == TaskWindowEntry::Reopen;
     auto *tasks = _session->tasks();
     if (!tasks || !tasks->contains(handle) || !tasks->active()) return;
 
-    const auto present = [&](std::string_view capability, auto &&create, Layout layout = Layout::Native) {
+    const auto present = [&](std::string_view capability, auto &&create, std::string_view deviceKind = {}) {
         try {
             const bool visible = _taskWindows.find(handle) != nullptr;
-            auto choice = taskWindowRoute(*_shared->content, capability, reopening ? "reopen" : "launch", visible);
+            auto choice = taskWindowRoute(*_shared->content, capability, reopening ? "reopen" : "launch",
+                                          visible, deviceKind);
             if (!choice.command) return;
 
             auto &[action, target] = *choice.command;
@@ -4137,8 +4143,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                 _taskWindows.raiseToFront(handle);
                 return;
             }
-            const bool compatibleLayout = layout == Layout::Script ? !target.empty() : target.empty();
-            if (action != "show" || visible || !compatibleLayout)
+            if (action != "show" || visible || target.empty())
                 throw std::runtime_error("Incompatible task window route");
             std::string windowCapability(capability);
             create(std::move(target));
@@ -4151,54 +4156,47 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
     };
 
     if (auto fileTool = sessionFileTool(*_session, handle)) {
-        const auto routeFileTool = [&](std::string_view capability, Layout layout = Layout::Native) {
+        const auto routeFileTool = [&](std::string_view capability) {
             present(capability, [&](std::string target) {
                 presentFileTool(std::move(*fileTool), now, std::move(target), capability);
-            }, layout);
+            });
         };
         switch (fileTool->kind) {
-        case FileToolKind::Copier: return routeFileTool("file-copier", Layout::Script);
-        case FileToolKind::Deleter: return routeFileTool("file-deleter", Layout::Script);
-        case FileToolKind::Defrag: return routeFileTool("defrag", Layout::Script);
-        case FileToolKind::Decrypter: return routeFileTool("decrypter", Layout::Script);
-        case FileToolKind::LogDeleter: return routeFileTool("log-deleter", Layout::Script);
-        case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter", Layout::Script);
-        case FileToolKind::LogModifier: return routeFileTool("log-modifier", Layout::Script);
+        case FileToolKind::Copier: return routeFileTool("file-copier");
+        case FileToolKind::Deleter: return routeFileTool("file-deleter");
+        case FileToolKind::Defrag: return routeFileTool("defrag");
+        case FileToolKind::Decrypter: return routeFileTool("decrypter");
+        case FileToolKind::LogDeleter: return routeFileTool("log-deleter");
+        case FileToolKind::LogUndeleter: return routeFileTool("log-undeleter");
+        case FileToolKind::LogModifier: return routeFileTool("log-modifier");
         }
     }
     if (_session->voiceAnalyser(handle))
-        present("voice-analyser", [&](std::string target) { presentVoiceAnalyser(handle, now, std::move(target)); },
-                Layout::Script);
+        present("voice-analyser", [&](std::string target) { presentVoiceAnalyser(handle, now, std::move(target)); });
     else if (_session->ipLookup(handle))
-        present("ip-lookup", [&](std::string target) { presentIpLookup(handle, now, std::move(target)); }, Layout::Script);
+        present("ip-lookup", [&](std::string target) { presentIpLookup(handle, now, std::move(target)); });
     else if (_session->agentDirectory(handle))
-        present("agent-directory", [&](std::string target) { presentAgentDirectory(handle, now, std::move(target)); },
-                Layout::Script);
+        present("agent-directory", [&](std::string target) { presentAgentDirectory(handle, now, std::move(target)); });
     else if (_session->revelationTracker(handle))
-        present("revelation-tracker", [&](std::string target) { presentRevelationTracker(handle, now, std::move(target)); },
-                Layout::Script);
+        present("revelation-tracker", [&](std::string target) { presentRevelationTracker(handle, now, std::move(target)); });
     else if (_session->traceTracker(handle))
-        present("trace-tracker", [&](std::string target) { presentTraceTracker(handle, now, std::move(target)); },
-                Layout::Script);
-    else if (_session->gatewayDevice(handle))
-        present("gateway.device", [&](std::string) { presentGatewayDevice(handle); });
-    else if (_session->securityBypass(handle))
-        present("security-bypass", [&](std::string target) { presentSecurityBypass(handle, now, std::move(target)); },
-                Layout::Script);
+        present("trace-tracker", [&](std::string target) { presentTraceTracker(handle, now, std::move(target)); });
+    else if (const auto *device = _session->gatewayDevice(handle)) {
+        const auto kind = device->kind == GatewaySecurityDevice::MotionSensor ? "motion-sensor" : "self-destruct";
+        present("gateway.device", [&](std::string target) { presentGatewayDevice(handle, std::move(target)); }, kind);
+    } else if (_session->securityBypass(handle))
+        present("security-bypass", [&](std::string target) { presentSecurityBypass(handle, now, std::move(target)); });
     else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))
-        present("progress-tool", [&](std::string target) { presentProgressTool(handle, now, std::move(target)); },
-                Layout::Script);
+        present("progress-tool", [&](std::string target) { presentProgressTool(handle, now, std::move(target)); });
     else if (_session->decypher(handle))
-        present("decypher", [&](std::string target) { presentDecypher(handle, now, std::move(target)); },
-                Layout::Script);
+        present("decypher", [&](std::string target) { presentDecypher(handle, now, std::move(target)); });
     else if (_session->passwordBreaker(handle))
-        present("password-breaker", [&](std::string target) { presentPasswordBreaker(handle, std::move(target)); },
-                Layout::Script);
+        present("password-breaker", [&](std::string target) { presentPasswordBreaker(handle, std::move(target)); });
     else if (_session->tutorial(handle))
         present("tutorial", [&](std::string target) {
             const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
             presentTutorial(handle, now, std::move(target), observation);
-        }, Layout::Script);
+        });
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     if (_gatewayLossPublication) {
