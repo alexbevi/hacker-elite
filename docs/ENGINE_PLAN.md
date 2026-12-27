@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop pane forms in Lua.**
-Move local pane operation selection into the existing desktop pane policy.
-Check that an invalid replacement leaves the active pane, mail draft and
-toolbar selection intact.
+**Select desktop overlay forms in Lua.**
+Move Software Launcher and gateway layout operation selection into the pack.
+Check that a failed overlay leaves the local pane and the accepted overlay
+stack intact.
 
 ## Desktop and core simulation priorities
 

@@ -326,7 +326,7 @@ private:
     enum class PaneHandoff { Keep, Retire };
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
     InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
-    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source);
+    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source, std::string_view operation = {});
     void installLocal(HudAction pane, const MailPrefill *reply = nullptr);
     void showSoftware();
     void retireLocal();

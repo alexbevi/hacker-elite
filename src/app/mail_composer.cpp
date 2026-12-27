@@ -80,9 +80,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     Rgb foreground, hover, pressed;
 
     State(SDL_Renderer &r, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &b, MessageBox &m,
-          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token)
+          GameSession &s, const SessionDraft &draft, std::uint32_t time, ScriptCancellation token, std::string_view route)
         : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&shared.data),
-          form(content, MailComposer::operation, "", "Composer"), fonts(&shared.assets->fonts),
+          form(content, route, "", "Composer"), fonts(&shared.assets->fonts),
           theme(&shared.assets->theme), buttons(&b), messages(&m), session(&s), locale(shared.locale),
           agent(s.state()->profile.registration.name), revision(s.revision()), claims(draft.claims),
           reference(!shared.localized && locale == "en"), now(time), cancellation(std::move(token)),
@@ -499,7 +499,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
 MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                            ButtonManager &buttons, MessageBox &messages, GameSession &session,
                            const SessionDraft &initial, std::uint32_t now, ScriptCancellation cancellation,
-                           const MailPrefill *prefill) {
+                           const MailPrefill *prefill, std::string_view route) {
     if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
     session.state()->validate(content);
@@ -508,11 +508,13 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const CatalogLoginData &share
     validate(shared.data, initial.subject, byteLimits[1]);
     validate(shared.data, initial.body, byteLimits[2]);
     _state = std::make_shared<State>(renderer, shared, content, buttons, messages, session, initial, now,
-                                     std::move(cancellation));
+                                     std::move(cancellation), route);
     ButtonManager::Replacement transaction(buttons, {});
     _state->compose(shared, initial, prefill);
     transaction.commit(ButtonManager::Replacement::Interaction::Retain);
 }
+std::string_view MailComposer::routeName() const { return _state->form.operation; }
+
 void MailComposer::reload(const CatalogLoginData &shared, const ContentSet &content, std::uint32_t now) {
     auto &old = *_state;
     if (!old.live() || !old.registered() || old.requested || old.sendRequest)
@@ -522,7 +524,7 @@ void MailComposer::reload(const CatalogLoginData &shared, const ContentSet &cont
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(*old.buttons, registrations());
     auto next = std::make_shared<State>(*old.renderer, shared, content, *old.buttons, *old.messages, *old.session,
-                                        draft, now, old.cancellation);
+                                        draft, now, old.cancellation, old.form.operation);
     next->compose(shared, draft, nullptr);
     for (std::size_t i = 0; i < old.captions.size(); ++i)
         if (old.captions[i] && old.captions[i]->active())

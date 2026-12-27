@@ -17,7 +17,9 @@ public:
     // Optional prefill is borrowed only during construction.
     MailComposer(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                  ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionDraft &initial,
-                 std::uint32_t now, ScriptCancellation cancellation = {}, const MailPrefill *prefill = nullptr);
+                 std::uint32_t now, ScriptCancellation cancellation = {}, const MailPrefill *prefill = nullptr,
+                 std::string_view route = operation);
+    std::string_view routeName() const;
     void reload(const CatalogLoginData &shared, const ContentSet &content, std::uint32_t now);
     ~MailComposer() override;
     MailComposer(const MailComposer &) = delete;

@@ -22,7 +22,8 @@ std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::st
 struct InspectionPane::HardwareSnapshot {
     explicit HardwareSnapshot(const Hardware &hardware)
         : definition(hardware.definition), cpus(hardware.gateway.cpus), devices(hardware.gateway.security),
-          upgrades(hardware.gateway.upgrades), modem(hardware.gateway.modem), memory(hardware.gateway.memory) {
+          upgrades(hardware.gateway.upgrades), modem(hardware.gateway.modem), memory(hardware.gateway.memory),
+          display(hardware.display) {
         if (definition.bandwidth < 1 || hardware.gateway.definition != definition.name)
             throw std::runtime_error("Hardware requires the selected gateway definition");
     }
@@ -42,7 +43,7 @@ struct InspectionPane::HardwareSnapshot {
             const auto &items = kind == "devices" ? devices : upgrades;
             return items[ViewArguments::number(args[1], 1, static_cast<int>(items.size())) - 1];
         }});
-        if (model.operation != layoutOperation) return;
+        if (display != Display::Layout) return;
         if (definition.width < 1 || definition.height < 1)
             throw std::runtime_error("Gateway diagram requires positive dimensions");
         model.diagram = definition.layoutPath();
@@ -63,6 +64,7 @@ struct InspectionPane::HardwareSnapshot {
     std::vector<std::uint32_t> cpus;
     std::vector<std::string> devices, upgrades;
     std::uint32_t modem, memory;
+    Display display;
 };
 
 std::string_view InspectionPane::operation(const Source &source) {
@@ -73,8 +75,9 @@ std::string_view InspectionPane::operation(const Source &source) {
 
 InspectionPane::InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
-                               std::uint32_t now)
-    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _operation(operation(source)),
+                               std::uint32_t now, std::string_view route)
+    : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
+      _operation(route.empty() ? operation(source) : route),
       _current(std::move(current)), _now(now) {
     if (!_current || !_current()) throw std::runtime_error("Inspection requires a live booted session");
     if (auto *status = std::get_if<HudStatusState>(&source))
@@ -95,7 +98,7 @@ std::optional<HudStatusRatings> InspectionPane::ratings() const {
 std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
                                                   std::optional<PlaySound> &cue, std::uint32_t now) {
     using enum ScriptKind;
-    ViewForm::Model model{std::string(_operation), "", {}, {}, now};
+    ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings{ViewAudio::cue("close_sound", cue)};
     if (_hardware) {
         _hardware->bind(model, bindings);
@@ -108,7 +111,7 @@ std::unique_ptr<ViewForm> InspectionPane::compose(const ContentSet &content, std
             return std::ranges::binary_search(_status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    auto dispatch = [this, canOpen = _operation == hardwareOperation](ViewForm::Event event) {
+    auto dispatch = [this, canOpen = _hardware && _hardware->display == Display::Pane](ViewForm::Event event) {
         if (!_view || !_current() || _failed || _request || _messages.visible()) return;
         try {
             if (!registered()) throw std::runtime_error("Inspection registrations changed");

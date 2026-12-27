@@ -4,6 +4,7 @@ local function cases()
     host.test("navigation", "hacker-elite:desktop-panes", "")
     host.test("overlays", "hacker-elite:desktop-panes", "")
     host.test("replacement", "hacker-elite:desktop-panes", "alternate-panes")
+    host.test("pane_forms", "hacker-elite:desktop-pane-form", "")
     return nil
 end
 
@@ -53,4 +54,17 @@ local function replacement()
     return nil
 end
 
-return { cases = cases, entry = entry, navigation = navigation, overlays = overlays, replacement = replacement }
+local function pane_forms()
+    for _, name in ipairs({ "hardware", "status", "memory", "finance", "connection-analysis" }) do
+        assert(host.step_text("handle", name, "show") == "pane." .. name)
+    end
+    assert(host.step_text("handle", "send-mail", "show") == "pane.composer")
+    assert(host.step_text("handle", "send-mail", "reply") == "pane.composer")
+    assert(host.step_text("handle", "unknown", "show") == "")
+    return nil
+end
+
+return {
+    cases = cases, entry = entry, navigation = navigation, overlays = overlays,
+    replacement = replacement, pane_forms = pane_forms,
+}

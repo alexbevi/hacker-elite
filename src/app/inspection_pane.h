@@ -35,7 +35,8 @@ public:
     static std::string_view operation(const Source &source);
     std::string_view operation() const { return _operation; }
     InspectionPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-                   ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now);
+                   ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,
+                   std::string_view route = {});
     ~InspectionPane() override;
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
@@ -66,7 +67,7 @@ private:
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;
     MessageBox &_messages;
-    std::string_view _operation;
+    std::string _operation;
     std::optional<HudStatusState> _status;
     std::unique_ptr<const HardwareSnapshot> _hardware;
     IsCurrent _current;

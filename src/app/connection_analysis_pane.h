@@ -15,9 +15,12 @@ class ConnectionAnalysisPane final : public PanePresentation {
 public:
     static constexpr std::string_view operation = "pane.connection-analysis";
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
-                           ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now);
+                           ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,
+                           std::string_view route = operation);
     std::unique_ptr<ConnectionAnalysisPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                         const ContentSet &views, std::uint32_t now) const;
+
+    std::string_view routeName() const { return _form->operation; }
 
     struct TargetRequest {
         std::string endpoint;
@@ -35,7 +38,7 @@ public:
 
 private:
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views,
-                           ButtonManager &buttons, MessageBox &messages, std::uint32_t now);
+                           ButtonManager &buttons, MessageBox &messages, std::uint32_t now, std::string_view route);
     void activate(const std::string &action, const Button &button);
     void compose(bool initial);
     bool acceptsDevices() const { return _scan.available && _scan.systems.size() <= _capacity; }

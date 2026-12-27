@@ -6,6 +6,7 @@ local function cases()
     for _, name in ipairs({ "redirect", "keep", "invalid_reply", "missing_upgrade" }) do
         host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
     end
+    host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
     return nil
 end
 
@@ -125,13 +126,15 @@ function check.keep()
     assert(host.caption(body) == "draft continued")
 end
 
-local function reject(button, target, conflict)
+local function reject(button, target, conflict, expected)
     local editor = edit(button)
     local original, world = host.control(small), host.record()
     if conflict then host.reserve(conflict) end
     local foreign = conflict and host.control(conflict)
     click(target)
-    assert(host.modal() and host.diagnostic() ~= "" and host.sounds("sounds/close.wav", 25) == 0)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and diagnostic ~= "" and host.sounds("sounds/close.wav", 25) == 0)
+    if expected then assert(host.contains(diagnostic, expected), diagnostic) end
     assert(host.control(body) == editor and host.caption(body) == "draft" and host.control(small) == original)
     assert(host.record() == world)
     if conflict then assert(host.control(conflict) == foreign) end
@@ -148,6 +151,13 @@ function check.failed_map() reject("hud_sendmail", small, large) end
 function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end
 function check.invalid_reply() reject("hud_memory", "hud_finance") end
 function check.missing_upgrade() reject("hud_memory", "hud_software") end
+function check.invalid_form()
+    reject("hud_sendmail", "hud_hardware", nil, "cannot request a data source or parent")
+    click("hud_sendmail")
+    closed(body)
+    click("hud_sendmail")
+    assert(host.caption(body) == "draft intact")
+end
 
 local function run(name)
     local disk = host.disk()

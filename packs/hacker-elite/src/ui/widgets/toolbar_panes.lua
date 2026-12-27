@@ -5,7 +5,7 @@ toolbar.panes = {
   { name = "memory" },
   { name = "status" },
   { name = "finance" },
-  { name = "send-mail", id = "sendmail", image = "newmail" },
+  { name = "send-mail", operation = "pane.composer", id = "sendmail", image = "newmail" },
   { name = "connection-analysis", id = "analyser", upgrade = true },
 }
 

@@ -2476,12 +2476,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (selected == "inspection") {
             reload(*inspection, inspection->operation());
         } else if (selected == "pane") {
-            if (analysis) reloadPane(*analysis, ConnectionAnalysisPane::operation);
-            else if (finance) reloadPane(*finance, FinancePane::operation);
-            else if (memory) reloadPane(*memory, MemoryPane::operation);
+            if (analysis) reloadPane(*analysis, analysis->routeName());
+            else if (finance) reloadPane(*finance, finance->routeName());
+            else if (memory) reloadPane(*memory, memory->routeName());
             else if (notification) reloadPane(*notification, NotificationPane::operation(notification->entry()));
             else {
-                auto &accepted = _viewSources[std::string(MailComposer::operation)];
+                auto &accepted = _viewSources[std::string(mail->routeName())];
                 auto candidate = reloadViews();
                 mail->reload(*_shared, *candidate, _now);
                 accepted = std::move(candidate);
@@ -2726,7 +2726,7 @@ const std::optional<PlaySound> &Desktop::ActiveLocalPane::closeSound(const std::
     }, _pane);
 }
 
-void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
+void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &failure) {
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
     const auto *reply = std::get_if<MailReplyRequest>(&navigation);
     std::string action;
@@ -2768,6 +2768,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         if (pane == HudAction::None || pane == HudAction::Software)
             throw std::runtime_error("Expected a local pane");
         prepare();
+        failure = FailureRoute::Desktop;
         installLocal(pane);
     } else if (name == "close" && argument.empty()) {
         prepare(_localPane.closeSound(_emptyClose));
@@ -2777,6 +2778,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
         installNotification(notification->entry);
     } else if (name == "reply" && argument.empty() && reply) {
         prepare();
+        failure = FailureRoute::Desktop;
         installLocal(HudAction::SendMail, &reply->fields);
     } else if (name == "launcher" && (argument == "show" || argument == "hide")) {
         prepare();
@@ -2823,17 +2825,19 @@ InspectionPane::Hardware Desktop::gatewaySource(InspectionPane::Display display)
     return {gateway, *definition, display};
 }
 
-std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Source source) {
+std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Source source,
+                                                          std::string_view operation) {
     auto isCurrent = [session = _session, revision = _session->revision(),
                       agent = _session->state()->profile.registration.name] {
         const auto *current = session->state();
         return current && current->bootComplete && session->revision() == revision &&
                current->profile.registration.name == agent;
     };
-    const auto *selected = selectedView(InspectionPane::operation(source));
+    if (operation.empty()) operation = InspectionPane::operation(source);
+    const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     return std::make_unique<InspectionPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
-                                             std::move(isCurrent), _now);
+                                             std::move(isCurrent), _now, operation);
 }
 
 void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
@@ -2842,45 +2846,42 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
+        const std::array<ScriptValue, 2> args{std::string(HudToolbar::name(pane)),
+                                               std::string(reply ? "reply" : "show")};
+        const auto operation = _shared->content->invokeView("hacker-elite:desktop-pane-form", "handle", args, {});
+        if (operation.empty() || operation.size() > 128)
+            throw std::runtime_error("Invalid desktop pane view operation");
+        const auto *selected = selectedView(operation);
+        const auto &content = selected ? *selected : *_shared->content;
         ActiveLocalPane next;
         switch (pane) {
         case HudAction::ConnectionAnalysis: {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            const auto *selected = selectedView(ConnectionAnalysisPane::operation);
-            const auto &views = selected ? *selected : *_shared->content;
-            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, views, _buttons, _messages,
-                                                                  *_session, _now));
+            next.install(std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, content, _buttons, _messages,
+                                                                  *_session, _now, operation));
             next.draw();
             break;
         }
         case HudAction::Status:
-            next.install(prepareInspection(sessionHudStatus(*_session->state())));
+            next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
             break;
         case HudAction::Hardware:
-            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane)));
+            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
             break;
-        case HudAction::Memory: {
-            const auto *selected = selectedView(MemoryPane::operation);
-            const auto &content = selected ? *selected : *_shared->content;
+        case HudAction::Memory:
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                         memoryPane() ? memoryPane()->viewState() : _memoryState, _now));
+                         memoryPane() ? memoryPane()->viewState() : _memoryState, _now, ScriptCancellation{}, operation));
             break;
-        }
-        case HudAction::Finance: {
-            const auto *selected = selectedView(FinancePane::operation);
-            const auto &content = selected ? *selected : *_shared->content;
-            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now));
+        case HudAction::Finance:
+            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now,
+                                                      ScriptCancellation{}, operation));
             break;
-        }
-        case HudAction::SendMail: {
-            const auto *selected = selectedView(MailComposer::operation);
-            const auto &content = selected ? *selected : *_shared->content;
+        case HudAction::SendMail:
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                         composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply));
+                         composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply, operation));
             next.draw();
             break;
-        }
         default:
             throw std::logic_error("Unsupported local pane");
         }

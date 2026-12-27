@@ -720,7 +720,12 @@ action, a launcher visibility flag, the current pane and the overlay
 | `collapse` or `close-layout` | `compact`, `""` | Restore the compact map and preserve any local pane. |
 
 The route can redirect an action to another pane. It cannot manufacture a
-notification identity or reply. An invalid command or failed preparation
+notification identity or reply. Once the route chooses a local pane,
+[`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
+receives `handle(pane, reason)` with the resulting toolbar pane name and
+`show` or `reply`. It returns a registered game-entry operation of at most
+128 bytes. The native adapter supplies the pane's existing data and command
+bindings. The selected operation also identifies the form during F5 reload. An invalid command or failed preparation
 leaves the previous controls and draft in place and reports a navigation
 error. The [replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua)
 uses `keep` for both overlay openings. The editor stays above the expanded

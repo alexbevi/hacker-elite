@@ -6,16 +6,16 @@
 namespace HackerElite {
 ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
-                                               GameSession &session, std::uint32_t now)
-    : ConnectionAnalysisPane(renderer, shared, views, buttons, messages, now) {
+                                               GameSession &session, std::uint32_t now, std::string_view route)
+    : ConnectionAnalysisPane(renderer, shared, views, buttons, messages, now, route) {
     update(session, now);
 }
 
 ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                const ContentSet &views, ButtonManager &buttons, MessageBox &messages,
-                                               std::uint32_t now)
+                                               std::uint32_t now, std::string_view route)
     : _shared(shared), _buttons(buttons), _messages(messages),
-      _form(std::make_shared<GameEntry::Form>(views, operation, "", "Connection Analysis")),
+      _form(std::make_shared<GameEntry::Form>(views, route, "", "Connection Analysis")),
       _frame(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target, now,
              [this](const auto &button, std::string action) {
                  button->on(PointerAction::Up, [this, live = std::weak_ptr(_form), action](Button &control) {
@@ -29,7 +29,7 @@ std::unique_ptr<ConnectionAnalysisPane> ConnectionAnalysisPane::prepareReload(
     SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &views, std::uint32_t now) const {
     if (_close || _targetRequest) throw std::runtime_error("Connection Analysis has a pending action");
     auto next = std::unique_ptr<ConnectionAnalysisPane>(
-        new ConnectionAnalysisPane(renderer, shared, views, _buttons, _messages, now));
+        new ConnectionAnalysisPane(renderer, shared, views, _buttons, _messages, now, _form->operation));
     next->_scan = _scan;
     if (_scan.phase == _form->page) next->_scan.phase = next->_form->page;
     next->compose(true);

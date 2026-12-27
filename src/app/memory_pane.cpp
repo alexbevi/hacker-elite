@@ -6,10 +6,10 @@
 namespace HackerElite {
 MemoryPane::MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                        ButtonManager &buttons, MessageBox &messages, GameSession &session, MemoryViewState initial,
-                       std::uint32_t now, ScriptCancellation cancellation)
+                       std::uint32_t now, ScriptCancellation cancellation, std::string_view route)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now), _hovered(initial.hoveredGroup),
-      _form(std::make_shared<GameEntry::Form>(content, operation, "", "Memory")),
+      _form(std::make_shared<GameEntry::Form>(content, route, "", "Memory")),
       _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int value) {
                 if (form.lock()) activate(action, value);
@@ -24,7 +24,7 @@ std::unique_ptr<MemoryPane> MemoryPane::prepareReload(SDL_Renderer &renderer, co
                                                      const ContentSet &content, std::uint32_t now) const {
     if (!live()) throw std::runtime_error("Memory reload is inactive");
     return std::make_unique<MemoryPane>(renderer, shared, content, _buttons, _messages, _session, viewState(), now,
-                                        _cancellation);
+                                        _cancellation, _form->operation);
 }
 
 bool MemoryPane::live() const {

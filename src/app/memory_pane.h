@@ -17,9 +17,10 @@ public:
     static constexpr std::string_view operation = "pane.memory";
     MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                ButtonManager &buttons, MessageBox &messages, GameSession &session, MemoryViewState initial,
-               std::uint32_t now, ScriptCancellation cancellation = {});
+               std::uint32_t now, ScriptCancellation cancellation = {}, std::string_view route = operation);
     std::unique_ptr<MemoryPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                               const ContentSet &content, std::uint32_t now) const;
+    std::string_view routeName() const { return _form->operation; }
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void update(std::uint32_t now);
     void event(const SDL_Event &event);
