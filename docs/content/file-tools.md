@@ -56,19 +56,22 @@ and its bank, selection and view. Changes outside the target bank and storage-on
 generation advances may occur during preflight. Affected bank views and task
 captions prepare before mutation. Publication keeps the live bank's address. Provider,
 caption, bank-view or stale-publication errors retire the task without fallback.
-Closing cancels it. No task or VM heap is saved; canonical encryption metadata
-already persists under body 14. No record or runtime-contract change is needed.
+Closing cancels it. The task and view are transient. Canonical encryption
+metadata persists under save body 14.
 
-The shared C++ FileToolWindow uses software/dec.tif, native controls, hover/press
-colors, target movement and catalog IDs decrypter.ui.title, progress.tooltip,
-close.tooltip and status.target/decrypting/finished/failed. Terminal reset retains
-the native width and caption; reselection only occurs if this task remains the
-last target. Progress retains crossing-unit overshoot and masked x87 conversion
-indefinite for zero/overflow. MS8b2 added seven plain English messages. With MS8b3's two encrypted-brief recipes,
-the current catalog has 1,232 entries (1,133 plain and 99 ICU). Existing memory-interval targeting does
-not expose zero-size entries; the work rule checks their arithmetic separately.
-MS8b3 now supplies encrypted generated objectives through the generation API.
-See [native mapping](../evidence/decrypter.md).
+### Decrypter view
+
+The [selected Decrypter panel](../../packs/hacker-elite/src/ui/tasks/decrypter.lua)
+uses the [shared file-tool bindings](#file-tool-window-bindings). It declares
+artwork, tooltips and the `status.target`, `status.decrypting`, `status.finished`
+and `status.failed` captions. The stock view shows Decrypting immediately and
+reveals terminal text at 50 milliseconds per grapheme.
+
+Terminal reset retains the last width and caption. Reselection requires the
+task to remain the last target. The renderer uses the authored progress extent
+and preserves crossing-unit overshoot and masked x87 integer-indefinite
+conversion for zero or overflow. The work rule checks zero-size arithmetic
+independently of Memory's selectable file intervals. See [native mapping](../evidence/decrypter.md).
 
 ## Security Disable work candidates
 
@@ -717,14 +720,17 @@ independently of the task's current phase.
 
 ### File tool window bindings
 
-File Copier, File Deleter, and Defrag share the window contract. On open, the
+File Copier, File Deleter, Decrypter and Defrag share the window contract. On open, the
 adapter invokes `open()` and passes its result to `compose(state)`. Composition
 returns `"window"` and declares each control role once.
 
 | Host | Contract |
 | --- | --- |
-| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Copier and Deleter use `select`. Defrag uses `start`. |
-| `sprite(role, path)` | Copier and Deleter each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover`, and `close-pressed`. Sprites scale to their control rectangles. |
+| `control(role, x, y, w, h, action)` | Declare a rectangle inside the 1024×768 canvas for `title`, `border`, `progress`, or `close`. Progress is at least six pixels wide. Set the release action to `close`, the empty string, or the tool's primary action. Copier, Deleter and Decrypter use `select`. Defrag uses `start`. |
+| `sprite(role, path)` | Copier, Deleter and Decrypter each declare a mounted TIFF under `graphics/` for `icon`, `close`, `close-hover` and `close-pressed`. |
+| `sprite_style(role, opacity, fit)` | Optional style after declaring a sprite. Opacity is a percentage or −1 to preserve source alpha. `fit` scales artwork to the control rectangle. Defaults are 100 and true. |
+| `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
+| `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter declares all four of its phases. Zero displays the full caption immediately. |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
@@ -736,16 +742,17 @@ ignore selection and close requests. Defrag's start control submits the
 checked start command. Invalid composition or art retires candidate controls
 before the window can be published.
 
-The adapter picks phase captions from each tool's catalog family.
-Reference English stays unclipped. Localized captions clip horizontally at
-the authored progress edge and reveal whole graphemes with the native timing.
+The adapter selects a caption for the current task phase and uses the tool's
+catalog defaults for phases omitted by the view. Reference English stays
+unclipped. Localized captions clip horizontally at the authored progress edge
+and reveal whole graphemes.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
-with the layout. It keeps the window origin, movement, caption reveal and task.
-A copy or deletion keeps its source.
-Defrag keeps the active private scan and its work counters. Its progress width uses the new layout's
-extent. Failed layout or art preparation keeps the accepted controls.
+with the layout. It keeps the window origin, movement, current caption reveal and task.
+Copier, Deleter and Decrypter retain their source and accepted work. Defrag
+retains its active private scan. Progress width uses the new layout's extent,
+and future caption transitions use the accepted view. Failed layout or art preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
 accepted layout for later openings.
 

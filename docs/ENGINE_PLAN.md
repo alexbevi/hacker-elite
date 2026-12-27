@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Decrypter task-window composition into Lua.**
-Use a selected view for the panel, controls, artwork and captions.
-Keep checked file selection and completion in the task.
+**Move Log Deleter and Log Undeleter window composition into Lua.**
+Use the shared file-tool view for controls, artwork and captions.
+Keep checked log selection and publication in their tasks.
 Verify the bundled and replacement views through a live operation.
 
 ## Desktop and core simulation priorities

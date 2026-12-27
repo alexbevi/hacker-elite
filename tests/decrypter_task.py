@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from catalog_selection_fixture import translation_fixture
 from decrypter import fixtures as rule_fixtures
 from desktop import fixtures
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def assert_task_diagnostics(stderr):
@@ -47,6 +49,22 @@ if __name__ == '__main__':
             (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
         (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
         model = json.loads((base / 'manifest.json').read_text())
+        target = "decrypter-window"
+        view = view_pack(root, model["version"], "decrypter-view", target, {
+            "progress": message("Work indicator"), "finished": message("Work ready"),
+        }, modules={"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"})
+        source = (base / model["views"][target]["script"]).read_text()
+        (view / "layout.lua").write_text(
+            source.replace('"software/dec.tif"', '"software/dec-alternate.tif"')
+            .replace('ui .. "progress.tooltip"', '"decrypter-view:progress"')
+            .replace('ui .. "status.finished", 50', '"decrypter-view:finished", 20')
+        )
+        widget = view / "file_tool_window.lua"
+        widget.write_text(widget.read_text().replace('120, 15, "select"', '150, 15, "select"')
+                          .replace('120, 13, "select"', '150, 13, "select"')
+                          .replace('405, 450, 13, 13', '435, 450, 13, 13').replace('"close", 140, 1', '"close", 170, 1'))
+        (root / "graphics/software/dec-alternate.tif").write_bytes(tiff(20, 15, 3, bytes((57, 91, 167)) * 20 * 15))
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/decrypter_window.lua", root / "decrypter_window.lua")
         manifest, _ = translation_fixture(root / 'bad-caption', namespace='hacker-elite', locale='en',
             messages={'decrypter.ui.status.finished': message('\U0010ffff')}, replaces=['decrypter.ui.status.finished'])
         manifest['dependencies'] = {'hacker-elite': model['version']}

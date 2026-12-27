@@ -277,6 +277,7 @@
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"]},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"]},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window"] },
+    "decrypter-window": { "script": "src/ui/tasks/decrypter.lua", "imports": ["file_tool_window"] },
     "file-deleter-window": { "script": "src/ui/tasks/file_deleter.lua", "imports": ["file_tool_window"] },
     "trace-tracker-window": { "script": "src/ui/tasks/trace_tracker.lua" },
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },

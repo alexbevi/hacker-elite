@@ -11,6 +11,7 @@
 #include "ui/view_image.h"
 #include <algorithm>
 #include <array>
+#include <map>
 
 namespace HackerElite {
 namespace {
@@ -42,7 +43,7 @@ constexpr ToolProfile profile(FileToolKind kind) {
     case FileToolKind::Defrag: return {"defrag_", "defrag", "", 0};
     case FileToolKind::Copier: return {"filecopier_", "file-copier", "", 0};
     case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "", 0};
-    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450};
+    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "", 0};
     case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450};
     case FileToolKind::LogUndeleter: return {"logundeleter_", "log-undeleter", "log", 450};
     case FileToolKind::LogModifier: return {"logmodifier_", "log-modifier", "log", 450};
@@ -59,18 +60,31 @@ std::size_t roleIndex(const std::array<std::string_view, 4> &roles, std::string_
     return static_cast<std::size_t>(found - roles.begin());
 }
 
+struct PhaseCaption {
+    std::string key;
+    int millisPerGrapheme;
+};
+using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
+
 struct FileToolLayout {
+    struct Sprite {
+        std::string name;
+        int opacity = 100;
+        bool fit = true;
+    };
     struct Control {
         SDL_Rect bounds{};
         std::optional<FileToolAction> action;
         std::optional<SDL_Point> movementOffset;
-        std::string label;
+        std::string label, tooltip;
     };
     std::array<Control, 4> controls{};
-    std::array<std::string, 4> sprites;
+    std::array<Sprite, 4> sprites;
+    PhaseCaptions captions;
 };
 
-FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, bool defrag) {
+FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
+    const bool defrag = kind == FileToolKind::Defrag;
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
@@ -104,11 +118,33 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             return {};
         }},
         {"sprite", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            auto &sprite = layout.sprites[roleIndex(spriteRoles, string(values[0]))];
+            auto &sprite = layout.sprites[roleIndex(spriteRoles, string(values[0]))].name;
             const auto &name = string(values[1]);
             if (defrag || !sprite.empty() || !viewAssetName(name))
                 throw std::runtime_error("Invalid or duplicate file window sprite");
             sprite = name;
+            return {};
+        }},
+        {"sprite_style", {String, Integer, Boolean}, Nil, [&](auto values) -> ScriptValue {
+            auto &sprite = layout.sprites[roleIndex(spriteRoles, string(values[0]))];
+            if (sprite.name.empty()) throw std::runtime_error("File sprite style requires declared artwork");
+            sprite.opacity = number(values[1], -1, 100);
+            sprite.fit = std::get<bool>(values[2]);
+            return {};
+        }},
+        {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            auto &tip = layout.controls[roleIndex(controlRoles, string(values[0]))].tooltip;
+            if (!tip.empty() || string(values[1]).empty()) throw std::runtime_error("Invalid file window tooltip");
+            tip = string(values[1]);
+            return {};
+        }},
+        {"caption", {String, String, Integer}, Nil, [&](auto values) -> ScriptValue {
+            const auto &phase = string(values[0]);
+            const auto &key = string(values[1]);
+            const auto delay = number(values[2], 0, 1000);
+            if (!phase.starts_with("status.") || phase.size() > 64 || key.empty() ||
+                !layout.captions.emplace(phase, PhaseCaption{key, delay}).second)
+                throw std::runtime_error("Invalid file window caption");
             return {};
         }},
     });
@@ -117,10 +153,15 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         return !control.label.empty() && control.bounds.w >= 6;
     };
     const bool decorated = defrag ? usableLabel(0) && usableLabel(3)
-                                 : std::ranges::none_of(layout.sprites, [](const auto &name) { return name.empty(); });
+                                 : std::ranges::none_of(layout.sprites, [](const auto &sprite) { return sprite.name.empty(); });
     if (result != "window" || !decorated || layout.controls[2].bounds.w < 6 ||
         std::ranges::any_of(layout.controls, [](const auto &control) { return !control.bounds.w; }))
         throw std::runtime_error("Incomplete file tool window");
+    if (kind == FileToolKind::Decrypter) {
+        for (const auto phase : {"status.target", "status.decrypting", "status.finished", "status.failed"}) {
+            if (!layout.captions.contains(phase)) throw std::runtime_error("Missing Decrypter view caption");
+        }
+    }
     return layout;
 }
 
@@ -160,6 +201,8 @@ struct FileToolWindow::State final : FileToolPresentation,
     int progressExtent = 120;
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
+    std::array<bool, 4> fitSprites{};
+    PhaseCaptions phaseCaptions;
     bool moved = false;
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
@@ -330,14 +373,17 @@ struct FileToolWindow::State final : FileToolPresentation,
         return next;
     }
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
-        const auto value = selected(key, arguments);
+        const auto recipe = phaseCaptions.find(key);
+        const auto value = recipe == phaseCaptions.end() ? selected(key, arguments) :
+            viewContent().viewText(layoutTarget, locale, recipe->second.key, arguments);
+        const int delay = recipe == phaseCaptions.end() ? (immediate ? 0 : 50) : recipe->second.millisPerGrapheme;
         auto next = prepareText(value);
         if (caption) {
             next->reveal = std::make_unique<CaptionReveal>(data, caption->text);
             const TextBuffer text(data, value.message.text);
-            if (text.graphemes() > INT32_MAX / 50) throw std::runtime_error("File tool caption duration exhausted");
-            next->reveal->start(value.message.text, now,
-                                immediate ? 0 : static_cast<std::uint32_t>(text.graphemes() * 50));
+            if (delay && text.graphemes() > std::size_t(INT32_MAX / delay))
+                throw std::runtime_error("File tool caption duration exhausted");
+            next->reveal->start(value.message.text, now, static_cast<std::uint32_t>(text.graphemes() * delay));
             next->text = caption->text;
             next->legacy = caption->legacy;
             next->shaped = caption->shaped;
@@ -406,18 +452,19 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<FileToolPresentationCommit> prepare(const DecrypterChange &change) override {
         if (!active()) throw std::runtime_error("Decrypter view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
-        int width = controls[2]->bounds.w;
+        auto progress = workProgress;
         if (!change.retired) {
             const bool changed = change.before.phase != change.after.phase;
             if (changed && change.after.phase == DecrypterPhase::Decrypting)
                 *next = prepareCaption("status.decrypting", true);
-            if (change.sourceMissing || change.work)
-                width = change.sourceMissing ? 120 : fileTaskProgressWidth(change.after.required, change.after.completed);
+            if (change.sourceMissing) progress.reset();
+            else if (change.work) progress = WorkProgress{change.after.required, change.after.completed};
             if (changed && change.after.phase == DecrypterPhase::Finished)
                 *next = prepareCaption(change.after.outcome == DecryptionOutcome::Decrypted ? "status.finished" : "status.failed");
             // Native clears the task fields without restoring width or caption.
         }
-        return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
+        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+                             change.target, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogDeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Deleter view is inactive");
@@ -537,9 +584,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::unique_ptr<ImageTexture> icon;
         std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
         std::array<SDL_Point, 4> offsets{};
+        std::array<bool, 4> fitSprites{};
         int extent = 120;
     };
-    Chrome prepareChrome(const FileToolLayout *layout, std::optional<SDL_Point> origin = {}) {
+    Chrome prepareChrome(const ContentSet &views, const FileToolLayout *layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
@@ -587,7 +635,9 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (layout && !isDefrag()) {
             std::size_t bytes = 0;
             const auto sprite = [&](std::size_t index) {
-                return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, layout->sprites[index], 100, index, bytes));
+                const auto &art = layout->sprites[index];
+                next.fitSprites[index] = art.fit;
+                return std::make_unique<ImageTexture>(renderer, loadViewImage(resources, art.name, art.opacity, index, bytes));
             };
             next.icon = sprite(0);
             next.close = {sprite(1), sprite(2), sprite(3)};
@@ -600,9 +650,16 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
             std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
             std::make_unique<ImageTexture>(renderer, makeButtonBackground(border.w, border.h, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
-        for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
-            next.controls[i]->tooltip = i==0 && (values.kind==FileToolKind::LogDeleter || values.kind==FileToolKind::LogUndeleter) ?
-                selected(key,{{"version",double(values.version)}}).message.text : selected(key).message.text;
+        constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
+        for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
+            const auto *description = layout ? &layout->controls[i].tooltip : nullptr;
+            const auto key = tooltipKeys[i];
+            const bool versioned = i == 0 && (values.kind == FileToolKind::LogDeleter || values.kind == FileToolKind::LogUndeleter);
+            if (description && !description->empty())
+                next.controls[i]->tooltip = views.viewText(layoutTarget, locale, *description).message.text;
+            else if (!key.empty())
+                next.controls[i]->tooltip = versioned ?
+                    selected(key, {{"version", double(values.version)}}).message.text : selected(key).message.text;
             TextBuffer validated(data, next.controls[i]->tooltip);
         }
         return next;
@@ -614,6 +671,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         borders = std::move(next.borders);
         progressExtent = next.extent;
         movementOffsets = next.offsets;
+        fitSprites = next.fitSprites;
     }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
         std::optional<FileTargetPosition> position, bool pickup, bool retired,
@@ -664,8 +722,11 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
     const auto &viewContent = s.viewContent();
-    const auto prepared = target.empty() ? std::nullopt : std::optional(prepareLayout(viewContent, target, s.isDefrag()));
-    s.installChrome(s.prepareChrome(prepared ? &*prepared : nullptr));
+    if (target.empty() && s.values.kind == FileToolKind::Decrypter)
+        throw std::invalid_argument("Decrypter requires a selected layout");
+    auto prepared = target.empty() ? std::nullopt : std::optional(prepareLayout(viewContent, target, s.values.kind));
+    s.installChrome(s.prepareChrome(viewContent, prepared ? &*prepared : nullptr));
+    if (prepared) s.phaseCaptions = std::move(prepared->captions);
     if (s.isDefrag()) {
         s.labels = s.prepareLabels(viewContent, target, *prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
@@ -705,11 +766,11 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     if (target.empty() || !s.active() || s.requestedAction)
         throw std::runtime_error("File tool reload is inactive");
 
-    const auto layout = prepareLayout(*content, target, s.isDefrag());
+    auto layout = prepareLayout(*content, target, s.values.kind);
     const auto bounds = s.controls[0]->bounds;
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(s.buttons, s.controls);
-    auto next = s.prepareChrome(&layout, SDL_Point{bounds.x, bounds.y});
+    auto next = s.prepareChrome(*content, &layout, SDL_Point{bounds.x, bounds.y});
     next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent);
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
@@ -717,6 +778,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     if (s.isDefrag()) s.labels = s.prepareLabels(*content, target, layout, next.controls);
 
     s.installChrome(std::move(next));
+    s.phaseCaptions = std::move(layout.captions);
     s.caption->shaped = std::move(shaped);
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
@@ -827,11 +889,11 @@ void FileToolWindow::draw() {
     } restore{s.renderer, blend, r, g, b, a};
     const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &progress = s.controls[2]->bounds,
                &close = s.controls[3]->bounds;
-    const auto drawSprite = [&](const ImageTexture &sprite, const SDL_Rect &bounds) {
-        if (!layoutView().empty()) sprite.draw(bounds.x, bounds.y, bounds.w, bounds.h, ImageDrawMode::Blend);
+    const auto drawSprite = [&](const ImageTexture &sprite, const SDL_Rect &bounds, bool fit) {
+        if (fit) sprite.draw(bounds.x, bounds.y, bounds.w, bounds.h, ImageDrawMode::Blend);
         else sprite.draw(bounds.x, bounds.y, ImageDrawMode::Blend);
     };
-    if (s.icon) drawSprite(*s.icon, icon);
+    if (s.icon) drawSprite(*s.icon, icon, s.fitSprites[0]);
     const auto appearance = s.buttons.state(s.controls[1]);
     s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
     check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
@@ -864,7 +926,10 @@ void FileToolWindow::draw() {
         }
         s.paint(*s.labels[0], icon.x, icon.y + 9, 255, icon.w);
         s.paint(*s.labels[1], close.x, close.y + 9, 255, close.w);
-    } else drawSprite(*s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))], close);
+    } else {
+        const auto state = static_cast<unsigned>(s.buttons.state(s.controls[3]));
+        drawSprite(*s.close[state], close, s.fitSprites[1 + state]);
+    }
     s.drawEditor();
 }
 } // namespace HackerElite

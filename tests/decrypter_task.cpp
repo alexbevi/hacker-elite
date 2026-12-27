@@ -3,6 +3,8 @@
 #include "debug/log.h"
 #include "debug/session_encoding.h"
 #include "game/session_creation.h"
+#include "inspection_scenario.h"
+#include "ui/file_tool_window.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -196,6 +198,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     for(const auto name : {"default","custom","bad-caption","close"}) {
         fs::remove_all(root/(std::string(name)+"-profiles"));
         Fixture f(root,icu,base,font,resources,layout,name);auto &s=f.session;
+        const bool reload = std::string_view(name) == "default";
+        if (reload) f.shared->developmentPacks = {base, root / "decrypter-view"};
         require(s.state()->gateway.files.insert({"Local encrypted",1,3,3},0).has_value(),"Cannot place local source");
         const auto expectedId=s.state()->gateway.files.atMemory(0)->id;
         const auto disk=files(f.home);
@@ -223,6 +227,26 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 click("decrypter_close "+std::to_string(h.instance));advance(1000);
                 require(!s.decrypter(h) && !desktop.buttons().get(progress) && f.record()==before,"Close failed to cancel decryption");continue;
             }
+            if (reload) {
+                using enum ScriptKind;
+                const Test::InspectionScenario view(*renderer, *window, root, "decrypter_window.lua");
+                now = view("reload", desktop, *f.shared, now, {
+                    {"instance", {}, String, [&](auto) { return std::to_string(h.instance); }},
+                    {"completed", {}, Integer, [&](auto) {
+                        const auto *work = s.decrypter(h);
+                        return std::int64_t(work ? work->completed : -1);
+                    }},
+                    {"set_speed", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                        s.state()->speed = Test::Scenario::number(a[0]);
+                        return {};
+                    }},
+                    {"progress_width", {Integer}, Integer, [&](auto a) {
+                        const auto *work = s.decrypter(h);
+                        require(bool(work), "Decrypter lost its work state");
+                        return std::int64_t(fileTaskProgressWidth(work->required, work->completed, Test::Scenario::number(a[0])));
+                    }},
+                });
+            }
             for(unsigned i=0;i<200 && s.decrypter(h) && s.decrypter(h)->phase!=DecrypterPhase::Finished;++i)advance(100);
             if (std::string_view(name)=="bad-caption") {
                 require(!s.decrypter(h) && !desktop.buttons().get(progress) && f.record()==before && desktop.takeError(),"Failed terminal caption published encryption");continue;
@@ -230,8 +254,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             require(s.decrypter(h) && s.decrypter(h)->phase==DecrypterPhase::Finished &&
                 s.state()->gateway.files.atMemory(0)->id==expectedId && !s.state()->gateway.files.atMemory(0)->data.encrypted,
                 "Live Memory did not publish decryption");
-            advance(1000);require(*s.decrypter(h)==DecrypterState{} && desktop.buttons().get(progress)->caption=="Finished",
-                "Reset replaced native terminal caption");
+            advance(1000);
+            require(*s.decrypter(h)==DecrypterState{} && desktop.buttons().get(progress)->caption==(reload ? "Work ready" : "Finished"),
+                "Reset replaced the selected terminal caption");
             auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));
             check(SDL_SaveBMP(pixels.get(),path(fs::temp_directory_path()/(std::string("hacker-elite-decryption-")+name+".bmp")).c_str()));
             require(files(f.home)==disk,"Task implicitly saved encryption state");
