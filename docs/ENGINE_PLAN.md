@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote world-publication refresh routing into the pack.**
-Route personal mail and affected remote views from the selected pack while
-keeping access revocation, candidate validation and checked publication in
-the host. Verify mail delivery, remote page rollback and retired callbacks.
+**Move world-update cue selection into the pack.**
+Let the pack choose the cues for completed missions and LAN alarms from the
+proposed outcomes. Preserve cue ordering, preflight and rollback across
+accepted and rejected world updates.
 
 ## Desktop and core simulation priorities
 

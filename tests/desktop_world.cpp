@@ -56,7 +56,7 @@ struct Fixture {
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
-        if (name == "npc-bad-notice") packs.push_back(root / name);
+        if (name == "npc-bad-notice" || name == "remote-refresh-rejected") packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -65,7 +65,8 @@ struct Fixture {
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        const bool resetFiles = name == "reset-files" || name == "reset-dedicated";
+        const bool dedicatedFiles = name == "reset-dedicated" || name == "remote-refresh-rejected";
+        const bool resetFiles = name == "reset-files" || dedicatedFiles;
         NewSessionFactory factory = [&](ScriptCancellation token) {
             auto state = createSession(*shared->content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
@@ -76,7 +77,7 @@ struct Fixture {
                 auto &server = state.companyWorld->computers.back();
                 server.security.speed = -1;
                 server.security.action = 0;
-                if (name == "reset-dedicated") server.layout = ComputerLayout::FileServer;
+                if (dedicatedFiles) server.layout = ComputerLayout::FileServer;
                 state.links.push_back(Test::companyInternal);
             }
             if(name.starts_with("caught"))Test::addCaughtTestMachine(state);
@@ -705,7 +706,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
     }
     programDisconnect(renderer, root, data, base, font, example);
 }
-void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
+void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, bool rejectsRefresh) {
     auto &state = *f.session.state();
     Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
     open(desktop, renderer);
@@ -742,12 +743,23 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
     std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == kind; });
     queue.insert(kind, deadline);
     state.worldNextUpdate = deadline - 1;
+    if (rejectsRefresh) f.enqueue();
+    const auto before = f.encoded();
+    desktop.takeSoundCommands();
     desktop.update(++now);
+    if (rejectsRefresh) {
+        const auto error = desktop.takeError();
+        require(error && error->find("Invalid remote world refresh route") != std::string::npos &&
+                    f.encoded() == before && desktop.takeSoundCommands().empty() &&
+                    f.session.remoteAccessEpoch() == oldEpoch && desktop.messages().visible(),
+                "Incompatible refresh published the world, a cue or an access change");
+        desktop.messages().close();
+    }
     require(f.session.permitsRemote(RemoteOperation::ListFiles) && desktop.buttons().contains(row) &&
                 queue.firstDeadline(kind) == deadline,
             "The reset retired the Files page at deadline equality");
 
-    state.date = state.worldNextUpdate + 1;
+    state.date = std::max(deadline + 1, state.worldNextUpdate + 1);
     desktop.update(++now);
     const auto *host = state.findComputer(Test::companyInternal);
     const auto newPassword = *host->records.entries().front().field("Password");
@@ -759,6 +771,9 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
                 queue.firstDeadline(kind) == deadline + 28800, "The scheduled reset did not publish its effects");
     require(!desktop.buttons().contains(row) && desktop.buttons().get("useridscreen_name"),
             "The scheduled reset left the old Files page instead of reopening sign-in");
+    if (rejectsRefresh)
+        require(state.mail->pending.empty() && desktop.buttons().get("hud_message 1"),
+                "Mandatory sign-in replacement did not publish the accepted mail");
 
     const auto next = state.worldNextUpdate;
     queue.insert(kind, next);
@@ -1147,9 +1162,9 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         check(SDL_RenderPresent(&renderer));
     }
     rewardIdentity(renderer,root,data,base,font,example);
-    for (const auto name : {"reset-files", "reset-dedicated"}) {
+    for (const std::string_view name : {"reset-files", "reset-dedicated", "remote-refresh-rejected"}) {
         Fixture fixture(root, data, base, font, example, name);
-        rotateFilesAccess(renderer, fixture);
+        rotateFilesAccess(renderer, fixture, name == "remote-refresh-rejected");
     }
     sendFlows(renderer, root, data, base, font, example);
     sendRestarts(renderer, root, data, base, font, example);

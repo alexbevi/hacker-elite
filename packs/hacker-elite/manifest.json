@@ -293,6 +293,7 @@
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},
     "desktop-world-refresh": {"script": "src/app/desktop_world_refresh.lua"},
+    "remote-world-refresh": {"script": "src/app/remote_world_refresh.lua"},
     "desktop-map-form": {"script": "src/app/desktop_map_form.lua"},
     "desktop-overlay-form": {"script": "src/app/desktop_overlay_form.lua"},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},

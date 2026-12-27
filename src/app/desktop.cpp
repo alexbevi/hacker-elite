@@ -3874,16 +3874,29 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         return;
     }
 
-    if (auto *service = publicService(); service && service->isPersonalMail() && !mailDeliveries.empty())
+    auto *service = publicService();
+    const bool personalMail = service && service->isPersonalMail() && !mailDeliveries.empty();
+    const bool dispatched = change.dispatchesWorld();
+    auto *view = dispatched ? _remotePage.get<RemoteView>() : nullptr;
+    auto *files = dispatched ? _remotePage.get<FileServerPage>() : nullptr;
+    auto *logs = dispatched ? _remotePage.get<LogScreenPage>() : nullptr;
+    if (!personalMail && !view && !files && !logs) {
+        accept();
+        return;
+    }
+
+    const std::array<ScriptValue, 4> args{personalMail, bool(view), bool(files), bool(logs)};
+    const auto route = _shared->content->invokeView("hacker-elite:remote-world-refresh", "handle", args, {});
+    if (route == "personal-mail" && personalMail)
         service->publishPersonalMail(after, mailDeliveries, accept);
-    else if (auto *view = _remotePage.get<RemoteView>(); change.dispatchesWorld() && view)
+    else if (route == "remote-view" && view)
         view->publishWorld(after, accept);
-    else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
+    else if (route == "file-server" && files)
         files->publishWorld(after, accept);
-    else if (auto *logs = _remotePage.get<LogScreenPage>(); change.dispatchesWorld() && logs)
+    else if (route == "logs" && logs)
         logs->publishWorld(after, accept);
     else
-        accept();
+        throw std::runtime_error("Invalid remote world refresh route");
 }
 
 void Desktop::publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after) {

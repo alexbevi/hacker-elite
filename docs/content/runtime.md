@@ -1237,6 +1237,21 @@ and discards temporary presentation work. C++ owns the world commit and
 installs the accepted notification rows with it. Finance keeps its native
 polling cadence, and Status retains its entry snapshot until reopened.
 
+### Remote world refresh
+
+The selected [remote refresh view](../../packs/hacker-elite/src/app/remote_world_refresh.lua)
+receives `handle(personal_mail, remote_view, file_server, logs)`. The booleans
+identify the offered refresh for the open page. Personal mail is offered for
+a delivery batch, and other supported pages are offered during world dispatch.
+Return the corresponding `personal-mail`, `remote-view`, `file-server` or
+`logs` command. Desktop commits directly when no refresh is offered.
+
+The view is queried before the live world commits. An incompatible result
+discards the candidate and keeps the previous controls. C++ checks the
+session and page, prepares the selected refresh and commits the world with
+the view changes. Required site-notice and sign-in replacements run before
+this routing, including when a security reset revokes the active login.
+
 ### Desktop presentation update
 
 A Desktop retains the selected

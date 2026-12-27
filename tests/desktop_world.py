@@ -87,6 +87,10 @@ end }
     ):
         view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
         (view / "layout.lua").write_text(source)
+    remote_target = "remote-world-refresh"
+    remote = (base / manifest["views"][remote_target]["script"]).read_text()
+    rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
+    (rejected / "layout.lua").write_text(remote.replace('return "file-server"', 'return "logs"'))
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"
