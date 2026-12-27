@@ -5,7 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch(_, deadline)
-  host.update_recent_hacks()
+  host.apply_recent_hack_rule(host.recent_hack_day(), host.recent_hack_count())
   host.reschedule(host.recent_hack_deadline(deadline))
   return nil
 end

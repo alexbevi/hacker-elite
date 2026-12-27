@@ -112,6 +112,7 @@
     "lan-radio-v1",
     "security-reset-v3",
     "recent-hacks-v1",
+    "recent-hack-event-counters-v1",
     "computer-activity-v4",
     "plot-transmission-v3",
     "plot-program-v4",

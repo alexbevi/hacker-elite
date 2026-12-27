@@ -1016,6 +1016,17 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             require(deferredState.worldSchedule == deferredQueue && deferredState.randomSeed == rng &&
                         counters(deferredState, Test::companyInternal) == RecentHacks{56, 20, 4},
                     "Replacement handler could not defer both counter updates from the saved tie");
+
+            const auto indexed = ContentSet::load({base, root / "recent-hacks-indexed"}, &data);
+            auto indexedOpening = prepareSession(storage, indexed, tied.profile, {}, {}, nullptr, reader(root));
+            GameSession authored;
+            authored.publish(indexedOpening, indexed);
+            advance(authored, processing);
+            auto indexedExpected = deferredState;
+            indexedExpected.worldSchedule = expectedQueue;
+            counters(indexedExpected, Test::companyInternal) = {58, 20, 4};
+            require(authored.state()->sameWorld(indexedExpected),
+                    "Indexed handler did not amend only its selected counter and retain queue order");
         }
         reopened.save(storage, content);
         auto stored = storage.load(tied.profile, content);
@@ -1080,7 +1091,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     std::ofstream output(root / "recent-hacks-continued.bin", std::ios::binary);
     output.write(reinterpret_cast<const char *>(continued.data()), continued.size());
 
-    for (const auto *name : {"recent-hacks-error", "recent-hacks-deadline-error"}) {
+    for (const auto *name : {"recent-hacks-error", "recent-hacks-deadline-error", "recent-hacks-indexed-denied",
+                            "recent-hacks-indexed-duplicate", "recent-hacks-indexed-mixed", "recent-hacks-indexed-late"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         Fixture failure(broken, root / (std::string(name) + "-profiles"), root);
         auto &failed = *failure.session.state();
@@ -1089,7 +1101,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         failed.date = date(3, 2);
         failed.worldNextUpdate = first;
         counters(failed, Test::companyPublic) = {21, 0, 16};
-        counters(failed, Test::companyInternal) = {40, 10, 20};
+        counters(failed, Test::companyInternal) = std::string_view(name).starts_with("recent-hacks-indexed")
+            ? RecentHacks{40, 20, 4} : RecentHacks{40, 10, 20};
         const auto before = failure.record();
         rejects([&] { (void)failure.session.prepareWorldUpdate(); });
         require(failure.record() == before, "Recent-hack failure published counters or changed the queue");

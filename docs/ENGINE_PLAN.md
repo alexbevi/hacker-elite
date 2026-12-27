@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recent-hack event dispatch onto checked pack operations.**
-Give the Lua event the observed day and indexed computer counters, then let it
-choose the updates and successor. Keep the current replacement rule contract
-and verify the saved counters, queue order and rollback across reopen.
+**Move fine-expiry effects onto checked Lua event operations.**
+Let the Lua event compose fine removal and legal follow-up scheduling on the
+shared candidate. Verify ordered outcomes across save and restart, including
+a failed follow-up and an existing replacement rule.
 
 ## Desktop and core simulation priorities
 

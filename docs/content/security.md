@@ -1677,16 +1677,27 @@ effects remain unsupported; live tracing alone does not complete chapter 2.
 
 The saved [stateless pack event](sessions.md#stateless-pack-events)
 `recent-hack-check` uses its [Lua handler](../../packs/hacker-elite/src/game/world/recent_hack_event.lua).
-It can call `host.update_recent_hacks()` once and query
-`host.recent_hack_deadline(date)` independently. Both use the selected
-`hacker-elite:world.recent-hacks` rule. Other stateless handlers can use these
-operations with `recent-hacks-v1`. Existing recent-hack handlers can still call
-`host.apply()` followed by `host.next_deadline()`. The rule
-requires `recent-hacks-v1` and has no provider state. `next_deadline(date, year, month, day, initial) -> integer`
-receives the current game date when seeding a missing event and the event's
-scheduled date when recurring. Only this invocation can call
-`host.date(year, month, day, hour, minute, second)` to convert calendar fields
-to game seconds. The returned deadline must advance within the uint32 calendar.
+With `recent-hack-event-counters-v1` and `recent-hacks-v1`, a stateless
+handler can read the dispatch day and canonical computer count through
+`host.recent_hack_day()` and `host.recent_hack_count()`. It can apply the selected
+`hacker-elite:world.recent-hacks` rule once using
+`host.apply_recent_hack_rule(day, count)`. Both inputs must match the current
+world. It can also read and write the indexed counters described below.
+Direct writes and an invocation of the selected rule are mutually exclusive
+within an event.
+
+The bundled handler applies the selected rule and queries
+`host.recent_hack_deadline(date)` for its successor. Handlers declaring
+`recent-hacks-v1` can still use `host.update_recent_hacks()` once per event and
+query that deadline independently. Existing built-in event replacements can
+also call `host.apply()` followed by `host.next_deadline()`.
+
+The rule requires `recent-hacks-v1` and has no provider state.
+`next_deadline(date, year, month, day, initial) -> integer` receives the current
+game date when seeding a missing event and the event's scheduled date when
+recurring. Only this invocation can call `host.date(year, month, day, hour,
+minute, second)` to convert calendar fields to game seconds. The returned
+deadline must advance within the uint32 calendar.
 
 The default seeds missing events on day 1 of the following month at 01:01:01.
 It advances a saved deadline by seven days when its day is below 22 and
@@ -1695,8 +1706,9 @@ date-only opening, initialization uses the post-warm-up date. Older saves
 without the event seed from their saved date.
 
 The rule's `update_hosts(day, count) -> nil` receives the dispatch day and
-number of canonical computers, including offline computers. Lua chooses
-which one-based indices in saved computer order to update. It reads counters
+number of canonical computers, including offline computers. The rule or an
+indexed handler chooses which one-based indices in saved computer order to
+update. It reads counters
 with `host.recent(index)`, `host.current_period(index)` and
 `host.previous_period(index)`. It can call
 `host.set_counters(index, recent, current, previous)` once per index with

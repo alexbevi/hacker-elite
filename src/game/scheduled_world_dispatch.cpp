@@ -123,47 +123,84 @@ std::uint32_t recentHackDeadline(const ContentSet &content, std::uint32_t date, 
     return static_cast<std::uint32_t>(next);
 }
 
-void updateRecentHacks(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    if (!candidate.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
-    std::vector<SessionHost *> computers;
-    computers.reserve(candidate.companyWorld->computers.size());
-    for (const auto &computer : candidate.companyWorld->computers) {
-        auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
-        if (host == candidate.hosts.end()) throw std::runtime_error("Recent-hack computer has no canonical host");
-        computers.push_back(&*host);
+class RecentHackCounters {
+public:
+    explicit RecentHackCounters(SessionState &candidate) : _candidate(candidate) {
+        if (!candidate.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
+        _computers.reserve(candidate.companyWorld->computers.size());
+        for (const auto &computer : candidate.companyWorld->computers) {
+            const auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
+            if (host == candidate.hosts.end()) throw std::runtime_error("Recent-hack computer has no canonical host");
+            _computers.push_back({static_cast<std::size_t>(host - candidate.hosts.begin()), computer.address});
+        }
     }
 
-    using enum ScriptKind;
-    const auto values = [](std::span<const ScriptValue> args) {
-        return RecentHacks{recentHackInteger(args[0]), recentHackInteger(args[1]), recentHackInteger(args[2])};
+    std::size_t size() const { return _computers.size(); }
+    bool changed() const { return _changed; }
+
+    RecentHacks &at(std::int64_t index) {
+        if (index <= 0 || std::uint64_t(index) > _computers.size())
+            throw std::runtime_error("Invalid recent-hack computer index");
+        const auto &entry = _computers[index - 1];
+        auto &host = _candidate.hosts.at(entry.slot);
+        if (host.address != entry.address)
+            throw std::runtime_error("Recent-hack computer changed during dispatch");
+        return host.recentHacks;
+    }
+
+    void write(std::int64_t index, RecentHacks counters) {
+        auto &target = at(index);
+        auto &entry = _computers[index - 1];
+        if (entry.written) throw std::runtime_error("Duplicate recent-hack counters");
+        target = counters;
+        entry.written = true;
+        _changed = true;
+    }
+
+private:
+    struct Computer {
+        std::size_t slot;
+        std::string address;
+        bool written = false;
     };
+    SessionState &_candidate;
+    std::vector<Computer> _computers;
+    bool _changed = false;
+};
+
+RecentHacks recentHackValues(std::span<const ScriptValue> args) {
+    return {recentHackInteger(args[0]), recentHackInteger(args[1]), recentHackInteger(args[2])};
+}
+
+void addRecentHackCounterBindings(std::vector<ScriptHostFunction> &hosts,
+                                  std::function<RecentHackCounters &(bool)> access) {
+    using enum ScriptKind;
+    const auto read = [access](auto field) {
+        return [access, field](auto args) -> ScriptValue {
+            return std::int64_t(access(false).at(std::get<std::int64_t>(args[0])).*field);
+        };
+    };
+    hosts.push_back({"recent", {Integer}, Integer, read(&RecentHacks::recent)});
+    hosts.push_back({"current_period", {Integer}, Integer, read(&RecentHacks::currentPeriod)});
+    hosts.push_back({"previous_period", {Integer}, Integer, read(&RecentHacks::previousPeriod)});
+    hosts.push_back({"set_counters", {Integer, Integer, Integer, Integer}, Nil, [access](auto args) -> ScriptValue {
+        access(true).write(std::get<std::int64_t>(args[0]), recentHackValues(args.subspan(1)));
+        return {};
+    }});
+}
+
+void updateRecentHacks(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    RecentHackCounters computers(candidate);
+    using enum ScriptKind;
     const std::int64_t day = GameDate(candidate.date).fields().day;
     bool invoking = false;
     if (content.behavior(recentHackTarget).declaration.exports.contains("update_hosts")) {
-        std::vector<bool> written(computers.size());
-        const auto index = [&](const ScriptValue &value) {
-            const auto at = std::get<std::int64_t>(value);
-            if (!invoking || at <= 0 || std::uint64_t(at) > computers.size())
-                throw std::runtime_error("Invalid recent-hack computer index");
-            return static_cast<std::size_t>(at - 1);
-        };
-        const auto read = [&](auto field) {
-            return [&, field](auto args) -> ScriptValue {
-                return std::int64_t(computers[index(args[0])]->recentHacks.*field);
-            };
-        };
-        auto rule = activateRecentHacks(content, {
-            {"recent", {Integer}, Integer, read(&RecentHacks::recent)},
-            {"current_period", {Integer}, Integer, read(&RecentHacks::currentPeriod)},
-            {"previous_period", {Integer}, Integer, read(&RecentHacks::previousPeriod)},
-            {"set_counters", {Integer, Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
-                const auto at = index(args[0]);
-                if (written[at]) throw std::runtime_error("Duplicate recent-hack counters");
-                computers[at]->recentHacks = values(args.subspan(1));
-                written[at] = true;
-                return {};
-            }}
-        }, cancellation);
+        std::vector<ScriptHostFunction> hosts;
+        addRecentHackCounterBindings(hosts, [&](bool) -> RecentHackCounters & {
+            if (!invoking) throw std::runtime_error("Recent-hack counters require an update invocation");
+            return computers;
+        });
+        auto rule = activateRecentHacks(content, std::move(hosts), cancellation);
         invoking = true;
         rule->invoke("update_hosts", std::array<ScriptValue, 2>{day, std::int64_t(computers.size())}, cancellation);
         return;
@@ -173,18 +210,18 @@ void updateRecentHacks(const ContentSet &content, SessionState &candidate, Scrip
     auto rule = activateRecentHacks(content, {{"counters", {Integer, Integer, Integer}, Nil,
         [&](std::span<const ScriptValue> args) -> ScriptValue {
             if (!invoking || after) throw std::runtime_error("Recent-hack update requires one set of counters");
-            after = values(args);
+            after = recentHackValues(args);
             return {};
         }}}, cancellation);
     invoking = true;
-    for (auto *host : computers) {
-        const auto &before = host->recentHacks;
+    for (std::size_t index = 1; index <= computers.size(); ++index) {
+        const auto &before = computers.at(index);
         const std::array<ScriptValue, 4> args{day, std::int64_t(before.recent), std::int64_t(before.currentPeriod),
             std::int64_t(before.previousPeriod)};
         after.reset();
         rule->invoke("update", args, cancellation);
         if (!after) throw std::runtime_error("Recent-hack rule omitted counters");
-        host->recentHacks = *after;
+        computers.write(index, *after);
     }
 }
 } // namespace
@@ -663,6 +700,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool growthApplied = false;
     bool feeApplied = false;
     bool recentHacksApplied = false;
+    std::optional<RecentHackCounters> recentCounters;
     std::optional<BankLoanInterest::Settlement> pendingInterest;
     std::optional<std::uint32_t> interestDeadline;
     bool offerExpiryApplied = false;
@@ -694,11 +732,44 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              "collect_membership_fee", "membership_fee_deadline", feeApplied,
              [this, &content, cancellation] { collectMembershipFee(content, _after, cancellation); },
              [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }});
+        const auto applyRecentHacks = [this, &content, cancellation, &recentCounters] {
+            if (recentCounters && recentCounters->changed())
+                throw std::runtime_error("Recent-hack rule cannot follow direct writes");
+            updateRecentHacks(content, _after, cancellation);
+        };
         addRecurringEventBindings(actions, event,
             {"recent-hack-check", handler.requirements.contains("recent-hacks-v1"),
-             "update_recent_hacks", "recent_hack_deadline", recentHacksApplied,
-             [this, &content, cancellation] { updateRecentHacks(content, _after, cancellation); },
+             "update_recent_hacks", "recent_hack_deadline", recentHacksApplied, applyRecentHacks,
              [&content, cancellation](auto date) { return recentHackDeadline(content, date, false, cancellation); }});
+        if (handler.requirements.contains("recent-hack-event-counters-v1")) {
+            using enum ScriptKind;
+            const auto counters = [this, &recentCounters, &recentHacksApplied](bool write) -> RecentHackCounters & {
+                if (write && recentHacksApplied)
+                    throw std::runtime_error("Direct recent-hack writes cannot follow the selected rule");
+                if (!recentCounters) recentCounters.emplace(_after);
+                return *recentCounters;
+            };
+            addRecentHackCounterBindings(actions, counters);
+            const auto observedDay = [this] { return GameDate(_after.date).fields().day; };
+            actions.push_back({"recent_hack_day", {}, Integer, [observedDay](auto) -> ScriptValue {
+                return std::int64_t(observedDay());
+            }});
+            const auto computerCount = [this] {
+                if (!_after.companyWorld) throw std::runtime_error("Recent-hack update requires canonical computers");
+                return std::int64_t(_after.companyWorld->computers.size());
+            };
+            actions.push_back({"recent_hack_count", {}, Integer, [computerCount](auto) -> ScriptValue {
+                return computerCount();
+            }});
+            actions.push_back({"apply_recent_hack_rule", {Integer, Integer}, Nil,
+                [observedDay, computerCount, applyRecentHacks, &recentHacksApplied](auto args) -> ScriptValue {
+                    if (std::get<std::int64_t>(args[0]) != observedDay() ||
+                        std::get<std::int64_t>(args[1]) != computerCount() || std::exchange(recentHacksApplied, true))
+                        throw std::runtime_error("Invalid or duplicate recent-hack update");
+                    applyRecentHacks();
+                    return {};
+                }});
+        }
         addRecurringEventBindings(actions, event,
             {"offer-expiry", handler.requirements.contains("mission-expiry-v1"),
              "expire_offers", "offer_expiry_deadline", offerExpiryApplied,

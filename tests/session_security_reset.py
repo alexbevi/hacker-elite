@@ -93,10 +93,35 @@ end}'''
     scripts['recent-hacks-defer'] = ('events.recent-hack-check', 'recent-hacks-v1', '''return {
 accepts=function(payload) return payload=="" end,
 dispatch=function(_,deadline) host.reschedule(host.recent_hack_deadline(deadline)+45); return nil end}''')
+    indexed = '''return {
+accepts=function(payload) return payload=="" end,
+dispatch=function(_, deadline)
+    assert(host.recent_hack_day() > 1)
+    for index=1,host.recent_hack_count() do
+        local current, previous = host.current_period(index), host.previous_period(index)
+        if current==20 and previous==4 then
+            host.set_counters(index, host.recent(index)+1, current, previous)
+        end
+    end
+    host.reschedule(deadline+604800)
+    return nil
+end}'''
+    scripts['recent-hacks-indexed'] = ('events.recent-hack-check', 'recent-hack-event-counters-v1', indexed)
+    scripts['recent-hacks-indexed-denied'] = ('events.recent-hack-check', 'recent-hacks-v1', indexed)
+    for name, statement in (
+        ('recent-hacks-indexed-duplicate', 'host.set_counters(index,0,0,0)'),
+        ('recent-hacks-indexed-mixed', 'host.apply_recent_hack_rule(host.recent_hack_day(),host.recent_hack_count())'),
+        ('recent-hacks-indexed-late', 'host.reschedule(deadline-1)'),
+    ):
+        source = indexed.replace('host.set_counters(index, host.recent(index)+1, current, previous)',
+                                 'host.set_counters(index, host.recent(index)+1, current, previous)\n            ' + statement)
+        scripts[name] = ('events.recent-hack-check', 'recent-hack-event-counters-v1', source)
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append(feature)
+        if feature == 'recent-hack-event-counters-v1':
+            manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
