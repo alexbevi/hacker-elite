@@ -19,6 +19,10 @@ local function cases(synthetic)
         add("password-empty")
         add("password-tool", "", "passcode")
         add("password-denied", "", "password-denied")
+        add("password-direct-logs", "password-direct-logs")
+        add("password-invalid-landing", "password-invalid-landing")
+        host.scenario("password-direct-denied", "en", "password-direct-logs", "password-denied", "", 12345, false)
+        host.scenario("password-direct-view-failure", "en", "password-direct-logs", "password-logs-failure", "", 12345, false)
         for _, name in ipairs({"password-custom", "password-error", "password-entry-failure",
                                "password-menu-failure", "password-logs-failure"}) do
             add(name, name)
@@ -199,8 +203,11 @@ local function authenticate(name, before)
     local input = host.control(field)
     host.text_input(name == "password-custom" and "Lua-password" or secret)
     host.tick(110)
-    if name == "password-menu-failure" then
-        assert(host.modal() and host.diagnostic() ~= "" and host.control(field) == input)
+    if name == "password-menu-failure" or name == "password-invalid-landing" or
+        name == "password-direct-denied" or name == "password-direct-view-failure" then
+        local error = host.diagnostic()
+        assert(host.modal() and host.contains(error, "Password destination preparation failed"), error)
+        assert(host.control(field) == input)
         assert(not host.exists("menuscreen_subtitle") and host.principal() == "" and host.record() == before)
         assert(host.sounds(cue, -1) == 0)
         return false
@@ -257,7 +264,18 @@ local function run(name)
         assert(host.disk() == disk and host.principal() == "")
         return nil
     end
-    administration(name, count)
+    if name == "password-direct-logs" then
+        assert(host.principal() == "Admin" and host.fact("security") == 1, host.diagnostic())
+        assert(host.exists("logscreen_close") and not host.exists(field) and not host.exists(logs))
+        assert(host.log_count() == count + 1 and host.last_log() == "Password authentication accepted")
+        assert(host.sounds(cue, 25) == 1)
+        local authenticated = host.record()
+        key("Escape")
+        wait()
+        assert(host.exists(logs) and host.principal() == "Admin" and host.record() == authenticated)
+    else
+        administration(name, count)
+    end
     click("worldmap_connect")
     click("disconnectedscreen_click 0 127.0.0.1")
     wait()

@@ -550,9 +550,24 @@ other operations deny. The default Admin/1 grant satisfies both. Restoring a sav
 restores evidence and secrets, never a live grant. The current selection owns
 subsequent authentication.
 
-The caller must preflight its destination before committing. Live caption
-sampling, visible field-to-tool routing, UI audio and navigation remain C++ controller
-work. [Native mapping](../evidence/password-administration.md),
+The [Password landing policy](../../packs/hacker-elite/src/app/password_landing.lua)
+receives `handle(site, scope, ...)` after a successful password check.
+The remaining arguments are the destination IDs offered for that scope.
+The policy returns one offered ID and receives no entered password or
+grant details.
+
+| Grant scope | Default destination | Other offered destination |
+| --- | --- | --- |
+| `standalone` | `administration` | `logs` at InterNIC |
+| `topics` | `topic-index` | |
+| `challenge` | `challenges` | |
+| `lan-log-server` | `logs` | |
+| `lan-node` | `resume-lan` | |
+
+Logs checks `logs.read` against the pending grant. The host prepares the
+chosen destination before committing the grant, logs and
+[login cue](#remote-userid-form). An unavailable destination keeps the password
+form and session intact. [Native mapping](../evidence/password-administration.md),
 [default/custom/publication/restart check](../../tests/password_authority.py).
 
 ### Criminal and cypher child authority

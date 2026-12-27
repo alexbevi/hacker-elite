@@ -638,23 +638,45 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const auto &address = state.route.back();
     const auto site = dialSite(address);
     const auto kind = publicServiceKind(state, address);
-    stageAuthenticationCue("password", site.key);
+    std::string_view scope = "standalone";
+    std::string_view available = "administration";
     if (const auto *node = _session->lanPasswordNode()) {
         if (node->kind == LanNodeKind::LogServer) {
-            installLogs(_now, &*authentication);
-            return;
+            scope = "lan-log-server";
+            available = "logs";
+        } else {
+            scope = "lan-node";
+            available = "resume-lan";
         }
+    } else if (site.kind == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
+        scope = "challenge";
+        available = "challenges";
+    } else if (kind && *kind != PublicServiceKind::Andromeda && PublicServicePage::hasTopicIndex(*kind)) {
+        scope = "topics";
+        available = "topic-index";
+    }
+
+    std::vector<ScriptValue> args{std::string(site.key), std::string(scope), std::string(available)};
+    if (scope == "standalone" && site.kind == Destination::InterNic)
+        args.emplace_back(std::string("logs"));
+    const auto landing = _shared->content->invokeView("hacker-elite:password-landing", "handle", args, {});
+    const auto offered = std::span(args).subspan(2);
+    if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
+        throw std::runtime_error("Unsupported Password landing for " + std::string(site.key));
+    stageAuthenticationCue("password", site.key);
+
+    if (landing == "logs") {
+        installLogs(_now, &*authentication);
+    } else if (landing == "resume-lan") {
         prepareNavigationPublication();
         if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node status requires its accepted password");
         _session->commitAuthentication(*authentication);
         resumeLanAfterAuthentication();
-        return;
-    } else if (site.kind == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
+    } else if (landing == "challenges") {
         auto change = _session->prepareHighSecurityReturn(passwordScreen->presentation(), std::move(*authentication));
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
-        return;
-    } else if (kind && *kind != PublicServiceKind::Andromeda && PublicServicePage::hasTopicIndex(*kind)) {
+    } else if (landing == "topic-index") {
         PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
         installPublicService(_now, {.topic = std::move(access), .transition = &*authentication});

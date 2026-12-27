@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select Password success destinations in Lua.**
-Move the landing decision for fixed sites and LAN password children to the
-pack. Preserve each grant scope and publish only after the destination is ready.
+**Select completed high-security destinations in Lua.**
+Move the destination choice after the last security requirement to the pack.
+Preserve proof validation and publish the completed grant with its prepared view.
 
 ## Desktop and core simulation priorities
 
