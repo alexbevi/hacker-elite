@@ -1789,7 +1789,7 @@
       "state_schema": null
     },
     "tasks.decrypter": {
-      "script": "src/decrypter.lua",
+      "script": "src/game/software/decrypter.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -2435,7 +2435,7 @@
       }
     },
     "tasks.decypher": {
-      "script": "src/decypher.lua",
+      "script": "src/game/software/decypher.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -2554,7 +2554,7 @@
       "state_schema": null
     },
     "world.access-logs": {
-      "script": "src/access_logs.lua",
+      "script": "src/game/logs/access_logs.lua",
       "exports": {
         "prepare": {
           "function": "prepare",
@@ -2625,7 +2625,7 @@
       }
     },
     "tasks.log-deleter": {
-      "script": "src/log_deleter.lua",
+      "script": "src/game/software/log_deleter.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -2653,7 +2653,7 @@
       "state_schema": null
     },
     "world.log-trace": {
-      "script": "src/log_trace.lua",
+      "script": "src/game/logs/log_trace.lua",
       "exports": {
         "step": {
           "function": "step",
@@ -3732,7 +3732,7 @@
       }
     },
     "tasks.log-undeleter": {
-      "script": "src/log_undeleter.lua",
+      "script": "src/game/software/log_undeleter.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -3760,7 +3760,7 @@
       "state_schema": null
     },
     "tasks.log-modifier": {
-      "script": "src/log_modifier.lua",
+      "script": "src/game/software/log_modifier.lua",
       "exports": {
         "commit": {
           "function": "commit",

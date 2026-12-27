@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Group the remaining file and log tool rules under `src/game/software/`.**
-Move the pack's loose file and log tool modules into their domain directory.
-Update the manifest, source links and test fixtures. Keep behavior IDs
-stable and verify installed pack loading, replacement and save restore.
+**Run Decrypter's rule vectors in Lua.**
+Move default work and outcome assertions to the Lua gameplay runner.
+Keep C++ checks for candidate validation and file publication. Run the
+same reference vectors and exercise a replacement through the live task.
 
 ## Desktop and core simulation priorities
 

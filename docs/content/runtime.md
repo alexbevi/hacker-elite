@@ -183,7 +183,7 @@ are absent from the script surface. Gameplay ordering must be independent of
 unspecified `pairs` order.
 
 The pinned Lua 5.5.1 build and its two upstream numeric fixes are part of
-the [runtime contract](../../src/scripts/contract.h) used in gameplay fingerprints.
+the [runtime contract](../../src/game/pack_features.cpp) used in gameplay fingerprints.
 
 ## Presentation views
 
