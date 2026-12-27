@@ -3,6 +3,7 @@
 #include "actor_world_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/caught_response.h"
+#include "game/company_stock.h"
 #include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -856,6 +857,16 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 
         if (name == "default") {
+            auto wide = state;
+            auto sample = wide.companyWorld->companies.front();
+            sample.size = 120;
+            sample.growth = 150;
+            wide.companyWorld->companies.assign(256, sample);
+            applyMonthlyCompanyGrowth(*fixture.content, wide);
+            require(std::ranges::all_of(wide.companyWorld->companies, [](const auto &company) {
+                        return company.size == 180;
+                    }), "Growth did not process the maximum company count within its script budget");
+
             Fixture tied(*shared, packs, root / "growth-tied-profiles", true,
                          [](SessionState &state) { seedGrowthWorld(state, true); });
             checkTiedGrowth(tied, vectors.at("tied"));

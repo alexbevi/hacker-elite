@@ -28,11 +28,15 @@ end
 
 local function signed_rate_after_stock()
   host.extended_arithmetic()
-  host.expect_integer("grow_company", 30)
-  for _ = 1, 12 do
-    host.expect_count("random31", 0)
+  for index, rate in ipairs({-25, 25}) do
+    host.stub_index_integer("growth_rate", index, rate)
+    host.expect_integers("grow_stock", index, 30)
+    for _ = 1, 12 do
+      host.expect_count("random31", 0)
+    end
+    host.expect_integers("set_growth_rate", index, rate * 4 // 5)
   end
-  assert(host.advance(-25) == -20)
+  host.apply(2)
   return nil
 end
 

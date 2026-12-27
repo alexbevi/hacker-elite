@@ -80,13 +80,15 @@ def growth_pack(root, model, script, *, legacy=False):
     manifest["behaviors"] = {
         "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
     }
+    exports = manifest["behaviors"]["growth"]["exports"]
     if legacy:
-        exports = manifest["behaviors"]["growth"]["exports"]
-        manifest["behaviors"]["growth"]["exports"] = {
-            name: operation for name, operation in exports.items() if name != "seed_allowed"
-        }
+        advance = dict(exports["advance"])
+        del advance["optional"]
+        growth_exports = {"next_deadline": exports["next_deadline"], "advance": advance}
     else:
         manifest["requires"].append("optional-exports-v1")
+        growth_exports = {name: operation for name, operation in exports.items() if name != "advance"}
+    manifest["behaviors"]["growth"]["exports"] = growth_exports
     manifest["replacements"] = {"hacker-elite:world.company-growth": "growth"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
@@ -109,14 +111,18 @@ next_deadline = """ + cadence + """,
 advance = function(growth) host.grow_company(180); return growth + 5 end}""", legacy=True)
         growth_pack(root / "growth-error", model, """return {
 next_deadline = """ + cadence + """,
-advance = function(growth)
-    host.grow_company(30)
-    if growth < 0 then error("private company growth fixture failure") end
-    return growth
-end}""", legacy=True)
+seed_allowed = function(companies, histories) return companies > 0 and companies == histories end,
+apply = function(count)
+    for index = 1, count do
+        local growth = host.growth_rate(index)
+        host.grow_stock(index, 30)
+        if growth < 0 then return nil end
+        host.set_growth_rate(index, growth)
+    end
+end}""")
         growth_pack(root / "growth-seed-override", model, """return {
 next_deadline = function() error("deadline should not be requested") end,
-advance = function() error("growth should not run during opening") end,
+apply = function() error("growth should not run during opening") end,
 seed_allowed = function(companies, histories) return companies ~= histories end}""")
         write_json(root / "growth.json", {
             "default": reference(False), "custom": reference(True), "tied": reference(False, tied=True)[1],
@@ -124,7 +130,6 @@ seed_allowed = function(companies, histories) return companies ~= histories end}
         command = [str(binary), str(root), str(icu), str(base), str(font), "--company-growth"]
         for phase in ("live", "resume"):
             run = subprocess.run([*command, phase], capture_output=True, text=True, timeout=120)
-            assert "private company growth fixture failure" not in run.stdout + run.stderr
             if run.returncode:
                 raise RuntimeError(f"{phase}: {run.stderr}")
         for name in ("default", "custom"):

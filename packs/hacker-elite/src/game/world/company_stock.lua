@@ -3,6 +3,7 @@
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local compare = host.ext_compare
+local monthly_days, growth_spread = 30, 20
 
 local function truncate(value)
     if compare(value, number(2147483648.0)) >= 0 or compare(value, number(-2147483649.0)) <= 0 then
@@ -42,8 +43,17 @@ local function grow(month, days, size, growth)
 end
 
 local function advance(growth)
-    host.grow_company(30)
-    return variance(growth, 20)
+    host.grow_company(monthly_days)
+    return variance(growth, growth_spread)
+end
+
+local function apply(company_count)
+    for index = 1, company_count do
+        local growth = host.growth_rate(index)
+        host.grow_stock(index, monthly_days)
+        host.set_growth_rate(index, variance(growth, growth_spread))
+    end
+    return nil
 end
 
 local function next_deadline(date, initial)
@@ -57,4 +67,4 @@ local function seed_allowed(company_count, history_count)
     return company_count > 0 and history_count == company_count
 end
 
-return {grow = grow, advance = advance, next_deadline = next_deadline, seed_allowed = seed_allowed}
+return {grow = grow, apply = apply, advance = advance, next_deadline = next_deadline, seed_allowed = seed_allowed}

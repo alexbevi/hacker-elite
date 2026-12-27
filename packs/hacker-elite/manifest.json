@@ -1891,9 +1891,11 @@
       "exports": {
         "seed_allowed": {"function": "seed_allowed", "arguments": ["integer", "integer"], "result": "boolean", "optional": true},
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
-        "advance": {"function": "advance", "arguments": ["integer"], "result": "integer"}
+        "apply": {"function": "apply", "arguments": ["integer"], "result": "nil", "optional": true},
+        "advance": {"function": "advance", "arguments": ["integer"], "result": "integer", "optional": true}
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 500000, "host_calls": 32768}
     },
     "events.membership-fee": {
       "script": "src/game/world/recurring_event.lua",

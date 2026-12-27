@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth iteration into Lua.**
-Expose the ordered company facts and checked update operations. Let the pack
-coordinate growth across companies and verify draw order, rollback and tied
-event replay from a saved queue.
+**Move monthly company growth event dispatch into Lua.**
+Have the pack handler call the selected growth rule and schedule its
+successor through checked operations. Preserve the event key and validate
+saved ties and replacement handlers without a company-specific native
+dispatch branch.
 
 ## Desktop and core simulation priorities
 

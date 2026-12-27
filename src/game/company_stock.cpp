@@ -20,14 +20,20 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     const auto seed = exports.find("seed_allowed");
+    const auto apply = exports.find("apply");
+    const auto advance = exports.find("advance");
+    const auto operations = 1u + exports.contains("seed_allowed") + exports.contains("apply") + exports.contains("advance");
     require(selected.requirements.contains("company-growth-v1") && !selected.declaration.stateSchema &&
-        exports.size() == (seed == exports.end() ? 2u : 3u) &&
-        exports.contains("next_deadline") && exports.contains("advance") &&
+        exports.size() == operations && exports.contains("next_deadline") &&
         exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
-        exports.at("next_deadline").result == Integer &&
-        exports.at("advance").arguments == std::vector{Integer} && exports.at("advance").result == Integer);
+        exports.at("next_deadline").result == Integer);
     require(seed == exports.end() ||
         (seed->second.arguments == std::vector{Integer, Integer} && seed->second.result == Boolean));
+    require(apply != exports.end() || advance != exports.end());
+    require(apply == exports.end() ||
+        (apply->second.arguments == std::vector{Integer} && apply->second.result == Nil));
+    require(advance == exports.end() ||
+        (advance->second.arguments == std::vector{Integer} && advance->second.result == Integer));
     return content.activate(companyGrowthTarget, std::move(hosts), cancellation);
 }
 }
@@ -120,37 +126,77 @@ std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t dat
 
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     require(companyGrowthFactsKnown(candidate));
+    using enum ScriptKind;
     auto &companies = candidate.companyWorld->companies;
     const auto order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
+    const bool batch = content.behavior(companyGrowthTarget).declaration.exports.contains("apply");
     SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
-    SessionCompany *current = nullptr;
-    bool grown = false;
-    hosts.push_back({"grow_company", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
-        const auto days = std::get<std::int64_t>(args[0]);
-        require(current && !grown && days >= 0 && days <= INT32_MAX);
-        growCompanyStock(content, *current, candidate.date, static_cast<std::int32_t>(days), random, cancellation);
-        grown = true;
-        return {};
-    }});
-    hosts.push_back({"random31", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-        require(current);
+    enum class Update { Pending, StockGrown, Complete };
+    std::vector<Update> updates(order.size(), Update::Pending);
+    bool invoking = false;
+    std::size_t current = 0;
+    const auto company = [&](std::size_t at) -> SessionCompany & { return companies[order[at]]; };
+    const auto index = [&](const ScriptValue &value) {
+        const auto at = std::get<std::int64_t>(value);
+        require(invoking && at > 0 && std::uint64_t(at) <= order.size());
+        return static_cast<std::size_t>(at - 1);
+    };
+    const auto grow = [&](std::size_t at, const ScriptValue &value) {
+        const auto days = std::get<std::int64_t>(value);
+        require(invoking && updates[at] == Update::Pending && days >= 0 && days <= INT32_MAX);
+        growCompanyStock(content, company(at), candidate.date, static_cast<std::int32_t>(days), random, cancellation);
+        updates[at] = Update::StockGrown;
+    };
+    const auto setRate = [&](std::size_t at, const ScriptValue &value) {
+        const auto rate = std::get<std::int64_t>(value);
+        require(updates[at] == Update::StockGrown && rate >= INT32_MIN && rate <= INT32_MAX);
+        company(at).growth = static_cast<std::int32_t>(rate);
+        updates[at] = Update::Complete;
+    };
+    hosts.push_back({"random31", {}, Integer, [&](auto) -> ScriptValue {
+        require(invoking);
         return std::int64_t(random.draw(0, INT32_MAX));
     }});
 
+    if (batch) {
+        hosts.push_back({"growth_rate", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(company(index(args[0])).growth);
+        }});
+        hosts.push_back({"grow_stock", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            grow(index(args[0]), args[1]);
+            return {};
+        }});
+        hosts.push_back({"set_growth_rate", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            setRate(index(args[0]), args[1]);
+            math.end();
+            math.begin();
+            return {};
+        }});
+    } else {
+        hosts.push_back({"grow_company", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            grow(current, args[0]);
+            return {};
+        }});
+    }
+
     auto rule = activateGrowth(content, std::move(hosts), cancellation);
-    for (const auto i : order) {
-        current = &companies[i];
-        grown = false;
+    invoking = true;
+    if (batch) {
         math.begin();
-        const std::array<ScriptValue, 1> args{std::int64_t(current->growth)};
-        const auto growth = std::get<std::int64_t>(rule->invoke("advance", args, cancellation));
+        const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
+        rule->invoke("apply", args, cancellation);
         math.end();
-        require(grown && growth >= INT32_MIN && growth <= INT32_MAX);
-        current->growth = static_cast<std::int32_t>(growth);
-        current = nullptr;
+        require(std::ranges::find(updates, Update::StockGrown) == updates.end());
+    } else {
+        for (; current < order.size(); ++current) {
+            math.begin();
+            const std::array<ScriptValue, 1> args{std::int64_t(company(current).growth)};
+            setRate(current, rule->invoke("advance", args, cancellation));
+            math.end();
+        }
     }
     candidate.randomSeed = random.state();
 }

@@ -354,14 +354,17 @@ registration. C++ rejects a request to seed growth without complete histories
 and checks the same invariant for saved events. Providers without this optional
 export retain the original eligibility rule.
 
-C++ visits the reconstructed company name tree root first, then left, then
-right. It calls `advance(growth) -> integer` for each company using one
-activation per event. The provider must call `host.grow_company(days)` once
-per company. This invokes the selected stock rule with the actual dispatch
-month and the staged session RNG. `advance` returns the signed new growth
-rate. The default grows for 30 days, then varies the prior growth rate by
-20 percent through the same extended arithmetic and draw sequence as the
-stock variance.
+The handler calls `apply(company_count) -> nil` once for each due event.
+Indices are one-based in reconstructed company name order (root, left, right).
+Lua chooses which indices to process and in what order. It reads the signed
+rate with `host.growth_rate(index)`, requests `host.grow_stock(index, days)`
+and publishes the new signed rate with `host.set_growth_rate(index, rate)`.
+Each stock update requires exactly one matching rate update. Extended
+arithmetic handles expire after setting a rate so each company has fresh
+scratch space. The stock rule uses the actual dispatch month and staged RNG.
+The default visits every index in order, grows for 30 days, and varies the
+prior rate by 20 percent. Older providers can still use
+`advance(growth) -> integer` and `host.grow_company(days)` once per company.
 
 Opening converts legacy `company-growth` rows in place to stateless events
 with empty payloads. The first pending event uses the reserved growth slot. Additional growth events use ordinary queue capacity.
