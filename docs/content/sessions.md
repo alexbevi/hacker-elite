@@ -2803,12 +2803,22 @@ The effect uses the active event's deadline and leaves other queue entries intac
 #### Event inbox notices
 
 Stateless handlers declaring `pack-event-notice-v1` can call
-`host.deliver_notice(from_key, subject_key, body_key)` during dispatch.
-Provide qualified catalog keys that format without arguments. The host
-stamps the event's behavior as the text producer and checks its catalog
-authority. The Player receives a notice with no reply address, grants or
-attachment. A full inbox, invalid text or failed handler rejects the
-candidate, including the event removal and any successor.
+`host.deliver_notice(from_key, subject_key, body_key)` during dispatch with
+qualified catalog keys that format without arguments. Use
+`pack-event-notice-v2` to supply named arguments before that same call.
+`host.notice_text(field, name, value)` and
+`host.notice_integer(field, name, value)` bind values to `from`, `subject`
+or `body` on the next notice. Each field accepts up to 32 distinct names
+of up to 64 ASCII letters, digits or underscores. Text values must be valid
+UTF-8, contain no NUL bytes and fit within 32,768 bytes. Delivery consumes
+the arguments, so a second delivery starts with empty fields.
+
+The host stamps the event's behavior as the text producer and checks its
+catalog authority and argument signatures before publishing. The Player
+receives a notice with no reply address, grants or attachment. Saves store
+the qualified keys, producer and typed arguments. A full inbox, invalid text,
+unused arguments or failed handler rejects the candidate, including the
+event removal and any successor.
 
 The [mail reader scenario](../../tests/lua/scenarios/mail_reader.lua)
 opens a pack notice from the ordinary inbox after dispatch and restore.

@@ -46,14 +46,15 @@ def write_survey_form(path, left):
     """, encoding="utf-8")
 
 
-def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_action=False):
+def event_notice_pack(root, base, variant, body_key, after_notice="", *,
+                      view_action=False, named_notice=False, before_notice=""):
     folder = root / f"mail-{variant}"
     pack = gameplay_pack(folder)
     pack["id"] = "notice-fixture"
     pack["dependencies"] = {"hacker-elite": json.loads((base / "manifest.json").read_text())["version"]}
     entry = "run" if view_action else "seed"
     target = "actions.request" if view_action else "opening-events"
-    pack["requires"].append("pack-event-notice-v1")
+    pack["requires"].append("pack-event-notice-v2" if named_notice else "pack-event-notice-v1")
     if view_action:
         pack["requires"] += ["views-v1", "desktop-forms-v1", "pack-session-actions-v1"]
         pack["views"] = {
@@ -95,6 +96,7 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *, view_ac
           accepts = function(payload) return payload == "" end,
           dispatch = function(_, deadline, now)
             assert(now > deadline)
+            {before_notice}
             host.deliver_notice("notice-fixture:notice.from", "notice-fixture:notice.subject", "{body_key}")
             {after_notice}
             return nil
@@ -124,6 +126,13 @@ def fixtures(root, base):
     event_notice_pack(root, base, "event-notice", "notice-fixture:notice.body")
     event_notice_pack(root, base, "event-notice-error", "notice-fixture:notice.body",
                       'host.reschedule(deadline + 180); error("discard notice and successor")')
+    event_notice_pack(root, base, "event-notice-dangling", "notice-fixture:notice.body",
+                      'host.reschedule(deadline + 180); host.notice_text("body", "unconsumed", "draft")',
+                      named_notice=True)
+    event_notice_pack(root, base, "event-notice-duplicate", "notice-fixture:notice.body",
+                      named_notice=True,
+                      before_notice='host.notice_text("body", "label", "survey"); '
+                                  'host.notice_integer("body", "label", 1)')
     event_notice_pack(root, base, "event-notice-foreign", "undeclared:notice.body")
     event_notice_pack(root, base, "event-action", "notice-fixture:notice.body", view_action=True)
     unregistered = shutil.copytree(root / "mail-event-action", root / "unregistered-action")
@@ -299,7 +308,6 @@ def editable_notice_replay(command, root, pack):
     catalog["messages"].update({
         "survey.request": message("Request revised survey"),
         "notice.subject": message("Survey revision"),
-        "notice.body": message("The revised survey is ready."),
     })
     write_json(catalog_path, catalog)
     view_only = fork("view-edit")
@@ -307,6 +315,23 @@ def editable_notice_replay(command, root, pack):
     assert notices(saved_state(view_only)) == [original_event]
 
     write_notice_schedule(pack / "scripts/flow.lua", "run", 120)
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["requires"].remove("pack-event-notice-v1")
+    manifest["requires"] += ["pack-event-notice-v2", "messageformat-v1"]
+    write_json(manifest_path, manifest)
+    catalog["messages"]["notice.body"] = {
+        "format": "icu-mf1",
+        "text": "The {label} is ready. It has {sections, number} sections.",
+        "arguments": {"label": "string", "sections": "integer"},
+    }
+    write_json(catalog_path, catalog)
+    script = pack / "scripts/notice.lua"
+    source = script.read_text(encoding="utf-8")
+    script.write_text(source.replace("host.deliver_notice(", """
+            host.notice_text("body", "label", "revised survey")
+            host.notice_integer("body", "sections", 2)
+            host.deliver_notice(""", 1), encoding="utf-8")
     revised = fork("action-edit")
     edited_gameplay = replay(revised, "request_edited_notice", save=True)
     assert edited_gameplay != original_gameplay
@@ -315,7 +340,14 @@ def editable_notice_replay(command, root, pack):
     assert revised_event == {**original_event, "date": queued["date"] + 120}
 
     assert replay(revised, "dispatch_edited_notice", save=True) == edited_gameplay
-    assert not notices(saved_state(revised)), "The delivered event remained queued"
+    delivered = saved_state(revised)
+    assert not notices(delivered), "The delivered event remained queued"
+    notice = delivered["messages"][-1]
+    assert notice["body"]["behavior"] == "notice-fixture:events.notice"
+    assert notice["body"]["arguments"] == {
+        "label": {"type": "string", "value": "revised survey"},
+        "sections": {"type": "integer", "value": 2},
+    }
     assert replay(revised, "read_edited_notice") == edited_gameplay
     assert snapshot(checkpoint) == original_files, "The shared starting checkpoint changed"
     print(f"Form, action, catalog and saved consequence verified with driver {digest}")

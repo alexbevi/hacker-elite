@@ -541,7 +541,8 @@ const MailMission &MailRule::mission(const ScriptValue &index) const {
 }
 MailText &MailRule::messageText(std::string_view slot) {
     active();
-    return mailReplyText(_pending->responses, slot);
+    require(!_pending->responses.empty());
+    return mailTextField(_pending->responses.back(), slot);
 }
 void MailRule::validateReplies() const {
     for (const auto &response : _pending->responses)

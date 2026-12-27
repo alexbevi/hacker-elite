@@ -368,14 +368,16 @@ local function request_edited_notice()
   return nil
 end
 
+local revised_notice_body = "The revised survey is ready. It has 2 sections."
+
 local function dispatch_edited_notice()
-  return dispatch_notice_after(120, "Survey revision", "The revised survey is ready.")
+  return dispatch_notice_after(120, "Survey revision", revised_notice_body)
 end
 
 local function read_edited_notice()
   host.step_game_date(180)
   host.tick(1000)
-  return read_pack_notice("Survey revision", "The revised survey is ready.")
+  return read_pack_notice("Survey revision", revised_notice_body)
 end
 
 return {

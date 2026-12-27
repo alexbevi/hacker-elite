@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let stateless Lua handlers compose inbox notices with named arguments.**
-Expose checked catalog arguments for the existing notice effect. Keep
-producer authority, capacity and identity checks in C++. Exercise an
-authored notice across the scheduler and a fresh restore.
+**Move hardware delivery warning mail composition to Lua.**
+Let the warning handler choose the subject and body and bind the catalog item
+description. Keep the authenticated sender, proximity update and atomic inbox
+write in checked host operations. Replay the warning from an existing queued
+order and verify the notice, sender identity and retry behavior after restore.
 
 ## Desktop and core simulation priorities
 

@@ -17,12 +17,15 @@ bool mailReplyArgument(std::string_view name) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
     });
 }
-MailText &mailReplyText(std::vector<MailResponse> &responses, std::string_view slot) {
-    require(!responses.empty());
-    auto &message = responses.back();
+MailText &mailTextField(MailResponse &message, std::string_view slot) {
     if (slot == "from") return message.from;
     if (slot == "subject") return message.subject;
     require(slot == "body"); return message.body;
+}
+void addMailTextArgument(MailText &target, const std::string &name, MessageArgument value) {
+    if (const auto *valueText = std::get_if<std::string>(&value)) text(*valueText, 32768);
+    require(mailReplyArgument(name) && target.arguments.size() + target.references.size() < 32 &&
+            !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
 }
 std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &value) {
     require(value.arguments.size() + value.references.size() <= 32);
@@ -30,12 +33,13 @@ std::string formatMailText(const ContentSet &content, std::string_view locale, c
 }
 std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context) {
     const auto field = [context](std::string_view slot) -> MailText & {
-        context.active(); return mailReplyText(context.responses(), slot);
+        context.active();
+        auto &responses = context.responses();
+        require(!responses.empty());
+        return mailTextField(responses.back(), slot);
     };
     const auto add = [field](std::string_view slot, const std::string &name, MessageArgument value) {
-        auto &target = field(slot);
-        require(mailReplyArgument(name) && target.arguments.size() + target.references.size() < 32 &&
-                !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
+        addMailTextArgument(field(slot), name, std::move(value));
     };
     return {
         {"reply", std::vector(4, ScriptKind::String), ScriptKind::Nil,
@@ -50,7 +54,7 @@ std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context) {
             }},
         {"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
             [add](std::span<const ScriptValue> args) -> ScriptValue {
-                text(string(args[2]), 32768); add(string(args[0]), string(args[1]), string(args[2])); return {};
+                add(string(args[0]), string(args[1]), string(args[2])); return {};
             }},
         {"integer", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [add](std::span<const ScriptValue> args) -> ScriptValue {

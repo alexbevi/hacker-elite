@@ -182,7 +182,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         created.save(storage, content);
         created.reset();
         const auto saved = snapshot(root / "active");
-        for (const auto variant : {"event-notice-error", "event-notice-foreign"}) {
+        for (const auto variant : {"event-notice-error", "event-notice-foreign",
+                                   "event-notice-dangling", "event-notice-duplicate"}) {
             const auto badContent = ContentSet::load({base, root / ("mail-" + std::string(variant))}, &shared->data);
             auto opening = prepareSession(storage, badContent, profile, {});
             GameSession attempt;
