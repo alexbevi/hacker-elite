@@ -14,14 +14,19 @@ local opening_order = {
   "membership-fee", "offer-expiry", "loan-interest"
 }
 
-local function offer_all(available)
+local function set_missing(missing)
   for _, kind in ipairs(opening_order) do
-    host.stub_flag("available", kind, available)
+    host.stub_flag("missing", kind, missing)
   end
 end
 
 local function opening()
-  offer_all(true)
+  set_missing(true)
+  host.stub_flag("fact", "growth-seed-allowed", true)
+  host.stub_flag("fact", "company-world", true)
+  host.stub_flag("fact", "npc-world", true)
+  host.stub_flag("fact", "membership-data", true)
+  host.stub_flag("fact", "fine-phase-unknown", true)
   for _, kind in ipairs(opening_order) do
     host.expect_string("register", kind)
   end
@@ -30,9 +35,13 @@ local function opening()
 end
 
 local function partial()
-  offer_all(false)
-  host.stub_flag("available", "offer-expiry", true)
-  host.stub_flag("available", "security-reset", true)
+  set_missing(true)
+  host.stub_flag("missing", "loan-interest", false)
+  host.stub_flag("fact", "growth-seed-allowed", false)
+  host.stub_flag("fact", "company-world", false)
+  host.stub_flag("fact", "npc-world", false)
+  host.stub_flag("fact", "membership-data", false)
+  host.stub_flag("fact", "fine-phase-unknown", false)
   host.expect_string("register", "security-reset")
   host.expect_string("register", "offer-expiry")
   host.prepare()
@@ -40,7 +49,7 @@ local function partial()
 end
 
 local function restored()
-  offer_all(false)
+  set_missing(false)
   host.prepare()
   return nil
 end

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening world event eligibility into Lua.**
-Replace the native per-event admission list with the pack's world schedule
-policy, using prepared world facts and the saved queue. Preserve
-existing save deadlines and insertion order, and keep event validation and
-queue publication in the host.
+**Move recurring opening deadline composition into Lua.**
+Let the selected schedule request deadlines through checked operations and
+register them on the private queue. Preserve existing save deadlines,
+native tie order and the legacy schedule provider contract.
 
 ## Desktop and core simulation priorities
 

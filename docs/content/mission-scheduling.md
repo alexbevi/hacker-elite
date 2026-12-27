@@ -68,13 +68,21 @@ exports `prepare() -> nil`. It requests missing recurring events in insertion
 order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 
-- `host.available(kind)` reports whether the queue lacks this recurring event,
-  the world has the required facts and the rule has yet to request it. A saved
-  disabled mission due check counts as a known phase.
-- `host.register(kind)` consumes an available kind. Unknown, unavailable or
-  repeated requests fail preparation. After the rule returns, the host resolves
-  the requested deadlines in order on a private candidate. Cancellation, a
-  failed provider or a queue without interest discards the candidate.
+Providers declaring `world-schedule-facts-v1` use `host.missing(kind)` to
+check whether a recognized event is absent from the queue and has yet to be
+requested. It does not test eligibility. `host.fact(name)` supplies the
+boolean inputs `company-world`, `npc-world`, `membership-data`,
+`fine-phase-unknown` and `growth-seed-allowed`. Either saved setting of the
+mission due phase makes `fine-phase-unknown` false. The growth fact uses the
+selected [company growth rule](world.md#monthly-company-growth).
+Older providers keep `host.available(kind)`, which combines absence with
+the original eligibility checks.
+
+`host.register(kind)` requests a missing event. The host rejects unknown or
+repeated requests, missing state required by the deadline operation and
+attempts to reset a known fine phase. Once the rule returns, the host resolves
+the requested deadlines in order on a private candidate. Cancellation, a
+failed provider or a queue without interest discards the candidate.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

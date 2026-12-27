@@ -352,11 +352,12 @@ world with known history and no event starts on day one of the next month
 at the same time of day, the same cadence used for recurrence.
 
 When the queue lacks a growth event, `seed_allowed(company_count, history_count) -> boolean`
-decides whether to offer its registration. The default requires a nonempty set
-of companies and a known stock history for every one. A replacement can decline
-registration. C++ rejects a request to seed growth without complete histories
-and checks the same invariant for saved events. Providers without this optional
-export retain the original eligibility rule.
+provides the recommendation used by the default
+[schedule policy](mission-scheduling.md#opening-registration). It requires a
+nonempty set of companies and a known stock history for every one. A replacement
+can decline registration. C++ checks for complete histories in registration and
+saved events. Growth providers without this optional export retain the original
+eligibility rule.
 
 The handler calls `apply(company_count) -> nil` once for each due event.
 Indices are one-based in reconstructed company name order (root, left, right).

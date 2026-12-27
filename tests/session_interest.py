@@ -46,6 +46,13 @@ def fixtures(root, base):
         "always-register": register,
         "failed-registration": f'{register}; error("failed after registration")',
     })
+    registration_packs("world.schedule", "world-schedule-facts-v1", {
+        "facts-interest-first": 'assert(not host.fact("company-world")); '
+        'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
+        'if host.missing(kind) then host.register(kind) end end',
+        "missing-company-input": f'{register}; assert(host.missing("mission-generation")); '
+        'host.register("mission-generation")',
+    })
 
     registration_packs("world.event-handlers", "world-event-handlers-v1", {
         "retired-registry": 'error("obsolete event registry should not execute")',

@@ -106,9 +106,15 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
             "Selected schedule lost equal-date order or added unrequested events");
     require(prepareWorldSchedule(custom, opened, false).sameWorld(opened),
             "Registration changed saved deadlines or insertion identities");
+    const auto factBased = ContentSet::load({base, root / "facts-interest-first"}, &data);
+    const auto factOpening = prepareWorldSchedule(factBased, seed, true);
+    require(factOpening.worldSchedule == opened.worldSchedule &&
+                prepareWorldSchedule(factBased, factOpening, false).worldSchedule == opened.worldSchedule,
+            "Fact-based registration changed equal-date order or restored deadlines");
     const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);
     rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
-    for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration"}) {
+    for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",
+                            "missing-company-input"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }
