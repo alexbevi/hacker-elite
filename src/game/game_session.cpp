@@ -77,18 +77,31 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     return prepareOpeningDelivery(content, state, cancellation);
 }
 constexpr std::string_view softwareLaunchTarget = "hacker-elite:software.launch";
+constexpr std::string_view gatewayDriverLaunchTarget = "hacker-elite:software.gateway-drivers";
 
-std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
-    using enum ScriptKind;
-    const auto selected = content.behavior(softwareLaunchTarget);
+std::unique_ptr<BehaviorInstance> softwareLaunchRule(const ContentSet &content, std::string_view target,
+                                                     const std::vector<ScriptKind> &arguments) {
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto select = exports.find("select");
     if (!selected.requirements.contains("software-launch-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || select == exports.end() || select->second.result != String ||
-        select->second.arguments != std::vector{String, Number})
+        exports.size() != 1 || select == exports.end() || select->second.result != ScriptKind::String ||
+        select->second.arguments != arguments)
         throw std::runtime_error("Invalid installed software launch contract");
-    const auto rule = content.activate(softwareLaunchTarget);
+    return content.activate(target);
+}
+
+std::string softwareTaskCapability(const ContentSet &content, const FileData &program) {
+    using enum ScriptKind;
+    const auto rule = softwareLaunchRule(content, softwareLaunchTarget, {String, Number});
     const std::array<ScriptValue, 2> args{program.title, double(program.version)};
+    return std::get<std::string>(rule->invoke("select", args));
+}
+
+std::string gatewayDriverCapability(const ContentSet &content, const FileData &program) {
+    using enum ScriptKind;
+    const auto rule = softwareLaunchRule(content, gatewayDriverLaunchTarget, {String, Number, Integer});
+    const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
     return std::get<std::string>(rule->invoke("select", args));
 }
 
@@ -1195,15 +1208,18 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
                                    title == "LAN_Spoof" ? LanDiscoveryKind::Spoof : LanDiscoveryKind::Force);
     if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
     if (title == "Log_Modifier") return addLogModifierTask(content, (*found)->data.version);
-    if (title == "Motion_Sensor" || title == "Gateway_Nuke") {
-        if (version != 1.f || (*found)->data.softwareType != 2) return {};
-        return addGatewayDeviceTask(title == "Motion_Sensor" ? GatewaySecurityDevice::MotionSensor :
-            GatewaySecurityDevice::SelfDestruct, content);
-    }
     const auto &program = (*found)->data;
     if (title == "Tutorial")
         return _tasks->add(program.title, program.version,
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+
+    const auto driver = gatewayDriverCapability(content, program);
+    if (driver == "motion-sensor")
+        return addGatewayDeviceTask(GatewaySecurityDevice::MotionSensor, content, program);
+    if (driver == "self-destruct")
+        return addGatewayDeviceTask(GatewaySecurityDevice::SelfDestruct, content, program);
+    if (driver == "unavailable") return {};
+    if (driver != "legacy") throw std::runtime_error("Unknown installed Gateway driver capability");
 
     const auto capability = softwareTaskCapability(content, program);
     if (capability == "ip-lookup")

@@ -6,10 +6,18 @@
 
 [GameSession](../../src/game/game_session.cpp) checks that the live file bank
 contains a type-2 file with the requested canonical title and exact version.
-The selected `hacker-elite:software.launch` provider requires
-`software-launch-v1` and a null state schema. Its only export is
-`select(title: string, version: number) -> string`. It has no host bindings.
-Native launch branches still in migration run before this rule. A selected
+After the remaining native launch branches, it invokes the selected
+`hacker-elite:software.gateway-drivers` provider. Its only export is
+`select(title: string, version: number, category: integer) -> string`.
+The [bundled driver rule](../../packs/hacker-elite/src/game/software/gateway_drivers.lua)
+admits version 1 in category 2 for `Motion_Sensor` and `Gateway_Nuke`.
+A replacement can admit a different installed driver by returning
+`motion-sensor` or `self-destruct`. The task keeps its installed title and version.
+Return `unavailable` to decline or `legacy` to continue to the general resolver.
+
+The selected `hacker-elite:software.launch` provider exports
+`select(title: string, version: number) -> string`. Both providers require
+`software-launch-v1`, a null state schema and no host bindings. A selected
 provider error fails the launch.
 
 | Result | Checked action |

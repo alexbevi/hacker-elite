@@ -907,7 +907,7 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class GatewayDeviceTask;
-    TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content);
+    TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content, const FileData &program);
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(const ContentSet &content, const FileData &program);
     class DefragTask;

@@ -50,9 +50,9 @@ private:
     const ContentSet &_content;
 };
 
-TaskHandle GameSession::addGatewayDeviceTask(GatewaySecurityDevice device, const ContentSet &content) {
-    const auto title = device == GatewaySecurityDevice::SelfDestruct ? "Gateway_Nuke" : "Motion_Sensor";
-    return _tasks->add(title, 1.f, std::make_unique<GatewayDeviceTask>(*this, content, device));
+TaskHandle GameSession::addGatewayDeviceTask(GatewaySecurityDevice device, const ContentSet &content,
+                                             const FileData &program) {
+    return _tasks->add(program.title, program.version, std::make_unique<GatewayDeviceTask>(*this, content, device));
 }
 
 const GatewayDeviceState *GameSession::gatewayDevice(TaskHandle handle) const {

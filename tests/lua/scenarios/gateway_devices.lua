@@ -4,7 +4,7 @@ local function click(id)
   host.mouse(id, false)
 end
 
-local function launch(program, category)
+local function select_program(program, category)
   click("hud_software")
   host.tick(600)
   host.point_at("hud_swmenu " .. (category or 2))
@@ -12,6 +12,10 @@ local function launch(program, category)
   local row = host.find_control("hud_software ", program)
   assert(row ~= "", program .. " is absent from the Software menu")
   click(row)
+end
+
+local function launch(program, category)
+  select_program(program, category)
   assert(host.selected_title() == program, program .. " did not launch")
   return host.selected_task()
 end
@@ -31,8 +35,18 @@ local function bounds(id, expected)
 end
 
 local function sensor(custom)
-  local id = "motionsensor_main " .. launch("Motion_Sensor")
+  local program = "Motion_Sensor"
   if custom then
+    select_program(program)
+    assert(host.modal() and host.task_instance(program) == 0 and host.diagnostic() == "",
+           "Replacement admitted the installed bundled driver")
+    host.dismiss()
+    program = "Pack_Motion_Sensor"
+    assert(host.install_program(program, 2.5, 1, 2) ~= 0, "Could not install the replacement sensor")
+  end
+  local id = "motionsensor_main " .. launch(program)
+  if custom then
+    assert(host.task_version(host.capture_selected_task()) == 2.5, "The task lost its installed driver version")
     assert(not host.exists(id), "Deferred indicator appeared on launch")
     reopen()
   end
@@ -41,7 +55,8 @@ local function sensor(custom)
   bounds(id, area)
   assert(host.tooltip(id) == "Shows the status of the Motion Sensor on your gateway")
   reopen()
-  assert(host.control(id) == control, "CPU reopen replaced the indicator")
+  assert(host.control(id) == control and host.caption("svb_priority 0") == program,
+         "CPU reopen replaced the indicator or changed its task title")
   assert(host.rgb(area.x + 3, area.y + 2) == (custom and 0x204060 or 0x333333), "Unexpected idle color")
 
   host.set_speed(3)
@@ -60,7 +75,7 @@ local function sensor(custom)
   host.down(id)
   assert(host.pressed(id) and host.rgb(area.x + 1, area.y) == outline, "Unexpected pressed outline")
   click(id)
-  assert(not host.exists(id) and host.task_instance("Motion_Sensor") == 0, "Indicator did not dismiss")
+  assert(not host.exists(id) and host.task_instance(program) == 0, "Indicator did not dismiss")
 end
 
 local function revealing(id, caption)

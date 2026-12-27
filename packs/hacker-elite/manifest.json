@@ -782,6 +782,13 @@
         "select": {"function": "select", "arguments": ["string", "number"], "result": "string"}
       }
     },
+    "software.gateway-drivers": {
+      "script": "src/game/software/gateway_drivers.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string", "number", "integer"], "result": "string"}
+      }
+    },
     "software.trace-tracker": {
       "script": "src/game/software/trace_tracker.lua",
       "state_schema": null,

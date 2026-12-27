@@ -94,13 +94,15 @@ def fixture(root, base):
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
-    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1", "faith-local-v1"))
+    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1",
+                                 "faith-local-v1", "software-launch-v1"))
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
         "install": base_manifest["behaviors"]["events.hardware-install"],
         "devices": base_manifest["behaviors"]["gateway.devices"],
+        "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
     }
     for name, declaration in manifest["behaviors"].items():
@@ -109,9 +111,12 @@ def fixture(root, base):
         "hacker-elite:hardware.market": "market",
         "hacker-elite:events.hardware-install": "install",
         "hacker-elite:gateway.devices": "devices",
+        "hacker-elite:software.gateway-drivers": "drivers",
         "hacker-elite:tasks.faith": "faith",
     }
     write_json(custom / "manifest.json", manifest)
+    shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/gateway_driver_launch.lua",
+                    behavior_script(custom, "drivers"))
     script = behavior_script(base, "hardware.market").read_text()
     script = script.replace("{60, 1000}", "{60, 777}")
     script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")

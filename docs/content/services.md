@@ -365,7 +365,8 @@ for changing the mounted model.
 ### Gateway device drivers
 
 Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
-files through the task registry. The [desktop task router](runtime.md#desktop-task-window-routing)
+files through the [installed driver rule](software.md#installed-software-launch-rule).
+The [desktop task router](runtime.md#desktop-task-window-routing)
 selects the indicator or confirmation view on launch or reopen and decides
 whether to accept dismissal. Clicking the sensor sends a close request.
 

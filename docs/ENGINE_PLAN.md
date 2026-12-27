@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move installed Gateway driver admission into Lua.**
-Resolve driver title, version and software category through the selected
-installed-software rule. Keep the live file check and typed task construction
-in C++. Verify bundled admission and a replacement rule through Software and
-the CPU panel.
+**Move installed Revelation and Faith selection into Lua.**
+Let the selected installed-software rule map campaign executables to their
+typed task capabilities. Keep the live file check and the required gameplay
+provider validation in C++. Verify bundled launches and a replacement title
+through the existing Lua campaign journey.
 
 ## Desktop and core simulation priorities
 
