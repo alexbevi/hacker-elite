@@ -52,7 +52,7 @@ struct SessionWorldUpdates::Worker {
         thread.join();
     }
 
-    void cancel() {
+    void cancel() noexcept {
         if (cancellation)
             cancellation->store(true);
     }
@@ -102,6 +102,13 @@ bool SessionWorldUpdates::backgroundPending() const {
 bool SessionWorldUpdates::holdingClock() const {
     const auto *state = _session.state();
     return backgroundPending() && current(_worker->id) && state->speed == 3 && !state->connected;
+}
+
+void SessionWorldUpdates::discard() noexcept {
+    _pending.reset();
+    if (!_worker) return;
+    _worker->cancel();
+    _worker->result = {};
 }
 
 std::optional<WorldUpdateId> SessionWorldUpdates::advance(std::uint32_t now) {

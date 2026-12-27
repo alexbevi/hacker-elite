@@ -52,7 +52,7 @@ struct Fixture {
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph" || name == "presentation-update" ||
-            name == "duplicate-service")
+            name == "duplicate-service" || name == "omitted-world-update")
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
         if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
@@ -792,6 +792,29 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                 "Duplicate service ran or its diagnostic changed the paused world");
         desktop.update(1002);
         require(!desktop.takeError(), "Failed service instance ran again");
+    }
+    {
+        Fixture f(root, data, base, font, example, "omitted-world-update");
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored, {},
+                        WorldUpdateExecution::Background);
+        open(desktop, renderer);
+        state.speed = 3;
+        f.enqueue();
+        const auto before = f.encoded();
+        require(desktop.canAdvanceSessionClock(), "A live Desktop blocked the session clock without a worker");
+        desktop.update(1001);
+        require(desktop.worldClockHeld() && !desktop.canAdvanceSessionClock() && f.encoded() == before,
+                "Lua world update did not hold the clock while its detached proposal was pending");
+        desktop.update(1002);
+        require(!desktop.worldClockHeld() && !desktop.canAdvanceSessionClock() &&
+                    desktop.takeError() == "desktop-frame: Desktop frame update failed" &&
+                    desktop.messages().visible() && f.encoded() == before,
+                "A frame that omitted world update retained its worker or published the proposal");
+        desktop.messages().close();
+        desktop.update(1003);
+        require(!desktop.takeError() && !desktop.animating() && f.encoded() == before,
+                "A retired frame resumed simulation or kept requesting updates");
     }
     {
         Fixture f(root, data, base, font, example, "retired-service-frame");

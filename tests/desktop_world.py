@@ -40,6 +40,17 @@ return { update = function()
     return "updated"
 end }
 """),
+        ("omitted-world-update", "desktop-frame", """local ticks = 0
+return { update = function()
+    ticks = ticks + 1
+    if ticks == 3 then return "updated" end
+    if host.lan_radio_timers() and host.update_world()
+        and host.update_presentation() and host.service_desktop() then
+        return "updated"
+    end
+    return "retired"
+end }
+"""),
     ]:
         directory = root / name
         pack = gameplay_pack(directory)

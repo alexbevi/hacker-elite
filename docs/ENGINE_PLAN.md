@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop pre-presentation update order into Lua.**
-Give the pack the retained LAN radio and checked world-update operations.
-Preserve their ordering before view work, terminal retirement, and the
-world worker's held clock.
+**Move frontend update service order into Lua.**
+Give the pack a retained update view for the active screen and shared
+frame services. Preserve the selected clock, screen retirement, autosave
+and preference publication, with the SDL pump and recovery kept native.
 
 ## Desktop and core simulation priorities
 

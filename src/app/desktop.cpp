@@ -68,6 +68,7 @@ std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, st
 }
 
 constexpr auto owner = "Desktop navigation";
+constexpr std::uint32_t worldUpdateOperation = 1u << 1;
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -158,6 +159,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
     preparePresentationUpdate(content);
     prepareServiceUpdate(content);
+    prepareFrameUpdate(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3356,18 +3358,23 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
     _presentationUpdate->requireExports(exports);
 }
 
+ScriptHostFunction Desktop::frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
+                                            std::function<void()> action) {
+    return {name, {}, ScriptKind::Boolean, [this, &used, bit, action = std::move(action)](auto) -> ScriptValue {
+        if (!_updatingFrame) throw std::logic_error("Desktop frame update is inactive");
+        if (!live()) return false;
+        if (used & bit) throw std::logic_error("Desktop operation already ran this frame");
+        used |= bit;
+        action();
+        return live();
+    }};
+}
+
 void Desktop::prepareServiceUpdate(const ContentSet &content) {
     std::vector<ScriptHostFunction> operations;
     const auto add = [&](const char *name, auto action) {
         const auto bit = std::uint32_t{1} << operations.size();
-        operations.push_back({name, {}, ScriptKind::Boolean, [this, bit, action](auto) -> ScriptValue {
-            if (!_updatingFrame) throw std::logic_error("Desktop service update is inactive");
-            if (!live()) return false;
-            if (_frameServicesUsed & bit) throw std::logic_error("Desktop service already ran this frame");
-            _frameServicesUsed |= bit;
-            action();
-            return live();
-        }});
+        operations.push_back(frameOperation(name, _frameServicesUsed, bit, action));
     };
     add("consume_actions", [this] { consume(_now); });
     add("revelation_release", [this] { serviceRevelationRelease(); });
@@ -3386,12 +3393,31 @@ void Desktop::prepareServiceUpdate(const ContentSet &content) {
     _serviceUpdate->requireExports(exports);
 }
 
+void Desktop::prepareFrameUpdate(const ContentSet &content) {
+    _frameUpdate = content.activateView("hacker-elite:desktop-frame", {
+        frameOperation("lan_radio_timers", _frameOperationsUsed, 1u << 0, [this] {
+            if (auto *service = publicService()) service->dispatchLanRadioTimers(_now);
+        }),
+        frameOperation("update_world", _frameOperationsUsed, worldUpdateOperation, [this] { serviceSecurity(); }),
+        frameOperation("update_presentation", _frameOperationsUsed, 1u << 2, [this] { updatePresentation(); }),
+        frameOperation("service_desktop", _frameOperationsUsed, 1u << 3, [this] {
+            _frameServicesUsed = 0;
+            invokeFrameUpdate(_serviceUpdate, "desktop-services", "Desktop service update failed");
+            if (!_serviceUpdate && live() && _viewFailure) serviceErrors(_now);
+        }),
+    });
+    static const std::array<std::string, 1> exports{"update"};
+    _frameUpdate->requireExports(exports);
+}
+
 void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
                                 const char *failure, std::span<const ScriptValue> arguments) {
     if (!program || !live()) return;
-    _updatingFrame = true;
+    const bool nested = std::exchange(_updatingFrame, true);
     try {
         const auto result = std::get<std::string>(program->invoke("update", arguments));
+        if (&program == &_frameUpdate && live() && !(_frameOperationsUsed & worldUpdateOperation))
+            throw std::runtime_error("Desktop frame omitted world update");
         if (result != "updated" && (result != "retired" || live()))
             throw std::runtime_error("Invalid Desktop frame update result");
     } catch (const std::exception &) {
@@ -3399,7 +3425,7 @@ void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::st
         record(target, failure);
         _viewFailure = true;
     }
-    _updatingFrame = false;
+    _updatingFrame = nested;
 }
 
 void Desktop::updatePresentation() {
@@ -3413,14 +3439,12 @@ void Desktop::update(std::uint32_t now) {
     if (!live())
         return;
     _now = now;
-    if (auto *service = publicService()) service->dispatchLanRadioTimers(now);
-    serviceSecurity();
-    if (!live()) return;
-    updatePresentation();
-    if (!live()) return;
-    _frameServicesUsed = 0;
-    invokeFrameUpdate(_serviceUpdate, "desktop-services", "Desktop service update failed");
-    if (!_serviceUpdate && live() && _viewFailure) serviceErrors(now);
+    _frameOperationsUsed = 0;
+    invokeFrameUpdate(_frameUpdate, "desktop-frame", "Desktop frame update failed");
+    if (_frameUpdate || !live()) return;
+    _worldUpdates.discard();
+    serviceErrors(now);
+    _messages.update(now);
 }
 
 void Desktop::tickTasks() {
@@ -3844,23 +3868,24 @@ bool Desktop::needsRedrawOnTimeout() const {
            inspectionPane() || !_taskWindows.empty() || animating();
 }
 std::optional<int> Desktop::nextWakeDelay() const {
-    if (const auto *phone = _remotePage.get<VoicePhonePage>(); live() && phone)
+    if (const auto *phone = _remotePage.get<VoicePhonePage>(); _frameUpdate && live() && phone)
         return phone->nextWakeDelay();
     return {};
 }
 bool Desktop::takeRedrawRequest() {
     auto *phone = _remotePage.get<VoicePhonePage>();
-    return live() && phone && phone->takeRedrawRequest();
+    return _frameUpdate && live() && phone && phone->takeRedrawRequest();
 }
 bool Desktop::animating() const {
-    return live() &&
-           (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
-            _taskWindows.animating() ||
-            (_expandedActive && _expanded->animating()) || _localPane.animating() || (_layout && _layout->animating()) ||
-            (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
-            _remotePage.animating() ||
-            (_lanNavigation && _lanNavigation->animating()) ||
-            _messages.animating() || _buttons.tooltipAnimating());
+    if (!live()) return false;
+    if (!_frameUpdate) return _messages.animating();
+    return _session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
+           _taskWindows.animating() ||
+           (_expandedActive && _expanded->animating()) || _localPane.animating() || (_layout && _layout->animating()) ||
+           (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
+           _remotePage.animating() ||
+           (_lanNavigation && _lanNavigation->animating()) ||
+           _messages.animating() || _buttons.tooltipAnimating();
 }
 void Desktop::draw() {
     if (_started && !live())

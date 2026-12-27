@@ -88,6 +88,7 @@ public:
     std::optional<int> nextWakeDelay() const;
     bool takeRedrawRequest();
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
+    bool canAdvanceSessionClock() const { return _frameUpdate && !worldClockHeld(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
     void storeState();
@@ -148,6 +149,9 @@ private:
     bool live() const;
     void preparePresentationUpdate(const ContentSet &content);
     void prepareServiceUpdate(const ContentSet &content);
+    void prepareFrameUpdate(const ContentSet &content);
+    ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
+                                      std::function<void()> action);
     void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
                            const char *failure, std::span<const ScriptValue> arguments = {});
     void updatePresentation();
@@ -541,6 +545,8 @@ private:
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _serviceUpdate;
+    std::unique_ptr<ScriptProgram> _frameUpdate;
+    std::uint32_t _frameOperationsUsed = 0;
     std::uint32_t _frameServicesUsed = 0;
     bool _updatingFrame = false;
 };

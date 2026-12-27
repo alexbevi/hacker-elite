@@ -1409,7 +1409,7 @@ void Frontend::update(std::uint32_t now) {
     if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
     try {
         if (_opening) _opening->updateOpeningMenus(now);
-        if (!_desktop || !_desktop->worldClockHeld())
+        if (!_desktop || _desktop->canAdvanceSessionClock())
             _session.updateClock(now);
     }
     catch (const std::exception &why) {

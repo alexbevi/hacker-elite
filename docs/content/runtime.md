@@ -1120,11 +1120,29 @@ keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
 A rejected policy leaves the selection in place and reports a view error.
 A view pack can replace the policy through normal view selection.
 
+### Desktop frame order
+
+Desktop retains the selected
+[`hacker-elite:desktop-frame`](../../packs/hacker-elite/src/app/desktop_frame.lua)
+view and calls `update()` once per active frame. The default services
+`lan_radio_timers` and the checked `update_world` before calling
+`update_presentation` and `service_desktop`. Each operation uses the
+same monotonic frame tick, may run once, and returns whether Desktop is
+still live. The view returns `"updated"` or `"retired"`. A live frame must
+request world work once, including a poll when a worker holds the clock.
+
+The native world owner still prepares, accepts and rejects candidates,
+publishes terminal results and holds the session clock during a pending
+job. The SDL loop remains available for rendering and input. A failed
+frame view discards pending work, releases the worker hold, stops
+session-clock advancement and reports a generic view error. During that
+condition, native dialog updates keep the error and exit path usable.
+
 ### Desktop presentation update
 
 A Desktop retains the selected
 [`hacker-elite:desktop-update`](../../packs/hacker-elite/src/app/desktop_update.lua)
-view. After security has published its result, Desktop calls
+view. After the default frame has serviced world work, Desktop calls
 `update(running, expanded, layout, remote_first)` and expects `"updated"`.
 All operations use the current frame's monotonic tick. The arguments
 describe the current game speed, open map or layout, and whether the remote

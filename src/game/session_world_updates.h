@@ -29,6 +29,8 @@ public:
     std::optional<WorldUpdateId> advance(std::uint32_t now);
     bool backgroundPending() const;
     bool holdingClock() const;
+    // Release the clock hold without waiting for the cancelled worker.
+    void discard() noexcept;
     // Borrowed on the owner thread until the proposal is answered or retired.
     const SessionSecurityChange &preview(WorldUpdateId id) const;
     // A stale or duplicate reply has no effect, including on a newer proposal.
