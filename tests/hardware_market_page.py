@@ -128,7 +128,7 @@ def fixture(root, base):
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
-        "install": base_manifest["behaviors"]["events.hardware-install"],
+        "install": dict(base_manifest["behaviors"]["events.hardware-install"]),
         "devices": base_manifest["behaviors"]["gateway.devices"],
         "drivers": base_manifest["behaviors"]["software.gateway-drivers"],
         "campaign": base_manifest["behaviors"]["software.campaign-programs"],
@@ -158,13 +158,30 @@ def fixture(root, base):
         "    return nil\nend\n\nlocal function order",
     )
     behavior_script(custom, "market").write_text(script)
-    install = behavior_script(base, "events.hardware-install").read_text()
-    behavior_script(custom, "install").write_text(
-        install.replace("dispatch()", "dispatch(_, deadline, now)").replace(
-            "  host.apply()",
-            '  host.apply()\n  if now == deadline + 2 then error("Installation interrupted") end',
-        )
-    )
+    behavior_script(custom, "install").write_text('''return {
+        accepts = function(payload) return #payload > 0 end,
+        dispatch = function(_, deadline, now)
+            host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price())
+            if now == deadline + 2 then error("Installation interrupted") end
+            return nil
+        end
+    }''', encoding="utf-8")
+    for name, body in {
+        "install-handler-legacy": "host.apply()",
+        "install-handler-price": "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price() + 1)",
+        "install-handler-phase": "host.warn_hardware_order(host.order_kind(), host.order_amount(), host.order_price())",
+    }.items():
+        pack = root / name
+        replacement = gameplay_pack(pack)
+        replacement["dependencies"] = {"hacker-elite": base_manifest["version"]}
+        event = "events.hardware-install"
+        declaration = dict(base_manifest["behaviors"][event], script="scripts/flow.lua")
+        replacement["behaviors"] = {"event": declaration}
+        replacement["replacements"] = {f"hacker-elite:{event}": "event"}
+        write_json(pack / "manifest.json", replacement)
+        (pack / declaration["script"]).write_text(
+            'return {accepts=function(payload) return #payload > 0 end,'
+            f'dispatch=function() {body}; return nil end}}', encoding="utf-8")
     device_script = behavior_script(base, "gateway.devices").read_text()
     behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")

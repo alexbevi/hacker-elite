@@ -2050,7 +2050,7 @@
       "state_schema": null
     },
     "events.hardware-warning": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/hardware/delivery_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -2058,7 +2058,7 @@
       "state_schema": null
     },
     "events.hardware-install": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/hardware/delivery_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

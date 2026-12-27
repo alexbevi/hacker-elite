@@ -12,15 +12,22 @@ local function cases()
   return nil
 end
 
+local function check_delivery(warning, operation, deadline)
+  host.stub_boolean("hardware_warning", warning)
+  host.stub_text("order_kind", "memory")
+  host.stub_count("order_amount", 8)
+  host.stub_count("order_price", 3000)
+  host.expect_string_two_integers(operation, "memory", 8, 3000)
+  host.dispatch(memory_order, deadline, deadline + 1)
+end
+
 local function warning_event()
-  host.expect_call("apply")
-  host.dispatch(memory_order, 10, 11)
+  check_delivery(true, "warn_hardware_order", 10)
   return nil
 end
 
 local function install_event()
-  host.expect_call("apply")
-  host.dispatch(memory_order, 20, 21)
+  check_delivery(false, "install_hardware_order", 20)
   return nil
 end
 

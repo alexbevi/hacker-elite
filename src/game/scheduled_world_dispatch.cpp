@@ -284,6 +284,7 @@ private:
     };
     static std::span<const PackEventAdapter> packEventAdapters();
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
+    void addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
     void applyBankRobbery(const WorldEvent &event);
     void applyPersonLegal(const WorldEvent &event);
@@ -307,10 +308,6 @@ private:
 
 std::span<const SessionSecurity::ScheduledDispatch::PackEventAdapter>
 SessionSecurity::ScheduledDispatch::packEventAdapters() {
-    static constexpr auto hardwareDelivery = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
-        auto &security = dispatch._security;
-        deliverHardware(*security._content, dispatch._after, event, security._resources, security._cancellation);
-    };
     static constexpr auto personLegal = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
         dispatch.applyPersonLegal(event);
     };
@@ -319,10 +316,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) {
                 deliverGatewayExchange(*dispatch._security._content, dispatch._after, event, dispatch._security._cancellation);
             }},
-        {.kind = WorldEventKind::HardwareWarning,
-            .apply = hardwareDelivery},
-        {.kind = WorldEventKind::HardwareInstall,
-            .apply = hardwareDelivery},
         {.kind = WorldEventKind::GatewaySeizureWarning,
             .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.warnGatewaySeizure(event); }},
         {.kind = WorldEventKind::GatewaySeizure,
@@ -401,6 +394,31 @@ void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(std::vector<Scr
     }});
 }
 
+void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector<ScriptHostFunction> &actions,
+                                                                    const WorldEvent &event, bool &applied) {
+    using enum ScriptKind;
+    const auto order = hardwareEventOrder(event);
+    const auto category = hardwareKindName(order.kind);
+    const bool warning = worldEventKind(event) == WorldEventKind::HardwareWarning;
+    const auto deliver = [this, &applied, &event]() -> ScriptValue {
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
+        return {};
+    };
+    actions.push_back({"hardware_warning", {}, Boolean, [warning](auto) -> ScriptValue { return warning; }});
+    actions.push_back({"order_kind", {}, String, [category](auto) -> ScriptValue { return std::string(category); }});
+    actions.push_back({"order_amount", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.amount); }});
+    actions.push_back({"order_price", {}, Integer, [order](auto) -> ScriptValue { return std::int64_t(order.price); }});
+    actions.push_back({warning ? "warn_hardware_order" : "install_hardware_order", {String, Integer, Integer}, Nil,
+        [deliver, order, category](auto args) -> ScriptValue {
+            if (std::get<std::string>(args[0]) != category || std::get<std::int64_t>(args[1]) != order.amount ||
+                std::get<std::int64_t>(args[2]) != order.price)
+                throw std::runtime_error("Hardware delivery requires the saved order");
+            return deliver();
+        }});
+    actions.push_back({"apply", {}, Nil, [deliver](auto) { return deliver(); }});
+}
+
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (!event.pack) throw std::runtime_error("Unknown scheduled world event");
 
@@ -471,6 +489,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool applied = false;
     const auto packEvents = packEventAdapters();
     const auto kind = worldEventKind(event);
+    const bool hardwareDelivery = kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
     const auto entry = std::ranges::find(packEvents, kind, &PackEventAdapter::kind);
     std::optional<bool> expiryAllowed;
     if (kind == WorldEventKind::MissionDeadline) {
@@ -525,6 +544,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             return play();
         }});
         actions.push_back({"apply", {}, Nil, [play](auto) { return play(); }});
+    } else if (hardwareDelivery) {
+        addHardwareDeliveryBindings(actions, event, applied);
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -536,7 +557,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
-    if ((kind == WorldEventKind::PlotScene || entry != packEvents.end()) && (!applied || successor))
+    if ((hardwareDelivery || kind == WorldEventKind::PlotScene || entry != packEvents.end()) && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);

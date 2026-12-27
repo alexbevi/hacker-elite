@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move hardware delivery and warning dispatch into Lua.**
-Expose the saved order and checked delivery effects to the pack handlers.
-Preserve warning and installation order, paid orders across restart, and
-rollback when a replacement rejects a delivery.
+**Move gateway exchange dispatch into Lua.**
+Expose the saved exchange order and checked installation to the pack
+handler. Verify paid orders across restart, rejection of changes to captured
+terms, and rollback when installation fails.
 
 ## Desktop and core simulation priorities
 

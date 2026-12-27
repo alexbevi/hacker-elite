@@ -332,8 +332,14 @@ Modem installation replaces bandwidth after the order-time check. Capacity comes
 from the retained resource mount and the gateway's exact definition name.
 
 Both stages carry the captured order price, category and amount. They dispatch
-through the [stateless pack events](sessions.md#stateless-pack-events)
+through the [Lua delivery handler](../../packs/hacker-elite/src/game/hardware/delivery_event.lua) for
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
+The handler reads the stage with `host.hardware_warning()` and the captured
+fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
+It must call that stage's operation once with those exact values.
+`host.warn_hardware_order(kind, amount, price)` issues a warning, and
+`host.install_hardware_order(kind, amount, price)` runs installation.
+Legacy handlers may call `host.apply()`.
 Opening converts typed hardware events in place, preserving both deadlines
 and insertion sequences. The selected market provider supplies the outcome.
 Each event consumes its queue entry with the checked effects in one world transaction. If the install notice cannot fit in the inbox, the

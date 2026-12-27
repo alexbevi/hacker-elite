@@ -823,6 +823,35 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     state.gateway.proximity == 0 && state.messages.size() == mailCount + count,
                 "Delivery did not replace the CPU, retire events and restore proximity");
         if (!custom) {
+            const auto checkpoint = shared->sessions->load(profile, content);
+            require(checkpoint.has_value(), "Paid installation checkpoint is missing");
+            for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase"}) {
+                const auto replacement = ContentSet::load({base, root / handler}, &shared->data);
+                auto opened = prepareSession(*shared->sessions, replacement, profile, {}, {}, nullptr,
+                                             shared->resources->reader());
+                GameSession replay;
+                replay.publish(opened, replacement);
+                auto &live = *replay.state();
+                live.date = date + installDelay + 1;
+                live.worldNextUpdate = 0;
+                if (std::string_view(handler) == "install-handler-legacy") {
+                    auto update = replay.prepareWorldUpdate();
+                    replay.commitSecurity(update);
+                    require(live.sameWorld(state), "Legacy handler diverged on the saved installation");
+                } else {
+                    const auto before = encodeSessionRecord(live, replacement);
+                    bool rejected = false;
+                    try {
+                        (void)replay.prepareWorldUpdate();
+                    } catch (const std::runtime_error &) {
+                        rejected = true;
+                    }
+                    require(rejected && encodeSessionRecord(live, replacement) == before,
+                            "Invalid installation changed the saved order or live hardware");
+                }
+                const auto saved = shared->sessions->load(profile, content);
+                require(saved && saved->record == checkpoint->record, "Replacement installation wrote the checkpoint");
+            }
             require(state.gateway.security == std::vector<std::string>{"Gateway Motion Sensor", "Gateway Self Destruct"} &&
                         std::ranges::any_of(state.gateway.files.entries(), [](const auto &entry) {
                             return entry && entry->data == FileData{"Motion_Sensor", 2, 1, 0, 0, 1.f, 2};
