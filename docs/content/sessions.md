@@ -55,10 +55,15 @@ increased by one. The first result occupies the least significant byte of
 the winning-code mask. Reopening restores the mask from Body 129. Date-only
 creation omits the mask draws.
 
-During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
-records the opening route from localhost to the Uplink public server after
-fixed services and before ordinary company generation. The records enter the
-first warm-up sweep with the opening date. At gateway boot, the stateless
+During phased warm-up, the stateless
+[`hacker-elite:world.opening-public-connection`](../../packs/hacker-elite/src/game/world/opening_public_connection.lua)
+behavior requires `opening-public-connection-v1` and exports `connect() -> boolean`.
+The default returns true. This asks the [selected access-log writer](logs.md#selected-access-log-writes)
+to record the route from localhost to the Uplink public server after fixed
+services and before ordinary company generation. The records use the opening
+date. A replacement may return false to skip opening the route.
+
+At gateway boot, if the route was opened, the stateless
 [`hacker-elite:session.opening-route-handoff`](../../packs/hacker-elite/src/game/world/opening_route_handoff.lua)
 behavior requires `opening-route-handoff-v1` and receives
 `close(entry: string) -> boolean`. The entry is `menus` for an opening that

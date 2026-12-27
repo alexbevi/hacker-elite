@@ -145,6 +145,7 @@ private:
     std::optional<OpeningMenus> _menus;
     std::optional<std::int32_t> _pendingRegisteredRank;
     bool _openingGatewaySelected = false;
+    bool _openingPublicRoute = false;
 };
 // Build a private opening before the player registers or chooses a gateway.
 // The preparation cannot be published until it has the connected checkpoint.

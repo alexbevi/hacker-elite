@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening connection decision into the pack.**
-Let Lua decide whether phased world creation records the initial public
-connection before ordinary company generation. Preserve the bundled
-connection and its date and keep route and log publication checked.
+**Split fixed services from company creation in the Lua opening flow.**
+Expose fixed-service preparation as a checked step separate from
+ordinary company generation. Preserve the bundled service, connection
+and company order, including the RNG draws on each side of the handoff.
 
 ## Desktop and core simulation priorities
 

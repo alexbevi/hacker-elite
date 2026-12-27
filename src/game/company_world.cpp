@@ -372,6 +372,19 @@ PopulationProvider populationProvider(PopulationDomain domain) {
     throw std::logic_error("Unknown population domain");
 }
 
+bool selectOpeningPublicConnection(const ContentSet &content, const ScriptCancellation &cancellation) {
+    constexpr auto target = "hacker-elite:world.opening-public-connection";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto connect = exports.find("connect");
+    if (!selected.requirements.contains("opening-public-connection-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || connect == exports.end() || !connect->second.arguments.empty() ||
+        connect->second.result != ScriptKind::Boolean)
+        throw std::runtime_error("Invalid opening public connection contract");
+    const auto rule = content.activate(target, {}, cancellation);
+    return std::get<bool>(rule->invoke("connect", {}, cancellation));
+}
+
 struct PopulationInputs {
     bool initial = false;
     std::optional<PersonId> financialPerson{};
@@ -379,6 +392,7 @@ struct PopulationInputs {
     std::string_view serverCompany{};
     const LanDefinition *definition = nullptr;
     std::optional<CompanyNamingPools> *openingNames = nullptr;
+    bool openPublicRoute = false;
     const CompanyBirth *birth = nullptr;
 };
 
@@ -1196,7 +1210,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         }
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        if (inputs.openingNames)
+                        if (inputs.openPublicRoute)
                             AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
                         const auto phase = inputs.openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
                         candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
@@ -1861,9 +1875,10 @@ PreparedOpeningWorld prepareOpeningWorld(const ContentSet &content, const Sessio
     if (fresh && supportsPhasedWorldOpening(content)) {
         std::optional<CompanyNamingPools> names;
         auto *openingNames = mode == WorldOpeningMode::Warmup ? &names : nullptr;
+        const bool openPublicRoute = openingNames && selectOpeningPublicConnection(content, cancellation);
         auto opening = prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation),
-                                             {.initial = true, .openingNames = openingNames});
-        return {std::move(opening.state), openingNames != nullptr};
+                                             {.initial = true, .openingNames = openingNames, .openPublicRoute = openPublicRoute});
+        return {std::move(opening.state), openPublicRoute};
     }
 
     auto companies = prepareCompanyWorld(content, state, source, cancellation);

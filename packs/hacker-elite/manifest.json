@@ -16,6 +16,7 @@
     "opening-registration-v1",
     "opening-registration-flow-v1",
     "opening-route-handoff-v1",
+    "opening-public-connection-v1",
     "opening-menu-update-v1",
     "session-clock-v2",
     "security-device-toggle-v1",
@@ -465,6 +466,13 @@
       "state_schema": null,
       "exports": {
         "register": {"function": "register", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "world.opening-public-connection": {
+      "script": "src/game/world/opening_public_connection.lua",
+      "state_schema": null,
+      "exports": {
+        "connect": {"function": "connect", "arguments": [], "result": "boolean"}
       }
     },
     "session.opening-route-handoff": {

@@ -452,7 +452,7 @@ void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const 
         profile.stage != OnboardingProfile::Stage::GatewayConnected || _gameplayFingerprint != content.sha256())
         throw std::logic_error("Opening menus require their connected checkpoint");
     auto candidate = *_state;
-    closeOpeningRoute(content, candidate, "menus");
+    if (_openingPublicRoute) closeOpeningRoute(content, candidate, "menus");
     candidate.validate(content);
     reserveWorldOwners(candidate);
     auto authentication = std::make_unique<WorldAuthentication>(content, ScriptCancellation{},
@@ -643,6 +643,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
     opening._gatewayExchanged = gatewayRestore == GatewayRestore::Exchanged;
     opening._gatewayRecovered = gatewayRestore == GatewayRestore::Recovered;
+    opening._openingPublicRoute = publicRouteOpened;
     if (opening._state->unregisteredOpening()) opening._pendingRegisteredRank = registeredRank;
     return opening;
 }

@@ -9821,9 +9821,14 @@ void verifyRegistrationFlow(const fs::path &root, const fs::path &base, const Ca
     }
 }
 
+struct OpeningInquiryOptions {
+    bool recordConnect = true;
+    bool recordDisconnect = true;
+    bool sweepFirst = false;
+};
+
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
-                                     const Resources::Reader &reader, bool defcon, bool recordDisconnect = true,
-                                     bool sweepFirst = false) {
+                                     const Resources::Reader &reader, bool defcon, OpeningInquiryOptions options = {}) {
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
     const SessionStorage storage(home);
     constexpr std::uint32_t menuStart = 100;
@@ -9835,7 +9840,7 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
 
     opening.updateOpeningMenus(menuStart + 1001);
     const auto &leadState = *opening.state();
-    const auto sweepDate = cutover + (sweepFirst ? 0 : 1);
+    const auto sweepDate = cutover + (options.sweepFirst ? 0 : 1);
     require(leadState.date == cutover + 1 && leadState.unregisteredOpening() && leadState.uplinkRating == 0 &&
                 leadState.worldNextUpdate == sweepDate + 2 &&
                 leadState.plotPhase == PlotScene{1, 2} && leadState.plotAgents.size() == 2 && fs::is_empty(home),
@@ -9881,12 +9886,16 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const auto publicAddress = opening.state()->initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
     const auto beforeBoot = opening.state()->findComputer(publicAddress)->logs->entries();
+    const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
+    const AccessLog connect{openingDate, "127.0.0.1", "PLAYER", 2, 0};
+    require(std::ranges::count(beforeBoot, AccessLogPair{connect, connect}) == (options.recordConnect ? 1 : 0),
+            "Opening did not honor the selected public connection policy");
     const AccessLog disconnect{opening.state()->date, "127.0.0.1", "PLAYER", 3, 0};
     const auto randomSeed = opening.state()->randomSeed;
     opening.finishOpeningMenus(profile, content);
     const auto beforeSave = *opening.state();
     const auto &afterBoot = beforeSave.findComputer(publicAddress)->logs->entries();
-    if (recordDisconnect) {
+    if (options.recordDisconnect) {
         require(afterBoot.size() == beforeBoot.size() + 1 &&
                     std::ranges::equal(beforeBoot, afterBoot | std::views::take(beforeBoot.size())) &&
                     afterBoot.back() == AccessLogPair{disconnect, disconnect},
@@ -10074,14 +10083,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Full) {
             verifyRegistrationFlow(root, base, *shared);
-            for (const std::string_view variant : {"", "checkpoint-disconnect-only", "opening-sweep-first"}) {
+            for (const std::string_view variant : {"", "checkpoint-disconnect-only", "opening-sweep-first",
+                                                   "opening-no-public-connection"}) {
                 std::vector<fs::path> packs{base, root / "boot-fixtures/inquiry-at-cutover"};
                 if (!variant.empty()) packs.push_back(root / "boot-fixtures" / variant);
                 const auto content = ContentSet::load(packs, &shared->data);
+                const bool connected = variant != "opening-no-public-connection";
                 verifyInquiryBeforeRegistration(root / (variant.empty() ? "opening-disconnect" : variant),
                                                  content, shared->resources->reader(), shared->defconMap,
-                                                 variant != "checkpoint-disconnect-only",
-                                                 variant == "opening-sweep-first");
+                                                 {.recordConnect = connected,
+                                                  .recordDisconnect = connected && variant != "checkpoint-disconnect-only",
+                                                  .sweepFirst = variant == "opening-sweep-first"});
             }
         }
         unsigned openingStarts = 0;

@@ -32,28 +32,23 @@ def fixtures(root, base):
     (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
     model = json.loads((base / "manifest.json").read_text())
-    handoff = root / "boot-fixtures/checkpoint-disconnect-only"
-    manifest = gameplay_pack(handoff)
-    manifest["id"] = "checkpoint-disconnect-only"
-    manifest["dependencies"] = {"hacker-elite": model["version"]}
-    manifest["requires"].append("opening-route-handoff-v1")
-    target = "session.opening-route-handoff"
-    manifest["behaviors"] = {"handoff": dict(model["behaviors"][target], script="scripts/flow.lua")}
-    manifest["replacements"] = {f"hacker-elite:{target}": "handoff"}
-    write_json(handoff / "manifest.json", manifest)
-    (handoff / "scripts/flow.lua").write_text(
-        'return {close = function(entry) return entry == "connected-checkpoint" end}', encoding="utf-8")
-    menu_update = root / "boot-fixtures/opening-sweep-first"
-    manifest = gameplay_pack(menu_update)
-    manifest["id"] = "opening-sweep-first"
-    manifest["dependencies"] = {"hacker-elite": model["version"]}
-    manifest["requires"].append("opening-menu-update-v1")
-    target = "session.opening-menu-update"
-    manifest["behaviors"] = {"update": dict(model["behaviors"][target], script="scripts/flow.lua")}
-    manifest["replacements"] = {f"hacker-elite:{target}": "update"}
-    write_json(menu_update / "manifest.json", manifest)
-    (menu_update / "scripts/flow.lua").write_text(
-        'return {order = function() return "sweep clock" end}', encoding="utf-8")
+    for name, target, feature, local_id, script in (
+        ("opening-no-public-connection", "world.opening-public-connection", "opening-public-connection-v1", "connection",
+         "return {connect = function() return false end}"),
+        ("checkpoint-disconnect-only", "session.opening-route-handoff", "opening-route-handoff-v1", "handoff",
+         'return {close = function(entry) return entry == "connected-checkpoint" end}'),
+        ("opening-sweep-first", "session.opening-menu-update", "opening-menu-update-v1", "update",
+         'return {order = function() return "sweep clock" end}'),
+    ):
+        pack = root / "boot-fixtures" / name
+        manifest = gameplay_pack(pack)
+        manifest["id"] = name
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append(feature)
+        manifest["behaviors"] = {local_id: dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": local_id}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/flow.lua").write_text(script, encoding="utf-8")
     for name, register in {
         "registration-rank-first": "host.set_rank(); host.open_account(); host.deliver()",
         "registration-duplicate-delivery": "host.open_account(); host.set_rank(); host.deliver(); host.deliver()",
