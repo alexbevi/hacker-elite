@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop fallback form and control order into Lua.**
-Let the pack choose which of the available form and shared-control routes
-gets an unclaimed event. Keep target validation and the single publication
-of pending actions native. Replay modal input and an unhandled release.
+**Move desktop input follow-up order into Lua.**
+Let the pack order tutorial pointer observation and mail composer input
+synchronization after fallback delivery. Both must finish before native
+publication. Check tutorial drag release and composer edit state across an
+input event.
 
 ## Desktop and core simulation priorities
 

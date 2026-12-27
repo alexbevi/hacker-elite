@@ -199,6 +199,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareDrawLayers(content);
     prepareEarlyInput(content);
     prepareFormInput(content);
+    prepareFallbackInput(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3521,8 +3522,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     for (const auto handler : _earlyInputHandlers)
         if (handler(*this, event, now, enter)) return;
-    if (!_remotePage.formEvent(*this, event, now, enter))
-        _buttons.event(*_renderer, event);
+    for (const auto handler : _fallbackInputHandlers)
+        if (handler(*this, event, now, enter)) break;
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
     if (composer()) composer()->synchronizeInput();
     consume(now);
@@ -3531,23 +3532,23 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     serviceTasks(now);
 }
 void Desktop::prepareEarlyInput(const ContentSet &content) {
-    constexpr EarlyInput tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+    constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         for (auto *view : d._taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
         return false;
     };
-    constexpr EarlyInput notification = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+    constexpr InputHandler notification = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         if (auto *pane = d.notificationPane()) pane->event(event);
         return false;
     };
-    constexpr EarlyInput launcher = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+    constexpr InputHandler launcher = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
         if (d._software) d._software->event(event, now);
         return false;
     };
-    constexpr EarlyInput memory = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+    constexpr InputHandler memory = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
         if (auto *pane = d.memoryPane()) pane->event(event);
         return false;
     };
-    static constexpr DesktopOperation<EarlyInput> handlers[]{
+    static constexpr DesktopOperation<InputHandler> handlers[]{
         {"development-shortcut", deliverDevelopmentShortcut, false},
         {"remote-simulation", deliverSimulationInput, false},
         {"secondary-release", deliverSecondaryRelease, false},
@@ -3641,23 +3642,46 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
-    constexpr std::array<EarlyInput, 8> legacyPrefix{
+    constexpr std::array<InputHandler, 8> legacyPrefix{
         deliverDevelopmentShortcut, deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
         tracker, notification, launcher, memory,
     };
     try {
-        _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const EarlyInput>{legacyPrefix});
+        _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const InputHandler>{legacyPrefix});
     } catch (const std::exception &) {
         record(target, "Invalid Desktop early input order; using recovery order");
         for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
     }
-    const auto ordinary = std::ranges::find_if(_earlyInputHandlers, [&](EarlyInput handler) {
-        return std::ranges::find(handlers, handler, &DesktopOperation<EarlyInput>::action)->needsInputPreparation;
+    const auto ordinary = std::ranges::find_if(_earlyInputHandlers, [&](InputHandler handler) {
+        return std::ranges::find(handlers, handler, &DesktopOperation<InputHandler>::action)->needsInputPreparation;
     });
     _earlyInputHandlers.insert(ordinary, [](Desktop &d, const SDL_Event &, std::uint32_t now, bool) {
         d.prepareDesktopInput(now);
         return false;
     });
+}
+
+void Desktop::prepareFallbackInput(const ContentSet &content) {
+    static constexpr DesktopOperation<InputHandler> handlers[]{
+        {"form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            return d._remotePage.formEvent(d, event, now, enter);
+        }},
+        {"controls", [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
+            const bool handled = d._buttons.event(*d._renderer, event);
+            if (handled) {
+                if (auto *links = d.linksPage())
+                    links->observeScrollInput(event);
+            }
+            return handled;
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-fallback-input";
+    try {
+        _fallbackInputHandlers = desktopOrder(content, target, handlers);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop fallback input order; using recovery order");
+        for (const auto &handler : handlers) _fallbackInputHandlers.push_back(handler.action);
+    }
 }
 
 void Desktop::prepareFormInput(const ContentSet &content) {

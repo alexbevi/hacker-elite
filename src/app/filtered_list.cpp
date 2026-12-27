@@ -601,9 +601,7 @@ void FilteredList::event(const SDL_Event &event, std::uint32_t now) {
     if (_state->live()) {
         _state->now = now;
         auto &s = *_state;
-        if (s.scroll &&
-            (s.available() || event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST))
-            s.scroll->event(renderer, event);
+        observeScrollInput(event);
         const bool windowEvent = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST;
         if (s.input && (s.available() || windowEvent)) {
             if (event.type == SDL_EVENT_KEY_DOWN && !s.model->running() &&
@@ -613,6 +611,12 @@ void FilteredList::event(const SDL_Event &event, std::uint32_t now) {
         } else
             s.buttons->event(renderer, event);
     }
+}
+void FilteredList::observeScrollInput(const SDL_Event &event) {
+    auto &s = *_state;
+    if (s.live() && s.scroll &&
+        (s.available() || event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST))
+        s.scroll->event(*s.renderer, event);
 }
 void FilteredList::update(std::uint32_t now) {
     auto &s = *_state;

@@ -158,6 +158,7 @@ private:
     void prepareFrameUpdate(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
     void prepareEarlyInput(const ContentSet &content);
+    void prepareFallbackInput(const ContentSet &content);
     void prepareFormInput(const ContentSet &content);
     enum class FormInput { Links, Computer, Quotes, BankAccount, Registration, PublicEditor };
     enum class FormDelivery { Controls, Form, Ignore };
@@ -578,8 +579,9 @@ private:
     MessageBoxView _messageView;
     using DrawLayer = void (*)(Desktop &);
     std::vector<DrawLayer> _drawLayers;
-    using EarlyInput = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
-    std::vector<EarlyInput> _earlyInputHandlers;
+    using InputHandler = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
+    std::vector<InputHandler> _earlyInputHandlers;
+    std::vector<InputHandler> _fallbackInputHandlers;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;

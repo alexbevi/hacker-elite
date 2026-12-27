@@ -136,6 +136,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         reopen();
         auto host = input.bindings(shared->assets->theme, root, test.development);
         host.insert(host.end(), {
+            {"move_pointer", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+                input.point(static_cast<float>(number(args[0])), static_cast<float>(number(args[1])), false);
+                return {};
+            }},
             {"show_message", {String, String}, Boolean, [&](Args args) {
                 const auto &catalog = content.catalogs();
                 return desktop->messages().show(catalog.lookup(shared->locale, text(args[0])),

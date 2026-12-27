@@ -1266,8 +1266,14 @@ order.
 
 ### Desktop form input
 
-When the early handlers decline, the
-[form input view](../../packs/hacker-elite/src/app/desktop_form_input.lua)
+The [fallback input view](../../packs/hacker-elite/src/app/desktop_fallback_input.lua)
+supplies `order()` when Desktop opens. It orders delivery after the early
+handlers decline. The result lists `form` and `controls`
+once each. The default is `form controls`. A handler that declines leaves the
+event available to the next. An invalid order is reported once and uses the
+default order for recovery.
+
+The [form input view](../../packs/hacker-elite/src/app/desktop_form_input.lua)
 receives `route(owner, enter, running, modal)` for an available native form.
 Owners are `links`, `computer`, `quotes`, `bank-account`, `registration` and
 `public-editor`. `enter` covers Return and keypad Enter on key down.
@@ -1277,10 +1283,11 @@ Return `form` to deliver to the current form or `controls` to use the shared
 controls. A public editor behind a modal can only use `controls`. While
 paused, its Enter event can use `controls` or `ignore`. The default uses
 `form` whenever available and `ignore` for the paused public editor's Enter.
-If the bank account form declines the event or no form is present, the shared
-controls receive it. Window and focus checks remain with the input owners.
-An invalid route retires the policy and the current event uses the prior
-dispatch rules.
+The bank account form can decline, and an absent form always declines.
+Window and focus checks remain with the input owners. The live Links
+scrollbar observes motion and release even when shared controls claim the
+event. Desktop publishes pending actions once after fallback delivery.
+An invalid form route retires that policy and uses the native form rules.
 
 ### Frontend input routing
 

@@ -134,6 +134,20 @@ def form_input_fixtures(root):
         (pack / "layout.lua").write_text(
             f'return {{route = function(owner) assert(owner == "links"); return "{action}" end}}', encoding="utf-8")
 
+    for name, order in (("fallback-controls-first", "controls form"), ("fallback-invalid", "form form")):
+        pack = view_pack(root, "0.1.0", name, "desktop-fallback-input")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+        if name == "fallback-controls-first":
+            manifest_path = pack / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["views"]["form"] = {"script": "form.lua", "replaces": "hacker-elite:desktop-form-input"}
+            write_json(manifest_path, manifest)
+            (pack / "form.lua").write_text("""
+return {route = function(owner, _, _, modal)
+    assert(owner == "links" and not modal, "Form received an event claimed by the modal")
+    return "form"
+end}
+""", encoding="utf-8")
 
 
 def app_checks(app, root, data, base):

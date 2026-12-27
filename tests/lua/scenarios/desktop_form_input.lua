@@ -4,6 +4,8 @@ local function cases()
   host.scenario("form_input_default", "en", "", "", "", 12345, false)
   host.scenario("form_input_controls", "en", "form-input-controls", "", "", 12345, false)
   host.scenario("form_input_invalid", "en", "form-input-invalid", "", "", 12345, false)
+  host.scenario("fallback_controls_first", "en", "fallback-controls-first", "", "", 12345, false)
+  host.scenario("fallback_invalid", "en", "fallback-invalid", "", "", 12345, false)
   return nil
 end
 
@@ -18,16 +20,34 @@ local function run(name)
   local diagnostic = host.diagnostic()
   if name == "form_input_invalid" then
     assert(host.contains(diagnostic, "Invalid Desktop form route"), diagnostic)
+  elseif name == "fallback_invalid" then
+    assert(host.contains(diagnostic, "Invalid Desktop fallback input order"), diagnostic)
   else
     assert(diagnostic == "", diagnostic)
   end
 
+  local first = "linksscreen_link 0"
+  local controls_first = name == "fallback_controls_first"
+  local initial_row = host.caption(first)
+  if controls_first then
+    host.mouse("scrollbar linksscreen_scroll", true)
+    host.point_at("scrolldown linksscreen_scroll")
+    assert(host.caption(first) ~= initial_row, "Shared controls swallowed scrollbar drag motion")
+    host.point_at("scrollup linksscreen_scroll")
+    assert(host.caption(first) == initial_row, "Scrollbar drag did not return to the first row")
+  end
   assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
-  host.text_input("blocked")
+  if not controls_first then
+    host.text_input("blocked")
+  end
   assert(host.modal() and host.caption(filter) == "")
   host.mouse("msgbox_close", false)
   assert(not host.modal(), "Shared controls did not dismiss the modal")
-  host.interact("hover", filter)
+  if controls_first then
+    host.move_pointer(-8, 460)
+    assert(host.caption(first) == initial_row, "Modal release left the Links scrollbar dragging")
+  end
+  host.point_at(filter)
   host.text_input("Fixture")
   local want = name == "form_input_controls" and "" or "Fixture"
   assert(host.caption(filter) == want)

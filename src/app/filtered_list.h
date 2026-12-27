@@ -54,6 +54,7 @@ public:
     void start() noexcept;
     void setEventTime(std::uint32_t now) noexcept;
     void event(const SDL_Event &event, std::uint32_t now);
+    void observeScrollInput(const SDL_Event &event);
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
