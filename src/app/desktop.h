@@ -326,12 +326,14 @@ private:
     enum class PaneHandoff { Keep, Retire };
     void installMap(bool expanded, PaneHandoff handoff = PaneHandoff::Keep);
     InspectionPane::Hardware gatewaySource(InspectionPane::Display display);
-    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source, std::string_view operation = {});
+    std::unique_ptr<InspectionPane> prepareInspection(InspectionPane::Source source, std::string_view operation);
     void installLocal(HudAction pane, const MailPrefill *reply = nullptr);
-    void showSoftware();
+    std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
+    void showSoftware(std::string_view overlay);
     void retireLocal();
     void installNotification(NotificationIdentity entry);
-    void installLayout(bool open, PaneHandoff handoff = PaneHandoff::Keep);
+    void openLayout(PaneHandoff handoff, std::string_view overlay);
+    void closeLayout();
     void consume(std::uint32_t now);
     void consumeRemoteRequests(std::uint32_t now);
     template <typename Page>

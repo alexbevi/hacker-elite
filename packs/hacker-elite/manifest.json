@@ -291,6 +291,7 @@
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},
+    "desktop-overlay-form": {"script": "src/app/desktop_overlay_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop_pane_form.lua", "imports": ["toolbar_panes"]},
     "desktop-panes": {"script": "src/app/desktop_panes.lua", "imports": ["toolbar_panes"]},
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"]},

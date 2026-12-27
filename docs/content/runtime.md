@@ -725,10 +725,21 @@ notification identity or reply. Once the route chooses a local pane,
 receives `handle(pane, reason)` with the resulting toolbar pane name and
 `show` or `reply`. It returns a registered game-entry operation of at most
 128 bytes. The native adapter supplies the pane's existing data and command
-bindings. The selected operation also identifies the form during F5 reload. An invalid command or failed preparation
-leaves the previous controls and draft in place and reports a navigation
-error. The [replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua)
-uses `keep` for both overlay openings. The editor stays above the expanded
+bindings. The selected operation also identifies the form during F5 reload.
+
+[`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
+receives `handle(kind, overlay)` when opening the `launcher` or
+`gateway-layout`. The overlay argument is the current `compact`,
+`expanded`, or `layout` presentation. Return a registered game-entry
+operation of at most 128 bytes. The defaults are `hud.software` and
+`overlay.gateway`. The open overlay retains its operation during F5.
+A failed form leaves the overlay stack and local pane intact, and the
+player can dismiss the error and retry.
+
+An invalid command or failed preparation leaves the previous controls and
+draft in place and reports a navigation error. The
+[replacement](../../tests/fixtures/view-packs/alternate-panes/src/app/desktop_panes.lua)
+can keep the local pane open when opening an overlay. The editor stays above the expanded
 map and underneath the gateway layout. Its controls retain their identity
 and Tab order across both handoffs.
 

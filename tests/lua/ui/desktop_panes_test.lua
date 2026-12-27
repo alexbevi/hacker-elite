@@ -5,6 +5,7 @@ local function cases()
     host.test("overlays", "hacker-elite:desktop-panes", "")
     host.test("replacement", "hacker-elite:desktop-panes", "alternate-panes")
     host.test("pane_forms", "hacker-elite:desktop-pane-form", "")
+    host.test("overlay_forms", "hacker-elite:desktop-overlay-form", "")
     return nil
 end
 
@@ -64,7 +65,16 @@ local function pane_forms()
     return nil
 end
 
+local function overlay_forms()
+    assert(host.step_text("handle", "launcher", "compact") == "hud.software")
+    assert(host.step_text("handle", "launcher", "layout") == "hud.software")
+    assert(host.step_text("handle", "gateway-layout", "expanded") == "overlay.gateway")
+    assert(host.step_text("handle", "gateway-layout", "compact") == "overlay.gateway")
+    assert(host.step_text("handle", "unknown", "compact") == "")
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
-    replacement = replacement, pane_forms = pane_forms,
+    replacement = replacement, pane_forms = pane_forms, overlay_forms = overlay_forms,
 }

@@ -2467,7 +2467,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             taskWindow->reload(candidate, _now);
             accepted = std::move(candidate);
         } else if (selected == "launcher") {
-            auto &accepted = _viewSources[std::string(SoftwareLauncher::operation)];
+            auto &accepted = _viewSources[std::string(_software->routeName())];
             auto candidate = reloadViews();
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
@@ -2783,10 +2783,13 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     } else if (name == "launcher" && (argument == "show" || argument == "hide")) {
         prepare();
         if (argument == "hide") _software.reset();
-        else if (!launcher) showSoftware();
+        else if (!launcher) {
+            failure = FailureRoute::Desktop;
+            showSoftware(overlay);
+        }
     } else if (name == "compact" && argument.empty() && _layout) {
         prepare(_layout->closeSound());
-        installLayout(false);
+        closeLayout();
     } else if (name == "compact" && argument.empty() && _expandedActive) {
         prepare(_expanded->transitionSound());
         installMap(false);
@@ -2800,18 +2803,27 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         } else {
             if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_emptyClose));
             else prepare();
-            installLayout(true, handoff);
+            failure = FailureRoute::Desktop;
+            openLayout(handoff, overlay);
         }
     } else {
         throw std::runtime_error("Invalid desktop pane transition");
     }
 }
-void Desktop::showSoftware() {
+std::string Desktop::selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const {
+    const std::array<ScriptValue, 2> args{std::string(kind), std::string(context)};
+    auto operation = _shared->content->invokeView(policy, "handle", args, {});
+    if (operation.empty() || operation.size() > 128)
+        throw std::runtime_error("Invalid desktop view operation");
+    return operation;
+}
+void Desktop::showSoftware(std::string_view overlay) {
+    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", "launcher", overlay);
     ButtonManager::Replacement replacement(_buttons, {});
-    const auto *views = selectedView(SoftwareLauncher::operation);
+    const auto *views = selectedView(operation);
     ViewSource source(*_shared, views ? *views : *_shared->content);
     auto next = std::make_unique<SoftwareLauncher>(*_renderer, std::move(source), _buttons, _messages, *_session, _now,
-        ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
+        ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); }, operation);
     next->draw();
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -2833,7 +2845,6 @@ std::unique_ptr<InspectionPane> Desktop::prepareInspection(InspectionPane::Sourc
         return current && current->bootComplete && session->revision() == revision &&
                current->profile.registration.name == agent;
     };
-    if (operation.empty()) operation = InspectionPane::operation(source);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     return std::make_unique<InspectionPane>(*_renderer, *_shared, content, _buttons, _messages, std::move(source),
@@ -2846,11 +2857,8 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
-        const std::array<ScriptValue, 2> args{std::string(HudToolbar::name(pane)),
-                                               std::string(reply ? "reply" : "show")};
-        const auto operation = _shared->content->invokeView("hacker-elite:desktop-pane-form", "handle", args, {});
-        if (operation.empty() || operation.size() > 128)
-            throw std::runtime_error("Invalid desktop pane view operation");
+        const auto operation = selectDesktopForm("hacker-elite:desktop-pane-form", HudToolbar::name(pane),
+                                                 reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
         const auto &content = selected ? *selected : *_shared->content;
         ActiveLocalPane next;
@@ -2914,18 +2922,16 @@ SessionState Desktop::quicksaveSnapshot() const {
     if (composer()) snapshot.draft = composer()->draft();
     return snapshot;
 }
-void Desktop::installLayout(bool open, PaneHandoff handoff) {
-    if (open == bool(_layout))
-        return;
-    if (!open) {
-        const auto removed = _layout->registrations();
-        ButtonManager::Replacement replacement(_buttons, removed);
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-        _layout.reset();
-        replacement.commit();
-        return;
-    }
+void Desktop::closeLayout() {
+    const auto removed = _layout->registrations();
+    ButtonManager::Replacement replacement(_buttons, removed);
+    replacement.attach(_map->registrations());
+    _mapView->draw(*_map);
+    _layout.reset();
+    replacement.commit();
+}
+void Desktop::openLayout(PaneHandoff handoff, std::string_view overlay) {
+    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", "gateway-layout", overlay);
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     if (handoff == PaneHandoff::Retire) {
         const auto local = _localPane.registrations();
@@ -2933,7 +2939,7 @@ void Desktop::installLayout(bool open, PaneHandoff handoff) {
     }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto next = prepareInspection(gatewaySource(InspectionPane::Display::Layout));
+    auto next = prepareInspection(gatewaySource(InspectionPane::Display::Layout), operation);
     if (handoff == PaneHandoff::Retire) installLocal(HudAction::None);
     _map->setAnimation(animation);
     if (_expandedActive)

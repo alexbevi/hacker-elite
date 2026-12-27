@@ -3,7 +3,7 @@ local function cases()
     for _, name in ipairs({ "panes", "notifications", "overlays", "failed_map", "failed_pane" }) do
         host.scenario(name, "en", "", "", "", 12345, false)
     end
-    for _, name in ipairs({ "redirect", "keep", "invalid_reply", "missing_upgrade" }) do
+    for _, name in ipairs({ "redirect", "keep", "invalid_reply", "missing_upgrade", "invalid_overlay" }) do
         host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
     end
     host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
@@ -157,6 +157,27 @@ function check.invalid_form()
     closed(body)
     click("hud_sendmail")
     assert(host.caption(body) == "draft intact")
+end
+
+function check.invalid_overlay()
+    local editor = edit("hud_memory")
+    click(small)
+    local map, world = host.control(large), host.record()
+    assert(host.control(body) == editor)
+    host.sounds("sounds/close.wav", -1)
+    for _, control in ipairs({ "hud_software", mission }) do
+        click(control)
+        local diagnostic = host.diagnostic()
+        assert(host.modal() and host.contains(diagnostic, "cannot request a data source or parent"), diagnostic)
+        assert(host.control(body) == editor and host.caption(body) == "draft" and host.control(large) == map)
+        assert(not host.exists("hud_swmenu 1") and not host.exists("gateway_background"))
+        assert(host.sounds("sounds/close.wav", 25) == 0 and host.record() == world)
+        host.dismiss()
+    end
+    click("worldmap_close")
+    assert(host.exists(small) and host.control(body) == editor and not host.modal())
+    click(mission)
+    assert(host.exists("gateway_background") and host.control(body) == editor and host.caption(body) == "draft")
 end
 
 local function run(name)

@@ -18,9 +18,11 @@ public:
     using Launch = std::function<bool(const Selection &)>;
     static constexpr std::string_view operation = "hud.software";
     SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
-                     GameSession &session, std::uint32_t now, ScriptCancellation cancellation = {}, Launch launch = {});
+                     GameSession &session, std::uint32_t now, ScriptCancellation cancellation = {}, Launch launch = {},
+                     std::string_view route = operation);
     ~SoftwareLauncher() { cancel(); }
     static void reload(std::unique_ptr<SoftwareLauncher> &active, ViewSource source, std::uint32_t now);
+    std::string_view routeName() const { return _form->operation; }
     std::vector<std::shared_ptr<Button>> registrations() const { return _menu.registrations(); }
     void setEventTime(std::uint32_t now) noexcept { _now = now; }
     void event(const SDL_Event &event, std::uint32_t now);
@@ -37,7 +39,7 @@ private:
     enum class Composition { Open, Restore };
     SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                      GameSession &session, std::uint32_t now, ScriptCancellation cancellation, Launch launch,
-                     Composition composition);
+                     Composition composition, std::string_view route);
     bool live() const;
     void fail(const std::exception &why);
     void dispatch(const std::string &action, Button &button, ViewMenu::Event event);

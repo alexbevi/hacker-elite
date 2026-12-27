@@ -26,18 +26,19 @@ float displayedVersion(const Message &format, float value) {
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
-                                   ScriptCancellation cancellation, Launch launch)
+                                   ScriptCancellation cancellation, Launch launch, std::string_view route)
     : SoftwareLauncher(renderer, std::move(source), buttons, messages, session, now, std::move(cancellation),
-                       std::move(launch), Composition::Open) {}
+                       std::move(launch), Composition::Open, route) {}
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
-                                   ScriptCancellation cancellation, Launch launch, Composition composition)
+                                   ScriptCancellation cancellation, Launch launch, Composition composition,
+                                   std::string_view route)
     : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
       _locale(source.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
       _canonicalVersion(source.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
                         {{"version", ArgumentType::Number}}),
-      _form(std::make_shared<GameEntry::Form>(source.content, operation, "", "Software")),
+      _form(std::make_shared<GameEntry::Form>(source.content, route, "", "Software")),
       _menu(renderer, std::move(source), buttons, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, Button &button, ViewMenu::Event event) {
                 if (form.lock()) dispatch(action, button, event);
@@ -57,7 +58,8 @@ void SoftwareLauncher::reload(std::unique_ptr<SoftwareLauncher> &active, ViewSou
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(buttons, previous.registrations());
     auto next = std::unique_ptr<SoftwareLauncher>(new SoftwareLauncher(previous._renderer, std::move(source), buttons,
-        previous._messages, previous._session, now, previous._cancellation, previous._launch, Composition::Restore));
+        previous._messages, previous._session, now, previous._cancellation, previous._launch, Composition::Restore,
+        previous._form->operation));
     next->_menu.restorePath(previous._menu, [&](const auto &action, const auto &row, auto event) {
         next->invoke(action, &row, event, Composition::Restore);
     });

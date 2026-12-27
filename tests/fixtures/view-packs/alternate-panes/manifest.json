@@ -10,7 +10,8 @@
   "script_api": 1,
   "lua": "5.5",
   "views": {
-    "alternate-panes": {"script": "src/app/desktop_panes.lua", "replaces": "hacker-elite:desktop-panes"}
+    "alternate-panes": {"script": "src/app/desktop_panes.lua", "replaces": "hacker-elite:desktop-panes"},
+    "overlay-form": {"script": "src/app/overlay_form.lua", "replaces": "hacker-elite:desktop-overlay-form"}
   },
   "provenance": {
     "author": "Hacker Elite contributors",

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select desktop overlay forms in Lua.**
-Move Software Launcher and gateway layout operation selection into the pack.
-Check that a failed overlay leaves the local pane and the accepted overlay
-stack intact.
+**Select notification reader forms in Lua.**
+Move message and mission reader operation selection into the pack.
+Preserve the captured notification identity and reply claims through form
+selection, reload and failed handoffs.
 
 ## Desktop and core simulation priorities
 

@@ -8,7 +8,7 @@ local function handle(state, action, launcher, current, overlay)
     elseif action == "message" then
         host.command("show", "memory")
     elseif action == "mission" then
-        host.command("layout", "keep")
+        host.command("layout", overlay == "expanded" and "retire" or "keep")
     elseif action == "close-layout" then
         host.command("compact", "")
     elseif action == "expand" then
@@ -18,7 +18,11 @@ local function handle(state, action, launcher, current, overlay)
     elseif action == "finance" then
         host.command("reply", "")
     elseif action == "software" then
-        host.command("show", "connection-analysis")
+        if overlay == "expanded" then
+            host.command("launcher", launcher and "hide" or "show")
+        else
+            host.command("show", "connection-analysis")
+        end
     elseif action == "close" or action == "none" then
         host.command("close", "")
     else
