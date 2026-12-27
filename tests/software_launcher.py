@@ -93,6 +93,15 @@ end}
                             {"clear": message("Network clear")})
     reload_manifest = json.loads((reload_pack / "manifest.json").read_text(encoding="utf-8"))
     reload_source = custom.replace("software-tracker-view:", "software-tracker-reload:")
+    router = "task-window-routing"
+    router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
+    prefix = 'local function handle(capability, phase, visible)\n'
+    ignore_controls = """  if capability == "revelation-tracker" and (phase == "focus" or phase == "close") then
+    return capability
+  end
+"""
+    (reload_pack / "listening-router.lua").write_text(
+        router_source.replace(prefix, prefix + ignore_controls), encoding="utf-8")
     for phase, script in (
         ("listening", reload_source),
         ("report", reload_source.replace('"button", 76, 124, 234', '"button", 84, 124, 226')),
@@ -100,13 +109,16 @@ end}
                                            'error("fixture Tracker report reload")')),
     ):
         reload_manifest["views"]["window"]["script"] = phase + ".lua"
+        if phase == "listening":
+            reload_manifest["views"]["router"] = {
+                "script": "listening-router.lua", "replaces": "hacker-elite:" + router,
+            }
+        else:
+            reload_manifest["views"].pop("router", None)
         write_json(reload_pack / (phase + ".json"), reload_manifest)
         (reload_pack / (phase + ".lua")).write_text(script, encoding="utf-8")
     shutil.copyfile(reload_pack / "listening.json", reload_pack / "manifest.json")
 
-    router = "task-window-routing"
-    router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
-    prefix = 'local function handle(capability, phase, visible)\n'
     deferred = '''  if capability == "revelation-tracker" and phase == "launch" then return capability end
 '''
     invalid = '''  if capability == "revelation-tracker" then

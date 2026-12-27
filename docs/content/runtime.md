@@ -1125,19 +1125,23 @@ A view pack can replace the policy through normal view selection.
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
 when it has a live task with a supported presenter. The route takes no data
 source or parent menu. An empty entry result delegates to the selected
-[`hacker-elite:task-window-routing`](../../packs/hacker-elite/src/app/task_windows.lua)
+[`hacker-elite:task-window-routing`](../../packs/hacker-elite/src/ui/tasks/window_routing.lua)
 view, so existing entry replacements can keep their other routes.
 
 The router receives `handle(capability, phase, visible)` and returns
 `capability`. The phase is `launch` from Software or `reopen` from the CPU
-panel or an attached Desktop. `visible` indicates that this task already
-has a presentation. The router can leave it as is by returning without a
-command.
+panel or an attached Desktop. Revelation Tracker also submits `focus` and
+`close` from its selected view. These phases use that window's accepted
+selection, so F5 can change its action policy while other tasks stay open.
+`visible` indicates that this task already has a presentation. Return without
+a command to leave it as is.
 
 | Command | Preconditions and effect |
 | --- | --- |
 | `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup`, `voice-analyser` and `trace-tracker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
 | `host.command("raise", "")` | Requires an existing window. Changes its stacking order without recreating its controls or task. |
+| `host.command("select", "")` | Accepts a `focus` request for the current window and selects its task. |
+| `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |
 
 Native presenters expose `gateway.device`, `security-bypass`, `progress-tool`, `decypher`,
 `password-breaker`, `tutorial`, `decrypter`, `log-deleter`,

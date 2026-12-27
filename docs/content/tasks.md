@@ -307,6 +307,8 @@ A report can explicitly reset scrolling.
   `host.report(text, reset_scroll)` and return the next view state.
 - For a pointer action, `handle(state, action)` can send `select` or `close`
   with an empty argument through `host.command` and returns the next state.
+  The [desktop task router](runtime.md#desktop-task-window-routing) decides
+  whether to apply the request.
 
 ## Revelation release
 

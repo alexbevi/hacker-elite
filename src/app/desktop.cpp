@@ -5,6 +5,7 @@
 #include "app/revelation_tracker_window.h"
 #include "app/task_panel.h"
 #include "app/view_audio.h"
+#include "content/view_action.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
@@ -18,6 +19,18 @@ bool ownsConnectionAnalysis(const SessionState &state) {
 }
 bool ownsLanView(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
+}
+
+ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase, bool visible) {
+    const auto route = GameEntry::lookup(content, "desktop.task-window");
+    if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
+        throw std::runtime_error("Task window routing cannot request a data source or parent");
+    std::string_view router = route.target;
+    if (router.empty()) router = "hacker-elite:task-window-routing";
+    const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
+    auto choice = handleView(content, router, args);
+    if (choice.state != capability) throw std::runtime_error("Unexpected task window route state");
+    return choice;
 }
 
 constexpr auto owner = "Desktop navigation";
@@ -3987,7 +4000,21 @@ void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now, std::
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
         *_renderer, *_shared, _buttons, _messages, *_session, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+        accepted == _viewSources.end() ? nullptr : accepted->second,
+        [this, task](const ContentSet &content, auto action) {
+            using Action = RevelationTrackerWindow::Action;
+            auto *tasks = _session->tasks();
+            if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !_taskWindows.find(task))
+                return;
+            const auto phase = action == Action::Select ? "focus" : "close";
+            const auto expected = action == Action::Select ? "select" : "close";
+            const auto choice = taskWindowRoute(content, "revelation-tracker", phase, true);
+            if (!choice.command) return;
+            if (choice.command->name != expected || !choice.command->argument.empty())
+                throw std::runtime_error("Incompatible task window action");
+            if (action == Action::Select) tasks->select(task);
+            else tasks->remove(task, TaskRetirement::Closed);
+        }));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
@@ -4052,16 +4079,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
 
     const auto present = [&](std::string_view capability, auto &&create, Layout layout = Layout::Native) {
         try {
-            const auto &content = *_shared->content;
-            const auto route = GameEntry::lookup(content, "desktop.task-window");
-            if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
-                throw std::runtime_error("Task window routing cannot request a data source or parent");
-            std::string_view router = route.target;
-            if (router.empty()) router = "hacker-elite:task-window-routing";
             const bool visible = _taskWindows.find(handle) != nullptr;
-            const std::array<ScriptValue, 3> args{std::string(capability), reopening ? "reopen" : "launch", visible};
-            auto choice = handleView(content, router, args);
-            if (choice.state != capability) throw std::runtime_error("Unexpected task window route state");
+            auto choice = taskWindowRoute(*_shared->content, capability, reopening ? "reopen" : "launch", visible);
             if (!choice.command) return;
 
             auto &[action, target] = *choice.command;

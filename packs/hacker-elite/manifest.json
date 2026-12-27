@@ -283,7 +283,7 @@
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window"] },
     "agent-directory-window": { "script": "src/ui/tasks/agent_directory.lua" },
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },
-    "task-window-routing": { "script": "src/app/task_windows.lua" },
+    "task-window-routing": { "script": "src/ui/tasks/window_routing.lua" },
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"] },
     "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"] },
     "status-pane": { "script": "src/ui/panes/status.lua", "imports": ["inspection", "agent_labels"] },

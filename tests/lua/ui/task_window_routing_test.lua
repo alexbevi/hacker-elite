@@ -31,6 +31,11 @@ local function windows()
   expect("trace-tracker", "reopen", true, "", "")
   expect("log-modifier", "launch", false, "show", "")
   expect("tutorial", "reopen", false, "show", "")
+  expect("revelation-tracker", "focus", true, "select", "")
+  expect("revelation-tracker", "close", true, "close", "")
+  expect("revelation-tracker", "focus", false, "", "")
+  expect("revelation-tracker", "close", false, "", "")
+  expect("revelation-tracker", "unknown", false, "", "")
   return nil
 end
 

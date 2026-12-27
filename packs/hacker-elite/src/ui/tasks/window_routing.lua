@@ -21,10 +21,16 @@ local raise_on_reopen = {
 }
 
 local function handle(capability, phase, visible)
-  if not visible then
-    host.command("show", layouts[capability] or "")
-  elseif phase == "reopen" and raise_on_reopen[capability] then
-    host.command("raise", "")
+  if phase == "focus" or phase == "close" then
+    if visible then
+      host.command(phase == "focus" and "select" or "close", "")
+    end
+  elseif phase == "launch" or phase == "reopen" then
+    if not visible then
+      host.command("show", layouts[capability] or "")
+    elseif phase == "reopen" and raise_on_reopen[capability] then
+      host.command("raise", "")
+    end
   end
   return capability
 end

@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move desktop task-window focus and close routing into Lua.**
-Keep task progress and revocable control lifetimes under checked session
-operations. Verify that the selected shell can route actions, reload with
-tasks open, and close one task while another continues.
+**Extend task-window close routing to four more scripted tool windows.**
+Use the [task router](content/runtime.md#desktop-task-window-routing) for IP
+Lookup, Agent Directory, Voice Analyser and Trace Tracker. Keep tool progress
+and revocable controls under checked session operations. Verify that the
+selected shell can close each tool and preserve the other running tasks.
 
 ## Desktop and core simulation priorities
 

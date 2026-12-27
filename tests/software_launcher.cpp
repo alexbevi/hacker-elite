@@ -739,10 +739,32 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             std::get<std::monostate>(scenario.invoke("reload_view", args));
         };
         verifyView("listening");
+        TaskHandle observer;
+        std::shared_ptr<Button> observerDisplay;
         if (reloading) {
-            clock = 2500;
+            require(model.gateway.files.insert({"Trace_Tracker", 2, 1, 0, 0, 2.f, 1}, 7).has_value(),
+                    "Cannot install the second task");
+            const auto launched = session.runInstalledSoftware("Trace_Tracker", 2.f, *shared->content, shared->locale);
+            require(launched.has_value(), "Cannot launch the second task");
+            observer = *launched;
+            desktop.update(2500);
+            desktop.update(3000);
+            click(desktop, "svb_priority 1", 3001);
+            desktop.update(3501);
+            observerDisplay = desktop.buttons().get("tracetracker_display " + std::to_string(observer.instance));
+            const auto observerError = desktop.takeError();
+            require(observerDisplay && !observerError,
+                    ("CPU reopen did not present the second task: " + observerError.value_or("missing controls")).c_str());
+            clock = 3502;
             runReload("listening");
             custom = true;
+            session.tasks()->select(observer);
+            click(desktop, "revelation_tracker_title" + suffix, ++clock);
+            click(desktop, "revelation_tracker_close" + suffix, ++clock);
+            require(session.tasks()->selected() == observer && session.tasks()->contains(task) && !desktop.takeError(),
+                    "Reloaded shell did not ignore Tracker focus and close");
+            require(desktop.buttons().get(observerDisplay->id()) == observerDisplay,
+                    "Reload replaced the second task's controls");
         }
         model.speed = 0;
         const auto before = encodeSessionRecord(model, *shared->content);
@@ -809,8 +831,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "revelation_tracker_close" + suffix, ++clock);
         desktop.update(++clock);
         verifyView("closed");
-        require(!session.revelationTracker(task) && !desktop.buttons().get("svb_priority 0"),
-                "Closing Tracker retained the task or CPU controls");
+        require(!session.revelationTracker(task) && !desktop.buttons().get("svb_priority 1"),
+                "Closing Tracker retained the task or its CPU row");
+        if (observer) {
+            require(session.traceTracker(observer) && desktop.buttons().get(observerDisplay->id()) == observerDisplay &&
+                        desktop.buttons().get("svb_priority 0"),
+                    "Closing Revelation Tracker disturbed the other running task");
+            click(desktop, "tracetracker_audio " + std::to_string(observer.instance), ++clock);
+            desktop.update(++clock);
+            require(!session.traceTracker(observer)->audio && !desktop.takeError(),
+                    "The remaining Trace Tracker no longer responds after closing Revelation Tracker");
+        } else {
+            require(!desktop.buttons().get("svb_priority 0"), "Closing Tracker retained a CPU row");
+        }
     }
     {
         auto shared = sharedData();

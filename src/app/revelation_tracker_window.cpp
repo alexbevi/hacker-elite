@@ -11,9 +11,10 @@ namespace HackerElite {
 
 RevelationTrackerWindow::RevelationTrackerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                                  MessageBox &messages, GameSession &session, TaskHandle task,
-                                                 std::uint32_t now, std::string target, std::shared_ptr<const ContentSet> accepted)
+                                                 std::uint32_t now, std::string target,
+                                                 std::shared_ptr<const ContentSet> accepted, RouteAction routeAction)
     : _renderer(renderer), _shared(shared), _session(session), _buttons(buttons), _messages(messages),
-      _task(task), _target(std::move(target)), _accepted(std::move(accepted)) {
+      _task(task), _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)) {
     using enum ScriptKind;
     if (!active()) throw std::logic_error("Revelation Tracker requires a live task");
     const std::array<ScriptValue, 1> args{std::int64_t(now)};
@@ -140,12 +141,10 @@ void RevelationTrackerWindow::update(std::uint32_t now) {
         auto state = content().invokeView(_target, "handle", args, {Engine::commandBinding(command)});
         if (command) {
             if (!command->argument.empty()) throw std::runtime_error("Unexpected Revelation Tracker command argument");
-            if (command->name == "close") {
-                _session.tasks()->remove(_task, TaskRetirement::Closed);
-                return;
-            }
-            if (command->name != "select") throw std::runtime_error("Unknown Revelation Tracker command");
-            _session.tasks()->select(_task);
+            if (command->name == "close") _routeAction(content(), Action::Close);
+            else if (command->name == "select") _routeAction(content(), Action::Select);
+            else throw std::runtime_error("Unknown Revelation Tracker command");
+            if (!active()) return;
         }
         _state = std::move(state);
     }
