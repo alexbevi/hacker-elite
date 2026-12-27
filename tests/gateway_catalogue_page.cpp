@@ -50,11 +50,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
-                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "exchange-retry", "dynamic",
+                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "exchange-retry",
+                                "exchange-order-authored", "exchange-order-invalid", "dynamic",
                                 "dynamic-custom", "missing", "scroll", "short", "offset-retained"}) {
         const std::string test = scenario;
         const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
         const bool retryDelivery = test == "exchange-retry";
+        const bool authoredPurchase = test == "exchange-order-authored";
+        const bool invalidPurchase = test == "exchange-order-invalid";
         if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "missing" ||
                            test == "scroll" || test == "short" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
@@ -73,7 +76,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
             test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom" ||
-            retryDelivery || dynamicCustom)
+            retryDelivery || dynamicCustom || authoredPurchase || invalidPurchase)
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -372,7 +375,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(bool(desktop.buttons().get("changegateway_close")), "Reopening did not reach the catalogue");
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
-        if (test != "default" && test != "exchange-custom" && !retryDelivery && !dynamic) continue;
+        if (test != "default" && test != "exchange-custom" && !retryDelivery && !dynamic &&
+            !authoredPurchase && !invalidPurchase) continue;
 
         advance(1500);
         session.state()->account.balance = 30000;
@@ -469,7 +473,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         SessionRandom expectedRandom(session.state()->randomSeed);
         const auto deadline = oldDate + (1440 + expectedRandom.draw(0,59)) * 60;
         const auto initialMessages = session.state()->messages.size();
+        const auto savedBeforePurchase = diskSnapshot(home);
         click("changegateway_buy");
+        if (invalidPurchase) {
+            require(desktop.messages().visible() && snapshot() == orderBase && !pendingGatewayExchange(*session.state()) &&
+                        diskSnapshot(home) == savedBeforePurchase,
+                    "Invalid confirmation published the order, debit, random draw or save");
+            continue;
+        }
         if (test == "exchange-custom") {
             require(desktop.messages().visible() && snapshot() == orderBase &&
                         !pendingGatewayExchange(*session.state()),
@@ -482,6 +493,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     session.state()->messages.size() == initialMessages + 1 &&
                     session.state()->messages.back().subject.key.ends_with("ordered.subject"),
                 "Proceed did not publish the quote, RNG, order and order mail together");
+        const auto &confirmation = session.state()->messages.back();
+        require(confirmation.sender == "Uplink Corporation" && confirmation.subject.behavior == "hacker-elite:gateway.exchange",
+                "Gateway purchase lost its checked sender or notice producer");
         const auto destination = *pending;
         require(destination.snapshot.has_value(), "Purchase did not retain the selected model");
         const auto authoredPath = assets / "data/gateways/custom.extra.txt";
@@ -554,6 +568,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(pendingGatewayExchange(world) && *pendingGatewayExchange(world) == destination &&
                     world.gateway == oldGateway && world.messages.size() == initialMessages + 1,
                 "Saved pending exchange did not survive login");
+        if (authoredPurchase)
+            require(world.messages.back().sender == "Uplink Corporation" &&
+                        formatSessionText(*shared->content, "en", world.messages.back().subject) ==
+                            "Your gateway purchase is confirmed",
+                    "Restoring the paid order lost the selected confirmation");
         for (auto &event : world.worldSchedule->events) {
             if (worldEventKind(event) == WorldEventKind::GatewayExchange) {
                 require(event.pack && event.pack->stateless && event.date == deadline && event.sequence == sequence,

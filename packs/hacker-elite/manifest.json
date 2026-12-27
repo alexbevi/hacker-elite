@@ -59,6 +59,7 @@
     "gateway-exchange-v1",
     "gateway-exchange-v2",
     "gateway-ready-notice-v1",
+    "gateway-order-notice-v1",
     "gateway-restore-v1",
     "hardware-market-v2",
     "hardware-warning-notice-v1",

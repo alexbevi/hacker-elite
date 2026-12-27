@@ -213,11 +213,25 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
     if (quote == acceptedQuote) {
         SessionRandom random(after->randomSeed);
         bool running = false, drawn = false;
-        auto rule = activate(content, {{"random_minute", {}, Kind::Integer, [&](auto) -> ScriptValue {
+        std::optional<MailResponse> orderNotice;
+        const bool authoredNotice = content.behavior(gatewayExchangeTarget).requirements.contains("gateway-order-notice-v1");
+        std::vector<ScriptHostFunction> hosts{{"random_minute", {}, Kind::Integer, [&](auto) -> ScriptValue {
             require(running && !drawn, "Gateway exchange requires at most one preparation draw");
             drawn = true;
             return std::int64_t(random.draw(0,59));
-        }}}, cancellation);
+        }}};
+        if (authoredNotice) {
+            using enum ScriptKind;
+            hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
+                require(running && !orderNotice, "Gateway purchase requires one confirmation notice");
+                const auto field = [](const ScriptValue &key) {
+                    return SessionText{std::string(gatewayExchangeTarget), std::get<std::string>(key), {}};
+                };
+                orderNotice = MailResponse{"Uplink Corporation", field(args[0]), field(args[1]), field(args[2])};
+                return {};
+            }});
+        }
+        auto rule = activate(content, std::move(hosts), cancellation);
         const auto balance = after->financial && after->financial->playerAccounts ?
             playerBalance(content, *after, cancellation) : after->account.balance;
         const bool pending = after->worldSchedule->firstDeadline(WorldEventKind::GatewayExchange).has_value();
@@ -227,6 +241,8 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         const auto date = std::get<std::int64_t>(rule->invoke("order", args, cancellation));
         running = false;
         require(date >= -2 && date <= UINT32_MAX, "Gateway exchange provider returned an invalid order result");
+        if (authoredNotice)
+            require(orderNotice.has_value() == (date > 0), "Gateway confirmation notice must match an accepted order");
         if (date == -2) outcome = GatewayPurchaseOutcome::Denied;
         else if (date == -1) outcome = GatewayPurchaseOutcome::Pending;
         else if (!date) outcome = GatewayPurchaseOutcome::Credits;
@@ -235,7 +251,10 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
             after->randomSeed = random.state();
             *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
             after->worldSchedule->insertGatewayExchange(std::uint32_t(date), std::move(order));
-            notice(content, *after, "ordered", cancellation);
+            if (orderNotice)
+                *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(*orderNotice), cancellation);
+            else
+                notice(content, *after, "ordered", cancellation);
             outcome = GatewayPurchaseOutcome::Ordered;
         }
     }

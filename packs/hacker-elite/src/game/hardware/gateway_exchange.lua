@@ -1,8 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local catalog = "hacker-elite:gateway.exchange."
+
 local function order(price, balance, date, pending)
     if price > balance then return 0 end
     if pending then return -1 end
-    return date + (1440 + host.random_minute()) * 60
+    local deadline = date + (1440 + host.random_minute()) * 60
+    host.order_notice(catalog .. "sender", catalog .. "ordered.subject", catalog .. "ordered.body")
+    return deadline
 end
 
 local function install(cpus, memory, security, max_cpus, max_memory, max_security)

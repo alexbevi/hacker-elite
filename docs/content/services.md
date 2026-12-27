@@ -627,9 +627,13 @@ The signed charge posts against the current account. Negative quotes credit it.
 returns a future integer deadline, 0 for insufficient credits, -1 for an
 existing order, or -2 for a declined order. `random_minute()` provides at most
 one draw from 0 to 59 on the candidate. The default schedules preparation for
-24 game hours plus that draw in minutes. A denied or stale candidate publishes
-no charge, notice or RNG change. An accepted purchase publishes the signed
-account change, scheduled definition and purchase mail together.
+24 game hours plus that draw in minutes. An order provider declaring
+`gateway-order-notice-v1` calls `host.order_notice(from_key, subject_key, body_key)`
+once before returning a positive deadline. The keys must be qualified and
+available to the selected provider. Older providers use the original purchase
+notice recipe. C++ assigns the gateway service sender identity. An accepted
+purchase publishes the signed account change, RNG, scheduled definition and
+purchase mail together. A rejected, stale or invalid candidate leaves them intact.
 
 On a world update strictly after the deadline, the
 [Lua handler](../../packs/hacker-elite/src/game/hardware/gateway_exchange_event.lua)

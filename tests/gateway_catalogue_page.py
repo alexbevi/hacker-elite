@@ -16,7 +16,8 @@ from tiff_probe import tiff
 
 
 def variants(root, base):
-    for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1)):
+    for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1),
+                          ("exchange-order-authored", 2), ("exchange-order-invalid", 2)):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append(f"gateway-exchange-v{version}")
@@ -29,10 +30,22 @@ def variants(root, base):
             script = f"return {{order=function() return -2 end, install=function() {install} end}}"
         else:
             declaration["exports"]["deliver"].pop("optional")
-            script = behavior_script(base, "gateway.exchange").read_text().replace(
-                "local function deliver()\n    return true",
-                "local function deliver(date, deadline)\n    return date > deadline + 1",
-            )
+            script = behavior_script(base, "gateway.exchange").read_text()
+            if name == "exchange-retry":
+                script = script.replace(
+                    "local function deliver()\n    return true",
+                    "local function deliver(date, deadline)\n    return date > deadline + 1",
+                )
+                script = "\n".join(line for line in script.splitlines() if "host.order_notice(" not in line) + "\n"
+            else:
+                manifest["requires"].append("gateway-order-notice-v1")
+                catalog = folder / "locales/en.json"
+                entries = json.loads(catalog.read_text())
+                entries["messages"]["exchange.ordered.subject"] = message("Your gateway purchase is confirmed")
+                write_json(catalog, entries)
+                subject = ("org.example.flow:exchange.ordered.subject" if name == "exchange-order-authored"
+                           else "undeclared:exchange.ordered.subject")
+                script = script.replace('catalog .. "ordered.subject"', json.dumps(subject))
         manifest["behaviors"] = {"exchange": declaration}
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
