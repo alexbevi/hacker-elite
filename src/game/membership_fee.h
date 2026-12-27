@@ -8,6 +8,7 @@ inline constexpr std::string_view membershipFeeTarget = "hacker-elite:world.memb
 bool membershipFeeFactsKnown(const SessionState &state);
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation = {});
-SessionState prepareMembershipFee(const ContentSet &content, const SessionState &state,
-                                  ScriptCancellation cancellation = {});
+// The world update owns the candidate and discards it on failure.
+void collectMembershipFee(const ContentSet &content, SessionState &candidate,
+                          ScriptCancellation cancellation = {});
 }

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly membership fees onto the shared Lua event candidate.**
-Use checked debit and notice operations on the event's private candidate. Verify
-ordered receipts, balances, notices and the next deadline across save and
-restart, including rollback if any recipient fails.
+**Move Finance onto the shared desktop form.**
+Expose a checked account snapshot and balance refresh to the Lua view. Verify
+account selection, delayed balance updates and rollback if the replacement
+form rejects a candidate before removing the dedicated controller.
 
 ## Desktop and core simulation priorities
 

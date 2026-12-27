@@ -73,18 +73,17 @@ std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t dat
     return static_cast<std::uint32_t>(next);
 }
 
-SessionState prepareMembershipFee(const ContentSet &content, const SessionState &state,
-                                  ScriptCancellation cancellation) {
-    state.validate(content);
-    require(state.actorWorld && state.financial && state.mail);
-    const auto &actors = state.actorWorld->order;
-    const auto order = namePreorder(actors.size(), [&](std::size_t index) { return state.actorFacts(actors[index])->name; });
+void collectMembershipFee(const ContentSet &content, SessionState &candidate,
+                          ScriptCancellation cancellation) {
+    candidate.validate(content);
+    require(candidate.actorWorld && candidate.financial && candidate.mail);
+    const auto actors = candidate.actorWorld->order;
+    const auto order = namePreorder(actors.size(), [&](std::size_t index) { return candidate.actorFacts(actors[index])->name; });
     struct Settlement {
         bool debited = false;
         bool notified = false;
     };
     std::vector<Settlement> settled(actors.size());
-    auto after = state;
     bool invoking = false;
     const auto index = [&](const ScriptValue &input) {
         const auto value = std::get<std::int64_t>(input);
@@ -92,9 +91,9 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
         return order[value - 1];
     };
     const auto hasAccount = [&](std::size_t i) {
-        if (std::holds_alternative<PlayerActor>(actors[i])) return !after.pendingPlayerBank;
+        if (std::holds_alternative<PlayerActor>(actors[i])) return !candidate.pendingPlayerBank;
         if (const auto *person = std::get_if<PersonActor>(&actors[i])) {
-            const auto *financial = financialPerson(after, person->person);
+            const auto *financial = financialPerson(candidate, person->person);
             require(financial);
             return financial->currentAccount.has_value();
         }
@@ -112,20 +111,20 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
         require(!settled[i].debited && hasAccount(i));
         settled[i].debited = true;
         if (std::holds_alternative<PlayerActor>(actors[i]))
-            after = preparePlayerBalanceChange(content, after, -fee, receipt, cancellation);
+            applyPlayerBalanceChange(content, candidate, -fee, receipt, cancellation);
         else
-            debitPerson(after, std::get<PersonActor>(actors[i]).person, -fee, std::move(rawReceipt));
+            debitPerson(candidate, std::get<PersonActor>(actors[i]).person, -fee, std::move(rawReceipt));
     };
     const auto notify = [&](std::size_t i, MailResponse notice) {
         require(!settled[i].notified);
         settled[i].notified = true;
-        appendActorNotice(after, actors[i], std::move(notice));
+        appendActorNotice(candidate, actors[i], std::move(notice));
     };
 
     using enum ScriptKind;
     std::vector<ScriptHostFunction> hosts{
         {"rank", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            const auto rank = state.actorFacts(actors[index(args[0])])->ratings.uplink;
+            const auto rank = candidate.actorFacts(actors[index(args[0])])->ratings.uplink;
             require(rank.has_value());
             return std::int64_t(*rank);
         }},
@@ -178,7 +177,6 @@ SessionState prepareMembershipFee(const ContentSet &content, const SessionState 
     invoking = true;
     const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
     (void)rule->invoke("collect", args, cancellation);
-    after.validate(content);
-    return after;
+    candidate.validate(content);
 }
 }

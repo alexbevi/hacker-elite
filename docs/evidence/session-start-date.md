@@ -3596,7 +3596,7 @@ The 800,000-credit transfer settles before the March fee. The
 1,000,000-credit transfer settles after it. The balance and loan
 offers reference the carried accounts at their publication points.
 
-The replay runs `prepareMembershipFee` at the captured dispatch time.
+The replay runs the membership fee rule at the captured dispatch time.
 All 30 charges and notices match their recorded recipients and dates.
 The rule schedules its next deadline for 1 April at 01:01:01. All
 80 balances, loans and paired log counts match before and after

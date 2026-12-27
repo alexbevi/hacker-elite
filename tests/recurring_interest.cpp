@@ -589,6 +589,15 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                     "Tied fees ran at their saved deadline");
             restored.date = due + 1;
             restored.worldNextUpdate = due;
+            const auto savedBeforeCollection = disk(insolvent.home);
+            const auto nextNotice = restored.findPerson(10)->incomingMail->nextMessageId;
+            restored.findPerson(10)->incomingMail->nextMessageId = UINT32_MAX;
+            const auto beforeRejectedNotice = insolvent.encoded();
+            rejects([&] { (void)insolvent.session->prepareWorldUpdate(); });
+            require(insolvent.encoded() == beforeRejectedNotice && disk(insolvent.home) == savedBeforeCollection,
+                    "An exhausted recipient inbox published a debit, fine, notice or successor");
+            restored.findPerson(10)->incomingMail->nextMessageId = nextNotice;
+
             insolvent.world();
             const auto &accountless = *restored.findPerson(10);
             require(restored.account.balance == -500 && restored.missions.size() == missions + 2 &&

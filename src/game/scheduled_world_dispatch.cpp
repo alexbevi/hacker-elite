@@ -692,7 +692,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addRecurringEventBindings(actions, event,
             {"membership-fee", handler.requirements.contains("membership-fee-v1"),
              "collect_membership_fee", "membership_fee_deadline", feeApplied,
-             [this, &content, cancellation] { _after = prepareMembershipFee(content, _after, cancellation); },
+             [this, &content, cancellation] { collectMembershipFee(content, _after, cancellation); },
              [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }});
         addRecurringEventBindings(actions, event,
             {"recent-hack-check", handler.requirements.contains("recent-hacks-v1"),

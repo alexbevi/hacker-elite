@@ -630,9 +630,10 @@ By default, each due event collects separately, including events with the same
 date. Each advances its own deadline and can create its own overdraft fine.
 The first pending membership fee uses the reserved slot. Additional fees
 use ordinary queue capacity.
-If a selected charge cannot be applied, the world update discards the entire
-batch, including other staged effects. The successor, balances, receipts, fines
-and notices publish together. Opening migrates legacy `membership-fee` rows
+Lua's debits and notices apply to the world update's private candidate.
+An invalid debit or failed notice discards the entire batch, including other
+staged effects. The successor, balances, receipts, fines and notices publish
+together. Opening migrates legacy `membership-fee` rows
 in place to the stateless event with an empty payload. [Native evidence](../evidence/session-start-date.md#monthly-membership-fee).
 
 ### NPC bank transfer candidates
