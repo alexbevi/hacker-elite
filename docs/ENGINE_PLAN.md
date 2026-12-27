@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move automatic task-window raising into Lua.**
-Use the [task router](content/runtime.md#desktop-task-window-routing) to decide
-when a selected window moves to the front. Evaluate the policy when the relevant
-task state changes. Keep control stacking and modal precedence in C++ and verify
-the draw and input ordering with overlapping windows.
+**Move Motion Sensor presentation into Lua.**
+Use a selected view for indicator geometry, colors, and tooltip selection.
+Keep proximity and checked task operations in the session. Verify default
+appearance and a replacement view that changes the indicator while the
+existing task publishes its proximity updates.
 
 ## Desktop and core simulation priorities
 

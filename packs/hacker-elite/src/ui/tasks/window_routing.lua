@@ -22,11 +22,27 @@ local raise_on_reopen = {
 
 local focus = {["security-bypass"] = "select-and-raise"}
 
-local function handle(capability, phase, visible)
+local raise_when_selected = {
+  tutorial = true,
+  ["revelation-tracker"] = true,
+  ["file-copier"] = true,
+  ["file-deleter"] = true,
+  defrag = true,
+  decrypter = true,
+  ["log-deleter"] = true,
+  ["log-undeleter"] = true,
+  ["log-modifier"] = true,
+}
+
+local function handle(capability, phase, visible, following, running)
   if phase == "focus" and visible then
     host.command(focus[capability] or "select", "")
   elseif phase == "close" and visible then
     host.command("close", "")
+  elseif phase == "foreground" and visible then
+    if raise_when_selected[capability] or (capability == "voice-analyser" and following and running) then
+      host.command("raise", "")
+    end
   elseif phase == "launch" or phase == "reopen" then
     if not visible then
       host.command("show", layouts[capability] or "")

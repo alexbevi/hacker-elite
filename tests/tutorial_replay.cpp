@@ -826,6 +826,61 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
                 "Replacing the Desktop did not recreate the view around the live task");
     }
+    for (const bool keepOrder : {false, true}) {
+        auto [shared, home] = sharedData("en", false, false, keepOrder ? root / "retain-task-order" : fs::path{});
+        const auto profile = put(*shared);
+        GameSession session;
+        auto ready = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(ready, *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        session.state()->speed = 0;
+        desktop.runTutorial(0);
+        const auto first = session.tasks()->selected();
+        desktop.runTutorial(1);
+        const auto second = session.tasks()->selected();
+        desktop.update(2);
+        const auto firstTitle = desktop.buttons().get("tutorial_title " + std::to_string(first.instance));
+        const auto secondTitle = desktop.buttons().get("tutorial_title " + std::to_string(second.instance));
+        require(firstTitle && secondTitle && SDL_RectsEqual(&firstTitle->bounds, &secondTitle->bounds),
+                "Stacking requires two overlapping Tutorial windows");
+        const SDL_Point overlap{firstTitle->bounds.x + 10, firstTitle->bounds.y + 5};
+        const auto checkOrder = [&](const auto &upper, const auto &lower) {
+            const auto drawing = desktop.buttons().drawing();
+            const auto position = [&](const auto &control) {
+                return std::ranges::find_if(drawing, [&](const auto &row) { return row.button == control; });
+            };
+            const auto high = position(upper), low = position(lower);
+            require(high != drawing.end() && low != drawing.end() && high > low,
+                    "Tutorial draw order did not reflect the selected Lua policy");
+        };
+        checkOrder(secondTitle, firstTitle);
+        session.tasks()->select(first);
+        desktop.update(3);
+        const auto &front = keepOrder ? secondTitle : firstTitle;
+        const auto &back = keepOrder ? firstTitle : secondTitle;
+        checkOrder(front, back);
+        require(desktop.buttons().findAt(overlap) == front, "Hit testing disagreed with the task-window order");
+
+        const auto &catalogs = shared->content->catalogs();
+        require(desktop.messages().show(catalogs.lookup("en", "hacker-elite:ui.action.failed.title"),
+                                        catalogs.lookup("en", "hacker-elite:ui.action.failed.body"), 4),
+                "Could not open the stacking fixture's modal");
+        desktop.runTutorial(4);
+        const auto third = session.tasks()->selected();
+        const auto thirdTitle = desktop.buttons().get("tutorial_title " + std::to_string(third.instance));
+        require(bool(thirdTitle), "Could not open a third Tutorial over the current selection");
+        session.tasks()->select(first);
+        desktop.update(5);
+        checkOrder(keepOrder ? thirdTitle : firstTitle, keepOrder ? firstTitle : thirdTitle);
+        const auto hit = desktop.buttons().findAt(overlap);
+        require(hit && hit != firstTitle && hit != secondTitle && hit != thirdTitle && !desktop.takeError(),
+                "An automatically raised task window intercepted modal input");
+        desktop.messages().close();
+        desktop.update(6);
+        require(desktop.buttons().findAt(overlap) == (keepOrder ? thirdTitle : firstTitle),
+                "Pointer order changed after dismissing the modal");
+    }
     {
         auto [shared, home] = sharedData("en", false, false, root / "retain-task");
         const auto profile = put(*shared);

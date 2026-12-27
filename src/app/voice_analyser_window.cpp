@@ -288,6 +288,10 @@ VoiceAnalyserWindow::VoiceAnalyserWindow(SDL_Renderer &renderer, const CatalogLo
 VoiceAnalyserWindow::~VoiceAnalyserWindow() { _state->retire(); }
 TaskHandle VoiceAnalyserWindow::task() const { return _state->handle; }
 bool VoiceAnalyserWindow::active() const { return _state->active(); }
+bool VoiceAnalyserWindow::followsPointer() const {
+    const auto *task = _state->session.voiceAnalyser(_state->handle);
+    return task && task->followMouse;
+}
 std::string_view VoiceAnalyserWindow::layoutView() const { return _state->target; }
 bool VoiceAnalyserWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     const auto &controls = _state->chrome.controls;

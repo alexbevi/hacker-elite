@@ -3,6 +3,7 @@
 local function cases()
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
+  host.test("foreground", "hacker-elite:task-window-routing", "")
   return nil
 end
 
@@ -45,4 +46,21 @@ local function windows()
   return nil
 end
 
-return {cases = cases, route = route, windows = windows}
+local function foreground()
+  local function expect_raise(capability, visible, following, running, raises)
+    assert(host.handle_with_flags(capability, "foreground", visible, following, running) == capability)
+    assert(host.command() == (raises and "raise" or "") and host.argument() == "")
+  end
+  for _, capability in ipairs({"tutorial", "revelation-tracker", "file-copier", "file-deleter", "defrag",
+                               "decrypter", "log-deleter", "log-undeleter", "log-modifier"}) do
+    expect_raise(capability, true, false, false, true)
+  end
+  expect_raise("voice-analyser", true, true, true, true)
+  expect_raise("voice-analyser", true, true, false, false)
+  expect_raise("voice-analyser", true, false, true, false)
+  expect_raise("trace-tracker", true, false, true, false)
+  expect_raise("tutorial", false, false, true, false)
+  return nil
+end
+
+return {cases = cases, route = route, windows = windows, foreground = foreground}

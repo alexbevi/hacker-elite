@@ -350,6 +350,7 @@ private:
     template <typename Window, typename Update>
     void serviceTaskWindows(std::string_view component, Update update);
     void serviceTasks(std::uint32_t now);
+    void serviceTaskStacking(TaskHandle selected);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession *_session;
@@ -487,6 +488,14 @@ private:
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<SoundCommand> _taskSounds;
     TaskWindows _taskWindows;
+    struct TaskStacking {
+        TaskHandle selected;
+        TaskHandle front;
+        bool following = false;
+        bool running = false;
+        bool operator==(const TaskStacking &) const = default;
+    };
+    TaskStacking _taskStacking;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
     class ActiveLocalPane {

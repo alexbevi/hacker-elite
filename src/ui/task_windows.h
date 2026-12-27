@@ -38,6 +38,7 @@ public:
     }
 
     bool empty() const { return _windows.empty(); }
+    TaskHandle frontTask() const { return _stacking.empty() ? TaskHandle{} : _stacking.back()->task(); }
 
     bool animating() const {
         return std::ranges::any_of(_windows, [](const auto &window) { return window->animating(); });

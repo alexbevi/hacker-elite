@@ -4,6 +4,9 @@
 #include "game/task_registry.h"
 #include <functional>
 #include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace HackerElite {
 class Button;
@@ -17,8 +20,14 @@ public:
     virtual TaskHandle task() const = 0;
     virtual bool active() const = 0;
     virtual bool animating() const { return false; }
+    virtual bool followsPointer() const { return false; }
+    std::string_view capability() const { return _capability; }
+    void setCapability(std::string capability) noexcept { _capability = std::move(capability); }
     virtual void draw() = 0;
     virtual void raise() = 0;
+
+private:
+    std::string _capability;
 };
 class ReloadableTaskWindow : public TaskWindow {
 public:

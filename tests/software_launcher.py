@@ -96,7 +96,7 @@ end}
     reload_source = custom.replace("software-tracker-view:", "software-tracker-reload:")
     router = "task-window-routing"
     router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
-    prefix = 'local function handle(capability, phase, visible)\n'
+    prefix = 'local function handle(capability, phase, visible, following, running)\n'
     ignore_controls = """  if capability == "revelation-tracker" and (phase == "focus" or phase == "close") then
     return capability
   end

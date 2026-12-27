@@ -142,6 +142,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"observe", {String, String}, String, [&](Args args) { return content.invokeView(test.target, "compose", args, {}); }},
         {"transition", {String, String}, String, handle},
         {"handle", {String, String, Boolean}, String, handle},
+        {"handle_with_flags", {String, String, Boolean, Boolean, Boolean}, String, handle},
         {"flags", {String, String, Boolean, Boolean}, String, handle},
         {"settings", {String, String, Integer, Integer, Boolean, Boolean, Boolean, Integer}, String, handle},
         {"item_action", {String, String, Boolean, String, Integer, Boolean}, String, handle},

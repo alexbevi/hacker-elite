@@ -26,6 +26,7 @@ class VoiceAnalyserWindow : public ReloadableTaskWindow {
     TaskHandle task() const override;
     bool active() const override;
     bool animating() const override;
+    bool followsPointer() const override;
     std::string_view layoutView() const override;
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;

@@ -21,16 +21,21 @@ bool ownsLanView(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
 }
 
-ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase, bool visible) {
+ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValue> args) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
     if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
         throw std::runtime_error("Task window routing cannot request a data source or parent");
     std::string_view router = route.target;
     if (router.empty()) router = "hacker-elite:task-window-routing";
-    const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
     auto choice = handleView(content, router, args);
-    if (choice.state != capability) throw std::runtime_error("Unexpected task window route state");
+    if (choice.state != std::get<std::string>(args.front()))
+        throw std::runtime_error("Unexpected task window route state");
     return choice;
+}
+
+ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase, bool visible) {
+    const std::array<ScriptValue, 3> args{std::string(capability), std::string(phase), visible};
+    return taskWindowRoute(content, args);
 }
 
 enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
@@ -4134,7 +4139,9 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             const bool compatibleLayout = layout == Layout::Script ? !target.empty() : target.empty();
             if (action != "show" || visible || !compatibleLayout)
                 throw std::runtime_error("Incompatible task window route");
+            std::string windowCapability(capability);
             create(std::move(target));
+            if (auto *window = _taskWindows.find(handle)) window->setCapability(std::move(windowCapability));
         } catch (const std::exception &error) {
             if (!reopening) throw;
             record(capability, error.what());
@@ -4359,14 +4366,34 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        const auto selected = tasks->selected();
-        const auto *analyser = _session->voiceAnalyser(selected);
-        const bool fileTool = dynamic_cast<FileToolWindow *>(_taskWindows.find(selected));
-        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(selected) || fileTool ||
-            _session->revelationTracker(selected))
-            _taskWindows.raiseToFront(selected);
+        serviceTaskStacking(tasks->selected());
     }
     _taskWindows.raise();
     _messages.raise();
+}
+
+void Desktop::serviceTaskStacking(TaskHandle selected) {
+    const auto *window = _taskWindows.find(selected);
+    if (!window || !window->active() || window->capability().empty()) {
+        _taskStacking = {};
+        return;
+    }
+    const TaskStacking observed{selected, _taskWindows.frontTask(), window->followsPointer(), _session->state()->speed > 0};
+    if (observed == _taskStacking) return;
+    _taskStacking = observed;
+
+    try {
+        const std::array<ScriptValue, 5> args{std::string(window->capability()), "foreground", true,
+                                              observed.following, observed.running};
+        const auto choice = taskWindowRoute(*_shared->content, args);
+        if (!choice.command) return;
+        if (choice.command->name != "raise" || !choice.command->argument.empty())
+            throw std::runtime_error("Incompatible task window stacking action");
+        _taskWindows.raiseToFront(selected);
+        _taskStacking.front = _taskWindows.frontTask();
+    } catch (const std::exception &error) {
+        record("desktop.task-window", error.what());
+        _taskFailure = true;
+    }
 }
 } // namespace HackerElite

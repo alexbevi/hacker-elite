@@ -1140,10 +1140,17 @@ IP Lookup and Probe, Agent Directory, and Gateway device windows submit
 can change the action policy while other tasks stay open. `visible` indicates
 that this task already has a presentation. Return without a command to leave it as is.
 
+Automatic stacking calls `handle(capability, "foreground", true, following, running)`
+using the Desktop's startup selection. `following` reports a pointer-follow request
+from the selected window, and `running` reports an unpaused session. Desktop evaluates
+the policy when the selected task, front window, or either flag changes. A `raise`
+moves the selected window to the front of the task stack. C++ uses that stack
+for drawing and control order and keeps modals above the task windows.
+
 | Command | Preconditions and effect |
 | --- | --- |
 | `host.command("show", target)` | Requires a task without a window. `file-copier`, `file-deleter`, `defrag`, `agent-directory`, `revelation-tracker`, `ip-lookup`, `voice-analyser` and `trace-tracker` require a qualified view target compatible with the corresponding presenter. A native presenter takes an empty target. |
-| `host.command("raise", "")` | Accepts a `reopen` request for an existing window or a Security Bypass `focus` request. Raises the window without changing the selected task. |
+| `host.command("raise", "")` | Accepts `reopen` or `foreground` for an existing window, or Security Bypass `focus`. Raises the window without changing the selected task. |
 | `host.command("select", "")` | Accepts a `focus` request for the current window and selects its task. |
 | `host.command("select-and-raise", "")` | Accepts a Security Bypass `focus` request, selects its task and raises the window. |
 | `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |

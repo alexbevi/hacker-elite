@@ -27,10 +27,13 @@ if __name__ == "__main__":
         version = model["version"]
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
-        prefix = "local function handle(capability, phase, visible)\n"
+        prefix = "local function handle(capability, phase, visible, following, running)\n"
         ignore = '  if capability == "tutorial" and (phase == "focus" or phase == "close") then return capability end\n'
         policy = view_pack(root, version, "retain-tutorial", router)
         (policy / "layout.lua").write_text(routes.replace(prefix, prefix + ignore), encoding="utf-8")
+        keep_order = '  if phase == "foreground" then return capability end\n'
+        policy = view_pack(root, version, "retain-task-order", router)
+        (policy / "layout.lua").write_text(routes.replace(prefix, prefix + keep_order), encoding="utf-8")
         replacement = view_pack(root, version, "retain-task", "desktop-input")
         (replacement / "layout.lua").write_text("""
 local function empty() return "" end
