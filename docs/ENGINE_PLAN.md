@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let registered pane operations request Finance or Memory data.**
-Bind live Finance data and the checked Memory file view from the selected
-operation. Retire their toolbar-specific construction branches while preserving
-transaction rollback, file targeting and Memory scroll state through reload.
+**Declare composer and Connection Analysis bindings in the Lua entry.**
+Select both adapters from their registered operations and retire the final
+toolbar-specific construction branches. Preserve reply claims, draft and focus
+handoff, the purchased upgrade check and active scan continuity on reload.
 
 ## Desktop and core simulation priorities
 

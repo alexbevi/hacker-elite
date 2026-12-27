@@ -14,6 +14,7 @@ struct MemoryViewState {
 
 class MemoryPane final : public PanePresentation {
 public:
+    static constexpr std::string_view collection = "gateway-files";
     static constexpr std::string_view operation = "pane.memory";
     MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                ButtonManager &buttons, MessageBox &messages, GameSession &session, MemoryViewState initial,

@@ -8,6 +8,7 @@ end
 
 local function route()
   assert(host.lookup("pane.memory") == "hacker-elite:memory-pane")
+  assert(host.collection() == "gateway-files" and host.snapshot() == "")
   assert(host.event("pane.memory", "action", "release", 0, 0, false) == "release")
   return nil
 end

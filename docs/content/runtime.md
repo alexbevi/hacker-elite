@@ -301,8 +301,8 @@ one data source for the authorized operation.
 | `pane.connection-analysis` | [Connection Analysis pane](#connection-analysis-pane) | None |
 | `pane.composer` | [Mail composer](#mail-composer) | None |
 | `pane.mail` | [Mail reader](#mail-reader) | None |
-| `pane.memory` | [Memory pane](#memory-pane) | None |
-| `pane.finance` | [Finance pane](#finance-pane) | None |
+| `pane.memory` | [Memory pane](#memory-pane) | `host.collection("gateway-files")` |
+| `pane.finance` | [Finance pane](#finance-pane) | `host.collection("player-accounts")` |
 | `pane.hardware` | [Hardware pane](#hardware-pane) | `host.snapshot("gateway-hardware")` |
 | `pane.status` | [Status pane](#status-pane) | `host.snapshot("agent-status")` |
 | `hud.cpu` | [HUD CPU](#hud-cpu) | None |
@@ -753,16 +753,16 @@ notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
 receives `handle(pane, reason)` with the resulting toolbar pane name and
 `show` or `reply`. It returns a registered game-entry operation of at most
-128 bytes. For inspection forms the selected operation requests either
-`agent-status` or `gateway-hardware` through `host.snapshot`. This request
-selects the supplied data and available inspection commands. Toolbar selection
-stays with the button chosen by the pane route. Other local forms supply data
-through their existing adapters. A local form cannot request a collection or
-parent menu.
+128 bytes. The operation requests `agent-status` or `gateway-hardware`
+through `host.snapshot`, or `player-accounts` or `gateway-files` through
+`host.collection`. The request selects the data and its checked controls.
+Toolbar selection stays with the button chosen by the pane route. A local
+form cannot request a parent menu. The composer and Connection Analysis
+supply data through their existing adapters.
 
-F5 resolves the captured operation against the edited entry. An open
-inspection requires its original snapshot kind. A conflicting request rejects
-the reload and keeps the current controls.
+F5 resolves the captured operation against the edited entry. The open pane
+requires its original source kind. A conflicting request rejects the reload
+and keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop_overlay_form.lua)
 receives `handle(kind, overlay)` when opening the `launcher` or

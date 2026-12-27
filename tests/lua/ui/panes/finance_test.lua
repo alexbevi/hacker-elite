@@ -8,6 +8,7 @@ end
 
 local function route()
   assert(host.lookup("pane.finance") == "hacker-elite:finance-pane")
+  assert(host.collection() == "player-accounts" and host.snapshot() == "")
   assert(host.event("pane.finance", "action", "account", 0, 0, false) == "account")
   return nil
 end

@@ -7,6 +7,7 @@ local function cases()
         host.scenario(name, "en", "alternate-panes", "", "", 12345, false)
     end
     host.scenario("invalid_form", "en", "alternate-pane-form", "", "", 12345, false)
+    host.scenario("collection_forms", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("inspection_form", "en", "alternate-pane-form", "", "", 12345, false)
     host.scenario("invalid_map_form", "en", "alternate-pane-form", "", "", 12345, false)
     return nil
@@ -163,6 +164,20 @@ function check.invalid_form()
     closed(body)
     click("hud_sendmail")
     assert(host.caption(body) == "draft intact")
+end
+
+function check.collection_forms()
+    local world = host.record()
+    click("hud_finance")
+    assert(host.exists("memory_block 0") and not host.exists("finance_title"))
+    click("hud_memory")
+    assert(host.exists("finance_account 0") and not host.exists("memory_title"))
+    host.tick(1)
+    assert(host.exists("finance_balance") and not host.modal())
+    click("hud_memory")
+    closed("finance_title")
+    click("hud_finance")
+    assert(host.exists("memory_title") and host.record() == world)
 end
 
 function check.inspection_form()

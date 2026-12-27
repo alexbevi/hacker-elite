@@ -20,7 +20,7 @@ FinancePane::FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared,
                          std::uint32_t now, std::string_view route, ScriptCancellation cancellation)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now),
-      _form(std::make_shared<GameEntry::Form>(content, route, "", "Finance")),
+      _form(std::make_shared<GameEntry::Form>(content, route, collection, "Finance")),
       _view(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int row) {
                 if (form.lock()) activate(action, row);

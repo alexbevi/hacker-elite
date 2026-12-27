@@ -9,7 +9,7 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const CatalogLoginData &shared, c
                        std::uint32_t now, ScriptCancellation cancellation, std::string_view route)
     : _session(session), _buttons(buttons), _messages(messages), _cancellation(std::move(cancellation)),
       _revision(session.revision()), _now(now), _hovered(initial.hoveredGroup),
-      _form(std::make_shared<GameEntry::Form>(content, route, "", "Memory")),
+      _form(std::make_shared<GameEntry::Form>(content, route, collection, "Memory")),
       _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int value) {
                 if (form.lock()) activate(action, value);

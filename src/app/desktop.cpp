@@ -2944,16 +2944,24 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         ActiveLocalPane next;
         const auto route = GameEntry::lookup(content, operation);
         if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
-        if (!route.collection.empty() || !route.parent.empty())
+        if (!route.parent.empty())
             throw std::runtime_error("Local pane cannot request a data source or parent");
-        if (!route.snapshot.empty()) {
-            if (reply) throw std::runtime_error("A reply requires a local mail composer");
-            if (route.snapshot == InspectionPane::statusSnapshot)
-                next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
-            else if (route.snapshot == InspectionPane::hardwareSnapshot)
-                next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
-            else
-                throw std::runtime_error("Unsupported local pane snapshot");
+        const bool hasSource = !route.collection.empty() || !route.snapshot.empty();
+        if (reply && hasSource) throw std::runtime_error("A reply requires a local mail composer");
+
+        if (route.collection == MemoryPane::collection) {
+            const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
+            next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                      state, _now, ScriptCancellation{}, operation));
+        } else if (route.collection == FinancePane::collection) {
+            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
+                                                       _now, operation));
+        } else if (route.snapshot == InspectionPane::statusSnapshot) {
+            next.install(prepareInspection(sessionHudStatus(*_session->state()), operation));
+        } else if (route.snapshot == InspectionPane::hardwareSnapshot) {
+            next.install(prepareInspection(gatewaySource(InspectionPane::Display::Pane), operation));
+        } else if (hasSource) {
+            throw std::runtime_error("Local pane cannot request a data source or parent");
         } else {
             switch (pane) {
             case HudAction::ConnectionAnalysis: {
@@ -2964,14 +2972,6 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
                 next.draw();
                 break;
             }
-            case HudAction::Memory:
-                next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                             memoryPane() ? memoryPane()->viewState() : _memoryState, _now, ScriptCancellation{}, operation));
-                break;
-            case HudAction::Finance:
-                next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session, _now,
-                                                          operation));
-                break;
             case HudAction::SendMail:
                 next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                              composer() ? composer()->draft() : _session->state()->draft, _now, ScriptCancellation{}, reply, operation));

@@ -152,11 +152,11 @@ def selected_form_fixture(root, base, model, failure):
     entry_path = folder / entry["script"]
     entry_path.parent.mkdir(parents=True, exist_ok=True)
     entry_source = (base / entry["script"]).read_text()
-    stock_route = '["pane.finance"] = form("hacker-elite:finance-pane", "none"),'
+    stock_route = '["pane.finance"] = form("hacker-elite:finance-pane", "none", "player-accounts"),'
     assert entry_source.count(stock_route) == 1
-    entry_path.write_text(entry_source.replace(
-        stock_route, stock_route + '\n    ["fixture.finance"] = form("finance-selected:finance", "none"),'
-    ))
+    fixture_route = '["fixture.finance"] = form("finance-selected:finance", "none", "player-accounts"),'
+    selected_entry = entry_source.replace(stock_route, stock_route + "\n    " + fixture_route)
+    entry_path.write_text(selected_entry)
     (entry_path.parent / "pane_form.lua").write_text("""
 return {
     open = function() return "" end,
@@ -171,6 +171,12 @@ return {
     source = (base / finance["script"]).read_text()
     view_path.write_text(source.replace("finance_title", "selected_finance_title"))
     write_json(folder / "manifest.json", manifest)
+    wrong_source = entry_path.with_name("wrong-source.lua")
+    wrong_route = fixture_route.replace("player-accounts", "gateway-files")
+    wrong_source.write_text(selected_entry.replace(fixture_route, wrong_route))
+    candidate = copy.deepcopy(manifest)
+    candidate["views"]["entry"]["script"] = wrong_source.relative_to(folder).as_posix()
+    write_json(folder / "wrong-source.json", candidate)
     for name, script in (
         ("reloaded", source.replace("finance_title", "reloaded_finance_title")),
         ("invalid", failure.read_text()),

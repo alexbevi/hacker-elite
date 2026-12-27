@@ -16,6 +16,7 @@ struct FinanceAccountAction {
 
 class FinancePane final : public PanePresentation {
 public:
+    static constexpr std::string_view collection = "player-accounts";
     struct Close {};
     using Request = std::variant<FinanceAccountAction, Close>;
     FinancePane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
