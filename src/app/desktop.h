@@ -322,7 +322,8 @@ private:
         RemoteBranch branch{};
     };
     bool installRemoteView(RemoteEntry entry);
-    bool developmentInput(const SDL_Event &event, SDL_WindowID window);
+    bool reloadView(SDL_Keymod modifiers);
+    static bool deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     bool routeCapturedPointer(const SDL_Event &event, SDL_WindowID window);
     void prepareDesktopInput(const SDL_Event &event, std::uint32_t now);
     static bool deliverSimulationInput(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);

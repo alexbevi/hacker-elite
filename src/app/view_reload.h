@@ -10,15 +10,20 @@ public:
     enum class Action { Pass, Discard, Reload };
 
     Action input(const SDL_Event &event, SDL_WindowID window) {
-        if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
-            event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT) {
-            _pointerDown = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
-            if (std::exchange(_discardRelease, false) && !_pointerDown) return Action::Discard;
-        }
-        if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window && event.key.key == SDLK_F5 &&
-            !event.key.repeat)
-            return Action::Reload;
-        return Action::Pass;
+        if (discardRetiredRelease(event, window)) return Action::Discard;
+        return isShortcut(event, window) ? Action::Reload : Action::Pass;
+    }
+
+    bool discardRetiredRelease(const SDL_Event &event, SDL_WindowID window) {
+        if ((event.type != SDL_EVENT_MOUSE_BUTTON_DOWN && event.type != SDL_EVENT_MOUSE_BUTTON_UP) ||
+            event.button.windowID != window || event.button.button != SDL_BUTTON_LEFT) return false;
+        _pointerDown = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        return std::exchange(_discardRelease, false) && !_pointerDown;
+    }
+
+    static bool isShortcut(const SDL_Event &event, SDL_WindowID window) {
+        return event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window && event.key.key == SDLK_F5 &&
+               !event.key.repeat;
     }
 
     bool pointerDown() const { return _pointerDown; }

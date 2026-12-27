@@ -483,7 +483,7 @@ def alternate_topic_forms(root, base):
     manifest["views"] |= {"entry": entry, "featured": reader, "exercise": exercise}
     manifest["views"]["input"] = {"script": "input.lua", "replaces": "hacker-elite:desktop-early-input"}
     (folder / "input.lua").write_text(
-        'return {order = function() return "captured-pointer secondary-release remote-simulation file-tool ip-lookup remote-page '
+        'return {order = function() return "captured-pointer secondary-release remote-simulation development-shortcut file-tool ip-lookup remote-page '
         'composer-edit public-form computer-menu public-service password composer-enter" end}',
         encoding="utf-8")
     manifest["views"]["window"]["imports"] = router["imports"]

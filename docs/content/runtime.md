@@ -1239,19 +1239,20 @@ The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop validates the list when it opens and
 tries the handlers in that order until one accepts the event. Relaunch after
-editing the policy. For older lists, Desktop fills in omitted handlers
-from the default prefix `remote-simulation secondary-release captured-pointer`
-before ordinary input, preserving any explicit placement.
+editing the policy. For older lists, Desktop inserts omitted priority
+handlers in their default order before ordinary input and preserves explicit
+placements.
 
-The bundled order gives `remote-simulation` first access while a live
-simulation is open, then tries `secondary-release` and `captured-pointer`.
-A pack can prioritize a live capture even when a simulation is open.
-Desktop updates existing views' event times once before the first ordinary
-handler. A closed simulation or retired capture declines subsequent events.
+The default priority handlers are `development-shortcut`, `remote-simulation`,
+`secondary-release` and `captured-pointer`, in that order. A pack can let a
+live simulation claim the reload key before the shortcut runs. Desktop tracks
+the held primary button and discards releases from retired controls
+before consulting the input order. Desktop updates event times once before
+the first ordinary handler. A closed simulation or retired capture declines
+subsequent events.
 
-Development shortcuts are checked before the early input order. The bundled
-ordinary handlers give file tools, IP Lookup and the remote page the first
-opportunity after preparation. Gateway forms get Enter before the mail
+The bundled ordinary handlers give file tools, IP Lookup and the remote page
+the first opportunity after preparation. Gateway forms get Enter before the mail
 composer. Handlers check their own active control, window, pause or modal
 requirements. Events that no early handler accepts continue to form and
 control delivery. An invalid order is reported once and uses the recovery

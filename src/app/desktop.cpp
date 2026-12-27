@@ -2409,13 +2409,15 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     return true;
 }
 
-bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
-    const auto action = _reload.input(event, window);
-    if (action == ViewReload::Action::Discard) {
-        _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
-        return true;
-    }
-    if (action != ViewReload::Action::Reload || _messages.visible()) return false;
+bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
+    if (desktop._shared->developmentPacks.empty() || desktop._messages.visible() ||
+        event.type != SDL_EVENT_KEY_DOWN) return false;
+    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer));
+    if (!ViewReload::isShortcut(event, window)) return false;
+    return desktop.reloadView(event.key.mod);
+}
+
+bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *inspection = inspectionPane();
     auto *analysis = analysisPane();
     auto *finance = financePane();
@@ -2456,9 +2458,9 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     std::string selected;
     try {
         std::vector<ScriptValue> args{
-            (event.key.mod & SDL_KMOD_SHIFT) != 0,
-            (event.key.mod & SDL_KMOD_CTRL) != 0,
-            (event.key.mod & SDL_KMOD_ALT) != 0,
+            (modifiers & SDL_KMOD_SHIFT) != 0,
+            (modifiers & SDL_KMOD_CTRL) != 0,
+            (modifiers & SDL_KMOD_ALT) != 0,
         };
         for (const auto &[id, available] : candidates)
             if (available) args.emplace_back(std::string(id));
@@ -3518,7 +3520,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     _now = now;
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
-    if (!_shared->developmentPacks.empty() && developmentInput(event, window)) return;
+    if (!_shared->developmentPacks.empty() && _reload.discardRetiredRelease(event, window)) {
+        _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
+        return;
+    }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     for (const auto handler : _earlyInputHandlers)
         if (handler(*this, event, now, enter)) return;
@@ -3533,6 +3538,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
 }
 void Desktop::prepareEarlyInput(const ContentSet &content) {
     static constexpr DesktopOperation<EarlyInput> handlers[]{
+        {"development-shortcut", deliverDevelopmentShortcut},
         {"remote-simulation", deliverSimulationInput},
         {"secondary-release", deliverSecondaryRelease},
         {"captured-pointer", deliverCapturedPointer},
@@ -3621,8 +3627,8 @@ void Desktop::prepareEarlyInput(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
-    constexpr std::array<EarlyInput, 3> legacyPrefix{
-        deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
+    constexpr std::array<EarlyInput, 4> legacyPrefix{
+        deliverDevelopmentShortcut, deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
     };
     try {
         _earlyInputHandlers = desktopOrder(content, target, handlers, std::span<const EarlyInput>{legacyPrefix});

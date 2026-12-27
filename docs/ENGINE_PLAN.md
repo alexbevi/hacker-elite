@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move development shortcut precedence into the desktop input order.**
-Let the selected policy place reload input among the other handlers. Keep
-development mode and window checks native. Replay a deferred release and
-a failed reload while preserving the active view.
+**Move ordinary desktop input observers into the Lua order.**
+Give the pack control over when the launcher, notification pane, Memory and
+Revelation tracker observe input. Keep the shared event timestamp and view
+lifetime checks native. Verify modal and focus ordering with live panes.
 
 ## Desktop and core simulation priorities
 

@@ -50,7 +50,7 @@ local function practice(name, saved)
     local accepted = host.control(title)
     assert(host.caption(title) == "Signal exercise" and not host.exists(prefix .. "title"))
     host.key("F5", false)
-    assert(host.diagnostic() == "" and host.control(title) ~= accepted)
+    assert(host.diagnostic() == "" and host.control(title) == accepted, "Reload ran before the simulation")
     assert(host.caption(title) == "Signal exercise" and not host.exists(prefix .. "title"))
     assert(host.authorized() and host.record() == saved)
   else
