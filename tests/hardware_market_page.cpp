@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
 #include "game/session_creation.h"
+#include "inspection_scenario.h"
 #include "profiles/onboarding_identity.h"
 #include "sdl_wide_main.h"
 #include <algorithm>
@@ -35,16 +36,94 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
         return std::pair{event.date, event.sequence};
     });
 }
+std::uint32_t runDeviceDrivers(const Test::InspectionScenario &scenario, Desktop &desktop,
+                               const CatalogLoginData &shared, GameSession &session, bool custom) {
+    using namespace Test::Scenario;
+    const auto &gateway = session.state()->gateway;
+    auto &state = *session.state();
+    Snapshots<SessionGateway> gatewaySnapshots;
+    Snapshots<FileBank> fileSnapshots;
+    return scenario("play", desktop, shared, 1000, {
+        {"custom", {}, Boolean, [&](Args) { return custom; }},
+        {"task_instance", {String}, Integer, [&](Args args) {
+            return std::int64_t(session.tasks()->first(text(args[0])).instance);
+        }},
+        {"selected_task", {}, Integer, [&](Args) { return std::int64_t(session.tasks()->selected().instance); }},
+        {"set_speed", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            state.speed = number(args[0]);
+            return {};
+        }},
+        {"speed", {}, Integer, [&](Args) { return std::int64_t(state.speed); }},
+        {"set_proximity", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            state.gateway.proximity = number(args[0]);
+            return {};
+        }},
+        {"set_gateway_instance", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            state.gateway.instanceId = number(args[0]);
+            return {};
+        }},
+        {"gateway_snapshot", {}, Integer, [&](Args) { return gatewaySnapshots.capture(gateway); }},
+        {"files_snapshot", {}, Integer, [&](Args) { return fileSnapshots.capture(gateway.files); }},
+        {"has_device", {String}, Boolean, [&](Args args) {
+            return std::ranges::find(gateway.security, text(args[0])) != gateway.security.end();
+        }},
+        {"set_device", {String, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            auto &devices = state.gateway.security;
+            if (std::get<bool>(args[1])) devices.push_back(text(args[0]));
+            else std::erase(devices, text(args[0]));
+            return {};
+        }},
+        {"gateway_replaced", {}, Boolean, [&](Args) { return gateway.selfDestructed; }},
+        {"gateway_definition", {}, String, [&](Args) { return gateway.definition; }},
+        {"gateway_number", {String}, Integer, [&](Args args) -> std::int64_t {
+            const auto &field = text(args[0]);
+            if (field == "instance") return gateway.instanceId.value_or(-1);
+            if (field == "proximity") return gateway.proximity.value_or(-1);
+            if (field == "devices") return gateway.security.size();
+            if (field == "upgrades") return gateway.upgrades.size();
+            if (field == "cpus") return gateway.cpus.size();
+            if (field == "cpu") return gateway.cpus.empty() ? 0 : gateway.cpus.front();
+            if (field == "memory") return gateway.memory;
+            if (field == "modem") return gateway.modem;
+            throw std::invalid_argument("Unknown Gateway fixture field: " + field);
+        }},
+        {"balance", {}, Integer, [&](Args) { return std::int64_t(state.account.balance); }},
+        {"link_index", {String}, Integer, [&](Args args) -> std::int64_t {
+            const auto link = std::ranges::find(state.links, text(args[0]));
+            return link == state.links.end() ? -1 : link - state.links.begin();
+        }},
+        {"connected", {}, Boolean, [&](Args) { return state.connected; }},
+        {"route_address", {Integer}, String, [&](Args args) {
+            const auto index = std::size_t(number(args[0]));
+            return index > 0 && index <= state.route.size() ? state.route[index - 1] : std::string{};
+        }},
+        {"file_entry_count", {}, Integer, [&](Args) { return std::int64_t(gateway.files.entries().size()); }},
+        {"file_id", {Integer}, Integer, [&](Args args) -> std::int64_t {
+            const auto &file = gateway.files.entries().at(number(args[0]) - 1);
+            return file ? file->id : 0;
+        }},
+        {"has_file", {Integer}, Boolean, [&](Args args) { return bool(gateway.files.find(number(args[0]))); }},
+        {"file_at", {Integer}, String, [&](Args args) {
+            const auto *file = gateway.files.atMemory(number(args[0]));
+            return file ? file->data.title : std::string{};
+        }},
+        {"world_round_trips", {}, Boolean, [&](Args) {
+            const auto &content = *shared.content;
+            return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state);
+        }},
+    });
+}
+
 void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                   GameSession &session, bool custom) {
+                   GameSession &session, const std::filesystem::path &root, bool custom) {
     auto &state = *session.state();
     state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
     state.gateway.upgrades.push_back("HUD_LANView");
     Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
     desktop.start(0);
-    require(desktop.buttons().get("hud_analyser") && desktop.buttons().get("hud_lanview"),
-            "An installed HUD upgrade was unavailable");
-    std::uint32_t now = 1000;
+    const Test::InspectionScenario scenario(renderer, window, root, "gateway_devices.lua");
+    auto now = runDeviceDrivers(scenario, desktop, shared, session, custom);
+
     const auto click = [&](std::string_view id, bool hover = false) {
         const auto button = desktop.buttons().get(id);
         if (!button) throw std::runtime_error("Missing gateway device control: " + std::string(id));
@@ -81,129 +160,10 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
         throw std::runtime_error(std::string(program) + " was absent from the Software menu");
     };
 
-    click("okbutton 0 0 127.0.0.1");
-    desktop.update(now += 1000);
-    const auto reopen = [&] {
-        desktop.update(++now);
-        require(bool(desktop.buttons().get("svb_priority 0")), "Gateway device has no CPU row");
-        desktop.buttons().activate("svb_priority 0");
-        desktop.update(++now);
-        require(!desktop.takeError(), "CPU reopen rejected the Gateway device route");
-    };
-    const auto sensor = "motionsensor_main " + launch("Motion_Sensor");
-    if (custom) {
-        require(!desktop.buttons().get(sensor), "Deferred indicator appeared on launch");
-        reopen();
-    }
-    const auto sensorButton = desktop.buttons().get(sensor);
-    const SDL_Rect expected = custom ? SDL_Rect{277, 35, 43, 7} : SDL_Rect{280, 20, 40, 5};
-    require(sensorButton && SDL_RectsEqual(&sensorButton->bounds, &expected) &&
-                sensorButton->tooltip == "Shows the status of the Motion Sensor on your gateway",
-            "Motion Sensor did not open with its selected layout and initial tooltip");
-    reopen();
-    require(desktop.buttons().get(sensor) == sensorButton, "CPU reopen replaced the indicator");
-    const auto pixel = [&](int x, int y) {
-        desktop.draw();
-        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
-                                                                          SDL_DestroySurface);
-        require(bool(pixels), "Could not read the motion indicator");
-        Uint8 r, g, b, a;
-        sdl(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
-        sdl(SDL_RenderPresent(&renderer));
-        return std::array{int(r), int(g), int(b)};
-    };
-    require(pixel(expected.x + 3, expected.y + 2) ==
-                (custom ? std::array{32, 64, 96} : std::array{51, 51, 51}),
-            "Motion Sensor did not apply its initial color");
-    state.speed = 3;
-    state.gateway.proximity = 2;
-    desktop.update(now += 150);
-    const auto tooltip = custom ? "Movement detected" : "There is more than one person near your gateway";
-    require(state.speed == (custom ? 2u : 1u) && desktop.buttons().get(sensor) == sensorButton &&
-                sensorButton->tooltip == tooltip,
-            "Motion change did not update the existing indicator and apply the selected speed");
-    require(pixel(expected.x + 3, expected.y + 2) ==
-                (custom ? std::array{64, 128, 192} : std::array{255, 77, 77}),
-            "Busy motion indicator did not apply its selected color");
-    click(sensor);
-    require(!desktop.buttons().get(sensor) && !session.tasks()->first("Motion_Sensor"),
-            "Closing the indicator left the sensor driver running");
-
-    const auto before = state.gateway;
-    auto nuke = launch("Gateway_Nuke");
-    const auto confirmation = desktop.buttons().get("gatenuke_title " + nuke);
-    const SDL_Rect titleBounds = custom ? SDL_Rect{66, 20, 116, 15} : SDL_Rect{40, 20, 107, 15};
-    require(confirmation && SDL_RectsEqual(&confirmation->bounds, &titleBounds) &&
-                confirmation->caption == (custom ? "Confirm?" : "Nuke Gateway?"),
-            "Gateway dialog ignored the selected confirmation layout");
-    reopen();
-    require(desktop.buttons().get(confirmation->id()) == confirmation, "CPU reopen replaced the confirmation");
-    click("gatenuke_yes " + nuke);
-    desktop.update(now += 500);
-    const std::string_view armedCaption = custom ? "Continue?" : "Are you sure?";
-    require(!confirmation->caption.empty() && confirmation->caption != armedCaption &&
-                armedCaption.starts_with(confirmation->caption),
-            "Armed caption did not honor its selected reveal timing");
-    desktop.update(now += 400);
-    require(state.gateway == before && confirmation->caption == armedCaption &&
-                desktop.buttons().get(confirmation->id()) == confirmation,
-            "The first confirmation changed the gateway or replaced the title control");
-    click("gatenuke_no " + nuke);
-    require(state.gateway == before && !session.tasks()->first("Gateway_Nuke"), "No did not cancel the driver");
-
-    const auto installed = std::ranges::find(state.gateway.security, "Gateway Self Destruct");
-    require(installed != state.gateway.security.end(), "Gateway Nuke driver opened without the test device");
-    state.gateway.security.erase(installed);
-    nuke = launch("Gateway_Nuke");
-    click("gatenuke_yes " + nuke);
-    click("gatenuke_yes " + nuke);
-    const auto missingTitle = desktop.buttons().get("gatenuke_title " + nuke);
-    const std::string_view missingCaption = custom ? "Device absent" : "No explosives found";
-    desktop.update(now += 700);
-    require(missingTitle && !missingTitle->caption.empty() && missingTitle->caption != missingCaption &&
-                missingCaption.starts_with(missingTitle->caption),
-            "Missing-device caption did not honor its selected reveal timing");
-    desktop.update(now += 450);
-    require(missingTitle->caption == missingCaption &&
-                !state.gateway.selfDestructed && state.gateway.files == before.files,
-            "A driver without the physical device changed the gateway");
-    click("gatenuke_yes " + nuke);
-    require(!session.tasks()->first("Gateway_Nuke"), "Missing-device confirmation did not close");
-
-    state.gateway.security = before.security;
-    const auto services = std::ranges::find(state.links, "128.185.0.8");
-    require(services != state.links.end(), "Missing Internal Services link for the disconnect check");
-    click("linksscreen_link " + std::to_string(services - state.links.begin()));
-    for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
-        desktop.update(now += 110);
-    require(state.connected, "Gateway self destruct fixture could not dial Internal Services");
-    state.gateway.instanceId = 7;
-    const auto balance = state.account.balance;
-    const auto oldFiles = state.gateway.files.entries();
-    nuke = launch("Gateway_Nuke");
-    click("gatenuke_yes " + nuke);
-    click("gatenuke_yes " + nuke);
     const auto atSlot = [&](std::int32_t slot, std::string_view title) {
         const auto *file = state.gateway.files.atMemory(slot);
         return file && file->data.title == title;
     };
-    require(state.gateway.selfDestructed && state.gateway.instanceId == 8 && state.account.balance == balance &&
-                state.gateway.proximity == 0 &&
-                !state.connected && state.route == std::vector<std::string>{"127.0.0.1"} &&
-                state.gateway.security.empty() && state.gateway.upgrades.empty() &&
-                state.gateway.definition == "Gateway ALPHA       " &&
-                state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
-                state.gateway.memory == 24 && state.gateway.modem == 1 &&
-                atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
-                !session.tasks()->first("Gateway_Nuke") && !desktop.buttons().get("hud_analyser") &&
-                !desktop.buttons().get("hud_lanview"),
-            "Confirmed self destruct did not replace the gateway and restore starter files");
-    for (const auto &file : oldFiles)
-        require(!file || !state.gateway.files.find(file->id), "Replacement reused an old file identity");
-    require(decodeSessionRecord(encodeSessionRecord(state, *shared.content), state.profile, *shared.content).sameWorld(state),
-            "Replacement gateway state did not round trip");
-    require(!desktop.takeError(), "Gateway device reported a controller error");
-
     click("disconnectedscreen_click 0 127.0.0.1");
     desktop.update(now += 1000);
     require(state.gateway.files.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}).has_value(),
@@ -1000,7 +960,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     }
     GameSession devices;
     restore(devices);
-    deviceJourney(window, renderer, *shared, devices, custom);
+    deviceJourney(window, renderer, *shared, devices, root, custom);
     gatewayLossJourney(window, renderer, *shared, profile, custom);
 }
 } // namespace

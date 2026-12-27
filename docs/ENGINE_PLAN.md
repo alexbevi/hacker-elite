@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Gateway device journeys into the Lua scenario runner.**
-Drive the selected indicator and confirmation views through launch, CPU reopen
-and dismissal. Expose the observations needed to assert their state and
-presentation in Lua, then retire the corresponding C++ journey assertions.
+**Move the Revelation and Faith journeys into the Lua scenario runner.**
+Drive installed executables through the Software menu. Check launch cues,
+version selection, local purge, CPU order and the Gateway reset deadline with
+bundled and replacement rules. Retire the corresponding C++ journey assertions.
 
 ## Desktop and core simulation priorities
 

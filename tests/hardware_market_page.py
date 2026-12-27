@@ -18,6 +18,7 @@ from view_fixture import view_pack
 
 def fixture(root, base):
     fixtures(root, base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     view = "motion-sensor-window"
     layout = (base / model["views"][view]["script"]).read_text(encoding="utf-8")
