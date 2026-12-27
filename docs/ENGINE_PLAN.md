@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Open a pack-defined local pane through the generic form.**
-Allow a pane route to select a registered form without a specialized
-snapshot or collection. Use the active pane command boundary for close.
-Exercise a replacement layout and its close action with pack edits alone.
+**Run a pack gameplay action from a registered local pane.**
+Resolve the action in the selected view provider and publish it through the
+checked session command path. Replay a pane action that queues a consequence,
+save and restore, then check delivery and rejection of an undeclared action.
 
 ## Desktop and core simulation priorities
 

@@ -122,6 +122,60 @@ struct Desktop::GatewayForm final : PanePresentation {
     bool animating() const override { return !failed && form.animating(); }
     void draw() override { form.draw(); }
 };
+struct Desktop::PackPane final : LocalPane {
+    Desktop &desktop;
+    ViewForm form;
+    bool closing = false;
+
+    PackPane(Desktop &d, const ContentSet &content, std::string operation, std::uint32_t now)
+        : desktop(d),
+          form(*d._renderer, *d._shared, content, d._buttons, d._messages,
+               {.operation = std::move(operation), .address = {}, .extra = {}, .editors = {}, .start = now,
+                .requireControls = true, .localNavigation = true, .desktopForm = true},
+               [this](ViewForm::Event event) { activate(event); }) {}
+
+    void activate(const ViewForm::Event &event) {
+        if (closing || !desktop.live() || desktop._messages.visible()) return;
+        try {
+            const auto command = form.navigate(event, desktop._now);
+            if (!command) return;
+            if (command->name != "close" || !command->argument.empty())
+                throw std::runtime_error("Invalid local form command");
+            closing = true;
+        } catch (const std::exception &error) {
+            fail(error);
+        }
+    }
+
+    void update(std::uint32_t now) {
+        try {
+            form.update(now, desktop._buttonAnimations);
+        } catch (const std::exception &error) {
+            fail(error);
+        }
+    }
+
+    void fail(const std::exception &error) {
+        desktop.record(diagnosticSource(), error.what());
+        desktop._viewFailure = true;
+    }
+
+    std::unique_ptr<PackPane> prepareReload(SDL_Renderer &, const CatalogLoginData &, const ContentSet &content,
+                                          std::uint32_t now) const {
+        return std::make_unique<PackPane>(desktop, content, std::string(form.operation()), now);
+    }
+
+    std::optional<Command> takeCommand() override {
+        if (!desktop._messages.visible() && std::exchange(closing, false)) return Close{};
+        return {};
+    }
+    std::optional<std::string> takeError() override { return {}; }
+    std::string_view diagnosticSource() const override { return "desktop.local-form"; }
+    const std::optional<PlaySound> &closeSound() const override { return desktop._emptyClose; }
+    std::vector<std::shared_ptr<Button>> registrations() const override { return form.registrations(); }
+    bool animating() const override { return form.animating(); }
+    void draw() override { form.draw(); }
+};
 struct Desktop::Disconnection {
     SessionState candidate;
     std::vector<std::string> before;
@@ -2428,6 +2482,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *memory = memoryPane();
     auto *notification = notificationPane();
     auto *mail = composer();
+    auto *packPane = _localPane.get<PackPane>();
     ReloadableTaskWindow *taskWindow = nullptr;
     std::shared_ptr<Button> taskControl;
     if (const auto pointer = _buttons.pointerPosition()) {
@@ -2448,7 +2503,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection != nullptr},
-        {"pane", analysis || finance || memory || notification || mail},
+        {"pane", analysis || finance || memory || notification || mail || packPane},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2572,6 +2627,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             else if (finance) reloadPane(*finance, finance->routeName());
             else if (memory) reloadPane(*memory, memory->routeName());
             else if (notification) reloadPane(*notification, notification->routeName());
+            else if (packPane) reloadPane(*packPane, packPane->form.operation());
             else {
                 auto &accepted = _viewSources[std::string(mail->routeName())];
                 auto candidate = reloadViews();
@@ -2944,14 +3000,17 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
         const auto *selected = selectedView(operation);
         const auto &content = selected ? *selected : *_shared->content;
         ActiveLocalPane next;
-        const auto route = GameEntry::lookup(content, operation);
-        if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
+        const bool registeredForm = content.desktopForm(operation);
+        const auto route = registeredForm ? ViewRoute{} : GameEntry::lookup(content, operation);
+        if (!registeredForm && route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (!route.parent.empty())
             throw std::runtime_error("Local pane cannot request a data source or parent");
         if (reply && route.snapshot != MailComposer::snapshot)
             throw std::runtime_error("A reply requires a local mail composer");
 
-        if (route.collection == MemoryPane::collection) {
+        if (registeredForm) {
+            next.install(std::make_unique<PackPane>(*this, content, operation, _now));
+        } else if (route.collection == MemoryPane::collection) {
             const auto state = memoryPane() ? memoryPane()->viewState() : _memoryState;
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                       state, _now, ScriptCancellation{}, operation));
@@ -3875,6 +3934,8 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
+    if (live())
+        if (auto *pane = _localPane.get<PackPane>()) pane->update(_now);
 }
 
 void Desktop::update(std::uint32_t now) {

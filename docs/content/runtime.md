@@ -729,7 +729,8 @@ collection or parent and the `form` observation. The base entry selects
 [hacker-elite:desktop-panes](../../packs/hacker-elite/src/app/desktop_panes.lua).
 At desktop preparation, `open()` supplies the state. Return `"form"` from
 `compose(state)`. An optional `host.close_sound(sample, percent)` applies
-when a close request has no current pane. Each live view supplies its own cue.
+when a close request has no current pane or closes a registered desktop form.
+Native pane adapters supply their own cues.
 
 `handle(state, action, launcher, current, overlay)` receives a routed
 action, a launcher visibility flag, the current pane and the overlay
@@ -752,10 +753,11 @@ The route can redirect an action to another pane. It cannot manufacture a
 notification identity or reply. Once the route chooses a local pane,
 [`hacker-elite:desktop-pane-form`](../../packs/hacker-elite/src/app/desktop_pane_form.lua)
 receives `handle(pane, reason)` with the resulting toolbar pane name and
-`show` or `reply`. It returns a registered game-entry operation of at most
-128 bytes. Its declared snapshot or collection selects the local pane adapter
-and available commands. Toolbar selection stays with the button chosen by the
-pane route. A reply must bind the `mail-draft` snapshot. The
+`show` or `reply`. It returns a registered game-entry operation or the
+qualified ID of a [registered desktop form](#independently-registered-desktop-forms),
+at most 128 bytes. A game-entry operation's declared snapshot or collection
+selects the local pane adapter and available commands. Toolbar selection
+stays with the button chosen by the pane route. A reply must bind the `mail-draft` snapshot. The
 `connection-systems` collection requires the purchased Connection Analysis
 upgrade even when the pack routes another button to it. A local form cannot
 request a parent menu.
@@ -2127,6 +2129,15 @@ the visible controls. Forms can use the same [pack action](#pack-actions-from-ga
 and development reload paths as Gateway forms. Registering a form is a
 presentation edit and does not contribute to gameplay identity.
 
+A [desktop pane route](#desktop-pane-routing) can select a registered form by
+its qualified view ID. The form opens over the current desktop and
+composes with an empty address. Its `handle(state, action)` receives actions
+from its own controls. Return a new state of up to 256 bytes to recompose in
+place. To close the pane, issue `host.command("close", "")` and return the
+current state. A rejected command or failed composition keeps the previous
+controls. F5 reloads the same registered view from `open()` and keeps the
+underlying desktop. The form must still be registered in the candidate pack.
+
 ### Private view modules
 
 Declare shared presentation code in the provider pack. For example, several
@@ -2218,8 +2229,9 @@ button and leaves unrelated gestures and modal dialogs alone.
 With [Status](#status-pane), [Hardware](#hardware-pane),
 [Connection Analysis](#connection-analysis-pane),
 [Finance](#finance-pane), [Memory](#memory-pane), a
-[notification document](#notification-documents) or [Send Mail](#mail-composer)
-open, **F5** reloads that pane and preserves the underlying page or expanded map.
+[notification document](#notification-documents), [Send Mail](#mail-composer)
+or a [registered local form](#independently-registered-desktop-forms) open,
+**F5** reloads that pane and preserves the underlying page or expanded map.
 Status restarts its caption reveals. With the pointer over a
 [file-tool window](file-tools.md#file-tool-window-bindings),
 [Agent Directory](tasks.md#agent-directory-view),

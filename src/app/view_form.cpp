@@ -160,7 +160,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             _shared.assets->fonts, _buttons, _messages, content.catalogs(), _shared.assets->theme,
             _shared.locale, !next->view->localized(), std::move(config));
     }
-    if (_model.localNavigation && _display) next->view->behindOverlays();
+    if (_model.localNavigation && !_model.desktopForm && _display) next->view->behindOverlays();
     next->view->update(now, _animateButtons);
     next->draw();
     if (_model.retainedImages) {
@@ -227,12 +227,15 @@ std::optional<ViewCommand> ViewForm::navigate(const Event &event, std::uint32_t 
     if (action.empty()) return {};
     const std::array<ScriptValue, 2> args{form.page, action};
     auto result = handleView(form.content, form.target, args);
+    if (_model.desktopForm && result.state.size() > 256) throw std::runtime_error("Invalid form state");
     if (!result.state.empty() && result.state != form.page) {
         const auto hover = _buttons.highlighted();
         const auto pointer = _buttons.pointerPosition();
         ButtonManager::Replacement replacement(_buttons, registrations());
         _display = prepare(form.content, now, {}, std::move(result.state));
-        replacement.commit();
+        using Placement = ButtonManager::Replacement::Placement;
+        replacement.commit(ButtonManager::Replacement::Interaction::Reset,
+                           _model.desktopForm ? Placement::PreviousLayer : Placement::Front);
         if (hover && pointer) {
             const auto current = _buttons.findAt(*pointer);
             if (current && current->id() == hover->id()) _buttons.highlight(current);

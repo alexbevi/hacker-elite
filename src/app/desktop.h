@@ -123,6 +123,7 @@ public:
 private:
     using PublicNavigation = PublicServerForm::Route;
     struct GatewayForm;
+    struct PackPane;
     struct Disconnection;
     struct Connection;
     class RemotePageReplacement;

@@ -14,6 +14,7 @@ local function cases()
     host.scenario("shell_order", "en", "", "", "", 12345, false)
     host.scenario("shell_reordered", "en", "shell-notifications-first", "", "", 12345, false)
     host.scenario("shell_invalid", "en", "shell-invalid-order", "", "", 12345, false)
+    host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
     return nil
 end
 
@@ -277,6 +278,51 @@ function check.invalid_overlay()
     assert(host.exists(small) and host.control(body) == editor and not host.modal())
     click(mission)
     assert(host.exists("gateway_background") and host.control(body) == editor and host.caption(body) == "draft")
+end
+
+function check.pack_form()
+    edit("hud_sendmail")
+    local page = host.control(small)
+    click("hud_hardware")
+    assert(host.control(small) == page and not host.exists(body))
+    local close = host.control("local_close")
+    assert(host.caption("local_title") == "Local summary")
+
+    click("local_invalid")
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid local form command"), diagnostic)
+    assert(host.control("local_close") == close and host.caption("local_title") == "Local summary")
+    host.dismiss()
+
+    click("local_details")
+    assert(host.caption("local_title") == "Local details")
+    host.activate_retired(close)
+    host.point_at("local_title")
+    assert(host.exists("local_close") and not host.modal())
+    click("local_back")
+    assert(not host.exists(large) and host.caption("local_title") == "Local summary",
+        "Recomposition placed the active pane behind the map")
+    click("local_details")
+
+    local loaded_close = host.control("local_close")
+    host.manifest("unregistered")
+    host.key("F5", false)
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "desktop form is not registered"), diagnostic)
+    assert(host.control("local_close") == loaded_close and host.caption("local_title") == "Local details")
+    host.dismiss()
+
+    host.manifest("edited")
+    host.key("F5", false)
+    assert(host.bounds("local_title", "x") == 720 and host.caption("local_title") == "Local summary")
+    assert(host.control(small) == page and not host.modal())
+    host.activate_retired(loaded_close)
+    host.point_at("local_title")
+    assert(host.exists("local_close"))
+    click("local_close")
+    assert(not host.exists("local_close") and host.control(small) == page and not host.modal())
+    click("hud_sendmail")
+    assert(host.caption(body) == "draft")
 end
 
 local function run(name)

@@ -99,6 +99,62 @@ def fixtures(root, base):
     write_json(root / "desktop-clock-count/manifest.json", manifest)
 
 
+def local_form_fixture(root):
+    from view_fixture import view_pack
+
+    pack = view_pack(root, "0.1.0", "local-form", "desktop-pane-form", {
+        "summary": message("Local summary"),
+        "details": message("Local details"),
+        "show": message("Show details"),
+        "invalid": message("Invalid action"),
+        "close": message("Close"),
+    })
+    (pack / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(pane)
+    if pane == "hardware" then return "local-form:details" end
+    if pane == "send-mail" then return "pane.composer" end
+    error("Unexpected pane")
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    source = """
+local prefix = "local-form:"
+local function compose(state, address)
+    assert(address == "")
+    host.text("local_title", prefix .. state, "title", LEFT, 180, 180, 25, "", "")
+    host.text("local_details", prefix .. "show", "button", LEFT, 210, 180, 24, "details", "")
+    host.text("local_invalid", prefix .. "invalid", "button", LEFT, 240, 180, 24, "invalid", "")
+    host.text("local_close", prefix .. "close", "button", LEFT, 270, 180, 24, "close", "")
+    if state == "details" then
+        host.text("local_back", prefix .. "summary", "button", 740, 80, 180, 24, "summary", "")
+    end
+    return "form"
+end
+local function handle(state, action)
+    if action == "details" or action == "summary" then return action end
+    if action == "invalid" then
+        host.command("close", "unexpected")
+        return state
+    end
+    if action == "close" then host.command("close", "") end
+    return state
+end
+return {open = function() return "summary" end, compose = compose, handle = handle}
+"""
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["requires"].append("desktop-forms-v1")
+    manifest["views"]["details"] = {"script": "details.lua", "desktop_form": True}
+    (pack / "details.lua").write_text(source.replace("LEFT", "700"), encoding="utf-8")
+    write_json(manifest_path, manifest)
+    manifest["views"]["details"]["script"] = "edited.lua"
+    (pack / "edited.lua").write_text(source.replace("LEFT", "720"), encoding="utf-8")
+    write_json(pack / "edited.json", manifest)
+    del manifest["views"]["details"]["desktop_form"]
+    write_json(pack / "unregistered.json", manifest)
+
+
 def shell_request_fixtures(root):
     from view_fixture import view_pack
 
@@ -212,6 +268,7 @@ if __name__ == "__main__":
             args = [runner, temp, data, base, tests / "fixtures/pseudo-fallback.ttf"]
             if "--gateway" not in sys.argv:
                 shell_request_fixtures(Path(temp))
+                local_form_fixture(Path(temp))
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")
