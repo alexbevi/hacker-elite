@@ -9,7 +9,7 @@ end
 
 local function resolve_once()
   local payload = '{"source_bank":"Fixture","source_account":"001","destination_bank":"","destination_account":"","amount":-1,"attempt_date":5}'
-  host.expect_call("apply")
+  host.expect_string("resolve_bank_robbery", payload)
   host.dispatch(payload, 100, 101)
   return nil
 end

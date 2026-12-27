@@ -931,9 +931,12 @@ This private composition grants no transfer authority. Captured events use the
 
 Playable opening retains pending attempts and prepares missing history without
 executing outcomes. The [stateless pack event](sessions.md#stateless-pack-events)
-`hacker-elite:events.bank-robbery` requests one checked outcome from the selected
-`hacker-elite:bank.robbery-outcome` provider for each strictly due event, after
-queued recipient mail.
+`hacker-elite:events.bank-robbery` passes its saved transfer and attempt date
+payload to `host.resolve_bank_robbery(payload)` after queued recipient mail.
+The host checks the original payload and evaluates the selected
+`hacker-elite:bank.robbery-outcome` provider once. Existing replacements can
+use `host.apply()` to resolve the same saved attempt. The handler must consume
+its entry in one application.
 The existing scheduler detaches the due prefix, preserves equal-date insertion
 order and runs at most two passes. Exact-date and future entries stay pending.
 

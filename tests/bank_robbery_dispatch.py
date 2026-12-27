@@ -21,6 +21,20 @@ if __name__ == '__main__':
             ('failure','bank.robbery-outcome','return {resolve=function()if host.amount()==2 then error("dispatch-private-error") end host.clear(150,0);return nil end}'),
             ('skipped-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function() return nil end}'),
+            ('legacy-event','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function() host.apply(); return nil end}'),
+            ('changed-event','events.bank-robbery',
+             """local amount = [[{"amount":500]]
+             return {
+                 accepts=function(payload) return payload:sub(1, #amount) == amount end,
+                 dispatch=function(payload)
+                     host.resolve_bank_robbery([[{"amount":501]] .. payload:sub(#amount + 1))
+                     return nil
+                 end
+             }"""),
+            ('duplicate-event','events.bank-robbery',
+             'return {accepts=function() return true end, dispatch=function(payload) '
+             'host.resolve_bank_robbery(payload); host.apply(); return nil end}'),
             ('reselected','bank.robbery','return {evaluate=function(...)return "caught" end}'),
             ('mail-first','world.mail',mail),
         ]:

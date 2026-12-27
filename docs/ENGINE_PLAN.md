@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank-robbery event dispatch into Lua.**
-Expose the saved event facts and a checked bank response to the pack
-handler. Preserve captured values, saved ordering and atomic publication of
-the selected outcome.
+**Move person legal event dispatch into Lua.**
+Route arrest and federal shooting events and their warnings through named
+operations. Preserve the saved subject, reason, dates, ordering and terminal
+publication. Remove the remaining generic C++ one-shot adapter.
 
 ## Desktop and core simulation priorities
 

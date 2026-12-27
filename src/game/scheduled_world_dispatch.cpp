@@ -288,7 +288,7 @@ private:
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPlotScene(PlotScene scene);
-    void applyBankRobbery(const WorldEvent &event);
+    void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool &applied);
     void applyPersonLegal(const WorldEvent &event);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     void applyNpcMission(const WorldEvent &event);
@@ -314,8 +314,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {.kind = WorldEventKind::BankRobbery,
-            .apply = [](ScheduledDispatch &dispatch, const WorldEvent &event) { dispatch.applyBankRobbery(event); }},
         {.kind = WorldEventKind::ArrestWarning, .apply = personLegal},
         {.kind = WorldEventKind::Arrest, .apply = personLegal},
         {.kind = WorldEventKind::ShotByFedsWarning, .apply = personLegal},
@@ -595,6 +593,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         addGatewayExchangeBindings(actions, event, applied);
     } else if (gatewaySeizure) {
         addGatewaySeizureBindings(actions, event, applied);
+    } else if (kind == WorldEventKind::BankRobbery) {
+        addBankRobberyBindings(actions, event, applied);
     } else if (entry != packEvents.end()) {
         using enum ScriptKind;
         actions.push_back({"apply", {}, Nil, [&](auto) -> ScriptValue {
@@ -607,7 +607,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                              _security._cancellation, std::move(actions));
     _effects.companyGrowth |= growthApplied;
     const bool mustConsume = hardwareDelivery || gatewaySeizure || kind == WorldEventKind::PlotScene ||
-        kind == WorldEventKind::GatewayExchange || entry != packEvents.end();
+        kind == WorldEventKind::GatewayExchange || kind == WorldEventKind::BankRobbery || entry != packEvents.end();
     if (mustConsume && (!applied || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchApplied)
@@ -641,12 +641,23 @@ void SessionSecurity::ScheduledDispatch::applyPlotScene(PlotScene scene) {
     _effects.generated = _effects.generated || _after.hosts.size() > hosts;
 }
 
-void SessionSecurity::ScheduledDispatch::applyBankRobbery(const WorldEvent &event) {
-    const auto captured = bankRobberyEventData(event);
-    auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured.value(), _security._cancellation);
-    if (resolved.outcome == BankRobberyOutcome::Unsupported)
-        throw std::runtime_error("Bank robbery outcome is unavailable");
-    _after = std::move(resolved.state);
+void SessionSecurity::ScheduledDispatch::addBankRobberyBindings(std::vector<ScriptHostFunction> &actions,
+                                                                const WorldEvent &event, bool &applied) {
+    using enum ScriptKind;
+    const auto resolve = [this, &event, &applied](std::string_view payload) -> ScriptValue {
+        if (payload != event.pack->payload) throw std::runtime_error("Bank robbery requires the saved payload");
+        if (std::exchange(applied, true)) throw std::runtime_error("Duplicate pack event effect");
+        const auto captured = bankRobberyEventData(event).value();
+        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, captured, _security._cancellation);
+        if (resolved.outcome == BankRobberyOutcome::Unsupported)
+            throw std::runtime_error("Bank robbery outcome is unavailable");
+        _after = std::move(resolved.state);
+        return {};
+    };
+    actions.push_back({"resolve_bank_robbery", {String}, Nil, [resolve](auto args) {
+        return resolve(std::get<std::string>(args[0]));
+    }});
+    actions.push_back({"apply", {}, Nil, [resolve, &event](auto) { return resolve(event.pack->payload); }});
 }
 
 void SessionSecurity::ScheduledDispatch::applyPersonLegal(const WorldEvent &event) {

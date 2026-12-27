@@ -31,7 +31,7 @@ auto files(const fs::path &root) {
     return values;
 }
 enum class Scenario {
-    Clear, Caught, Repeated, Custom, Unsupported, Failure, LaterUnsupported, SkippedEvent, MailFirst, Reselected
+    Clear, Caught, Repeated, Custom, Unsupported, Failure, LaterUnsupported, SkippedEvent, ChangedEvent, DuplicateEvent, MailFirst, Reselected
 };
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     IcuData icu(data); const auto defaults = ContentSet::load({base},&icu);
@@ -105,7 +105,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         }
         const auto before = encodeSessionRecord(state,rules);
         if (scenario == Scenario::Unsupported || scenario == Scenario::Failure || scenario == Scenario::LaterUnsupported ||
-            scenario == Scenario::SkippedEvent) {
+            scenario == Scenario::SkippedEvent || scenario == Scenario::ChangedEvent || scenario == Scenario::DuplicateEvent) {
             rejects([&] { game.prepareWorldUpdate(); });
             require(encodeSessionRecord(state,rules) == before && files(home) == disk, "Failed event pass published partial effects");
             if (scenario == Scenario::Failure) {
@@ -172,7 +172,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     exercise("later-unsupported",Scenario::LaterUnsupported,defaults);
     for (const auto &[name,scenario] : std::vector<std::pair<std::string,Scenario>>{
             {"custom",Scenario::Custom},{"unsupported",Scenario::Unsupported},{"failure",Scenario::Failure},
-            {"skipped-event",Scenario::SkippedEvent},{"mail-first",Scenario::MailFirst},{"reselected",Scenario::Reselected}}) {
+            {"skipped-event",Scenario::SkippedEvent},{"legacy-event",Scenario::Clear},
+            {"changed-event",Scenario::ChangedEvent},{"duplicate-event",Scenario::DuplicateEvent},
+            {"mail-first",Scenario::MailFirst},{"reselected",Scenario::Reselected}}) {
         const auto rules = ContentSet::load({base,root/name},&icu); exercise("profile-"+name,scenario,rules);
     }
     std::cout << "Saved robbery dispatch, due boundaries, mail/order, frozen captures, private rollback and checked publication passed\n";

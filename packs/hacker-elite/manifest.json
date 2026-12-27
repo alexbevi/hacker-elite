@@ -2018,7 +2018,7 @@
       "state_schema": null
     },
     "events.bank-robbery": {
-      "script": "src/game/world/consume_once.lua",
+      "script": "src/game/bank/robbery_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
