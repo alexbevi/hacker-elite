@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Finance onto the shared desktop form.**
-Expose a checked account snapshot and balance refresh to the Lua view. Verify
-account selection, delayed balance updates and rollback if the replacement
-form rejects a candidate before removing the dedicated controller.
+**Move Memory onto the shared desktop form.**
+Keep scrolling, hover and file selection under the Lua view. Verify the
+displayed file bank and controls publish with task and world changes, and
+retain the view state through reload and reopen before removing its controller.
 
 ## Desktop and core simulation priorities
 

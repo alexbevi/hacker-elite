@@ -591,9 +591,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        const auto makePane = [&](ScriptCancellation cancellation = {}) {
+            return LocalFormPane(*renderer, *shared, *shared->content, buttons, messages,
+                LocalFormPane::Accounts{session}, [&session, cancellation] {
+                    return session.state() && !(cancellation && cancellation->load());
+                }, 0, "hacker-elite:finance-pane");
+        };
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane");
+            auto pane = makePane();
             pane.update(1002);
             const auto accepted = buttons.get("finance_account 0")->caption;
             buttons.remove("finance_title");
@@ -619,7 +625,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                       shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane");
+            auto pane = makePane();
             buttons.activate("finance_account 0");
             require(!pane.takeCommand(), "Finance action crossed a shared modal");
         }
@@ -628,7 +634,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         auto cancelled = std::make_shared<std::atomic_bool>(false);
         {
-            FinancePane pane(*renderer, *shared, *shared->content, buttons, messages, session, 0, "hacker-elite:finance-pane", cancelled);
+            auto pane = makePane(cancelled);
             const auto row = buttons.get("finance_account 0");
             cancelled->store(true);
             pane.update(100000);

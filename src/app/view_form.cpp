@@ -20,18 +20,18 @@ struct ViewForm::Display {
         form.page = std::move(page);
     }
 
-    void draw() {
-        view->draw();
+    void draw(int selectedRow = 0) {
+        view->draw(selectedRow);
         if (input) input->draw(std::time(nullptr));
     }
 };
 
 ViewForm::ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch,
-                   std::vector<ScriptHostFunction> bindings)
+                   std::vector<ScriptHostFunction> bindings, ViewList::Model initial)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
       _model(std::move(model)), _dispatch(std::move(dispatch)) {
-    _display = prepare(content, _model.start, std::move(bindings));
+    _display = prepare(content, _model.start, std::move(bindings), {}, std::move(initial));
 }
 
 std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfiguration &config, bool &configured) {
@@ -70,19 +70,18 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 }
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
-                                                     std::vector<ScriptHostFunction> extra, std::string page) {
+                                                     std::vector<ScriptHostFunction> extra, std::string page, ViewList::Model form) {
     const auto start = _model.localNavigation ? now : _model.start;
     auto next = page.empty() ? std::make_shared<Display>(content, _model)
                              : std::make_shared<Display>(_display->form, std::move(page));
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
-        next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
-            if (weak.lock()) _dispatch({{"action", action}});
+        next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int row) {
+            if (weak.lock()) _dispatch({{"action", action}, false, {}, row});
         });
 
-    ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
     if (!_display) form.images = _model.retainedImages;
-    form.extra = _model.extra;
+    if (!_model.extra.empty()) form.extra = _model.extra;
     form.timed = _model.timed;
     form.diagram = _model.diagram;
     form.reservedPrefix = _model.reservedPrefix;
@@ -251,7 +250,11 @@ const std::string &ViewForm::provider() const {
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }
-void ViewForm::draw() { _display->draw(); }
+void ViewForm::refresh(const ViewList::Model &values, std::uint32_t now) {
+    _display->view->compose(_display->form.page, _model.address, values, now);
+}
+
+void ViewForm::draw(int selectedRow) { _display->draw(selectedRow); }
 void ViewForm::startTimers(std::uint32_t now) noexcept {
     _display->view->startTimers(now);
 }

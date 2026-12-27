@@ -272,14 +272,14 @@ IME previews separate from committed text and captures an owned draft for
 behind each displayed label until selection or dismissal.
 
 [Finance](docs/content/runtime.md#finance-pane)
-uses a retained table. Lua schedules balance refreshes and chooses row actions.
-The [adapter](src/app/finance_pane.cpp) previews changes before the session
+uses the shared desktop form with a retained table. Lua schedules refreshes
+and chooses row actions. The [adapter](src/app/local_form_pane.cpp) previews changes before the session
 commits them. A preview leaves the displayed balances and refresh time intact.
 The highlight follows the committed account immediately.
 
 [Hardware](docs/content/runtime.md#hardware-pane), [Status](docs/content/runtime.md#status-pane)
 and the [gateway overlay](docs/content/runtime.md#gateway-layout)
-share an [inspection adapter](src/app/inspection_pane.cpp). Each Lua form reads
+share an [inspection adapter](src/app/local_form_pane.cpp). Each Lua form reads
 an entry snapshot, composes its controls and chooses actions. The adapter
 checks session identity and owns control lifetime. The canvas publishes each
 batch of revealed captions together. A proposed rating change previews Status

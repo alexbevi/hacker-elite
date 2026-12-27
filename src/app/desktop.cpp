@@ -2420,7 +2420,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
     const bool inspection = formPane && formPane->isInspection();
     auto *analysis = analysisPane();
-    auto *finance = financePane();
     auto *memory = memoryPane();
     auto *notification = notificationPane();
     auto *mail = composer();
@@ -2444,7 +2443,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         {"launcher", _software && _software->visible()},
         {"gateway", bool(_layout)},
         {"inspection", inspection},
-        {"pane", analysis || finance || memory || notification || mail || (formPane && !inspection)},
+        {"pane", analysis || memory || notification || mail || (formPane && !inspection)},
         {"expanded-map", _expandedActive && bool(_expanded)},
         {"page", !_expandedActive},
     }};
@@ -2565,7 +2564,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*formPane, formPane->operation());
         } else if (selected == "pane") {
             if (analysis) reloadPane(*analysis, analysis->routeName());
-            else if (finance) reloadPane(*finance, finance->routeName());
             else if (memory) reloadPane(*memory, memory->routeName());
             else if (notification) reloadPane(*notification, notification->routeName());
             else if (formPane) reload(*formPane, formPane->operation());
@@ -2966,9 +2964,6 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             next.install(std::make_unique<MemoryPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
                                                       state, _now, operation, ScriptCancellation{},
                                                       std::move(toolbarSource)));
-        } else if (snapshot == FinancePane::snapshot) {
-            next.install(std::make_unique<FinancePane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                       _now, operation, ScriptCancellation{}, std::move(toolbarSource)));
         } else if (snapshot == MailComposer::snapshot) {
             const auto draft = composer() ? composer()->draft() : _session->state()->draft;
             next.install(std::make_unique<MailComposer>(*_renderer, *_shared, content, _buttons, _messages, *_session,
@@ -2983,6 +2978,8 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             next.draw();
         } else {
             const auto source = [&]() -> LocalFormPane::Source {
+                if (snapshot == LocalFormPane::accountsSnapshot)
+                    return LocalFormPane::Accounts{*_session};
                 if (snapshot == LocalFormPane::hardwareSnapshot)
                     return gatewaySource(LocalFormPane::Display::Pane);
                 if (snapshot == LocalFormPane::statusSnapshot)
@@ -3472,8 +3469,6 @@ void Desktop::prepareDesktopInput(std::uint32_t now) {
         _expanded->setEventTime(now);
     if (auto *links = linksPage())
         links->setEventTime(now);
-    if (financePane())
-        financePane()->setEventTime(now);
     if (auto *pane = localFormPane())
         pane->setEventTime(now);
     if (auto *pane = notificationPane())
@@ -3913,7 +3908,7 @@ void Desktop::updatePresentation() {
         _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
     };
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
-    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection()) {
+    if (auto *pane = localFormPane(); live() && pane && !pane->isInspection() && !pane->isFinance()) {
         pane->update(_now, _buttonAnimations);
         if (auto error = pane->takeError())
             record(pane->diagnosticSource(), *error);

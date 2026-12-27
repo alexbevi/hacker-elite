@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/local_form_pane.h"
-#include "game/session_state.h"
+#include "game/game_session.h"
+#include "game/player_financial.h"
 #include "app/view_audio.h"
 #include "app/view_form.h"
 #include <algorithm>
@@ -67,6 +68,86 @@ struct LocalFormPane::HardwareSnapshot {
     Display display;
 };
 
+struct LocalFormPane::AccountTable {
+    explicit AccountTable(const GameSession &session) : session(session) {}
+
+    int selectedRow(const SessionState &state) const {
+        const auto selected = std::ranges::find(references,
+            FinancialAccountReference{state.account.bank, state.account.number});
+        return selected == references.end() ? 0 : int(selected - references.begin()) + 1;
+    }
+
+    template<class Present>
+    void compose(const ContentSet &content, const SessionState &state, bool initial, bool preview,
+                 std::uint32_t now, Present present) {
+        const bool linked = state.financial && state.financial->playerAccounts;
+        auto accounts = linked ? *state.financial->playerAccounts :
+            std::vector<FinancialAccountReference>{{state.account.bank, state.account.number}};
+
+        ViewList::Model table{int(accounts.size()), false, false, {}, {}};
+        table.layout = ViewList::Layout::Form;
+        table.grid = true;
+        table.preview = preview;
+        const auto selected = std::ranges::find(accounts,
+            FinancialAccountReference{state.account.bank, state.account.number});
+        if (selected != accounts.end()) table.selectedRow = int(selected - accounts.begin()) + 1;
+        table.extra = {std::int64_t(now), std::int64_t(balances.size())};
+        std::optional<std::uint32_t> nextDelay;
+        using enum ScriptKind;
+        table.bindings.push_back({"refresh_after", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (nextDelay) throw std::runtime_error("Duplicate refresh request");
+            nextDelay = ViewArguments::number(args[0], 0, INT32_MAX);
+            return {};
+        }});
+
+        std::vector<std::int32_t> nextBalances;
+        if (!initial) {
+            const auto total = linked ? playerBalance(content, state) : state.account.balance;
+            for (const auto &account : accounts) {
+                if (!linked) {
+                    nextBalances.push_back(state.account.balance);
+                    continue;
+                }
+                const auto summary = state.financialAccount(account);
+                if (!summary) throw std::runtime_error("Finance account is missing");
+                nextBalances.push_back(summary->balance);
+            }
+            table.number = [&, total](int index, std::string_view field) -> std::int64_t {
+                if (!index && field == "total") return total;
+                if (index && field == "number") return accounts.at(index - 1).number;
+                if (index && field == "balance") return nextBalances.at(index - 1);
+                if (index && field == "previous") return balances.at(index - 1);
+                throw std::runtime_error("Unknown Finance value");
+            };
+            table.bindings.push_back({"bank", {Integer}, String, [&](auto args) {
+                return accounts[ViewArguments::number(args[0], 1, table.count) - 1].bank;
+            }});
+        }
+        present(table);
+        if (preview) return;
+        references.swap(accounts);
+        balances.swap(nextBalances);
+        delay = nextDelay;
+        start = now;
+    }
+
+    void refresh(ViewForm &view, const SessionState &state, std::uint32_t now, bool preview,
+                 const IsCurrent &current) {
+        compose(view.content(), state, false, preview, now, [&](auto &table) {
+            table.accept = [&] {
+                if (!current()) throw std::runtime_error("Finance preparation was cancelled");
+            };
+            view.refresh(table, now);
+        });
+    }
+
+    const GameSession &session;
+    std::vector<FinancialAccountReference> references;
+    std::vector<std::int32_t> balances;
+    std::optional<std::uint32_t> delay;
+    std::uint32_t start = 0;
+};
+
 LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current,
                                std::uint32_t now, std::string_view operation,
@@ -77,9 +158,11 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
     if (!_current || !_current()) throw std::runtime_error("Local form requires a live booted session");
     if (const auto *hardware = std::get_if<Hardware>(&source))
         _hardware = std::make_unique<const HardwareSnapshot>(*hardware);
+    else if (const auto *accounts = std::get_if<Accounts>(&source))
+        _accounts = std::make_unique<AccountTable>(accounts->session);
     else
         _registeredForm = std::get<RegisteredForm>(std::move(source));
-    _view = compose(content, ratings(), _closeSound, now);
+    _view = compose(content, ratings(), _closeSound, now, _accounts.get());
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -91,14 +174,14 @@ std::optional<HudStatusRatings> LocalFormPane::ratings() const {
 }
 
 std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std::optional<HudStatusRatings> ratings,
-                                                  std::optional<PlaySound> &cue, std::uint32_t now) {
+                                                  std::optional<PlaySound> &cue, std::uint32_t now, AccountTable *accounts) {
     using enum ScriptKind;
     ViewForm::Model model{_operation, "", {}, {}, now};
     std::vector<ScriptHostFunction> bindings;
     model.desktopForm = true;
-    model.localNavigation = !isInspection();
+    model.localNavigation = !isInspection() && !accounts;
     model.requireControls = !_hardware || _hardware->display == Display::Pane;
-    if (isInspection()) bindings.push_back(ViewAudio::cue("close_sound", cue));
+    if (isInspection() || accounts) bindings.push_back(ViewAudio::cue("close_sound", cue));
     if (_hardware) {
         model.snapshot = _hardware->display == Display::Layout ? layoutSnapshot : hardwareSnapshot;
         _hardware->bind(model, bindings);
@@ -112,8 +195,16 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
             return std::ranges::binary_search(_registeredForm->status->completedObjectives, static_cast<std::uint32_t>(id));
         }});
     }
-    return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
-                                      [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings));
+    const auto make = [&](ViewList::Model initial) {
+        return std::make_unique<ViewForm>(_renderer, _shared, content, _buttons, _messages, std::move(model),
+            [this](const ViewForm::Event &event) { activate(event); }, std::move(bindings), std::move(initial));
+    };
+    if (!accounts) return make({0, false, false, {}, {}});
+    model.snapshot = accountsSnapshot;
+    std::unique_ptr<ViewForm> next;
+    accounts->compose(content, *accounts->session.state(), true, false, now,
+        [&](const auto &table) { next = make(table); });
+    return next;
 }
 
 void LocalFormPane::activate(const ViewForm::Event &event) {
@@ -123,6 +214,20 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         return;
     }
     try {
+        if (_accounts) {
+            const auto &state = *_accounts->session.state();
+            const auto row = event.row;
+            auto command = _view->handle(event, {row && _accounts->selectedRow(state) == row, std::int64_t(row)}).command;
+            if (!command) return;
+            if (!command->argument.empty()) throw std::runtime_error("Unexpected Finance argument");
+            if (command->name == "close") _request = Close{};
+            else if (row && (command->name == "select" || command->name == "dial")) {
+                using enum FinanceAccountAction::Kind;
+                _request = FinanceAccountAction{command->name == "select" ? Select : Dial,
+                                                _accounts->references.at(row - 1)};
+            } else throw std::runtime_error("Invalid Finance command");
+            return;
+        }
         auto command = !isInspection() ? _view->navigate(event, _now) : _view->handle(event).command;
         if (!command) return;
         if (command->name == "close" && command->argument.empty())
@@ -135,7 +240,7 @@ void LocalFormPane::activate(const ViewForm::Event &event) {
         else
             throw std::runtime_error(isInspection() ? "Invalid inspection command" : "Invalid local form command");
     } catch (const std::exception &why) {
-        failure(why, isInspection());
+        failure(why, isInspection() || isFinance());
     }
 }
 
@@ -151,15 +256,25 @@ void LocalFormPane::preflight(HudStatusRatings ratings) {
     compose(_view->content(), ratings, cue, _now);
 }
 
+void LocalFormPane::preflight(const SessionState &candidate) {
+    if (!_accounts || !registered() || !_current() || _failed)
+        throw std::runtime_error("Finance preview is inactive");
+    _accounts->refresh(*_view, candidate, _now, true, _current);
+}
+
 void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     if (!registered() || !_current() || _request) throw std::runtime_error("Local form reload is inactive");
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_buttons, _view->registrations());
     std::optional<PlaySound> cue;
-    auto next = compose(content, ratings(), cue, now);
+    auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
+    auto next = compose(content, ratings(), cue, now, accounts.get());
+    if (_accounts && !_accounts->balances.empty())
+        accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     _view = std::move(next);
+    _accounts = std::move(accounts);
     _closeSound = std::move(cue);
     _now = now;
     _failed = false;
@@ -184,6 +299,8 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
     try {
         if (!registered()) throw std::runtime_error("Local form registrations changed");
         _view->update(now, animateButtons);
+        if (_accounts && _accounts->delay && now - _accounts->start >= *_accounts->delay)
+            _accounts->refresh(*_view, *_accounts->session.state(), now, false, _current);
     } catch (const std::exception &why) {
         failure(why);
     }
@@ -200,7 +317,8 @@ void LocalFormPane::raise() {
 }
 
 void LocalFormPane::draw() {
-    if (registered() && _current()) _view->draw();
+    if (!registered() || !_current()) return;
+    _view->draw(_accounts ? _accounts->selectedRow(*_accounts->session.state()) : 0);
 }
 
 std::vector<std::shared_ptr<Button>> LocalFormPane::registrations() const {
@@ -214,10 +332,11 @@ std::optional<LocalPane::Command> LocalFormPane::takeCommand() {
 }
 
 const std::optional<PlaySound> &LocalFormPane::closeSound() const {
-    return isInspection() ? _closeSound : _registeredForm->closeSound;
+    return isInspection() || isFinance() ? _closeSound : _registeredForm->closeSound;
 }
 
 std::string_view LocalFormPane::diagnosticSource() const {
+    if (isFinance()) return "desktop.finance";
     if (!isInspection()) return "desktop.local-form";
     return isStatus() ? "desktop.status" : "desktop.hardware";
 }

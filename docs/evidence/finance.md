@@ -34,7 +34,7 @@ before map expansion. Earlier [toolbar](hud-toolbar.md) and
 
 ## Standalone mapping and deliberate differences
 
-The [adapter](../../src/app/finance_pane.cpp) presents the selected form through
+The [adapter](../../src/app/local_form_pane.cpp) presents the selected form through
 the shared table renderer. Desktop updates Finance before remote pages at
 positive speed. The pane survives remote replacement and pending dial
 completion. Map expansion retires it only after successful preparation.

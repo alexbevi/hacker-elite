@@ -17,7 +17,6 @@
 #include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "app/expanded_map.h"
-#include "app/finance_pane.h"
 #include "app/hud_cpu.h"
 #include "ui/file_tool_window.h"
 #include "app/hud_header.h"
@@ -568,7 +567,10 @@ private:
     private:
         std::unique_ptr<LocalPane> _pane;
     };
-    FinancePane *financePane() const { return _localPane.get<FinancePane>(); }
+    LocalFormPane *financePane() const {
+        auto *pane = localFormPane();
+        return pane && pane->isFinance() ? pane : nullptr;
+    }
     LocalFormPane *localFormPane() const { return _localPane.get<LocalFormPane>(); }
     ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
     MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }

@@ -36,6 +36,7 @@ public:
         Engine::Input input;
         bool repeated = false;
         std::weak_ptr<Button> hover{};
+        int row = 0;
     };
     struct Result {
         bool handled = false;
@@ -45,7 +46,8 @@ public:
 
     ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &buttons,
              MessageBox &messages, Model model, Dispatch dispatch,
-             std::vector<ScriptHostFunction> bindings = {});
+             std::vector<ScriptHostFunction> bindings = {},
+             ViewList::Model initial = {0, false, false, {}, {}});
     ViewForm(const ViewForm &) = delete;
     ViewForm &operator=(const ViewForm &) = delete;
 
@@ -56,7 +58,8 @@ public:
     Result handle(const Event &event, std::vector<ScriptValue> extra) const;
     std::optional<ViewCommand> navigate(const Event &event, std::uint32_t now);
     void show(const std::string &reason, std::uint32_t now);
-    void draw();
+    void refresh(const ViewList::Model &values, std::uint32_t now);
+    void draw(int selectedRow = 0);
     void startTimers(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
@@ -76,7 +79,8 @@ private:
     std::string resolve(const Event &event) const;
     std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
-                                     std::vector<ScriptHostFunction> extra = {}, std::string page = {});
+                                     std::vector<ScriptHostFunction> extra = {}, std::string page = {},
+                                     ViewList::Model form = {0, false, false, {}, {}});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;

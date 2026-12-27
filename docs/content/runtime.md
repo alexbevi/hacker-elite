@@ -1042,8 +1042,9 @@ The bundled toolbar selects the registered
 [hacker-elite:finance-pane](../../packs/hacker-elite/src/ui/panes/finance.lua)
 with its `player-accounts` snapshot. The
 [desktop pane policy](#desktop-pane-routing) can select another registered
-Finance form with that snapshot. The adapter delivers account and close
-actions directly to the selected form.
+Finance form with that snapshot. The shared desktop form owns the controls,
+reload and retirement. It delivers account and close actions to the selected
+Lua view.
 The form receives `compose(state, address, initial, count, _, _, now, previous_count)`.
 Accounts follow saved Player order. The initial call can declare the
 [close sound](#status-pane), frame and loading rows. On later calls
