@@ -97,8 +97,8 @@ SessionState prepareActorNotice(const ContentSet &content, const SessionState &s
     return after;
 }
 
-void appendPlayerNotice(SessionState &after, SessionText from, SessionText subject, SessionText body) {
-    appendPlayerMail(after, {{}, std::move(from), std::move(subject), std::move(body)}, {}, {});
+void appendPlayerNotice(SessionState &after, SessionText from, SessionText subject, SessionText body, std::string sender) {
+    appendPlayerMail(after, {std::move(sender), std::move(from), std::move(subject), std::move(body)}, {}, {});
 }
 
 void appendActorNotice(SessionState &after, const SessionActorReference &recipient,

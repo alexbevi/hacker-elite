@@ -27,7 +27,7 @@ template <class F> void rejects(F operation) {
 LoanInterestInput input(std::int32_t loan = 3000) {
     return {1256947200,
             {{loan, "1.2.3.4", 12345,
-              {"hacker-elite:session.initialize", "hacker-elite:session.host.bank", {}}}}};
+              {"hacker-elite:session.initialize", "hacker-elite:session.host.bank", {}}, "Captured Bank"}}};
 }
 void run(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
          const std::filesystem::path &evidence, const std::filesystem::path &examples) {
@@ -90,6 +90,21 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 second.nextDeadline == first.nextDeadline + 2592000,
             "Successor ignored compounded principal");
     const auto &notice = first.charges.front();
+    for (const auto &[name, sender] : std::array{
+             std::pair{"notice-v1", ""}, std::pair{"sender-saved", "Captured Bank"},
+             std::pair{"sender-initializer", "Uplink International Bank"}}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        BankLoanInterest replacement(selected, terms);
+        const auto charge = replacement.evaluate(input()).charges.front();
+        require(charge.sender == sender && charge.interest == 5 && charge.loan == 3005,
+                "Selected sender source or older notice provider contract changed");
+    }
+    const auto savedOnly = ContentSet::load({base, root / "sender-saved"}, &data);
+    BankLoanInterest missingName(savedOnly, terms);
+    auto withoutName = input();
+    withoutName.accounts.front().computerName.reset();
+    rejects([&] { missingName.evaluate(withoutName); });
+    require(!missingName.checkActive(), "Missing selected sender did not retire the provider");
     const auto bank = formatSessionText(content, "en", input().accounts.front().bank);
     require(formatSessionText(content, "en", notice.subject) == "Interest charged" &&
                 formatSessionText(content, "en", notice.body) ==
@@ -275,7 +290,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     for (const auto name : {"missing", "duplicate", "repeat-charge", "backward", "overflow-date", "negative",
                             "overflow-charge", "negative-index", "missing-index", "query-index", "unowned", "wrong-arguments",
                             "error", "budget", "return-type", "missing-notice", "notice-without-charge",
-                            "missing-notice-fields", "duplicate-notice", "duplicate-notice-argument"}) {
+                            "missing-notice-fields", "duplicate-notice", "duplicate-notice-argument", "sender-invalid"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         BankLoanInterest failed(selected, terms);
         rejects([&] { failed.evaluate(input()); });

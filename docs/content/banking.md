@@ -23,8 +23,8 @@ least one pending interest event. Existing handlers can still use
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at
-most 23 bytes and an authorized leaf bank-name recipe. Capture validation precedes
-execution and does not retire a healthy provider. Host indices are zero-based;
+most 23 bytes, an authorized leaf bank-name recipe and any saved computer name.
+Capture validation precedes execution and does not retire a healthy provider. Host indices are zero-based;
 all reads observe this immutable invocation snapshot, including after a charge.
 Returned charges own their account index and text recipes, in request order.
 
@@ -54,7 +54,16 @@ works on the private event candidate.
 The body takes up to 32 unique argument names. The provider must supply all
 arguments required by the selected keys. C++ validates each completed recipe
 before returning any charges. The saved recipe and queue formats are shared by
-both provider contracts.
+all provider contracts.
+
+A provider that also declares `bank-loan-interest-sender-v1` can call
+`host.has_computer_name(index)` and must supply a third argument to `host.notice`.
+Use `"saved"` for the captured computer name or `"initializer"` to ask the
+selected initializer for the bank's raw name. An unknown source, missing
+requested saved name or invalid name rejects the event. The default Lua rule
+chooses the saved name when present and requests the initializer only for an
+account without a saved computer. Older providers keep this same fallback
+through the compatibility path.
 
 The ten existing [extended operations](../evidence/task-cpu-policy.md) retain
 finite values, signed-int32 conversion and invocation-scoped handles. There is
@@ -134,15 +143,13 @@ the existing current-account capture without discovering additional ownership.
 Known lists must resolve and remain unique under financial integrity validation;
 this deliberately rejects native missing/duplicate reference states.
 
-Lua chooses eligibility, charge order, amount, notice keys and a successor for
-each dispatch. Each dispatch reads the loans after earlier callbacks in the
-batch and schedules from its own prior deadline.
-C++ applies accepted loans to their actual owners and appends immediate PLAYER
-notices in request order, at processing time with checked message identities.
-From uses the captured bank-name recipe; raw sender uses the canonical saved
-computer name. Changing initializer policy on reload cannot replace a saved name.
-Only a legacy account without a canonical computer queries the initializer.
-Names must be nonempty UTF-8 of at most 63 bytes. Cash, log pairs/holes, account
+Lua chooses eligibility, charge order, amount, notice text and sender source,
+and a successor for each dispatch. Each dispatch reads the loans after earlier
+callbacks in the batch and schedules from its own prior deadline.
+C++ applies accepted loans to their actual owners and uses the shared inbox
+writer to deliver PLAYER notices in request order at processing time. The
+displayed From uses the captured bank-name recipe. The raw sender must be
+nonempty UTF-8 of at most 63 bytes. Cash, log pairs/holes, account
 cursors, credentials, Player link order, NPC values and RNG remain unchanged.
 
 Inbox capacity, identity range, names, invalid state, dependency failure or a

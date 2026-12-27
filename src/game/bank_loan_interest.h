@@ -15,6 +15,7 @@ struct LoanInterestAccount {
     std::string address;
     std::int32_t account;
     SessionText bank;
+    std::optional<std::string> computerName{};
 };
 struct LoanInterestInput {
     std::uint32_t deadline;
@@ -24,6 +25,7 @@ struct LoanInterestCharge {
     std::size_t account;
     std::int32_t interest, loan;
     SessionText subject, body;
+    std::string sender{};
     bool operator==(const LoanInterestCharge &) const = default;
 };
 struct LoanInterestEvaluation {
@@ -48,7 +50,7 @@ public:
     void cancel() noexcept { fail(); }
 
 private:
-    void addNoticeBindings(std::vector<ScriptHostFunction> &hosts);
+    void addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender);
     LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount);
     static void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
     void validateNotice(const LoanInterestCharge &charge) const;

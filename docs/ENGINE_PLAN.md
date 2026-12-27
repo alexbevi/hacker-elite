@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Publish loan-interest notices through the shared inbox writer.**
-Let Lua select the notice sender from captured bank facts. Replace direct
-inbox insertion with the checked mail operation while preserving sender
-fallback, message order, legacy providers and atomic publication.
+**Let Lua compose notification tooltips from the captured message or mission.**
+Move template selection and argument binding out of the HUD adapter. Keep
+identity checks, catalog authority and tooltip limits in the host. Verify
+reload and failed composition with both notification kinds.
 
 ## Desktop and core simulation priorities
 

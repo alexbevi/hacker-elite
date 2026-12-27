@@ -10,6 +10,8 @@ local function cases()
   local target = "hacker-elite:bank.loan-interest"
   host.test("deadline", target, "")
   host.test("rollover", target, "")
+  host.test("saved_sender", target, "")
+  host.test("initializer_sender", target, "")
   return nil
 end
 
@@ -32,8 +34,30 @@ local function rollover()
   return nil
 end
 
+local function check_sender(has_computer, source)
+  host.extended_arithmetic()
+  host.stub_count("account_count", 1)
+  host.stub_index_integer("loan", 0, 3000)
+  host.stub_index_integer("annual_rate", 0, 20)
+  host.stub_index_flag("has_computer_name", 0, has_computer)
+  host.stub_index_string("address", 0, "1.2.3.4")
+  host.stub_index_integer("number", 0, 12345)
+  host.expect_binary_integer("charge_account", 0, 50, 3050)
+  host.expect_three_strings("notice", "hacker-elite:loan-interest.subject", "hacker-elite:loan-interest.body", source)
+  host.expect_strings("notice_text", "address", "1.2.3.4")
+  host.expect_string("notice_bank", "bank")
+  host.expect_string_integer("notice_integer", "account", 12345)
+  host.expect_string_integer("notice_integer", "interest", 50)
+  host.expect_string_integer("notice_integer", "loan", 3050)
+  host.expect_integer("schedule", april_24_2010)
+  host.evaluate(march_24_2010)
+  return nil
+end
+
 return {
   cases = cases,
   deadline = deadline,
-  rollover = rollover
+  rollover = rollover,
+  saved_sender = function() return check_sender(true, "saved") end,
+  initializer_sender = function() return check_sender(false, "initializer") end
 }

@@ -23,7 +23,8 @@ end
 
 local function charge_with_notice(index, interest)
   local balance = host.charge_account(index, interest)
-  host.notice(subject, body)
+  local sender = host.has_computer_name(index) and "saved" or "initializer"
+  host.notice(subject, body, sender)
   host.notice_text("address", host.address(index))
   host.notice_bank("bank")
   host.notice_integer("account", host.number(index))

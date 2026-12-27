@@ -21,7 +21,8 @@ SessionState prepareActorNotice(const ContentSet &content, const SessionState &s
     const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation = {},
     MailGrants grants = {});
 // Append to a private candidate. The caller validates and publishes the complete batch.
-void appendPlayerNotice(SessionState &candidate, SessionText from, SessionText subject, SessionText body);
+void appendPlayerNotice(SessionState &candidate, SessionText from, SessionText subject, SessionText body,
+                        std::string sender = {});
 void appendActorNotice(SessionState &candidate, const SessionActorReference &recipient,
                        MailResponse notice, MailGrants grants = {}, std::optional<FileData> attachment = {});
 SessionText authoredMailText(std::string value);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_loan_interest.h"
-#include "game/mail_response.h"
+#include "game/incoming_mail.h"
 #include "game/session_creation.h"
 #include <algorithm>
 #include <array>
@@ -87,8 +87,9 @@ BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &ter
                          _pending->nextDeadline = static_cast<std::uint32_t>(next);
                          return {};
                      }});
-    if (content.behavior(loanInterestTarget).requirements.contains("bank-loan-interest-notice-v1"))
-        addNoticeBindings(hosts);
+    const auto selected = content.behavior(loanInterestTarget);
+    if (selected.requirements.contains("bank-loan-interest-notice-v1"))
+        addNoticeBindings(hosts, selected.requirements.contains("bank-loan-interest-sender-v1"));
     else
         hosts.push_back({"charge",
                          {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
@@ -130,7 +131,7 @@ void BankLoanInterest::validateNotice(const LoanInterestCharge &charge) const {
     require(!charge.subject.key.empty() && formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
             formatSessionText(*_content, "en", charge.body).size() <= 32768);
 }
-void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts) {
+void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender) {
     const auto current = [this]() -> LoanInterestCharge & {
         active();
         require(!_pending->charges.empty());
@@ -148,9 +149,30 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts)
                          const auto amount = std::get<std::int64_t>(values[1]);
                          return std::int64_t(stageCharge(index, amount).loan);
                      }});
-    hosts.push_back({"notice", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
-                     [current](std::span<const ScriptValue> values) -> ScriptValue {
-                         setNotice(current(), std::get<std::string>(values[0]), std::get<std::string>(values[1]));
+    std::vector noticeArguments{ScriptKind::String, ScriptKind::String};
+    if (selectSender) {
+        noticeArguments.push_back(ScriptKind::String);
+        hosts.push_back({"has_computer_name", {ScriptKind::Integer}, ScriptKind::Boolean,
+                         [this](std::span<const ScriptValue> values) -> ScriptValue {
+                             return account(std::get<std::int64_t>(values[0])).computerName.has_value();
+                         }});
+    }
+    hosts.push_back({"notice", std::move(noticeArguments), ScriptKind::Nil,
+                     [this, current](std::span<const ScriptValue> values) -> ScriptValue {
+                         auto &charge = current();
+                         setNotice(charge, std::get<std::string>(values[0]), std::get<std::string>(values[1]));
+                         if (values.size() == 3) {
+                             const auto &source = std::get<std::string>(values[2]);
+                             const auto &bank = _input->accounts[charge.account];
+                             if (source == "saved") {
+                                 require(bank.computerName.has_value());
+                                 charge.sender = *bank.computerName;
+                             } else {
+                                 require(source == "initializer");
+                                 charge.sender = queryComputerName(*_content, bank.bank, _cancellation);
+                             }
+                             text(charge.sender, 63);
+                         }
                          return {};
                      }});
     hosts.push_back({"notice_text", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
@@ -194,25 +216,26 @@ SessionState BankLoanInterest::prepareEvent(const SessionState &state, LoanInter
             const auto summary = current ? std::optional<FinancialAccountSummary>{} : after.financialAccount(reference);
             const auto *bank = after.findHost(reference.bank);
             if (!bank || (!current && !summary)) throw std::runtime_error("Interest account bank is missing");
+            const auto *computer = after.findComputer(reference.bank);
             input.accounts.push_back({current ? after.account.loan : summary->loan,
-                                      reference.bank, reference.number, bank->name});
+                                      reference.bank, reference.number, bank->name,
+                                      computer ? std::optional(computer->name) : std::nullopt});
         }
         auto result = evaluate(input);
-        if (result.charges.size() > 256 - after.messages.size() ||
-            result.charges.size() > UINT32_MAX - after.mail->nextMessageId)
-            throw std::runtime_error("Interest notices exceed inbox capacity or identity range");
         std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
         for (auto &charge : result.charges) {
             const auto &captured = input.accounts[charge.account];
-            const auto *computer = after.findComputer(captured.address);
-            auto sender = computer ? computer->name : queryComputerName(*_content, captured.bank, _cancellation);
-            text(sender, 63);
+            if (charge.sender.empty()) {
+                charge.sender = captured.computerName ? *captured.computerName
+                    : queryComputerName(*_content, captured.bank, _cancellation);
+                text(charge.sender, 63);
+            }
             if (captured.address == after.account.bank && captured.account == after.account.number)
                 after.account.loan = charge.loan;
             else
                 loans[captured.address].emplace(captured.account, charge.loan);
-            after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", captured.bank,
-                                      std::move(charge.subject), std::move(charge.body), {}, {}, std::move(sender)});
+            appendPlayerNotice(after, captured.bank, std::move(charge.subject), std::move(charge.body),
+                               std::move(charge.sender));
         }
         if (after.financial) for (auto &bank : after.financial->banks) {
             const auto changes = loans.find(bank.host);
@@ -264,6 +287,7 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
     for (const auto &captured : input.accounts) {
         require(captured.bank.references.empty() && references.emplace(captured.address, captured.account).second);
         text(captured.address, 23);
+        if (captured.computerName) text(*captured.computerName, 63);
         (void)formatSessionText(*_content, "en", captured.bank);
     }
     if (!checkActive())
@@ -277,6 +301,7 @@ LoanInterestEvaluation BankLoanInterest::evaluate(const LoanInterestInput &input
         require(checkActive() && _pending && _pending->nextDeadline);
         for (const auto &charge : _pending->charges)
             validateNotice(charge);
+        require(checkActive());
         auto result = std::move(*_pending);
         clear();
         return result;
