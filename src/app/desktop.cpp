@@ -74,6 +74,30 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
+
+template<class Action>
+struct DesktopOperation {
+    std::string_view name;
+    Action action;
+};
+
+template<class Action, std::size_t Count>
+std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
+                                 const DesktopOperation<Action> (&operations)[Count]) {
+    const auto view = content.activateView(target);
+    std::istringstream order(std::get<std::string>(view->invoke("order", {})));
+    std::vector<Action> candidate;
+    candidate.reserve(Count);
+    for (std::string name; order >> name;) {
+        const auto operation = std::ranges::find(operations, name, &DesktopOperation<Action>::name);
+        if (operation == std::end(operations) || std::ranges::find(candidate, operation->action) != candidate.end())
+            throw std::runtime_error("Unknown or repeated Desktop operation");
+        candidate.push_back(operation->action);
+    }
+    if (candidate.size() != Count)
+        throw std::runtime_error("Desktop order omitted operations");
+    return candidate;
+}
 } // namespace
 struct Desktop::GatewayForm final : PanePresentation {
     std::optional<ViewForm::Event> pending;
@@ -164,6 +188,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareServiceUpdate(content);
     prepareFrameUpdate(content);
     prepareDrawLayers(content);
+    prepareEarlyInput(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3391,60 +3416,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
         tool->setEventTime(now);
     }
-    for (auto *tool : _taskWindows.ofType<FileToolWindow>())
-        if (tool->event(event)) {
-            serviceErrors(now);
-            serviceTasks(now);
-            return;
-        }
-    for (auto *tool : _taskWindows.ofType<IpLookupWindow>())
-        if (tool->event(event, now)) {
-            consume(now);
-            serviceErrors(now);
-            serviceTasks(now);
-            return;
-        }
-    using RemoteEvent = ActiveRemotePage::EventResult;
-    const auto remoteEvent = _remotePage.earlyEvent(event, now);
-    if (remoteEvent != RemoteEvent::Unhandled) {
-        consume(now);
-        if (remoteEvent == RemoteEvent::HandledWithTaskRefresh)
-            serviceTasks(now);
-        serviceErrors(now);
-        return;
-    }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
-    if (auto *compose = composer()) {
-        compose->setEventTime(now);
-        if (!enter && compose->event(event)) { consume(now); serviceErrors(now); return; }
-    }
-    if (event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
-        auto *page = publicPage();
-        auto *gateway = _remotePage.get<GatewayForm>();
-        if ((page && !page->input()) || gateway) {
-            auto &form = gateway ? gateway->form : page->form;
-            form.event(event);
-            consume(now);
+    for (const auto handler : _earlyInputHandlers)
+        if (handler(*this, event, now, enter))
             return;
-        }
-    }
-    if (auto *menu = computer(); menu && enter && !_messages.visible()) {
-        menu->event(event,now); consume(now); serviceErrors(now); return;
-    }
-    if (auto *service = publicService(); service && event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
-        const bool routed = !service->routeName().empty();
-        const bool acknowledge = enter && (service->isWelcome() || service->isTopic());
-        if (!routed && acknowledge && !_session->state()->speed) return;
-        if ((routed || acknowledge) && service->event(event, now)) {
-            consume(now);
-            serviceErrors(now);
-            return;
-        }
-    }
-    if (auto *password = _remotePage.get<PasswordScreenPage>(); password && password->event(event, now)) {
-        consume(now);serviceErrors(now);serviceTasks(now);return;
-    }
-    if (composer() && enter && composer()->event(event)) { consume(now); serviceErrors(now); return; }
     if (!_remotePage.formEvent(event, now, enter, _session->state()->speed > 0, _messages.visible()))
         _buttons.event(*_renderer, event);
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
@@ -3454,6 +3429,101 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     serviceErrors(now);
     serviceTasks(now);
 }
+void Desktop::prepareEarlyInput(const ContentSet &content) {
+    static constexpr DesktopOperation<EarlyInput> handlers[]{
+        {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+            for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) {
+                if (!tool->event(event)) continue;
+                d.serviceErrors(now);
+                d.serviceTasks(now);
+                return true;
+            }
+            return false;
+        }},
+        {"ip-lookup", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+            for (auto *tool : d._taskWindows.ofType<IpLookupWindow>()) {
+                if (!tool->event(event, now)) continue;
+                d.consume(now);
+                d.serviceErrors(now);
+                d.serviceTasks(now);
+                return true;
+            }
+            return false;
+        }},
+        {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+            using RemoteEvent = ActiveRemotePage::EventResult;
+            const auto result = d._remotePage.earlyEvent(event, now);
+            if (result == RemoteEvent::Unhandled) return false;
+            d.consume(now);
+            if (result == RemoteEvent::HandledWithTaskRefresh) d.serviceTasks(now);
+            d.serviceErrors(now);
+            return true;
+        }},
+        {"composer-edit", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            auto *composer = d.composer();
+            if (!composer) return false;
+            composer->setEventTime(now);
+            if (enter || !composer->event(event)) return false;
+            d.consume(now);
+            d.serviceErrors(now);
+            return true;
+        }},
+        {"public-form", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+            if (event.type != SDL_EVENT_KEY_DOWN || d._messages.visible()) return false;
+            auto *page = d.publicPage();
+            auto *gateway = d._remotePage.get<GatewayForm>();
+            if (!gateway && (!page || page->input())) return false;
+            auto &form = gateway ? gateway->form : page->form;
+            form.event(event);
+            d.consume(now);
+            return true;
+        }},
+        {"computer-menu", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            auto *menu = d.computer();
+            if (!menu || !enter || d._messages.visible()) return false;
+            menu->event(event, now);
+            d.consume(now);
+            d.serviceErrors(now);
+            return true;
+        }},
+        {"public-service", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            auto *service = d.publicService();
+            if (!service || event.type != SDL_EVENT_KEY_DOWN || d._messages.visible()) return false;
+            const bool routed = !service->routeName().empty();
+            const bool acknowledge = enter && (service->isWelcome() || service->isTopic());
+            if (!routed && acknowledge && !d._session->state()->speed) return true;
+            if ((!routed && !acknowledge) || !service->event(event, now)) return false;
+            d.consume(now);
+            d.serviceErrors(now);
+            return true;
+        }},
+        {"password", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+            auto *password = d._remotePage.get<PasswordScreenPage>();
+            if (!password || !password->event(event, now)) return false;
+            d.consume(now);
+            d.serviceErrors(now);
+            d.serviceTasks(now);
+            return true;
+        }},
+        {"composer-enter", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
+            auto *composer = d.composer();
+            if (!enter || !composer) return false;
+            composer->setEventTime(now);
+            if (!composer->event(event)) return false;
+            d.consume(now);
+            d.serviceErrors(now);
+            return true;
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-early-input";
+    try {
+        _earlyInputHandlers = desktopOrder(content, target, handlers);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop early input order; using recovery order");
+        for (const auto &handler : handlers) _earlyInputHandlers.push_back(handler.action);
+    }
+}
+
 void Desktop::preparePresentationUpdate(const ContentSet &content) {
     const auto update = [this](auto action) {
         return [this, action](auto) -> ScriptValue {
@@ -4090,11 +4160,7 @@ bool Desktop::animating() const {
            _messages.animating() || _buttons.tooltipAnimating();
 }
 void Desktop::prepareDrawLayers(const ContentSet &content) {
-    struct Layer {
-        std::string_view name;
-        DrawLayer draw;
-    };
-    static constexpr Layer layers[]{
+    static constexpr DesktopOperation<DrawLayer> layers[]{
         {"button-flash", [](Desktop &d) {
             std::vector<SDL_Rect> bounds;
             for (auto *tutorial : d._taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(bounds);
@@ -4126,22 +4192,10 @@ void Desktop::prepareDrawLayers(const ContentSet &content) {
     };
     constexpr auto target = "hacker-elite:desktop-layers";
     try {
-        const auto view = content.activateView(target);
-        std::istringstream order(std::get<std::string>(view->invoke("order", {})));
-        std::vector<DrawLayer> candidate;
-        candidate.reserve(std::size(layers));
-        for (std::string name; order >> name;) {
-            const auto layer = std::ranges::find(layers, name, &Layer::name);
-            if (layer == std::end(layers) || std::ranges::find(candidate, layer->draw) != candidate.end())
-                throw std::runtime_error("Unknown or repeated Desktop layer");
-            candidate.push_back(layer->draw);
-        }
-        if (candidate.size() != std::size(layers))
-            throw std::runtime_error("Desktop draw order omitted layers");
-        _drawLayers = std::move(candidate);
+        _drawLayers = desktopOrder(content, target, layers);
     } catch (const std::exception &) {
         record(target, "Invalid Desktop draw order; using recovery order");
-        for (const auto &layer : layers) _drawLayers.push_back(layer.draw);
+        for (const auto &layer : layers) _drawLayers.push_back(layer.action);
     }
 }
 

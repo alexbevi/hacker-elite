@@ -1171,6 +1171,23 @@ keep their own [pointer-lifetime handling](../evidence/task-window-movement.md).
 A rejected policy leaves the selection in place and reports a view error.
 A view pack can replace the policy through normal view selection.
 
+### Desktop early input order
+
+The [early input view](../../packs/hacker-elite/src/app/desktop_early_input.lua)
+exports `order()`. It returns a whitespace-separated list containing each
+handler ID in that module once. Desktop validates the list when it opens
+and tries the handlers in that order until one accepts the event. Relaunch
+after editing the policy.
+
+The bundled order gives file tools, IP Lookup and the remote page the first
+opportunity to claim an event. Gateway forms get Enter before the mail
+composer. Each handler checks its own active control, window, pause or
+modal requirements and publishes effects through the existing operations.
+Development shortcuts, remote simulations and an active tutorial drag are
+handled before this order. Events that no early handler accepts continue to
+form and control delivery. An invalid order is reported once and the host
+keeps the prior order.
+
 ### Frontend input routing
 
 The retained [`hacker-elite:frontend-input`](../../packs/hacker-elite/src/app/frontend_input.lua)

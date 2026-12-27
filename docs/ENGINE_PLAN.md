@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop's early input routing into the pack.**
-Give the pack control over which offered Desktop surface gets the first
-chance to handle an event. Preserve tutorial drag capture, modal priority,
-window scoping, and delivery of unhandled events to the controls.
+**Move Desktop's remaining form and control routing into the pack.**
+Let Lua select the current form or shared controls after early handlers
+decline an event. Preserve shared focus, window scoping, paused form
+behavior and the publication of actions triggered by the controls.
 
 ## Desktop and core simulation priorities
 

@@ -1,0 +1,46 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function cases()
+  host.scenario("early_input_default", "en", "", "", "", 12345, false)
+  host.scenario("early_input_composer", "en", "early-input-composer", "", "", 12345, false)
+  host.scenario("early_input_duplicate", "en", "early-input-duplicate", "", "", 12345, false)
+  return nil
+end
+
+local function run(name)
+  local diagnostic = host.diagnostic()
+  if name == "early_input_duplicate" then
+    assert(host.contains(diagnostic, "Invalid Desktop early input order"), diagnostic)
+  else
+    assert(diagnostic == "", diagnostic)
+  end
+
+  local gateway = "okbutton 0 0 127.0.0.1"
+  local body = "sendmail_body box"
+  assert(host.exists(gateway))
+  host.mouse("hud_sendmail", false)
+  host.interact("hover", body)
+  host.text_input("draft")
+  assert(host.caption(body) == "draft")
+  host.key("Return", true)
+  assert(host.exists(gateway) and host.caption(body) == "draft")
+
+  assert(host.show_message("hacker-elite:login.retire.title", "hacker-elite:ui.retirement.unavailable.body"))
+  host.key("Return", false)
+  assert(host.modal() and host.exists(gateway) and host.caption(body) == "draft")
+  host.dismiss()
+  host.interact("hover", body)
+  host.key("Return", false)
+  if name == "early_input_composer" then
+    assert(host.exists(gateway) and host.caption(body) == "draft\n")
+  else
+    assert(host.exists(gateway) and host.caption(body) == "draft")
+  end
+
+  host.mouse("hud_sendmail", false)
+  assert(not host.exists(body), "Early routing swallowed an unhandled click")
+  assert(host.diagnostic() == "")
+  return nil
+end
+
+return {cases = cases, run = run}

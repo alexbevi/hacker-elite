@@ -158,6 +158,7 @@ private:
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
     void prepareDrawLayers(const ContentSet &content);
+    void prepareEarlyInput(const ContentSet &content);
     ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,
                                       std::function<void()> action);
     void invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::string_view target,
@@ -561,6 +562,8 @@ private:
     MessageBoxView _messageView;
     using DrawLayer = void (*)(Desktop &);
     std::vector<DrawLayer> _drawLayers;
+    using EarlyInput = bool (*)(Desktop &, const SDL_Event &, std::uint32_t, bool);
+    std::vector<EarlyInput> _earlyInputHandlers;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
     std::unique_ptr<ScriptProgram> _serviceUpdate;

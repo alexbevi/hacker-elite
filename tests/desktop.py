@@ -114,6 +114,18 @@ def layer_fixtures(root):
         (pack / "layout.lua").write_text(f'return {{order = function() return "{layers}" end}}', encoding="utf-8")
 
 
+def early_input_fixtures(root):
+    from view_fixture import view_pack
+
+    handlers = "file-tool ip-lookup remote-page composer-edit public-form computer-menu public-service password"
+    for name, order in [
+        ("early-input-composer", f"composer-enter {handlers}"),
+        ("early-input-duplicate", f"composer-enter {handlers} composer-enter"),
+    ]:
+        pack = view_pack(root, "0.1.0", name, "desktop-early-input")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+
 
 def app_checks(app, root, data, base):
     from navigation_fixture import RETIRED_FEATURES
@@ -172,6 +184,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 layer_fixtures(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_layers.lua"],
+                               cwd=temp, check=True, timeout=120)
+                early_input_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_early_input.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")
