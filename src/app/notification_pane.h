@@ -70,7 +70,7 @@ private:
     std::unique_ptr<ViewList> _view;
     std::optional<PlaySound> _closeSound;
     std::optional<ViewCanvas::Caption> _alternate;
-    bool _alternateShown = false, _abandon = false;
+    bool _alternateShown = false, _abandon = false, _delete = false;
     std::optional<Reply> _reply;
     std::optional<MailPrefill> _pending;
     std::optional<std::string> _error;

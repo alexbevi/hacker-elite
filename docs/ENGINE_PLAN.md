@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Publish inbox deletion through the active pane command boundary.**
-Keep the Lua reader's delete decision and carry the captured message identity
-to the session transaction. Exercise a successful deletion, a stale request,
-and a failed publication without losing the selected reader.
+**Declare the bundled Status destination in the toolbar pack.**
+Let the toolbar select the registered Status form and its read-only snapshot
+through the same pane path available to replacement packs. Preserve the
+active selection and caption timing while removing its native toolbar case.
 
 ## Desktop and core simulation priorities
 

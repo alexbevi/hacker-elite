@@ -922,7 +922,12 @@ receive six extra arguments in order: `from`, `subject`, `body`, `attachment`,
 
 `handle(state, action, current, knownSender)` can ignore the action or issue
 `close`, `delete`, `reply` or `missing-sender`. The default keeps the reader
-open when the sender is unknown.
+open when the sender is unknown. Delete submits the captured inbox entry
+through the [active pane](#local-pane-commands) and a checked session command.
+Desktop prepares the notification update before committing the inbox change.
+It then routes the normal close action. Replacing the reader discards its
+pending request. A stale inbox entry can close its reader without deleting
+another message. A failed preparation keeps the inbox, reader and selection.
 The [replacement](../../tests/fixtures/view-packs/alternate-mail/src/ui/panes/mail_reader.lua)
 shows only the subject and changes the poll interval, reply template
 and close cue. See [native behavior](../evidence/mail-reader.md).

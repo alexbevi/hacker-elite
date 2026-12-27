@@ -350,6 +350,7 @@ private:
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
+    void deleteMail(LocalPane::DeleteMessage request, std::uint32_t now);
     void publishMail(PreparedSessionCommand &change);
     void updateGatewayForm(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);

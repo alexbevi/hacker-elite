@@ -67,8 +67,14 @@ local function reader()
   assert(not host.exists(title) and host.exists("worldmap_largemap"))
   click(notification)
   assert(host.exists(title) and host.exists("worldmap_largemap"))
+  host.activate(delete)
+  assert(host.count() == 1, "A reader mutated the inbox before publication")
+  click("hud_hardware")
+  assert(host.count() == 1 and host.exists("hw_title"), "A retired reader deleted its message")
+  click(notification)
   click(delete)
-  assert(host.count() == 0 and not host.exists(title) and host.restored_count() == 0)
+  assert(host.count() == 0 and not host.exists(title) and not host.exists(notification))
+  assert(host.restored_count() == 0)
   return nil
 end
 
@@ -91,6 +97,30 @@ local function stale()
   local replacement = host.identity(1)
   click(delete)
   assert(host.identity(1) == replacement and not host.exists(title))
+  host.tick(1)
+  click(notification)
+  host.activate(delete)
+  host.replace()
+  local after_queue = host.identity(1)
+  host.move(title)
+  assert(host.count() == 1 and host.identity(1) == after_queue and not host.exists(title))
+  return nil
+end
+
+local function failed_delete()
+  open()
+  local reader, icon, id = host.control(title), host.control(notification), host.identity(1)
+  host.silent()
+  click(delete)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Rejected prepared inbox change"), diagnostic)
+  assert(host.unchanged() and host.count() == 1 and host.identity(1) == id)
+  assert(host.control(title) == reader and host.control(notification) == icon and host.silent())
+  host.dismiss()
+  host.move(title)
+  assert(not host.modal() and host.control(title) == reader and host.unchanged())
+  click(notification)
+  assert(not host.exists(title), "Failed deletion lost the active notification selection")
   return nil
 end
 
@@ -381,7 +411,7 @@ local function read_edited_notice()
 end
 
 return {
-  reader = reader, stale = stale, scroll = scroll, many_codes = many_codes,
+  reader = reader, stale = stale, failed_delete = failed_delete, scroll = scroll, many_codes = many_codes,
   modal = modal, unavailable = unavailable,
   failure = failure, translation = translation, failed_reply = failed_reply,
   stale_reply = stale_reply, replacement = replacement, reload = reload,

@@ -112,7 +112,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 return {};
             }},
             {"erase", {Integer}, Boolean, [&](auto a) {
-                return session.deleteInboxMessage(session.revision(), 0, number(a[0]));
+                try {
+                    auto deletion = prepareSessionCommand(session,
+                        DeleteInboxMessage{session.revision(), 0, static_cast<std::uint32_t>(number(a[0]))});
+                    deletion.commit(session);
+                    return true;
+                } catch (const std::logic_error &) {
+                    return false;
+                }
             }},
             {"count", {}, Integer, [&](auto) { return std::int64_t(inbox.size()); }},
             {"restored_count", {}, Integer, [&](auto) {
@@ -273,13 +280,33 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load();
         GameSession session;
         const auto previousRevision = session.revision();
-        require(!session.deleteInboxMessage(previousRevision, 0, 0), "Missing session accepted mail deletion");
+        const auto rejectsDeletion = [&](DeleteInboxMessage request) {
+            try {
+                auto deletion = prepareSessionCommand(session, request);
+                deletion.commit(session);
+                return false;
+            } catch (const std::logic_error &) {
+                return true;
+            }
+        };
+        require(rejectsDeletion({previousRevision, 0, 0}), "Missing session accepted mail deletion");
         prepare(*shared, session);
         auto &model = *session.state();
-        const auto originalId = model.messages[0].id;
-        require(!session.deleteInboxMessage(previousRevision, 0, originalId) &&
-                    model.messages.size() == 1 && model.messages[0].id == originalId,
+        const auto original = model.messages.front();
+        require(rejectsDeletion({previousRevision, 0, original.id}) &&
+                    model.messages.size() == 1 && model.messages.front() == original,
                 "Stale revision deleted the current inbox message");
+        auto deletion = prepareSessionCommand(session, DeleteInboxMessage{session.revision(), 0, original.id});
+        require(deletion.state().messages.empty() && model.messages.size() == 1, "Deletion leaked before commit");
+        model.messages.front().date++;
+        bool rejected = false;
+        try {
+            deletion.commit(session);
+        } catch (const std::logic_error &) {
+            rejected = true;
+        }
+        require(rejected && model.messages.size() == 1 && model.messages.front().date == original.date + 1,
+                "Prepared deletion replaced an intervening inbox edit");
         auto next = model.messages[0];
         next.id = model.mail->nextMessageId++;
         model.messages.push_back(next);
@@ -297,7 +324,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     for (const auto &[variant, name] : std::array{
             std::pair{"long-body", "scroll"}, std::pair{"", "modal"}, std::pair{"", "stale_reply"},
-            std::pair{"alternate", "replacement"}}) {
+            std::pair{"alternate", "replacement"}, std::pair{"reject-deletion", "failed_delete"}}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);

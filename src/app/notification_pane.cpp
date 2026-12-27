@@ -39,7 +39,7 @@ NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginDat
 std::unique_ptr<NotificationPane> NotificationPane::prepareReload(SDL_Renderer &renderer,
                                                                 const CatalogLoginData &shared,
                                                                 const ContentSet &content, std::uint32_t now) const {
-    if (!current() || _close || _pending || _abandon)
+    if (!current() || _close || _pending || _abandon || _delete)
         throw std::runtime_error("Notification document is changing");
     auto next = std::make_unique<NotificationPane>(renderer, shared, content, _buttons, _messages, _session, _entry,
                                                    now, _form->operation, _cancellation);
@@ -232,7 +232,7 @@ void NotificationPane::reply() {
 }
 
 void NotificationPane::activate(const std::string &action) {
-    if (!live() || _failed || _close || _pending || _abandon) return;
+    if (!live() || _failed || _close || _pending || _abandon || _delete) return;
     try {
         if (!registered()) throw std::runtime_error("Notification registrations changed");
         const bool flag = isMission() ? _alternateShown : !_sender.empty();
@@ -252,8 +252,7 @@ void NotificationPane::activate(const std::string &action) {
         } else if (command->name == "abandon" && isMission() && current()) {
             _abandon = true;
         } else if (command->name == "delete" && !isMission()) {
-            _session.deleteInboxMessage(_revision, _entry.index, _entry.id);
-            _close = true;
+            _delete = true;
         } else if (command->name == "missing-sender" && !isMission() && _sender.empty()) {
             _error = "This message has no stored sender identity";
             _view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", _now);
@@ -272,7 +271,7 @@ void NotificationPane::fail(const std::exception &why) {
 void NotificationPane::update(std::uint32_t now) {
     _now = now;
     if (!live()) return cancel();
-    if (_failed || _close || _pending || _abandon) return;
+    if (_failed || _close || _pending || _abandon || _delete) return;
     try {
         if (!registered()) throw std::runtime_error("Notification registrations changed");
         _view->update(now);
@@ -318,6 +317,7 @@ std::optional<MailReplyRequest> NotificationPane::takeReplyRequest() {
 
 std::optional<LocalPane::Command> NotificationPane::takeCommand() {
     if (_messages.visible()) return {};
+    if (std::exchange(_delete, false) && live()) return DeleteMessage{_entry, _revision};
     if (auto entry = takeAbandonRequest()) return AbandonMission{*entry};
     if (auto reply = takeReplyRequest()) return std::move(*reply);
     if (takeCloseRequest()) return Close{};
@@ -330,6 +330,7 @@ std::vector<std::shared_ptr<Button>> NotificationPane::registrations() const {
 
 void NotificationPane::cancel() {
     _abandon = false;
+    _delete = false;
     _form.reset();
     _view.reset();
     _pending.reset();

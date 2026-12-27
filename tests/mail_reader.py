@@ -17,7 +17,7 @@ from catalog_fixture import message, replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
-from view_fixture import reader_field_fixture, reload_fixture
+from view_fixture import reader_field_fixture, reload_fixture, view_pack
 
 
 def write_notice_schedule(path, entry, delay):
@@ -123,6 +123,18 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *,
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    deletion = view_pack(root, "0.1.0", "mail-reject-deletion", "desktop-world-refresh")
+    (deletion / "layout.lua").write_text("""
+local function empty() return "" end
+local function handle(notifications)
+    if notifications then
+        host.prepare_notifications()
+        error("Rejected prepared inbox change")
+    end
+    return "prepared"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
     event_notice_pack(root, base, "event-notice", "notice-fixture:notice.body")
     event_notice_pack(root, base, "event-notice-error", "notice-fixture:notice.body",
                       'host.reschedule(deadline + 180); error("discard notice and successor")')

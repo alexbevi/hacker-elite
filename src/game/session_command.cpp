@@ -21,8 +21,10 @@ const SessionSecurityChange *PreparedSessionCommand::world() const {
 }
 const SessionState &PreparedSessionCommand::state() const {
     if (const auto *candidate = world()) return candidate->state();
-    if (pending())
+    if (pending()) {
         if (const auto *mail = std::get_if<SessionMailSend>(&_change)) return mail->state();
+        if (const auto *inbox = std::get_if<InboxChange>(&_change)) return *inbox->after;
+    }
     throw std::logic_error("Session command has no world preview");
 }
 void PreparedSessionCommand::commit(GameSession &session) {
@@ -46,6 +48,11 @@ void PreparedSessionCommand::commit(GameSession &session) {
         candidate.worldSchedule = schedule->after;
         (void)encodeSessionRecord(candidate, schedule->content);
         live.worldSchedule.swap(candidate.worldSchedule);
+    } else if (auto *inbox = std::get_if<InboxChange>(&_change)) {
+        auto &live = *session.state();
+        if (!live.bootComplete || live.obituary || live.messages != inbox->before)
+            throw std::logic_error("Inbox changed before deletion");
+        live.messages.swap(inbox->after->messages);
     } else if (auto *world = std::get_if<SessionSecurityChange>(&_change)) {
         session.commitSecurity(*world);
     } else if (auto *tool = std::get_if<FileToolCommand>(&_change)) {
@@ -124,6 +131,16 @@ PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionComman
         return {session, session.prepareMailSend(std::move(mail->draft), mail->locale)};
     if (const auto *mission = std::get_if<AbandonSessionMission>(&command))
         return {session, session.prepareMissionAbandonment(mission->id)};
+    if (const auto *deleteMail = std::get_if<DeleteInboxMessage>(&command)) {
+        const auto *state = session.state();
+        if (!state || !state->bootComplete || state->obituary || deleteMail->revision != session.revision() ||
+            deleteMail->index >= state->messages.size() || state->messages[deleteMail->index].id != deleteMail->id)
+            throw std::logic_error("Inbox deletion requires a current message");
+        PreparedSessionCommand::InboxChange change{state->messages, std::make_unique<SessionState>(*state)};
+        auto &messages = change.after->messages;
+        messages.erase(messages.begin() + deleteMail->index);
+        return {session, std::move(change)};
+    }
     if (auto *tool = std::get_if<FileToolCommand>(&command))
         return {session, std::move(*tool)};
     if (const auto *action = std::get_if<RunPackAction>(&command)) {

@@ -595,7 +595,6 @@ public:
     bool canMailDocument(std::string_view id) const;
     SessionMailSend prepareDocumentMail(std::string_view id);
     void commitMailSend(SessionMailSend &change);
-    bool deleteInboxMessage(std::uint64_t revision, std::size_t index, std::uint32_t id);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
     std::optional<std::int32_t> displayedTraceCursor() const;

@@ -776,8 +776,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             const auto saved = shared->sessions->load(profile, content);
             require(refused && encodeSessionRecord(full, content) == before && saved &&
                         saved->record == checkpoint->record, "Rejected warning changed the queue, proximity, or save");
-            require(replay.deleteInboxMessage(replay.revision(), full.messages.size() - 1, full.messages.back().id),
-                    "Could not free a slot for the pending warning");
+            auto deletion = prepareSessionCommand(replay,
+                DeleteInboxMessage{replay.revision(), full.messages.size() - 1, full.messages.back().id});
+            deletion.commit(replay);
             auto retry = replay.prepareWorldUpdate();
             replay.commitSecurity(retry);
             require(full.messages.size() == 256 && full.gateway.proximity == 1 &&
@@ -856,8 +857,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                         "A rejected installation changed the paid order, hardware, inbox or saved profile");
             };
             requireRollback(date + installDelay + 1);
-            require(session.deleteInboxMessage(session.revision(), mailCount - 1, state.messages.back().id),
-                    "Could not free an inbox slot for the pending installation");
+            auto deletion = prepareSessionCommand(session,
+                DeleteInboxMessage{session.revision(), mailCount - 1, state.messages.back().id});
+            deletion.commit(session);
             mailCount = state.messages.size();
             requireRollback(date + installDelay + 2);
         }

@@ -3309,6 +3309,8 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
             sendMail(std::move(action));
         else if constexpr (std::is_same_v<Command, LocalPane::AbandonMission>)
             abandonMission(action.entry);
+        else if constexpr (std::is_same_v<Command, LocalPane::DeleteMessage>)
+            deleteMail(action, now);
         else if constexpr (std::is_same_v<Command, MailReplyRequest>)
             request(LocalNavigation{std::move(action)}, now);
         else if constexpr (std::is_same_v<Command, LocalPane::PackAction>) {
@@ -4130,6 +4132,25 @@ void Desktop::abandonMission(NotificationIdentity entry) {
         record("desktop.mission.abandon", error.what());
         _mailFailure = true;
     }
+}
+void Desktop::deleteMail(LocalPane::DeleteMessage deletion, std::uint32_t now) {
+    const auto *pane = notificationPane();
+    if (!live() || _navigationFailed || _messages.visible() ||
+        !pane || pane->isMission() || pane->entry() != deletion.entry || deletion.revision != _session->revision())
+        return;
+    if (pane->current()) {
+        try {
+            auto change = prepareSessionCommand(*_session,
+                DeleteInboxMessage{deletion.revision, deletion.entry.index, deletion.entry.id});
+            publishMail(change);
+            _worldUpdates.discard();
+        } catch (const std::exception &error) {
+            record("desktop.mail.delete", error.what());
+            _mailFailure = true;
+            return;
+        }
+    }
+    request(LocalNavigation{LocalAction::Close}, now);
 }
 void Desktop::sendMail(SessionDraft draft) {
     if (!composer() || !live() || _messages.visible()) return;

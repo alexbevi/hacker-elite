@@ -634,8 +634,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }
             require(rejected && encodeSessionRecord(full, *shared->content) == before && diskSnapshot(home) == saved,
                     "A full inbox changed the queued exchange or its saved profile");
-            require(replay.deleteInboxMessage(replay.revision(), full.messages.size() - 1, full.messages.back().id),
-                    "Could not free an inbox slot for the Ready notice");
+            auto deletion = prepareSessionCommand(replay,
+                DeleteInboxMessage{replay.revision(), full.messages.size() - 1, full.messages.back().id});
+            deletion.commit(replay);
             auto retry = replay.prepareWorldUpdate();
             replay.commitSecurity(retry);
             require(full.messages.size() == 256 && !pendingGatewayExchange(full) &&
