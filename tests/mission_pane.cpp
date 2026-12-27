@@ -292,6 +292,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         inspect("reload_confirmation", *shared, session);
     }
+    {
+        auto shared = load("reader-form");
+        GameSession session;
+        prepare(*shared, session);
+        inspect("invalid_reader_form", *shared, session);
+    }
     for (const std::string variant : {"translation", "fallback", "bad-title", "bad-body", "bad-tip",
                                       "bad-header", "bad-confirm", "bad-reply", "alternate"}) {
         auto shared = load(variant == "fallback" ? "" : variant);

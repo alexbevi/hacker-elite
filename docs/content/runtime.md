@@ -804,8 +804,17 @@ host calls and two million instructions for formatting and ordering rows.
 - `host.close_sound(file, gain)` selects the close cue and percentage gain.
   The default views use `close.wav` at 25 percent.
 
-The third argument of `handle` reports whether the captured index and ID
-still match. Default views close on a stale entry. Commands take an empty
+[`hacker-elite:notification-reader-form`](../../packs/hacker-elite/src/app/notification_reader_form.lua)
+receives `handle(kind, currentPane)` before opening a captured `message` or
+`mission`. The current pane uses the [desktop routing](#desktop-pane-routing)
+names. Return a registered game-entry operation of at most 128 bytes with
+no collection, snapshot or parent. The defaults are `pane.mail` and
+`pane.mission`. The host retains the captured identity and the chosen
+operation. A rejected form keeps the current reader and its available
+actions.
+
+The third argument of a reader view's `handle` reports whether the captured
+index and ID still match. Default views close on a stale entry. Commands take an empty
 argument. The [adapter](../../src/app/notification_pane.cpp) checks identity
 again before a mutation or reply handoff. **F5** recomposes the same entry
 and retains the last poll time. An open mission's alternate caption stays open

@@ -6,6 +6,7 @@ local function cases()
     host.test("replacement", "hacker-elite:desktop-panes", "alternate-panes")
     host.test("pane_forms", "hacker-elite:desktop-pane-form", "")
     host.test("overlay_forms", "hacker-elite:desktop-overlay-form", "")
+    host.test("reader_forms", "hacker-elite:notification-reader-form", "")
     return nil
 end
 
@@ -74,7 +75,15 @@ local function overlay_forms()
     return nil
 end
 
+local function reader_forms()
+    assert(host.step_text("handle", "message", "mission") == "pane.mail")
+    assert(host.step_text("handle", "mission", "message") == "pane.mission")
+    assert(host.step_text("handle", "unknown", "none") == "")
+    return nil
+end
+
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
     replacement = replacement, pane_forms = pane_forms, overlay_forms = overlay_forms,
+    reader_forms = reader_forms,
 }

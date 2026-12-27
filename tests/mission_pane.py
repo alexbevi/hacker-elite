@@ -13,7 +13,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from world_mail import fixtures as mail_fixtures
 from mission_expiry import timed_pack
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def mission_fixtures(root, base):
@@ -22,6 +22,19 @@ def mission_fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/mission.lua", root / "mission.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     reload_fixture(root, "alternate-mission")
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    reader = view_pack(root, version, "mission-reader-form", "notification-reader-form")
+    (reader / "layout.lua").write_text('''local function empty() return "" end
+        local function handle(kind, current)
+            if kind == "message" then
+                if current == "mission" then return "criminal.challenges" end
+                return "pane.mail"
+            end
+            assert(kind == "mission")
+            return "pane.mission"
+        end
+        return {open = empty, compose = empty, handle = handle}
+        ''', encoding="utf-8")
     mail_fixtures(root / "failure-rules", base)
     timed_pack(root / "mission-timed")
     messages = json.loads((base / "locales/en.json").read_text())["messages"]

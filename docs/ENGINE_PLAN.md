@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select notification reader forms in Lua.**
-Move message and mission reader operation selection into the pack.
-Preserve the captured notification identity and reply claims through form
-selection, reload and failed handoffs.
+**Select desktop map forms in Lua.**
+Move compact and expanded map operation selection into the pack.
+Keep route authority, per-map selection and position, and failed view
+publication checks at the native boundary.
 
 ## Desktop and core simulation priorities
 

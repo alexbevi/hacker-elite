@@ -14,8 +14,8 @@ class NotificationPane final : public PanePresentation {
 public:
     NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      ButtonManager &buttons, MessageBox &messages, GameSession &session, NotificationIdentity entry,
-                     std::uint32_t now, ScriptCancellation cancellation = {});
-    static std::string_view operation(NotificationIdentity entry);
+                     std::uint32_t now, std::string_view operation, ScriptCancellation cancellation = {});
+    std::string_view routeName() const { return _form->operation; }
     std::unique_ptr<NotificationPane> prepareReload(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                                     const ContentSet &content, std::uint32_t now) const;
     NotificationPane(const NotificationPane &) = delete;

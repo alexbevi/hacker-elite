@@ -2479,7 +2479,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             if (analysis) reloadPane(*analysis, analysis->routeName());
             else if (finance) reloadPane(*finance, finance->routeName());
             else if (memory) reloadPane(*memory, memory->routeName());
-            else if (notification) reloadPane(*notification, NotificationPane::operation(notification->entry()));
+            else if (notification) reloadPane(*notification, notification->routeName());
             else {
                 auto &accepted = _viewSources[std::string(mail->routeName())];
                 auto candidate = reloadViews();
@@ -2775,7 +2775,8 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         installLocal(HudAction::None);
     } else if (name == "notification" && argument.empty() && notification && !notification->close) {
         prepare();
-        installNotification(notification->entry);
+        failure = FailureRoute::Desktop;
+        installNotification(notification->entry, current);
     } else if (name == "reply" && argument.empty() && reply) {
         prepare();
         failure = FailureRoute::Desktop;
@@ -2900,13 +2901,15 @@ void Desktop::installLocal(HudAction pane, const MailPrefill *reply) {
     _toolbar->setSelection(pane);
     _notifications->setSelection({});
 }
-void Desktop::installNotification(NotificationIdentity entry) {
+void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
+    const auto kind = entry.kind == NotificationKind::Mission ? "mission" : "message";
+    const auto operation = selectDesktopForm("hacker-elite:notification-reader-form", kind, currentPane);
     const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
-    const auto *selected = selectedView(NotificationPane::operation(entry));
+    const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     auto next = std::make_unique<NotificationPane>(*_renderer, *_shared, content, _buttons, _messages, *_session,
-                                                   entry, _now);
+                                                   entry, _now, operation);
     next->draw();
     retireLocal();
     _localPane.install(std::move(next));

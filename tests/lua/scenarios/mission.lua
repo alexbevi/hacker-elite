@@ -298,8 +298,27 @@ local function reload_confirmation()
   return nil
 end
 
+local function invalid_reader_form()
+  open()
+  host.set_speed(0)
+  click(abandon)
+  local reader, action, label = host.control(title), host.control(reply), host.caption(abandon)
+  local before = host.record()
+  click("hud_message 0")
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "cannot request a data source or parent"), diagnostic)
+  assert(host.control(title) == reader and host.control(reply) == action and host.caption(abandon) == label)
+  assert(not host.exists("email_title") and host.record() == before)
+  host.dismiss()
+  click(reply)
+  assert(host.exists(composer) and not host.exists(title) and not host.modal())
+  host.tick(2000)
+  check_claim()
+  return nil
+end
+
 return {
-  reload_confirmation = reload_confirmation,
+  invalid_reader_form = invalid_reader_form, reload_confirmation = reload_confirmation,
   details = details, translated_claim = translated_claim, reload_claim = reload_claim,
   stale = stale, localized = localized, replacement = replacement, timed = timed,
   failure = failure, resumed = resumed

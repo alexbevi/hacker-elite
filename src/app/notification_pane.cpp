@@ -5,16 +5,13 @@
 #include <algorithm>
 
 namespace HackerElite {
-std::string_view NotificationPane::operation(NotificationIdentity entry) {
-    return entry.kind == NotificationKind::Mission ? "pane.mission" : "pane.mail";
-}
-
 NotificationPane::NotificationPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                    ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                                   NotificationIdentity entry, std::uint32_t now, ScriptCancellation cancellation)
+                                   NotificationIdentity entry, std::uint32_t now, std::string_view operation,
+                                   ScriptCancellation cancellation)
     : _shared(shared), _buttons(buttons), _messages(messages), _session(session), _entry(entry),
       _cancellation(std::move(cancellation)), _revision(session.revision()), _now(now),
-      _form(std::make_shared<GameEntry::Form>(content, operation(entry), "", "Notification")),
+      _form(std::make_shared<GameEntry::Form>(content, operation, "", "Notification")),
       _view(std::make_unique<ViewList>(renderer, ViewSource(shared, _form->content), buttons, messages, _form->target,
             [this, form = std::weak_ptr(_form)](const auto &action, int) {
                 if (form.lock() && !_messages.visible()) activate(action);
@@ -33,7 +30,7 @@ std::unique_ptr<NotificationPane> NotificationPane::prepareReload(SDL_Renderer &
     if (!current() || _close || _pending || _abandon)
         throw std::runtime_error("Notification document is changing");
     auto next = std::make_unique<NotificationPane>(renderer, shared, content, _buttons, _messages, _session, _entry,
-                                                   now, _cancellation);
+                                                   now, _form->operation, _cancellation);
     next->_lastPoll = _lastPoll;
     if (_alternateShown) {
         if (!next->_alternate) throw std::runtime_error("Replacement omits the active alternate caption");
