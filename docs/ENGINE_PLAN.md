@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move daily fine-expiry dispatch into Lua.**
-Let the pack handler request processing of due fines and choose the next
-check. Preserve known and disabled phases, saved deadlines, and checked
-publication of legal effects.
+**Move scheduled security-reset dispatch into Lua.**
+Let the pack handler request the selected sweep and choose its next
+deadline. Verify saved ties, credential and mode updates in the synthetic
+world, and rollback when a later callback fails.
 
 ## Desktop and core simulation priorities
 

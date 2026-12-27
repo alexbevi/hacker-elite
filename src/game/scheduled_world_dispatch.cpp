@@ -317,11 +317,6 @@ SessionSecurity::ScheduledDispatch::packEventAdapters() {
         dispatch.applyPersonLegal(event);
     };
     static constexpr PackEventAdapter events[]{
-        {WorldEventKind::MissionDueCheck,
-            [](ScheduledDispatch &dispatch, const WorldEvent &) { dispatch.applyMissionDueCheck(); },
-            [](ScheduledDispatch &dispatch, std::uint32_t date) {
-                return fineExpiryDeadline(*dispatch._security._content, date, false, dispatch._security._cancellation);
-            }},
         {WorldEventKind::SecurityReset,
             [](ScheduledDispatch &dispatch, const WorldEvent &) {
                 (void)dispatch._security.prepareReset(dispatch._after, std::nullopt, {}, &dispatch._breaches,
@@ -440,6 +435,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool interestApplied = false;
     bool offerExpiryApplied = false;
     bool generationApplied = false;
+    bool fineExpiryApplied = false;
     if (event.pack->stateless) {
         addLoanInterestBindings(actions, event, interestApplied);
         const auto &content = *_security._content;
@@ -474,6 +470,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
              "generate_mission_offer", "mission_generation_deadline", generationApplied,
              [this] { applyMissionGeneration(); },
              [this](auto date) { return _security._generation.nextDeadline(date); }});
+        addRecurringEventBindings(actions, event,
+            {"mission-due-check", handler.requirements.contains("fine-expiry-v2"),
+             "expire_due_fines", "fine_expiry_deadline", fineExpiryApplied,
+             [this] { applyMissionDueCheck(); },
+             [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }});
     }
     bool applied = false;
     const auto packEvents = packEventAdapters();

@@ -63,6 +63,18 @@ def oracle(case, cadence=86400, all_fines=False, omit=False, equal_requests=Fals
     return dict(missions=remaining, events=events, next=sequence, world_next=now+2, message_delta=0, completed=0)
 
 
+def daily_handler(body):
+    return {'events.mission-due-check': f'''
+return {{
+    accepts = function(payload) return payload == "" end,
+    dispatch = function(_, deadline)
+        {body}
+        return nil
+    end
+}}
+'''}
+
+
 with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     root = Path(temporary)
     cases = [dict(), dict(event=100000, missions=[dict(due=1)]), dict(event=100001, missions=[dict(due=1)]),
@@ -92,6 +104,19 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     ], expired
     assert daily(expired) == [dict(kind='mission-due-check', date=186399, sequence=seq)
                               for seq in (first_sequence + 4, first_sequence + 5)], expired
+    legacy = daily_handler('host.apply(); host.reschedule(host.next_deadline())')
+    assert invoke(root, 'legacy-handler', paired_cases, legacy) == [equal, expired]
+
+    defer = daily_handler('host.reschedule(host.fine_expiry_deadline(deadline) + 45)')
+    deferred = invoke(root, 'deferred-handler', paired_cases[1:], defer)[0]
+    assert deferred['missions'] == equal['missions'] and deferred['message_delta'] == deferred['completed'] == 0, deferred
+    assert not any('amount' in event for event in deferred['events']), deferred
+    assert daily(deferred) == [dict(kind='mission-due-check', date=186444, sequence=seq)
+                               for seq in (first_sequence, first_sequence + 1)], deferred
+
+    drop = daily_handler('host.expire_due_fines()')
+    assert invoke(root, 'drop-enabled-phase', [dict(paired_cases[1], expect_error=True)], drop) == [dict(error=True)]
+
     failing = [dict(missions=[dict(due=1)],capacity=True), dict(missions=[dict(due=1)],last_sequence=True),
                dict(event=4294967295-4,now=4294967295-3)]
     for case in failing: case['expect_error'] = True

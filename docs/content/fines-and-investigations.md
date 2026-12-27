@@ -297,15 +297,19 @@ rollback, resource failures, logging equality and saved continuation.
 ### Known daily phase dispatch
 
 The [stateless pack event](sessions.md#stateless-pack-events) `mission-due-check`
-uses the [shared recurring handler](../../packs/hacker-elite/src/game/world/recurring_event.lua)
-to apply the selected `hacker-elite:missions.fine-expiry` rule and request a
-successor after recipient and mail preparation. Its behavior ID is
-`hacker-elite:events.mission-due-check`.
+uses its [Lua handler](../../packs/hacker-elite/src/game/missions/fine_expiry_event.lua)
+after recipient and mail preparation. The handler can call
+`host.expire_due_fines()` once and query `host.fine_expiry_deadline(date)`
+independently. Both operations use the selected `hacker-elite:missions.fine-expiry`
+rule. Other stateless handlers can request these operations with `fine-expiry-v2`.
+Legacy daily handlers can still call `host.apply()` followed by
+`host.next_deadline()`. A completed queue requires a pending daily check for
+a known enabled phase.
 It preserves strict event-date comparison, the detached due-prefix order and at
-most two scheduler passes. Each callback composes all selected fine removals and
-legal requests, then asks
-next_deadline with the prior event date. The dispatcher requires a strictly later
-successor and inserts it after the legal requests, preserving equal-date sequence
+most two scheduler passes. The default callback composes fine removals and
+legal requests, then asks for the next deadline from the prior event date.
+The dispatcher requires a strictly later successor and inserts it after any
+legal requests, preserving equal-date sequence
 allocation. When several checks are due together, each uses the assignments
 left by the preceding callbacks and schedules its own successor. Default
 recurrence remains 1440 minutes, even when processing is late.

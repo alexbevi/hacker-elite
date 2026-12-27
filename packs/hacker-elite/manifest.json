@@ -1922,7 +1922,7 @@
       "state_schema": null
     },
     "events.mission-due-check": {
-      "script": "src/game/world/recurring_event.lua",
+      "script": "src/game/missions/fine_expiry_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
