@@ -543,10 +543,21 @@ at y=450 by default. The bundled Undeleter preserves the native Log Deleter titl
 tooltip. Targeting moves the panel to the clicked row over 1000 ms while work
 advances.
 
-Checked, ordered work samples determine the displayed phase and progress. Large
-allocations preserve caption transitions, and terminal reset retains the last
-caption and bar width. The adapter applies native x87 truncation to the authored
-bar extent, including integer-indefinite for a zero custom divisor. Computer,
+Views that declare `work_captions()` choose work recipes through
+`handle(version, previousPhase, phase, outcome, slot, previousCursor, cursor, extent)`.
+C++ calls it for each ordered sample using one VM for the prepared update.
+It supplies phase and outcome names, the physical slot and the deletion cursor
+and extent. Recovery supplies zero for cursor and extent. Return a declared
+recipe name or an empty string to keep the caption. Call `caption_percent(integer)`
+once to supply a recipe's optional percent argument. `status.target` remains the
+initial caption. Older views keep the legacy phase mapping.
+
+The adapter preflights each requested caption in order, including intermediate
+captions in a batched update. The last successful request becomes visible on
+publication. Captions and bank edits publish together after validation.
+The rule's terminal reset retains the last bar width. The adapter applies native
+x87 truncation to the authored extent, including integer-indefinite for a zero
+custom divisor. Computer,
 NPC-account and current-account logs share each tool's typed task.
 The `remote.logs.denied.*` and `remote.logs.unsupported.body` catalog entries
 supply the corresponding log-access errors.

@@ -21,11 +21,11 @@ def variants(root, base, test_machine=False):
     entry_failure, _ = translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
     bad,_=translation_fixture(root / "logs-deleter-bad-caption", namespace="hacker-elite", locale="en",
-        messages={"log-deleter.ui.status.finished":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.finished"])
+        messages={"log-deleter.ui.status.removing":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.removing"])
     bad["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-deleter-bad-caption/manifest.json",bad)
     bad_recovery,_=translation_fixture(root / "logs-undeleter-bad-caption", namespace="hacker-elite", locale="en",
-        messages={"log-undeleter.ui.status.finished":message("private-recovery-caption-marker\ninvalid")}, replaces=["log-undeleter.ui.status.finished"])
+        messages={"log-undeleter.ui.status.recovering":message("private-recovery-caption-marker\ninvalid")}, replaces=["log-undeleter.ui.status.recovering"])
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
@@ -43,7 +43,9 @@ def variants(root, base, test_machine=False):
         manifest["requires"].append("messageformat-v1")
         write_json(panel / "manifest.json", manifest)
         source = (base / model["views"][target]["script"]).read_text()
-        (panel / "layout.lua").write_text(source)
+        (panel / "layout.lua").write_text(
+            source.replace('return "status.finished"', 'return "status.ready"')
+            .replace('{"finished", 50},', '{"ready", 50},'))
         widget = panel / "file_tool_window.lua"
         widget.write_text(widget.read_text()
             .replace('"software/log.tif"', '"software/log-alternate.tif"')
@@ -59,7 +61,7 @@ def variants(root, base, test_machine=False):
                      "return width > 0 and multiplier == 1 and 1.0 or 0.0, multiplier == 2 and 1.0 or 0.0, 0.0, 1.0")
             .replace('ui .. "title"', '"' + tool + '-layout:title"')
             .replace('host.caption(key, ui .. key, phase[2])',
-                     'host.caption(key, key == "status.finished" and "' + tool + '-layout:finished" or ui .. key, phase[2])')
+                     'host.caption(key, key == "status.ready" and "' + tool + '-layout:finished" or ui .. key, phase[2])')
             .replace('120, 15, "select"', '150, 15, "select"')
             .replace('120, 13, "select"', '150, 13, "select"')
             .replace('405, 450, 13, 13', '435, 450, 13, 13')

@@ -1397,7 +1397,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
             if (logTask) {
                 auto stop=session.prepareSecurity(SecurityEvent::EndTrace); session.commitSecurity(stop);
-                if (std::string_view(scenario).ends_with("-burst")) session.state()->gateway.cpus={2400};
+                const bool badCaption = caseName.ends_with("-bad-caption");
+                if (caseName.ends_with("-burst") || badCaption) session.state()->gateway.cpus={2400};
                 click("hud_software"); desktop.update(now+=600); click("hud_swmenu 3"); desktop.update(now+=500); click("hud_software 0");
                 const auto handle=session.tasks()->first(recovery ? "Log_UnDeleter" : "Log_Deleter"); require(bool(handle),"HUD did not launch installed Log Deleter");
                 const auto suffix=std::to_string(handle.instance),prefix=std::string(recovery ? "logundeleter_" : "logdeleter_"),progress=prefix+"progress "+suffix;
@@ -1428,6 +1429,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.security()->progress.tracing,"Log click failed to bind its physical slot and Monitor trace");
                 const auto title=get(prefix+"title "+suffix);
                 desktop.update(now+=100);
+                if (badCaption) {
+                    desktop.update(++now);
+                    require(!hasTask() && *computer.logs==original && desktop.messages().visible(),
+                        "Failed intermediate caption published evidence or retained the task");
+                    if (!recovery) {
+                        const auto reference = desktop.messages().errorReference();
+                        require(reference.starts_with("HE-"), "Log Deleter dialog lost its diagnostic reference");
+                        std::cout << "Log Deleter dialog reference=" << reference << '\n';
+                    }
+                    continue;
+                }
                 require(((std::string_view(scenario).ends_with("-burst") || std::string_view(scenario)=="logs-undeleter-custom") ? slot()==-1 :
                     completed()>0 && title->bounds.y!=140),
                     "Log removal waited for its movement instead of consuming visible work");
@@ -1450,17 +1462,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (replacementLogPanel) inspectPanel("reload");
                 for (unsigned i=0;i<100 && hasTask() && slot()!=-1;++i) {
                     desktop.update(now+=100); (void)desktop.takeSoundCommands();
-                }
-                if (std::string_view(scenario).ends_with("-bad-caption")) {
-                    desktop.update(++now);
-                    require(!hasTask() && *computer.logs==original && desktop.messages().visible(),
-                        "Failed completion caption published evidence or retained the task");
-                    if (!recovery) {
-                        const auto reference = desktop.messages().errorReference();
-                        require(reference.starts_with("HE-"), "Log Deleter dialog lost its diagnostic reference");
-                        std::cout << "Log Deleter dialog reference=" << reference << '\n';
-                    }
-                    continue;
                 }
                 require(hasTask() && slot()==-1 && get(progress)->bounds.w==(replacementLogPanel ? 150 : 120) &&
                     session.tasks()->selected()==handle && session.remotePrincipal(),"Log completion lost reset, progress width, pickup or authority");

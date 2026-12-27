@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move log-tool work captions into the pack views.**
-Let Log Deleter and Log Undeleter select captions from ordered work observations.
-Preserve the intermediate captions emitted during a batched tick and preflight
-the chosen recipes before publishing any bank or task changes. Check a
-replacement recipe and failed publication through the shared window.
+**Move log-tool progress retention into the pack views.**
+Use the ordered work samples to let Log Deleter and Log Undeleter choose when
+to update or retain the progress bar. Preserve the native reset behavior and
+x87 width conversions. Keep clipping and drawing in the shared renderer.
 
 ## Desktop and core simulation priorities
 

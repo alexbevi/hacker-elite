@@ -799,7 +799,8 @@ returns `"window"` and declares each control role once.
 | `progress_fill(width, r, g, b, a, hoverR, hoverG, hoverB, hoverA)` | Declare the normal and hover fills as normalized RGBA for a signed integer width. Declare consecutive widths in ascending order. Widths outside the supplied range use the nearest endpoint color. |
 | `tooltip(role, key)` | Optional qualified catalog key for a control's tooltip. |
 | `version_tooltip(role, key)` | The same lookup with the installed tool version as a numeric `version` argument. |
-| `caption(phase, key, millisPerGrapheme)` | A qualified catalog key and reveal delay for one `status.*` phase. Decrypter and the log tools declare all their caption phases. Zero displays the full caption immediately. |
+| `caption(recipe, key, millisPerGrapheme)` | Declare a `status.*` caption recipe with a qualified catalog key and reveal delay. Zero displays the full caption immediately. |
+| `work_captions()` | Opt in to selecting recipes from the ordered [Log Deleter and Log Undeleter work samples](logs.md#log-tool-views). |
 | `label(role, key)` | Defrag declares authorized catalog keys for `title` and `close`. Both text controls are at least six pixels wide. |
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |

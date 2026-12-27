@@ -58,8 +58,9 @@ local function targetControls()
     host.move_offset("close", 140, 1)
 end
 
-local function logTool(ui, phases)
-    return create("software/log.tif", function()
+local function logTool(ui, phases, workCaption)
+    local view = create("software/log.tif", function()
+        if workCaption then host.work_captions() end
         targetControls()
         host.version_tooltip("title", ui .. "title")
         host.tooltip("progress", ui .. "progress.tooltip")
@@ -69,6 +70,8 @@ local function logTool(ui, phases)
             host.caption(key, ui .. key, phase[2])
         end
     end, {opacity = -1, fit = false})
+    view.handle = workCaption or empty
+    return view
 end
 
 return {create = create, targetControls = targetControls, logTool = logTool}
