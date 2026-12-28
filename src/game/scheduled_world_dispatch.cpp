@@ -273,7 +273,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                      [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v4"},
         Registration{Kind::MissionDueCheck, !finePhaseKnown,
-                     [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); }},
+                     [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); },
+                     "world-schedule-stateless-v6"},
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v5"},
@@ -386,37 +387,50 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }});
     }
     if (seedsStateless) {
-        hosts.push_back({"event_deadline", {String, Boolean}, Integer, [&](auto args) -> ScriptValue {
+        const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifyPhase();
+            const auto exportName = initializesPhase ? "initialize" : "next_deadline";
             const auto target = "hacker-elite:" + std::get<std::string>(args[0]);
             const auto provider = content.behavior(target);
-            const auto deadline = provider.declaration.exports.find("next_deadline");
+            const auto deadline = provider.declaration.exports.find(exportName);
             if (provider.declaration.stateSchema || deadline == provider.declaration.exports.end() ||
                 deadline->second.arguments != std::vector{Integer, Boolean} || deadline->second.result != Integer)
                 throw std::runtime_error("Invalid opening event cadence");
             try {
                 auto cadence = content.activate(target, {}, cancellation);
                 const std::array<ScriptValue, 2> inputs{std::int64_t(state.date), args[1]};
-                const auto date = std::get<std::int64_t>(cadence->invoke("next_deadline", inputs, cancellation));
+                const auto date = std::get<std::int64_t>(cadence->invoke(exportName, inputs, cancellation));
                 const bool initial = std::get<bool>(args[1]);
-                if (date <= 0 || date < state.date || (!initial && date == state.date) || date > UINT32_MAX)
+                if (date < 0 || date > UINT32_MAX ||
+                    (!initializesPhase && (date == 0 || date < state.date || (!initial && date == state.date))))
                     throw std::runtime_error("Invalid opening event deadline");
                 return date;
             } catch (const ScriptError &) {
                 seedFailure = std::current_exception();
                 throw;
             }
+        };
+        hosts.push_back({"event_deadline", {String, Boolean}, Integer, [openingDate](auto args) {
+            return openingDate(args, false);
         }});
+        if (selected.requirements.contains("world-schedule-stateless-v6")) {
+            hosts.push_back({"event_initial_date", {String, Boolean}, Integer, [openingDate](auto args) {
+                return openingDate(args, true);
+            }});
+        }
         hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
             verifyPhase();
             const auto &name = std::get<std::string>(args[0]);
+            const auto &payload = std::get<std::string>(args[1]);
             const auto date = std::get<std::int64_t>(args[2]);
             const auto registration = findRegistration(name);
-            if (!missingStateless(name) || date < state.date || date <= 0 || date > UINT32_MAX ||
+            const bool finePhase = name == worldEventKindName(Kind::MissionDueCheck);
+            if (!missingStateless(name) || date < 0 || date > UINT32_MAX ||
+                (finePhase ? !payload.empty() : date == 0 || date < state.date) ||
                 (registration != registrations.end() && !canRegister(*registration)))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             seededEvents.insert(name);
-            requests.push_back({PackEvent{"hacker-elite", name, std::get<std::string>(args[1]), true},
+            requests.push_back({PackEvent{"hacker-elite", name, payload, true},
                                 static_cast<std::uint32_t>(date)});
             return {};
         }});
@@ -452,7 +466,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     for (auto &[event, requestedDate] : requests) {
         if (auto *stateless = std::get_if<PackEvent>(&event)) {
-            queue.insertPack(requestedDate, std::move(*stateless));
+            if (stateless->name == worldEventKindName(Kind::MissionDueCheck))
+                queue.missionDueEnabled = requestedDate != 0;
+            if (requestedDate) queue.insertPack(requestedDate, std::move(*stateless));
             continue;
         }
         const auto *registration = std::get<const Registration *>(event);

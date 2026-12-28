@@ -82,6 +82,21 @@ def fixtures(root, base):
         'host.seed_event("mission-generation", "", host.date())',
     })
 
+    directory = root / "disabled-fine-phase"
+    pack = gameplay_pack(directory)
+    pack["requires"].append("fine-expiry-v2")
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
+    declaration = copy.deepcopy(manifest["behaviors"]["missions.fine-expiry"])
+    declaration["script"] = "scripts/flow.lua"
+    pack["behaviors"] = {"fine": declaration}
+    pack["replacements"] = {"hacker-elite:missions.fine-expiry": "fine"}
+    write_json(directory / "manifest.json", pack)
+    (directory / "scripts/flow.lua").write_text(
+        "return {initialize=function(_, initial) assert(not initial); return 0 end, "
+        "check=function() end, next_deadline=function() error('no fine check is due') end}",
+        encoding="utf-8",
+    )
+
     registration_packs("world.event-handlers", ("world-event-handlers-v1",), {
         "retired-registry": 'error("obsolete event registry should not execute")',
     })

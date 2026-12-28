@@ -5,6 +5,7 @@ local function cases()
   host.test("opening", target, "")
   host.test("partial", target, "")
   host.test("restored", target, "")
+  host.test("disabled_fine_phase", target, "")
   return nil
 end
 
@@ -31,7 +32,10 @@ local stateless_cadences = {
 
 local function expect_event(kind, initial, deadline)
   local cadence = stateless_cadences[kind]
-  if cadence then
+  if kind == "mission-due-check" then
+    host.expect_string_flag_integer("event_initial_date", "missions.fine-expiry", initial, deadline)
+    host.expect_string_string_integer("seed_event", kind, "", deadline)
+  elseif cadence then
     host.expect_string_flag_integer("event_deadline", cadence, initial, deadline)
     if kind == "membership-fee" then host.stub_count("date", 1201) end
     host.expect_string_string_integer("seed_event", kind, "", deadline)
@@ -79,4 +83,20 @@ local function restored()
   return nil
 end
 
-return { cases = cases, opening = opening, partial = partial, restored = restored }
+local function disabled_fine_phase()
+  set_missing(false)
+  host.stub_flag("missing", "mission-due-check", true)
+  host.stub_flag("fact", "new-world", false)
+  host.stub_flag("fact", "fine-phase-unknown", true)
+  expect_event("mission-due-check", false, 0)
+  host.prepare()
+  return nil
+end
+
+return {
+  cases = cases,
+  opening = opening,
+  partial = partial,
+  restored = restored,
+  disabled_fine_phase = disabled_fine_phase,
+}

@@ -127,8 +127,13 @@ membership fees. The `world-schedule-stateless-v2` contract adds offer expiry.
 The `world-schedule-stateless-v3` contract adds mission generation, which
 requires company data. The `world-schedule-stateless-v4` contract adds security
 reset. The `world-schedule-stateless-v5` contract adds NPC mission dispatch,
-which requires NPC world data. Earlier providers still use `host.register` for
-events outside their version of the stateless contract.
+which requires NPC world data. The `world-schedule-stateless-v6` contract
+adds `host.event_initial_date(behavior, initial)` to query the selected
+`initialize(date, initial)` for the fine-check phase. Seeding
+`mission-due-check` with an empty payload and zero records a disabled phase.
+A positive uint32 date records an active phase and queues the check, even if
+the date is overdue. A known phase cannot be seeded again. Earlier providers
+still use `host.register` for events outside their version of the contract.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

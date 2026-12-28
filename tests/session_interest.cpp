@@ -124,6 +124,15 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     require(chosenOpening.worldSchedule == expected &&
                 prepareWorldSchedule(chosen, chosenOpening, false).worldSchedule == expected,
             "Lua opening dates or the disabled fine phase did not survive restore");
+    const auto disabled = ContentSet::load({base, root / "disabled-fine-phase"}, &data);
+    const auto disabledPhase = prepareWorldSchedule(disabled, seed, false);
+    const auto disabledRecord = encodeSessionRecord(disabledPhase, disabled);
+    const auto restoredPhase = decodeSessionRecord(disabledRecord, fixture.profile, content);
+    require(restoredPhase.worldSchedule == disabledPhase.worldSchedule &&
+                restoredPhase.worldSchedule->missionDueEnabled == false &&
+                !restoredPhase.worldSchedule->firstDeadline(WorldEventKind::MissionDueCheck) &&
+                prepareWorldSchedule(content, restoredPhase, false).worldSchedule == restoredPhase.worldSchedule,
+            "The disabled fine phase queued a check or was reset by the default provider");
     const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);
     rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",

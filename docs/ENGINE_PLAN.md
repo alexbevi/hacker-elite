@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the opening fine-check phase into the Lua schedule.**
-Let the pack choose whether to queue the first fine check or record a disabled
-phase. Preserve the saved distinction between unknown, disabled and active
-phases, including when the selected provider changes.
+**Move the opening recent-hack check onto the shared event interface.**
+Let the pack select the calendar cadence and seed the event. Preserve the
+company-world requirement, the calendar boundary and existing queue entries
+through save and restore.
 
 ## Desktop and core simulation priorities
 
