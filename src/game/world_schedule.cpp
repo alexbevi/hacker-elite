@@ -27,14 +27,6 @@ using Reservation = std::pair<std::string, std::string>;
 using EventKey = std::pair<std::string_view, std::string_view>;
 constexpr EventKey retainedPlot{baseOwner, plotSceneEventName};
 
-// An unprepared queue still accepts insertions from legacy callers.
-const std::array<Reservation, reservedSlots> legacyReservations{{
-    {std::string(baseOwner), "recent-hack-check"},
-    {std::string(baseOwner), "membership-fee"},
-    {std::string(baseOwner), "company-growth"},
-    {std::string(baseOwner), std::string(plotSceneEventName)},
-}};
-
 EventKey reservationKey(const WorldEvent &event) {
     if (!event.pack) return {baseOwner, worldEventKindName(event.kind)};
     if (!event.pack->stateless) return {};
@@ -571,10 +563,8 @@ void WorldSchedule::insert(WorldEvent event) {
 void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) const {
     const auto total = events.size() + pendingPlots.size();
     require(total < maxOtherEvents + reservedSlots);
-    if (total < maxOtherEvents) return;
-    const auto reservations = _insertion ? std::span<const Reservation>(_insertion->reservations)
-                                         : std::span<const Reservation>(legacyReservations);
-    require(total + 1 <= maxOtherEvents + countReserved(*this, reservations, {owner, name}));
+    if (!_insertion || total < maxOtherEvents) return;
+    require(total + 1 <= maxOtherEvents + countReserved(*this, _insertion->reservations, {owner, name}));
 }
 void WorldSchedule::place(WorldEvent event) {
     const auto [owner, name] = reservationKey(event);

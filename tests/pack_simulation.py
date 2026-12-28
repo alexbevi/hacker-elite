@@ -478,6 +478,54 @@ def opening_events(root):
         run(broken_home, "new", broken, reject=True)
 
 
+def opening_reservations(root):
+    owner = "opening-capacity"
+    pack = opening_pack(root / owner, owner, "")
+    reserved = scheduler_policy(root / "opening-reservation", "reservations", """
+        return {reserve = function()
+          host.reserve_event("opening-capacity", "pulse")
+          return nil
+        end}
+    """)
+    unreserved = scheduler_policy(root / "opening-no-reservations", "reservations",
+                                  "return {reserve = function() return nil end}")
+
+    baseline = root / "capacity-baseline"
+    baseline.mkdir()
+    run(baseline, "new", pack, reserved)
+    initial = latest(baseline)["state"]["world_schedule"]["events"]
+    pulse_count = 257 - len(initial)
+    assert 0 < pulse_count <= 256
+
+    (pack / "seed.lua").write_text(f"""
+        return {{seed = function(now)
+          for index = 1, {pulse_count} do
+            host.schedule("pulse", "once", now + 60)
+          end
+          return nil
+        end}}
+    """)
+    rejected = root / "capacity-rejected"
+    rejected.mkdir()
+    run(rejected, "new", pack, unreserved, reject=True)
+
+    home = root / "capacity-profile"
+    home.mkdir()
+    run(home, "new", pack, reserved)
+    queue = latest(home)["state"]["world_schedule"]
+    assert len(queue["events"]) == 257
+    pulses = [event for event in queue["events"] if event.get("pack", {}).get("owner") == owner]
+    assert len(pulses) == pulse_count
+    expected_sequences = range(queue["next_sequence"] - pulse_count, queue["next_sequence"])
+    assert [event["sequence"] for event in pulses] == list(expected_sequences)
+    assert {event["date"] for event in pulses} == {latest(home)["state"]["date"] + 60}
+
+    run(home, "inspect", pack, unreserved)
+    run(home, "open", pack, unreserved, reject=True)
+    run(home, "save", pack, reserved)
+    assert latest(home)["state"]["world_schedule"] == queue
+
+
 def interest_events(root):
     owner = "interest-event"
     home = root / owner
@@ -608,5 +656,6 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     batch_order(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
+    opening_reservations(Path(directory))
     interest_events(Path(directory))
     captured_event_admission(Path(directory))

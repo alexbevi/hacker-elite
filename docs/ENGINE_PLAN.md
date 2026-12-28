@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use pack-selected reservations throughout live queue preparation.**
-Trace opening and restore producers that run before reservation selection.
-Select the Lua policy before the first live insertion. Preserve old queue
-capacity checks at the save boundary and exercise a full queue with custom
-reservations.
+**Normalize legacy event identities before reservation selection.**
+Convert typed rows on the private session candidate before applying the
+selected reservation policy. Remove typed identity matching from live
+reservation counting and preserve full legacy saves, deadlines and tie order.
 
 ## Desktop and core simulation priorities
 

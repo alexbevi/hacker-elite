@@ -102,11 +102,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         rejects([&] { bundled.insertPack(401, Test::basePackEvent("security-reset")); });
         require(bundled.nextSequence == fullSequence, "Capacity rejection consumed a sequence ID");
 
-        full.selectInsertion(selected);
         const PackEvent notice{"org.example.reservations", "notice", "", true};
+        auto detached = full;
+        detached.insertPack(400, notice);
+        detached.validate();
+
+        full.selectInsertion(selected);
         full.insertPack(400, notice);
-        require(full.events.size() == 257 && full.events.back().pack == notice,
-                "Pack reservation did not accept its event in a full ordinary queue");
+        require(full.events.size() == 257 && full.events.back().pack == notice && full == detached,
+                "Detached and selected queues disagreed on valid reserved entries");
         rejects([&] { full.insertPack(400, notice); });
         rejects([&] { full.insertPack(400, Test::basePackEvent("membership-fee")); });
         for (const auto name : {"duplicate-reservation", "excess-reservations"}) {
