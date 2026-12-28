@@ -98,7 +98,57 @@ return {open = empty, compose = compose, handle = empty}
     manifest["views"]["progress"] = {
         "script": "progress.lua", "replaces": "hacker-elite:file-tool-legacy-work-progress",
     }
+    manifest["default_locale"] = "en"
+    manifest["catalogs"] = {"en": "en.json"}
+    manifest["views"]["fallback"] = {
+        "script": "fallback.lua", "replaces": "hacker-elite:file-tool-fallback-caption",
+    }
     write_json(legacy / "manifest.json", manifest)
+    shutil.copyfile(legacy / "manifest.json", legacy / "original.json")
+    write_json(legacy / "en.json", {
+        "format_version": 1, "locale": "en", "messages": {
+            "source": message("Legacy source"),
+            "ready": message("Ready to store"),
+            "next-source": message("Choose another source"),
+        },
+    })
+    fallback = """local function empty() return "" end
+local function handle(capability, recipe, immediate)
+    assert(capability == "file-copier")
+    if recipe == "status.downloading" then
+        assert(immediate)
+        host.caption_delay(0)
+        return "hacker-elite:file-copier.ui.status.downloading"
+    end
+    assert(recipe == "status.source")
+    host.caption_delay(immediate and 25 or 0)
+    return immediate and "copier-legacy-work:ready" or "copier-legacy-work:source"
+end
+return {open = empty, handle = handle, compose = empty}
+"""
+    (legacy / "fallback.lua").write_text(fallback, encoding="utf-8")
+    (legacy / "fallback-after-reload.lua").write_text(
+        fallback.replace("immediate and 25 or 0", "0")
+                .replace('immediate and "copier-legacy-work:ready" or "copier-legacy-work:source"',
+                         '"copier-legacy-work:next-source"'),
+        encoding="utf-8",
+    )
+    manifest["views"]["fallback"]["script"] = "fallback-after-reload.lua"
+    write_json(legacy / "new-caption.json", manifest)
+
+    invalid = root / "copier-bad-fallback"
+    shutil.copytree(root / "copier-layout", invalid)
+    invalid_manifest = json.loads((invalid / "manifest.json").read_text())
+    invalid_manifest["id"] = "copier-bad-fallback"
+    invalid_manifest["views"]["fallback"] = {
+        "script": "fallback.lua", "replaces": "hacker-elite:file-tool-fallback-caption",
+    }
+    write_json(invalid / "manifest.json", invalid_manifest)
+    (invalid / "fallback.lua").write_text(
+        fallback.replace('return immediate and "copier-legacy-work:ready" or "copier-legacy-work:source"',
+                         'return "unlisted:source"'),
+        encoding="utf-8",
+    )
     (legacy / "progress.lua").write_text('''local function handle(capability, version, previous, phase, action,
                       slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
     assert(capability == "file-copier")

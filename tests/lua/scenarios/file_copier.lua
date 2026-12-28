@@ -33,14 +33,15 @@ local function replacement_palette(border, progress)
     host.interact("reset", progress)
 end
 
-local function replacement(destination_caption, caption_wait, retain_progress)
+local function replacement(destination_caption, caption_wait, legacy)
+    local source_caption = legacy and "Legacy source" or "Select source"
     local title = "filecopier_title 1"
     local border = "filecopier_border 1"
     local progress = "filecopier_progress 1"
     local close = "filecopier_close 1"
 
     assert(host.bounds(title, "x") == 245 and host.bounds(title, "y") == 420)
-    assert(host.bounds(progress, "w") == 90 and host.caption(progress) == "Select source")
+    assert(host.bounds(progress, "w") == 90 and host.caption(progress) == source_caption)
     assert(not host.selected())
     assert(host.tooltip(title) == "File Copier")
     assert(host.tooltip(border) == "")
@@ -64,21 +65,43 @@ local function replacement(destination_caption, caption_wait, retain_progress)
     assert(work_width > 0 and work_width < 90)
     host.complete_download()
     local ready_width = host.bounds(progress, "w")
-    if retain_progress then
+    if legacy then
         assert(ready_width >= work_width and ready_width < 90)
+        host.tick(30)
+        local partial = host.caption(progress)
+        assert(#partial > 0 and #partial < #destination_caption and destination_caption:sub(1, #partial) == partial,
+            "The selected fallback delay did not preserve the partial reveal")
+
+        local control = host.control(close)
+        host.select_manifest("copier-legacy-work", "new-caption")
+        host.release_other(false)
+        host.move(close)
+        assert(host.current() == close, "Pointer did not reach the released Copier close control")
+        host.key("F5", false)
+        local diagnostic = host.diagnostic()
+        assert(diagnostic == "", diagnostic)
+        assert(host.control(close) ~= control, "Fallback caption policy did not reload")
+        assert(host.caption(progress) == partial and host.bounds(progress, "w") == ready_width)
+        source_caption = "Choose another source"
     else
         assert(ready_width == 90)
     end
     host.tick(caption_wait)
     assert(host.caption(progress) == destination_caption)
+    if legacy then
+        host.activate(progress)
+        host.tick(0)
+        assert(host.selected())
+    end
     host.store()
     host.tick(1000)
     host.tick(1000)
-    assert(host.caption(progress) == "Select source" and host.bounds(progress, "w") == 90)
+    assert(host.caption(progress) == source_caption and host.bounds(progress, "w") == 90)
 
     host.mouse(close, false)
     assert(not host.exists(title) and not host.exists(progress) and not host.exists(close))
     assert(host.diagnostic() == "")
+    if legacy then host.select_manifest("copier-legacy-work", "original") end
     return nil
 end
 
@@ -211,7 +234,7 @@ local function zero_width_reload()
     return nil
 end
 
-local function invalid_initial()
+local function invalid_opening_caption(expected)
     host.mouse("hud_software", false)
     host.tick(600)
     host.point_at("hud_swmenu 1")
@@ -221,7 +244,7 @@ local function invalid_initial()
     host.sounds("sounds/runsoftware.wav", -1)
     host.mouse(row, false)
     local diagnostic = host.diagnostic()
-    assert(host.contains(diagnostic, "Unknown file tool initial caption recipe"), diagnostic)
+    assert(host.contains(diagnostic, expected), diagnostic)
     assert(host.modal() and not host.exists("filecopier_progress 1") and not host.exists("svb_priority 0"))
     assert(host.sounds("sounds/runsoftware.wav", -1) == 0)
     return nil
@@ -229,8 +252,9 @@ end
 
 return {
     replacement = function() return replacement("Select memory slot", 1000) end,
-    legacy_work = function() return replacement("Select source", 1, true) end,
+    legacy_work = function() return replacement("Ready to store", 400, true) end,
     reload = reload,
-    invalid_initial = invalid_initial,
+    invalid_initial = function() return invalid_opening_caption("Unknown file tool initial caption recipe") end,
+    invalid_fallback = function() return invalid_opening_caption("cannot read undeclared catalog namespace 'unlisted'") end,
     zero_width_reload = zero_width_reload,
 }

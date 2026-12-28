@@ -362,6 +362,7 @@
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
     "file-tool-caption-placement": { "script": "src/ui/tasks/file_tool_caption_placement.lua" },
     "file-tool-initial-caption": { "script": "src/ui/tasks/file_tool_initial_caption.lua" },
+    "file-tool-fallback-caption": { "script": "src/ui/tasks/file_tool_fallback_caption.lua" },
     "file-tool-legacy-work-caption": { "script": "src/ui/tasks/file_tool_legacy_work_caption.lua", "imports": ["file_tool_work_captions"] },
     "file-tool-legacy-work-progress": { "script": "src/ui/tasks/file_tool_legacy_work_progress.lua", "imports": ["file_tool_work_progress"] },
     "file-tool-tooltips": { "script": "src/ui/tasks/file_tool_tooltips.lua" },

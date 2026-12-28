@@ -33,6 +33,7 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr auto fallbackCaptionTarget = "hacker-elite:file-tool-fallback-caption";
 constexpr auto captionPlacementTarget = "hacker-elite:file-tool-caption-placement";
 constexpr auto actionTarget = "hacker-elite:file-tool-action";
 constexpr auto defragStartTarget = "hacker-elite:defrag-start";
@@ -975,10 +976,6 @@ struct FileToolWindow::State final : FileToolPresentation,
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         input->draw(now / 1000);
     }
-    CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id="hacker-elite:"+std::string(profile(values.kind).catalogs)+".ui."+std::string(key);
-        return arguments.empty() ? content.catalogs().lookup(locale,id) : content.catalogs().format(locale,id,arguments);
-    }
     void frame(Caption &value, int extent) {
         value.text = value.reveal->text();
         value.legacy = value.referenceEnglish;
@@ -1057,11 +1054,27 @@ struct FileToolWindow::State final : FileToolPresentation,
         paint(*next, 0, 9, extent, 0);
         return next;
     }
+    PhaseCaption fallbackCaption(std::string_view recipe, bool immediate) const {
+        using enum ScriptKind;
+        const std::array<ScriptValue, 3> facts{std::string(profile(values.kind).catalogs), std::string(recipe), immediate};
+        std::optional<int> delay;
+        auto key = viewContent().invokeView(fallbackCaptionTarget, "handle", facts, {
+            {"caption_delay", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                if (delay) throw std::runtime_error("Duplicate file tool fallback caption delay");
+                delay = ViewArguments::number(args[0], 0, 1000);
+                return {};
+            }},
+        });
+        if (key.empty() || !delay) throw std::runtime_error("Incomplete file tool fallback caption recipe");
+        return {std::move(key), *delay};
+    }
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
-        const auto recipe = phaseCaptions.find(key);
-        const auto value = recipe == phaseCaptions.end() ? selected(key, arguments) :
-            viewContent().viewText(layoutTarget, locale, recipe->second.key, arguments);
-        const int delay = recipe == phaseCaptions.end() ? (immediate ? 0 : 50) : recipe->second.millisPerGrapheme;
+        const auto authored = phaseCaptions.find(key);
+        const bool useFallback = authored == phaseCaptions.end();
+        const auto recipe = useFallback ? fallbackCaption(key, immediate) : authored->second;
+        const auto owner = useFallback ? fallbackCaptionTarget : std::string_view(layoutTarget);
+        const auto value = viewContent().viewText(owner, locale, recipe.key, arguments);
+        const int delay = recipe.millisPerGrapheme;
         auto next = prepareText(value, progressBar.extent);
         if (caption) {
             next->reveal = std::make_unique<CaptionReveal>(data, caption->text);

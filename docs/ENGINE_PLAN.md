@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool fallback caption recipes into Lua.**
-Let the pack resolve catalog keys and reveal timing for layouts that omit a
-recipe. Preserve declared recipes, catalog permissions and active reveals.
-Verify default and replacement behavior with the legacy file-tool layouts.
+**Move file-tool caption requirements into Lua.**
+Let each tool's pack define which caption recipes its layout must declare.
+Keep recipe syntax and catalog checks in C++. Verify legacy layouts,
+replacement requirements and rejected reloads through the normal view path.
 
 ## Desktop and core simulation priorities
 

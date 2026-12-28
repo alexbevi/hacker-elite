@@ -581,6 +581,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto pack = name == "legacy_work" ? root / "copier-legacy-work" : root / "copier-layout";
         auto layout = fixture(reload ? fs::path{} : pack);
         if (reload) layout->shared->developmentPacks = {base, root / "copier-live-layout"};
+        if (name == "legacy_work") layout->shared->developmentPacks = {base, pack};
         auto &session = layout->session;
         const auto task = layout->launch();
         session.tasks()->deselect();
@@ -643,15 +644,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Reopened copier lost the accepted resting fill or initial caption");
         }
     }
-    {
-        auto invalid = fixture(root / "copier-bad-initial");
+    for (const std::string failure : {"initial", "fallback"}) {
+        auto invalid = fixture(root / ("copier-bad-" + failure));
         auto &session = invalid->session;
         Desktop changed(*renderer, *invalid->shared, session, *session.state(), 0, Desktop::Entry::Restored);
         changed.start(0);
         changed.update(0);
         const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
-        scenario("invalid_initial", changed, *invalid->shared, 0);
-        require(!session.tasks()->first("File_Copier"), "Rejected initial caption left a live copier");
+        scenario("invalid_" + failure, changed, *invalid->shared, 0);
+        require(!session.tasks()->first("File_Copier"), "Rejected opening caption left a live copier");
     }
     {
         auto invalid = fixture(root / "copier-bad-layout");

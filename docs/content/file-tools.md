@@ -932,6 +932,15 @@ when present and otherwise selects `status.source` for File Copier and
 `status.target` for other tools. C++ validates and resolves the recipe before
 publishing the window. An invalid result rejects the opening.
 
+The [fallback caption view](../../packs/hacker-elite/src/ui/tasks/file_tool_fallback_caption.lua)
+resolves recipes the layout leaves undeclared. Its
+`handle(capability, recipe, immediate)` returns a qualified catalog key and
+calls `host.caption_delay(milliseconds_per_grapheme)` once with a value from
+0 to 1,000. The bundled view uses the matching tool catalog and a 50 ms delay,
+or zero when the legacy handler requests an immediate caption. Catalog lookup
+uses the fallback provider's declared namespaces and the accepted selection.
+Explicit layout recipes use their own catalog permissions and timing.
+
 Lua selects subsequent recipes through the
 [work caption handler](#file-tool-work-presentation). A layout that omits
 `caption_offset` uses the [caption placement view](../../packs/hacker-elite/src/ui/tasks/file_tool_caption_placement.lua).
@@ -986,10 +995,9 @@ Layouts without `work_captions()` use the
 [compatibility view](../../packs/hacker-elite/src/ui/tasks/file_tool_legacy_work_caption.lua),
 whose `handle(capability, ...)` receives the same observations after the tool
 capability. It can return a recipe declared by the layout or a `status.*`
-key in the tool's catalog, and can call `caption_percent(integer)` for
-a parameterized recipe. Layout declarations supply the reveal delay.
-For catalog fallback the delay is 50 ms per grapheme unless the view calls
-`caption_immediately()`. The bundled views and compatibility view share
+recipe for the fallback caption view. Call `caption_percent(integer)` for
+a parameterized recipe or `caption_immediately()` to request immediate
+fallback timing. The bundled views and compatibility view share
 [caption rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_captions.lua).
 
 With `work_progress_policy()`, call `update_progress()` to display the current
