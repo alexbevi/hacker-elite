@@ -33,6 +33,7 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr auto captionRequirementsTarget = "hacker-elite:file-tool-caption-requirements";
 constexpr auto fallbackCaptionTarget = "hacker-elite:file-tool-fallback-caption";
 constexpr auto captionPlacementTarget = "hacker-elite:file-tool-caption-placement";
 constexpr auto actionTarget = "hacker-elite:file-tool-action";
@@ -278,6 +279,11 @@ struct PhaseCaption {
     int millisPerGrapheme;
 };
 using PhaseCaptions = std::map<std::string, PhaseCaption, std::less<>>;
+
+bool validCaptionRecipe(std::string_view recipe) {
+    return recipe.starts_with("status.") && recipe.size() <= 64;
+}
+
 using ModifierCaptions = std::array<std::string, logModifierPhaseNames.size()>;
 
 std::unique_ptr<ScriptProgram> activateModifierCaptionPolicy(const ContentSet &content) {
@@ -360,11 +366,23 @@ ScriptHostFunction captionOffsetBinding(std::optional<SDL_Point> &offset) {
     }};
 }
 
+void validateCaptionRequirements(const ContentSet &content, FileToolKind kind, const FileToolLayout &layout) {
+    using enum ScriptKind;
+    const std::array<ScriptValue, 2> facts{std::string(profile(kind).catalogs), layout.workCaptions};
+    const auto result = content.invokeView(captionRequirementsTarget, "compose", facts, {
+        {"require_caption", {String}, Nil, [&](auto args) -> ScriptValue {
+            const auto &recipe = ViewArguments::string(args[0]);
+            if (!validCaptionRecipe(recipe)) throw std::runtime_error("Invalid required file window caption recipe");
+            if (!layout.captions.contains(recipe)) throw std::runtime_error("Missing file window caption '" + recipe + "'");
+            return {};
+        }},
+    });
+    if (result != "caption-requirements") throw std::runtime_error("Invalid file tool caption requirements composition");
+}
+
 FileToolLayout prepareLayout(const ContentSet &content, std::string_view target, FileToolKind kind) {
     const bool defrag = kind == FileToolKind::Defrag;
-    const bool copier = kind == FileToolKind::Copier;
-    const bool canDeclareWork = copier || defrag || kind == FileToolKind::Deleter || kind == FileToolKind::Decrypter ||
-                                kind == FileToolKind::LogDeleter || kind == FileToolKind::LogUndeleter;
+    const bool canDeclareWork = kind != FileToolKind::LogModifier;
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
@@ -413,7 +431,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             const auto &phase = string(values[0]);
             const auto &key = string(values[1]);
             const auto delay = number(values[2], 0, 1000);
-            if (!phase.starts_with("status.") || phase.size() > 64 || key.empty() ||
+            if (!validCaptionRecipe(phase) || key.empty() ||
                 !layout.captions.emplace(phase, PhaseCaption{key, delay}).second)
                 throw std::runtime_error("Invalid file window caption");
             return {};
@@ -521,21 +539,9 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
                 throw std::runtime_error("Invalid file tool label placement or fill");
         }
     }
-    const auto requireCaptions = [&](std::initializer_list<std::string_view> phases) {
-        for (const auto phase : phases) {
-            if (!layout.captions.contains(phase)) throw std::runtime_error("Missing file window caption");
-        }
-    };
     if (layout.workProgressPolicy && !layout.workCaptions)
         throw std::runtime_error("File tool work progress requires work captions");
-    if (layout.workCaptions)
-        requireCaptions({copier ? "status.source" : "status.target"});
-    else if (kind == FileToolKind::Decrypter)
-        requireCaptions({"status.target", "status.decrypting", "status.finished", "status.failed"});
-    else if (kind == FileToolKind::LogDeleter)
-        requireCaptions({"status.target", "status.removing", "status.shifting-start", "status.shifting", "status.finished"});
-    else if (kind == FileToolKind::LogUndeleter)
-        requireCaptions({"status.target", "status.recovering", "status.finished"});
+    validateCaptionRequirements(content, kind, layout);
     if (kind == FileToolKind::LogModifier) {
         auto &routes = layout.modifierCaptions;
         auto captions = activateModifierCaptionPolicy(content);
@@ -1302,8 +1308,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             if (recipe->empty()) {
                 if (percent || immediate) throw std::runtime_error("File tool work caption request requires a recipe");
             } else {
-                if (!recipe->starts_with("status.") || recipe->size() > 64 ||
-                    (workCaptions && !phaseCaptions.contains(*recipe)))
+                if (!validCaptionRecipe(*recipe) || (workCaptions && !phaseCaptions.contains(*recipe)))
                     throw std::runtime_error("Unknown file tool work caption recipe");
                 MessageArguments arguments;
                 if (percent) arguments.emplace("percent", std::to_string(*percent));

@@ -922,6 +922,15 @@ pointer following under a modal. The adapter reuses the decision while these
 facts match and preflights a replacement at reload. A later policy failure
 disables following for that window until a successful reload.
 
+The [caption requirements view](../../packs/hacker-elite/src/ui/tasks/file_tool_caption_requirements.lua)
+receives `compose(capability, work_captions)` before a layout opens or reloads.
+It calls `host.require_caption(recipe)` for each required declaration and
+returns `"caption-requirements"`. The bundled view requires `status.source`
+for an opted-in File Copier and `status.target` for other opted-in tools.
+It also requires the legacy work recipes for Decrypter, Log Deleter and Log
+Undeleter. C++ validates each requested recipe against the candidate layout.
+A missing declaration rejects that candidate before controls are published.
+
 The [opening caption view](../../packs/hacker-elite/src/ui/tasks/file_tool_initial_caption.lua)
 exports `initial(capability, phase, layout_recipe) -> string`. A new window
 passes `target`. A restored Log Modifier also passes its restored phase and

@@ -360,6 +360,7 @@
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "player-accounts"},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
+    "file-tool-caption-requirements": { "script": "src/ui/tasks/file_tool_caption_requirements.lua" },
     "file-tool-caption-placement": { "script": "src/ui/tasks/file_tool_caption_placement.lua" },
     "file-tool-initial-caption": { "script": "src/ui/tasks/file_tool_initial_caption.lua" },
     "file-tool-fallback-caption": { "script": "src/ui/tasks/file_tool_fallback_caption.lua" },

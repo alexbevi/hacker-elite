@@ -293,6 +293,31 @@ return {fill = fill}
 ''', encoding="utf-8")
     view["script"] = "replacement.lua"
     write_json(live / "replacement.json", manifest)
+    requirements_manifest = copy.deepcopy(manifest)
+    requirements_manifest["views"]["copier"]["script"] = "alternate-recipes.lua"
+    (live / "alternate-recipes.lua").write_text(source.replace('"status.source"', '"status.reset"'), encoding="utf-8")
+    write_json(live / "missing-source.json", requirements_manifest)
+    requirements = """local function empty() return "" end
+local function compose(capability, work_captions)
+    assert(capability == "file-copier" and work_captions)
+    host.require_caption("status.initial")
+    host.require_caption("status.reset")
+    host.require_caption("status.ready")
+    return "caption-requirements"
+end
+return {open = empty, handle = empty, compose = compose}
+"""
+    requirements_manifest["views"]["caption-requirements"] = {
+        "script": "caption-requirements.lua", "replaces": "hacker-elite:file-tool-caption-requirements",
+    }
+    (live / "caption-requirements.lua").write_text(requirements, encoding="utf-8")
+    write_json(live / "alternate-requirements.json", requirements_manifest)
+    requirements_manifest["views"]["caption-requirements"]["script"] = "bad-requirements.lua"
+    (live / "bad-requirements.lua").write_text(
+        requirements.replace('host.require_caption("status.ready")', 'host.require_caption("status.extra")'),
+        encoding="utf-8",
+    )
+    write_json(live / "bad-requirements.json", requirements_manifest)
     manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
     (live / "bad-resting-fill.lua").write_text(
         "return {fill = function() return 101 end}", encoding="utf-8"

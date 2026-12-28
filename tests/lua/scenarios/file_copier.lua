@@ -160,7 +160,22 @@ local function reload()
     assert(host.control(progress) == prior and host.progress() == work)
     host.dismiss()
 
-    host.select_manifest(pack, "replacement")
+    local function reject_requirements(manifest, recipe)
+        local caption = host.caption(progress)
+        host.select_manifest(pack, manifest)
+        host.move(progress)
+        host.key("F5", false)
+        local error_message = host.diagnostic()
+        assert(host.modal() and host.contains(error_message, "Missing file window caption '" .. recipe .. "'"),
+            error_message)
+        assert(host.control(progress) == prior and host.progress() == work and host.caption(progress) == caption)
+        host.dismiss()
+    end
+
+    reject_requirements("missing-source", "status.source")
+    reject_requirements("bad-requirements", "status.extra")
+
+    host.select_manifest(pack, "alternate-requirements")
     local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5
     host.down_at(px, py)
     assert(host.pressed(border) or host.pressed(progress))

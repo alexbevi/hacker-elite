@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool caption requirements into Lua.**
-Let each tool's pack define which caption recipes its layout must declare.
-Keep recipe syntax and catalog checks in C++. Verify legacy layouts,
-replacement requirements and rejected reloads through the normal view path.
+**Move file-tool progress eligibility into Lua.**
+Let the pack decide when a work observation can supply counters for display.
+Keep counter validation and signed width arithmetic in C++. Check target,
+working and completion observations through both layout and legacy policies.
 
 ## Desktop and core simulation priorities
 
