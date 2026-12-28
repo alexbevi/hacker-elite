@@ -426,6 +426,33 @@ end}}
 """, encoding="utf-8")
 
 
+    pack = view_pack(root, "0.1.0", "early-remote-operation", "desktop-early-remote-form")
+    (pack / "layout.lua").write_text("""
+local function route(kind, enter, running, operation)
+    if kind ~= "gateway-form" or not enter then return "form" end
+    if operation == "gateway.restore" then return "controls" end
+    assert(operation == "gateway.boot")
+    return running and "form" or "ignore"
+end
+return {route = route}
+""", encoding="utf-8")
+    manifest = json.loads((pack / "manifest.json").read_text())
+    manifest["views"]["restore"] = {"script": "restore.lua", "replaces": "hacker-elite:gateway-login"}
+    write_json(pack / "manifest.json", manifest)
+    (pack / "restore.lua").write_text("""
+local function compose()
+    host.text("next_gateway_form", "hacker-elite:desktop.gateway.ok", "button",
+        300, 350, 50, 20, "next", "")
+    return "form"
+end
+local function handle(state, action)
+    if action == "next" then host.command("dialog", "gateway.boot") end
+    return state
+end
+return {open = function() return "restore" end, compose = compose, handle = handle}
+""", encoding="utf-8")
+
+
 def task_service_fixtures(root):
     from view_fixture import view_pack
 

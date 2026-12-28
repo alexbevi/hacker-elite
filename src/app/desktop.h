@@ -183,11 +183,12 @@ private:
     enum class EarlyRemoteForm { PublicForm, Computer, PublicService };
     struct EarlyFormContext {
         std::string_view kind;
+        std::string operation;
         bool enter, running;
         bool operator==(const EarlyFormContext &) const = default;
     };
     static FormDelivery checkedFormDelivery(std::string_view action, bool formAvailable, bool canIgnore);
-    FormDelivery selectEarlyFormDelivery(std::string_view kind, bool enter);
+    FormDelivery selectEarlyFormDelivery(std::string_view kind, std::string_view operation, bool enter);
     bool deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportEarlyFormFailure();
     ScriptHostFunction frameOperation(const char *name, std::uint32_t &used, std::uint32_t bit,

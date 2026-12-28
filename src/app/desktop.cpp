@@ -4101,16 +4101,16 @@ void Desktop::reportEarlyFormFailure() {
     record(earlyFormTarget, "Invalid Desktop early remote form route; using fallback input");
 }
 
-Desktop::FormDelivery Desktop::selectEarlyFormDelivery(std::string_view kind, bool enter) {
-    const EarlyFormContext context{kind, enter, _session->state()->speed > 0};
+Desktop::FormDelivery Desktop::selectEarlyFormDelivery(std::string_view kind, std::string_view operation, bool enter) {
     if (!_earlyFormInputView) return FormDelivery::Controls;
+    EarlyFormContext context{kind, std::string(operation), enter, _session->state()->speed > 0};
     if (_earlyFormRoute && _earlyFormRoute->first == context) return _earlyFormRoute->second;
 
     try {
-        const std::array<ScriptValue, 3> args{std::string(kind), enter, context.running};
+        const std::array<ScriptValue, 4> args{std::string(kind), enter, context.running, context.operation};
         const auto action = std::get<std::string>(_earlyFormInputView->invoke("route", args));
         const auto delivery = checkedFormDelivery(action, true, enter && !context.running);
-        _earlyFormRoute.emplace(context, delivery);
+        _earlyFormRoute.emplace(std::move(context), delivery);
         return delivery;
     } catch (const std::exception &) {
         reportEarlyFormFailure();
@@ -4121,8 +4121,8 @@ Desktop::FormDelivery Desktop::selectEarlyFormDelivery(std::string_view kind, bo
 bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &event, std::uint32_t now, bool enter) {
     if (event.type != SDL_EVENT_KEY_DOWN || _messages.visible()) return false;
 
-    const auto deliver = [&](std::string_view kind, auto send) {
-        switch (selectEarlyFormDelivery(kind, enter)) {
+    const auto deliver = [&](std::string_view kind, std::string_view operation, auto send) {
+        switch (selectEarlyFormDelivery(kind, operation, enter)) {
         case FormDelivery::Controls: return false;
         case FormDelivery::Ignore: return true;
         case FormDelivery::Form: break;
@@ -4136,30 +4136,31 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
     switch (slot) {
     case EarlyRemoteForm::PublicForm:
         if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->scoped())
-            return deliver("gateway-form", [&] {
+            return deliver("gateway-form", gateway->form.operation(), [&] {
                 gateway->form.event(event);
                 return true;
             });
         if (auto *page = publicPage(); page && !page->input())
-            return deliver("public-menu", [&] {
+            return deliver("public-menu", page->routeName(), [&] {
                 page->form.event(event);
                 return true;
             });
         return false;
     case EarlyRemoteForm::Computer:
         if (auto *menu = computer())
-            return deliver("computer", [&] {
+            return deliver("computer", menu->routeName(), [&] {
                 menu->event(event, now);
                 return true;
             });
         return false;
     case EarlyRemoteForm::PublicService:
         if (auto *service = publicService(); service && !service->isContact() && !service->isSimulation()) {
+            const auto operation = service->routeName();
             std::string_view kind = "service-page";
-            if (!service->routeName().empty()) kind = "routed-service";
+            if (!operation.empty()) kind = "routed-service";
             else if (service->isWelcome()) kind = "service-welcome";
             else if (service->isTopic()) kind = "service-topic";
-            return deliver(kind, [&] { return service->event(event, now); });
+            return deliver(kind, operation, [&] { return service->event(event, now); });
         }
         return false;
     }

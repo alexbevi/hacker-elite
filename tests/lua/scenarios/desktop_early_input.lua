@@ -6,12 +6,34 @@ local function cases()
   host.scenario("local_input_composer", "en", "local-input-composer", "", "", 12345, false)
   host.scenario("local_input_invalid", "en", "local-input-invalid", "", "", 12345, false)
   host.scenario("early_remote_controls", "en", "early-remote-controls", "", "", 12345, false)
+  host.scenario("early_remote_operation", "en", "early-remote-operation", "", "", 12345, false)
   host.scenario("early_remote_invalid", "en", "early-remote-invalid", "", "", 12345, false)
   host.scenario("early_input_duplicate", "en", "early-input-duplicate", "", "", 12345, false)
   return nil
 end
 
+local function run_remote_operation()
+  local body = "sendmail_body box"
+  host.set("speed", 0)
+  host.mouse("hud_sendmail", false)
+  host.interact("hover", body)
+  host.text_input("draft")
+  host.key("Return", false)
+  assert(host.caption(body) == "draft\n")
+
+  host.mouse("next_gateway_form", false)
+  local started = "okbutton 7 0 127.0.0.1"
+  assert(host.exists(started))
+  host.interact("hover", body)
+  host.key("Return", false)
+  assert(host.exists(started) and host.caption(body) == "draft\n",
+    "The new gateway form must use its own paused Enter route")
+  assert(host.diagnostic() == "")
+  return nil
+end
+
 local function run(name)
+  if name == "early_remote_operation" then return run_remote_operation() end
   local diagnostic = host.diagnostic()
   if name == "early_input_duplicate" then
     assert(host.contains(diagnostic, "Invalid Desktop early input order"), diagnostic)

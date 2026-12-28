@@ -1417,11 +1417,14 @@ the current edit session before applying a command. An invalid route retires
 the local policy and restores default delivery.
 
 The [early remote form view](../../packs/hacker-elite/src/app/desktop_early_remote_form.lua)
-supplies `route(kind, enter, running)` for keyboard events outside a modal.
-At the existing `public-form`, `computer-menu` and `public-service` slots,
-Desktop passes the current form kind. These are `gateway-form`, `public-menu`,
-`computer`, `routed-service`, `service-welcome`, `service-topic` and
-`service-page`. The simulation keeps its separate input owner.
+supplies `route(kind, enter, running, operation)` for keyboard events outside
+a modal. At the `public-form`, `computer-menu` and `public-service` slots,
+Desktop passes the active form's operation ID, such as `gateway.restore`, or
+an empty string when the form has no registered operation. The kind is
+`gateway-form`, `public-menu`, `computer`, `routed-service`,
+`service-welcome`, `service-topic` or `service-page`. Existing routes can
+keep the original three parameters. The simulation keeps its separate input
+owner.
 
 Return `form` to deliver to the current owner or `controls` to continue down
 the input order. A paused Enter can return `ignore` to consume the key.

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua early input routing the registered remote form identity.**
-Pass the active remote form operation to the early key policy and include it
-in the cached decision. Exercise different choices for forms of the same
-kind and preserve paused Enter, modal handling and the fallback input order.
+**Route fallback input by registered form operation.**
+Pass the operation to the fallback form policy for Links, remote editors
+and account forms. Exercise an operation-specific editor replacement and
+preserve focus, modal pointer cleanup and checked submission.
 
 ## Desktop and core simulation priorities
 
