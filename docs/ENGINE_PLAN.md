@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate legacy opening registration from pack scheduler preparation.**
-Isolate the fixed event-name and deadline tables used by older schedule
-providers. Keep current opening driven by Lua registration and retain the
-existing save conversion. Verify both paths preserve known deadlines and
-reject failed candidates without writing.
+**Move named opening registration into the pack scheduler.**
+Give the pack scheduler ownership of handler lookup, duplicate requests and
+selected cadence invocation. Supply the opening facts and session-specific
+validations from the game. Verify named, mixed and restored opening queues.
 
 ## Desktop and core simulation priorities
 

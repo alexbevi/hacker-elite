@@ -106,10 +106,11 @@ and `new-world`. Either saved setting of the mission due phase makes
 `fine-phase-unknown` false. The growth fact uses the selected
 [company growth rule](world.md#monthly-company-growth).
 
-Earlier providers declaring `world-schedule-facts-v1` use the same fact names
-alongside the historical registration table. Older providers use
+The legacy registration adapter owns the historical event table and default
+deadline selection. Earlier providers declaring `world-schedule-facts-v1` use
+the same fact names alongside that table. Older providers use
 `host.available(kind)`, which combines absence with the original eligibility
-checks.
+checks. Both registration paths stage their requests in call order.
 
 Providers declaring `world-schedule-deadlines-v1` get `host.date()`.
 For event kinds still using legacy registration, `host.deadline(kind, initial)`

@@ -297,20 +297,124 @@ void updateRecentHacks(const ContentSet &content, SessionState &candidate, Scrip
     selectRecentHackCounters(content, counters, candidate.date, recentHackTarget, cancellation);
 }
 
-std::optional<std::uint32_t> legacyOpeningDeadline(const ContentSet &content, const SessionState &state,
-                                                  std::string_view event, bool initial,
-                                                  const ScriptCancellation &cancellation) {
-    if (event == "company-growth") return companyGrowthDeadline(content, state.date, initial, cancellation);
-    if (event == "mission-generation") return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
-    if (event == "recent-hack-check") return recentHackDeadline(content, state.date, true, cancellation);
-    if (event == "security-reset") return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial);
-    if (event == "mission-due-check") return fineExpiryInitialDeadline(content, state.date, initial, cancellation);
-    if (event == "npc-dispatch") return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
-    if (event == "membership-fee") return membershipFeeDeadline(content, state.date, true, cancellation);
-    if (event == "offer-expiry") return MissionExpiry(content, cancellation).nextDeadline(state.date, initial);
-    if (event == loanInterestEventName) return state.loanInterestNext;
-    throw std::runtime_error("Unknown legacy opening event");
+constexpr std::string_view openingScheduleOwner = "hacker-elite";
+constexpr std::string_view fineDueEvent = "mission-due-check";
+
+struct OpeningRequest {
+    PackEvent event;
+    std::optional<std::uint32_t> date;
+};
+
+void verifySchedulePreparation(bool preparing) {
+    if (!preparing) throw std::runtime_error("World schedule is inactive");
 }
+
+class LegacyOpeningRegistration {
+public:
+    LegacyOpeningRegistration(const ContentSet &content, const SessionState &state, const WorldSchedule &queue,
+                              const ResolvedBehavior &provider, bool growthAllowed)
+        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")) {
+        const auto add = [&](std::string_view name, const char *feature, bool eligible) {
+            const bool named = provider.requirements.contains(feature);
+            const bool missing = !named && std::ranges::none_of(queue.events, [&](const auto &event) {
+                return isStatelessPackEvent(event, openingScheduleOwner, name);
+            });
+            _events.push_back({name, named, eligible, missing});
+        };
+        const bool companyWorld = state.companyWorld.has_value();
+        add("company-growth", "world-schedule-stateless-v1", companyGrowthFactsKnown(state) && growthAllowed);
+        add("mission-generation", "world-schedule-stateless-v3", companyWorld);
+        add("recent-hack-check", "world-schedule-stateless-v7", companyWorld);
+        add("security-reset", "world-schedule-stateless-v4", true);
+        add(fineDueEvent, "world-schedule-stateless-v6", !queue.missionDueEnabled.has_value());
+        add("npc-dispatch", "world-schedule-stateless-v5", state.npcWorld.has_value());
+        add("membership-fee", "world-schedule-stateless-v1", membershipFeeFactsKnown(state));
+        add("offer-expiry", "world-schedule-stateless-v2", true);
+        add(loanInterestEventName, "world-schedule-stateless-v8", true);
+    }
+
+    bool allowsNamedEvent(std::string_view name) const {
+        const auto event = std::ranges::find(_events, name, &Event::name);
+        return event == _events.end() || event->named;
+    }
+
+    bool eligible(std::string_view name) const {
+        const auto event = std::ranges::find(_events, name, &Event::name);
+        return event == _events.end() || event->eligible;
+    }
+
+    bool missing(std::string_view name) const {
+        const auto event = std::ranges::find(_events, name, &Event::name);
+        return event != _events.end() && event->missing;
+    }
+
+    void bind(std::vector<ScriptHostFunction> &hosts, std::vector<OpeningRequest> &requests, const bool &preparing,
+              std::exception_ptr &seedFailure, const ScriptCancellation &cancellation) {
+        if (std::ranges::all_of(_events, &Event::named)) return;
+
+        using enum ScriptKind;
+        hosts.push_back({"register", _selectsDeadlines ? std::vector{String, Integer} : std::vector{String},
+            Nil, [this, &requests, &preparing](auto args) -> ScriptValue {
+                auto &event = requested(args[0], preparing);
+                std::optional<std::uint32_t> date;
+                if (_selectsDeadlines) {
+                    const auto chosen = std::get<std::int64_t>(args[1]);
+                    if (chosen < 0 || chosen > UINT32_MAX || (!chosen && event.name != fineDueEvent) ||
+                        (event.name == loanInterestEventName && chosen != *_state.loanInterestNext))
+                        throw std::runtime_error("Invalid opening world event deadline");
+                    date = static_cast<std::uint32_t>(chosen);
+                }
+                event.missing = false;
+                requests.push_back({PackEvent{std::string(openingScheduleOwner), std::string(event.name), "", true}, date});
+                return {};
+            }});
+        if (_selectsDeadlines) {
+            hosts.push_back({"deadline", {String, Boolean}, Integer,
+                [this, &preparing, &seedFailure, &cancellation](auto args) -> ScriptValue {
+                    const auto &event = requested(args[0], preparing);
+                    try {
+                        return std::int64_t(deadline(event.name, std::get<bool>(args[1]), cancellation).value_or(0));
+                    } catch (const ScriptError &) {
+                        seedFailure = std::current_exception();
+                        throw;
+                    }
+                }});
+        }
+    }
+
+    std::optional<std::uint32_t> deadline(std::string_view event, bool initial,
+                                          const ScriptCancellation &cancellation) const {
+        if (event == "company-growth") return companyGrowthDeadline(_content, _state.date, initial, cancellation);
+        if (event == "mission-generation") return MissionGeneration(_content, cancellation).nextDeadline(_state.date, initial);
+        if (event == "recent-hack-check") return recentHackDeadline(_content, _state.date, true, cancellation);
+        if (event == "security-reset") return SecurityResetRule(_content, cancellation).nextDeadline(_state.date, initial);
+        if (event == "mission-due-check") return fineExpiryInitialDeadline(_content, _state.date, initial, cancellation);
+        if (event == "npc-dispatch") return NpcMissionDispatchRule(_content, cancellation).nextDeadline(_state.date, initial);
+        if (event == "membership-fee") return membershipFeeDeadline(_content, _state.date, true, cancellation);
+        if (event == "offer-expiry") return MissionExpiry(_content, cancellation).nextDeadline(_state.date, initial);
+        if (event == loanInterestEventName) return _state.loanInterestNext;
+        throw std::runtime_error("Unknown legacy opening event");
+    }
+
+private:
+    struct Event {
+        std::string_view name;
+        bool named, eligible, missing;
+    };
+
+    Event &requested(const ScriptValue &name, bool preparing) {
+        verifySchedulePreparation(preparing);
+        const auto event = std::ranges::find(_events, std::get<std::string>(name), &Event::name);
+        if (event == _events.end() || !event->missing || !event->eligible)
+            throw std::runtime_error("Unavailable world event registration");
+        return *event;
+    }
+
+    const ContentSet &_content;
+    const SessionState &_state;
+    bool _selectsDeadlines;
+    std::vector<Event> _events;
+};
 } // namespace
 
 SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
@@ -324,17 +428,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto &queue = *result.worldSchedule;
     queue.migrateLegacyPackEvents();
     queue.selectInsertion(content);
-    struct OpeningEvent {
-        std::string_view name;
-        std::string_view statelessFeature;
-        bool hasInputs;
-    };
-    const bool companyWorld = state.companyWorld.has_value();
-    const bool npcWorld = state.npcWorld.has_value();
-    const bool membershipData = membershipFeeFactsKnown(state);
-    constexpr std::string_view fineDueEvent = "mission-due-check";
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
-    constexpr std::string_view baseOwner = "hacker-elite";
     const auto hasPackEvent = [&](std::string_view owner, std::string_view name) {
         return std::ranges::any_of(queue.events, [&](const auto &event) {
             return isStatelessPackEvent(event, owner, name);
@@ -343,7 +437,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     std::optional<bool> growthAllowed;
     const auto growthSeedAllowed = [&] {
         if (!growthAllowed)
-            growthAllowed = !hasPackEvent(baseOwner, "company-growth") &&
+            growthAllowed = !hasPackEvent(openingScheduleOwner, "company-growth") &&
                 companyGrowthSeedAllowed(content, state, cancellation);
         return *growthAllowed;
     };
@@ -362,64 +456,27 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool supportsCalendarCadence =
         selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v7");
 
-    const auto legacyEvents = [&]() -> std::vector<OpeningEvent> {
-        if (selectsRegisteredEvents) return {};
-        return {
-            {"company-growth", "world-schedule-stateless-v1", companyGrowthFactsKnown(state)},
-            {"mission-generation", "world-schedule-stateless-v3", companyWorld},
-            {"recent-hack-check", "world-schedule-stateless-v7", companyWorld},
-            {"security-reset", "world-schedule-stateless-v4", true},
-            {fineDueEvent, "world-schedule-stateless-v6", !finePhaseKnown},
-            {"npc-dispatch", "world-schedule-stateless-v5", npcWorld},
-            {"membership-fee", "world-schedule-stateless-v1", membershipData},
-            {"offer-expiry", "world-schedule-stateless-v2", true},
-            {loanInterestEventName, "world-schedule-stateless-v8", true},
-        };
-    }();
-    const auto usesStatelessSeed = [&](const OpeningEvent &event) {
-        return selected.requirements.contains(std::string(event.statelessFeature));
-    };
-    const auto findEvent = [&](std::string_view name) {
-        return std::ranges::find(legacyEvents, name, &OpeningEvent::name);
-    };
-    const auto canSeed = [&](const OpeningEvent &event) {
-        return event.hasInputs &&
-            (selectsFromFacts || event.name != "company-growth" || growthSeedAllowed());
-    };
-
-    if (!selectsFromFacts) (void)growthSeedAllowed();
-    bool usesLegacyRegistration = false;
-    std::map<std::string_view, const OpeningEvent *> legacyMissing;
-    for (const auto &event : legacyEvents) {
-        if (usesStatelessSeed(event)) continue;
-        usesLegacyRegistration = true;
-        if (!hasPackEvent(baseOwner, event.name)) legacyMissing.emplace(event.name, &event);
-    }
+    std::optional<LegacyOpeningRegistration> legacy;
+    if (!selectsRegisteredEvents)
+        legacy.emplace(content, state, queue, selected, selectsFromFacts || growthSeedAllowed());
     const std::map<std::string_view, bool> facts{
-        {"company-world", companyWorld},
-        {"npc-world", npcWorld},
-        {"membership-data", membershipData},
+        {"company-world", state.companyWorld.has_value()},
+        {"npc-world", state.npcWorld.has_value()},
+        {"membership-data", membershipFeeFactsKnown(state)},
         {"fine-phase-unknown", !finePhaseKnown},
         {"new-world", newWorld},
     };
-    struct Request {
-        std::variant<const OpeningEvent *, PackEvent> event;
-        std::uint32_t date;
-    };
-    std::vector<Request> requests;
+    std::vector<OpeningRequest> requests;
     std::set<std::string, std::less<>> seededEvents;
     struct SeedTarget {
         std::string_view owner, name;
         std::string handler;
     };
     const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
-        const auto resolved = resolvePackBehavior(id, baseOwner, selected.provider);
+        const auto resolved = resolvePackBehavior(id, openingScheduleOwner, selected.provider);
         if (!seedsStateless || !resolved || !validStateKey(resolved->name)) return {};
         const auto [owner, name] = *resolved;
-        if (owner == baseOwner) {
-            const auto event = findEvent(name);
-            if (event != legacyEvents.end() && !usesStatelessSeed(*event)) return {};
-        }
+        if (legacy && owner == openingScheduleOwner && !legacy->allowsNamedEvent(name)) return {};
         auto handler = std::string(owner) + ":events." + std::string(name);
         if (seededEvents.contains(handler) || !content.providers().contains(handler) || hasPackEvent(owner, name))
             return {};
@@ -427,56 +484,18 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::exception_ptr seedFailure;
     bool preparing = false;
-    const auto verifyPhase = [&] {
-        if (!preparing) throw std::runtime_error("World schedule is inactive");
-    };
     std::vector<ScriptHostFunction> hosts;
-    if (usesLegacyRegistration) {
-        const auto requestedRegistration = [&](const ScriptValue &name) -> const OpeningEvent & {
-            verifyPhase();
-            const auto entry = legacyMissing.find(std::get<std::string>(name));
-            if (entry == legacyMissing.end() || !canSeed(*entry->second))
-                throw std::runtime_error("Unavailable world event registration");
-            return *entry->second;
-        };
-        const auto registerArgs = selectsDeadlines ? std::vector{String, Integer} : std::vector{String};
-        hosts.push_back({"register", registerArgs, Nil, [&, requestedRegistration](auto args) -> ScriptValue {
-            const auto &event = requestedRegistration(args[0]);
-            std::uint32_t date = 0;
-            if (selectsDeadlines) {
-                const auto chosen = std::get<std::int64_t>(args[1]);
-                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && event.name != fineDueEvent) ||
-                    (event.name == loanInterestEventName && chosen != *state.loanInterestNext))
-                    throw std::runtime_error("Invalid opening world event deadline");
-                date = static_cast<std::uint32_t>(chosen);
-            }
-            legacyMissing.erase(event.name);
-            requests.push_back({&event, date});
-            return {};
-        }});
-        if (selectsDeadlines) {
-            hosts.push_back({"deadline", {String, Boolean}, Integer, [&, requestedRegistration](auto args) -> ScriptValue {
-                const auto &event = requestedRegistration(args[0]);
-                try {
-                    return std::int64_t(legacyOpeningDeadline(content, state, event.name, std::get<bool>(args[1]),
-                                                              cancellation).value_or(0));
-                } catch (const ScriptError &) {
-                    seedFailure = std::current_exception();
-                    throw;
-                }
-            }});
-        }
-    }
+    if (legacy) legacy->bind(hosts, requests, preparing, seedFailure, cancellation);
     if (selectsDeadlines) {
         hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
-            verifyPhase();
+            verifySchedulePreparation(preparing);
             return std::int64_t(state.date);
         }});
     }
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
-            verifyPhase();
-            const auto target = requirePackBehavior(std::get<std::string>(args[0]), baseOwner, selected.provider,
+            verifySchedulePreparation(preparing);
+            const auto target = requirePackBehavior(std::get<std::string>(args[0]), openingScheduleOwner, selected.provider,
                                                     "Unavailable opening cadence");
             try {
                 return eventCadence(content, target, state.date, std::get<bool>(args[1]),
@@ -496,20 +515,19 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }
         if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v8")) {
             hosts.push_back({"interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
-                verifyPhase();
+                verifySchedulePreparation(preparing);
                 return std::int64_t(*state.loanInterestNext);
             }});
         }
         hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
-            verifyPhase();
+            verifySchedulePreparation(preparing);
             auto seed = missingStateless(std::get<std::string>(args[0]));
             const auto &payload = std::get<std::string>(args[1]);
             const auto date = std::get<std::int64_t>(args[2]);
             if (!seed || date < 0 || date > UINT32_MAX)
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
-            const bool baseEvent = seed->owner == baseOwner;
-            const auto event = baseEvent ? findEvent(seed->name) : legacyEvents.end();
-            if (event != legacyEvents.end() && !canSeed(*event))
+            const bool baseEvent = seed->owner == openingScheduleOwner;
+            if (legacy && baseEvent && !legacy->eligible(seed->name))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             const bool finePhase = baseEvent && seed->name == fineDueEvent;
             const bool interest = baseEvent && seed->name == loanInterestEventName;
@@ -529,12 +547,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     if (selectsFromFacts) {
         hosts.push_back({"missing", {String}, Boolean, [&](auto args) -> ScriptValue {
-            verifyPhase();
+            verifySchedulePreparation(preparing);
             const auto &name = std::get<std::string>(args[0]);
-            return legacyMissing.contains(name) || missingStateless(name).has_value();
+            return (legacy && legacy->missing(name)) || missingStateless(name).has_value();
         }});
         hosts.push_back({"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
-            verifyPhase();
+            verifySchedulePreparation(preparing);
             const auto &name = std::get<std::string>(args[0]);
             if (name == "growth-seed-allowed") return growthSeedAllowed();
             const auto fact = facts.find(name);
@@ -543,9 +561,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         }});
     } else {
         hosts.push_back({"available", {String}, Boolean, [&](auto args) -> ScriptValue {
-            verifyPhase();
-            const auto entry = legacyMissing.find(std::get<std::string>(args[0]));
-            return entry != legacyMissing.end() && canSeed(*entry->second);
+            verifySchedulePreparation(preparing);
+            const auto &name = std::get<std::string>(args[0]);
+            return legacy->missing(name) && legacy->eligible(name);
         }});
     }
     auto rule = content.activate(target, std::move(hosts), cancellation);
@@ -557,19 +575,10 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         throw;
     }
     for (auto &[event, requestedDate] : requests) {
-        if (auto *stateless = std::get_if<PackEvent>(&event)) {
-            if (stateless->owner == baseOwner && stateless->name == fineDueEvent)
-                queue.missionDueEnabled = requestedDate != 0;
-            if (requestedDate) queue.insertPack(requestedDate, std::move(*stateless));
-            continue;
-        }
-        const auto &legacy = *std::get<const OpeningEvent *>(event);
-        auto date = requestedDate;
-        if (!selectsDeadlines)
-            date = legacyOpeningDeadline(content, state, legacy.name, newWorld, cancellation).value_or(0);
-        if (legacy.name == fineDueEvent) queue.missionDueEnabled = date != 0;
-        if (!date) continue;
-        queue.insertPack(date, {"hacker-elite", std::string(legacy.name), "", true});
+        const auto date = requestedDate ? *requestedDate : legacy->deadline(event.name, newWorld, cancellation).value_or(0);
+        if (event.owner == openingScheduleOwner && event.name == fineDueEvent)
+            queue.missionDueEnabled = date != 0;
+        if (date) queue.insertPack(date, std::move(event));
     }
     selectPlotSceneDispatch(content, queue);
     preparePackSimulations(content, queue, state.date, cancellation);
