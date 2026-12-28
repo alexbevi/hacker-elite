@@ -11,6 +11,7 @@
 #include "game/session_creation.h"
 #include <algorithm>
 #include <bit>
+#include <exception>
 #include <set>
 #include <type_traits>
 
@@ -222,6 +223,62 @@ std::unique_ptr<BehaviorInstance> activateMailHeadChoice(const ContentSet &conte
         throw std::runtime_error("Invalid mail head choice contract");
     return content.activate(target, {}, cancellation);
 }
+bool processCampaignReport(const ContentSet &content, const std::function<PlotReply()> &contact,
+                           const std::function<void()> &settle, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.campaign-report-flow";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto entry = exports.find("run");
+    if (selected.declaration.stateSchema || exports.size() != 1 || entry == exports.end() ||
+        !entry->second.arguments.empty() || entry->second.result != Boolean)
+        throw std::runtime_error("Invalid campaign report flow contract");
+
+    enum class Phase { Ready, Fallthrough, Retained, Settled };
+    auto phase = Phase::Ready;
+    std::exception_ptr childFailure;
+    const auto invokeChild = [&](auto action) {
+        return [&, action](auto) -> ScriptValue {
+            try {
+                return action();
+            } catch (...) {
+                childFailure = std::current_exception();
+                throw;
+            }
+        };
+    };
+    try {
+        auto flow = content.activate(target, {
+            {"campaign_contact", {}, String, invokeChild([&]() -> ScriptValue {
+                if (phase != Phase::Ready) throw std::runtime_error("Campaign report already evaluated");
+                const auto result = contact();
+                if (result.retain) {
+                    phase = Phase::Retained;
+                    return "retain";
+                }
+                if (result.handled) {
+                    phase = Phase::Settled;
+                    return "handled";
+                }
+                phase = Phase::Fallthrough;
+                return "ordinary";
+            })},
+            {"settle_ordinary", {}, Nil, invokeChild([&]() -> ScriptValue {
+                if (phase != Phase::Fallthrough) throw std::runtime_error("Campaign report cannot settle out of order");
+                settle();
+                phase = Phase::Settled;
+                return {};
+            })},
+        }, cancellation);
+        const auto consume = std::get<bool>(flow->invoke("run", {}, cancellation));
+        if (phase == Phase::Fallthrough || consume != (phase == Phase::Settled))
+            throw std::runtime_error("Campaign report flow returned a contradictory disposition");
+        return consume;
+    } catch (const ScriptError &error) {
+        if (childFailure) std::rethrow_exception(childFailure);
+        throw ScriptError(error.reason, "Campaign report flow evaluation failed");
+    }
+}
 void captureMissingClaims(const ContentSet &content, const SessionState &state, std::string_view locale,
                           SessionDraft &draft) {
     for (const auto &mission : state.missions)
@@ -415,15 +472,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                     throw std::runtime_error("Queued mailbox is unavailable in the selected world");
                 submission = {queued->sender, mailbox, queued->draft};
             }
-            bool handled = false;
-            if (dispatchPlot) {
-                const auto scope = orderedPlot ? PlotReplyScope::Mode::Contact : PlotReplyScope::Mode::Combined;
-                const auto result = runPlotReply(*_content, after, mailbox, submission.draft, _cancellation, {scope});
-                if (result.retain) continue;
-                prepared.plot.merge(result.effects);
-                handled = result.handled;
-            }
-            if (!handled) {
+            const auto settleOrdinary = [&] {
                 if (fromInbox) captureMissingClaims(*_content, after, "en", submission.draft);
                 auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
                 AppliedMail applied;
@@ -488,6 +537,17 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 applyMailEffects(after, *result, applied);
                 prepared.completed += static_cast<std::uint32_t>(result->completed.size());
                 applyMailReplies(after, std::move(result->responses));
+            };
+            if (dispatchPlot) {
+                const auto contact = [&] {
+                    const auto scope = orderedPlot ? PlotReplyScope::Mode::Contact : PlotReplyScope::Mode::Combined;
+                    auto result = runPlotReply(*_content, after, mailbox, submission.draft, _cancellation, {scope});
+                    if (!result.retain) prepared.plot.merge(result.effects);
+                    return result;
+                };
+                if (!processCampaignReport(*_content, contact, settleOrdinary, _cancellation)) continue;
+            } else {
+                settleOrdinary();
             }
             if (fromInbox) {
                 // Child effects may replace the private state. Resolve the inbox again.

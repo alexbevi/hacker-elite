@@ -938,6 +938,18 @@ route or provider failure discards the private sweep. The default invokes the
 available provider. When contact is unavailable it retains the ARC and Arunmor
 addresses and sends other addresses to ordinary settlement.
 
+A campaign route runs the selected
+[`world.campaign-report-flow`](../../packs/hacker-elite/src/game/campaign/report_flow.lua),
+which exports `run() -> boolean` with a null state schema. Its
+`host.campaign_contact() -> string` evaluates the captured report once.
+It returns `handled`, `retain`, or `ordinary`. An ordinary outcome requires
+one call to `host.settle_ordinary()` before the flow returns. The flow returns
+true after contact handling or ordinary settlement to consume the head, and
+false to retain it before contact or after a retain outcome. C++ checks that
+disposition against the completed operations and discards the private sweep on
+invalid sequencing or a child failure. An ordinary route goes directly to
+settlement.
+
 When a selected `hacker-elite:world.plot-reply` provider declares
 `plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.

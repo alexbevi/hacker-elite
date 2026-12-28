@@ -235,6 +235,14 @@ def other_fixtures(root, base, model):
         ('route-retain', 'world.plot-mail-routing', None, 'return {route=function() return "retain" end}'),
         ('route-failure', 'world.plot-mail-routing', None,
          'return {route=function() error("incoming-private-marker") end}'),
+        ('report-hold', 'world.campaign-report-flow', None, 'return {run=function() return false end}'),
+        ('report-incomplete', 'world.campaign-report-flow', None,
+         'return {run=function() assert(host.campaign_contact() == "ordinary"); return false end}'),
+        ('report-failure', 'world.campaign-report-flow', None, """return {run=function()
+            assert(host.campaign_contact() == "ordinary")
+            host.settle_ordinary()
+            error("incoming-private-marker")
+        end}"""),
         ('legacy-contact', 'world.plot-reply', 'plot-reply-v13',
          'return {handle=function() error("contact requires an assignment") end}'),
     ]:

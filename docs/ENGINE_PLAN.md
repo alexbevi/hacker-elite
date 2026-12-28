@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move campaign and ordinary mail sequencing into Lua.**
-Let the selected flow request contact evaluation and ordinary settlement
-through checked operations. Preserve handler deferral, assignment scan order,
-and atomic consumption of the selected report.
+**Move ordinary file-claim consequences into Lua.**
+Let the mail rule request the captured investigation consequence before
+completing an ALL-file assignment. Preserve legacy provider behavior, reward
+order, and rollback of the queued investigation.
 
 ## Desktop and core simulation priorities
 

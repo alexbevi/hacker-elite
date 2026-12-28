@@ -336,6 +336,16 @@ void campaignMailFallback(const ContentSet &content, SessionState input, const a
         require(after.plotPhase == phase && after.campaignState == world.campaignState &&
                     after.worldSchedule == restored.worldSchedule && after.randomSeed == world.randomSeed,
                 "Ordinary fallthrough changed the campaign or used a draw");
+        if (std::string_view(recipient) == arc && phase == PlotScene{1, 1}) {
+            const auto before = encodeSessionRecord(restored, content);
+            for (const auto *name : {"report-incomplete", "report-failure"}) {
+                const auto failedFlow = select(name);
+                SessionMail rejected(failedFlow);
+                rejects([&] { (void)rejected.prepare(restored); });
+                require(encodeSessionRecord(restored, content) == before,
+                        "A failed campaign report flow changed accepted mail or settlement");
+            }
+        }
         if (std::string_view(recipient) == arc && phase == PlotScene{2, 2}) {
             const auto ordinary = select("route-ordinary");
             const auto settled = SessionMail(ordinary).prepare(restored);
@@ -343,7 +353,7 @@ void campaignMailFallback(const ContentSet &content, SessionState input, const a
                         settled.state.mail->pending == std::vector{pending.back()} && settled.state.missions.empty() &&
                         settled.state.campaignState == world.campaignState && settled.state.worldSchedule == restored.worldSchedule,
                     "Replacement routing did not settle only the ordinary claim");
-            for (const auto *name : {"route-retain", "legacy-contact"}) {
+            for (const auto *name : {"route-retain", "legacy-contact", "report-hold"}) {
                 const auto retained = select(name);
                 require(SessionMail(retained).prepare(restored).state.sameWorld(restored),
                         "Retained campaign report changed the saved candidate");
