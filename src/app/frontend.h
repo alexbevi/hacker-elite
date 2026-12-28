@@ -178,8 +178,9 @@ private:
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
     PublicServerForm *publicForm(std::string_view operation) const;
-    std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, std::uint32_t now);
-    void enterPublicForm(const std::string &operation, std::uint32_t now);
+    std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, const ContentSet &views,
+                                                       std::uint32_t now);
+    void enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
     bool selectPublicTransition(std::string_view event, std::string_view operation);
     void applyPublicRequest(PublicServerForm::Destination &request, std::uint32_t now);

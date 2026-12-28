@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let a standalone loading destination continue to the public server.**
-Use the pack's form navigation to enter a registered public-server page with
-the existing onboarding host. Check that a standalone landing can continue
-to About and that direct registration still requires Membership.
+**Let Lua choose the command delivery phase for Desktop panes.**
+Use the registered pane identity and snapshot to select the delivery phase
+when the pane is installed. Preserve the default Connection Analysis, Finance
+and other pane order. Verify a replacement can move a pane's delivery without
+changing its controls or bypassing its checked commands.
 
 ## Desktop and core simulation priorities
 

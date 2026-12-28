@@ -590,7 +590,7 @@ void Frontend::leaveSequence(const LoadingSequence &sequence, SequenceExit exit,
             return;
         }
         if (PublicServerForm::acceptsPage(sequence.operation(), target)) {
-            enterPublicForm(target, now);
+            enterPublicForm(target, menuViews(target), now);
             return;
         }
         if (&sequence != _loading.get() || target.starts_with(PublicServerForm::pagePrefix))
@@ -652,18 +652,23 @@ PublicServerForm *Frontend::about() const { return publicForm(PublicServerForm::
 PublicServerForm *Frontend::publicMenu() const { return publicForm(PublicServerForm::menu); }
 PublicServerForm *Frontend::membership() const { return publicForm(PublicServerForm::membership); }
 
-std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string &operation, std::uint32_t now) {
-    return std::make_unique<PublicServerForm>(*_renderer, *_shared, menuViews(operation), now, PublicServerPageHost{},
+std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string &operation, const ContentSet &views,
+                                                            std::uint32_t now) {
+    return std::make_unique<PublicServerForm>(*_renderer, *_shared, views, now, PublicServerPageHost{},
                                              operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
 }
 
-void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) {
+void Frontend::enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now) {
     try {
-        auto next = preparePublicForm(operation, now);
-        if (_loading || _connection || _boot) {
+        if (_menu && !PublicServerForm::acceptsPage({}, operation))
+            throw std::runtime_error("Invalid public server entry destination");
+        auto next = preparePublicForm(operation, views, now);
+        if (_loading || _connection || _boot || _menu) {
+            next->draw();
             finishAutosave();
             retireOnboarding();
             prepareOpeningMenus(now);
+            _menu.reset();
         }
         _publicScreen = std::move(next);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", operation.c_str());
@@ -727,7 +732,8 @@ void Frontend::applyPublicRequest(PublicServerForm::Destination &request, std::u
     std::visit([&](auto &value) {
         using Request = std::remove_cvref_t<decltype(value)>;
         if constexpr (std::is_same_v<Request, PublicServerForm::Route>) {
-            if (selectPublicTransition("page", "open-page")) enterPublicForm(value.operation, now);
+            if (selectPublicTransition("page", "open-page"))
+                enterPublicForm(value.operation, menuViews(value.operation), now);
         } else if constexpr (std::is_same_v<Request, PublicServerForm::Login>) {
             if (selectPublicTransition("login", "login")) enterLogin(now);
         } else if constexpr (std::is_same_v<Request, GatewaySelection>) {
@@ -785,7 +791,7 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
 void Frontend::enterGateway(std::uint32_t now) {
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
-        auto next = preparePublicForm(PublicServerForm::gateway, now);
+        auto next = preparePublicForm(PublicServerForm::gateway, menuViews(PublicServerForm::gateway), now);
         prepareOpeningMenus(now);
         if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
@@ -870,7 +876,8 @@ void Frontend::publishGatewayConnection(PreparedGatewayConnection next) {
 }
 
 Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(CheckpointDestination destination, std::uint32_t now) {
-    if (destination == CheckpointDestination::Explanation) return preparePublicForm(PublicServerForm::selected, now);
+    if (destination == CheckpointDestination::Explanation)
+        return preparePublicForm(PublicServerForm::selected, menuViews(PublicServerForm::selected), now);
     if (destination == CheckpointDestination::Connection) return prepareGatewayConnection(now);
     throw std::logic_error("Gateway selection requires a public onboarding scene");
 }
@@ -1462,6 +1469,8 @@ bool Frontend::navigateForm(FormScreen &source, const SDL_Event &event, std::uin
     const auto destination = source.navigate(event, now);
     if (destination.empty()) return false;
     if (destination == "login") enterLogin(now);
+    else if (&source == _menu.get() && destination.starts_with(PublicServerForm::pagePrefix))
+        enterPublicForm(destination, source.form.content(), now);
     else openStandaloneForm(destination, source.form.content(), now);
     return true;
 }

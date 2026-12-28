@@ -213,9 +213,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto menu = routed("startup-form");
         std::shared_ptr<Button> retained;
+        const auto publicPage = [&]() -> const PublicServerForm * {
+            if (menu.about()) return menu.about();
+            if (menu.publicMenu()) return menu.publicMenu();
+            if (menu.membership()) return menu.membership();
+            return menu.registration();
+        };
         const auto controls = [&]() -> const ButtonManager & {
             if (menu.loading()) return menu.loading()->buttons;
             if (menu.menu()) return menu.menu()->buttons;
+            if (const auto *page = publicPage()) return page->buttons;
             require(menu.login(), "No loading scenario controls");
             return menu.login()->controls.buttons;
         };
@@ -226,6 +233,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"screen", {}, String, [&](Args) -> std::string {
                 if (menu.loading()) return std::string(menu.loading()->operation());
                 if (menu.menu()) return std::string(menu.menu()->form.operation());
+                if (const auto *page = publicPage()) return std::string(page->routeName());
                 return menu.login() ? "login" : "";
             }},
             {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
@@ -242,6 +250,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"retained", {}, Boolean, [&](Args) { return controls().contains(retained); }},
             {"finish_loading", {Integer}, Nil, [&](Args args) -> ScriptValue {
                 Test::finishInitialLoading(menu, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                menu.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
                 return {};
             }},
             {"failed", {}, Boolean, [&](Args) { return menu.failed(); }},

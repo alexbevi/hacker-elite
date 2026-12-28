@@ -2320,6 +2320,13 @@ retires the sequence, drops undrained cues and clears any live registration
 or session. The next queued input goes to the new screen. See the
 [replacement routes](../../tests/fixtures/view-packs/membership/src/app/main.lua).
 
+A standalone loading destination can continue onboarding with
+`host.command("open", operation)` targeting a registered public-server page.
+Frontend resolves the page with the standalone form's accepted view selection,
+prepares its first frame, and uses the same opening-world preparation as the
+bundled loading exit. The Membership requirement still applies to registration.
+A rejected page keeps the standalone controls and allows retry.
+
 The retained [gateway connection flow](../../packs/hacker-elite/src/app/gateway_connection_flow.lua)
 receives `handle(event, checkpoint)` before acting on `return`, `complete`,
 or `retry`. The checkpoint is `selected`, `connected`, or `missing`.
