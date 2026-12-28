@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Compose the Log Modifier editor in Lua.**
-Let the view arrange field backgrounds, labels and editable text as an ordered
-set of draw operations. Keep clipping, text input and focus native. Verify
-that changing the composition during reload preserves the draft and focus.
+**Move Log Modifier editor command bindings into Lua.**
+Let the layout associate an editor control with a checked command. Preserve
+the stock type and submit behavior. Verify that a live replacement can
+change a binding without replacing the draft or leaving an old callback active.
 
 ## Desktop and core simulation priorities
 

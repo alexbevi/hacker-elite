@@ -372,6 +372,19 @@ return {open = empty, handle = empty, compose = compose}
         }
         write_json(modifier / (name + ".json"), type_manifest)
         (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
+    drawing_manifest = json.loads((modifier / "replacement.json").read_text())
+    drawing = (base / model["views"]["log-modifier-editor-drawing"]["script"]).read_text()
+    drawing = drawing.replace('{"panel", "from", "data", "type", "submit"}',
+                              '{"from", "data", "type", "submit", "panel"}')
+    for name, composition in (
+        ("panel-over-fields", drawing),
+        ("bad-editor-drawing", drawing.replace("  host.editable_text()", "  if not destination then host.editable_text() end")),
+    ):
+        drawing_manifest["views"]["drawing"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:log-modifier-editor-drawing",
+        }
+        write_json(modifier / (name + ".json"), drawing_manifest)
+        (modifier / (name + ".lua")).write_text(composition, encoding="utf-8")
     editor_policy_manifest = json.loads((modifier / "replacement.json").read_text())
     for name, policy in (
         ("restricted-input", """

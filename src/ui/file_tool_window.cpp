@@ -17,6 +17,7 @@
 #include <map>
 #include <span>
 #include <sstream>
+#include <variant>
 #include <vector>
 
 namespace HackerElite {
@@ -334,6 +335,33 @@ enum EditorControl : std::size_t { Panel, From, Data, Type, Submit, EditorContro
 constexpr std::array<std::string_view, EditorControlCount> editorRoles{"panel", "from", "data", "type", "submit"};
 enum EditorLabel : std::size_t { FromLabel, DetailsLabel, ToLabel, TypeLabel, TypeValue, SubmitLabel, EditorLabelCount };
 constexpr std::array<std::string_view, EditorLabelCount> editorLabels{"from", "details", "to", "type", "type-value", "submit"};
+
+enum class EditorSurface { EditableText };
+using EditorDraw = std::variant<EditorControl, EditorLabel, EditorSurface>;
+
+std::vector<EditorDraw> prepareEditorDrawing(const ContentSet &views, bool destination) {
+    using enum ScriptKind;
+    std::vector<EditorDraw> drawing;
+    const auto append = [&](EditorDraw operation) {
+        if (std::ranges::find(drawing, operation) != drawing.end())
+            throw std::runtime_error("Repeated file editor drawing operation");
+        drawing.push_back(operation);
+        return ScriptValue{};
+    };
+    const std::array<ScriptValue, 1> facts{destination};
+    const auto result = views.invokeView("hacker-elite:log-modifier-editor-drawing", "compose", facts, {
+        {"fill", {String}, Nil, [&](auto args) {
+            return append(static_cast<EditorControl>(roleIndex(editorRoles, ViewArguments::string(args[0]))));
+        }},
+        {"label", {String}, Nil, [&](auto args) {
+            return append(static_cast<EditorLabel>(roleIndex(editorLabels, ViewArguments::string(args[0]))));
+        }},
+        {"editable_text", {}, Nil, [&](auto) { return append(EditorSurface::EditableText); }},
+    });
+    if (result != "editor" || std::ranges::find(drawing, EditorDraw{EditorSurface::EditableText}) == drawing.end())
+        throw std::runtime_error("Incomplete file editor drawing");
+    return drawing;
+}
 
 struct EditorLayout {
     std::array<SDL_Rect, EditorControlCount> controls{};
@@ -821,6 +849,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         EditorLayout layout;
         std::array<std::string, EditorLabelCount> labels;
         std::array<std::string, 9> types;
+        std::array<std::vector<EditorDraw>, 2> drawing;
         std::unique_ptr<ScriptProgram> inputPolicy;
     };
     std::optional<EditorView> editorView;
@@ -876,7 +905,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         auto policy = views.activateView("hacker-elite:log-modifier-editor-input");
         static const std::array<std::string, 1> exports{"accept"};
         policy->requireExports(exports);
-        EditorView result{layout, {}, {}, std::move(policy)};
+        EditorView result{layout, {}, {}, {prepareEditorDrawing(views, false), prepareEditorDrawing(views, true)},
+                          std::move(policy)};
         const auto label = [&](const std::string &key, SDL_Rect bounds) {
             const auto selected = views.viewText(layoutTarget, locale, key);
             const auto &text = selected.message.text;
@@ -1042,37 +1072,36 @@ struct FileToolWindow::State final : FileToolPresentation,
             paint(*button.caption, bounds.x + inset, bounds.y + button.offset.y, bounds.w - inset);
         }
     }
+    void fillEditorControl(EditorControl role) {
+        const auto &layout = editorView->layout;
+        auto color = layout.background;
+        if (role != Panel)
+            color = buttons.state(editor[role]) == ButtonState::Normal ? layout.field : layout.active;
+        const auto &rect = editor[role]->bounds;
+        check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
+        const SDL_FRect area{float(rect.x), float(rect.y), float(rect.w), float(rect.h)};
+        check(SDL_RenderFillRect(&renderer, &area));
+    }
+    void drawEditorLabel(EditorLabel role) {
+        const auto &view = *editorView;
+        const auto &text = role == TypeValue ? editor[Type]->caption : view.labels[role];
+        const auto &orig = editor[Panel]->bounds;
+        auto bounds = view.layout.labels[role];
+        bounds.x += orig.x;
+        bounds.y += orig.y;
+        const auto box = prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small);
+        const RestoreClip clip(&renderer);
+        check(SDL_SetRenderClipRect(&renderer, &bounds));
+        shaped.drawShaped(box.lines.front().shaped.runs, bounds.x, bounds.y + 13, view.layout.ink, 255);
+    }
     void drawEditor() {
         if (!input) return;
         const auto &view = *editorView;
-        const auto &layout = view.layout;
-        auto fill = [&](const SDL_Rect &rect, const Rgb &color) {
-            check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
-            const SDL_FRect area{float(rect.x), float(rect.y), float(rect.w), float(rect.h)};
-            check(SDL_RenderFillRect(&renderer, &area));
-        };
-        fill(editor[Panel]->bounds, layout.background);
-        for (const auto index : {From, Data, Type, Submit})
-            fill(editor[index]->bounds, buttons.state(editor[index]) == ButtonState::Normal ?
-                layout.field : layout.active);
-        const auto &orig = editor[Panel]->bounds;
-        const auto draw = [&](EditorLabel role, const std::string &text) {
-            auto bounds = layout.labels[role];
-            bounds.x += orig.x;
-            bounds.y += orig.y;
-            const auto box = prepareTextLine(data, text, locale, "file-tool.editor", fonts,
-                bounds, FontRole::Small);
-            check(SDL_SetRenderClipRect(&renderer, &bounds));
-            shaped.drawShaped(box.lines.front().shaped.runs, bounds.x, bounds.y + 13, layout.ink, 255);
-        };
-        const auto detail = layout.destinationLabel[editedType + 1] ? ToLabel : DetailsLabel;
-        draw(FromLabel, view.labels[FromLabel]);
-        draw(detail, view.labels[detail]);
-        draw(TypeLabel, view.labels[TypeLabel]);
-        draw(TypeValue, editor[Type]->caption);
-        draw(SubmitLabel, editor[Submit]->caption);
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        input->draw(now / 1000);
+        for (const auto &operation : view.drawing[view.layout.destinationLabel[editedType + 1]]) {
+            if (const auto *control = std::get_if<EditorControl>(&operation)) fillEditorControl(*control);
+            else if (const auto *label = std::get_if<EditorLabel>(&operation)) drawEditorLabel(*label);
+            else input->draw(now / 1000);
+        }
     }
     void frame(Caption &value, int extent) {
         value.text = value.reveal->text();

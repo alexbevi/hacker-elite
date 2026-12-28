@@ -478,6 +478,17 @@ and checked submission.
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
 | `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. The boolean chooses whether the second field uses the `to` or `details` label. |
 
+The [editor drawing view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_drawing.lua)
+exports `open`, `handle` and `compose`. The adapter calls `compose(destination)`
+for both values of the type's destination-label flag and caches the draw lists.
+Call `host.fill(role)` with a declared panel or control, `host.label(role)`
+with a declared label, and `host.editable_text()` to draw both native text
+fields with their caret and composition preview. Draw calls are applied in
+declaration order. Include editable text exactly once and use each fill or
+label at most once. Return `"editor"`. The bundled view draws backgrounds
+first, then labels, then editable text. The adapter owns text shaping,
+clipping, focus and draft lifetime. An invalid list rejects the reload.
+
 The [editor type view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_types.lua)
 receives all nine type IDs in layout declaration order through `compose`. It
 calls `host.next_type(current, successor)` once for each current ID and returns

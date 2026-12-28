@@ -71,6 +71,32 @@ local function reload()
   assert(host.caption(submit) == "Apply draft")
   assert(host.rgb(x + 4, y + 4) == 0x23365a)
   cycle_forward("Transfer received", "Transfer sent")
+
+  local field_x = host.bounds(source, "x") + host.bounds(source, "w") - 4
+  local field_y = host.bounds(source, "y") + 3
+  host.mouse(source, true)
+  host.mouse(source, false)
+  assert(host.rgb(field_x, field_y) == 0x444867, "Expected the active field to cover the panel")
+
+  host.select_manifest("modifier-layout", "panel-over-fields")
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and not host.modal())
+  draft_is_intact()
+  assert(host.rgb(field_x, field_y) == 0x23365a, "Expected the panel to cover the field background")
+  local before = host.caption(source)
+  host.key("End", false)
+  host.text_input("8")
+  assert(host.caption(source) == before .. "8", "Composition reload lost input focus")
+  host.key("Backspace", false)
+  draft_is_intact()
+
+  local accepted = host.control(progress)
+  host.select_manifest("modifier-layout", "bad-editor-drawing")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Incomplete file editor drawing"))
+  host.dismiss()
+  assert(host.control(progress) == accepted and host.rgb(field_x, field_y) == 0x23365a)
+  draft_is_intact()
   return nil
 end
 

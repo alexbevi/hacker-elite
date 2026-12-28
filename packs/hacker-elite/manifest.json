@@ -382,6 +382,7 @@
     "log-modifier-phase-caption": { "script": "src/ui/tasks/log_modifier_phase_caption.lua" },
     "log-modifier-editor-visibility": { "script": "src/ui/tasks/log_modifier_editor_visibility.lua" },
     "log-modifier-editor-types": { "script": "src/ui/tasks/log_modifier_editor_types.lua" },
+    "log-modifier-editor-drawing": { "script": "src/ui/tasks/log_modifier_editor_drawing.lua" },
     "log-modifier-editor-input": { "script": "src/ui/tasks/log_modifier_editor_input.lua" },
     "log-modifier-window": { "script": "src/ui/tasks/log_modifier.lua", "imports": ["file_tool_window"] },
     "log-deleter-window": { "script": "src/ui/tasks/log_deleter.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
