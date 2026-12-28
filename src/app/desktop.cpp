@@ -1137,7 +1137,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     installComputerMenu();
 }
-void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &) {
+void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &failure) {
     const auto &account = action.account;
     const auto &current = _session->state()->account;
     const bool selected = account.bank == current.bank && account.number == current.number;
@@ -1151,7 +1151,7 @@ void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &) {
         finance->preflight(change.state());
         _session->commitSecurity(change);
     } else if (selected && accountAvailable()) {
-        startAccountDial();
+        startAccountDial(failure);
     } else {
         showNavigationMessage("desktop.destination.unavailable");
     }
@@ -1205,7 +1205,7 @@ void Desktop::handleAction(ExpandedMapAction action, FailureRoute &failure) {
         if (destination() == Destination::Unavailable) {
             showNavigationMessage("desktop.destination.unavailable");
         } else {
-            installDial(nullptr, {}, nullptr);
+            installDial(nullptr, {}, nullptr, failure);
         }
         break;
     case ExpandedMapAction::Disconnect:
@@ -1218,14 +1218,14 @@ void Desktop::handleAction(LanNodePassword, FailureRoute &) {
         throw std::logic_error("LAN node password requires its current node");
     installPasswordScreen(_now);
 }
-void Desktop::handleAction(const LinkRequest &link, FailureRoute &) {
+void Desktop::handleAction(const LinkRequest &link, FailureRoute &failure) {
     requireReleasedLink(link);
     if (destination(link.key) == Destination::Unavailable) {
         showNavigationMessage("desktop.destination.unavailable");
         return;
     }
     auto connection = prepareDialDisconnect();
-    installDial(&link, {}, &connection);
+    installDial(&link, {}, &connection, failure);
 }
 void Desktop::handleAction(DialCompletion, FailureRoute &) {
     if (!_finishingDial || _session->state()->connected)
@@ -1485,11 +1485,11 @@ Desktop::Connection Desktop::prepareDialDisconnect() {
             _map->connectionCaption(false), model.connected,
             _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)};
 }
-void Desktop::startAccountDial() {
+void Desktop::startAccountDial(FailureRoute &failure) {
     const auto &model = *_session->state();
     AccountIdentity account{model.profile.registration.name, model.account.bank, model.account.number};
     auto connection = prepareDialDisconnect();
-    installDial(nullptr, std::move(account), &connection);
+    installDial(nullptr, std::move(account), &connection, failure);
 }
 Desktop::Connection Desktop::prepareAccountConnection() {
     if (!_dialAccount || !matchesAccount(*_dialAccount))
@@ -2681,7 +2681,8 @@ void Desktop::installPublic(std::optional<PublicNavigation> page, std::uint32_t 
     if (_dialler)
         _dialler->raise();
 }
-void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection) {
+void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection,
+                          FailureRoute &failure) {
     prepareNavigationPublication();
     if (!live())
         throw std::runtime_error("Dial source changed before publication");
@@ -2692,6 +2693,7 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
         throw std::runtime_error("Dial source changed before publication");
 
     auto mode = DialMode::Map;
+    std::string source = "map";
     std::string target;
     if (connection) {
         if (route != connection->before || model.connected != connection->connectedBefore)
@@ -2701,19 +2703,33 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
             if (destination(link->key) == Destination::Unavailable)
                 throw std::runtime_error("Quick-link source changed before publication");
             mode = DialMode::Link;
+            source = "saved-link";
             target = link->key;
         } else if (account) {
             if (!matchesAccount(*account))
                 throw std::runtime_error("Account source changed before publication");
             mode = DialMode::Account;
+            source = "account";
             target = account->bank;
         }
+    }
+
+    bool collapse;
+    try {
+        const std::array<ScriptValue, 2> args{std::move(source), _expandedActive};
+        const auto presentation = _shared->content->activateView("hacker-elite:desktop-dialler-launch");
+        const auto action = std::get<std::string>(presentation->invoke("handle", args));
+        collapse = action == "collapse";
+        if ((collapse && !_expandedActive) || (!collapse && action != "keep"))
+            throw std::runtime_error("Invalid dial launch presentation");
+    } catch (const std::exception &) {
+        failure = FailureRoute::Desktop;
+        throw std::runtime_error("Dial launch presentation selection failed");
     }
 
     std::vector<std::shared_ptr<Button>> removed =
         _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    const bool collapse = _expandedActive && mode != DialMode::Account;
     if (collapse) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());

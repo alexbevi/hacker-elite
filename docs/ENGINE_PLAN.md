@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop dial launch presentation into Lua.**
-Let the selected view choose whether a map, saved-link or account dial
-collapses the expanded map. Keep source validation, candidate controls and
-connection publication in the host. Verify both map modes and preserve the
-previous page when a replacement launch fails.
+**Move dial completion routing into Lua.**
+Let the pack choose the checked arrival operation and unavailable feedback
+for completed map, saved-link and account dials. The host resolves live route
+and account authority and publishes the prepared destination. Verify
+an edited map route, a captured saved link and account handoff.
 
 ## Desktop and core simulation priorities
 

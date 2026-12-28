@@ -2253,6 +2253,16 @@ Returning an empty string without a wait from `handle` signals completion.
 See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
 
 The selected
+[`hacker-elite:desktop-dialler-launch`](../../packs/hacker-elite/src/app/desktop_dialler_launch.lua)
+view receives `handle(source, expanded)` after Desktop validates the dial
+source. Source is `map`, `saved-link` or `account`. Return `keep` to retain
+the current map or `collapse` when the map is expanded. The bundled view
+collapses for map and saved-link dials and retains the expanded map for
+account dials. An invalid choice reports an error before replacing the
+previous map, remote page or pending keypad. Desktop prepares and
+publishes the dial and its controls.
+
+The selected
 [`hacker-elite:desktop-dialler-completion`](../../packs/hacker-elite/src/app/desktop_dialler_completion.lua)
 view receives `handle(status, running, modal)` when the keypad has a ready
 completion or a failure. Status is `ready` or `failed`. Return `complete`

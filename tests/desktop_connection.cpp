@@ -580,6 +580,51 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Retired Desktop completed a dial or delivered into the next agent");
     }
 
+    for (const std::string_view name : {"keep-map-on-dial", "bad-dial-launch"}) {
+        auto shared = sharedData();
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / name}, &shared->data));
+        GameSession session;
+        const auto host = prepare(*shared, session);
+        auto &model = *session.state();
+        model.speed = 1;
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto previous = desktop.buttons().get("linksscreen_link 0");
+        const bool keep = name == "keep-map-on-dial";
+        std::shared_ptr<Button> pending;
+        if (!keep) {
+            click(desktop, "linksscreen_link 1", 100);
+            cache(desktop);
+            pending = desktop.buttons().get("dialler.number");
+            require(bool(pending), "Could not start the saved-link dial for rollback");
+        }
+        route(desktop, host, 200);
+        const auto planned = model.route;
+        const auto expanded = desktop.buttons().get("worldmap_largemap");
+        click(desktop, "worldmap_connect", 210);
+        require(expanded && desktop.buttons().get("worldmap_largemap") == expanded &&
+                    desktop.buttons().contains(previous) && model.route == planned && !model.connected,
+                "Dial launch changed the map, previous page, or route before completion");
+        if (keep) {
+            cache(desktop);
+            require(desktop.buttons().get("dialler.number") && !desktop.messages().visible() && !desktop.takeError(),
+                    "Dialler replacement could not retain the expanded map");
+        } else {
+            require(desktop.buttons().get("dialler.number") == pending && drain(desktop).empty() &&
+                        desktop.messages().visible() &&
+                        desktop.takeError() == "Desktop navigation: Dial launch presentation selection failed",
+                    "Rejected launch replaced the pending dial or failed to report the error");
+            desktop.messages().close();
+        }
+
+        finish(desktop);
+        const auto expected = keep ? planned : std::vector<std::string>{"127.0.0.1", "234.773.0.666"};
+        require(model.connected && model.route == expected && !desktop.buttons().get("worldmap_largemap") &&
+                    !desktop.buttons().get("dialler.number") && desktop.buttons().get("publicserver_message") &&
+                    !desktop.takeError(),
+                "Dial did not publish the selected connection through the retained map");
+    }
+
     for (const std::string_view name : {"hold-dial", "bad-dial-flow"}) {
         auto shared = sharedData();
         shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / name}, &shared->data));

@@ -53,6 +53,15 @@ local function handle(status, running, modal)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+    for name, result in (("keep-map-on-dial", "keep"), ("bad-dial-launch", "unavailable")):
+        pack = view_pack(root, "0.1.0", name, "desktop-dialler-launch")
+        (pack / "layout.lua").write_text(f"""
+local function handle(source, expanded)
+    if source == "map" and expanded then return "{result}" end
+    return "keep"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),
