@@ -418,13 +418,19 @@ the rule.
 | `target(string phase, boolean visible) -> boolean` | Optional compatibility export. A replacement work provider that declares it still owns target admission. |
 | `commit(number version, integer log_type) -> integer` | Return zero to decline an existing visible row or a positive signed-32 CPU cost. The default returns 50 for both versions. C++ captures the physical slot and submitted fields before work begins. |
 | `advance(integer remaining, integer units, boolean present, boolean connected) -> string` | Return idle to retain pending work, working to spend positive units below the remaining cost, or apply to produce a paired edit. Apply and working require a visible row and live connection. Lost-slot and disconnected end work for the corresponding missing fact after positive CPU allocation. Cancelled ends work without an edit. These result names are lowercase protocol values. |
-| `retire(integer units) -> boolean` | Optional. On a later visible CPU update, decide whether to remove a finished task. Returning false keeps the finished panel and its Close action available. The default rule and older replacements that omit this export retire on that update. |
+| `retire(integer units) -> boolean` | Optional compatibility export. A replacement work provider that declares it still owns the retirement decision. |
 
 The bundled work provider and replacements that omit `target` use the selected
 `hacker-elite:tasks.log-modifier-target` behavior. It uses the same export
 signature. The phases are `target`, `editing`, `working` and `finished`.
 The bundled Lua decision admits visible rows in target or editing. C++
 rejects admission without a visible row or during work or completion.
+
+The bundled work provider and replacements that omit `retire` use
+`hacker-elite:tasks.log-modifier-retire`. On each visible CPU update after
+completion, `retire(units)` receives the nonnegative CPU allocation. The
+bundled Lua rule returns true and C++ retires the task. A false result retains
+the completed panel and its Close action without processing more bank work.
 
 The default checks zero allocation, lost row, disconnection and elapsed work
 in that order. A valid apply updates only type, source and Data1 of the
@@ -448,9 +454,7 @@ Before applying an edit, C++ verifies the captured pair, connection and access
 epoch and preflights the status caption and visible Logs or statement. A replaced
 row or lost authority ends pending work. The [desktop task router](runtime.md#desktop-task-window-routing)
 decides whether Close cancels the task and discards its draft. A hidden task
-pauses. After completion, the task asks the selected rule whether to retire on
-each visible CPU update. A retained finished task has no further bank work.
-The registry removes a task on approval or checked Close.
+pauses.
 
 Raw banks retain their existing format. A current or additional Player
 statement can edit a catalog-backed row, initially showing its English recipe

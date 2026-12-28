@@ -293,6 +293,16 @@ local function finished()
   return nil
 end
 
+local function retired()
+  local suffix = " " .. host.instance()
+  local progress = "logmodifier_progress" .. suffix
+  local close = "logmodifier_close" .. suffix
+  assert(host.exists(progress) and host.exists(close))
+  host.tick(100)
+  assert(not host.exists(progress) and not host.exists(close), "Modifier survived the next visible update")
+  return nil
+end
+
 local function retained()
   local suffix = " " .. host.instance()
   local progress = "logmodifier_progress" .. suffix
@@ -305,6 +315,7 @@ local function retained()
   host.mouse(close, true)
   host.mouse(close, false)
   host.tick(1)
+  assert(not host.exists(progress) and not host.exists(close), "Close retained the finished window")
   return nil
 end
 
@@ -318,5 +329,6 @@ return {
   working = working,
   default_working = default_working,
   finished = finished,
+  retired = retired,
   retained = retained,
 }

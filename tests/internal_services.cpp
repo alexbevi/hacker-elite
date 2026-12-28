@@ -241,7 +241,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained" ||
                             caseName == "logs-modifier-target-denied"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
-        if (caseName == "logs-modifier-target-denied")
+        const bool standaloneModifierRule = caseName == "logs-modifier-target-denied" ||
+                                            caseName == "logs-modifier-retained";
+        if (standaloneModifierRule)
             args.insert(args.end(), {"--pack", utf8(root / "logs-modifier-custom")});
         if (caseName == "tracker-caption-failure" || caseName == "tracker-update-failure" ||
             caseName == "tracker-replacement" || caseName == "tracker-rule-failure")
@@ -1356,7 +1358,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 }
                 if (caseName == "logs-modifier") inspectModifier("keyboard_commit");
                 else click("logmodifier_commit " + suffix);
-                const int cost = std::string_view(scenario).ends_with("-custom") ? 2 : 50;
+                const int cost = caseName == "logs-modifier-custom" || standaloneModifierRule ? 2 : 50;
                 require(session.logModifier(handle)->phase == LogModifierPhase::Working &&
                             session.logModifier(handle)->required == cost && !get(from) &&
                             *computer.logs == original, "Commit did not lock fields and stage selected work");
@@ -1390,9 +1392,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     inspectModifier("retained");
                     require(*computer.logs == accepted, "Retained work changed the accepted log pair");
                 } else {
-                    desktop.update(now += 100);
-                    require(!session.logModifier(handle), "Modifier remained registered after the next visible update");
+                    inspectModifier("retired");
                 }
+                require(!session.logModifier(handle), "Modifier retained its registered task after retirement or Close");
                 auto amended = original.entries();
                 auto &pair = amended.back();
                 pair.visible->source = "192.0.2.40";
@@ -1401,7 +1403,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 pair.original = pair.visible;
                 require(*computer.logs == AccessLogBank::restore(amended) &&
                             row(0)->caption.ends_with("Connection from 192.0.2.40 routed to 192.0.2.55") &&
-                            !get("logmodifier_progress " + suffix) && !desktop.messages().visible(),
+                            !desktop.messages().visible(),
                         "Modifier did not publish the paired edit, refresh Logs and retire");
                 const auto restored = decodeSessionRecord(encodeSessionRecord(*session.state(), *shared->content),
                                                            session.state()->profile, *shared->content);

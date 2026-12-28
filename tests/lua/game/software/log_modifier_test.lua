@@ -4,6 +4,7 @@ local target = "hacker-elite:tasks.log-modifier"
 
 local function cases()
   host.test("admission", "hacker-elite:tasks.log-modifier-target", "")
+  host.test("retirement", "hacker-elite:tasks.log-modifier-retire", "")
   host.test("work", target, "")
   host.test("replacement", target, "logs-modifier-custom")
   return nil
@@ -17,6 +18,13 @@ local function admission()
   for _, phase in ipairs({"working", "finished"}) do
     assert(not host.target(phase, true))
     assert(not host.target(phase, false))
+  end
+  return nil
+end
+
+local function retirement()
+  for _, units in ipairs({0, 1, 50}) do
+    assert(host.retire(units))
   end
   return nil
 end
@@ -52,4 +60,4 @@ local function replacement()
   return nil
 end
 
-return {cases = cases, admission = admission, work = work, replacement = replacement}
+return {cases = cases, admission = admission, retirement = retirement, work = work, replacement = replacement}

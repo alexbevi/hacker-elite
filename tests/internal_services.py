@@ -288,8 +288,8 @@ return {{open = empty, handle = empty, compose = compose}}
         (book / view["script"]).write_text(source.replace("host.anchor(base)", "host.anchor(last)"))
         write_json(book / "reset.json", reset)
     shutil.copytree(Path(__file__).parent / "fixtures/rule-packs/logs-modifier-custom", root / "logs-modifier-custom")
-    modifier_replacement(root / "logs-modifier-retained", base, lambda source: source.replace(
-        "local function retire(units)\n    return true", "local function retire(units)\n    return false"))
+    modifier_replacement(root / "logs-modifier-retained", base, lambda _: 'return {retire = function() return false end}',
+                         target="tasks.log-modifier-retire")
     deny_modifier_target(root / "logs-modifier-target-denied", base)
     target = "log-modifier-window"
     modifier_modules = {"file_tool_window": base / "src/ui/tasks/file_tool_window.lua"}

@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Use one Lua retirement rule for Log Modifier.**
-Route visible finished tasks through the selected retirement rule, including
-older work providers that omit the export. Verify that bundled, legacy and
-replacement decisions preserve the checked task lifetime.
+**Move file-tool progress caption placement into Lua.**
+Let the pack place the caption within the progress control. Keep shaping,
+clipping and drawing in C++. Check the bundled alignment, replacement offsets
+and caption continuity across reload in the Lua file-tool scenarios.
 
 ## Desktop and core simulation priorities
 

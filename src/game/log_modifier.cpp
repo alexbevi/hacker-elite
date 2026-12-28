@@ -9,6 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view workTarget = "hacker-elite:tasks.log-modifier";
 constexpr std::string_view admissionTarget = "hacker-elite:tasks.log-modifier-target";
+constexpr std::string_view retirementTarget = "hacker-elite:tasks.log-modifier-retire";
 constexpr std::array outcomes{"idle", "working", "apply", "lost-slot", "disconnected", "cancelled"};
 
 void require(bool condition) {
@@ -44,19 +45,26 @@ LogModifierRule::LogModifierRule(const ContentSet &content, ScriptCancellation c
         return entry != exports.end() && entry->second.arguments == arguments && entry->second.result == result;
     };
     const auto work = content.behavior(workTarget);
-    _hasRetire = work.declaration.exports.contains("retire");
+    const bool hasRetire = work.declaration.exports.contains("retire");
     const bool hasTarget = work.declaration.exports.contains("target");
     require(work.requirements.contains("log-modifier-v1") && !work.declaration.stateSchema &&
-            work.declaration.exports.size() == 2u + _hasRetire + hasTarget &&
-            (!hasTarget || matches(work, "target", {String, Boolean}, Boolean)) &&
-            (!_hasRetire || matches(work, "retire", {Integer}, Boolean)) &&
+            work.declaration.exports.size() == 2u + hasRetire + hasTarget &&
             matches(work, "commit", {Number, Integer}, Integer) &&
             matches(work, "advance", {Integer, Integer, Boolean, Boolean}, String));
 
-    _admissionBehavior = hasTarget && work.provider != workTarget ? workTarget : admissionTarget;
-    const auto admission = content.behavior(_admissionBehavior);
-    require(admission.requirements.contains("log-modifier-v1") && !admission.declaration.stateSchema &&
-            matches(admission, "target", {String, Boolean}, Boolean));
+    const auto lifecycleBehavior = [&](std::string_view independent, std::string_view operation,
+                                       const std::vector<ScriptKind> &arguments) {
+        if (work.declaration.exports.contains(operation)) {
+            require(matches(work, operation, arguments, Boolean));
+            if (work.provider != workTarget) return workTarget;
+        }
+        const auto selected = content.behavior(independent);
+        require(selected.requirements.contains("log-modifier-v1") && !selected.declaration.stateSchema &&
+                matches(selected, operation, arguments, Boolean));
+        return independent;
+    };
+    _admissionBehavior = lifecycleBehavior(admissionTarget, "target", {String, Boolean});
+    _retirementBehavior = lifecycleBehavior(retirementTarget, "retire", {Integer});
 }
 
 ScriptValue LogModifierRule::invoke(std::string_view behavior, std::string_view operation,
@@ -144,13 +152,11 @@ LogModificationResult LogModifierRule::advance(const AccessLogBank &bank, const 
 
 bool LogModifierRule::shouldRetire(std::int32_t units) {
     require(units >= 0 && !_failed && (!_cancellation || !_cancellation->load()));
-    if (!_hasRetire)
-        return true;
     try {
         const std::array<ScriptValue, 1> args{std::int64_t(units)};
-        return std::get<bool>(invoke(workTarget, "retire", args));
+        return std::get<bool>(invoke(_retirementBehavior, "retire", args));
     } catch (...) {
-        fail(workTarget, "retire");
+        fail(_retirementBehavior, "retire");
     }
 }
 

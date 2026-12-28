@@ -3975,6 +3975,22 @@
         "host_calls": 1
       }
     },
+    "tasks.log-modifier-retire": {
+      "script": "src/game/software/log_modifier.lua",
+      "exports": {
+        "retire": {
+          "function": "retire",
+          "arguments": ["integer"],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 1
+      }
+    },
     "tasks.log-modifier": {
       "script": "src/game/software/log_modifier.lua",
       "exports": {

@@ -36,7 +36,8 @@ if __name__ == '__main__':
         invalid = root / 'invalid'
         replacement(invalid, base, lambda source: source.replace(
             'if not connected then return "disconnected" end', 'if not connected then return "apply" end')
-            .replace('return visible and (phase == "target" or phase == "editing")', 'return true'))
+            .replace('return visible and (phase == "target" or phase == "editing")', 'return true')
+            .replace('local function retire(units)\n    return true', 'local function retire(units)\n    return false'))
         denied = root / 'denied'
         deny_target(denied, base)
         subprocess.run([binary, data, base, invalid, denied], check=True, timeout=90)

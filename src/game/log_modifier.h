@@ -41,8 +41,7 @@ class LogModifierRule {
     ScriptValue invoke(std::string_view behavior, std::string_view operation, std::span<const ScriptValue> args);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
-    std::string_view _admissionBehavior;
+    std::string_view _admissionBehavior, _retirementBehavior;
     bool _failed = false;
-    bool _hasRetire = false;
 };
 } // namespace HackerElite

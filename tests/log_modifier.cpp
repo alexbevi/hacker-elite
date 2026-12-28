@@ -127,6 +127,8 @@ int main(int argc, char **argv) try {
     check(!rule.admitsTarget(LogModifierPhase::Target, true),
           "Independent admission replacement did not override the bundled work provider");
     const auto invalid = ContentSet::load({argv[2], argv[3]}, &icu);
+    LogModifierRule legacy(invalid);
+    check(!legacy.shouldRetire(1), "Legacy retirement override was ignored");
     verifyInvalidTarget(invalid);
     verifyFailure(invalid);
     return 0;
