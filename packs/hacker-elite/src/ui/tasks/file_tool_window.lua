@@ -58,7 +58,7 @@ local function targetControls()
     host.move_offset("close", 140, 1)
 end
 
-local function logTool(ui, phases, workCaption)
+local function logTool(ui, phases, workCaption, updateProgress)
     local view = create("software/log.tif", function()
         if workCaption then
             host.work_captions()
@@ -76,7 +76,7 @@ local function logTool(ui, phases, workCaption)
     if workCaption then
         function view.handle(version, previous, phase, outcome, slot, previousCursor, cursor, extent,
                              previousCompleted, required, completed)
-            if slot >= 0 and completed ~= previousCompleted then host.update_progress() end
+            updateProgress(slot, previousCompleted, completed)
             return workCaption(version, previous, phase, outcome, slot, previousCursor, cursor, extent)
         end
     end

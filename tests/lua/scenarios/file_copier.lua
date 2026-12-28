@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function replacement(destination_caption, caption_wait)
+local function replacement(destination_caption, caption_wait, retain_progress)
     local title = "filecopier_title 1"
     local border = "filecopier_border 1"
     local progress = "filecopier_progress 1"
@@ -21,8 +21,15 @@ local function replacement(destination_caption, caption_wait)
     assert(host.bounds(progress, "x") == 45 and host.bounds(progress, "y") == 142)
     assert(host.bounds(close, "x") == 150 and host.bounds(close, "y") == 141)
 
+    local work_width = host.bounds(progress, "w")
+    assert(work_width > 0 and work_width < 90)
     host.complete_download()
-    assert(host.bounds(progress, "w") == 90)
+    local ready_width = host.bounds(progress, "w")
+    if retain_progress then
+        assert(ready_width >= work_width and ready_width < 90)
+    else
+        assert(ready_width == 90)
+    end
     host.tick(caption_wait)
     assert(host.caption(progress) == destination_caption)
     host.store()
@@ -113,7 +120,7 @@ end
 
 return {
     replacement = function() return replacement("Select memory slot", 1000) end,
-    legacy_work = function() return replacement("Select source", 1) end,
+    legacy_work = function() return replacement("Select source", 1, true) end,
     reload = reload,
     invalid_initial = invalid_initial,
 }

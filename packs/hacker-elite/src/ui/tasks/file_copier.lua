@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
 local captions = (...).file_tool_work_captions
+local progress = (...).file_tool_work_progress
 
 local ui = "hacker-elite:file-copier.ui."
 
@@ -18,13 +19,8 @@ end)
 
 function view.handle(version, previous, phase, action, slot, previousCursor, cursor, extent,
                      previousCompleted, required, completed, event)
-    local recipe = captions.copy(version, previous, phase, action)
-    if recipe == "status.source" then
-        host.reset_progress()
-    elseif (event == "work" and previous == "downloading") or (previous ~= phase and phase == "destination") then
-        host.update_progress()
-    end
-    return recipe
+    progress.apply(progress.copy(previous, phase, action, event))
+    return captions.copy(version, previous, phase, action)
 end
 
 return view

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
 local captions = (...).file_tool_work_captions
+local progress = (...).file_tool_work_progress
 local ui = "hacker-elite:file-deleter.ui."
 
 local view = window.create("software/del.tif", function()
@@ -13,11 +14,7 @@ local view = window.create("software/del.tif", function()
 end)
 
 function view.handle(version, previous, phase)
-    if phase == "target" and previous ~= phase then
-        host.reset_progress()
-    elseif previous == "deleting" then
-        host.update_progress()
-    end
+    progress.apply(progress.delete_file(previous, phase))
     return captions.delete_file(version, previous, phase)
 end
 

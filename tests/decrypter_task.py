@@ -53,8 +53,8 @@ if __name__ == '__main__':
         view = view_pack(root, model["version"], "decrypter-view", target, {
             "progress": message("Work indicator"), "finished": message("Work ready"),
         }, modules={
-            "file_tool_window": base / "src/ui/tasks/file_tool_window.lua",
-            "file_tool_work_captions": base / "src/ui/tasks/file_tool_work_captions.lua",
+            name: base / model["view_modules"][name]["script"]
+            for name in model["views"][target]["imports"]
         })
         source = (base / model["views"][target]["script"]).read_text()
         (view / "layout.lua").write_text(
@@ -65,7 +65,8 @@ if __name__ == '__main__':
             .replace('return captions.decrypt(version, previous, phase, outcome)',
                      'local recipe = captions.decrypt(version, previous, phase, outcome)\n'
                      '    return recipe == "status.finished" and "status.ready" or recipe')
-            .replace('elseif worked then', 'elseif worked and phase ~= "finished" then')
+            .replace('progress.decrypt(sourceMissing, worked)',
+                     'progress.decrypt(sourceMissing, worked and phase ~= "finished")')
         )
         widget = view / "file_tool_window.lua"
         widget.write_text(widget.read_text().replace('120, 15, "select"', '150, 15, "select"')

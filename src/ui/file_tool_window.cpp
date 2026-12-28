@@ -819,49 +819,6 @@ struct FileToolWindow::State final : FileToolPresentation,
         return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
                              change.target, change.pickup, change.retired, progress);
     }
-    template<class Work, class Sample>
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const Work &previous, const Sample &sample) {
-        const auto &work = sample.work;
-        if (work.slot >= 0 && work.completed != previous.completed)
-            progress = WorkProgress{work.required, work.completed};
-    }
-
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const FileDeleterState &before,
-                                    const FileDeleterObservation &sample) {
-        const auto &after = sample.work;
-        if (after.phase == FileDeleterPhase::Target && before.phase != after.phase)
-            progress.reset();
-        else if (before.phase == FileDeleterPhase::Deleting)
-            progress = WorkProgress{after.required, after.completed};
-    }
-
-    static bool copierResetsPresentation(const FileCopierState &previous, const FileCopierObservation &sample) {
-        return sample.action == FileCopierAction::ClearSource ||
-               (previous.phase != sample.work.phase && sample.work.phase == FileCopierPhase::Source);
-    }
-
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const FileCopierState &previous,
-                                    const FileCopierObservation &sample) {
-        if (copierResetsPresentation(previous, sample))
-            progress.reset();
-        else if ((sample.kind == FileCopierChangeKind::Work && previous.phase == FileCopierPhase::Downloading) ||
-                 (previous.phase != sample.work.phase && sample.work.phase == FileCopierPhase::Destination))
-            progress = WorkProgress{sample.work.required, sample.work.completed};
-    }
-
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const DecrypterState &,
-                                    const DecrypterObservation &sample) {
-        if (sample.sourceMissing)
-            progress.reset();
-        else if (sample.worked)
-            progress = WorkProgress{sample.work.required, sample.work.completed};
-    }
-
-    static void observeWorkProgress(std::optional<WorkProgress> &progress, const DefragWork &,
-                                    const DefragObservation &sample) {
-        progress = WorkProgress{sample.work.required, sample.work.completed};
-    }
-
     template<class Work>
     static bool canPresentProgress(const Work &work) { return work.slot >= 0; }
 
@@ -904,28 +861,32 @@ struct FileToolWindow::State final : FileToolPresentation,
                 return {};
             }},
         });
+        std::unique_ptr<ScriptProgram> legacyProgress;
+        if (!workProgressPolicy)
+            legacyProgress = viewContent().activateView("hacker-elite:file-tool-legacy-work-progress");
         std::unique_ptr<Caption> next;
         for (const auto &sample : samples) {
             percent.reset();
             immediate = false;
             action = ProgressAction::Retain;
-            auto facts = workPresentationArgs(version, previous, sample);
-            ScriptValue result;
-            if (workCaptions) {
-                result = view->invoke("handle", facts);
-            } else {
-                std::array<ScriptValue, facts.size() + 1> legacyFacts;
+            const auto facts = workPresentationArgs(version, previous, sample);
+            std::array<ScriptValue, facts.size() + 1> legacyFacts;
+            if (legacyProgress) {
                 legacyFacts.front() = std::string(profile(values.kind).catalogs);
-                std::ranges::move(facts, legacyFacts.begin() + 1);
-                result = view->invoke("handle", legacyFacts);
+                std::ranges::copy(facts, legacyFacts.begin() + 1);
+                const auto decision = legacyProgress->invoke("handle", legacyFacts);
+                const auto *name = std::get_if<std::string>(&decision);
+                if (!name) throw std::runtime_error("Expected a file tool work progress action");
+                if (*name == "update") action = ProgressAction::Update;
+                else if (*name == "reset") action = ProgressAction::Reset;
+                else if (*name != "retain") throw std::runtime_error("Unknown file tool work progress action");
             }
+            const auto result = workCaptions ? view->invoke("handle", facts) : view->invoke("handle", legacyFacts);
             if (action == ProgressAction::Update) {
                 if (!canPresentProgress(sample.work)) throw std::runtime_error("File tool work progress requires a target");
                 progress = WorkProgress{sample.work.required, sample.work.completed};
             } else if (action == ProgressAction::Reset) {
                 progress.reset();
-            } else if (!workProgressPolicy) {
-                observeWorkProgress(progress, previous, sample);
             }
             const auto *recipe = std::get_if<std::string>(&result);
             if (!recipe) throw std::runtime_error("Expected a file tool work caption recipe name");

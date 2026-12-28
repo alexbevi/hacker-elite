@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool progress display policy into Lua.**
-Use checked work observations to select when to retain, reset or update the
-bar, including for layouts that omit a progress handler. Keep width arithmetic
-and control publication in C++. Replay the older and bundled layouts through
-target cancellation and completion.
+**Move file-tool palette defaults into Lua.**
+Use the pack's shared palette for layouts that omit border or progress colors.
+Keep blending, width clipping and texture allocation in C++. Compare bundled
+and older layouts at normal, hovered and pressed states.
 
 ## Desktop and core simulation priorities
 

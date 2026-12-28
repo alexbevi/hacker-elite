@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
 local captions = (...).file_tool_work_captions
+local progress = (...).file_tool_work_progress
 local ui = "hacker-elite:decrypter.ui."
 
 local view = window.create("software/dec.tif", function()
@@ -18,11 +19,7 @@ end, {opacity = -1, fit = false})
 
 function view.handle(version, previous, phase, outcome, slot, previousCursor, cursor, extent,
                      previousCompleted, required, completed, sourceMissing, worked)
-    if sourceMissing then
-        host.reset_progress()
-    elseif worked then
-        host.update_progress()
-    end
+    progress.apply(progress.decrypt(sourceMissing, worked))
     return captions.decrypt(version, previous, phase, outcome)
 end
 

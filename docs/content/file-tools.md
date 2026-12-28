@@ -925,16 +925,20 @@ a parameterized recipe. Layout declarations supply the reveal delay.
 For catalog fallback the delay is 50 ms per grapheme unless the view calls
 `caption_immediately()`. The bundled views and compatibility view share
 [caption rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_captions.lua).
-The adapter still updates progress for layouts that omit
-`work_progress_policy()`.
 
 With `work_progress_policy()`, call `update_progress()` to display the current
 observation's counters or `reset_progress()` to restore the initial bar.
-Defrag starts empty. The other tools start full. Supply at most one request
-per observation. Leaving both out retains the previous counters. C++ converts
-Defrag counters by integer proportion. For the other tools it applies the
-native x87 width conversion, including the integer-indefinite result for a
-zero divisor, and clips the rendered bar.
+Supply at most one request per observation. Leaving both out retains the
+previous counters. Layouts without that declaration use the
+[compatibility progress view](../../packs/hacker-elite/src/ui/tasks/file_tool_legacy_work_progress.lua).
+Its `handle(capability, ...)` takes the tool capability and the same work
+observation. Return `update`, `reset` or `retain`. Both paths share the bundled
+[progress rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_progress.lua).
+
+C++ validates the target and translates counters into bar widths. Defrag
+starts empty and uses integer proportion. The other tools start full and
+apply the native x87 conversion, including the integer-indefinite result for
+a zero divisor. The renderer clips the bar.
 
 The adapter validates each requested caption in order, including intermediate
 captions in a batched update. The last successful request becomes visible on

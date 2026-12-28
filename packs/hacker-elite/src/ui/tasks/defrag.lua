@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local window = (...).file_tool_window
 local captions = (...).file_tool_work_captions
+local progress = (...).file_tool_work_progress
 local prefix = "hacker-elite:defrag.ui."
 
 local view = window.create(nil, function()
@@ -18,7 +19,7 @@ local view = window.create(nil, function()
 end)
 
 function view.handle(version, previous, phase)
-    host.update_progress()
+    progress.apply(progress.defrag())
     return captions.defrag(version, previous, phase)
 end
 

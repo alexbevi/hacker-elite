@@ -95,7 +95,21 @@ return {open = empty, compose = compose, handle = empty}
     manifest["views"]["work"] = {
         "script": "work.lua", "replaces": "hacker-elite:file-tool-legacy-work-caption",
     }
+    manifest["views"]["progress"] = {
+        "script": "progress.lua", "replaces": "hacker-elite:file-tool-legacy-work-progress",
+    }
     write_json(legacy / "manifest.json", manifest)
+    (legacy / "progress.lua").write_text('''local function handle(capability, version, previous, phase, action,
+                      slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
+    assert(capability == "file-copier")
+    if action == "clear-source" then return "reset" end
+    if phase == "downloading" and event == "work" and completed > previous_completed then
+        return "update"
+    end
+    return "retain"
+end
+return {handle = handle}
+''', encoding="utf-8")
     (legacy / "work.lua").write_text('''local function handle(capability, version, previous, phase, action,
                       slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
     assert(capability == "file-copier")
