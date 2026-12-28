@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua presentation updates the registered Desktop pane identity.**
-Expose the selected form operation and snapshot to the Desktop update policy.
-Exercise two panes backed by the same snapshot with different refresh
-decisions, and preserve the bundled pause behavior and checked snapshot
-publication.
+**Give Lua input routing the registered Desktop pane identity.**
+Pass the selected operation and snapshot to the Desktop local form input
+policy. Exercise routing a composer by operation ID and preserve modal
+input, focus-loss cleanup and checked submission.
 
 ## Desktop and core simulation priorities
 

@@ -301,6 +301,41 @@ return {open = function() return "toolbar" end, compose = compose, handle = hand
         target.write_bytes(tiff(24, 24, 3, bytes(rgb) * (24 * 24)))
 
 
+def local_refresh_fixture(root):
+    pack = root / "pane-action-rules"
+    manifest = json.loads((pack / "toolbar.json").read_text())
+    caption = """
+local function compose()
+    host.text("timed_caption", "pane-action-rules:notice.subject", "clipped-title",
+        720, 180, 180, 25, "", "")
+    host.reveal_steps(25)
+    return "form"
+end
+return {open = function() return "caption" end, compose = compose, handle = function(state) return state end}
+"""
+    for name in ("report", "history"):
+        script = f"{name}-timed-caption.lua"
+        manifest["views"][name]["script"] = script
+        (pack / script).write_text(caption, encoding="utf-8")
+    manifest["views"]["update"] = {"script": "update.lua", "replaces": "hacker-elite:desktop-update"}
+    (pack / "update.lua").write_text("""
+local function update()
+    local operation = host.local_form_operation()
+    local snapshot = host.local_form_snapshot()
+    if operation == "pane-action-rules:report" or operation == "pane-action-rules:history" then
+        assert(snapshot == "")
+        if operation == "pane-action-rules:report" then host.update_local_form() end
+    elseif operation == "hacker-elite:mail-composer" then
+        assert(snapshot == "mail-draft")
+        host.update_local_form()
+    end
+    return "updated"
+end
+return {update = update}
+""", encoding="utf-8")
+    write_json(pack / "manifest.json", manifest)
+
+
 def request_order_fixtures(root):
     from view_fixture import view_pack
 
@@ -544,6 +579,8 @@ if __name__ == "__main__":
                 subprocess.run([*action, "--case", "local_pack_action"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*action, "--resume", "local_pack_action"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*action, "--case", "local_pack_toolbar"], cwd=temp, check=True, timeout=120)
+                local_refresh_fixture(Path(temp))
+                subprocess.run([*action, "--case", "pane_refresh_identity"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 reload_fixture(Path(temp), "compact-header")

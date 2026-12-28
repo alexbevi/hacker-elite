@@ -71,6 +71,7 @@ public:
     static constexpr std::string_view hardwareSnapshot = "gateway-hardware";
     static constexpr std::string_view layoutSnapshot = "gateway-layout";
     std::string_view operation() const { return _operation; }
+    std::string_view snapshot() const;
     LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                    ButtonManager &buttons, MessageBox &messages, Source source, IsCurrent current, std::uint32_t now,
                    std::string_view operation, std::shared_ptr<const ContentSet> retainedContent = {});

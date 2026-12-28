@@ -1711,8 +1711,12 @@ priority policy and passes `false` to the update view.
 The view updates the HUD, the open map and the launcher before scheduling the
 active local form. `active_local_form()` returns `finance`, `inspection`,
 `connection-analysis`, `notification`, `composer`, `memory`, `registered`
-or an empty string. `update_local_form()` refreshes the active form, including
-its timers and registered controls. Native code guards the form's lifetime.
+or an empty string. `local_form_operation()` returns the active form's
+registered operation ID. `local_form_snapshot()` returns its snapshot ID, such
+as `mail-draft`. Both return an empty string when no form is active. The
+snapshot ID is also empty for forms composed without a snapshot.
+`update_local_form()` refreshes the active form, including its timers and
+registered controls. Native code guards the form's lifetime.
 
 The default refreshes Finance and inspection before `gateway_layout`, and
 Connection Analysis, notification readers, Compose and Memory after it.
@@ -1721,12 +1725,12 @@ with LAN and remote ordered by `remote_first`. Registered forms run last.
 Finance, Memory, Links and bank account refreshes wait while the game is
 paused. Other presentation timers keep using the frame clock.
 
-Calling either local-form host gives the replacement responsibility for
-scheduling registered forms in that pass. Existing replacements can
-continue to use `finance`, `inspection` (including the gateway layout and
-Connection Analysis), `notification_pane`, `composer` and `memory`. If they
-use neither new local-form host, Desktop refreshes a registered form after
-the replacement's update.
+Reading any of the three local form facts or calling `update_local_form()`
+gives the replacement responsibility for scheduling registered forms in that
+pass. Desktop refreshes registered forms after a replacement that uses none of
+these operations. The `finance`, `inspection` (including the gateway layout and
+Connection Analysis), `notification_pane`, `composer` and `memory` operations
+remain available.
 
 After presentation, Desktop calls `update()` on a separate retained
 [`hacker-elite:desktop-services`](../../packs/hacker-elite/src/app/desktop_services.lua)

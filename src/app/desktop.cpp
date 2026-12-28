@@ -4283,6 +4283,14 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
     const auto updateLayout = [this](auto now) {
         if (_layout && _layout->animating()) _layout->update(now);
     };
+    const auto localFormFact = [this](auto fact) {
+        return [this, fact](auto) -> ScriptValue {
+            if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
+            _localFormScheduledByView = true;
+            const auto *pane = live() ? localFormPane() : nullptr;
+            return pane ? std::string((pane->*fact)()) : std::string{};
+        };
+    };
     using enum ScriptKind;
     _presentationUpdate = content.activateView("hacker-elite:desktop-update", {
         {"hud", {}, Nil, update([this](auto now) {
@@ -4297,12 +4305,9 @@ void Desktop::preparePresentationUpdate(const ContentSet &content) {
         {"expanded_map", {}, Nil, update([this](auto now) { if (_expandedActive) _expanded->update(now); })},
         {"compact_map", {}, Nil, update([this](auto now) { if (!_expandedActive && !_layout) _map->update(now); })},
         {"launcher", {}, Nil, update([this](auto now) { if (_software) _software->update(now); })},
-        {"active_local_form", {}, String, [this](auto) -> ScriptValue {
-            if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
-            _localFormScheduledByView = true;
-            const auto *pane = live() ? localFormPane() : nullptr;
-            return pane ? std::string(pane->kind()) : std::string{};
-        }},
+        {"active_local_form", {}, String, localFormFact(&LocalFormPane::kind)},
+        {"local_form_operation", {}, String, localFormFact(&LocalFormPane::operation)},
+        {"local_form_snapshot", {}, String, localFormFact(&LocalFormPane::snapshot)},
         {"update_local_form", {}, Nil, update([this](auto) {
             _localFormScheduledByView = true;
             updateLocalForm();

@@ -5,6 +5,7 @@ local toolbar, request = "hud_hardware", "report_request"
 local function cases()
   host.scenario("local_pack_action", "en", "local-form", "pane-action-rules", "", 12345, false)
   host.scenario("local_pack_toolbar", "en", "local-form", "", "pane-action-rules", 12345, false)
+  host.scenario("pane_refresh_identity", "en", "local-form", "", "pane-action-rules", 12345, false)
   return nil
 end
 
@@ -124,7 +125,33 @@ local function run_toolbar()
   assert(host.diagnostic() == "")
 end
 
+local function run_refresh()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(1000)
+  host.set("speed", 0)
+  local caption = "timed_caption"
+
+  click("hud_pack_history")
+  assert(host.caption(caption) == "")
+  host.tick(1000)
+  assert(host.caption(caption) == "", "The replacement deferred the History pane")
+
+  click("hud_pack_report")
+  assert(host.caption(caption) == "")
+  host.tick(1000)
+  assert(host.caption(caption) == "Requested report")
+
+  click("hud_sendmail")
+  assert(host.exists("sendmail_body box"))
+  host.tick(1000)
+  assert(host.diagnostic() == "")
+end
+
 local function run(name)
+  if name == "pane_refresh_identity" then
+    run_refresh()
+    return nil
+  end
   if name == "local_pack_toolbar" then
     run_toolbar()
     return nil

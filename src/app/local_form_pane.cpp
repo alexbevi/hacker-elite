@@ -313,6 +313,11 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
 
 LocalFormPane::~LocalFormPane() { cancel(); }
 
+std::string_view LocalFormPane::snapshot() const {
+    if (!_view) return {};
+    return _view->model().snapshot;
+}
+
 std::optional<HudStatusRatings> LocalFormPane::ratings() const {
     if (isStatus()) return _registeredForm->status->ratings;
     return {};
