@@ -91,15 +91,25 @@ order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 Queue insertion, reservations and due dispatch use pack and event names.
 
-Providers declaring `world-schedule-facts-v1` use `host.missing(kind)` to
-check whether a recognized event is absent from the queue and has yet to be
-requested. It does not test eligibility. `host.fact(name)` supplies the
-boolean inputs `company-world`, `npc-world`, `membership-data`,
-`fine-phase-unknown`, `growth-seed-allowed` and `new-world`. Either saved setting of the
-mission due phase makes `fine-phase-unknown` false. The growth fact uses the
-selected [company growth rule](world.md#monthly-company-growth).
-Older providers keep `host.available(kind)`, which combines absence with
-the original eligibility checks.
+The bundled schedule declares `world-schedule-stateless-v9`. This contract
+supplies `host.missing(kind)`, `host.fact(name)`, `host.date()`,
+`host.seed_event(name, payload, date)`, the cadence queries and the prepared
+interest deadline described below. Registered event handlers define which
+identities can be seeded. Lua decides which to seed using the available world
+facts. The host validates the payload, deadline, queue identity and candidate
+session references before publication.
+
+`host.missing(kind)` checks whether a recognized event is absent and has yet to
+be requested. `host.fact(name)` supplies the booleans `company-world`,
+`npc-world`, `membership-data`, `fine-phase-unknown`, `growth-seed-allowed`
+and `new-world`. Either saved setting of the mission due phase makes
+`fine-phase-unknown` false. The growth fact uses the selected
+[company growth rule](world.md#monthly-company-growth).
+
+Earlier providers declaring `world-schedule-facts-v1` use the same fact names
+alongside the historical registration table. Older providers use
+`host.available(kind)`, which combines absence with the original eligibility
+checks.
 
 Providers declaring `world-schedule-deadlines-v1` get `host.date()`.
 For event kinds still using legacy registration, `host.deadline(kind, initial)`
@@ -127,10 +137,10 @@ date at or after opening. A bare name refers to `hacker-elite`. Both
 `host.missing` and `host.seed_event` accept `pack-id:event-name` for the base
 pack or the pack providing the selected schedule. The two spellings of a
 base event share the same identity. An authored event with a matching local
-name has its own identity. Base registrations keep their eligibility and
-deadline rules. The host validates the selected handlers and payloads before
-publication and preserves requested insertion order. The default schedule uses this path for company growth and
-membership fees. The `world-schedule-stateless-v2` contract adds offer expiry.
+name has its own identity. The host validates the selected handlers and
+payloads before publication and preserves requested insertion order.
+The historical `world-schedule-stateless-v1` contract exposed company growth
+and membership fees. The `world-schedule-stateless-v2` contract adds offer expiry.
 The `world-schedule-stateless-v3` contract adds mission generation, which
 requires company data. The `world-schedule-stateless-v4` contract adds security
 reset. The `world-schedule-stateless-v5` contract adds NPC mission dispatch,
@@ -148,8 +158,9 @@ The `world-schedule-stateless-v8` contract exposes the prepared interest
 date as `host.interest_deadline()`. The schedule seeds `loan-interest` with
 an empty payload and that exact date, including when overdue. Providers
 with legacy event kinds can still use `host.register` for those events.
-A provider using named seeds for all nine built-in kinds has no
-`host.register` or `host.deadline` binding.
+The complete named-seed contracts use `host.seed_event` for all built-in
+kinds. A provider can declare v9 on its own. Preceding versions use the
+incremental feature chain and retain their historical eligibility checks.
 
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move opening event eligibility into pack declarations.**
-Let the selected schedule decide which ready recurring handlers to seed from
-the available world facts. Keep queue identity, deadline and state integrity
-checks in the host. Preserve old schedules through the legacy adapter and
-verify the resulting queue across a save and reopen.
+**Move mission Contact fact selection into Lua.**
+Let the pack choose which active missions and board offers need Contact terms
+and when to populate the player's conviction summary. Preserve accepted terms
+across restart, and verify a replacement in both a generated offer and a
+restored mission.
 
 ## Desktop and core simulation priorities
 

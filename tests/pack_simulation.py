@@ -512,8 +512,7 @@ def qualified_schedule_events(root):
     manifest_path = pack / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     manifest["requires"].remove("pack-opening-events-v1")
-    manifest["requires"].extend(["world-schedule-facts-v1", "world-schedule-deadlines-v1", "pack-event-cadence-v1"])
-    manifest["requires"].extend(f"world-schedule-stateless-v{n}" for n in range(1, 9))
+    manifest["requires"].extend(["world-schedule-stateless-v9", "pack-event-cadence-v1"])
     del manifest["behaviors"]["opening-events"]
     manifest["behaviors"]["schedule"] = {
         "script": "seed.lua",
@@ -533,6 +532,7 @@ def qualified_schedule_events(root):
     manifest_path.write_text(json.dumps(manifest))
 
     interest = """
+        assert(host.available == nil and host.register == nil and host.deadline == nil)
         if host.missing("hacker-elite:loan-interest") then
           assert(host.missing("loan-interest"))
           host.seed_event("hacker-elite:loan-interest", "", host.interest_deadline())

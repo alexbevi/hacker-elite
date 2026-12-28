@@ -360,7 +360,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool companyWorld = state.companyWorld.has_value();
     const bool npcWorld = state.npcWorld.has_value();
     const bool membershipData = membershipFeeFactsKnown(state);
-    const bool growthData = companyGrowthFactsKnown(state);
     constexpr std::string_view fineDueEvent = "mission-due-check";
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
     constexpr std::string_view baseOwner = "hacker-elite";
@@ -376,18 +375,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 companyGrowthSeedAllowed(content, state, cancellation);
         return *growthAllowed;
     };
-    const std::array events{
-        OpeningEvent{"company-growth", "world-schedule-stateless-v1", growthData},
-        OpeningEvent{"mission-generation", "world-schedule-stateless-v3", companyWorld},
-        OpeningEvent{"recent-hack-check", "world-schedule-stateless-v7", companyWorld},
-        OpeningEvent{"security-reset", "world-schedule-stateless-v4", true},
-        OpeningEvent{fineDueEvent, "world-schedule-stateless-v6", !finePhaseKnown},
-        OpeningEvent{"npc-dispatch", "world-schedule-stateless-v5", npcWorld},
-        OpeningEvent{"membership-fee", "world-schedule-stateless-v1", membershipData},
-        OpeningEvent{"offer-expiry", "world-schedule-stateless-v2", true},
-        OpeningEvent{loanInterestEventName, "world-schedule-stateless-v8", true},
-    };
-
     constexpr std::string_view target = "hacker-elite:world.schedule";
     const auto selected = content.behavior(target);
     const auto &contract = selected.declaration;
@@ -396,15 +383,32 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         !prepare->second.arguments.empty() || prepare->second.result != ScriptKind::Nil)
         throw std::runtime_error("Invalid world schedule rule");
     using enum ScriptKind;
-    const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
-    const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
-    const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
-    const bool supportsCalendarCadence = selected.requirements.contains("world-schedule-stateless-v7");
+    const bool selectsRegisteredEvents = selected.requirements.contains("world-schedule-stateless-v9");
+    const bool selectsFromFacts = selectsRegisteredEvents || selected.requirements.contains("world-schedule-facts-v1");
+    const bool selectsDeadlines = selectsRegisteredEvents || selected.requirements.contains("world-schedule-deadlines-v1");
+    const bool seedsStateless = selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v1");
+    const bool supportsCalendarCadence =
+        selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v7");
+
+    const auto legacyEvents = [&]() -> std::vector<OpeningEvent> {
+        if (selectsRegisteredEvents) return {};
+        return {
+            {"company-growth", "world-schedule-stateless-v1", companyGrowthFactsKnown(state)},
+            {"mission-generation", "world-schedule-stateless-v3", companyWorld},
+            {"recent-hack-check", "world-schedule-stateless-v7", companyWorld},
+            {"security-reset", "world-schedule-stateless-v4", true},
+            {fineDueEvent, "world-schedule-stateless-v6", !finePhaseKnown},
+            {"npc-dispatch", "world-schedule-stateless-v5", npcWorld},
+            {"membership-fee", "world-schedule-stateless-v1", membershipData},
+            {"offer-expiry", "world-schedule-stateless-v2", true},
+            {loanInterestEventName, "world-schedule-stateless-v8", true},
+        };
+    }();
     const auto usesStatelessSeed = [&](const OpeningEvent &event) {
         return selected.requirements.contains(std::string(event.statelessFeature));
     };
     const auto findEvent = [&](std::string_view name) {
-        return std::ranges::find(events, name, &OpeningEvent::name);
+        return std::ranges::find(legacyEvents, name, &OpeningEvent::name);
     };
     const auto canSeed = [&](const OpeningEvent &event) {
         return event.hasInputs &&
@@ -414,7 +418,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (!selectsFromFacts) (void)growthSeedAllowed();
     bool usesLegacyRegistration = false;
     std::map<std::string_view, const OpeningEvent *> legacyMissing;
-    for (const auto &event : events) {
+    for (const auto &event : legacyEvents) {
         if (usesStatelessSeed(event)) continue;
         usesLegacyRegistration = true;
         if (!hasPackEvent(baseOwner, event.name)) legacyMissing.emplace(event.name, &event);
@@ -442,7 +446,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         const auto [owner, name] = *resolved;
         if (owner == baseOwner) {
             const auto event = findEvent(name);
-            if (event != events.end() && !usesStatelessSeed(*event)) return {};
+            if (event != legacyEvents.end() && !usesStatelessSeed(*event)) return {};
         }
         auto handler = std::string(owner) + ":events." + std::string(name);
         if (seededEvents.contains(handler) || !content.providers().contains(handler) || hasPackEvent(owner, name))
@@ -514,12 +518,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         hosts.push_back({"event_deadline", {String, Boolean}, Integer, [openingDate](auto args) {
             return openingDate(args, false);
         }});
-        if (selected.requirements.contains("world-schedule-stateless-v6")) {
+        if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v6")) {
             hosts.push_back({"event_initial_date", {String, Boolean}, Integer, [openingDate](auto args) {
                 return openingDate(args, true);
             }});
         }
-        if (selected.requirements.contains("world-schedule-stateless-v8")) {
+        if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v8")) {
             hosts.push_back({"interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
                 verifyPhase();
                 return std::int64_t(*state.loanInterestNext);
@@ -533,11 +537,13 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             if (!seed || date < 0 || date > UINT32_MAX)
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             const bool baseEvent = seed->owner == baseOwner;
-            const auto event = baseEvent ? findEvent(seed->name) : events.end();
-            if (event != events.end() && !canSeed(*event))
+            const auto event = baseEvent ? findEvent(seed->name) : legacyEvents.end();
+            if (event != legacyEvents.end() && !canSeed(*event))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
             const bool finePhase = baseEvent && seed->name == fineDueEvent;
             const bool interest = baseEvent && seed->name == loanInterestEventName;
+            if (finePhase && finePhaseKnown)
+                throw std::runtime_error("Opening cannot reset the fine-check phase");
             if ((finePhase || interest) && !payload.empty())
                 throw std::runtime_error("Unexpected opening event payload");
             if (interest && (date == 0 || date != *state.loanInterestNext))

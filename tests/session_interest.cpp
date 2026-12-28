@@ -156,6 +156,18 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
                 !Test::firstScheduledDeadline(*restoredPhase.worldSchedule, WorldEventKind::MissionDueCheck) &&
                 prepareWorldSchedule(content, restoredPhase, false).worldSchedule == restoredPhase.worldSchedule,
             "The disabled fine phase queued a check or was reset by the default provider");
+    const auto resetFine = ContentSet::load({base, root / "registered-reset-fine"}, &data);
+    rejects([&] { prepareWorldSchedule(resetFine, restoredPhase, false); });
+    const auto invalidCompany = ContentSet::load({base, root / "registered-unknown-company"}, &data);
+    std::string invalidQueue;
+    try {
+        prepareWorldSchedule(invalidCompany, seed, true);
+    } catch (const std::exception &error) {
+        invalidQueue = error.what();
+    }
+    require(invalidQueue == "Invalid session fields or references",
+            "A named seed without company data bypassed session validation");
+
     const auto unconditional = ContentSet::load({base, root / "always-register"}, &data);
     rejects([&] { prepareWorldSchedule(unconditional, opened, false); });
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",

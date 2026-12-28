@@ -98,6 +98,15 @@ def fixtures(root, base):
         "stateless-omitted-interest": '',
     })
 
+    registration_packs("world.schedule", ("world-schedule-stateless-v9",), {
+        "registered-unknown-company": 'assert(not host.fact("company-world")); '
+        'host.seed_event("loan-interest", "", host.interest_deadline()); '
+        'host.seed_event("mission-generation", "", host.date()); '
+        'assert(not host.missing("mission-generation"))',
+        "registered-reset-fine": 'assert(not host.fact("fine-phase-unknown")); '
+        'host.seed_event("mission-due-check", "", 0)',
+    })
+
     directory = root / "disabled-fine-phase"
     pack = gameplay_pack(directory)
     pack["requires"].append("fine-expiry-v2")
