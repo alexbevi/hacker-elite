@@ -4,6 +4,45 @@ local border = "defrag_border 1"
 local progress = "defrag_progress 1"
 local close = "defrag_close 1"
 
+local function click(control)
+    host.move(control)
+    host.mouse(control, false)
+end
+
+local function launch()
+    host.tick(0)
+    click("hud_memory")
+    click("hud_software")
+    host.tick(600)
+    click("hud_swmenu 1")
+    host.tick(500)
+    click("hud_software 0")
+    assert(host.exists(title), "Software launcher did not open Defrag")
+    return nil
+end
+
+local function start_default()
+    assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
+    click(title)
+    return nil
+end
+
+local function partial(minimum)
+    for _ = 1, 20 do
+        if host.bounds(progress, "w") >= minimum then break end
+        host.tick(100)
+    end
+    local width = host.bounds(progress, "w")
+    assert(width >= minimum and width <= minimum + 5, "Defrag missed the partial scan")
+    return nil
+end
+
+local function close_window()
+    click(close)
+    assert(not host.exists(close) and not host.exists(progress), "Closed Defrag controls survived")
+    return nil
+end
+
 local function check_colors(control, normal, hover, pressed)
     local x, y = host.bounds(control, "x") + 1, host.bounds(control, "y") + 1
     for state, color in pairs({reset = normal, hover = hover, press = pressed}) do
@@ -92,4 +131,35 @@ local function memory()
     return nil
 end
 
-return {start = start, keep_running = keep_running, reload = reload, memory = memory}
+local function finish(expected_caption)
+    for _ = 1, 120 do
+        if host.caption(progress) == expected_caption then return end
+        host.tick(100)
+    end
+    assert(host.caption(progress) == expected_caption, "Defrag did not finish")
+end
+
+return {
+    launch = launch,
+    start = start,
+    start_default = start_default,
+    partial_default = function() return partial(8) end,
+    partial_replacement = function() return partial(6) end,
+    keep_running = keep_running,
+    reload = reload,
+    close_window = close_window,
+    finish_default = function()
+        finish("Complete")
+        return close_window()
+    end,
+    finish_early = function()
+        finish("Complete")
+        assert(host.bounds(progress, "w") == 120, "Early completion did not fill the progress bar")
+        return close_window()
+    end,
+    finish_replacement = function()
+        finish("Packed")
+        memory()
+        return close_window()
+    end,
+}

@@ -657,8 +657,10 @@ during source movement and a download, rejected artwork, held release and
 storage after reload.
 `file-deleter-task-contract` exercises a [replacement Deleter window](../tests/lua/scenarios/file_deleter.lua)
 through Memory selection, progress, F5 and cancellation. The same contract
-exercises [Defrag's replacement window](../tests/lua/scenarios/defrag.lua)
-through start, F5, early close and completed Memory publication.
+runs [Defrag's Lua lifecycle scenario](../tests/lua/scenarios/defrag.lua)
+with bundled and replacement windows. It exercises launch, progress, F5,
+early close and completed Memory publication. The native fixture checks file
+identity, transaction rollback and save restoration.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by

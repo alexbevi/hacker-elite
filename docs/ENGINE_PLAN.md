@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Defrag lifecycle assertions into Lua.**
-Exercise scan start, progress and completion through the Lua scenario. Keep
-native checks for staged filesystem changes and rollback.
+**Route Defrag's start request through Lua.**
+Let the desktop task router accept or ignore the start action using the live
+task facts. Keep checked session commands and verify paused, running and
+replacement routing in the Lua lifecycle scenario.
 
 ## Desktop and core simulation priorities
 

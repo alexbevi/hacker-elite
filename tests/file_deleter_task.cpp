@@ -371,42 +371,15 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         const auto original = gateway.files;
         Desktop desktop(*renderer, *f.shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
-        unsigned now = 0;
-        const auto advance = [&](unsigned elapsed) { desktop.update(now += elapsed); desktop.draw(); };
-        const auto click = [&](std::string_view id) {
-            auto button = desktop.buttons().get(id);
-            require(bool(button), "Missing compaction control " + std::string(id));
-            SDL_Event event{};
-            event.type = SDL_EVENT_MOUSE_MOTION;
-            event.motion.windowID = SDL_GetWindowID(window.get());
-            check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + 1.f, button->bounds.y + 1.f,
-                                                &event.motion.x, &event.motion.y));
-            desktop.event(event, ++now);
-            const auto x = event.motion.x, y = event.motion.y;
-            event = {};
-            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
-            event.button.windowID = SDL_GetWindowID(window.get());
-            event.button.button = SDL_BUTTON_LEFT;
-            event.button.x = x; event.button.y = y;
-            desktop.event(event, ++now);
-        };
-        advance(0);
-        click("hud_memory");
-        click("hud_software"); advance(600);
-        click("hud_swmenu 1"); advance(500);
-        click("hud_software 0");
+        auto now = defrag("launch", desktop, *f.shared, 0);
         const auto task = session.tasks()->first("Defrag");
         require(bool(task), "Software launcher did not start installed Defrag");
-        const auto suffix = std::to_string(task.instance);
-        const auto progress = "defrag_progress " + suffix;
-        const auto close = "defrag_close " + suffix;
-        if (replacement || name == "defrag-bad-view") now = defrag("start", desktop, *f.shared, now);
-        else click("defrag_title " + suffix);
+        now = defrag(replacement || name == "defrag-bad-view" ? "start" : "start_default", desktop, *f.shared, now);
         require(gateway.files == original, "Starting compaction changed live files");
         if (name == "defrag-stale") {
             require(gateway.files.insert({"New file", 1, 1}, 0).has_value(), "Cannot mutate compaction fixture");
             const auto changed = gateway.files;
-            click(close);
+            defrag("close_window", desktop, *f.shared, now);
             require(gateway.files == changed && !session.hasDefragTask(task) && desktop.takeError(),
                     "Stale compaction overwrote newer file edits");
             continue;
@@ -414,7 +387,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         if (name == "defrag-overdue" || name == "defrag-oversize" || name == "defrag-bad-final" ||
             name == "defrag-bad-view") {
             for (int i = 0; i < 120 && session.hasDefragTask(task); ++i)
-                advance(100);
+                desktop.update(now += 100);
             const auto error = desktop.takeError();
             const auto expected = name == "defrag-bad-view" ? "Unknown file tool work caption recipe" :
                                   name == "defrag-overdue" ? "Invalid gateway compaction completion" :
@@ -425,13 +398,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Invalid compaction continued or published its private bank");
             continue;
         }
-        const int partialWidth = replacement ? 6 : 8;
         if (replacement || name == "defrag-close" || lastFit) {
-            for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < partialWidth; ++i)
-                advance(100);
-            const auto width = desktop.buttons().get(progress)->bounds.w;
-            require(width >= partialWidth && width <= partialWidth + 5 && gateway.files == original,
-                    "Compaction published in-transit files or missed the partial scan");
+            now = defrag(replacement ? "partial_replacement" : "partial_default", desktop, *f.shared, now);
+            require(gateway.files == original, "Compaction published in-transit files");
             if (name == "defrag-window-close") {
                 now = defrag("keep_running", desktop, *f.shared, now, {
                     {"original_bank", {}, ScriptKind::Boolean, [&](auto) { return gateway.files == original; }},
@@ -444,21 +413,10 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             const auto inProgress = f.shared->sessions->load(f.profile, *f.shared->content);
             require(inProgress && inProgress->state.gateway.files == original,
                     "Save exposed a private compaction layout");
-            click(close);
+            defrag("close_window", desktop, *f.shared, now);
         } else {
-            const std::string_view expectedCaption = replacement ? "Packed" : "Complete";
-            for (int i = 0; i < 120; ++i) {
-                const auto control = desktop.buttons().get(progress);
-                require(bool(control), desktop.takeError().value_or("Compaction task disappeared"));
-                if (control->caption == expectedCaption) break;
-                advance(100);
-            }
-            require(desktop.buttons().get(progress)->caption == expectedCaption, "Compaction did not finish");
-            if (name == "defrag-early")
-                require(desktop.buttons().get(progress)->bounds.w == 120,
-                        "Early compaction completion did not fill its progress bar");
-            if (replacement) now = defrag("memory", desktop, *f.shared, now);
-            click(close);
+            const auto finish = replacement ? "finish_replacement" : name == "defrag-early" ? "finish_early" : "finish_default";
+            defrag(finish, desktop, *f.shared, now);
         }
         require(!session.hasDefragTask(task) && gateway.files.entries() == original.entries() &&
                     gateway.files.nextId() == original.nextId() && gateway.files.formatted() == original.formatted(),
