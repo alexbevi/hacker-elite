@@ -63,6 +63,13 @@ def fixtures(root, base):
         'host.register("offer-expiry", 4294967296)',
     })
 
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
+                                          "world-schedule-stateless-v1"), {
+        "stateless-interest-bypass": 'host.seed_event("loan-interest", "", host.date() + 200)',
+        "stateless-unknown-membership": f'host.register("loan-interest", {prepared_interest}); '
+        'host.seed_event("membership-fee", "", host.date() + 60)',
+    })
+
     registration_packs("world.event-handlers", ("world-event-handlers-v1",), {
         "retired-registry": 'error("obsolete event registry should not execute")',
     })

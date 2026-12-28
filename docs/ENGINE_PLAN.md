@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Register the membership fee through the shared stateless event interface.**
-Move the initial membership fee registration out of the native table of
-opening events. Preserve the first due date, its order against recent-hack
-checks, and the reservation when reopening a full saved queue.
+**Register company growth through the shared stateless event interface.**
+Let the Lua opening schedule select the growth cadence and seed the event.
+Preserve company history eligibility, initial and restored dates, and the
+published order when growth is due with other events.
 
 ## Desktop and core simulation priorities
 

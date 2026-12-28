@@ -21,8 +21,13 @@ local function set_missing(missing)
 end
 
 local function expect_event(kind, initial, deadline)
-  host.expect_string_flag_integer("deadline", kind, initial, deadline)
-  host.expect_string_integer("register", kind, deadline)
+  if kind == "membership-fee" then
+    host.expect_string_flag_integer("event_deadline", "world.membership-fee", initial, deadline)
+    host.expect_string_string_integer("seed_event", kind, "", deadline)
+  else
+    host.expect_string_flag_integer("deadline", kind, initial, deadline)
+    host.expect_string_integer("register", kind, deadline)
+  end
 end
 
 local function opening()

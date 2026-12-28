@@ -113,6 +113,17 @@ missing state required by a deadline operation and attempts to reset a known
 fine phase. Registration order determines insertion order on the private queue.
 Cancellation, a failed provider or a queue without interest discards the candidate.
 
+Providers declaring `world-schedule-stateless-v1` can also seed a missing
+stateless base-pack event. `host.event_deadline(behavior, initial)` invokes
+the selected base-pack behavior's `next_deadline(date, initial)` with the
+opening date and no effect bindings. It must return a later uint32 date.
+`host.seed_event(name, payload, date)` stages the named event for a positive
+date at or after opening. Native registrations keep their checked paths.
+The host checks completeness where applicable and validates handlers and
+payloads before publication. Seeded and regular registrations keep their
+requested order. The default schedule uses this path for membership fees. Earlier
+schedule providers retain the original membership fee registration.
+
 The default order follows [native notification registration](../evidence/proxy-disable.md#saved-breach-recurrence)
 and uses the nine names in the Lua source. Registration reuses the
 [prepared interest deadline](banking.md#persisted-loan-interest-schedule)

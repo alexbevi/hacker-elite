@@ -623,8 +623,9 @@ its notice while the account is absent. Due callbacks use the actual world date
 for receipts and notices. The Player notice reaches the existing mail reader,
 and NPC notices enter the saved recipient queue.
 
-Opening seeds a missing fee event once the actor cohort, ratings, NPC account
-lists and inboxes are known. Earlier records with incomplete facts retain their
+The [opening schedule](mission-scheduling.md#opening-registration)
+selects the initial deadline and seeds a missing fee event once the actor
+cohort, ratings, NPC account lists and inboxes are known. Earlier records with incomplete facts retain their
 unknown history. A known event retains its date and sequence through opening.
 By default, each due event collects separately, including events with the same
 date. Each advances its own deadline and can create its own overdraft fine.
