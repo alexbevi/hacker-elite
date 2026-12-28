@@ -17,11 +17,14 @@ struct TaskRecord {
     TaskCpuState cpu;
 };
 struct FileTargetBinding;
+struct LogTargetBinding;
 class Task {
 public:
     virtual ~Task() = default;
     virtual void tick(std::int32_t units) = 0;
+    virtual std::string_view targetKind() const noexcept { return "unsupported"; }
     virtual FileTargetBinding fileTargetBinding() const noexcept;
+    virtual LogTargetBinding logTargetBinding() const noexcept;
     // Invalidate owned work without calling back into the registry.
     virtual void cancel() noexcept = 0;
 };

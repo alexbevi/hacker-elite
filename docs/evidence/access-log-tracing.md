@@ -349,8 +349,8 @@ the connected computer's Monitor to begin the Player trace. Missing native
 computer/login/account pointers assert; standalone captured authority and source
 validation reject instead.
 
-Standalone current-account editing uses the existing tasks.log-deleter provider,
-SessionLogTarget and LogDeleterTask, with no new policy or save shape. The mixed
+Standalone current-account editing uses the shared [log targeting rule](../content/logs.md#live-log-tools),
+SessionLogTarget and the selected tasks.log-deleter work provider. The mixed
 bank adapter preserves untouched catalog recipes and materializes a copied
 visible description as English raw data1. This is a representation adaptation;
 native entries already own raw data. Versions 1..3 retain the original receipt;

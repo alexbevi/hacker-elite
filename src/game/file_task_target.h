@@ -25,7 +25,6 @@ class FileTaskTargetCommit {
 struct FileTargetBinding {
     using Prepare = std::unique_ptr<FileTaskTargetCommit> (GameSession::*)(
         TaskHandle, std::optional<std::string_view>, std::int32_t, std::optional<FileTargetPosition>);
-    std::string_view kind = "unsupported";
     FileTargetOutcome outcome = FileTargetOutcome::NoTarget;
     Prepare prepare = nullptr;
 };

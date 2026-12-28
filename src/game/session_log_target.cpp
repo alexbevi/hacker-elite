@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_log_target.h"
 #include "game/game_session.h"
+#include "game/task_target_rule.h"
 #include "debug/log.h"
 #include <algorithm>
 
@@ -131,31 +132,56 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     d->provider=_security->_content->behavior("hacker-elite:world.security").provider;
     const auto *computer=securityComputer();
     if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
-    if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;
-    else if (d->selected) {
-        const bool modifier=logModifier(d->selected)!=nullptr;
-        if (modifier || logDeleter(d->selected) || logUndeleter(d->selected)) {
-            if (!captureLogBank(*_state,reference)) {
-                d->outcome=LogTargetOutcome::UnsupportedBank;
-                return SessionLogTarget(std::move(d));
-            }
-            const char *stage="tool-preparation";
-            try {
-                d->task=prepareLogToolTarget(d->selected,reference,selection);
-                d->outcome=modifier ? LogTargetOutcome::Modifier :
-                    logUndeleter(d->selected) ? LogTargetOutcome::Undeleter : LogTargetOutcome::Deleter;
-                if (d->task->admitted() && !modifier) {
-                    stage="security-preparation"; d->trace.emplace(prepareSecurity(SecurityEvent::LogTarget));
-                }
-            } catch (...) {
-                const auto address=logTargetAddress(reference);
-                HE_DEBUG(1,Debug::Component::Tracing,"Log targeting failed target=%.*s slot=%d stage=%s",
-                    int(address.size()),address.data(),selection.slot,stage);
-                try { if (_tasks->record(d->selected)) { if (_tasks->active()) _tasks->remove(d->selected, TaskRetirement::Failed); else _tasks->cancel(); } }
-                catch (...) { _tasks->cancel(); }
-                throw;
-            }
-        } else d->outcome=LogTargetOutcome::Ignored;
+    if (!_security->_rule.logTargetAllowed(*computer)) {
+        d->outcome = LogTargetOutcome::ProxyDenied;
+        return SessionLogTarget(std::move(d));
+    }
+    if (!d->selected) return SessionLogTarget(std::move(d));
+
+    const auto entry = d->tasks->find(d->selected);
+    if (!entry) throw std::logic_error("Log target task is unavailable");
+    const auto editable = findLogBank(std::as_const(*_state), reference) ||
+                          findAccountLogBank(std::as_const(*_state), reference);
+    const std::array<ScriptValue, 3> args{
+        std::string(entry->task->targetKind()), std::holds_alternative<FinancialAccountReference>(reference), editable};
+    const auto response = selectTaskTargetResponse(*_security->_content, _security->_cancellation,
+                                                    "hacker-elite:tasks.log-target", "log-target-task-v1", args);
+    using enum TaskTargetResponse;
+    if (response == Keep) return SessionLogTarget(std::move(d));
+    if (response == Complete) {
+        d->outcome = LogTargetOutcome::Ignored;
+        return SessionLogTarget(std::move(d));
+    }
+    if (response == Reject) throw std::runtime_error("Selected task does not support log targeting");
+
+    const auto binding = entry->task->logTargetBinding();
+    if (!binding.prepare) throw std::runtime_error("Invalid log target task response");
+    if (!editable) {
+        d->outcome = LogTargetOutcome::UnsupportedBank;
+        return SessionLogTarget(std::move(d));
+    }
+
+    const char *stage = "tool-preparation";
+    try {
+        d->task = (this->*binding.prepare)(d->selected, reference, selection);
+        d->outcome = binding.outcome;
+        if (response == DeliverAndTrace && d->task->admitted()) {
+            stage = "security-preparation";
+            d->trace.emplace(prepareSecurity(SecurityEvent::LogTarget));
+        }
+    } catch (...) {
+        const auto address = logTargetAddress(reference);
+        HE_DEBUG(1, Debug::Component::Tracing, "Log targeting failed target=%.*s slot=%d stage=%s",
+                 int(address.size()), address.data(), selection.slot, stage);
+        try {
+            if (_tasks->active() && _tasks->record(d->selected))
+                _tasks->remove(d->selected, TaskRetirement::Failed);
+            else if (_tasks->record(d->selected))
+                _tasks->cancel();
+        } catch (...) {
+            _tasks->cancel();
+        }
+        throw;
     }
     return SessionLogTarget(std::move(d));
 }
@@ -184,7 +210,8 @@ void GameSession::commitLogTarget(SessionLogTarget &target) {
                 d.outcome==LogTargetOutcome::ProxyDenied ? "proxy" : "unavailable-log-bank",d.provider.c_str());
         else if (!d.task)
             HE_DEBUG(2,Debug::Component::Tracing,"Log targeting ignored target=%.*s slot=%d reason=%s",
-                int(address.size()),address.data(),d.selection.slot,d.outcome==LogTargetOutcome::Ignored ? "tool-does-not-handle-logs" : "no-selected-tool");
+                int(address.size()),address.data(),d.selection.slot,d.outcome == LogTargetOutcome::Ignored ? "selection-completed" :
+                    d.selected ? "selection-kept" : "no-selected-tool");
     } catch (...) { target._data.reset(); throw; }
     target._data.reset();
 }

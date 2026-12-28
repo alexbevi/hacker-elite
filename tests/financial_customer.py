@@ -48,7 +48,7 @@ host.system("lua-bank",4,2,true);host.financial_bank("lua-bank",999)
 host.financial_account("lua-bank",7,50,"lua-secret",3,-200,3000)
 host.financial_person(7,-4,0);return nil end}'''
     for name in ['custom','deny','limited','allow','bad-menu','bad-account',
-                 'statement-only','statement-denied','bad-statement','current','named']:
+                 'statement-only','statement-denied','bad-statement','current','target-policy','named']:
         folder=root/name
         pack=gameplay_pack(folder);pack['dependencies']={'hacker-elite':model['version']}
         pack['requires'].append('financial-world-v1')
@@ -80,6 +80,21 @@ host.financial_person(7,-4,0);return nil end}'''
                                    'path':'locales/base-en.json','replaces':[key]}]
             write_json(folder/'locales/base-en.json',{'format_version':1,'locale':'en',
                 'messages':{key:'Saved purchase é'}})
+        if name == "target-policy":
+            target = "tasks.log-target"
+            pack["requires"].append("log-target-task-v1")
+            declaration = copy.deepcopy(model["behaviors"][target])
+            declaration["script"] = "scripts/log_target.lua"
+            pack["behaviors"]["log-target"] = declaration
+            pack["replacements"][f"hacker-elite:{target}"] = "log-target"
+            (folder / declaration["script"]).write_text(
+                """return {choose = function(task, statement, editable)
+    assert(task == "log-deleter" and statement and editable)
+    return "keep"
+end}
+""",
+                encoding="utf-8",
+            )
         write_json(folder/'manifest.json',pack)
 
 
@@ -93,7 +108,7 @@ if __name__=='__main__':
             flag = '--case' if '--case' in sys.argv else '--scenario'
             scenario=sys.argv[sys.argv.index(flag)+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
-                                'statement-only','statement-denied','bad-statement','current','named','repay-only','borrow-only')
+                                'statement-only','statement-denied','bad-statement','current','target-policy','named','repay-only','borrow-only')
             environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))

@@ -393,7 +393,17 @@ local function check_statement(name, bank, company, grant)
     assert(host.caption("logscreen_subtitle") == "Account Statement")
     assert(host.caption("logscreen_maintitle") == company and not host.exists(statement))
     assert(host.record() == expected)
-    if name == "current" then
+    if name == "target-policy" then
+        launch(3)
+        tick(110)
+        local task = host.task("Log_Deleter")
+        assert(task ~= 0 and host.selected() == task and host.slot() == -1)
+        expected = host.record()
+        local tracing = host.tracing()
+        click("logscreen_log 0")
+        assert(host.selected() == task and host.slot() == -1)
+        assert(host.tracing() == tracing and host.record() == expected and not host.modal())
+    elseif name == "current" then
         expected = current_statement(bank, grant, expected)
     else
         local outgoing = "000500c transfered to IP 77.8.9.12, acc no. 700"
@@ -560,6 +570,9 @@ local function customer(name, restart, bank, number, link, company, login, passw
     if name == "current" or name == "repay-only" or name == "borrow-only" then
         if name == "current" then check_statement(name, bank, company, grant) end
         loan_shortcuts(grant, name ~= "borrow-only", name ~= "repay-only")
+        home()
+    elseif name == "target-policy" then
+        check_statement(name, bank, company, grant)
         home()
     elseif name == "statement-only" then
         assert(host.exists(account) and not host.has_account())

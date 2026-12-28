@@ -8,6 +8,7 @@
 #include <functional>
 
 namespace HackerElite {
+struct TaskHandle;
 struct LogDeleterChange {
     LogDeletionWork before, after;
     LogDeletionOutcome outcome;
@@ -62,5 +63,12 @@ class LogToolTargetCommit {
     virtual bool admitted() const = 0;
     // Validate task/view lifetime before security, then publish the prepared view.
     virtual void commit(const std::function<void()> &publishSecurity) = 0;
+};
+
+struct LogTargetBinding {
+    using Prepare = std::unique_ptr<LogToolTargetCommit> (GameSession::*)(
+        TaskHandle, const LogBankReference &, LogSelection);
+    LogTargetOutcome outcome = LogTargetOutcome::NoTarget;
+    Prepare prepare = nullptr;
 };
 } // namespace HackerElite

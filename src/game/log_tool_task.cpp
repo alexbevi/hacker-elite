@@ -45,6 +45,7 @@ template <class Bank> std::size_t originals(const Bank &bank) {
 }
 struct DeletionTool {
     static constexpr std::string_view kind = "log-deleter";
+    static constexpr auto targetOutcome = LogTargetOutcome::Deleter;
     using Work = LogDeletionWork;
     using Phase = LogDeletionPhase;
     using Outcome = LogDeletionOutcome;
@@ -86,6 +87,7 @@ struct DeletionTool {
 };
 struct RecoveryTool {
     static constexpr std::string_view kind = "log-undeleter";
+    static constexpr auto targetOutcome = LogTargetOutcome::Undeleter;
     using Work = LogRecoveryWork;
     using Phase = LogRecoveryPhase;
     using Outcome = LogRecoveryOutcome;
@@ -126,7 +128,10 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
     using Presentation = typename Tool::Presentation;
 
   public:
-    FileTargetBinding fileTargetBinding() const noexcept override { return {.kind = Tool::kind}; }
+    std::string_view targetKind() const noexcept override { return Tool::kind; }
+    LogTargetBinding logTargetBinding() const noexcept override {
+        return {Tool::targetOutcome, &GameSession::prepareLogToolTarget<Tool>};
+    }
     LogToolTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token),
@@ -445,6 +450,10 @@ class GameSession::LogModifierTask final : public Task {
     };
 
   public:
+    std::string_view targetKind() const noexcept override { return "log-modifier"; }
+    LogTargetBinding logTargetBinding() const noexcept override {
+        return {LogTargetOutcome::Modifier, &GameSession::prepareLogModifierTarget};
+    }
     LogModifierTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _rule(content, _cancellation), _version(version) {}
@@ -671,25 +680,25 @@ bool GameSession::commitLogModification(TaskHandle handle, LogModificationDraft 
         throw std::runtime_error("Log Modifier commit failed");
     }
 }
-std::unique_ptr<LogToolTargetCommit> GameSession::prepareLogToolTarget(TaskHandle handle,
-                                                                       const LogBankReference &reference,
-                                                                       LogSelection selection) {
+template<class Tool>
+std::unique_ptr<LogToolTargetCommit> GameSession::prepareLogToolTarget(
+    TaskHandle handle, const LogBankReference &reference, LogSelection selection) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
-    require(bool(entry), "Log tool handle is stale or foreign");
-    const auto prepare = [&](auto *task) {
-        try {
-            return task->prepareTarget(entry, reference, selection);
-        } catch (...) {
-            task->retireAfterError();
-            throw std::runtime_error("Log tool target preparation failed");
-        }
-    };
-    if (auto *task = dynamic_cast<LogToolTask<DeletionTool> *>(entry->task.get()))
-        return prepare(task);
-    if (auto *task = dynamic_cast<LogToolTask<RecoveryTool> *>(entry->task.get()))
-        return prepare(task);
-    if (auto *task = dynamic_cast<LogModifierTask *>(entry->task.get()))
+    auto *task = entry ? dynamic_cast<LogToolTask<Tool> *>(entry->task.get()) : nullptr;
+    require(task, "Log tool handle is stale or foreign");
+    try {
         return task->prepareTarget(entry, reference, selection);
-    throw std::logic_error("Log tool handle is foreign");
+    } catch (...) {
+        task->retireAfterError();
+        throw std::runtime_error("Log tool target preparation failed");
+    }
+}
+
+std::unique_ptr<LogToolTargetCommit> GameSession::prepareLogModifierTarget(
+    TaskHandle handle, const LogBankReference &reference, LogSelection selection) {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<LogModifierTask *>(entry->task.get()) : nullptr;
+    require(task, "Log Modifier handle is stale or foreign");
+    return task->prepareTarget(entry, reference, selection);
 }
 } // namespace HackerElite

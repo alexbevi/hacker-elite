@@ -30,9 +30,8 @@ FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
 }
 class GameSession::FileDeleterTask final : public Task {
   public:
-    FileTargetBinding fileTargetBinding() const noexcept override {
-        return {"file-deleter", FileTargetOutcome::Deleter, &GameSession::prepareFileDeleterTarget};
-    }
+    std::string_view targetKind() const noexcept override { return "file-deleter"; }
+    FileTargetBinding fileTargetBinding() const noexcept override { return {FileTargetOutcome::Deleter, &GameSession::prepareFileDeleterTarget}; }
     FileDeleterTask(GameSession &session, const ContentSet &content)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(std::make_unique<FileDeleterRule>(content, _token)) {}

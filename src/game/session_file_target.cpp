@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_file_target.h"
 #include "game/game_session.h"
+#include "game/task_target_rule.h"
 #include <algorithm>
 #include <array>
 
@@ -62,27 +63,18 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
     if (!entry || !_security) throw std::logic_error("File target task is unavailable");
     const auto binding = entry->task->fileTargetBinding();
 
-    const auto &content = *_security->_content;
-    constexpr auto policy = "hacker-elite:tasks.file-target";
-    const auto selected = content.behavior(policy);
-    const auto &exports = selected.declaration.exports;
-    const auto choose = exports.find("choose");
-    using enum ScriptKind;
-    if (!selected.requirements.contains("file-target-task-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || choose == exports.end() ||
-        choose->second.arguments != std::vector{String, Boolean, Boolean} || choose->second.result != String)
-        throw std::runtime_error("Invalid file target task rule");
-    const auto &cancellation = _security->_cancellation;
-    auto rule = content.activate(policy, {}, cancellation);
-    const std::array<ScriptValue, 3> args{std::string(binding.kind), address.has_value(), selection.file.has_value()};
-    const auto response = std::get<std::string>(rule->invoke("choose", args, cancellation));
-    if (response == "keep") return;
-    if (response == "complete") {
+    const std::array<ScriptValue, 3> args{
+        std::string(entry->task->targetKind()), address.has_value(), selection.file.has_value()};
+    const auto response = selectTaskTargetResponse(*_security->_content, _security->_cancellation,
+                                                    "hacker-elite:tasks.file-target", "file-target-task-v1", args);
+    if (response == TaskTargetResponse::Keep) return;
+    if (response == TaskTargetResponse::Complete) {
         data.outcome = FileTargetOutcome::Ignored;
         return;
     }
-    if (response == "reject") throw std::runtime_error("Selected task does not support file targeting");
-    if (response != "deliver" || !binding.prepare)
+    if (response == TaskTargetResponse::Reject)
+        throw std::runtime_error("Selected task does not support file targeting");
+    if (response != TaskTargetResponse::Deliver || !binding.prepare)
         throw std::runtime_error("Invalid file target task response");
     data.task = (this->*binding.prepare)(data.selected, address, selection.memoryStart, selection.position);
     data.outcome = binding.outcome;

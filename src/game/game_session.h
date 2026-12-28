@@ -949,7 +949,10 @@ private:
     TaskHandle addLogModifierTask(const ContentSet &content, const FileData &program);
     TaskHandle addLogUndeleterTask(const ContentSet &content, const FileData &program);
     TaskHandle addLogDeleterTask(const ContentSet &content, const FileData &program);
+    template<class Tool>
     std::unique_ptr<LogToolTargetCommit> prepareLogToolTarget(TaskHandle handle,
+        const LogBankReference &reference, LogSelection selection);
+    std::unique_ptr<LogToolTargetCommit> prepareLogModifierTarget(TaskHandle handle,
         const LogBankReference &reference, LogSelection selection);
     TaskHandle addFileDeleterTask(const ContentSet &content, const FileData &program);
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,

@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move log target task selection into Lua.**
-Use one selected rule for computer logs and customer statements. Keep Proxy
-permission, the physical slot and the captured source authority checked.
-Preserve tool-specific tracing and atomic publication. Exercise the default
-Log Deleter, Log Undeleter and Log Modifier and a replacement through the
-shared Logs view.
+**Use the live task's capability to discover its window.**
+Remove Desktop's repeated task-type probes from task-window startup and
+reopening. Pass registered presentation capabilities to the Lua presenter.
+Keep task authority, control registration and rollback checked. Verify
+default launch, reopening and a replacement layout through one path.
 
 ## Desktop and core simulation priorities
 

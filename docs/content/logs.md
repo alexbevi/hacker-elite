@@ -572,11 +572,32 @@ source capture, work guards and publication; each Lua rule retains its own
 work states and decisions. SessionLogTarget accepts a typed computer or
 financial-account reference only under the current Logs/statement read authority.
 It captures the physical slot, task selection, world, principal and session/access/
-security epochs. Selected log_target_allowed runs before task dispatch; admitted
-tool targeting alone prepares the log-target security event. C++ preflights the
+security epochs. The selected `log_target_allowed` Proxy check runs first,
+including on a blank row or when no task is selected. C++ preflights the tool
 window and any security presentation before publication. Stale, dropped or failed
 commands publish no target, trace, bank or RNG change. Failed tool preparation
-retires that task; private provider/presentation payloads do not escape errors.
+retires that task. Private provider and presentation payloads stay within the
+transaction.
+
+The selected [`hacker-elite:tasks.log-target`](../../packs/hacker-elite/src/game/software/log_target.lua)
+behavior requires `log-target-task-v1` and exports
+`choose(task: string, statement: boolean, editable: boolean) -> string`.
+It receives the selected task's stable capability and whether the current bank
+is a statement and supports editing through the raw or mixed-log adapter. The
+rule has no host operations or saved state.
+
+- `keep` preserves selection and work. `complete` completes the selection
+  without passing the slot to the task.
+- `deliver` passes the captured slot to the selected tool. `deliver-and-trace`
+  also requests a log-target security event if the tool admits that slot.
+  Both require a registered native tool operation and an editable bank.
+- `reject` rejects the click. A rejected or invalid policy result leaves the
+  task, bank and trace intact.
+
+The default uses `deliver-and-trace` for Log Deleter and Log Undeleter,
+`deliver` for Log Modifier, and `complete` for other selected tasks.
+A replacement uses the same checked source and slot. It can change the
+response without loading another account's logs or invoking another task.
 
 The task retains its accepted source bank, not the subsequently displayed route.
 Visible work uses the live connected flag and the original captured source;

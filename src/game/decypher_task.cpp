@@ -12,9 +12,7 @@ void require(bool value, const char *why) {
 } // namespace
 class GameSession::DecypherTask final : public Task {
   public:
-    FileTargetBinding fileTargetBinding() const noexcept override {
-        return {.kind = "decypher"};
-    }
+    std::string_view targetKind() const noexcept override { return "decypher"; }
     DecypherTask(GameSession &session, const ContentSet &content, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(content, _token), _version(version) {}

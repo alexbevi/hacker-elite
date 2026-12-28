@@ -9,9 +9,7 @@ void require(bool value, const char *why) { if (!value) throw std::runtime_error
 }
 class GameSession::SecurityDisableTask final : public Task {
   public:
-    FileTargetBinding fileTargetBinding() const noexcept override {
-        return {.kind = "security-disabler"};
-    }
+    std::string_view targetKind() const noexcept override { return "security-disabler"; }
     SecurityDisableTask(GameSession &session, const ContentSet &content, SecurityDisableKind kind, float version)
         : _session(session), _registry(session._tasks), _revision(session._revision),
           _token(std::make_shared<std::atomic_bool>(false)), _rule(content, kind, _token), _kind(kind), _version(version) {}

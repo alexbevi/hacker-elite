@@ -35,6 +35,7 @@ struct Fixture {
             const fs::path &home, const std::string &name, bool restart) {
         fs::create_directory(home);
         const auto retail = std::getenv("HE_BANK_RETAIL");
+        const bool currentAccount = name == "current" || name == "target-policy";
         std::vector<std::string> args{"test",     "--login",    "macos",    path(retail ? fs::path(retail) : root),   path(data),
                                       path(base), "--profiles", path(home), "--fallback", path(font),
                                       "--pack", path(root / "no-offers")};
@@ -98,7 +99,7 @@ struct Fixture {
                 }
                 require(state.gateway.files.insert({"Password_Breaker", 2, 2, 0, 0, 1, 4}).has_value(),
                         "Cannot install customer tool");
-                if (name == "current")
+                if (currentAccount)
                     require(state.gateway.files.insert({"Log_Deleter", 2, 1, 0, 0, 4, 3}).has_value(),
                             "Cannot install current-statement editor");
                 return state;
@@ -109,7 +110,7 @@ struct Fixture {
         require(session.state()->financial && !session.state()->financial->people.empty(),
                 "Customer fixture lacks financial facts");
         target = session.state()->financial->people.front().accounts.front();
-        if (name == "current") target = {session.state()->account.bank, std::int32_t(session.state()->account.number)};
+        if (currentAccount) target = {session.state()->account.bank, std::int32_t(session.state()->account.number)};
         if (restart)
             require(stored && !session.state()->connected && !session.remotePrincipal() &&
                         session.tasks()->snapshot().empty() &&
@@ -209,6 +210,7 @@ void customer(SDL_Renderer &renderer, Fixture &f, const fs::path &root, const st
             task = f.session.tasks()->first(text(a[0]));
             return task ? task.instance : 0;
         }},
+        {"selected", {}, Integer, [&](Args) -> std::int64_t { return f.session.tasks()->selected().instance; }},
         {"tracing", {}, Boolean, [&](Args) { return f.session.security()->progress.tracing; }},
         {"breaking", {}, Boolean, [&](Args) { return bool(f.session.passwordBreaker(task)); }},
         {"slot", {}, Integer, [&](Args) -> std::int64_t {
@@ -299,7 +301,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto cases = restart ? std::vector<std::string>{"default", "custom", "named"}
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
-                                                          "statement-denied", "bad-statement", "current", "named",
+                                                          "statement-denied", "bad-statement", "current", "target-policy", "named",
                                                           "repay-only", "borrow-only"};
     unsigned checked = 0;
     for (const auto &name : cases) {
@@ -309,7 +311,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool singleLoan = name == "repay-only" || name == "borrow-only";
         const auto pack = singleLoan ? "current" : name;
         Fixture f(root, data, singleLoan ? root / name : base, font, root / (name + "-profiles"), pack, restart);
-        if (!restart && pack != "current") seedStatement(f);
+        if (!restart && pack != "current" && pack != "target-policy") seedStatement(f);
         const auto initial = *f.session.state();
         customer(*renderer, f, root, name, restart, initial);
     }
