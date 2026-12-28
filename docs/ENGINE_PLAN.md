@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Extract checked queue positioning into the engine.**
-Share date and sequence validation and the Lua position call through a primitive
-that accepts queue entries without game payloads. Keep active and retained
-scene ownership in the game. Verify ties, clock skew and rejected positions.
+**Extract queue reservation checks into the engine.**
+Move reservation behavior loading and capacity checks behind generic event
+identities. Have the game supply the capacity and map active and retained
+entries to those identities. Verify duplicate reservations, capacity rejection
+and retained scene admission.
 
 ## Desktop and core simulation priorities
 

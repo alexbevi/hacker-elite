@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_schedule.h"
 #include "game/session_record_codec.h"
+#include "engine/queue_position.h"
 #include "engine/state_key.h"
 #include "content/content_pack.h"
 #include "content/content_set.h"
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <set>
 #include <stdexcept>
@@ -388,38 +388,6 @@ struct WorldSchedule::InsertionRule {
     WorldSchedulePolicies policies;
     ContentSet::BehaviorActivator active, retained;
     std::vector<Reservation> reservations;
-
-    template<class Event>
-    static std::size_t position(const ContentSet::BehaviorActivator &activate, std::span<const Event> events,
-                                const Event &incoming, std::uint64_t allowedSkew) {
-        using enum ScriptKind;
-        const auto queued = [events](auto args) -> const Event & {
-            const auto index = std::get<std::int64_t>(args[0]);
-            if (index < 1 || index > static_cast<std::int64_t>(events.size()))
-                throw std::runtime_error("World-event insertion index is out of range");
-            return events[static_cast<std::size_t>(index - 1)];
-        };
-        auto rule = activate({
-            {"queued_date", {Integer}, Integer, [&](auto args) -> ScriptValue {
-                return std::int64_t(queued(args).date);
-            }},
-            {"queued_first_on_tie", {Integer}, Boolean, [&](auto args) -> ScriptValue {
-                return queued(args).sequence < incoming.sequence;
-            }},
-        }, {});
-        const auto count = static_cast<std::int64_t>(events.size());
-        const std::array<ScriptValue, 2> args{std::int64_t(incoming.date), count};
-        const auto result = std::get<std::int64_t>(rule->invoke("position", args));
-        if (result < 1 || result > count + 1)
-            throw std::runtime_error("World-event insertion position is out of range");
-
-        const auto index = static_cast<std::size_t>(result - 1);
-        const auto date = std::uint64_t(incoming.date);
-        if (std::ranges::any_of(events.first(index), [=](const auto &event) { return event.date > date + allowedSkew; }) ||
-            std::ranges::any_of(events.subspan(index), [=](const auto &event) { return date > std::uint64_t(event.date) + allowedSkew; }))
-            throw std::runtime_error("World-event insertion position violates date order");
-        return index;
-    }
 };
 
 void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedulePolicies &policies) {
@@ -427,22 +395,12 @@ void WorldSchedule::selectInsertion(const ContentSet &content, const WorldSchedu
     if (_insertion && _insertion->selection == selection && _insertion->policies == policies) return;
     require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
 
-    const auto retain = [&](std::string_view target) {
-        using enum ScriptKind;
-        const auto selected = content.behavior(target);
-        const auto &exports = selected.declaration.exports;
-        const auto position = exports.find("position");
-        if (selected.declaration.stateSchema || exports.size() != 1 || position == exports.end() ||
-            position->second.arguments != std::vector{Integer, Integer} || position->second.result != Integer)
-            throw std::runtime_error("Invalid world-event insertion contract for " + std::string(target));
-        return content.retainBehavior(target);
-    };
     auto reservations = selectReservations(content, policies.reservations);
     const auto total = events.size() + pendingPlots.size();
     require(total <= maxOtherEvents + countReserved(*this, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
-        std::move(selection), policies, retain(policies.activeInsertion),
-        retain(policies.retainedInsertion), std::move(reservations)});
+        std::move(selection), policies, retainQueuePosition(content, policies.activeInsertion),
+        retainQueuePosition(content, policies.retainedInsertion), std::move(reservations)});
 }
 
 bool WorldSchedule::operator==(const WorldSchedule &other) const {
@@ -523,8 +481,12 @@ void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
 }
 void WorldSchedule::placeRetained(PlotSceneEvent entry) {
     const auto position = _insertion
-        ? pendingPlots.begin() + static_cast<std::ptrdiff_t>(InsertionRule::position(
-              _insertion->retained, std::span<const PlotSceneEvent>(pendingPlots), entry, 0))
+        ? pendingPlots.begin() + static_cast<std::ptrdiff_t>(checkedQueuePosition(
+              _insertion->retained, pendingPlots.size(), {entry.date, entry.sequence}, 0,
+              [&](std::size_t index) {
+                  const auto &queued = pendingPlots[index];
+                  return QueuePositionEntry{queued.date, queued.sequence};
+              }))
         : std::ranges::find_if(pendingPlots, [&](const auto &queued) { return plotPrecedes(entry, queued); });
     pendingPlots.insert(position, entry);
 }
@@ -573,8 +535,12 @@ void WorldSchedule::place(WorldEvent event) {
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = _insertion
-        ? events.begin() + static_cast<std::ptrdiff_t>(InsertionRule::position(
-              _insertion->active, std::span<const WorldEvent>(events), event, 1))
+        ? events.begin() + static_cast<std::ptrdiff_t>(checkedQueuePosition(
+              _insertion->active, events.size(), {event.date, event.sequence}, 1,
+              [&](std::size_t index) {
+                  const auto &queued = events[index];
+                  return QueuePositionEntry{queued.date, queued.sequence};
+              }))
         : std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
     events.insert(at, std::move(event));
 }
