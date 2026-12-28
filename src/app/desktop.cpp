@@ -311,6 +311,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareRequestOrder(content);
     prepareTaskViewServices(content);
     prepareTaskViewAttachment(content);
+    _attachTaskViews = admitTaskViewAttachment("entry");
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -3520,7 +3521,8 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
             }
         }},
         {"view-return", [](Desktop &d, std::uint32_t now) {
-            if (d._remotePage.take(&RemoteView::takeTaskRevealRequest)) d._attachTaskViews = true;
+            if (d._remotePage.take(&RemoteView::takeTaskRevealRequest) && d.admitTaskViewAttachment("reveal"))
+                d._attachTaskViews = true;
             if (d._remotePage.take(&RemoteView::takeMenuRequest))
                 d.request(RemoteMenuReturn::View, now);
         }},
@@ -5882,6 +5884,7 @@ void Desktop::serviceModalTaskWindows(std::string_view component, std::uint32_t 
 
 namespace {
 constexpr auto taskAttachmentTarget = "hacker-elite:desktop-task-view-attachment";
+constexpr auto taskAttachmentLifecycle = "hacker-elite:desktop-task-attachment-lifecycle";
 }
 
 void Desktop::reportTaskAttachmentFailure() {
@@ -5896,6 +5899,26 @@ void Desktop::prepareTaskViewAttachment(const ContentSet &content) {
         _taskViewAttachment->requireExports(exports);
     } catch (const std::exception &) {
         reportTaskAttachmentFailure();
+    }
+    try {
+        _taskAttachmentLifecycle = content.activateView(taskAttachmentLifecycle);
+        static const std::array<std::string, 1> exports{"admit"};
+        _taskAttachmentLifecycle->requireExports(exports);
+    } catch (const std::exception &error) {
+        _taskAttachmentLifecycle.reset();
+        record(taskAttachmentLifecycle, error.what());
+    }
+}
+
+bool Desktop::admitTaskViewAttachment(std::string_view phase, std::size_t taskCount) {
+    if (!_taskAttachmentLifecycle) return true;
+    try {
+        const std::array<ScriptValue, 2> facts{std::string(phase), std::int64_t(taskCount)};
+        return std::get<bool>(_taskAttachmentLifecycle->invoke("admit", facts));
+    } catch (const std::exception &error) {
+        _taskAttachmentLifecycle.reset();
+        record(taskAttachmentLifecycle, error.what());
+        return true;
     }
 }
 
@@ -6043,10 +6066,12 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
             }
             const auto records = tasks->snapshot();
             _cpu->synchronize(records, now);
-            const bool attach = std::exchange(_attachTaskViews, false);
-            if (attach)
+            const bool attach = _attachTaskViews && admitTaskViewAttachment("service", records.size());
+            if (attach) {
+                _attachTaskViews = false;
                 for (const auto &task : records)
                     presentTaskWindow(task.handle, now, TaskWindowEntry::Attach);
+            }
             if (request && request->action == Action::Show)
                 presentTaskWindow(request->task, now, TaskWindowEntry::Reopen);
             if (attach || (request && request->action == Action::Show))

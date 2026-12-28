@@ -217,6 +217,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"desktop_cpu_request", {String, String, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"desktop_task_attachment_admit", {String, Integer}, Boolean, [&](Args args) {
+            return content.activateView(test.target)->invoke("admit", args);
+        }},
         {"desktop_task_attachment", {String, String, String}, String, [&](Args args) {
             return callRetainedView("attach", args);
         }},

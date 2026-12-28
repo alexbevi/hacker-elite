@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
+  host.test("lifecycle", "hacker-elite:desktop-task-attachment-lifecycle", "")
   host.test("attachment", "hacker-elite:desktop-task-view-attachment", "")
   return nil
 end
@@ -25,4 +26,12 @@ local function attachment()
   return nil
 end
 
-return {cases = cases, attachment = attachment}
+local function lifecycle()
+  local admit = host.desktop_task_attachment_admit
+  assert(admit("entry", 0) and admit("reveal", 0))
+  assert(admit("service", 0) and admit("service", 2))
+  assert(not admit("reload", 2))
+  return nil
+end
+
+return {cases = cases, attachment = attachment, lifecycle = lifecycle}

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task window attachment sequencing into Lua.**
-Extend the desktop attachment policy to sequence its pending work from
-desktop entry through task service. Keep task handle checks and control
-registration in the host. Verify restore, page handoff and one attachment
-per live task.
+**Expose task window attachment as a Lua routing phase.**
+Let a pack select the view action for an attached task independently of a
+CPU reopen. Preserve the current window and selection across page changes.
+Verify an older router and a replacement that distinguishes the phases.
 
 ## Desktop and core simulation priorities
 

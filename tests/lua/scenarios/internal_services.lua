@@ -18,6 +18,7 @@ local function cases(synthetic)
         add("task-attachment-default")
         add("task-attachment-news", "task-attachment-news")
         add("task-attachment-invalid", "task-attachment-invalid")
+        add("task-attachment-deferred", "task-attachment-deferred")
         for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
             add(name, name)
         end
@@ -297,7 +298,14 @@ local function task_attachment(name)
     assert(host.principal() == "Agent" and host.exists(menu) and host.control(sensor) == retained)
     diagnostic = host.diagnostic()
     assert(host.exists(missing) == (name == "task-attachment-default"), diagnostic)
-    if name == "task-attachment-invalid" then
+    if name == "task-attachment-deferred" then
+        assert(diagnostic == "" and not host.exists(missing))
+        host.remove_task("Motion_Sensor")
+        host.tick(1)
+        local attached = host.control(missing)
+        host.tick(1)
+        assert(host.control(missing) == attached)
+    elseif name == "task-attachment-invalid" then
         assert(host.contains(diagnostic, "Invalid Desktop task view attachment"), diagnostic)
         host.activate("svb_priority 1")
         host.point_at("hud_sendmail")

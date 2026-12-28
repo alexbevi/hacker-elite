@@ -1839,9 +1839,20 @@ Return `attach` to request attachment on the next CPU service pass, `clear`
 to cancel a pending attachment, or `keep` to preserve it. The default leaves
 new computer and challenge connections quiet, then attaches on sign-in
 handoffs and on entry to menus, records, and selected forms. Existing
-windows keep their controls. Desktop startup, explicit task reveal and
-CPU reopen keep their existing routes. A rejected page never invokes the
-policy. A failed policy is reported once and leaves pending work intact.
+windows keep their controls. A rejected page never invokes the policy.
+A failed page policy is reported once and leaves pending work intact.
+
+The retained
+[lifecycle policy](../../packs/hacker-elite/src/app/desktop_task_attachment_lifecycle.lua)
+supplies `desktop-task-attachment-lifecycle`. Its `admit(phase, count)`
+returns a boolean. The `entry` and `reveal` phases offer a request and pass a
+count of zero. During `service`, Desktop
+offers only pending work and supplies the live task count. Returning false
+during service leaves the request pending. The bundled policy admits all
+three phases. C++ consumes an admitted request once and attaches eligible
+live tasks through the normal presenter. CPU reopen is an independent
+request. If the lifecycle view fails, Desktop reports the error and admits
+the work through its recovery path.
 
 ### Desktop task startup
 

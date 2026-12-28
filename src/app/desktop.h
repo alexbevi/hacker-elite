@@ -448,6 +448,7 @@ private:
     void prepareTaskViewServices(const ContentSet &content);
     void prepareTaskViewAttachment(const ContentSet &content);
     void reportTaskAttachmentFailure();
+    bool admitTaskViewAttachment(std::string_view phase, std::size_t taskCount = 0);
     void commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff = "navigation");
     void remotePagePublished(std::string_view handoff = "navigation");
     void refreshTutorialWindows(std::uint32_t now);
@@ -616,7 +617,7 @@ private:
         bool operator==(const TaskStacking &) const = default;
     };
     TaskStacking _taskStacking;
-    bool _attachTaskViews = true;
+    bool _attachTaskViews = false;
     ButtonFlash _buttonFlash;
     class ActiveLocalPane {
     public:
@@ -682,6 +683,7 @@ private:
     std::vector<RequestDelivery> _requestOrder;
     std::vector<RequestDelivery> _taskViewServices;
     std::unique_ptr<ScriptProgram> _taskViewAttachment;
+    std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _earlyFormInputView;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;

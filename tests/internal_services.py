@@ -67,6 +67,13 @@ return {{attach = function(kind, handoff, operation)
 end}}
 """, encoding="utf-8")
 
+    pack = view_pack(root, version, "task-attachment-deferred", "desktop-task-attachment-lifecycle")
+    (pack / "layout.lua").write_text("""
+return {admit = function(phase, count)
+    return phase ~= "service" or count < 2
+end}
+""", encoding="utf-8")
+
 
 def variants(root, base, test_machine=False):
     entry_failure, _ = translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
