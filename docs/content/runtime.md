@@ -1611,6 +1611,21 @@ Each service uses its existing publication rules. A later failure keeps
 earlier accepted effects. Both views contribute only to presentation selection.
 A runtime failure retires the affected instance and reports one generic view error.
 
+### Desktop task view services
+
+The [task view services policy](../../packs/hacker-elite/src/app/desktop_task_view_services.lua)
+supplies `order()` when Desktop opens. Return each phase in the module once.
+The selected sequence is used after input and by both task view passes around
+the frame's task tick. An invalid order is reported once and uses the recovery
+sequence.
+
+The default services gateway devices and other task windows before the CPU
+panel. This lets the CPU rows reflect any tasks retired during the same pass.
+The CPU phase also delivers checked requests to change priority or open a
+window, and attaches windows after a page handoff. The stacking phase runs
+afterward. C++ stops the pass when Desktop retires and keeps modal controls
+above the task windows.
+
 ### Desktop task-window routing
 
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`

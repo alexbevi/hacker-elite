@@ -360,6 +360,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 active->tasks()->remove(task);
                 return {};
             }},
+            {"install_gateway_device", {String}, Nil, [&](Args a) -> ScriptValue {
+                world().gateway.security.push_back(text(a[0]));
+                return {};
+            }},
             {"install", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 require(world().gateway.files.insert({text(a[0]), 2, 1, 0, 0, 1.f, std::int32_t(number(a[1]))}).has_value(),
                         "Cannot install fixture software");

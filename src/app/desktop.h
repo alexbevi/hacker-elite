@@ -415,7 +415,12 @@ private:
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
     template <typename Window, typename Update>
     void serviceTaskWindows(std::string_view component, Update update);
+    template <typename Window>
+    void serviceModalTaskWindows(std::string_view component, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
+    void prepareTaskViewServices(const ContentSet &content);
+    void refreshTutorialWindows(std::uint32_t now);
+    void serviceCpuPanel(std::uint32_t now);
     void serviceTaskStacking(TaskHandle selected);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
@@ -621,6 +626,7 @@ private:
     std::vector<RequestDelivery> _remoteRequests;
     std::vector<RequestDelivery> _shellRequests;
     std::vector<RequestDelivery> _requestOrder;
+    std::vector<RequestDelivery> _taskViewServices;
     std::unique_ptr<ScriptProgram> _formInputView;
     std::unique_ptr<ScriptProgram> _earlyFormInputView;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;

@@ -366,6 +366,19 @@ end}}
 """, encoding="utf-8")
 
 
+def task_service_fixtures(root):
+    from view_fixture import view_pack
+
+    windows = ("gateway-devices security-bypass file-tools voice-analyser ip-lookup agent-directory "
+               "revelation-tracker task-panel decypher progress-tools password-breaker tutorial")
+    for name, order in (
+        ("task-services-cpu-first", f"cpu {windows} stacking"),
+        ("task-services-invalid", f"cpu {windows} stacking cpu"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "desktop-task-view-services")
+        (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+
+
 def form_input_fixtures(root):
     from view_fixture import view_pack
 
@@ -461,6 +474,9 @@ if __name__ == "__main__":
                                cwd=temp, check=True, timeout=120)
                 form_input_fixtures(Path(temp))
                 subprocess.run([*args, temp, tests / "lua/scenarios/desktop_form_input.lua"],
+                               cwd=temp, check=True, timeout=120)
+                task_service_fixtures(Path(temp))
+                subprocess.run([*args, temp, tests / "lua/scenarios/desktop_task_view_services.lua"],
                                cwd=temp, check=True, timeout=120)
             if "--core" not in sys.argv:
                 reload_fixture(Path(temp), "prompt")

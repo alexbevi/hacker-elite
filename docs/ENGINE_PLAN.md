@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task view servicing order into Lua.**
-Expose checked update and request delivery for current task windows.
-Preserve attach and retire order, paused presentation and modal checks when a
-service step changes the active task or view. Exercise a retained task window
-through a remote page handoff.
+**Choose task view attachment on remote page publication in Lua.**
+Expose the published page and handoff facts to the pack. Preserve the
+identity of existing task windows and open missing windows only after the
+new page accepts publication. Test default and replacement attachment policy,
+including recovery from a rejected page.
 
 ## Desktop and core simulation priorities
 

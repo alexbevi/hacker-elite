@@ -340,6 +340,7 @@
     "desktop-frame": {"script": "src/app/desktop_frame.lua"},
     "desktop-layers": {"script": "src/app/desktop_layers.lua"},
     "desktop-update": {"script": "src/app/desktop_update.lua"},
+    "desktop-task-view-services": {"script": "src/app/desktop_task_view_services.lua"},
     "desktop-services": {"script": "src/app/desktop_services.lua"},
     "desktop-world-refresh": {"script": "src/app/desktop_world_refresh.lua"},
     "remote-world-refresh": {"script": "src/app/remote_world_refresh.lua"},

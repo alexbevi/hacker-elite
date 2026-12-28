@@ -203,6 +203,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     prepareRemoteRequestOrder(content);
     prepareShellRequests(content);
     prepareRequestOrder(content);
+    prepareTaskViewServices(content);
 }
 Desktop::~Desktop() {
     _taskWindows.clear();
@@ -5283,22 +5284,85 @@ void Desktop::serviceTaskWindows(std::string_view component, Update update) {
     _taskWindows.removeInactive<Window>();
 }
 
-void Desktop::serviceTasks(std::uint32_t now) {
-    serviceGatewayDevices();
-    if (!live()) return;
-    serviceSecurityBypasses(now);
-    serviceTaskWindows<FileToolWindow>("file-tool", [this, now](auto &view) {
-        view.synchronize(sessionFileToolInteraction(*_session, view.task()));
+template <typename Window>
+void Desktop::serviceModalTaskWindows(std::string_view component, std::uint32_t now) {
+    serviceTaskWindows<Window>(component, [this, now](auto &view) {
         view.update(now, _messages.visible());
     });
-    serviceTaskWindows<VoiceAnalyserWindow>("voice-analyser", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<IpLookupWindow>("ip-lookup", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [now](auto &view) { view.update(now); });
-    serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
-    serviceTaskWindows<TaskPanel>("task-panel", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<DecypherWindow>("decypher", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<ProgressToolWindow>("security-disable", [this, now](auto &view) { view.update(now, _messages.visible()); });
-    serviceTaskWindows<PasswordBreakerWindow>("password-breaker", [this](auto &view) { view.update(_messages.visible()); });
+}
+
+void Desktop::prepareTaskViewServices(const ContentSet &content) {
+    static constexpr DesktopOperation<RequestDelivery> operations[]{
+        {"gateway-devices", [](Desktop &d, std::uint32_t) {
+            d.serviceGatewayDevices();
+        }},
+        {"security-bypass", [](Desktop &d, std::uint32_t now) {
+            d.serviceSecurityBypasses(now);
+        }},
+        {"file-tools", [](Desktop &d, std::uint32_t now) {
+            d.serviceTaskWindows<FileToolWindow>("file-tool", [&](auto &view) {
+                view.synchronize(sessionFileToolInteraction(*d._session, view.task()));
+                view.update(now, d._messages.visible());
+            });
+        }},
+        {"voice-analyser", [](Desktop &d, std::uint32_t now) {
+            d.serviceModalTaskWindows<VoiceAnalyserWindow>("voice-analyser", now);
+        }},
+        {"ip-lookup", [](Desktop &d, std::uint32_t now) {
+            d.serviceModalTaskWindows<IpLookupWindow>("ip-lookup", now);
+        }},
+        {"agent-directory", [](Desktop &d, std::uint32_t now) {
+            d.serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [now](auto &view) { view.update(now); });
+        }},
+        {"revelation-tracker", [](Desktop &d, std::uint32_t now) {
+            d.serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
+        }},
+        {"task-panel", [](Desktop &d, std::uint32_t now) {
+            d.serviceModalTaskWindows<TaskPanel>("task-panel", now);
+        }},
+        {"decypher", [](Desktop &d, std::uint32_t now) {
+            d.serviceModalTaskWindows<DecypherWindow>("decypher", now);
+        }},
+        {"progress-tools", [](Desktop &d, std::uint32_t now) {
+            d.serviceModalTaskWindows<ProgressToolWindow>("security-disable", now);
+        }},
+        {"password-breaker", [](Desktop &d, std::uint32_t) {
+            d.serviceTaskWindows<PasswordBreakerWindow>("password-breaker", [&](auto &view) {
+                view.update(d._messages.visible());
+            });
+        }},
+        {"tutorial", [](Desktop &d, std::uint32_t now) {
+            d.refreshTutorialWindows(now);
+        }},
+        {"cpu", [](Desktop &d, std::uint32_t now) {
+            d.serviceCpuPanel(now);
+        }},
+        {"stacking", [](Desktop &d, std::uint32_t) {
+            if (const auto *tasks = d._session->tasks())
+                d.serviceTaskStacking(tasks->selected());
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-task-view-services";
+    try {
+        _taskViewServices = desktopOrder(content, target, operations);
+    } catch (const std::exception &) {
+        record(target, "Invalid Desktop task view service order; using recovery order");
+        for (const auto &operation : operations)
+            _taskViewServices.push_back(operation.action);
+    }
+}
+
+void Desktop::serviceTasks(std::uint32_t now) {
+    if (!live()) return;
+    for (const auto service : _taskViewServices) {
+        service(*this, now);
+        if (!live()) return;
+    }
+    _taskWindows.raise();
+    _messages.raise();
+}
+
+void Desktop::refreshTutorialWindows(std::uint32_t now) {
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) {
         view->update(now, tutorialObservation());
         if (auto error = view->takeError()) {
@@ -5311,6 +5375,9 @@ void Desktop::serviceTasks(std::uint32_t now) {
         }
     }
     _taskWindows.removeInactive<TutorialDaemon>();
+}
+
+void Desktop::serviceCpuPanel(std::uint32_t now) {
     if (auto *tasks = _session->tasks()) {
         try {
             using Action = HudCpu::TaskRequest::Action;
@@ -5336,10 +5403,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        serviceTaskStacking(tasks->selected());
     }
-    _taskWindows.raise();
-    _messages.raise();
 }
 
 void Desktop::serviceTaskStacking(TaskHandle selected) {
