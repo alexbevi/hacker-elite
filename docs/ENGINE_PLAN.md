@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task failure presentation into Lua.**
-Let the Desktop view choose the notice for a retired task using its diagnostic
-category and public reference. Preserve task retirement, the first notice
-filter and the existing input boundary.
+**Move Desktop error notice ordering into Lua.**
+Let the selected view choose among pending save, clock, task and action
+errors. Preserve the bundled priority, modal input capture, and delivery
+of one notice at a time.
 
 ## Desktop and core simulation priorities
 

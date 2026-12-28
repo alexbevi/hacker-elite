@@ -4267,12 +4267,8 @@ void Desktop::tickTasks() {
     } catch (Debug::DiagnosticError &error) {
         error.report.frames.emplace_back("Desktop task update");
         error.report.log();
-        if (!_taskDiagnostic) {
-            const bool deletion = error.report.code.starts_with("log-deleter.");
-            _taskDiagnostic = DiagnosticNotice{error.report.reference,
-                deletion ? "hacker-elite:log-deleter.error.title" : "hacker-elite:ui.action.failed.title",
-                deletion ? "log-deleter.error.body" : "ui.action.failed.body"};
-        }
+        if (!_taskDiagnostic)
+            _taskDiagnostic = DiagnosticNotice{error.report.reference, std::move(error.report.code)};
         _diagnosticFailure = true;
     } catch (const std::exception &error) {
         record("tasks", error.what());
@@ -4672,25 +4668,56 @@ void Desktop::reportClockFailure(std::uint32_t now) {
     }
     serviceErrors(now);
 }
+namespace {
+constexpr auto taskFailureNoticeTarget = "hacker-elite:task-failure-notice";
+
+std::pair<CatalogSelection, CatalogSelection> taskFailureNotice(const CatalogLoginData &shared,
+                                                               std::string_view code, std::string_view reference) {
+    using enum ScriptKind;
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    const auto &content = *shared.content;
+    const std::array<ScriptValue, 2> args{std::string(code), std::string(reference)};
+    const auto result = content.invokeView(taskFailureNoticeTarget, "handle", args, {
+        {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
+            if (notice) throw std::runtime_error("Repeated task failure notice");
+            notice.emplace(content.viewText(taskFailureNoticeTarget, shared.locale, ViewArguments::string(values[0])),
+                           content.viewText(taskFailureNoticeTarget, shared.locale, ViewArguments::string(values[1])));
+            return {};
+        }},
+    });
+    if (result != "notice" || !notice) throw std::runtime_error("Invalid task failure notice");
+    return std::move(*notice);
+}
+}
+
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
     const bool diagnostic = !_saveFailure && !_clockFailure && _taskDiagnostic.has_value();
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
-                      : diagnostic ? _taskDiagnostic->body
-                      : (_taskFailure || _fileFailure || _logsFailure || _consoleFailure || _viewFailure ||
-                         _mailFailure)
+                      : (diagnostic || _taskFailure || _fileFailure || _logsFailure || _consoleFailure ||
+                         _viewFailure || _mailFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
     if (!key)
         return;
-    const auto &catalogs = _shared->content->catalogs();
-    const auto title = catalogs.lookup(_shared->locale, diagnostic ? _taskDiagnostic->title :
-                                                                     "hacker-elite:ui.action.failed.title");
-    const auto body = catalogs.lookup(_shared->locale, std::string("hacker-elite:") + key);
     const auto reference = _saveFailure ? *_saveFailure : diagnostic ? _taskDiagnostic->reference : 0;
-    if (reference) _messages.showDiagnostic(title, body, Debug::errorReferenceText(reference), now);
+    const auto referenceText = reference ? Debug::errorReferenceText(reference) : std::string{};
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    if (diagnostic) {
+        try {
+            notice = taskFailureNotice(*_shared, _taskDiagnostic->code, referenceText);
+        } catch (const std::exception &) {
+            record(taskFailureNoticeTarget, "Task failure notice selection failed");
+        }
+    }
+    const auto &catalogs = _shared->content->catalogs();
+    const auto title = notice ? std::move(notice->first) :
+        catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title");
+    const auto body = notice ? std::move(notice->second) :
+        catalogs.lookup(_shared->locale, std::string("hacker-elite:") + key);
+    if (reference) _messages.showDiagnostic(title, body, referenceText, now);
     else _messages.showError(title, body, now);
     if (_saveFailure)
         _saveFailure.reset();

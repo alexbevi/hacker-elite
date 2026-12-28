@@ -543,7 +543,7 @@ private:
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     struct DiagnosticNotice {
         Debug::ErrorReference reference;
-        const char *title, *body;
+        std::string code;
     };
     std::optional<Debug::ErrorReference> _saveFailure;
     std::optional<DiagnosticNotice> _taskDiagnostic;

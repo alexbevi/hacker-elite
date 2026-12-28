@@ -138,6 +138,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     bool matched = false;
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-deleter-layout", "logs-undeleter-layout",
+                                "logs-deleter-replacement-bad-caption", "logs-deleter-notice-failure-bad-caption",
                                "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption", "logs-modifier-bad-progress",
                                 "logs-modifier-stale", "logs-modifier-close", "logs-modifier-keep-editor",
                                 "logs-modifier-layout", "logs-modifier-retained", "logs-modifier-target-denied",
@@ -236,6 +237,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
         if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-bad-caption" || std::string_view(scenario)=="logs-undeleter-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        const bool replacementNotice = caseName == "logs-deleter-replacement-bad-caption";
+        const bool failedNotice = caseName == "logs-deleter-notice-failure-bad-caption";
+        if (replacementNotice || failedNotice)
+            args.insert(args.end(), {"--pack", utf8(root / "logs-deleter-bad-caption"), "--pack", utf8(root / scenario)});
         if (logModifier && (caseName.ends_with("-custom") || caseName.ends_with("-bad-caption") ||
                             caseName == "logs-modifier-bad-progress" ||
                             caseName == "logs-modifier-keep-editor" || caseName == "logs-modifier-retained" ||
@@ -1452,6 +1457,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     if (!recovery) {
                         const auto reference = desktop.messages().errorReference();
                         require(reference.starts_with("HE-"), "Log Deleter dialog lost its diagnostic reference");
+                        const auto noticeTitle = get("msgbox_title");
+                        const auto expectedTitle = replacementNotice ? "Deletion paused" :
+                            failedNotice ? "Action failed" : "Log Deleter stopped";
+                        require(noticeTitle && noticeTitle->caption == expectedTitle, "Incorrect task failure title");
+                        desktop.messages().update(now + 10000);
+                        const auto expectedBody = replacementNotice ? "Review the saved log before retrying." :
+                            failedNotice ? "Check the enabled content packs, then restart the game." :
+                                           "Check the target's current logs before retrying.";
+                        require(desktop.messages().text() == expectedBody, "Incorrect task failure body");
+                        if (failedNotice) {
+                            const auto error = desktop.takeError();
+                            require(error && error->find("task-failure-notice: Task failure notice selection failed") != error->npos &&
+                                        error->find("private-task-notice-marker") == error->npos,
+                                    "Failed notice selection did not retain a safe diagnostic");
+                        }
                         std::cout << "Log Deleter dialog reference=" << reference << '\n';
                     }
                     continue;

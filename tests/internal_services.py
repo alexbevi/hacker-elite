@@ -80,6 +80,20 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    for name in ("logs-deleter-replacement-bad-caption", "logs-deleter-notice-failure-bad-caption"):
+        pack = view_pack(root, model["version"], name, "task-failure-notice", {
+            "title": "Deletion paused",
+            "body": "Review the saved log before retrying.",
+        })
+        finish = 'error("private-task-notice-marker")' if "notice-failure" in name else 'return "notice"'
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+return {{open = empty, compose = empty, handle = function(code, reference)
+    assert(code:sub(1, 12) == "log-deleter." and reference:sub(1, 3) == "HE-")
+    host.notice("{name}:title", "{name}:body")
+    {finish}
+end}}
+""", encoding="utf-8")
     if not test_machine:
         remote_request_fixtures(root, model["version"])
         task_attachment_fixtures(root, model["version"])
@@ -665,7 +679,7 @@ if __name__ == "__main__":
                                  *(["--trace-logging"] if "--trace-logging" in sys.argv else []),
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
-        assert "userid-private-key" not in result.stdout + result.stderr
+        assert all(marker not in result.stdout + result.stderr for marker in ("userid-private-key", "private-task-notice-marker"))
         assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:

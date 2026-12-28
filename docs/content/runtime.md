@@ -1640,6 +1640,21 @@ window, and attaches windows after a page handoff. The stacking phase runs
 afterward. C++ stops the pass when Desktop retires and keeps modal controls
 above the task windows.
 
+### Task failure notices
+
+Desktop queues the first pending task diagnostic after the task registry
+retires the failing payload. Once the modal is free and higher-priority save
+and clock errors are clear, the selected
+[`task-failure-notice`](../../packs/hacker-elite/src/ui/tasks/failure_notice.lua)
+view receives `handle(code, reference)`. It receives the engine diagnostic
+code and public reference as strings. Its `open` and `compose` exports return
+empty strings. Call `host.notice(title_key, body_key)`
+once with authorized catalog keys and return `"notice"`. The bundled view
+chooses Log Deleter guidance for `log-deleter.` codes and action-failure
+guidance otherwise. Desktop owns the modal and its diagnostic reference.
+A rejected view reports a presentation error and uses the generic error
+dialog with the same reference.
+
 ### Desktop task view attachment
 
 The retained
