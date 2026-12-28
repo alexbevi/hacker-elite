@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Defrag's start request through Lua.**
-Let the desktop task router accept or ignore the start action using the live
-task facts. Keep checked session commands and verify paused, running and
-replacement routing in the Lua lifecycle scenario.
+**Move file-tool release arbitration into Lua.**
+Let the pack choose which valid request to keep when multiple controls release
+before service. Preserve the bundled close priority, modal input blocking and
+retired-control handling. Exercise queued releases through the Lua scenarios.
 
 ## Desktop and core simulation priorities
 

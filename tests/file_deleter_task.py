@@ -110,6 +110,19 @@ return {open = empty, compose = compose, handle = handle}
                        .replace('then return "status.packed"', 'then return "status.undeclared"')
         )
         shutil.copyfile(Path(__file__).parent / 'lua/scenarios/defrag.lua', root / 'defrag.lua')
+        folder = view_pack(root, model['version'], 'defrag-start-policy', 'defrag-start')
+        (folder / 'layout.lua').write_text('''return {start = function(running, started)
+    assert(running and not started)
+    return false
+end}
+''')
+        (folder / 'allow.lua').write_text('''return {start = function(running, started)
+    return running and not started
+end}
+''')
+        manifest = json.loads((folder / 'manifest.json').read_text())
+        manifest['views']['window']['script'] = 'allow.lua'
+        write_json(folder / 'allow.json', manifest)
         router = 'task-window-routing'
         routes = (base / model['views'][router]['script']).read_text()
         prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'

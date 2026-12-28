@@ -880,9 +880,17 @@ C++ interpolates the controls together while the selected task continues to
 work. It computes signed progress width from the authored extent and checked work
 counters, and binds release actions to the task's checked commands. The
 [desktop task router](runtime.md#desktop-task-window-routing) can accept or
-ignore selection and close requests. Defrag's start control submits the
-checked start command. Invalid composition or art retires candidate controls
-before the window can be published.
+ignore selection and close requests. Invalid composition or art retires
+candidate controls before the window can be published.
+
+Defrag selects the [start view](../../packs/hacker-elite/src/ui/tasks/defrag_start.lua)
+with the window's accepted pack selection. It exports
+`start(running, started) -> boolean`. The flags report positive game speed and
+whether the window has accepted any scan observation. The bundled view accepts
+only while running and before the first observation. A true result submits the
+checked session command, which validates the live task and game speed. A false
+result declines the request. A script error reports a view failure. Opening and
+F5 reload require the export before publishing a window.
 
 The [file-tool placement view](../../packs/hacker-elite/src/ui/tasks/file_tool_follow.lua)
 exports `follow(capability, selected, running, editing, moving) -> boolean`.

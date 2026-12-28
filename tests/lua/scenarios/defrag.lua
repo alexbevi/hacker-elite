@@ -21,6 +21,34 @@ local function launch()
     return nil
 end
 
+local function assert_ready()
+    local diagnostic = host.diagnostic()
+    assert(diagnostic == "" and not host.modal(), diagnostic)
+    assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready", "Defrag left its ready state")
+end
+
+local function paused_start()
+    host.set_speed(0)
+    host.tick(0)
+    click(title)
+    host.tick(400)
+    assert_ready()
+    host.set_speed(1)
+    return nil
+end
+
+local function deny_start_and_reload()
+    click(border)
+    host.tick(400)
+    assert_ready()
+
+    host.select_manifest("defrag-start-policy", "allow")
+    host.move(border)
+    host.key("F5", false)
+    assert_ready()
+    return nil
+end
+
 local function start_default()
     assert(host.bounds(progress, "w") == 0 and host.caption(progress) == "Ready")
     click(title)
@@ -143,6 +171,8 @@ return {
     launch = launch,
     start = start,
     start_default = start_default,
+    paused_start = paused_start,
+    deny_start_and_reload = deny_start_and_reload,
     partial_default = function() return partial(8) end,
     partial_replacement = function() return partial(6) end,
     keep_running = keep_running,

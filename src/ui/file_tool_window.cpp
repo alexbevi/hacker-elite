@@ -33,6 +33,7 @@ struct Caption {
     bool referenceEnglish = false, legacy = false;
     std::optional<TextBox> shaped;
 };
+constexpr auto defragStartTarget = "hacker-elite:defrag-start";
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
 
 struct ToolProfile {
@@ -691,6 +692,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     TextRenderer legacy, shaped;
     std::unique_ptr<Caption> caption;
     std::array<TextButton, labelRoles.size()> textButtons;
+    std::unique_ptr<ScriptProgram> startPolicy;
     std::optional<std::int32_t> defragCompleted;
     std::optional<PanelMotion> movement;
     struct FollowFacts {
@@ -1010,6 +1012,22 @@ struct FileToolWindow::State final : FileToolPresentation,
             std::string(profile(values.kind).catalogs), facts.selected, facts.running, facts.editing, facts.moving,
         };
         return std::get<bool>(policy.invoke("follow", args));
+    }
+    std::unique_ptr<ScriptProgram> prepareStartPolicy(const ContentSet &views) const {
+        if (!isDefrag()) return {};
+        auto policy = views.activateView(defragStartTarget);
+        static const std::array<std::string, 1> exports{"start"};
+        policy->requireExports(exports);
+        return policy;
+    }
+    bool shouldStart() {
+        const std::array<ScriptValue, 2> args{values.interaction.running, defragCompleted.has_value()};
+        try {
+            return std::get<bool>(startPolicy->invoke("start", args));
+        } catch (const std::exception &error) {
+            options.reportViewFailure(defragStartTarget, error.what());
+            return false;
+        }
     }
     FollowPolicy prepareFollowPolicy(const ContentSet &views) const {
         auto policy = views.activateView(followTarget);
@@ -1386,6 +1404,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     if (target.empty()) throw std::invalid_argument("File tool requires a selected layout");
     auto prepared = prepareLayout(viewContent, target, s.values.kind);
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
+    s.startPolicy = s.prepareStartPolicy(viewContent);
     s.followPolicy = s.prepareFollowPolicy(viewContent);
     s.installChrome(s.prepareChrome(viewContent, prepared));
     s.phaseCaptions = std::move(prepared.captions);
@@ -1432,6 +1451,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     Replacement replacement(s.buttons, s.controls);
     auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
     auto editor = s.prepareEditor(*content, layout.editor);
+    auto start = s.prepareStartPolicy(*content);
     auto follow = s.prepareFollowPolicy(*content);
     const bool show = s.values.modifier && s.showEditor(*content, *s.values.modifier);
     if (s.values.modifier) (void)activateModifierProgress(*content);
@@ -1457,6 +1477,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.modifierCaptions = std::move(layout.modifierCaptions);
     s.progressFills = std::move(layout.palette.progressFills);
     s.editorView = std::move(editor);
+    s.startPolicy = std::move(start);
     s.followPolicy = std::move(follow);
     if (s.input && !suspended) {
         s.editor[Type]->caption.swap(editedType);
@@ -1519,7 +1540,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.options.execute({s.values.interaction.identity, SubmitLogModification{s.editorDraft()}});
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
-        if (action == FileToolAction::Start && s.values.interaction.running && !s.defragCompleted)
+        if (action == FileToolAction::Start && s.shouldStart())
             s.options.execute({s.values.interaction.identity, FileToolAction::Start});
         if (action == FileToolAction::Select) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Select});

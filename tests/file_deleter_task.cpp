@@ -64,6 +64,7 @@ struct Fixture {
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
+        if (name == "defrag-window-full") args.insert(args.end(), {"--pack", path(root / "defrag-start-policy")});
         if (name == "defrag-window-close") args.insert(args.end(), {"--pack", path(root / "defrag-close-policy")});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -356,6 +357,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
         if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
+        if (name == "defrag-window-full") f.shared->developmentPacks.push_back(root / "defrag-start-policy");
         auto &session = f.session;
         auto &gateway = session.state()->gateway;
         gateway.memory = 9;
@@ -374,6 +376,15 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         auto now = defrag("launch", desktop, *f.shared, 0);
         const auto task = session.tasks()->first("Defrag");
         require(bool(task), "Software launcher did not start installed Defrag");
+        if (name == "defrag-full") {
+            now = defrag("paused_start", desktop, *f.shared, now, {
+                {"set_speed", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
+                    session.state()->speed = Test::Scenario::number(args[0]);
+                    return {};
+                }},
+            });
+        }
+        if (name == "defrag-window-full") now = defrag("deny_start_and_reload", desktop, *f.shared, now);
         now = defrag(replacement || name == "defrag-bad-view" ? "start" : "start_default", desktop, *f.shared, now);
         require(gateway.files == original, "Starting compaction changed live files");
         if (name == "defrag-stale") {
