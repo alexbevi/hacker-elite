@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -79,20 +80,25 @@ end }
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
     refresh_target = "desktop-world-refresh"
     refresh = (base / manifest["views"][refresh_target]["script"]).read_text()
+    status_preflight = "  if uplink or neuromancer then host.prepare_status() end"
     for mode, source in (
-        ("reversed", refresh.replace(
-            "  if status then host.prepare_status() end\n", ""
-        ).replace(
-            "  if notifications then", "  if status then host.prepare_status() end\n  if notifications then"
+        ("reversed", refresh.replace(status_preflight + "\n", "").replace(
+            "  if notifications then", status_preflight + "\n  if notifications then"
         )),
-        ("omitted", refresh.replace("  if status then host.prepare_status() end\n", "")),
-        ("duplicate", refresh.replace(
-            "  if status then host.prepare_status() end",
-            "  if status then host.prepare_status(); host.prepare_status() end",
+        ("omitted", refresh.replace(status_preflight + "\n", "")),
+        ("duplicate", refresh.replace(status_preflight, status_preflight.replace(
+            "host.prepare_status()", "host.prepare_status(); host.prepare_status()"
+        ))),
+        ("status-deferred", refresh.replace(status_preflight,
+            '  if uplink then assert(not neuromancer); return "status-reopen" end'
+        )),
+        ("status-rejected", refresh.replace(status_preflight,
+            '  if uplink then host.prepare_status(); error("Rejected scheduled Status preview") end'
         )),
     ):
         view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
         (view / "layout.lua").write_text(source)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/status_world.lua", root / "status_world.lua")
     remote_target = "remote-world-refresh"
     rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
     (rejected / "layout.lua").write_text(

@@ -2,6 +2,7 @@
 #include "scheduled_event_fixture.h"
 #include "app/desktop.h"
 #include "notice_scenario.h"
+#include "inspection_scenario.h"
 #include "loan_interest_fixture.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
@@ -1130,30 +1131,36 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                     disk(root / "active") == files,
                 "Restored custom effects repeated or failed to reach unchanged Finance UI");
     }
-    {
-        Fixture f(root, data, base, font, example, "snapshot");
-        Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
+    const Test::InspectionScenario statusScenario(renderer, *SDL_GetRenderWindow(&renderer), root, "status_world.lua");
+    for (const std::string name : {"snapshot", "world-refresh-status-deferred", "world-refresh-status-rejected"}) {
+        Fixture f(root, data, base, font, example, name);
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
         open(desktop, renderer);
-        click(desktop, renderer, "hud_status", 1001);
-        desktop.update(6000);
-        const auto old = caption(desktop, "status_uplinkrating");
-        require(old.ends_with("Registered"), "Initial Status snapshot failed");
-        f.enqueue();
-        desktop.takeSoundCommands();
+        const auto files = disk(root / "active");
+        std::vector<std::uint8_t> before;
         const SDL_Rect clip{10, 20, 30, 40};
-        check(SDL_SetRenderClipRect(&renderer, &clip));
-        desktop.update(6001);
-        SDL_Rect afterClip{};
-        check(SDL_GetRenderClipRect(&renderer, &afterClip));
-        require(SDL_RenderClipEnabled(&renderer) && SDL_RectsEqual(&clip, &afterClip),
-                "Prospective Status rendering changed the caller's clip");
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        completed(f, desktop, false);
-        require(caption(desktop, "status_uplinkrating") == old, "World update changed native Status entry snapshot");
-        click(desktop, renderer, "hud_status", 6002);
-        click(desktop, renderer, "hud_status", 6003);
-        desktop.update(12003);
-        require(caption(desktop, "status_uplinkrating").ends_with("Beginner"), "Reopened Status lost accepted rank");
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        statusScenario(name.ends_with("rejected") ? "rejected" : "accepted", desktop, *f.shared, 1000, {
+            {"enqueue_completion", {}, Nil, [&](Args) -> ScriptValue {
+                f.enqueue();
+                before = f.encoded();
+                desktop.takeSoundCommands();
+                check(SDL_SetRenderClipRect(&renderer, &clip));
+                return {};
+            }},
+            {"uplink_rating", {}, Integer, [&](Args) -> ScriptValue { return std::int64_t(state.uplinkRating); }},
+            {"world_unchanged", {}, Boolean, [&](Args) -> ScriptValue { return f.encoded() == before; }},
+            {"save_unchanged", {}, Boolean, [&](Args) -> ScriptValue { return disk(root / "active") == files; }},
+            {"restore_clip", {}, Boolean, [&](Args) -> ScriptValue {
+                SDL_Rect actual{};
+                check(SDL_GetRenderClipRect(&renderer, &actual));
+                const bool retained = SDL_RenderClipEnabled(&renderer) && SDL_RectsEqual(&clip, &actual);
+                check(SDL_SetRenderClipRect(&renderer, nullptr));
+                return retained;
+            }},
+        });
     }
     for (const auto name : {"collision", "bad-status", "bad-finance", "cue-capacity", "caught", "caught-collision",
                             "caught-gateway-collision", "world-refresh-reversed", "world-refresh-omitted",

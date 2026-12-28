@@ -8,14 +8,17 @@ end
 local function prepare()
   host.expect_call("prepare_notifications")
   host.expect_call("prepare_finance")
-  host.expect_call("prepare_status")
-  assert(host.world_refresh(true, true, true, true, true) == "prepared")
+  assert(host.world_refresh(true, true, false, true, true, false, false) == "prepared")
 
   host.expect_call("prepare_finance")
-  assert(host.world_refresh(false, true, false, true, false) == "prepared")
+  assert(host.world_refresh(false, true, false, true, false, false, false) == "prepared")
   host.expect_call("prepare_finance")
-  assert(host.world_refresh(false, true, false, false, true) == "prepared")
-  assert(host.world_refresh(false, false, false, false, false) == "prepared")
+  assert(host.world_refresh(false, true, false, false, true, false, false) == "prepared")
+  host.expect_call("prepare_status")
+  assert(host.world_refresh(false, false, true, false, false, true, false) == "prepared")
+  host.expect_call("prepare_status")
+  assert(host.world_refresh(false, false, true, false, false, false, true) == "prepared")
+  assert(host.world_refresh(false, false, false, false, false, false, false) == "prepared")
   return nil
 end
 

@@ -4743,15 +4743,17 @@ void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
 }
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
-    auto *finance = financePane();
-    auto *status = localFormPane();
+    auto *pane = localFormPane();
     bool needsNotifications = !sameHudNotifications(_notifications->published(), after);
+    const bool finance = pane && pane->isFinance();
     const bool currentAccountChanged = finance && before.account != after.account;
     const bool financialStateChanged = finance && before.financial != after.financial;
-    bool financeOffered = currentAccountChanged || financialStateChanged;
-    bool needsStatus = status && status->isStatus() &&
-        (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating);
-    if (!needsNotifications && !financeOffered && !needsStatus) return {};
+    bool financePending = currentAccountChanged || financialStateChanged;
+    const bool status = pane && pane->isStatus();
+    const bool uplinkChanged = status && before.uplinkRating != after.uplinkRating;
+    const bool neuromancerChanged = status && before.neuromancerRating != after.neuromancerRating;
+    bool statusPending = uplinkChanged || neuromancerChanged;
+    if (!needsNotifications && !financePending && !statusPending) return {};
 
     std::optional<HudNotifications::Change> notifications;
     const auto prepare = [](bool &needed, auto action) {
@@ -4762,8 +4764,9 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
             return {};
         };
     };
-    const std::array<ScriptValue, 5> args{
-        needsNotifications, financeOffered, needsStatus, currentAccountChanged, financialStateChanged,
+    const std::array<ScriptValue, 7> args{
+        needsNotifications, financePending, statusPending, currentAccountChanged, financialStateChanged,
+        uplinkChanged, neuromancerChanged,
     };
     using enum ScriptKind;
     const auto result = _shared->content->invokeView("hacker-elite:desktop-world-refresh", "handle", args, {
@@ -4771,13 +4774,15 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
             notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
             _notificationView->preflight(*notifications);
         })},
-        {"prepare_finance", {}, Nil, prepare(financeOffered, [&] { finance->preflight(after); })},
-        {"prepare_status", {}, Nil, prepare(needsStatus, [&] {
-            status->preflight({after.uplinkRating, after.neuromancerRating});
+        {"prepare_finance", {}, Nil, prepare(financePending, [&] { pane->preflight(after); })},
+        {"prepare_status", {}, Nil, prepare(statusPending, [&] {
+            pane->preflight({after.uplinkRating, after.neuromancerRating});
         })},
     });
-    const auto expected = financeOffered ? "finance-poll" : "prepared";
-    if (result != expected || needsNotifications || needsStatus)
+    std::string_view expected = "prepared";
+    if (financePending) expected = "finance-poll";
+    if (statusPending) expected = "status-reopen";
+    if (result != expected || needsNotifications)
         throw std::runtime_error("Incomplete world refresh preparation");
     return notifications;
 }

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Status pane world refresh eligibility into Lua.**
-Expose changes to the ratings read by the pane. Use the shared world
-refresh policy to choose a preview while keeping the entry snapshot and
-its controls valid. Check a successful rating update, a deferred preview,
-and rejection before world publication.
+**Extract mission offer expiry from native due-event dispatch.**
+Let the pack select expiry operations over current board offers. Keep
+stable offer identities, ordering and transaction publication in the host.
+Check the default and replacement rules across a save and restore, and
+reject a failed expiry without changing the board or queue.
 
 ## Desktop and core simulation priorities
 

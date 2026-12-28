@@ -1645,23 +1645,25 @@ discards staged audio.
 ### Desktop world refresh
 
 The selected [world refresh view](../../packs/hacker-elite/src/app/desktop_world_refresh.lua)
-receives `handle(notifications, finance, status, current_account, financial_state)`
+receives `handle(notifications, finance, status, current_account, financial_state, uplink, neuromancer)`
 before Desktop commits a candidate. The first three booleans identify
-offered preflights. The last two identify a changed current-account record
-or broader financial state for an open Finance pane. Existing policies
-can continue using the combined `finance` flag.
+offered preflights. The remaining booleans identify current-account or
+broader financial changes for an open Finance pane and rating changes for
+an open Status pane. Existing policies can use the combined flags.
 
-Call `prepare_notifications()` and `prepare_status()` once for each offer.
-For Finance, call `prepare_finance()` and return `"prepared"`, or return
-`"finance-poll"` with the Finance offer still pending. The bundled policy
-previews Finance for either financial change. Deferral leaves the open
-Finance controls, previous balances and timer in place. Its next running
-poll reads the committed world.
+Call `prepare_notifications()` once when offered. The open local pane's
+preview uses `prepare_finance()` or `prepare_status()`. Return `"prepared"`
+after handling every offer. The bundled policy previews the pane when any
+of its input facts changed.
+
+A replacement can leave the Finance offer pending and return
+`"finance-poll"`, or leave Status pending and return `"status-reopen"`.
+Finance then reads the committed world on its next running poll. Status
+keeps its entry snapshot until reopened in either case.
 
 A failed, duplicate or omitted required preflight rejects the candidate
 and discards temporary presentation work. The host owns the world commit
-and installs the prepared notification rows with it. Status retains its
-entry snapshot until reopened.
+and installs the prepared notification rows with it.
 
 ### Remote world refresh
 
