@@ -41,7 +41,6 @@
 #include "app/public_service_page.h"
 #include "app/stock_market_page.h"
 #include "app/password_screen_page.h"
-#include "app/file_server_page.h"
 #include "app/console_page.h"
 #include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
@@ -205,7 +204,7 @@ private:
     struct VoiceAccess {};
     struct OpenUserId { std::string operation; };
     enum class RemoteMenuReturn {
-        LinkList, StockQuotes, Files, Console,
+        LinkList, StockQuotes, Console,
         View
     };
     using NavigationRequest = std::variant<Entry, ViewForm::Event, PublicNavigation,
@@ -327,8 +326,7 @@ private:
     void installVoiceAnalysis(std::uint32_t now, std::string_view operation);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     void prepareNavigationPublication();
-    void installFiles(std::uint32_t now, RemoteLogin login = {},
-                      const RetainedLanMenuChoice *choice = nullptr);
+    void installFiles(RemoteLogin login = {}, const RetainedLanMenuChoice *choice = nullptr);
     void installLogs(SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {});
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
@@ -527,7 +525,6 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<FileServerPage>,
                      std::unique_ptr<ConsolePage>,
                      std::unique_ptr<StockMarketPage>,
                      std::unique_ptr<DialogForm>,

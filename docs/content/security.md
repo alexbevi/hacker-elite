@@ -1526,13 +1526,13 @@ L3 recurring gameplay or the full tutorial.
 
 The [game entry](runtime.md#game-entry) maps `files.list` to
 [`hacker-elite:remote-files`](../../packs/hacker-elite/src/ui/screens/remote_files.lua)
-and reports `file-server` for the `list` role. It forwards row, scroll and
-Close actions and maps Escape to `escape`. The screen chooses the layout,
-filename aliases, tooltips, refusal text and commands.
-[FileServerPage](../../src/app/file_server_page.h) checks the `files.list`
-grant or retained LAN access and supplies the host bank
-in memory order, including free intervals. An absent bank fails entry.
-Opening or browsing the page leaves tracing active.
+with the `files` collection and reports `file-server` for the `list` role.
+It forwards row, scroll and Close actions and maps Escape to `escape`. The
+screen chooses the layout, filename aliases, tooltips, refusal text and commands.
+The [shared remote view](../../src/app/remote_view.cpp) checks the grant or
+retained LAN access. Its [file adapter](../../src/app/remote_file_rows.cpp)
+supplies the captured host bank in memory order, including free intervals.
+An absent bank fails entry. Opening or browsing the page leaves tracing active.
 
 The [sparse list](runtime.md#sparse-lists) receives the site, company or owner
 name and requested offset. For each visible one-based index, `selected` means
@@ -1553,10 +1553,11 @@ session, grant epoch/principal/registration, route, security owner/epoch, bank
 contents and selected task handle. C++ validates FileId plus interval start;
 free space has a null FileId. Commit rechecks those inputs after presentation
 preflight. Moves consume the old command; successful/failed commits cannot be
-replayed. Row controls are replaced on bank/offset changes, and callbacks hold
-a weak reference to that display. A stale display refreshes without
-consuming a selection. No caption, display index or reused sparse slot is a file
-identity. Reconnect with matching account values still invalidates the old page.
+replayed. Bank and offset changes replace the rows and retire their callbacks.
+A failed row composition keeps the previous bank and controls together. A stale
+display refreshes without consuming a selection. File identity comes from the
+stored ID and interval. Reconnect with matching account values still invalidates
+the old page.
 
 The selected world.security permission runs before row/task targeting, including
 invalid rows. Firewall refusal preserves task selection and uses the existing

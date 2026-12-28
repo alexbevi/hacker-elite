@@ -13,7 +13,7 @@ local function priority()
     assert(host.desktop_remote_first(kind), kind)
   end
   for _, kind in ipairs({
-    "", "remote-view", "file-server", "console",
+    "", "remote-view", "console",
     "stock-market", "account-registration", "bank-transfer",
     "links", "bank-account", "gateway-form", "public-form", "future-page",
   }) do

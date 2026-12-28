@@ -72,8 +72,8 @@ end }
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/update.lua").write_text(source)
     for mode, order in (
-        ("clock-first", "clock save task-diagnostic file logs console view mail task"),
-        ("invalid", "clock save task-diagnostic file logs console view mail clock"),
+        ("clock-first", "clock save task-diagnostic file console view mail task"),
+        ("invalid", "clock save task-diagnostic file console view mail clock"),
     ):
         view = view_pack(root, manifest["version"], "error-notices-" + mode, "desktop-error-notices")
         (view / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
@@ -94,9 +94,13 @@ end }
         view = view_pack(root, manifest["version"], "world-refresh-" + mode, refresh_target)
         (view / "layout.lua").write_text(source)
     remote_target = "remote-world-refresh"
-    remote = (base / manifest["views"][remote_target]["script"]).read_text()
     rejected = view_pack(root, manifest["version"], "remote-refresh-rejected", remote_target)
-    (rejected / "layout.lua").write_text(remote.replace('return "file-server"', 'return "logs"'))
+    (rejected / "layout.lua").write_text(
+        """local function empty() return "" end
+return {open = empty, compose = empty, handle = function() return "unavailable" end}
+""",
+        encoding="utf-8",
+    )
     target = "remote-world-replacement"
     replacement = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")
     rejected = view_pack(root, manifest["version"], "remote-replacement-rejected", target)

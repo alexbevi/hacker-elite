@@ -5,6 +5,7 @@
 #include "app/remote_computer.h"
 #include "app/remote_record_form.h"
 #include "app/remote_log_rows.h"
+#include "app/remote_file_rows.h"
 #include "content/view_action.h"
 #include <algorithm>
 #include <utility>
@@ -26,6 +27,7 @@ struct RemoteView::State final : RemotePanels {
     std::shared_ptr<ViewForm> form;
     std::unique_ptr<RemoteRecordForm> recordForm;
     std::optional<RemoteLogRows> logs;
+    std::optional<RemoteFileRows> files;
     std::shared_ptr<Button> reloadFocus;
     std::string formCollection;
     SoundCommandQueue sounds;
@@ -64,19 +66,24 @@ struct RemoteView::State final : RemotePanels {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const bool records = operation && *operation == RemoteOperation::ReadRecords;
+        const bool fileSource = operation && *operation == RemoteOperation::ListFiles;
         const bool logSource = operation && (*operation == RemoteOperation::ReadLogs ||
                                               *operation == RemoteOperation::ReadBankStatement);
         if (logSource && (branch.open || !view.snapshot.empty() ||
                           (!view.collection.empty() && view.collection != "logs")))
             throw std::runtime_error("Expected a log source");
-        if (choice && !logSource) throw std::logic_error("Retained log grant requires Logs");
+        if (fileSource && (branch.open || !view.snapshot.empty() ||
+                           (!view.collection.empty() && view.collection != "files")))
+            throw std::runtime_error("File Server cannot request a data source");
+        if (choice && !logSource && !fileSource)
+            throw std::logic_error("Retained LAN choice requires Files or Logs");
         const bool editableRecords = records && RemoteRecordForm::supports(view.collection);
         if (records && (branch.open || (view.snapshot != "record" && !editableRecords)))
             throw std::runtime_error("Expected a record source");
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || (operation && !devices && !records && !logSource && !state->isInternalServices(state->route.back())) ||
-            (operation && !logSource && !game.permitsRemote(*operation))) {
+            state->route.size() < 2 || (operation && !devices && !records && !logSource && !fileSource && !state->isInternalServices(state->route.back())) ||
+            (operation && !logSource && !fileSource && !game.permitsRemote(*operation))) {
             if (records) throw std::logic_error("Host records require current records permission");
             if (devices) throw std::logic_error("Security requires current administrator access");
             throw std::logic_error("Remote view requires current Internal Services access");
@@ -93,7 +100,7 @@ struct RemoteView::State final : RemotePanels {
         }
         const auto *active = login ? &login->principal() : game.remotePrincipal();
         if (active) principal = *active;
-        if (!operation || (logSource && *operation == RemoteOperation::ReadLogs)) {
+        if (!operation || fileSource || (logSource && *operation == RemoteOperation::ReadLogs)) {
             const auto *node = logSource ? game.lanLogServerPage() : nullptr;
             if (!node) node = game.lanMainServerPage();
             if (node) lan = LanMenu{node->id, game.lanConnectionEpoch().value()};
@@ -107,7 +114,8 @@ struct RemoteView::State final : RemotePanels {
             if (previous->session != session || previous->destination != destination ||
                 previous->principal != principal || !previous->scope())
                 throw std::logic_error("Cannot reload a stale view");
-            if (bool(previous->logs) != logSource || previous->snapshot.has_value() != wantsSnapshot ||
+            if (bool(previous->logs) != logSource || bool(previous->files) != fileSource ||
+                previous->snapshot.has_value() != wantsSnapshot ||
                 bool(previous->recordForm) != editableRecords ||
                 (editableRecords && previous->formCollection != view.collection))
                 throw std::runtime_error("Cannot change a data source during reload");
@@ -133,6 +141,17 @@ struct RemoteView::State final : RemotePanels {
             }
             return;
         }
+        if (fileSource) {
+            if (previous) {
+                if (!previous->started || previous->failed || messages->visible() ||
+                    previous->files->read(*game.state()) != previous->files->bank())
+                    throw std::logic_error("File Server is unavailable");
+                files = previous->files;
+            } else {
+                files.emplace(game, login, choice);
+            }
+            return;
+        }
         if (editableRecords) {
             formCollection = std::move(view.collection);
             return;
@@ -148,8 +167,8 @@ struct RemoteView::State final : RemotePanels {
     }
 
     void failure(const std::exception &why) {
-        error = why.what();
-        failed = bool(logs) || world() || (rows && rows->stopsOnError());
+        if (!files || !failed) error = why.what();
+        failed = bool(files) || bool(logs) || world() || (rows && rows->stopsOnError());
         sounds.discardStaged();
     }
     WorldRows *world() const { return rows ? rows->world() : nullptr; }
@@ -226,13 +245,54 @@ struct RemoteView::State final : RemotePanels {
         const auto tag = observe(role);
         ButtonManager::Replacement replacement(*buttons, frame->registrations());
         const auto token = restore ? 0 : nextToken();
-        auto next = restore ? rootFrame : makeList(token, true);
+        auto next = restore ? rootFrame : makeList(token, !files);
         if (restore) replacement.attach(next->registrations());
         render(*next);
         frame = std::move(next);
         generation = token;
         observation = tag;
         replacement.commit(interaction);
+    }
+
+    void presentFiles(RemoteFileRows next, int offset, const std::function<void()> &publish = {}) {
+        auto state = initial();
+        replacePanel("list", false, Interaction::Retain, [&](ViewList &list) {
+            next.compose(list, shared, state, offset, now);
+            if (publish) publish();
+        });
+        files = std::move(next);
+        page = std::move(state);
+    }
+
+    void refreshFiles(const FileBank &bank, const std::function<void()> &publish = {}) {
+        presentFiles(RemoteFileRows(*files, bank), frame->offset(), publish);
+    }
+
+    void dispatchFile(const ViewCommand &command, int value, bool guest) {
+        if (!command.argument.empty()) throw std::runtime_error("Unexpected File Server argument");
+        if (command.name == "close" && files->canClose()) {
+            returning = true;
+            return;
+        }
+        if (failed) return;
+        const auto &bank = files->read(*session->state());
+        if (command.name == "scroll" && !guest)
+            return presentFiles(RemoteFileRows(*files, bank), value);
+        if (command.name != "target") throw std::runtime_error("Invalid File Server action");
+
+        const bool changed = bank != files->bank();
+        auto pending = session->prepareRemoteFileTarget(files->selection(*frame, value, changed),
+                                                        guest ? std::optional(lan->owner) : std::nullopt);
+        const auto publish = [&] { session->commitFileTarget(pending); };
+        if (pending.outcome() == FileTargetOutcome::FirewallDenied)
+            frame->showFeedback("denied", now);
+        else if (changed)
+            return refreshFiles(bank, publish);
+        else if (const auto *after = pending.bankAfter())
+            return refreshFiles(*after, publish);
+        else
+            frame->draw();
+        publish();
     }
 
     ViewList &show(Panel panel, const Render &render) override {
@@ -420,6 +480,14 @@ struct RemoteView::State final : RemotePanels {
                 }
                 return !next.empty();
             }
+            if (files) {
+                const bool guest = retained();
+                args.insert(args.end(), {files->canClose(), std::int64_t(value), std::int64_t(files->count()), !guest});
+                const auto [next, command] = handleView(shared.content, target, args);
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected File Server transition");
+                if (command) dispatchFile(*command, value, guest);
+                return !next.empty();
+            }
             args.emplace_back(bool(session->state()->speed));
             if (rows) {
                 if (!branch.open) args.emplace_back(std::int64_t(value));
@@ -499,6 +567,17 @@ RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
         _state->logs->compose(*_state->frame, _state->page, now, offset);
         return;
     }
+    if (_state->files) {
+        const auto prior = previous ? previous->_state->frame : nullptr;
+        const auto offset = prior ? prior->offset() : 0;
+        _state->page = _state->initial();
+        _state->observation = _state->observe("list");
+        _state->frame = _state->makeList(0, false);
+        _state->files->compose(*_state->frame, shared, _state->page, offset, now);
+        if (prior && (_state->frame->offset() != offset || _state->frame->capacity() != prior->capacity()))
+            throw std::runtime_error("File Server reload changed the visible window");
+        return;
+    }
     if (!_state->formCollection.empty()) {
         _state->prepareForm(previous ? previous->_state->page : _state->initial(),
                             previous ? previous->_state.get() : nullptr);
@@ -519,6 +598,14 @@ void RemoteView::commitEntry() {
 }
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
+    if (s.files) {
+        if (s.current() && s.retained()) return publish();
+        if (!s.current() || s.failed || !preview.connected || preview.route != s.route)
+            throw std::logic_error("World update has a stale file-server page");
+        const auto &bank = s.files->read(preview);
+        if (bank != s.files->bank()) return s.refreshFiles(bank, publish);
+        return publish();
+    }
     if (s.logs) {
         if (!s.current() || s.failed || !preview.connected || preview.route != s.route)
             throw std::logic_error("World publication has stale Logs");
@@ -534,6 +621,15 @@ void RemoteView::publishWorld(const SessionState &preview, const std::function<v
     if (!s.current() || s.failed) throw std::logic_error("Cannot publish through a stale view");
     world->publishWorld(*s.frame, s.page, s.route.back(), s.now, preview, publish);
 }
+void RemoteView::publishFileBank(std::string_view address, const FileBank &preview,
+                                 const std::function<void()> &publish) {
+    auto &s = *_state;
+    if (!s.files || !s.current()) throw std::logic_error("File update has a stale file-server page");
+    if (s.retained()) return publish();
+    if (s.failed) throw std::logic_error("File update has a stale file-server page");
+    if (address == s.files->address() && preview != s.files->bank()) return s.refreshFiles(preview, publish);
+    publish();
+}
 const RemoteBranch &RemoteView::branch() const { return _state->branch; }
 std::optional<RemoteTransition> RemoteView::takeTransition() {
     auto &s = *_state;
@@ -543,11 +639,12 @@ std::optional<RemoteTransition> RemoteView::takeTransition() {
     return next;
 }
 void RemoteView::start() noexcept {
-    if (_state->logs || std::holds_alternative<RemoteMenu>(_state->destination))
+    if (_state->files || _state->logs || std::holds_alternative<RemoteMenu>(_state->destination))
         _state->access = _state->session->remoteAccessEpoch();
     _state->started = true;
 }
 bool RemoteView::editableForm() const { return bool(_state->form); }
+bool RemoteView::fileView() const { return _state->files.has_value(); }
 bool RemoteView::logView() const { return _state->logs.has_value(); }
 void RemoteView::restoreFocus() {
     if (_state->reloadFocus) _state->buttons->highlight(std::exchange(_state->reloadFocus, {}));
@@ -561,6 +658,7 @@ bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     if (auto form = s.form; form && form->input() && form->input()->event(event)) return true;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
         return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation, 0, event.key.repeat);
+    if (s.files && s.retained()) return false;
     if (s.world() && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
         event.button.button == SDL_BUTTON_LEFT)
         s.world()->pointer(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
@@ -583,6 +681,13 @@ void RemoteView::update(std::uint32_t now) {
         return;
     }
     try {
+        if (s.files) {
+            if (s.retained()) return;
+            const auto &bank = s.files->read(*s.session->state());
+            if (bank != s.files->bank()) s.refreshFiles(bank);
+            s.frame->update(now);
+            return;
+        }
         if (s.logs) s.logs->refresh(*s.frame, s.page, now, s.retained());
         if (s.frame->queued() && !s.frame->animating()) return s.prepare(s.page);
         s.frame->update(now);

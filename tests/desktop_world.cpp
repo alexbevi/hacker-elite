@@ -765,10 +765,12 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     desktop.update(++now);
     if (rejectsRefresh) {
         const auto error = desktop.takeError();
-        require(error && error->find("Invalid remote world refresh route") != std::string::npos &&
-                    f.encoded() == before && desktop.takeSoundCommands().empty() &&
-                    f.session.remoteAccessEpoch() == oldEpoch && desktop.messages().visible(),
-                "Incompatible refresh published the world, a cue or an access change");
+        require(error && error->find("Invalid remote world refresh route") != std::string::npos,
+                "Unexpected remote refresh diagnostic: " + error.value_or("none"));
+        require(f.encoded() == before, "Rejected remote refresh changed the session record");
+        require(desktop.takeSoundCommands().empty(), "Rejected remote refresh published a cue");
+        require(f.session.remoteAccessEpoch() == oldEpoch, "Rejected remote refresh changed access");
+        require(desktop.messages().visible(), "Rejected remote refresh left no error notice");
         desktop.messages().close();
     }
     require(f.session.permitsRemote(RemoteOperation::ListFiles) && desktop.buttons().contains(row) &&

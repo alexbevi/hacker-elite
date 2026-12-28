@@ -57,10 +57,12 @@ class RemoteView final : public RemotePageInput {
     RemoteView &operator=(const RemoteView &) = delete;
     void commitEntry();
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
+    void publishFileBank(std::string_view address, const FileBank &preview, const std::function<void()> &publish);
     std::optional<RemoteTransition> takeTransition();
     const RemoteBranch &branch() const;
     void start() noexcept;
     bool editableForm() const;
+    bool fileView() const;
     bool logView() const;
     void restoreFocus();
     bool takeTaskRevealRequest();

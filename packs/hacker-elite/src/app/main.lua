@@ -116,7 +116,7 @@ local routes = {
         observations = { form = "other" },
     },
     ["console.open"] = form("hacker-elite:remote-console", "none"),
-    ["files.list"] = list("hacker-elite:remote-files", nil, "file-server", escape_only),
+    ["files.list"] = list("hacker-elite:remote-files", "files", "file-server", escape_only),
     ["logs.read"] = logs,
     ["bank.statement.read"] = logs,
     ["lan.preview"] = form("hacker-elite:lan-preview", "none"),

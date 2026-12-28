@@ -222,7 +222,10 @@ struct Driver {
             {"reject_direct_entry", {}, Nil, [this](Args) -> ScriptValue {
                 rejects([&] { session.prepareRemoteFileTarget(std::nullopt); });
                 rejects([&] {
-                    FileServerPage rejected(*input.renderer, shared, input.desktop->buttons(), input.desktop->messages(), session, input.now);
+                    const auto operation = RemoteOperation::ListFiles;
+                    RemoteView rejected(*input.renderer, ViewSource(shared, *shared.content), input.desktop->buttons(),
+                                        input.desktop->messages(), session, input.now, operation,
+                                        RemoteView::lookup(*shared.content, operation));
                 });
                 return {};
             }},

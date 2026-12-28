@@ -6,10 +6,9 @@ local function cases()
 end
 
 local function route()
-  assert(host.remote_world_refresh(true, false, false) == "personal-mail")
-  assert(host.remote_world_refresh(false, true, false) == "remote-view")
-  assert(host.remote_world_refresh(false, false, true) == "file-server")
-  assert(host.remote_world_refresh(false, false, false) == "")
+  assert(host.remote_world_refresh(true, false) == "personal-mail")
+  assert(host.remote_world_refresh(false, true) == "remote-view")
+  assert(host.remote_world_refresh(false, false) == "")
   return nil
 end
 

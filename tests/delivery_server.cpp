@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
-#include "app/file_server_page.h"
+#include "app/remote_view.h"
 #include "game/company_world.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -96,7 +96,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             try{session.commitAuthentication(*auth);}catch(const std::exception&){staleCommit=true;}
             require(stalePreview&&staleCommit,"Changed layout retained a pending permission or grant");
             ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),"en",1024,768);
-            bool rejected=false;try{FileServerPage page(*renderer,*shared,buttons,messages,session,now,&*auth);}catch(const std::exception&){rejected=true;}
+            const auto operation = RemoteOperation::ListFiles;
+            bool rejected = false;
+            try {
+                RemoteView page(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session, now,
+                                operation, RemoteView::lookup(*shared->content, operation), nullptr, {}, {}, &*auth);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
             require(rejected&&!session.remotePrincipal()&&!buttons.get("fileserverscreen_file 0"),"Stale layout published a pending file page or grant");fingerprint();continue;
         }
         click("useridscreen_proceed");advance(1000);

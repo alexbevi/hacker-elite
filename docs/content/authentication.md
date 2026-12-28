@@ -2265,7 +2265,8 @@ denied. Custom authentication policy can deny or replace that permission; there
 is no default fallback or C++ duplicate permission rule.
 
 Desktop first prepares authentication, selected file permission and the next
-FileServerPage. The page borrows the pending result only during construction,
+[remote view](security.md#authorized-remote-file-server). It borrows the pending
+result only during construction,
 renders a preflight without active callbacks, and expects the next grant epoch.
 Only successful publication commits authentication, login/file-entry paired logs,
 security, page replacement and login sound. A failed permission, writer, missing

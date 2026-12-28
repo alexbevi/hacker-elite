@@ -227,7 +227,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"world_update_presentation", {Boolean, Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
-        {"remote_world_refresh", {Boolean, Boolean, Boolean}, String, [&](Args args) {
+        {"remote_world_refresh", {Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
         {"world_update_audio", {Integer, Boolean}, String, [&](Args args) {

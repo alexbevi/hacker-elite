@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move File Server screens onto the shared remote view lifecycle.**
-Preserve captured file rows, access grants, task launches and atomic bank
-refresh across navigation and development reload. Exercise connected and
-retained LAN entry before removing the dedicated screen controller.
+**Use the active remote page as the Desktop reload target.**
+Move page-specific F5 lookup out of the Desktop reload switch. Preserve the
+active route, draft or list position, control ownership and recovery on a bad
+replacement. Exercise a shared view and an editable form with the same reload
+entry point.
 
 ## Desktop and core simulation priorities
 

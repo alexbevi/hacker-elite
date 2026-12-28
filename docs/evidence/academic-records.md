@@ -668,7 +668,7 @@ Desktop recognizes population.academic_host, including a Lua-selected custom
 address, and connects its welcome, UserID and two-option menu. The pack view
 owns the search dialog, traversal and fields. The remote host supplies input
 and the checked record adapter resolves photos and prepares publication. The new kind is excluded from the existing
-FileServerPage's supported-kind guard rather than falling through as a test host.
+the File Server adapter's supported-kind guard rather than falling through as a test host.
 
 The scan folds ASCII letters only and follows current bank order, skipping the
 three exact system-account names. It presents one record strictly after 100 ms,

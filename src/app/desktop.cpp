@@ -797,7 +797,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
         if (kind == PublicServiceKind::PlotPersonal && id == "files") {
             if (!_session->permitsRemote(RemoteOperation::ListFiles))
                 throw std::logic_error("Personal files require their current grant");
-            installFiles(_now);
+            installFiles();
         } else {
             PublicServicePage::TopicAccess access{std::move(authority), true, std::string(id)};
             installPublicService(_now, {.topic = std::move(access)});
@@ -1008,7 +1008,7 @@ void Desktop::publishHighSecurityLanding(SessionHighSecurityChange &change, cons
                                     .administration = serviceAdministrationAccess(&authentication),
                                     .transition = &change});
     } else if (landing == "files") {
-        installFiles(_now, {PendingHighSecurityChange{change}});
+        installFiles({PendingHighSecurityChange{change}});
     } else {
         installComputerMenu(RemoteMenu::Main, {PendingHighSecurityChange{change}});
     }
@@ -1129,7 +1129,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     stageAuthenticationCue("userid", site.key);
 
     if (landing == "files") {
-        installFiles(_now, {&*authentication});
+        installFiles({&*authentication});
     } else if (landing == "customer-menu") {
         installCustomerBank(_now, &*authentication);
     } else if (landing == "challenges") {
@@ -1167,7 +1167,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() || destination() == Destination::InternalServices))
-        installFiles(_now, {}, choice);
+        installFiles({}, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !admin) {
         installComputerMenu(RemoteMenu::Administration);
@@ -1211,27 +1211,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
             throw std::runtime_error("Stock quotes return requires its current connection");
         installComputerMenu();
         return;
-    case Files: {
-        const auto *files = _remotePage.get<FileServerPage>();
-        if (destination() == Destination::InternalServices) {
-            if (!files || !_session->remotePrincipal())
-                throw std::logic_error("Internal Services files require their current administrator grant");
-            installComputerMenu(RemoteMenu::Administration);
-            return;
-        }
-        if (destination() == Destination::PlotPersonal) {
-            const auto *principal = _session->remotePrincipal();
-            if (!files || !principal)
-                throw std::logic_error("Personal files return requires its current connection");
-            PublicServicePage::TopicAccess access{*principal,
-                _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
-            installPublicService(_now, {.topic = std::move(access)});
-            return;
-        }
-        current = connected() && files && (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal ||
-                                            destination() == Destination::Mainframe || _session->lanMainServerPage());
-        break;
-    }
     case Console:
         current = connected() && _remotePage.get<ConsolePage>();
         break;
@@ -1239,7 +1218,17 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         const auto *view = _remotePage.get<RemoteView>();
         if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
-        if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement}) {
+        if (view->fileView() && destination() == Destination::InternalServices) {
+            if (!_session->remotePrincipal())
+                throw std::logic_error("Internal Services files require their current administrator grant");
+            installComputerMenu(RemoteMenu::Administration);
+        } else if (view->fileView() && destination() == Destination::PlotPersonal) {
+            const auto *principal = _session->remotePrincipal();
+            if (!principal) throw std::logic_error("Personal files return requires its current connection");
+            PublicServicePage::TopicAccess access{*principal,
+                _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
+            installPublicService(_now, {.topic = std::move(access)});
+        } else if (view->destination() == RemoteRoute{RemoteOperation::ReadBankStatement}) {
             handleAction(BankNavigation{BankAction::ReturnToMenu, "bank.customer-menu"}, failure);
         } else if ((view->logView() && destination() == Destination::InterNic) ||
                    (destination() == Destination::BankPublic &&
@@ -1926,7 +1915,6 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
     return std::visit([](const auto &page) -> std::string_view {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
         if constexpr (std::is_same_v<Page, RemoteView>) return "remote-view";
-        else if constexpr (std::is_same_v<Page, FileServerPage>) return "file-server";
         else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
@@ -2153,7 +2141,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     if (!live() ||
         (!connection && !stockInformation && !contactLanding && !fromAuthentication &&
          !(view && view->logView()) && !fromRecords && !_remotePage.registration() &&
-         !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
+         !(view && view->fileView() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->form().operation==LinkSource::directory) &&
          (!service || (!service->isContact() && !service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
          !(_bankCustomer && bankAvailable())))
@@ -2449,19 +2437,9 @@ void Desktop::prepareNavigationPublication() {
         throw std::runtime_error("Desktop start must supply a remote page");
     _sounds.preparePublication();
 }
-void Desktop::installFiles(std::uint32_t now, RemoteLogin login, const RetainedLanMenuChoice *choice) {
-    prepareNavigationPublication();
-    const auto *grant = login.grant();
-    const auto controls = grant && _remotePage.get<HighSecurityPage>() ? RemotePageReplacement::SourceControls::Keep
-                                                                      : RemotePageReplacement::SourceControls::Replace;
-    RemotePageReplacement replacement(*this, controls);
-    auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                 grant, choice, selectedView(FileServerPage::operation()));
-    if (grant)
-        login.commit(*_session);
-    else
-        _session->recordFileServerEntry(choice);
-    replacement.publish(std::move(next));
+void Desktop::installFiles(RemoteLogin login, const RetainedLanMenuChoice *choice) {
+    if (!installRemoteView({.destination = RemoteOperation::ListFiles, .login = login, .retainedChoice = choice}))
+        throw std::runtime_error("No File Server view registered");
 }
 void Desktop::installLogs(SessionAuthentication *authentication, const RetainedLanMenuChoice *choice,
                           std::string_view operation) {
@@ -2606,6 +2584,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
                                              choice);
     if (!live()) throw std::logic_error("Session changed before view publication");
     if (grant) login.commit(*_session);
+    else if (!previous && next->fileView()) _session->recordFileServerEntry(choice);
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
@@ -2745,8 +2724,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*account, bankOverviewOperation);
         } else if (auto *form = _remotePage.get<DialogForm>(); form && bankAvailable()) {
             reload(*form, form->operation());
-        } else if (auto *files = _remotePage.get<FileServerPage>()) {
-            reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::operation());
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
@@ -3472,9 +3449,6 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                 else
                     d.request(CompactMapAction::Disconnect, now);
             }
-        }},
-        {"file-server", [](Desktop &d, std::uint32_t now) {
-            d.consumeMenuRequest<FileServerPage>(RemoteMenuReturn::Files, "desktop.file-server", d._fileFailure, now);
         }},
         {"challenge-errors", [](Desktop &d, std::uint32_t) {
             if (auto error = d._remotePage.take(&HighSecurityPage::takeError))
@@ -4817,20 +4791,17 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     const bool personalMail = service && service->isPersonalMail() && !mailDeliveries.empty();
     const bool dispatched = change.dispatchesWorld();
     auto *view = dispatched ? _remotePage.get<RemoteView>() : nullptr;
-    auto *files = dispatched ? _remotePage.get<FileServerPage>() : nullptr;
-    if (!personalMail && !view && !files) {
+    if (!personalMail && !view) {
         accept();
         return;
     }
 
-    const std::array<ScriptValue, 3> args{personalMail, bool(view), bool(files)};
+    const std::array<ScriptValue, 2> args{personalMail, bool(view)};
     const auto route = _shared->content->invokeView("hacker-elite:remote-world-refresh", "handle", args, {});
     if (route == "personal-mail" && personalMail)
         service->publishPersonalMail(after, mailDeliveries, accept);
     else if (route == "remote-view" && view)
         view->publishWorld(after, accept);
-    else if (route == "file-server" && files)
-        files->publishWorld(after, accept);
     else
         throw std::runtime_error("Invalid remote world refresh route");
 }
@@ -5189,8 +5160,6 @@ TutorialObservation Desktop::tutorialObservation() const {
     auto page = TutorialRemotePage::None;
     if (menu) {
         page = menu->observation();
-    } else if (const auto *files = _remotePage.get<FileServerPage>()) {
-        page = files->observation();
     } else if (const auto *console = _remotePage.get<ConsolePage>()) {
         page = console->observation();
     } else if (const auto *gateway = _remotePage.get<HostedForm>()) {
@@ -5333,16 +5302,15 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
                                          const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             if (!address && memoryPane()) memoryPane()->publishFileBank(preview, publish);
-            else if (auto *files = _remotePage.get<FileServerPage>(); address && files)
-                files->publishFileBank(*address, preview, publish);
+            else if (auto *view = _remotePage.get<RemoteView>(); address && view && view->fileView())
+                view->publishFileBank(*address, preview, publish);
             else publish();
         };
     } else if (state.kind != FileToolKind::Copier) {
         options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             const auto remote = [&] {
-                if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
-                else if (auto *view = _remotePage.get<RemoteView>(); view && view->logView())
+                if (auto *view = _remotePage.get<RemoteView>(); view && (view->fileView() || view->logView()))
                     view->publishWorld(preview, publish);
                 else publish();
             };
@@ -5374,7 +5342,8 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::strin
         _buttons, *_session, task, now, _shared->localized, std::move(target),
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
-            if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
+            if (auto *view = _remotePage.get<RemoteView>(); view && view->fileView())
+                view->publishWorld(preview, publish);
             else publish();
         }, taskWindowActions(task, "progress-tool"), &_taskSounds,
         accepted == _viewSources.end() ? nullptr : accepted->second));

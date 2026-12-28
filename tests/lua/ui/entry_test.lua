@@ -126,7 +126,7 @@ local function sparse_lists()
             assert(event(operation, "action", action) == action)
         end
     end
-    check("files.list", "hacker-elite:remote-files", "file-server")
+    check("files.list", "hacker-elite:remote-files", "file-server", "files")
     check("logs.read", "hacker-elite:remote-logs", "other", "logs")
     check("bank.statement.read", "hacker-elite:remote-logs", "other", "logs")
     return nil

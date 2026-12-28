@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
-#include "app/file_server_page.h"
+#include "app/remote_view.h"
 #include "content/sha256.h"
 #include "debug/log.h"
 #include "game/game_date.h"
@@ -536,7 +536,12 @@ void showFiles(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,co
     const auto *record=game.state()->findComputer(Test::npcTraceTarget)->records.first("Name","admin");require(record,"Target administrator missing");
     auto login=game.prepareAuthentication("admin",*record->field("Password"));require(bool(login),"Cannot authenticate saved NPC target");game.commitAuthentication(*login);
     ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),"en",1024,768);
-    FileServerPage page(renderer,*shared,buttons,messages,game,1000);page.start();page.update(9000);require(!page.takeError(),"Existing file page rejected saved NPC effects");
+    const auto operation = RemoteOperation::ListFiles;
+    RemoteView page(renderer, ViewSource(*shared, *shared->content), buttons, messages, game, 1000,
+                    operation, RemoteView::lookup(*shared->content, operation));
+    page.start();
+    page.update(9000);
+    require(!page.takeError(), "Existing file page rejected saved NPC effects");
     bool found=false;for(const auto &button:page.registrations())if(button->caption.find("NPC data")!=std::string::npos)found=true;
     require(found==custom,"Existing file page did not show selected retained/deleted files");
     const auto title=buttons.get("fileserverscreen_filenametitle");require(title&&title->caption==(translated?"NPC files":"Filename"),"Catalog-only file header was ignored");

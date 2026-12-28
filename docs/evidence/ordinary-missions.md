@@ -2118,7 +2118,7 @@ firewall, scrolling and lifetime contracts.
 company screen before considering initialized IP adapters; other canonical
 types remain unsupported destinations. [Desktop](../../src/app/desktop.cpp)
 preflights selected permissions, navigation and screen/header/map replacement.
-[FileServerPage](../../src/app/file_server_page.cpp) uses the route's actual bank,
+[the File Server adapter](../../src/app/remote_file_rows.cpp) uses the route's actual bank,
 company title and next page 1, retaining initialized-test captions/aliases only
 for that adapter. [The pack contract](../content/authentication.md#ordinary-target-interface)
 owns the catalog IDs. This adds no Lua UX behavior, host or persisted field;

@@ -1611,11 +1611,11 @@ polling cadence, and Status retains its entry snapshot until reopened.
 ### Remote world refresh
 
 The selected [remote refresh view](../../packs/hacker-elite/src/app/remote_world_refresh.lua)
-receives `handle(personal_mail, remote_view, file_server)`. The booleans
+receives `handle(personal_mail, remote_view)`. The booleans
 identify the offered refresh for the open page. Personal mail is offered for
 a delivery batch, and other supported pages are offered during world dispatch.
-Return `personal-mail`, `remote-view` or `file-server` for the offered refresh.
-Computer logs and bank statements use `remote-view`. Desktop commits directly
+Return `personal-mail` or `remote-view` for the offered refresh. File Server,
+computer logs and bank statements use `remote-view`. Desktop commits directly
 when no refresh is offered.
 
 The view is queried before the live world commits. An incompatible result
