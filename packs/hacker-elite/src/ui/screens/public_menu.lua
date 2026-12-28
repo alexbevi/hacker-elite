@@ -21,12 +21,12 @@ local menus = {
 
 local administration = {
   bank = {
-    {name = "accounts", page = 17, destination = "records", opacity = 85},
-    {name = "logs", page = 18, destination = "logs"},
+    {name = "accounts", page = 17, destination = "records", operation = "records.read", opacity = 85},
+    {name = "logs", page = 18, destination = "logs", operation = "logs.read"},
     {name = "exit", page = 0, destination = "menu"},
   },
   internic = {
-    {name = "logs", page = 5, destination = "logs"},
+    {name = "logs", page = 5, destination = "logs", operation = "logs.read"},
     {name = "exit", page = 1, destination = "menu"},
   },
 }

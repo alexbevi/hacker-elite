@@ -330,7 +330,7 @@ private:
     void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {});
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
-    void installRecords(std::uint32_t now);
+    void installRecords(std::uint32_t now, std::string_view operation = {});
     void installStockQuotes();
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);

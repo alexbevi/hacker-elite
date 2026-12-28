@@ -621,14 +621,14 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadLogs))
             throw std::runtime_error("Administration log permission changed");
-        installLogs(_now);
+        installLogs(_now, nullptr, nullptr, request.operation);
         return;
     case Records:
         if (!service->isAdministration() || kind != PublicServiceKind::Bank)
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadRecords))
             throw std::runtime_error("Bank record permission changed");
-        installRecords(_now);
+        installRecords(_now, request.operation);
         return;
     case About:
         if (!service->isAdministration() &&
@@ -2346,9 +2346,9 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     _session->commitConsole(change);
     replacement.publish(std::move(next));
 }
-void Desktop::installRecords(std::uint32_t now) {
+void Desktop::installRecords(std::uint32_t now, std::string_view operation) {
     if (destination() == Destination::BankPublic || destination() == Destination::CompanyInternal) {
-        if (!installRemoteView({.destination = RemoteOperation::ReadRecords}))
+        if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = {std::string(operation), {}}}))
             throw std::runtime_error("No record browser registered");
         return;
     }

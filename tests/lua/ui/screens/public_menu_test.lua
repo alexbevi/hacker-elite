@@ -35,12 +35,12 @@ end
 
 local function administration()
   for _, site in ipairs({"bank", "internic"}) do
-    route(site, true, "logs", "logs")
+    route(site, true, "logs", "logs.read")
     route(site, true, "exit", "menu")
     route(site, true, "admin")
     route(site, true, "unavailable")
   end
-  route("bank", true, "accounts", "records")
+  route("bank", true, "accounts", "records.read")
   route("internic", true, "accounts")
   return nil
 end

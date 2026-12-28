@@ -24,6 +24,8 @@ local function cases(synthetic)
         add("password-legacy-admin", "password-legacy-admin")
         add("password-invalid-landing", "password-invalid-landing")
         add("password-cross-site-landing", "password-cross-site-landing")
+        add("admin-legacy-logs", "admin-legacy-logs")
+        add("admin-wrong-records", "admin-wrong-records")
         add("password-legacy-menu", "password-legacy-menu")
         add("password-cross-site-menu", "password-cross-site-menu")
         host.scenario("password-direct-denied", "en", "password-direct-logs", "password-denied", "", 12345, false)
@@ -242,9 +244,16 @@ local function administration(name, count)
     wait()
     local capture = name == "password-default" or name == "password-retail"
     if capture then host.capture("internic-admin-" .. name) end
-    local authenticated, row = host.record(), host.control(logs)
+    local authenticated, row, access = host.record(), host.control(logs), host.fact("access")
     click(logs)
-    if name == "password-denied" or name == "password-logs-failure" then
+    if name == "admin-wrong-records" then
+        local error = host.diagnostic()
+        assert(host.contains(error, "Invalid public menu destination"), error)
+        assert(host.modal() and host.control(logs) == row and host.record() == authenticated)
+        assert(host.fact("access") == access and host.principal() == "Admin")
+        assert(not host.exists("logscreen_close") and host.sound_events(cue) == "")
+        host.dismiss()
+    elseif name == "password-denied" or name == "password-logs-failure" then
         assert(host.control(logs) == row and not host.exists("logscreen_close") and host.record() == authenticated)
         assert(host.modal() == (name == "password-logs-failure"))
         if host.modal() then

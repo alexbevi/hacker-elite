@@ -1271,8 +1271,8 @@ icon states, row spacing and staggered slides with [remote menus](#remote-comput
 
 | Site | Public destinations | Administrator destinations |
 | --- | --- | --- |
-| `bank` | `contacts`, `open-account`, `customer`, `administration` | `records`, `logs`, `menu` |
-| `internic` | `directory`, `password` | `logs`, `menu` |
+| `bank` | `contacts`, `open-account`, `customer`, `administration` | `records.read`, `logs.read`, `menu` |
+| `internic` | `directory`, `password` | `logs.read`, `menu` |
 | `stock-market` | `login`, `register`, `information` | [Authenticated remote menu](#stock-market-administration) |
 
 During composition, `host.permitted(destination)` checks prepared access.
@@ -1285,8 +1285,9 @@ label use the same action. Native page numbers identify controls only.
 checks the destination against the current site and access before Desktop
 prepares navigation. Bank Manage, Stock Market Login and InterNIC Admin select
 `bank.userid`, `stock-market.userid` and `internic.password`, respectively.
-Older views can still return `customer`, `login` and `password`. Bank About
-requires a canonical company. Manage
+Older views can still return `customer`, `login` and `password`. Administrator
+views can still return `logs` and, at Bank, `records`. The host checks the live
+grant again before opening either form. Bank About requires a canonical company. Manage
 requires a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.

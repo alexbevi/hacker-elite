@@ -594,6 +594,11 @@ return {
     for name, operation in (("password-legacy-menu", "password"), ("password-cross-site-menu", "introversion.password")):
         pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
         (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
+    marker = 'operation = "logs.read"'
+    assert source.count(marker) == 2
+    for name, operation in (("admin-legacy-logs", "logs"), ("admin-wrong-records", "records.read")):
+        pack = view_pack(root, model["version"], name, "public-menu", modules=modules)
+        (pack / "layout.lua").write_text(source.replace(marker, f'operation = "{operation}"'), encoding="utf-8")
     for name, destination in (
         ("password-direct-logs", "logs.read"),
         ("password-legacy-logs", "logs"),

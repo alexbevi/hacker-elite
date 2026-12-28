@@ -596,9 +596,14 @@ struct PublicServicePage::State {
                 return Menu;
         } else if (administrationAccess) {
             if (name == "menu") return Menu;
-            if (name == "logs" && administrationAccess->logsPermitted) return Logs;
-            if (name == "records" && kind == PublicServiceKind::Bank && administrationAccess->recordsPermitted)
-                return Records;
+            if (administrationAccess->logsPermitted) {
+                if (name == "logs") return Logs;
+                if (name == "logs.read") return Request{Logs, std::string(name)};
+            }
+            if (kind == PublicServiceKind::Bank && administrationAccess->recordsPermitted) {
+                if (name == "records") return Records;
+                if (name == "records.read") return Request{Records, std::string(name)};
+            }
         } else if (name == "unavailable") {
             return Unavailable;
         } else if (kind == PublicServiceKind::Bank) {
