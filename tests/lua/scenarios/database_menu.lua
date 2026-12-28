@@ -11,8 +11,11 @@ local sites = {
         custom = {address = "77.8.9.11", title = "Social Security Database"},
     },
 }
-local modes = {"admin", "readonly", "writer", "custom-access", "stale", "failed-menu", "failed-search", "reload"}
-local overlays = {["custom-access"] = "readonly", ["failed-menu"] = "failed-menu", ["failed-search"] = "failed-search"}
+local modes = {"admin", "readonly", "writer", "custom-access", "stale", "failed-menu", "failed-search", "reload", "child-logs", "child-denied"}
+local overlays = {
+    ["custom-access"] = "readonly", ["failed-menu"] = "failed-menu", ["failed-search"] = "failed-search",
+    ["child-logs"] = "child-logs", ["child-denied"] = "child-denied",
+}
 
 local function custom_world(mode)
     return mode == "admin" or mode == "reload"
@@ -38,7 +41,7 @@ local function login(site, mode)
     local address = site.address
     local user, code = "admin", "code"
     if mode == "readonly" or mode == "custom-access" then user, code = "readonly", "ro" end
-    if mode == "writer" then user, code = "readwrite", "rw" end
+    if mode == "writer" or mode == "child-denied" then user, code = "readwrite", "rw" end
     host.population(address)
     host.remember(address, user, code)
     host.set("speed", 1)
@@ -126,6 +129,13 @@ local function exercise(site, mode)
         host.capture(site.name .. "-menu")
         visit(records, search, cancel)
         visit(logs, close, close)
+    elseif mode == "child-logs" then
+        visit(records, close, close)
+        assert(not host.exists(search))
+    elseif mode == "child-denied" then
+        reject(records, true)
+        local diagnostic = host.diagnostic()
+        assert(host.contains(diagnostic, "Unsupported remote menu child"), diagnostic)
     elseif mode == "readonly" then
         reject(records, false)
         reject(logs, false)

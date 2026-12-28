@@ -2541,15 +2541,16 @@ The adapter rejects selections outside the allowed set. Desktop rechecks
 the grant or the [retained LAN choice](#captured-lan-main-server)
 before dispatch. A replacement cannot authorize itself.
 
-For File Server and Console, the desktop calls the pack's
+For File Server, Console, Logs and Records, the desktop calls the pack's
 [menu child policy](../../packs/hacker-elite/src/app/remote_menu_child.lua)
 with `handle(site, admin, operation, ...)`. The trailing arguments are
 the compatible operations enabled by the published menu. The base policy
 returns the selected operation. A replacement can return another offered
 operation. The host rechecks the target's current authorization, prepares
 its page and publishes it with its entry effects. A retained LAN menu must
-supply a choice for the target operation. A failed selection leaves the
-menu and game state in place.
+supply a choice for the target operation. Logs and Records use the same
+checked opening paths as service entry. A failed selection leaves the menu
+and game state in place.
 
 [Development reload](runtime.md#development-reload) applies to the shared
 menu provider. It restarts row motion and keeps the current login. During

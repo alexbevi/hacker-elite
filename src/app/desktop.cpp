@@ -1144,17 +1144,20 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
 void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RemoteView &view) {
     const auto choice = view.retainedChoice(operation);
     const bool admin = menu == RemoteMenu::Administration;
-    const auto prefix = (destination() == Destination::Mainframe || _session->lanMainServerPage()) ? "remote.mainframe." :
-                        destination() == Destination::Criminal ? "remote.criminal." :
-                        destination() == Destination::Academic ? "remote.academic." :
-                        destination() == Destination::SocialSecurity ? "remote.social-security." :
-                        destination() == Destination::CompanyInternal ? "remote.company." :
-                        destination() == Destination::StockMarket ? "remote.stock-market." :
-                        destination() == Destination::TestMachine ? "remote.test." : "remote.internal.";
-    const bool marketLogs = operation == RemoteOperation::ReadLogs && destination() == Destination::StockMarket;
-    const bool permitted = (choice || _session->permitsRemote(operation)) &&
-        (!marketLogs || (admin && _session->permitsRemote(RemoteOperation::AdministerHost)));
-    if (!permitted) {
+    const auto site = destination();
+    const auto prefix = (site == Destination::Mainframe || site == Destination::LanMainServer) ? "remote.mainframe." :
+                        site == Destination::Criminal ? "remote.criminal." :
+                        site == Destination::Academic ? "remote.academic." :
+                        site == Destination::SocialSecurity ? "remote.social-security." :
+                        site == Destination::CompanyInternal ? "remote.company." :
+                        site == Destination::StockMarket ? "remote.stock-market." :
+                        site == Destination::TestMachine ? "remote.test." : "remote.internal.";
+    const auto authorized = [&](RemoteOperation target, const std::optional<RetainedLanMenuChoice> &retained) {
+        const bool marketLogs = target == RemoteOperation::ReadLogs && site == Destination::StockMarket;
+        return (retained || _session->permitsRemote(target)) &&
+            (!marketLogs || (admin && _session->permitsRemote(RemoteOperation::AdministerHost)));
+    };
+    if (!authorized(operation, choice)) {
         showNavigationMessage(std::string(prefix) + "denied");
         return;
     }
@@ -1166,38 +1169,51 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
             showNavigationMessage("remote.internal.unavailable");
         return;
     }
-    if (operation == RemoteOperation::ListFiles || operation == RemoteOperation::OpenConsole) {
-        const auto site = destination();
+    using enum RemoteOperation;
+    if (operation == ListFiles || operation == OpenConsole || operation == ReadLogs || operation == ReadRecords) {
+        const auto &world = *_session->state();
+        const auto kind = connectedRemoteComputerKind(*_session, world);
+        if (!kind) throw std::logic_error("Missing remote computer");
+        const auto *computer = world.computerAt(world.route.back());
+
         const bool server = site == Destination::TestMachine || site == Destination::CompanyInternal ||
                             site == Destination::Mainframe || site == Destination::LanMainServer;
-        const bool files = view.allowsSelection(RemoteOperation::ListFiles) &&
-                           (server || site == Destination::InternalServices);
-        const bool console = view.allowsSelection(RemoteOperation::OpenConsole) && server;
-        if (!(operation == RemoteOperation::ListFiles ? files : console)) {
+        const bool records = site == Destination::CompanyInternal || site == Destination::Academic ||
+                             site == Destination::SocialSecurity || site == Destination::Criminal;
+        const std::array children{
+            std::pair{ListFiles, server || site == Destination::InternalServices},
+            std::pair{OpenConsole, server},
+            std::pair{ReadLogs, computer && computer->logs.has_value()},
+            std::pair{ReadRecords, records},
+        };
+        std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
+        for (const auto &[child, available] : children) {
+            if (available && view.allowsSelection(child))
+                args.emplace_back(std::string(remoteOperationName(child)));
+        }
+
+        const auto offered = std::span(args).subspan(3);
+        if (std::ranges::find(offered, args[2]) == offered.end()) {
             showNavigationMessage(std::string(prefix) + "unavailable");
             return;
         }
-
-        const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
-        if (!kind) throw std::logic_error("Missing remote computer");
-        std::vector<ScriptValue> args{remoteSiteName(*kind), admin, std::string(remoteOperationName(operation))};
-        if (files) args.emplace_back(std::string(remoteOperationName(RemoteOperation::ListFiles)));
-        if (console) args.emplace_back(std::string(remoteOperationName(RemoteOperation::OpenConsole)));
         auto policy = _shared->content->activateView("hacker-elite:remote-menu-child");
         const auto selected = std::get<std::string>(policy->invoke("handle", args));
-        const auto offered = std::span(args).subspan(3);
         if (std::ranges::find(offered, ScriptValue{selected}) == offered.end())
             throw std::runtime_error("Unsupported remote menu child");
 
         const auto target = remoteOperation(selected).value();
         const auto retained = target == operation ? choice : view.retainedChoice(target);
-        if (target != operation && !retained && !_session->permitsRemote(target))
+        if (target != operation && !authorized(target, retained))
             throw std::logic_error("Remote menu child requires current access");
-        if (target == RemoteOperation::ListFiles)
-            installFiles({}, retained ? &*retained : nullptr);
-        else
-            installConsole(_now, retained ? &*retained : nullptr);
-        return;
+        const auto *lan = retained ? &*retained : nullptr;
+        switch (target) {
+        case ListFiles: installFiles({}, lan); return;
+        case OpenConsole: installConsole(_now, lan); return;
+        case ReadLogs: installLogs(nullptr, lan); return;
+        case ReadRecords: installRecords(); return;
+        default: throw std::logic_error("Unknown remote menu child");
+        }
     }
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
@@ -1208,17 +1224,11 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
                (destination() == Destination::Criminal ||
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) && admin))) {
         installRemoteView({.destination = operation, .branch = RemoteBranch::devices(*_session)});
-    } else if (operation == RemoteOperation::ReadLogs &&
-             _session->remoteComputerLogs(nullptr, choice ? &*choice : nullptr))
-        installLogs(nullptr, choice ? &*choice : nullptr);
-    else if (operation == RemoteOperation::ListLinks && destination() == Destination::CompanyInternal)
+    } else if (operation == RemoteOperation::ListLinks && site == Destination::CompanyInternal) {
         installRemoteLinks();
-    else if (operation == RemoteOperation::ReadRecords &&
-             (destination() == Destination::CompanyInternal || destination() == Destination::Academic ||
-              destination() == Destination::SocialSecurity || destination() == Destination::Criminal))
-        installRecords();
-    else
+    } else {
         showNavigationMessage(std::string(prefix) + "unavailable");
+    }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     using enum RemoteMenuReturn;

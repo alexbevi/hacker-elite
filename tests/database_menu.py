@@ -11,7 +11,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from social_security_page import database_fixtures
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def menus(root, binary, data, base):
@@ -25,6 +25,20 @@ def menus(root, binary, data, base):
             messages={key: message("\U0010ffff") for key in keys}, replaces=keys)
         manifest["dependencies"]["hacker-elite"] = version
         write_json(root / name / "manifest.json", manifest)
+
+    for name, logs_available in (("child-logs", "true"), ("child-denied", "false")):
+        pack = view_pack(root, version, name, "remote-menu-child")
+        (pack / "layout.lua").write_text(f"""
+local function handle(site, admin, operation, ...)
+    local allowed = {{}}
+    for _, choice in ipairs({{...}}) do allowed[choice] = true end
+    assert((site == "academic" or site == "social-security") and not admin)
+    assert(operation == "records.read" and allowed[operation])
+    assert((allowed["logs.read"] == true) == {logs_available})
+    return "logs.read"
+end
+return {{handle = handle}}
+""", encoding="utf-8")
 
     tests = Path(__file__).resolve().parent
     command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf",
