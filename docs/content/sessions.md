@@ -2789,7 +2789,9 @@ deadline and sequence fields as other pack events. They use
 replacement may provide the behavior. The saved owner and name identify the
 declared target across provider changes. The behavior exports
 `accepts(payload) -> boolean` and
-`dispatch(payload, deadline, now) -> nil`. Opening checks every pending
+`dispatch(payload, deadline, now) -> nil`. The
+[engine validates the same handler signature](../../src/engine/stateless_event.cpp)
+for queue reservations and payload admission. Opening checks every pending
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a

@@ -2,6 +2,7 @@
 #include "game/pack_simulation.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
+#include "engine/stateless_event.h"
 #include "profiles/onboarding_identity.h"
 
 #include <algorithm>
@@ -78,7 +79,7 @@ std::optional<NamedPackOpeningEvents::SeedTarget> NamedPackOpeningEvents::missin
     const auto event = resolvePackBehavior(id, _owner, _provider);
     if (!event || !validStateKey(event->name) || !_allowsEvent(*event)) return {};
 
-    auto handler = std::string(event->owner) + ":events." + std::string(event->name);
+    auto handler = statelessEventTarget(event->owner, event->name);
     if (_seeded.contains(handler) || !_content.providers().contains(handler) ||
         std::ranges::any_of(_queue.events, [&](const auto &queued) {
             return isStatelessPackEvent(queued, event->owner, event->name);
@@ -205,24 +206,10 @@ private:
     bool _writing = false;
     std::unique_ptr<BehaviorInstance> _rule;
 };
-std::string scheduledTarget(const PackEvent &event) {
-    return event.owner + ":events." + event.name;
-}
-
 bool checkScheduledEvent(const ContentSet &content, const PackEvent &event,
                          ScriptCancellation cancellation) {
-    const auto target = scheduledTarget(event);
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    using enum ScriptKind;
-    const auto accepts = exports.find("accepts");
-    const auto dispatch = exports.find("dispatch");
-    require(!selected.declaration.stateSchema && exports.size() == 2 && accepts != exports.end() && dispatch != exports.end() &&
-            accepts->second.arguments == std::vector{String} && accepts->second.result == Boolean &&
-            dispatch->second.arguments == std::vector{String, Integer, Integer} && dispatch->second.result == Nil);
-    auto rule = content.activate(target, {}, cancellation);
-    const std::array<ScriptValue, 1> args{event.payload};
-    require(std::get<bool>(rule->invoke("accepts", args, cancellation)));
+    const auto target = statelessEventTarget(event.owner, event.name);
+    validateStatelessEventPayload(content, target, event.payload, cancellation);
     return content.oneShotEvent(target);
 }
 
@@ -332,7 +319,7 @@ std::optional<std::uint32_t> dispatchPackEvent(
                 return {};
             }});
         }
-        auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
+        auto rule = content.activate(statelessEventTarget(event.pack->owner, event.pack->name), std::move(actions), cancellation);
         const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
         rule->invoke("dispatch", args, cancellation);
     } catch (const ScriptError &error) {

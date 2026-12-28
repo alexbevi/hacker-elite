@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share stateless event handler validation in the engine.**
-Use one contract for reservation lookup and queued payload admission. Keep
-event identities and domain admission in the game. Verify custom handlers,
-legacy queued payloads and rejected declarations.
+**Extract stateless event invocation into the engine.**
+Let the runtime invoke the selected handler with caller-supplied operations
+and validate the requested successor deadline. Let the game own publication
+and reinsertion. Verify cancellation, handler failure and one-shot behavior.
 
 ## Desktop and core simulation priorities
 

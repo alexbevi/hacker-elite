@@ -3,6 +3,7 @@
 #include "content/content_pack.h"
 #include "content/content_set.h"
 #include "engine/state_key.h"
+#include "engine/stateless_event.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -38,17 +39,8 @@ std::vector<QueueReservation> loadQueueReservations(const ContentSet &content, s
         if (keys.size() == limit || !validContentPackId(key.first) || !validStateKey(key.second) ||
             std::ranges::find(keys, key) != keys.end())
             throw std::runtime_error("Invalid or duplicate world-event reservation");
-        if (QueueEventKey{key.first, key.second} != hostHandledEvent) {
-            const auto event = content.behavior(key.first + ":events." + key.second);
-            const auto &handlerExports = event.declaration.exports;
-            const auto accepts = handlerExports.find("accepts");
-            const auto dispatch = handlerExports.find("dispatch");
-            if (event.declaration.stateSchema || handlerExports.size() != 2 ||
-                accepts == handlerExports.end() || dispatch == handlerExports.end() ||
-                accepts->second.arguments != std::vector{String} || accepts->second.result != Boolean ||
-                dispatch->second.arguments != std::vector{String, Integer, Integer} || dispatch->second.result != Nil)
-                throw std::runtime_error("Reservation requires a stateless event handler");
-        }
+        if (QueueEventKey{key.first, key.second} != hostHandledEvent)
+            validateStatelessEventHandler(content, statelessEventTarget(key.first, key.second));
         keys.push_back(std::move(key));
         return {};
     }}});

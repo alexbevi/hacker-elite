@@ -715,6 +715,28 @@ def opening_reservations(root):
     unreserved = scheduler_policy(root / "opening-no-reservations", "reservations",
                                   "return {reserve = function() return nil end}")
 
+    broken = root / "invalid-handler"
+    shutil.copytree(pack, broken)
+    manifest_file = broken / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    manifest["behaviors"]["events.pulse"]["exports"]["dispatch"]["arguments"] = ["string", "integer"]
+    manifest_file.write_text(json.dumps(manifest))
+
+    unused_handler = root / "unused-invalid-handler-profile"
+    unused_handler.mkdir()
+    run(unused_handler, "new", broken)
+
+    invalid_reservation = root / "invalid-reservation-handler-profile"
+    invalid_reservation.mkdir()
+    run(invalid_reservation, "new", broken, reserved, reject=True)
+
+    (broken / "seed.lua").write_text(
+        'return {seed = function(now) host.schedule("pulse", "once", now + 60) end}'
+    )
+    invalid_opening = root / "invalid-queued-handler-profile"
+    invalid_opening.mkdir()
+    run(invalid_opening, "new", broken, reject=True)
+
     baseline = root / "capacity-baseline"
     baseline.mkdir()
     run(baseline, "new", pack, reserved)
