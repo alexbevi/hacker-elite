@@ -729,7 +729,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadRecords))
             throw std::runtime_error("Bank record permission changed");
-        installRecords(_now, request.operation);
+        installRecords(request.operation);
         return;
     case ContactAdd: {
         if (!service->isContact() || !request.contactRole) break;
@@ -1186,7 +1186,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
     else if (operation == RemoteOperation::ReadRecords &&
              (destination() == Destination::CompanyInternal || destination() == Destination::Academic ||
               destination() == Destination::SocialSecurity || destination() == Destination::Criminal))
-        installRecords(_now);
+        installRecords();
     else
         showNavigationMessage(std::string(prefix) + "unavailable");
 }
@@ -1237,10 +1237,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         break;
     case Console:
         current = connected() && _remotePage.get<ConsolePage>();
-        break;
-    case Academic:
-    case SocialSecurity:
-        current = connected() && _remotePage.get<PersonRecordPage>() && destination() == (action == Academic ? Destination::Academic : Destination::SocialSecurity);
         break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
@@ -1935,7 +1931,6 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, FileServerPage>) return "file-server";
         else if constexpr (std::is_same_v<Page, LogScreenPage>) return "log-screen";
         else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
-        else if constexpr (std::is_same_v<Page, PersonRecordPage>) return "person-record";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
@@ -2495,31 +2490,25 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     _session->commitConsole(change);
     replacement.publish(std::move(next));
 }
-void Desktop::installRecords(std::uint32_t now, std::string_view operation) {
-    const auto site = destination();
-    if (site == Destination::BankPublic || site == Destination::CompanyInternal || site == Destination::Criminal) {
-        const auto route = site == Destination::Criminal ? "criminal.records" : operation;
-        if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = {std::string(route), {}}}))
-            throw std::runtime_error("No record browser registered");
-        return;
+void Desktop::installRecords(std::string_view operation) {
+    RemoteBranch branch{std::string(operation), {}};
+    switch (destination()) {
+    case Destination::Criminal:
+        branch.name = "criminal.records";
+        break;
+    case Destination::Academic:
+        branch.name = "academic.records";
+        branch.recordScanClock = &_academicScanTick;
+        break;
+    case Destination::SocialSecurity:
+        branch.name = "social-security.records";
+        branch.recordScanClock = &_socialScanTick;
+        break;
+    default:
+        break;
     }
-    prepareNavigationPublication();
-    auto removed=_remotePage.registrations();
-    const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next = std::make_unique<PersonRecordPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        site == Destination::SocialSecurity ? PersonRecordKind::SocialSecurity : PersonRecordKind::Academic,
-        now, site == Destination::SocialSecurity ? _socialScanTick : _academicScanTick);
-    next->draw();
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive=false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    commitRemotePage(replacement);
+    if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = std::move(branch)}))
+        throw std::runtime_error("No record browser registered");
 }
 void Desktop::installStockQuotes() {
     prepareNavigationPublication();
@@ -3448,17 +3437,6 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                     d.record("desktop.remote.transition", error.what());
                     d._viewFailure = true;
                 }
-            }
-        }},
-        {"person-records", [](Desktop &d, std::uint32_t now) {
-            if (auto *records = d._remotePage.get<PersonRecordPage>()) {
-                if (auto error = records->takeError()) {
-                    d.record("desktop.records", *error);
-                    d._fileFailure = true;
-                }
-                if (records->takeMenuRequest())
-                    d.request(records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic
-                                                                           : RemoteMenuReturn::SocialSecurity, now);
             }
         }},
         {"stock-market", [](Desktop &d, std::uint32_t now) {

@@ -657,13 +657,11 @@ query on that cursor; exhausting the final candidate leaves its captions and
 an absent cursor, then clears the query on the next admitted update without
 advancing the last scan tick.
 
-This is UI/mechanism work. [PersonRecordPage](../../src/app/person_record_page.h)
-now owns both academic and social scan/input/publication lifetimes, with kind
-specific field specifications, catalog selection and typed edit-kernel calls.
-Desktop retains independent ticks and chooses the saved canonical role, including
-a custom Lua address. RemoteComputerPage owns welcome/login/menu. LoginInput
-BoxedText shares existing single-line input/IME handling and draws permanent
-borders. No UX Lua behavior, new host, schema or second game rule is added.
+The [shared remote form](../content/records.md#academic-and-social-security-record-forms)
+handles both databases. Lua supplies field layout and scan decisions. Desktop
+retains independent ticks and chooses the saved canonical role, including a
+custom Lua address. LoginInput BoxedText provides single-line input and IME
+handling with permanent borders.
 Selected world.authentication and records.social-security-access retain admission
 and Commit/Proxy decisions. Both record kinds preflight all row/result glyphs
 and the modal before publishing their checked bank edit. Retired/hidden frames

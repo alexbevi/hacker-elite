@@ -87,7 +87,8 @@ return {
     handle = function(state, action, index)
         if action == "scan-delay" then host.command("delay", "101")
         elseif action == "photo" then host.command("image", "photos/image" .. index .. ".tif")
-        elseif action == "value" then host.command("text", value) end
+        elseif action == "value" then host.command("text", value)
+        elseif action == "name-label" then host.command("label", "criminal_name") end
         return state
     end,
 }

@@ -66,7 +66,12 @@ void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &s
     ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
     std::uint32_t tick=0;
-    auto page=std::make_unique<PersonRecordPage>(renderer,shared,buttons,messages,session,PersonRecordKind::Academic,0,tick);page->start();
+    constexpr auto operation = RemoteOperation::ReadRecords;
+    RemoteBranch branch{"academic.records", {}, &tick};
+    auto route = RemoteView::lookup(*shared.content, operation, branch.name);
+    auto page = std::make_unique<RemoteView>(renderer, ViewSource(shared, *shared.content), buttons, messages,
+        session, 0, operation, std::move(route), nullptr, std::nullopt, std::move(branch));
+    page->start();
     auto field=buttons.get("name 0 0");
     // Programmatic search captions still pass the same controller preparation.
     field->caption="ZOë EXáMPLE";buttons.activate("OK 16 -1");
@@ -113,6 +118,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         std::vector<std::string> args{"test","--login","macos",utf8(root),utf8(data),utf8(base),"--profiles",utf8(home),"--fallback",utf8(font),"--pack",utf8(root/world)};
         if (custom || name=="readonly" || name=="bad-record" || name=="bad-result" || name=="permission-error")
             args.insert(args.end(),{"--pack",utf8(root/name)});
+        if (name == "default" && !restart) args.insert(args.end(), {"--dev-pack", utf8(base)});
         std::vector<char*> argv;for (auto &a:args) argv.push_back(a.data());
         auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
         OnboardingProfile profile;
@@ -193,6 +199,17 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(t.button(fields[0])->caption==edited.college && t.button(fields[2])->caption==edited.other,
                 "Multiline keyboard/IME input lost field bytes");
         t.advance(10);
+        if (name == "default") {
+            const auto before = *session.state();
+            const auto oldField = t.button(fields[2]);
+            t.key(SDLK_F5);
+            const auto field = t.button(fields[2]);
+            require(field != oldField && desktop->buttons().highlighted() == field &&
+                        t.button(fields[0])->caption == edited.college &&
+                        t.button(fields[1])->caption == edited.university && field->caption == edited.other &&
+                        t.button("academic_name")->caption == "Zoë Exámple" && session.state()->sameWorld(before),
+                    "Reload lost the multiline drafts, selected person, focus or session state");
+        }
         if (readOnly) {
             require(!desktop->buttons().get("academic_commit"), "Read-only permission exposed Commit");
             t.click("academic_close");t.advance(1100);

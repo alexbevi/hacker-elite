@@ -5,7 +5,6 @@ local navigation_attachments = {
   ["remote-computer"] = true,
   password = true,
   ["voice-analysis"] = true,
-  ["person-record"] = true,
 }
 
 local function attach(kind, handoff, operation)

@@ -2961,7 +2961,7 @@ and [payments](financial-world.md#customer-transfer-controls) share these operat
 
 - Declare a stationary `host.region` for each role. Call
   `host.editor(role, id, style)` once per role in Tab order. Use `text` or
-  `boxed` for visible fields. Private fields require `password`. The host
+  `boxed` for visible single-line fields and `area` for multiline fields. Private fields require `password`. The host
   rejects missing roles, duplicate controls and attempts to change masking.
 - Call `host.inputs(placeholderKey, submitId)` once. The placeholder initializes
   visible fields without a supplied value. An empty key leaves them blank.

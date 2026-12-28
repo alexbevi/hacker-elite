@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Academic and Social Security records into shared remote forms.**
-Reuse the editor and timed update path from Criminal Records. Verify that
-search, photos and qualification edits preserve each database's distinct
-cursor and access rules through navigation and save restore.
+**Move Log screens onto the shared remote view lifecycle.**
+Reuse the same renderer, reload and input handling for computer logs and bank
+statements. Preserve the captured account and host authority, retained LAN
+access, and atomic refresh when a scheduled event changes a visible log.
+Verify those paths before removing the dedicated screen controller.
 
 ## Desktop and core simulation priorities
 

@@ -91,7 +91,12 @@ void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &s
     ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
     std::uint32_t tick=0;
-    auto page=std::make_unique<PersonRecordPage>(renderer,shared,buttons,messages,session,PersonRecordKind::SocialSecurity,0,tick);page->start();
+    constexpr auto operation = RemoteOperation::ReadRecords;
+    RemoteBranch branch{"social-security.records", {}, &tick};
+    auto route = RemoteView::lookup(*shared.content, operation, branch.name);
+    auto page = std::make_unique<RemoteView>(renderer, ViewSource(shared, *shared.content), buttons, messages,
+        session, 0, operation, std::move(route), nullptr, std::nullopt, std::move(branch));
+    page->start();
     auto field=buttons.get("name 0 0");
     // Programmatic search captions still pass the same controller preparation.
     field->caption="ZOë EXáMPLE";buttons.activate("OK 17 -1");

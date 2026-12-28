@@ -11,21 +11,30 @@
 namespace HackerElite {
 namespace {
 struct RecordDisplay {
-    std::string name = " ";
-    std::string history;
+    std::optional<std::string> name, history;
     std::int32_t photo = 0;
 };
-
+struct RecordField {
+    const char *role, *column;
+};
+constexpr std::array academicFields{
+    RecordField{"college", "College"}, RecordField{"university", "University"}, RecordField{"other", "Other"},
+};
+constexpr std::array socialFields{
+    RecordField{"number", "Social Security"}, RecordField{"date-of-birth", "D.O.B"},
+    RecordField{"marital-status", "Marital Status"}, RecordField{"personal-status", "Personal Status"},
+};
 } // namespace
 
 struct RemoteRecordForm::Display {
     RecordDisplay record;
     std::unique_ptr<ImageTexture> photo;
-    std::string valueKey;
+    std::string valueKey, nameLabel;
 };
 
 struct RemoteRecordForm::Preview {
-    ViewCanvas::Caption name, history;
+    std::optional<ViewCanvas::Caption> name, history;
+    std::unique_ptr<InputFieldPublication> fields;
     std::unique_ptr<ImageTexture> photo;
     RecordDisplay record;
 };
@@ -59,14 +68,28 @@ RemoteRecordForm::ScanPosition RemoteRecordForm::selectRecord(const ViewForm &fo
     return *result;
 }
 
+bool RemoteRecordForm::supports(std::string_view collection) {
+    return collection == "criminal-records" || collection == "academic-records" ||
+        collection == "social-security-records";
+}
+
+RemoteRecordForm::Kind RemoteRecordForm::kind(std::string_view collection) {
+    if (collection == "criminal-records") return Kind::Criminal;
+    if (collection == "academic-records") return Kind::Academic;
+    if (collection == "social-security-records") return Kind::SocialSecurity;
+    throw std::logic_error("Unknown editable record database");
+}
+
 RemoteRecordForm::RemoteRecordForm(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
-                                   MessageBox &messages, GameSession &session, const RemoteRecordForm *previous)
+                                   MessageBox &messages, GameSession &session, std::string_view collection,
+                                   std::uint32_t *scanClock, const RemoteRecordForm *previous)
     : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
       _session(session), _feedback(_source.data, _source.content.catalogs(), _source.assets.fonts,
                                    _source.locale, _source.localized, {&buttons, &messages}),
-      _address(session.state()->route.back()), _display(std::make_shared<Display>()) {
+      _kind(kind(collection)), _scanClock(scanClock), _address(session.state()->route.back()),
+      _scanTick(scanClock ? *scanClock : 0), _display(std::make_shared<Display>()) {
     if (!available())
-        throw std::logic_error("Editable records require their current criminal database");
+        throw std::logic_error("Editable records require their current database");
     if (previous) {
         _query = previous->_query;
         _captured = previous->_captured;
@@ -79,7 +102,13 @@ RemoteRecordForm::RemoteRecordForm(SDL_Renderer &renderer, ViewSource source, Bu
 
 bool RemoteRecordForm::available() const {
     const auto *state = _session.state();
-    return state && state->criminal && state->criminal->host == _address && state->findComputer(_address);
+    if (!state || !state->findComputer(_address)) return false;
+    switch (_kind) {
+    case Kind::Criminal: return state->criminal && state->criminal->host == _address;
+    case Kind::Academic: return state->population && state->population->academicHost == _address;
+    case Kind::SocialSecurity: return state->socialSecurity && state->socialSecurity->host == _address;
+    }
+    return false;
 }
 
 const RecordBank &RemoteRecordForm::bank() const {
@@ -111,10 +140,21 @@ CatalogSelection RemoteRecordForm::caption(const ViewForm &form, const std::stri
 void RemoteRecordForm::configure(std::string_view page, ViewForm::Model &form, ViewList::Model &layout) {
     const bool search = page == "search";
     if (!search && page != "record") throw std::runtime_error("Invalid record form state");
-    const bool canEdit = !search && _session.canEditCriminalRecords(_source.content);
-    const bool canArrest = !search && _session.canAuthoriseArrest(_source.content);
+    bool canEdit = false, canArrest = false;
+    if (search) {
+        form.editors.push_back({"query"});
+    } else if (_kind == Kind::Criminal) {
+        canEdit = _session.canEditCriminalRecords(_source.content);
+        canArrest = _session.canAuthoriseArrest(_source.content);
+        if (canEdit) form.editors.push_back({"conviction"});
+    } else if (_kind == Kind::Academic) {
+        canEdit = _session.academicEditAccess(_source.content, AcademicAction::Edit) == RecordEditAccess::Allowed;
+        for (const auto &field : academicFields) form.editors.push_back({field.role});
+    } else {
+        canEdit = _session.socialSecurityEditAccess(_source.content, SocialSecurityAction::Edit) == RecordEditAccess::Allowed;
+        for (const auto &field : socialFields) form.editors.push_back({field.role});
+    }
     form.extra = {_session.state()->findComputer(_address)->name, canEdit, canArrest};
-    if (search || canEdit) form.editors.push_back({search ? "query" : "conviction"});
     if (!search) {
         layout.surface = [display = _display](SDL_Rect bounds, ButtonState) {
             if (display->photo) display->photo->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
@@ -144,31 +184,57 @@ void RemoteRecordForm::prepare(ViewForm &form, std::string_view page, const View
     const auto key = request(form, "value");
     if (!key || key->name != "text") throw std::runtime_error("Expected a record caption format");
     _display->valueKey = key->argument;
-    auto name = form.prepareLabel("criminal_name", caption(form, _display->record.name));
-    auto history = form.prepareLabel("criminal_history", caption(form, _display->record.history));
-    _display->photo = photo(form, _display->record.photo);
-    form.publishCaption(std::move(name));
-    form.publishCaption(std::move(history));
+    const auto nameLabel = request(form, "name-label");
+    if (!nameLabel || nameLabel->name != "label") throw std::runtime_error("Expected a record name label");
+    _display->nameLabel = nameLabel->argument;
+    const auto &shown = _display->record;
+    if (shown.name) form.publishCaption(form.prepareLabel(_display->nameLabel, caption(form, *shown.name)));
+    if (shown.history) form.publishCaption(form.prepareLabel("criminal_history", caption(form, *shown.history)));
+    _display->photo = photo(form, shown.photo);
 }
 
 RemoteRecordForm::Preview RemoteRecordForm::preview(ViewForm &form, const SessionState &state, RecordId id) {
     const auto *record = state.findComputer(_address)->records.find(id);
-    if (!record || !record->field("Name"))
-        throw std::runtime_error("Criminal presentation record is unavailable");
-    RecordDisplay display{*record->field("Name"), _display->record.history};
-    if (const auto *history = record->field("Convictions")) display.history = *history;
+    const auto *name = record ? record->field("Name") : nullptr;
+    if (!name) throw std::runtime_error("Record presentation requires a name");
+
+    const SessionPerson *person = nullptr;
     if (state.population) {
-        const auto person = std::ranges::find(state.population->people, display.name, &SessionPerson::name);
-        if (person != state.population->people.end()) display.photo = person->photo;
+        const auto &people = state.population->people;
+        const auto found = std::ranges::find(people, *name, &SessionPerson::name);
+        if (found != people.end()) person = &*found;
     }
-    return {form.prepareLabel("criminal_name", caption(form, display.name)),
-            form.prepareLabel("criminal_history", caption(form, display.history)),
-            photo(form, display.photo), std::move(display)};
+
+    Preview result;
+    result.record = _display->record;
+    result.record.photo = person ? person->photo : 0;
+    result.photo = photo(form, result.record.photo);
+    if (_kind == Kind::Criminal || person) {
+        result.record.name = *name;
+        result.name = form.prepareLabel(_display->nameLabel, caption(form, *name));
+    }
+    if (_kind == Kind::Criminal) {
+        if (const auto *history = record->field("Convictions")) {
+            result.record.history = *history;
+            result.history = form.prepareLabel("criminal_history", caption(form, *history));
+        }
+    } else if (person) {
+        const auto fields = _kind == Kind::Academic ? std::span<const RecordField>(academicFields)
+                                                    : std::span<const RecordField>(socialFields);
+        std::vector<InputFieldReplacement> values;
+        for (const auto &field : fields) {
+            const auto *value = record->field(field.column);
+            values.push_back({form.field(field.role)->id(), value ? *value : std::string{}});
+        }
+        result.fields = form.input()->prepareReplacements(values);
+    }
+    return result;
 }
 
 void RemoteRecordForm::publish(ViewForm &form, Preview &value) noexcept {
-    form.publishCaption(std::move(value.name));
-    form.publishCaption(std::move(value.history));
+    if (value.name) form.publishCaption(std::move(*value.name));
+    if (value.history) form.publishCaption(std::move(*value.history));
+    if (value.fields) value.fields->publish();
     _display->photo.swap(value.photo);
     _display->record = std::move(value.record);
 }
@@ -185,10 +251,12 @@ void RemoteRecordForm::update(ViewForm &form, std::uint32_t now, const Current &
         if (!record) throw std::runtime_error("Criminal scan has no selected record");
         auto shown = preview(form, *_session.state(), *record);
         const auto following = selectRecord(form, _captured, _cursor, _query);
-        if (!current()) throw std::runtime_error("Criminal scan was retired during preparation");
+        if (!current() || (shown.fields && !shown.fields->current()))
+            throw std::runtime_error("Record scan was retired during preparation");
         publish(form, shown);
         _cursor = following;
         _scanTick = now;
+        if (_scanClock) *_scanClock = now;
     } catch (...) {
         _failed = true;
         throw;
@@ -201,13 +269,13 @@ void RemoteRecordForm::feedback(const ViewForm &form, std::string_view key, std:
     try {
         ButtonManager::Replacement rollback(_buttons, std::span<const std::shared_ptr<Button>>{});
         const auto choice = request(form, "feedback", {std::string(key)});
-        if (!choice || choice->name != "notice") throw std::runtime_error("Expected criminal record feedback");
+        if (!choice || choice->name != "notice") throw std::runtime_error("Expected record feedback");
         const auto title = form.content().viewText(form.target(), _source.locale, choice->argument + ".title");
         const auto body = form.content().viewText(form.target(), _source.locale, choice->argument + ".body", args);
         if (publish) _feedback.show(title, body, now);
         else _feedback.showError(title, body, now);
         opened = _messages.visible();
-        if (!opened) throw std::runtime_error("Criminal result dialog unavailable");
+        if (!opened) throw std::runtime_error("Record result dialog unavailable");
         MessageBoxView dialog(_renderer, _source.assets.fonts, _source.assets.theme);
         dialog.draw(_messages);
         if (publish) publish();
@@ -223,6 +291,10 @@ void RemoteRecordForm::apply(ViewForm &form, const ViewCommand &command, std::ui
     const auto record = selectedRecord();
     if (!record || _failed) return;
     if (bank() != _captured) throw std::logic_error("Criminal record bank changed");
+    if (_kind != Kind::Criminal) {
+        if (command.name != "commit") throw std::runtime_error("Unknown person record command");
+        return commitPerson(form, *record, now, current);
+    }
     if (command.name == "arrest") return authoriseArrest(form, *record, now, current);
     if (!form.input()) throw std::runtime_error("Record edit requires its editor");
     if (command.name == "add") return change(form, *record, CriminalEditAction::Add, now, current);
@@ -273,5 +345,34 @@ void RemoteRecordForm::change(ViewForm &form, RecordId record, CriminalEditActio
     std::swap(_captured, accepted);
     publish(form, shown);
     if (inputChange) inputChange->publish();
+}
+void RemoteRecordForm::commitPerson(ViewForm &form, RecordId record, std::uint32_t now, const Current &current) {
+    const auto value = [&](const auto &fields, std::size_t index) -> const std::string & {
+        return form.field(fields[index].role)->caption;
+    };
+    const auto present = [&](auto &edit, auto commit) {
+        if (edit.outcome() != RecordEditAccess::Allowed) {
+            feedback(form, edit.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "denied", now);
+            return;
+        }
+        auto accepted = edit.state()->findComputer(_address)->records;
+        feedback(form, "updated", now, [&] {
+            if (!current() || selectedRecord() != record || bank() != _captured)
+                throw std::logic_error("Person record changed during preparation");
+            std::invoke(commit, _session, edit, _source.content);
+            std::swap(_captured, accepted);
+        });
+    };
+    if (_kind == Kind::Academic) {
+        const auto &fields = academicFields;
+        auto edit = _session.prepareAcademicEdit(record, {value(fields, 0), value(fields, 1), value(fields, 2)},
+                                                 _source.content);
+        present(edit, &GameSession::commitAcademicEdit);
+    } else {
+        const auto &fields = socialFields;
+        auto edit = _session.prepareSocialSecurityEdit(
+            record, {value(fields, 0), value(fields, 1), value(fields, 2), value(fields, 3)}, _source.content);
+        present(edit, &GameSession::commitSocialSecurityEdit);
+    }
 }
 } // namespace HackerElite

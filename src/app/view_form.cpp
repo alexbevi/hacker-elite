@@ -63,6 +63,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
             InputFieldStyle kind;
             if (style == "text") kind = InputFieldStyle::Text;
             else if (style == "boxed") kind = InputFieldStyle::BoxedText;
+            else if (style == "area") kind = InputFieldStyle::TextArea;
             else if (style == "password") kind = InputFieldStyle::Password;
             else throw std::runtime_error("Invalid editor style");
             config.fields.push_back({id, kind});

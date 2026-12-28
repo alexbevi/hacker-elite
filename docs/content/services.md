@@ -6,8 +6,9 @@ View All Accounts uses the [bank record browser](records.md#bank-administration-
 
 ### Social-security screens
 
-The C++ [PersonRecordPage](../../src/app/person_record_page.h) shares the academic
-search/scan and checked result owner with a SocialSecurity kind. Desktop resolves
+The [Social Security view](../../packs/hacker-elite/src/ui/screens/social_security_records.lua)
+uses the shared [record form](records.md#academic-and-social-security-record-forms).
+Desktop resolves
 the saved social_security.host role, including custom Lua addresses and raw
 names. RemoteComputerPage handles welcome and UserID before the
 [pack menu](authentication.md#remote-computer-menus) opens.
@@ -16,9 +17,7 @@ View Logs uses the [shared computer view](logs.md#remote-computer-logs). The
 [retail menu](../evidence/social-security.md#generic-records-reachability) offers
 Search Records and View Logs. It has no entry for the separate generic Records page.
 
-The bank-order scan, strict over-100-ms presentation gate, ASCII-only comparison,
-127-byte whole-grapheme query capture and unknown-person photo0 fallback follow
-the academic contract above. The two native interface clocks remain independent. Photos resolve to the
+The two databases retain independent scan clocks. Photos resolve to the
 default-theme graphics/photos/imageN.tif resource keys, matching native
 button_assignbitmap through Options::ThemeFilename.
 A detached or retired frame does not scan. Fields are Social Security, D.O.B,

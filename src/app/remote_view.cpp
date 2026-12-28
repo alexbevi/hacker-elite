@@ -61,7 +61,7 @@ struct RemoteView::State final : RemotePanels {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const bool records = operation && *operation == RemoteOperation::ReadRecords;
-        const bool editableRecords = records && view.collection == RemoteRecordForm::collection;
+        const bool editableRecords = records && RemoteRecordForm::supports(view.collection);
         if (records && (branch.open || (view.snapshot != "record" && !editableRecords)))
             throw std::runtime_error("Expected a record source");
         const auto *state = game.state();
@@ -95,7 +95,8 @@ struct RemoteView::State final : RemotePanels {
             if (previous->session != session || previous->destination != destination ||
                 previous->principal != principal || !previous->scope())
                 throw std::logic_error("Cannot reload a stale view");
-            if (previous->snapshot.has_value() != wantsSnapshot || bool(previous->recordForm) != editableRecords)
+            if (previous->snapshot.has_value() != wantsSnapshot || bool(previous->recordForm) != editableRecords ||
+                (editableRecords && previous->formCollection != view.collection))
                 throw std::runtime_error("Cannot change a data source during reload");
         }
         if (!operation) {
@@ -318,6 +319,7 @@ struct RemoteView::State final : RemotePanels {
             throw std::logic_error("Editable form access is stale");
         const auto token = nextToken();
         auto data = std::make_unique<RemoteRecordForm>(*renderer, shared, *buttons, *messages, *session,
+                                                       formCollection, branch.recordScanClock,
                                                        previous ? previous->recordForm.get() : nullptr);
         ViewForm::Model model{std::string(routeName(destination, branch.name)), route.back(), {}, {}, now};
         model.collection = formCollection;

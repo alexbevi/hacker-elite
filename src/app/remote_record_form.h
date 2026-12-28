@@ -6,11 +6,12 @@
 namespace HackerElite {
 class RemoteRecordForm {
 public:
-    static constexpr std::string_view collection = "criminal-records";
+    static bool supports(std::string_view collection);
     using Current = std::function<bool()>;
 
     RemoteRecordForm(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
-                     MessageBox &messages, GameSession &session, const RemoteRecordForm *previous);
+                     MessageBox &messages, GameSession &session, std::string_view collection,
+                     std::uint32_t *scanClock, const RemoteRecordForm *previous);
     void configure(std::string_view page, ViewForm::Model &form, ViewList::Model &layout);
     void prepare(ViewForm &form, std::string_view page, const ViewForm *previous);
     void update(ViewForm &form, std::uint32_t now, const Current &current);
@@ -19,6 +20,8 @@ public:
     bool available() const;
 
 private:
+    enum class Kind { Criminal, Academic, SocialSecurity };
+    static Kind kind(std::string_view collection);
     struct Display;
     struct ScanPosition {
         std::size_t ordinal = 0;
@@ -41,12 +44,16 @@ private:
     void change(ViewForm &form, RecordId record, CriminalEditAction action,
                 std::uint32_t now, const Current &current);
 
+    void commitPerson(ViewForm &form, RecordId record, std::uint32_t now, const Current &current);
+
     SDL_Renderer &_renderer;
     ViewSource _source;
     ButtonManager &_buttons;
     MessageBox &_messages;
     GameSession &_session;
     PublicServerControls _feedback;
+    Kind _kind;
+    std::uint32_t *_scanClock;
     std::string _address, _query;
     RecordBank _captured;
     ScanPosition _cursor;
