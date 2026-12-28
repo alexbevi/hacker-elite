@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move NPC attempt completion into the Lua event handler.**
-Let the pack complete the saved investigator's pending attempt through checked
-operations. Preserve queue-head selection, caught outcomes and rollback
-across save and restore.
+**Move recent-hack counter publication into the Lua event handler.**
+Let the pack apply the selected counter changes through checked operations.
+Preserve the calendar phases, saved computer order and rollback on failure.
 
 ## Desktop and core simulation priorities
 

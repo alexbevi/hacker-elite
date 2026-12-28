@@ -210,16 +210,16 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     const auto &queue = *checkpoint->state.worldSchedule;
     const auto savedAttempt = std::ranges::find(queue.events, kind, worldEventKind);
     require(savedAttempt != queue.events.end(), "Named attempt replay requires a saved event");
-    const auto replay = [&](const ContentSet &selected, bool invalid = false) {
+    const auto replay = [&](const ContentSet &selected, std::string_view failure = {}) {
         auto opened = prepareSession(storage, selected, p, {}, {}, nullptr, reader);
         GameSession game;
         game.publish(opened, selected);
         auto &state = *game.state();
         state.date = savedAttempt->date + 1;
         state.worldNextUpdate = savedAttempt->date;
-        if (invalid) {
+        if (!failure.empty()) {
             const auto before = encodeSessionRecord(state, selected);
-            rejects([&] { (void)game.prepareWorldUpdate(); }, "Scheduled pack event evaluation failed");
+            rejects([&] { (void)game.prepareWorldUpdate(); }, failure);
             require(encodeSessionRecord(state, selected) == before, "Rejected named attempt changed the live world");
         } else {
             auto update = game.prepareWorldUpdate();
@@ -241,8 +241,9 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
             "Deferring a named attempt changed its saved investigator, queue head or RNG");
-    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate"})
-        (void)replay(ContentSet::load({base, root / name}, &data), true);
+    for (const auto *name : {"attempt-handler-mismatch", "attempt-handler-duplicate", "attempt-handler-inverted"})
+        (void)replay(ContentSet::load({base, root / name}, &data), "Scheduled pack event evaluation failed");
+    (void)replay(ContentSet::load({base, root / "attempt-handler-incomplete"}, &data), "Prepared NPC attempt was not completed");
 }
 
 enum class PlayerRoute { None, Connected, Tracing, Draft };

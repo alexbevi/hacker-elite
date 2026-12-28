@@ -57,10 +57,14 @@ if __name__=="__main__":
             'attempt-handler-defer': 'host.reschedule(deadline + 45)',
             'attempt-handler-mismatch': 'host.attempt_npc_mission(investigator .. " different")',
             'attempt-handler-duplicate': 'host.attempt_npc_mission(investigator); host.apply()',
+            'attempt-handler-incomplete': 'host.prepare_npc_attempt(investigator)',
+            'attempt-handler-inverted': 'host.complete_npc_attempt(not host.prepare_npc_attempt(investigator))',
         }.items():
             path = root / name
             pack = gameplay_pack(path)
             pack['dependencies'] = {'hacker-elite': model['version']}
+            if name in {'attempt-handler-incomplete', 'attempt-handler-inverted'}:
+                pack['requires'].extend(['npc-mission-attempt-v1', 'npc-attempt-effects-v1'])
             event = 'events.npc-attempt'
             pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             pack['replacements'] = {f'hacker-elite:{event}': 'event'}

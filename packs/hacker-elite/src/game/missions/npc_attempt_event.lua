@@ -12,7 +12,8 @@ local function accepts(investigator)
 end
 
 local function dispatch(investigator)
-  host.attempt_npc_mission(investigator)
+  local consume = host.prepare_npc_attempt(investigator)
+  host.complete_npc_attempt(consume)
   return nil
 end
 

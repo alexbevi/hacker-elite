@@ -789,9 +789,12 @@ This preserves loan-interest and fine-check invariants without inventing events.
 
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_event.lua)
 runs as `hacker-elite:events.npc-attempt`. It receives the investigator's
-saved name as the event payload. `host.attempt_npc_mission(investigator)`
-can run once with that exact name and applies the selected attempt rule to
-the investigator's live queue head. Legacy handlers can still use
+saved name as the event payload. With `npc-attempt-effects-v1`,
+`host.prepare_npc_attempt(investigator)` runs the selected attempt rule once
+against the named investigator's live queue head. It returns whether that
+head should be consumed. The handler must pass the returned decision to
+`host.complete_npc_attempt(consume)` to settle the prepared attempt.
+Earlier handlers can use `host.attempt_npc_mission(investigator)` or
 `host.apply()`. A replacement may defer the attempt with
 `host.reschedule(date)`, which preserves the captured name. The shared dispatcher preserves
 the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,

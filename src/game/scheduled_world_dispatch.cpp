@@ -560,7 +560,8 @@ private:
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
     NpcDispatchObservation stageNpcMission(const WorldEvent &event);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
-    void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
+    NpcAttemptObservation stageNpcAttempt(std::string_view investigator);
+    void completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload);
     void resolveGatewaySeizure(const GatewaySeizureEventData &payload);
     std::size_t prepareMissionGeneration();
@@ -1207,6 +1208,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     std::optional<bool> requiredEffect;
     bool npcAttempted = false;
+    std::optional<NpcAttemptObservation> pendingNpcAttempt;
     const auto kind = worldEventKind(event);
     std::optional<bool> expiryAllowed;
     if (kind == WorldEventKind::MissionDeadline) {
@@ -1235,16 +1237,33 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     } else if (kind == WorldEventKind::NpcMissionAttempt) {
         using enum ScriptKind;
         const auto investigator = npcAttemptInvestigator(event);
-        const auto attempt = [this, &event, &npcAttempted, investigator](std::string_view name) -> ScriptValue {
+        const auto prepare = [this, &npcAttempted, investigator](std::string_view name) {
             if (name != investigator) throw std::runtime_error("NPC attempt requires the saved investigator");
             if (std::exchange(npcAttempted, true)) throw std::runtime_error("Duplicate pack event effect");
-            applyNpcMissionAttempt(event, name);
+            return stageNpcAttempt(name);
+        };
+        const auto attempt = [this, &event, prepare](std::string_view name) -> ScriptValue {
+            completeNpcAttempt(event, prepare(name));
             return {};
         };
         actions.push_back({"attempt_npc_mission", {String}, Nil, [attempt](auto args) {
             return attempt(std::get<std::string>(args[0]));
         }});
         actions.push_back({"apply", {}, Nil, [attempt, investigator](auto) { return attempt(investigator); }});
+        const auto handler = _security._content->behavior(event.pack->owner + ":events." + event.pack->name);
+        if (handler.requirements.contains("npc-attempt-effects-v1")) {
+            actions.push_back({"prepare_npc_attempt", {String}, Boolean, [prepare, &pendingNpcAttempt](auto args) -> ScriptValue {
+                pendingNpcAttempt.emplace(prepare(std::get<std::string>(args[0])));
+                return pendingNpcAttempt->consumed;
+            }});
+            actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this, &event, &pendingNpcAttempt](auto args) -> ScriptValue {
+                if (!pendingNpcAttempt || pendingNpcAttempt->consumed != std::get<bool>(args[0]))
+                    throw std::runtime_error("NPC attempt completion requires the selected queue-head outcome");
+                completeNpcAttempt(event, std::move(*pendingNpcAttempt));
+                pendingNpcAttempt.reset();
+                return {};
+            }});
+        }
     } else if (kind == WorldEventKind::PlotScene) {
         using enum ScriptKind;
         const auto scene = event.plotScene().value();
@@ -1276,6 +1295,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (pendingNpcAttempt)
+        throw ScriptError(ScriptFailure::Runtime, "Prepared NPC attempt was not completed");
     if (pendingNpcDispatch)
         throw ScriptError(ScriptFailure::Runtime, "Prepared NPC dispatch was not completed");
     if (pendingReset) throw std::runtime_error("Prepared security reset was not completed");
@@ -1379,17 +1400,18 @@ void SessionSecurity::ScheduledDispatch::completeNpcMission(const WorldEvent &ev
     _effects.npcDispatches.push_back(std::move(observation));
 }
 
-void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator) {
-    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, investigator,
-                                            _source.read, _disconnectPlayer, _security._cancellation, _source);
-    _after = std::move(attempt.state);
-    _effects.generated = _effects.generated ||
-        (attempt.observation.connection && attempt.observation.connection->computersAdded);
-    _schedule = std::move(attempt.schedule);
-    attempt.observation.eventSequence = event.sequence;
-    attempt.observation.scheduledDate = event.date;
-    _effects.npcCaught = _effects.npcCaught || attempt.observation.caught;
-    _effects.npcAttempts.push_back(std::move(attempt.observation));
+NpcAttemptObservation SessionSecurity::ScheduledDispatch::stageNpcAttempt(std::string_view investigator) {
+    return stageNpcMissionAttempt(*_security._content, _after, _schedule, investigator,
+                                  _source.read, _disconnectPlayer, _security._cancellation, _source);
+}
+
+void SessionSecurity::ScheduledDispatch::completeNpcAttempt(const WorldEvent &event, NpcAttemptObservation observation) {
+    completeNpcAttemptHead(*_security._content, _after, _schedule, observation, _security._cancellation);
+    _effects.generated |= observation.connection && observation.connection->computersAdded;
+    observation.eventSequence = event.sequence;
+    observation.scheduledDate = event.date;
+    _effects.npcCaught |= observation.caught;
+    _effects.npcAttempts.push_back(std::move(observation));
 }
 
 void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const GatewaySeizureEventData &payload) {

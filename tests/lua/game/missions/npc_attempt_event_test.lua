@@ -4,7 +4,8 @@ local target = "hacker-elite:events.npc-attempt"
 
 local function cases()
   host.test("named_payload", target, "")
-  host.test("attempt_once", target, "")
+  host.test("consume_head", target, "")
+  host.test("retain_head", target, "")
   return nil
 end
 
@@ -18,10 +19,17 @@ local function named_payload()
   return nil
 end
 
-local function attempt_once()
-  host.expect_string("attempt_npc_mission", "Saved investigator é")
-  host.dispatch("Saved investigator é", 100, 110)
+local function complete_attempt(consume)
+  local investigator = "Saved investigator é"
+  host.stub_flag("prepare_npc_attempt", investigator, consume)
+  host.expect_flag("complete_npc_attempt", consume)
+  host.dispatch(investigator, 100, 110)
   return nil
 end
 
-return { cases = cases, named_payload = named_payload, attempt_once = attempt_once }
+return {
+  cases = cases,
+  named_payload = named_payload,
+  consume_head = function() return complete_attempt(true) end,
+  retain_head = function() return complete_attempt(false) end,
+}

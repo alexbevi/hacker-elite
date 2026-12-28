@@ -417,6 +417,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_integer", {String, Integer}, Nil, expect},
         {"expect_integer_string", {String, Integer, String}, Nil, expect},
         {"expect_integer_string_integer", {String, Integer, String, Integer}, Nil, expect},
+        {"expect_flag", {String, Boolean}, Nil, expect},
         {"expect_integer_flag", {String, Integer, Boolean}, Nil, expect},
         {"expect_string_flag_integer", {String, String, Boolean, Integer}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1], args[2]}, args[3]});

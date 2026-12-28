@@ -236,6 +236,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "npc-connection-v2",
     "npc-mission-assignment-v1",
     "npc-mission-attempt-v1",
+    "npc-attempt-effects-v1",
     "npc-mission-dispatch-v3",
     "npc-dispatch-effects-v1",
     "record-change-mission-v1",
@@ -434,6 +435,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
         fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
+    if (features.contains("npc-attempt-effects-v1") && !features.contains("npc-mission-attempt-v1"))
+        fail(context, "npc-attempt-effects-v1 requires npc-mission-attempt-v1");
     if (features.contains("npc-dispatch-effects-v1") && !features.contains("npc-mission-dispatch-v3"))
         fail(context, "npc-dispatch-effects-v1 requires npc-mission-dispatch-v3");
     if (features.contains("security-reset-effects-v1") && !features.contains("security-reset-v3"))
@@ -821,7 +824,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v928";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v929";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

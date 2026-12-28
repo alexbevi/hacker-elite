@@ -27,6 +27,13 @@ struct NpcAttemptObservation {
     std::size_t filesRemoved = 0;
     bool completed = false, consumed = false, caught = false;
 };
+NpcAttemptObservation stageNpcMissionAttempt(const ContentSet &content, SessionState &candidate,
+    WorldSchedule &schedule, std::string_view investigator, const SecurityResetSource &source,
+    const CaughtPlayerDisconnect &disconnectPlayer, ScriptCancellation cancellation,
+    const CompanyWorldSource &worldSource);
+void completeNpcAttemptHead(const ContentSet &content, SessionState &candidate, const WorldSchedule &schedule,
+                            const NpcAttemptObservation &observation, const ScriptCancellation &cancellation);
+
 struct NpcMissionAttemptCandidate {
     SessionState state;
     WorldSchedule schedule;
