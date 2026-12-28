@@ -1833,6 +1833,17 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             reject(invalid);
         }
     }
+    auto reordered = plot;
+    reordered.worldSchedule->pendingPlots.assign(dormant.rbegin(), dormant.rend());
+    reordered.worldSchedule->nextSequence = multiple.worldSchedule->nextSequence;
+    const auto reorderedBytes = encodeSessionRecord(reordered, content);
+    auto reorderedBody = Json::parse(reorderedBytes.begin() + 8, reorderedBytes.end() - 4);
+    require(reorderedBody["version"] == 151 &&
+                decodeSessionRecord(reorderedBytes, state.profile, content).sameWorld(reordered),
+            "A saved retained-scene tie did not preserve its selected order");
+    reorderedBody["version"] = 150;
+    reject(reorderedBody);
+
     auto mixed = multiple;
     auto &queue = *mixed.worldSchedule;
     queue.selectPlotScenes([](PlotScene scene) { return scene == PlotScene{2, 3}; });

@@ -96,6 +96,26 @@ def fixtures(root, base):
         (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
 
     model = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
+    target = "world.retained-scene-insertion"
+    for name, source in (
+        ("retained-first-on-tie", """
+return {position = function(date, count)
+  for index = 1, count do
+    if host.queued_date(index) >= date then return index end
+  end
+  return count + 1
+end}
+"""),
+        ("retained-invalid-position", "return {position = function() return 1 end}"),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["behaviors"] = {"position": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "position"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
+
     play = 'host.run_plot_scene(host.plot_act(), host.plot_scene())'
     for name, body in {
         'scene-handler-legacy': 'host.apply()',
@@ -133,3 +153,7 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        records = [json.loads(path.read_bytes()[8:-4])
+                   for path in (Path(temp) / "retained-order-profile").glob("Agent.state?")]
+        saved = max(records, key=lambda record: record["state"]["generation"])
+        assert saved["version"] == 151, "Custom retained ties need the current record version"

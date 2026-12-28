@@ -18,6 +18,7 @@ inline constexpr unsigned packRecordVersion = 147;
 inline constexpr unsigned statelessEventRecordVersion = 148;
 inline constexpr unsigned attachedEventRecordVersion = 149;
 inline constexpr unsigned personLegalEventRecordVersion = 150;
+inline constexpr unsigned retainedSceneOrderRecordVersion = 151;
 
 [[noreturn]] inline void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 inline void require(bool condition) { if (!condition) fail(); }

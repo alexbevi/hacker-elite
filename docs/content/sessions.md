@@ -270,10 +270,17 @@ runnable event or in `pending_plot`. Body 114 supports multiple runnable
 `plot-scene` events or multiple retained entries in `pending_plots`, ordered
 by date and insertion sequence. Body 120 can store retained and runnable
 scenes in the same schedule. Runnable scenes now save as body 148 pack events.
-Opening converts legacy typed rows without changing act, scene, date or
-insertion ID. Selecting which scenes can run preserves those same fields.
-Runnable and retained scenes share one reserved slot. Each additional scene
-counts toward ordinary event capacity.
+Body 151 preserves retained scenes whose equal-date order differs from their
+insertion sequence. Earlier bodies keep their existing date and sequence checks.
+
+The selected `hacker-elite:world.retained-scene-insertion` behavior uses the
+[position contract](mission-scheduling.md#scheduled-world-events) for new
+retained scenes and for scenes moved out of the active queue. Retained dates
+must remain nondecreasing. The bundled policy breaks ties by insertion
+sequence. Opening and policy changes preserve the order of rows that remain
+retained. Promoting a scene places it in the active queue with its original act,
+scene, date and sequence. Runnable and retained scenes share one reserved slot.
+Each additional scene counts toward ordinary event capacity.
 
 With `plot-scene-admission-v1`, the selected scene provider uses
 `hacker-elite:world.plot-scene-admission` to call the stateless,
@@ -2890,7 +2897,8 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 150. [Body 148](#stateless-pack-events)
+Structural conversion accepts bodies 1 through 151. [Body 151](#campaign-scene-queue)
+preserves custom order for retained scene ties. [Body 148](#stateless-pack-events)
 adds stateless pack events. [Body 147](#pack-simulation) adds pack records and
 scheduled events. Body 146 can store a
 `definition_snapshot` in the pending order, the Ready transfer or the installed

@@ -259,6 +259,48 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         return profile;
     };
+    {
+        const auto selected = ContentSet::load({base, root / "retained-first-on-tie"}, &data);
+        const auto sceneHome = root / "retained-order-profile";
+        const auto profile = checkpoint(selected, sceneHome);
+        const SessionStorage storage(sceneHome);
+        auto opening = prepareSession(storage, selected, profile, [&](ScriptCancellation cancellation) {
+            return createSession(selected, profile, mask, SessionRandom(12345), std::move(cancellation));
+        });
+        GameSession game;
+        game.publish(opening, selected);
+        auto &state = *game.state();
+        state.setCampaignProgramVersion("revelation", 0.1f);
+        auto &queue = *state.worldSchedule;
+        const auto deadline = state.date + 60;
+        const auto sequence = queue.nextSequence;
+        queue.retainPlotScene(deadline, 9, 1);
+        queue.insertPlotScene(deadline, {1, 2});
+        queue.insertPlotScene(deadline, {9, 2});
+        const std::vector pending{PlotSceneEvent{deadline, sequence + 2, 9, 2},
+                                  PlotSceneEvent{deadline, sequence + 1, 1, 2},
+                                  PlotSceneEvent{deadline, sequence, 9, 1}};
+        require(queue.pendingPlots == pending && queue.nextSequence == sequence + 3,
+                "Replacement retained-scene insertion did not change the tie order");
+        game.save(storage, selected);
+        const auto saved = snapshot(sceneHome);
+
+        auto reopened = prepareSession(storage, content, profile, {});
+        const auto &promoted = *reopened.state()->worldSchedule;
+        const auto active = std::ranges::find_if(promoted.events, [](const auto &event) {
+            return event.plotScene() == PlotScene{1, 2};
+        });
+        require(active != promoted.events.end() && active->date == deadline && active->sequence == sequence + 1 &&
+                    promoted.pendingPlots == std::vector{pending.front(), pending.back()} &&
+                    promoted.nextSequence == sequence + 3 && snapshot(sceneHome) == saved,
+                "Restoring under the bundled rule reordered retained scenes or changed the promoted scene identity");
+
+        const auto invalid = ContentSet::load({base, root / "retained-invalid-position"}, &data);
+        auto rejected = queue;
+        rejected.selectInsertion(invalid);
+        rejects([&] { rejected.insertPlotScene(deadline + 60, {9, 3}); });
+        require(rejected == queue, "Invalid retained-scene position changed the queue");
+    }
     const auto home = root / "active";
     for (const auto variant : {"scene", "scene-error"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);

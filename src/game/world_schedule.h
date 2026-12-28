@@ -141,6 +141,7 @@ struct WorldSchedule {
     std::optional<std::uint32_t> firstDeadline(WorldEventKind kind) const;
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     bool hasLegacyEventOrder() const;
+    bool hasLegacyRetainedOrder() const;
     void validate() const;
     friend void swap(WorldSchedule &left, WorldSchedule &right) noexcept;
     bool operator==(const WorldSchedule &other) const;
@@ -149,6 +150,7 @@ private:
     std::shared_ptr<const InsertionRule> _insertion;
     void insert(WorldEvent event);
     void place(WorldEvent event);
+    void placeRetained(PlotSceneEvent entry);
     void requireRoom(WorldEventKind kind) const;
 };
 // Invocation-local handles for owned terminal events and independent warnings.

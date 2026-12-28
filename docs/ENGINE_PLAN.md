@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move retained campaign-scene ordering into Lua.**
-Let the pack place newly retained scenes while the engine preserves their dates
-and insertion identities. Verify that changing the rule preserves existing
-saved rows and that promoting a retained scene keeps its original identity.
+**Move scheduled world batch sequencing into Lua.**
+Let the selected scheduler request the first due batch and any follow-up batch
+through checked operations. Preserve the bundled pass decision, two-pass bound
+and atomic publication. Verify a replacement flow against saved due events.
 
 ## Desktop and core simulation priorities
 

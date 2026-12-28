@@ -286,11 +286,13 @@ void GatewayExchange::validate() const {
 
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
-    ContentSet::BehaviorActivator activate;
+    ContentSet::BehaviorActivator active, retained;
 
-    std::size_t position(std::span<const WorldEvent> events, const WorldEvent &incoming) const {
+    template<class Event>
+    static std::size_t position(const ContentSet::BehaviorActivator &activate, std::span<const Event> events,
+                                const Event &incoming, std::uint64_t allowedSkew) {
         using enum ScriptKind;
-        const auto queued = [events](auto args) -> const WorldEvent & {
+        const auto queued = [events](auto args) -> const Event & {
             const auto index = std::get<std::int64_t>(args[0]);
             if (index < 1 || index > static_cast<std::int64_t>(events.size()))
                 throw std::runtime_error("World-event insertion index is out of range");
@@ -312,8 +314,8 @@ struct WorldSchedule::InsertionRule {
 
         const auto index = static_cast<std::size_t>(result - 1);
         const auto date = std::uint64_t(incoming.date);
-        if (std::ranges::any_of(events.first(index), [date](const auto &event) { return event.date > date + 1; }) ||
-            std::ranges::any_of(events.subspan(index), [date](const auto &event) { return date > std::uint64_t(event.date) + 1; }))
+        if (std::ranges::any_of(events.first(index), [=](const auto &event) { return event.date > date + allowedSkew; }) ||
+            std::ranges::any_of(events.subspan(index), [=](const auto &event) { return date > std::uint64_t(event.date) + allowedSkew; }))
             throw std::runtime_error("World-event insertion position violates date order");
         return index;
     }
@@ -323,16 +325,19 @@ void WorldSchedule::selectInsertion(const ContentSet &content) {
     auto selection = content.selectionIdentity();
     if (_insertion && _insertion->selection == selection) return;
 
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.scheduler-insertion";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto position = exports.find("position");
-    if (selected.declaration.stateSchema || exports.size() != 1 || position == exports.end() ||
-        position->second.arguments != std::vector{Integer, Integer} || position->second.result != Integer)
-        throw std::runtime_error("Invalid world-event insertion contract");
-    _insertion = std::make_shared<const InsertionRule>(
-        InsertionRule{std::move(selection), content.retainBehavior(target)});
+    const auto retain = [&](std::string_view target) {
+        using enum ScriptKind;
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto position = exports.find("position");
+        if (selected.declaration.stateSchema || exports.size() != 1 || position == exports.end() ||
+            position->second.arguments != std::vector{Integer, Integer} || position->second.result != Integer)
+            throw std::runtime_error("Invalid world-event insertion contract for " + std::string(target));
+        return content.retainBehavior(target);
+    };
+    _insertion = std::make_shared<const InsertionRule>(InsertionRule{
+        std::move(selection), retain("hacker-elite:world.scheduler-insertion"),
+        retain("hacker-elite:world.retained-scene-insertion")});
 }
 
 bool WorldSchedule::operator==(const WorldSchedule &other) const {
@@ -426,7 +431,7 @@ void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
     require(std::ranges::find(events, WorldEventKind::PlotScene, worldEventKind) == events.end());
     requireRoom(WorldEventKind::PlotScene);
-    pendingPlots.push_back({date, nextSequence, act, scene});
+    placeRetained({date, nextSequence, act, scene});
     ++nextSequence;
 }
 void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
@@ -436,10 +441,15 @@ void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
     }
     require(date && scene.act && scene.scene && nextSequence && nextSequence != UINT64_MAX);
     requireRoom(WorldEventKind::PlotScene);
-    const PlotSceneEvent entry{date, nextSequence, scene.act, scene.scene};
-    const auto position = std::ranges::lower_bound(pendingPlots, entry, plotPrecedes);
-    pendingPlots.insert(position, entry);
+    placeRetained({date, nextSequence, scene.act, scene.scene});
     ++nextSequence;
+}
+void WorldSchedule::placeRetained(PlotSceneEvent entry) {
+    const auto position = _insertion
+        ? pendingPlots.begin() + static_cast<std::ptrdiff_t>(InsertionRule::position(
+              _insertion->retained, std::span<const PlotSceneEvent>(pendingPlots), entry, 0))
+        : std::ranges::find_if(pendingPlots, [&](const auto &queued) { return plotPrecedes(entry, queued); });
+    pendingPlots.insert(position, entry);
 }
 void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runnable) {
     const auto ready = [&](const PlotSceneEvent &event) {
@@ -461,10 +471,9 @@ void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runna
     std::erase_if(updated.events, [&](const WorldEvent &event) {
         const auto scene = event.plotScene();
         if (!scene || runnable(*scene)) return false;
-        updated.pendingPlots.push_back({event.date, event.sequence, scene->act, scene->scene});
+        updated.placeRetained({event.date, event.sequence, scene->act, scene->scene});
         return true;
     });
-    std::ranges::sort(updated.pendingPlots, plotPrecedes);
     for (const auto &scene : promote)
         updated.place(WorldEvent{.kind = WorldEventKind::Pack, .date = scene.date, .sequence = scene.sequence,
                                  .pack = plotScenePackEvent({scene.act, scene.scene})});
@@ -494,7 +503,8 @@ void WorldSchedule::place(WorldEvent event) {
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = _insertion
-        ? events.begin() + static_cast<std::ptrdiff_t>(_insertion->position(events, event))
+        ? events.begin() + static_cast<std::ptrdiff_t>(InsertionRule::position(
+              _insertion->active, std::span<const WorldEvent>(events), event, 1))
         : std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
     events.insert(at, std::move(event));
 }
@@ -516,6 +526,9 @@ bool WorldSchedule::hasLegacyEventOrder() const {
     return events.front().date <= std::uint64_t(events[1].date) + 1 &&
            std::is_sorted(events.begin() + 1, events.end(), eventPrecedes);
 }
+bool WorldSchedule::hasLegacyRetainedOrder() const {
+    return std::ranges::is_sorted(pendingPlots, plotPrecedes);
+}
 void WorldSchedule::validate() const {
     require(records.size() <= PackRecord::maxOwners);
     for (const auto &[owner, record] : records) {
@@ -530,7 +543,7 @@ void WorldSchedule::validate() const {
     const auto total = events.size() + pendingPlots.size();
     require(nextSequence && total <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;
-    require(std::ranges::is_sorted(pendingPlots, plotPrecedes));
+    require(std::ranges::is_sorted(pendingPlots, {}, &PlotSceneEvent::date));
     for (const auto &scene : pendingPlots) {
         require(scene.date && scene.sequence && scene.sequence < nextSequence && scene.act && scene.scene &&
                 seen.insert(scene.sequence).second);

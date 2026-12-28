@@ -222,6 +222,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     require(version >= 114 || runnableScenes <= 1);
     require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
     require(version >= 138 || result.hasLegacyEventOrder());
+    require(version >= retainedSceneOrderRecordVersion || result.hasLegacyRetainedOrder());
     result.validate();
     return result;
 }
@@ -229,6 +230,7 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (!value)
         return baseRecordVersion;
     const auto &schedule = *value;
+    if (!schedule.hasLegacyRetainedOrder()) return retainedSceneOrderRecordVersion;
     if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.legal; }))
         return personLegalEventRecordVersion;
     if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.seizure; }))
