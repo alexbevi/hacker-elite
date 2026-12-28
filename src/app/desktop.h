@@ -608,9 +608,12 @@ private:
         template <typename Pane>
         Pane *get() const { return dynamic_cast<Pane *>(_pane.get()); }
         LocalPane *get(LocalPane::Phase phase) const {
-            return _pane && _pane->commandPhase() == phase ? _pane.get() : nullptr;
+            return _phase == phase ? _pane.get() : nullptr;
         }
-        void install(std::unique_ptr<LocalPane> pane) { _pane = std::move(pane); }
+        void install(std::unique_ptr<LocalPane> pane, LocalPane::Phase phase) {
+            _pane = std::move(pane);
+            _phase = phase;
+        }
         const std::optional<PlaySound> &closeSound(const std::optional<PlaySound> &fallback) const;
         void reset() { _pane.reset(); }
         std::vector<std::shared_ptr<Button>> registrations() const;
@@ -619,6 +622,7 @@ private:
 
     private:
         std::unique_ptr<LocalPane> _pane;
+        LocalPane::Phase _phase = LocalPane::Phase::AfterLayout;
     };
     LocalFormPane *financePane() const {
         auto *pane = localFormPane();

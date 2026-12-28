@@ -391,6 +391,7 @@
     "desktop-overlay-form": {"script": "src/app/desktop_overlay_form.lua", "imports": ["toolbar_panes"]},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop_pane_form.lua", "imports": ["toolbar_panes"]},
+    "desktop-pane-phase": {"script": "src/app/desktop_pane_phase.lua"},
     "desktop-panes": {"script": "src/app/desktop_panes.lua", "imports": ["toolbar_panes"]},
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"], "desktop_form": true, "desktop_snapshot": "mail-draft"},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},

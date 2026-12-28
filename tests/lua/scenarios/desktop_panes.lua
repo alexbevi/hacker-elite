@@ -17,6 +17,8 @@ local function cases()
     host.scenario("request_order", "en", "", "", "", 12345, false)
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
+    host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
+    host.scenario("pane_phase_invalid", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
     return nil
 end
@@ -165,6 +167,10 @@ function check.request_order_invalid()
     competing_requests(false, on_tick)
 end
 
+function check.pane_phase_reordered()
+    competing_requests(true, on_tick)
+end
+
 local function edit(button)
     click(button)
     host.interact("hover", body)
@@ -253,6 +259,9 @@ function check.invalid_map_form()
     assert(not host.exists(large))
 end
 function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end
+function check.pane_phase_invalid()
+    reject("hud_sendmail", "hud_hardware", nil, "Invalid desktop pane command phase")
+end
 function check.invalid_reply() reject("hud_memory", "hud_finance") end
 function check.missing_upgrade() reject("hud_memory", "hud_software") end
 function check.invalid_form()

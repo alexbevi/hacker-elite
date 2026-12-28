@@ -26,7 +26,6 @@ public:
     using Command = std::variant<Close, ShowGatewayLayout, FinanceAccountAction, SessionDraft,
                                  MailReplyRequest, AbandonMission, DeleteMessage, PackAction>;
     enum class Phase { Shell, BeforeLayout, AfterLayout };
-    virtual Phase commandPhase() const { return Phase::AfterLayout; }
     virtual std::optional<Command> takeCommand() = 0;
     virtual std::optional<std::string> takeError() = 0;
     virtual std::string_view diagnosticSource() const = 0;

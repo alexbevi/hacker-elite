@@ -311,6 +311,22 @@ def request_order_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-shell-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
+    pack = view_pack(root, "0.1.0", "pane-phase", "desktop-pane-phase")
+    (pack / "layout.lua").write_text("""local function empty() return "" end
+local function handle(operation, snapshot)
+    if operation == "pane.mail" then
+        assert(snapshot == "")
+        return "shell"
+    end
+    if operation == "hacker-elite:hardware-pane" then
+        assert(snapshot == "gateway-hardware")
+        return "invalid"
+    end
+    return "after-layout"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+
     first = "remote view-errors local-after-layout shell bank-menu bank-account"
     rest = "local-before-layout gateway-layout links public-form raise-overlays"
     for name, order in (

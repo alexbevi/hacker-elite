@@ -107,10 +107,6 @@ public:
     bool isConnectionAnalysis() const { return _connection != nullptr; }
     bool isMemory() const { return _files != nullptr; }
     bool isFinance() const { return _accounts != nullptr; }
-    Phase commandPhase() const override {
-        if (isConnectionAnalysis()) return Phase::Shell;
-        return isFinance() ? Phase::BeforeLayout : Phase::AfterLayout;
-    }
     bool isStatus() const { return _registeredForm && _registeredForm->status.has_value(); }
     bool isInspection() const { return isStatus() || _hardware != nullptr; }
     std::optional<Command> takeCommand() override;

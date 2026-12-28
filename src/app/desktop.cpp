@@ -3109,6 +3109,17 @@ std::unique_ptr<LocalFormPane> Desktop::prepareLocalForm(const ContentSet &conte
                                              std::move(isCurrent), _now, operation, std::move(retainedContent));
 }
 
+namespace {
+LocalPane::Phase selectPanePhase(const ContentSet &content, std::string_view operation, std::string_view snapshot) {
+    const std::array<ScriptValue, 2> args{std::string(operation), std::string(snapshot)};
+    const auto phase = content.invokeView("hacker-elite:desktop-pane-phase", "handle", args, {});
+    if (phase == "shell") return LocalPane::Phase::Shell;
+    if (phase == "before-layout") return LocalPane::Phase::BeforeLayout;
+    if (phase == "after-layout") return LocalPane::Phase::AfterLayout;
+    throw std::runtime_error("Invalid desktop pane command phase");
+}
+}
+
 void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
     if (pane == HudToolbar::Request{HudToolbar::ClosePane{}}) {
         retireLocal();
@@ -3154,7 +3165,8 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                 return LocalFormPane::RegisteredForm{_emptyClose, {}};
             throw std::runtime_error("Unsupported local form snapshot");
         };
-        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)));
+        const auto phase = selectPanePhase(content, operation, snapshot);
+        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)), phase);
         retireLocal();
         _localPane = std::move(next);
         replacement.commit();
@@ -3170,9 +3182,10 @@ void Desktop::installNotification(NotificationIdentity entry, std::string_view c
     ButtonManager::Replacement replacement(_buttons, old);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
+    const auto phase = selectPanePhase(content, operation, "");
     auto next = prepareLocalForm(content, LocalFormPane::Notification{*_session, entry}, operation);
     retireLocal();
-    _localPane.install(std::move(next));
+    _localPane.install(std::move(next), phase);
     _toolbar->setSelection(HudToolbar::ClosePane{});
     _notifications->setSelection(entry);
     replacement.commit();
@@ -3499,7 +3512,7 @@ void Desktop::consumeLocalPane(LocalPane::Phase phase, std::uint32_t now) {
     if (!pane) return;
     if (auto error = pane->takeError()) {
         record(pane->diagnosticSource(), *error);
-        if (phase == LocalPane::Phase::Shell) {
+        if (pane == analysisPane()) {
             _viewFailure = true;
             return;
         }

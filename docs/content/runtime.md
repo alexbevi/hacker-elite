@@ -813,15 +813,23 @@ and Tab order across both handoffs.
 ### Local pane commands
 
 The active [local pane](../../src/app/local_pane.h) owns pending commands
-from its view. Desktop takes a typed command from the current owner when its
-delivery point runs. Connection Analysis remains in the shell request
-order. Finance is served before the gateway layout. The other local panes
-are served after it.
+from its view. On installation, the selected
+[`hacker-elite:desktop-pane-phase`](../../packs/hacker-elite/src/app/desktop_pane_phase.lua)
+view receives `handle(operation, snapshot)` with the pane's registered form
+ID or notification entry operation and its snapshot name. Desktop resolves
+the policy with the pane's selected content. The snapshot is empty for a
+form without a snapshot and for notification readers. Return
+`shell`, `before-layout` or `after-layout`. The default sends
+`connection-systems` to the shell's `connection-analysis` slot, `player-accounts`
+before the gateway layout and other panes after it.
 
-A pane replacement drops the previous owner's pending commands. Reply and
-abandonment still validate the captured notification, and draft publication
-still uses the checked session transaction. Modal delivery preserves each
-owner's existing behavior.
+Desktop retains the accepted phase for the life of the pane, including F5
+layout reloads. It takes typed commands from the current owner when that
+phase runs. An invalid phase rejects the candidate and preserves the existing
+pane and draft. A pane replacement drops the previous owner's pending
+commands. Reply and abandonment still validate the captured notification.
+Draft publication uses the checked session transaction. Modal delivery
+preserves each owner's existing behavior.
 
 ### Desktop request order
 

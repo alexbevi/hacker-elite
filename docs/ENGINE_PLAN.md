@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua choose the command delivery phase for Desktop panes.**
-Use the registered pane identity and snapshot to select the delivery phase
-when the pane is installed. Preserve the default Connection Analysis, Finance
-and other pane order. Verify a replacement can move a pane's delivery without
-changing its controls or bypassing its checked commands.
+**Give Lua presentation updates the registered Desktop pane identity.**
+Expose the selected form operation and snapshot to the Desktop update policy.
+Exercise two panes backed by the same snapshot with different refresh
+decisions, and preserve the bundled pause behavior and checked snapshot
+publication.
 
 ## Desktop and core simulation priorities
 
