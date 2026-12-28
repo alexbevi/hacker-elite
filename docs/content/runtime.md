@@ -2275,6 +2275,21 @@ routing it before retiring the keypad. An invalid completion choice
 retires the keypad and reports the generic error through the shared dialog.
 An existing modal keeps priority.
 
+The selected
+[`hacker-elite:desktop-dialler-arrival`](../../packs/hacker-elite/src/app/desktop_dialler_arrival.lua)
+view receives `handle(source, available)` after completion. Desktop resolves
+availability from the live map route, the retained saved-link address, or
+the retained account and current authority. Return `connect` for an
+available map or saved-link arrival, or `account` for an available account
+arrival. Alternatively, declare one
+`host.notice(title_key, body_key)` with keys in scope and return `notice`.
+A notice leaves the prior page and route in place. The bundled view uses it
+for unavailable destinations.
+
+Desktop rejects incompatible outcomes before preparing a connection.
+The usual admission and landing checks still govern the selected action.
+Returning a notice or rejecting the action consumes the completed dial.
+
 ### Loading controls
 
 Route `loading.controls` to [hacker-elite:loading-controls](../../packs/hacker-elite/src/ui/screens/loading_controls.lua).

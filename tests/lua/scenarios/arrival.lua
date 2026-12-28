@@ -2,7 +2,7 @@
 local server, relay, private = "234.773.0.666", "128.185.0.8", "128.185.0.4"
 local directory = "458.615.48.651"
 local quick_links = {
-  quick = server, directory = directory, rejected = private,
+  quick = server, directory = directory, rejected = private, ["held-arrival"] = server,
   ["rejected-routed"] = private, ["rejected-bad-form"] = private,
   ["arrival-audio"] = server, ["arrival-audio-view-failure"] = server, ["arrival-bad-audio"] = server,
 }
@@ -21,6 +21,8 @@ local function cases()
   host.scenario("rejected-bad-form", "en", "rejected-bad-form", "", "", 12345, false)
   host.scenario("public-glyph", "en", "connect-public-glyph", "", "", 12345, false)
   host.scenario("public-conflict", "en", "", "", "", 12345, false)
+  host.scenario("held-arrival", "en", "held-arrival", "", "", 12345, false)
+  host.scenario("invalid-arrival-operation", "en", "invalid-arrival-operation", "", "", 12345, false)
   host.scenario("dialler-ownership", "en", "", "", "", 12345, false)
   return nil
 end
@@ -63,6 +65,8 @@ local function rollback(name, previous, foreign, world)
     assert(host.contains(error, "Unsupported connection landing for gateway"), error)
   elseif name == "rejected-bad-form" then
     assert(host.contains(error, "Editable form cannot request a data source or parent"), error)
+  elseif name == "invalid-arrival-operation" then
+    assert(host.contains(error, "Dial arrival selection failed"), error)
   elseif name == "arrival-bad-audio" then
     assert(host.contains(error, "Invalid audio resource component"), error)
   end
@@ -94,7 +98,13 @@ local function run(name)
   finish(name)
   local sounds = host.sound_events(preload)
   assert(sounds == (name == "arrival-audio" and "cache" or ""), sounds)
-  if name == "arrival-audio" then
+  if name == "held-arrival" then
+    assert(host.modal() and host.caption("msgbox_title") == "Route held")
+    assert(host.fact("connected") == 0 and host.record() == world and host.control(links) == previous)
+    host.dismiss()
+    host.tick(5000)
+    assert(not host.modal() and not host.exists(dialler) and host.fact("connected") == 0)
+  elseif name == "arrival-audio" then
     assert(host.destination() == server and host.exists("publicserver_message") and not host.modal())
     host.tick(2000)
     assert(host.sound_events(preload) == "")

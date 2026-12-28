@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move dial completion routing into Lua.**
-Let the pack choose the checked arrival operation and unavailable feedback
-for completed map, saved-link and account dials. The host resolves live route
-and account authority and publishes the prepared destination. Verify
-an edited map route, a captured saved link and account handoff.
+**Move the Uplink Public Access Server landing operation into Lua.**
+Let the pack select the registered About or Menu form directly for an
+admitted connection. Keep destination compatibility and atomic page
+publication in the host. Verify default and replacement landings,
+landing preloads, and rollback if the selected form cannot load.
 
 ## Desktop and core simulation priorities
 

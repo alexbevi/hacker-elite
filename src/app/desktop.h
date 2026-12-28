@@ -122,6 +122,7 @@ private:
     struct Connection;
     class RemotePageReplacement;
     enum class DialMode { Map, Link, Account };
+    static std::string_view dialModeName(DialMode mode);
     enum class MessageOwner { Desktop, Bank, PublicService };
     enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
     struct AccountIdentity {

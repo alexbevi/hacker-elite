@@ -252,6 +252,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"dialler_launch", {String, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},
+        {"dialler_arrival", {String, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"dialler_completion", {String, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

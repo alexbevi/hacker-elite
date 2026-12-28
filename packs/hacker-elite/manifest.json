@@ -436,6 +436,7 @@
     "profile-feedback": { "script": "src/ui/screens/profile_feedback.lua" },
     "desktop-dialler": { "script": "src/ui/screens/desktop_dialler.lua", "imports": ["dialler"] },
     "desktop-dialler-launch": {"script": "src/app/desktop_dialler_launch.lua"},
+    "desktop-dialler-arrival": {"script": "src/app/desktop_dialler_arrival.lua"},
     "desktop-dialler-completion": {"script": "src/app/desktop_dialler_completion.lua"},
     "loading-controls": { "script": "src/ui/screens/loading_controls.lua" },
     "initial-loading": { "script": "src/ui/screens/initial_loading.lua", "imports": ["connection"] },

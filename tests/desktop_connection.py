@@ -62,6 +62,25 @@ local function handle(source, expanded)
 end
 return {{handle = handle}}
 """, encoding="utf-8")
+    held = view_pack(root, "0.1.0", "held-arrival", "desktop-dialler-arrival", {
+        "title": "Route held",
+        "body": "Review the destination before connecting.",
+    })
+    (held / "layout.lua").write_text("""
+local function handle(source, available)
+    assert(source == "saved-link" and available)
+    host.notice("held-arrival:title", "held-arrival:body")
+    return "notice"
+end
+return {handle = handle}
+""", encoding="utf-8")
+    invalid = view_pack(root, "0.1.0", "invalid-arrival-operation", "desktop-dialler-arrival")
+    (invalid / "layout.lua").write_text("""
+return {handle = function(source, available)
+    assert(source == "map" and available)
+    return "account"
+end}
+""", encoding="utf-8")
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),

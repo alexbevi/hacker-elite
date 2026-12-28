@@ -1227,36 +1227,62 @@ void Desktop::handleAction(const LinkRequest &link, FailureRoute &failure) {
     auto connection = prepareDialDisconnect();
     installDial(&link, {}, &connection, failure);
 }
-void Desktop::handleAction(DialCompletion, FailureRoute &) {
+std::string_view Desktop::dialModeName(DialMode mode) {
+    switch (mode) {
+    case DialMode::Map: return "map";
+    case DialMode::Link: return "saved-link";
+    case DialMode::Account: return "account";
+    }
+    throw std::logic_error("Unknown dial mode");
+}
+
+void Desktop::handleAction(DialCompletion, FailureRoute &failure) {
     if (!_finishingDial || _session->state()->connected)
         throw std::runtime_error("Connection publication requires dialler completion");
-    if (_dialMode == DialMode::Account) {
-        if (!accountAvailable()) {
-            showNavigationMessage("desktop.destination.unavailable");
-        } else {
-            auto connection = prepareAccountConnection();
-            prepareNavigationPublication();
-            if (connection.change.outcome() == ConnectionOutcome::Allowed)
-                installBank(connection, _now);
-            else
-                installConnectionFailure(connection);
-        }
+    const bool savedLink = _dialMode == DialMode::Link;
+    if (savedLink && (_candidate || !live() || _dialTarget.empty()))
+        throw std::runtime_error("Saved-link completion requires a live captured address");
+
+    const bool account = _dialMode == DialMode::Account;
+    auto kind = Destination::Unavailable;
+    if (!account) kind = savedLink ? destination(_dialTarget) : destination();
+    const bool available = account ? accountAvailable() : kind != Destination::Unavailable;
+    constexpr auto target = "hacker-elite:desktop-dialler-arrival";
+    const auto &content = *_shared->content;
+    std::optional<DialogText> notice;
+    try {
+        using enum ScriptKind;
+        const auto policy = content.activateView(target, {
+            {"notice", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                if (notice) throw std::runtime_error("Repeated dial arrival notice");
+                const auto lookup = [&](const ScriptValue &key) {
+                    return content.viewText(target, _shared->locale, ViewArguments::string(key));
+                };
+                notice = DialogText{lookup(args[0]), lookup(args[1])};
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 2> args{std::string(dialModeName(_dialMode)), available};
+        const auto action = std::get<std::string>(policy->invoke("handle", args));
+        const bool valid = notice ? action == "notice" : available && action == (account ? "account" : "connect");
+        if (!valid) throw std::runtime_error("Invalid dial arrival operation");
+    } catch (const std::exception &) {
+        failure = FailureRoute::Desktop;
+        throw std::runtime_error("Dial arrival selection failed");
+    }
+
+    if (notice) {
+        prepareNavigationPublication();
+        _messages.showError(notice->title, notice->body, _now);
         return;
     }
-    if (_dialMode == DialMode::Link) {
-        if (_candidate || !live())
-            throw std::runtime_error("Link address requires a live released-row/completion call");
-        if (_dialTarget.empty())
-            throw std::runtime_error("Link address requires a released row or quick-link completion");
-    }
-    const auto kind = _dialMode == DialMode::Link ? destination(_dialTarget) : destination();
-    if (kind == Destination::Unavailable) {
-        showNavigationMessage("desktop.destination.unavailable");
-        return;
-    }
-    auto connection = prepareConnection(kind);
+
+    auto connection = account ? prepareAccountConnection() : prepareConnection(kind);
     prepareNavigationPublication();
-    installConnection(connection, _now);
+    if (account && connection.change.outcome() == ConnectionOutcome::Allowed)
+        installBank(connection, _now);
+    else
+        installConnection(connection, _now);
 }
 void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     if (_layout) {
@@ -2693,7 +2719,6 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
         throw std::runtime_error("Dial source changed before publication");
 
     auto mode = DialMode::Map;
-    std::string source = "map";
     std::string target;
     if (connection) {
         if (route != connection->before || model.connected != connection->connectedBefore)
@@ -2703,20 +2728,18 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
             if (destination(link->key) == Destination::Unavailable)
                 throw std::runtime_error("Quick-link source changed before publication");
             mode = DialMode::Link;
-            source = "saved-link";
             target = link->key;
         } else if (account) {
             if (!matchesAccount(*account))
                 throw std::runtime_error("Account source changed before publication");
             mode = DialMode::Account;
-            source = "account";
             target = account->bank;
         }
     }
 
     bool collapse;
     try {
-        const std::array<ScriptValue, 2> args{std::move(source), _expandedActive};
+        const std::array<ScriptValue, 2> args{std::string(dialModeName(mode)), _expandedActive};
         const auto presentation = _shared->content->activateView("hacker-elite:desktop-dialler-launch");
         const auto action = std::get<std::string>(presentation->invoke("handle", args));
         collapse = action == "collapse";
