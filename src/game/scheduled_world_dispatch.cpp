@@ -322,16 +322,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto &queue = *result.worldSchedule;
     queue.selectInsertion(content);
     queue.migrateLegacyPackEvents();
-    using Kind = WorldEventKind;
     using Deadline = std::function<std::optional<std::uint32_t>(bool)>;
     struct Registration {
-        std::optional<Kind> kind;
         bool hasInputs;
         Deadline seed;
         std::string_view statelessFeature;
-        std::string_view packName = {};
-
-        std::string_view name() const { return kind ? worldEventKindName(*kind) : packName; }
+        std::string_view name;
     };
     const bool companyWorld = state.companyWorld.has_value();
     const bool npcWorld = state.npcWorld.has_value();
@@ -352,32 +348,32 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     const std::array registrations{
-        Registration{std::nullopt, growthData,
+        Registration{growthData,
                      [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); },
                      "world-schedule-stateless-v1", "company-growth"},
-        Registration{std::nullopt, companyWorld, [&](bool initial) {
+        Registration{companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v3", "mission-generation"},
-        Registration{std::nullopt, companyWorld,
+        Registration{companyWorld,
                      [&](bool) { return recentHackDeadline(content, state.date, true, cancellation); },
                      "world-schedule-stateless-v7", "recent-hack-check"},
-        Registration{std::nullopt, true,
+        Registration{true,
                      [&](bool initial) { return SecurityResetRule(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v4", "security-reset"},
-        Registration{std::nullopt, !finePhaseKnown,
+        Registration{!finePhaseKnown,
                      [&](bool initial) { return fineExpiryInitialDeadline(content, state.date, initial, cancellation); },
                      "world-schedule-stateless-v6", fineDueEvent},
-        Registration{std::nullopt, npcWorld, [&](bool initial) {
+        Registration{npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v5", "npc-dispatch"},
-        Registration{std::nullopt, membershipData,
+        Registration{membershipData,
                      [&](bool) { return membershipFeeDeadline(content, state.date, true, cancellation); },
                      "world-schedule-stateless-v1", "membership-fee"},
-        Registration{std::nullopt, true,
+        Registration{true,
                      [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); },
                      "world-schedule-stateless-v2", "offer-expiry"},
-        Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; },
-                     "world-schedule-stateless-v8"},
+        Registration{true, [&](bool) { return *state.loanInterestNext; },
+                     "world-schedule-stateless-v8", loanInterestEventName},
     };
 
     constexpr std::string_view target = "hacker-elite:world.schedule";
@@ -399,19 +395,17 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     std::map<std::string_view, const Registration *> missing;
     for (const auto &registration : registrations) {
         if (usesStatelessSeed(registration)) continue;
-        const bool queued = registration.kind ? queue.firstDeadline(*registration.kind).has_value()
-                                              : hasPackEvent(registration.name());
-        if (!queued) missing.emplace(registration.name(), &registration);
+        if (!hasPackEvent(registration.name)) missing.emplace(registration.name, &registration);
     }
     const auto findRegistration = [&](std::string_view name) {
         return std::ranges::find_if(registrations, [&](const auto &registration) {
-            return registration.name() == name;
+            return registration.name == name;
         });
     };
 
     const auto canRegister = [&](const Registration &registration) {
         return registration.hasInputs &&
-            (selectsFromFacts || registration.name() != "company-growth" || growthSeedAllowed());
+            (selectsFromFacts || registration.name != "company-growth" || growthSeedAllowed());
     };
     const std::map<std::string_view, bool> facts{
         {"company-world", companyWorld},
@@ -453,8 +447,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             std::uint32_t date = 0;
             if (selectsDeadlines) {
                 const auto chosen = std::get<std::int64_t>(args[1]);
-                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && registration.name() != fineDueEvent) ||
-                    (registration.kind == Kind::LoanInterest && chosen != *state.loanInterestNext))
+                if (chosen < 0 || chosen > UINT32_MAX || (!chosen && registration.name != fineDueEvent) ||
+                    (registration.name == loanInterestEventName && chosen != *state.loanInterestNext))
                     throw std::runtime_error("Invalid opening world event deadline");
                 date = static_cast<std::uint32_t>(chosen);
             }
@@ -511,7 +505,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             const auto date = std::get<std::int64_t>(args[2]);
             const auto registration = findRegistration(name);
             const bool finePhase = name == fineDueEvent;
-            const bool interest = name == worldEventKindName(Kind::LoanInterest);
+            const bool interest = name == loanInterestEventName;
             if (!missingStateless(name) || date < 0 || date > UINT32_MAX ||
                 (registration != registrations.end() && !canRegister(*registration)))
                 throw std::runtime_error("Unavailable stateless opening event or deadline");
@@ -564,20 +558,16 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             continue;
         }
         const auto *registration = std::get<const Registration *>(event);
-        const auto kind = registration->kind;
         auto date = requestedDate;
         if (!selectsDeadlines) date = registration->seed(newWorld).value_or(0);
-        if (registration->name() == fineDueEvent) queue.missionDueEnabled = date != 0;
+        if (registration->name == fineDueEvent) queue.missionDueEnabled = date != 0;
         if (!date) continue;
-        if (kind)
-            queue.insert(*kind, date);
-        else
-            queue.insertPack(date, {"hacker-elite", std::string(registration->packName), "", true});
+        queue.insertPack(date, {"hacker-elite", std::string(registration->name), "", true});
     }
     selectPlotSceneDispatch(content, queue);
     preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
-    result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+    result.loanInterestNext = result.worldSchedule->firstLoanInterestDeadline();
     result.validate(content);
     return result;
 }
@@ -788,7 +778,7 @@ void SessionSecurity::ScheduledDispatch::sequenceBatches(std::span<const WorldEv
 SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     const auto due = _schedule.detachDue(_after.date);
     if (!due.empty()) sequenceBatches(due);
-    _after.loanInterestNext = _schedule.firstDeadline(WorldEventKind::LoanInterest);
+    _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);
     if (_after.obituary) _after.speed = 0;
     _after.validate(*_security._content);
@@ -798,7 +788,7 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
 void SessionSecurity::ScheduledDispatch::addLoanInterestBindings(
     std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
     std::optional<BankLoanInterest::Settlement> &pending, std::optional<std::uint32_t> &nextDeadline) {
-    const bool legacy = worldEventKind(event) == WorldEventKind::LoanInterest;
+    const bool legacy = isStatelessPackEvent(event, "hacker-elite", loanInterestEventName);
     if (!legacy && !available) return;
 
     using enum ScriptKind;

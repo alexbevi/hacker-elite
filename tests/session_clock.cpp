@@ -185,6 +185,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             require(date == before, "Failed clock retried or fell back");
         }
     }
+    for (const auto owner : {"hacker-elite", "org.example.other"}) {
+        SessionClock clock(content);
+        SessionState state;
+        state.date = 100;
+        state.speed = 4;
+        auto &queue = state.worldSchedule.emplace();
+        queue.insertPack(110, {owner, "loan-interest", "", true});
+        queue.insertPack(120, {"hacker-elite", "loan-interest", "", true});
+        state.loanInterestNext = queue.firstLoanInterestDeadline();
+
+        clock.update(state, 151);
+        const auto expected = std::string_view(owner) == "hacker-elite" ? 111u : 120u;
+        require(queue.events.front().date == 111 && state.loanInterestNext == expected &&
+                    state.loanInterestNext == queue.firstLoanInterestDeadline(),
+                "Fast clock lost the first pending built-in interest deadline");
+    }
     {
         const auto selected = ContentSet::load({base, root / "late-head"}, &data);
         SessionClock clock(selected);

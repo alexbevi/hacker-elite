@@ -31,7 +31,7 @@ void isolateComputerActivity(SessionState &state) {
     std::uint32_t deadline = state.date + 1000;
     for (auto &event : state.worldSchedule->events) {
         event.date = deadline++;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
     }
     state.worldNextUpdate = state.date - 1;
 }

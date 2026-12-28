@@ -388,7 +388,7 @@ void prepareSessionContacts(const ContentSet &content, SessionState &state, bool
 }
 
 void finishSessionSchedule(SessionState &state) {
-    state.loanInterestNext = state.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+    state.loanInterestNext = state.worldSchedule->firstLoanInterestDeadline();
     disconnect(state);
 }
 

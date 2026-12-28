@@ -49,7 +49,7 @@ struct Fixture {
         auto &state = *session.state();
         for (auto &event : state.worldSchedule->events) if (!isStatelessPackEvent(event, "hacker-elite", "security-reset")) {
             event.date = state.date + 100 * 28800;
-            if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+            if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
         }
         std::ranges::sort(state.worldSchedule->events, [](const auto &a, const auto &b) {
             return a.date != b.date ? a.date < b.date : a.sequence < b.sequence;

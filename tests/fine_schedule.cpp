@@ -60,7 +60,7 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
             if(fresh&&!options.initialDate) {
                 const std::vector<WorldEventKind> expected{WorldEventKind::Pack,WorldEventKind::Pack,
                     WorldEventKind::Pack,WorldEventKind::Pack,
-                    WorldEventKind::Pack,WorldEventKind::LoanInterest,
+                    WorldEventKind::Pack,WorldEventKind::Pack,
                     WorldEventKind::Pack};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(worldEventKind(e));
                 require(actual==expected &&
@@ -69,6 +69,7 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
                         isStatelessPackEvent(after.worldSchedule->events[2], "hacker-elite", "mission-due-check") &&
                         isStatelessPackEvent(after.worldSchedule->events[3], "hacker-elite", "npc-dispatch") &&
                         isStatelessPackEvent(after.worldSchedule->events[4], "hacker-elite", "offer-expiry") &&
+                        isLoanInterestEvent(after.worldSchedule->events[5]) &&
                         isStatelessPackEvent(after.worldSchedule->events.back(), "hacker-elite", "recent-hack-check"),
                         "Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
             }
@@ -109,7 +110,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     GameSession game;open(game,content,home);auto &state=*game.state();
     for(auto &event:state.worldSchedule->events) {
         event.date=state.date+(isStatelessPackEvent(event, "hacker-elite", "mission-due-check")?0:400000);
-        if(worldEventKind(event)==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
+        if(isLoanInterestEvent(event))state.loanInterestNext=event.date;
     }
     std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date==b.date?a.sequence<b.sequence:a.date<b.date;});
     const auto ordinary=state.missions.front();

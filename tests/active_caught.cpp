@@ -37,7 +37,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     auto &before=*game.state();
     for (auto &event : before.worldSchedule->events)
         event.date = before.date + 100000;
-    before.loanInterestNext = before.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+    before.loanInterestNext = before.worldSchedule->firstLoanInterestDeadline();
     const auto target=Test::npcTraceTarget;
     const auto password=*before.findComputer(target)->records.first("Name","admin")->field("Password");
     before.rememberCode({target,userIdAccessCode("admin",password)});

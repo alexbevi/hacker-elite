@@ -535,7 +535,7 @@ void missingCounterAttack(Fixture &fixture) {
     const auto deadline = staged.date;
     for (auto &event : staged.worldSchedule->events) {
         event.date = deadline + 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest)
+        if (isLoanInterestEvent(event))
             staged.loanInterestNext = event.date;
     }
     std::ranges::sort(staged.worldSchedule->events, {}, &WorldEvent::sequence);
@@ -1207,7 +1207,7 @@ void unalignedAftermathChecks(const fs::path &root, const fs::path &data, const 
     const auto quietThrough = world.date + 20 * 86400;
     for (auto &event : world.worldSchedule->events) {
         event.date = std::max(event.date, quietThrough);
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
@@ -1710,7 +1710,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
         std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
         for (auto &event : schedule.events) {
             event.date = std::max(event.date, due + 3600);
-            if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+            if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
         }
         std::ranges::sort(schedule.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
         if (faithFirst) schedule.insertPlotScene(due, faithTick);

@@ -156,7 +156,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
     require(queue.detachDue(start + 11).empty(), "Dispatcher skipped a non-due prefix head");
     const auto due = queue.detachDue(start + 12);
     require(due.size() == 2 && isStatelessPackEvent(due[0], "hacker-elite", "mission-generation") &&
-                worldEventKind(due[1]) == WorldEventKind::LoanInterest, "Equal-date insertion order changed");
+                isLoanInterestEvent(due[1]), "Equal-date insertion order changed");
     state.speed = 0;
     const auto paused = encodeSessionRecord(state, content);
     clock.update(state, 1000000);
@@ -256,8 +256,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
     tied.worldNextUpdate = due;
     tied.loanInterestNext = due;
     for (auto &event : tied.worldSchedule->events) {
-        const auto kind = worldEventKind(event);
-        if (kind == LoanInterest || isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) event.date = due;
+        if (isLoanInterestEvent(event) || isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) event.date = due;
     }
     std::ranges::sort(tied.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};

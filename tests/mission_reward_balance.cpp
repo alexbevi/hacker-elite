@@ -39,7 +39,7 @@ void run(const ContentSet &content,const fs::path &root) {
     baseline.missionBoard=SessionMissionBoard{4,{}};
     for (auto &event : baseline.worldSchedule->events)
         event.date = 4000000000u;
-    baseline.loanInterestNext = baseline.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+    baseline.loanInterestNext = baseline.worldSchedule->firstLoanInterestDeadline();
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();bool failed=false;
     for(const auto &test:cases) {
         if(failed) {auto fresh=prepareSession(storage,content,profile,{});game.publish(fresh,content);failed=false;}

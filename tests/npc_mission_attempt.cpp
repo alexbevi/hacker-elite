@@ -309,7 +309,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if (!options.tied)
         state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-2,state.population->people[1].name);
     if(options.batch) {
-        std::erase_if(state.worldSchedule->events,[](const auto &event){return worldEventKind(event)==WorldEventKind::LoanInterest;});
+        std::erase_if(state.worldSchedule->events,[](const auto &event){return isLoanInterestEvent(event);});
         state.loanInterestNext=state.date-1;state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
         state.worldSchedule->missionDueEnabled=true;
         state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date-1);

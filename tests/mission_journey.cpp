@@ -5136,7 +5136,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (const auto &host:state.hosts)
             if (host.listed && std::ranges::find(state.links,host.address)==state.links.end()) state.links.push_back(host.address);
         for (auto &event:state.worldSchedule->events) if (!isStatelessPackEvent(event, "hacker-elite", "security-reset")) {
-            event.date=state.date+100*28800;if(worldEventKind(event)==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
+            event.date=state.date+100*28800;if(isLoanInterestEvent(event))state.loanInterestNext=event.date;
         }
         std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});
     }

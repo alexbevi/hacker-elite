@@ -185,10 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move recurring loan interest onto shared pack scheduling.**
-Route live interest events by pack and name. Preserve the active deadline
-through clock shifts, restore and commit, and retain the order of settlements,
-notices and follow-up events.
+**Move scheduled NPC mission attempts onto shared pack dispatch.**
+Route attempts by pack and name. Preserve investigator identity in saved
+payloads, attempt ordering and rollback when a selected handler fails.
 
 ## Desktop and core simulation priorities
 

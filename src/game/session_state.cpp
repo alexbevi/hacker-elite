@@ -496,7 +496,7 @@ void SessionState::validate(const ContentSet &content) const {
     if (worldSchedule) {
         worldSchedule->validate();
         require(worldSchedule->pendingPlots.empty() || campaignPrograms.has_value());
-        const auto interest = worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+        const auto interest = worldSchedule->firstLoanInterestDeadline();
         require(interest && loanInterestNext == interest);
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;

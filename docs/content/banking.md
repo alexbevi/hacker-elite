@@ -112,10 +112,11 @@ uses the same API to cap each account at five credits with its own text.
 The [save contract](sessions.md#saves-and-compatibility) retains the deadlines
 and insertion identities of all pending interest events in the
 [ordered event queue](mission-scheduling.md#scheduled-world-events). The first pending
-interest event supplies the `loanInterestNext` view. Before a queue is prepared,
-the legacy field supplies the nonzero uint32 deadline. Overdue and custom phases
-remain valid. Live opening converts legacy typed rows in place. A read-only
-decode retains their saved representation.
+`hacker-elite:loan-interest` event in queue order supplies the
+`loanInterestNext` view, including after a clock shift or settlement. Before
+queue preparation, the legacy field supplies the nonzero uint32 deadline.
+Overdue and custom phases remain valid. Live opening converts legacy typed
+rows in place. A read-only decode retains their saved representation.
 Bodies 1..8 decode with an unknown deadline. Decoding and storage inspection run
 no Lua, charges, clock advance or file writes. Encoding requires selected schedule
 preparation. A restored known deadline is preserved even after provider selection changes.

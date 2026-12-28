@@ -88,6 +88,8 @@ struct WorldEvent {
     bool operator==(const WorldEvent &) const = default;
 };
 WorldEventKind worldEventKind(const WorldEvent &event);
+inline constexpr std::string_view loanInterestEventName = "loan-interest";
+bool isLoanInterestEvent(const WorldEvent &event);
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name);
 constexpr bool isGatewaySeizureEvent(WorldEventKind kind) {
     return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
@@ -140,6 +142,7 @@ struct WorldSchedule {
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);
     std::optional<std::uint32_t> firstDeadline(WorldEventKind kind) const;
+    std::optional<std::uint32_t> firstLoanInterestDeadline() const;
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     bool hasLegacyEventOrder() const;
     bool hasLegacyRetainedOrder() const;

@@ -547,7 +547,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         std::ofstream phase(facts); phase << first; phase.close();
         for (auto &event : state.worldSchedule->events) {
             if (isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) event.date = first;
-            else if (worldEventKind(event) != WorldEventKind::LoanInterest) event.date = first + 100 * week;
+            else if (!isLoanInterestEvent(event)) event.date = first + 100 * week;
         }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};

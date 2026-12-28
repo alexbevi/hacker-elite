@@ -1666,7 +1666,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (version >= 11 && !value.at("world_schedule").is_null()) {
         require(value.at("loan_interest_next").is_null());
         result.worldSchedule = scheduleValue(value.at("world_schedule"), version);
-        result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
+        result.loanInterestNext = result.worldSchedule->firstLoanInterestDeadline();
         require(result.loanInterestNext.has_value());
     } else if (version >= 9) {
         result.loanInterestNext = unsigned32(value.at("loan_interest_next"));

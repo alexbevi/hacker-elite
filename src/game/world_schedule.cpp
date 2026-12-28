@@ -19,7 +19,6 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::LoanInterest,
     WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline, WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
@@ -209,11 +208,16 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::SecurityReset ||
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
+        kind == WorldEventKind::LoanInterest ||
         std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {
     return event.pack && event.pack->stateless && event.pack->owner == owner && event.pack->name == name;
+}
+
+bool isLoanInterestEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::LoanInterest || isStatelessPackEvent(event, baseOwner, loanInterestEventName);
 }
 
 WorldEventKind worldEventKind(const WorldEvent &event) {
@@ -291,7 +295,7 @@ std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) 
 std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
-    case WorldEventKind::LoanInterest: return "loan-interest";
+    case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::MissionDeadline: return "mission-deadline";
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
@@ -569,6 +573,12 @@ void WorldSchedule::place(WorldEvent event) {
         : std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
     events.insert(at, std::move(event));
 }
+std::optional<std::uint32_t> WorldSchedule::firstLoanInterestDeadline() const {
+    const auto first = std::ranges::find_if(events, isLoanInterestEvent);
+    if (first == events.end()) return std::nullopt;
+    return first->date;
+}
+
 std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {
     const auto first = std::ranges::find_if(events, [kind](const WorldEvent &event) {
         return event.kind == kind || worldEventKind(event) == kind;

@@ -115,7 +115,7 @@ void pending(const ContentSet &content, const fs::path &root, bool restart) {
         auto &state = *game.state(); auto deadline = state.date+20000;
         for (auto &event : state.worldSchedule->events) {
             event.date = deadline++;
-            if (worldEventKind(event) == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+            if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
         }
         auto captured = prepareCaughtLegal(content,state,PersonActor{7},Test::companyInternal);
         storage.save(captured,content); return;

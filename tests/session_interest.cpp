@@ -102,7 +102,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto overdueOpening = prepareWorldSchedule(content, overdue, false);
     const auto restoredInterest = decodeSessionRecord(encodeSessionRecord(overdueOpening, content), fixture.profile, content);
     require(restoredInterest.loanInterestNext == overdue.loanInterestNext &&
-                restoredInterest.worldSchedule->firstDeadline(WorldEventKind::LoanInterest) == overdue.loanInterestNext &&
+                restoredInterest.worldSchedule->firstLoanInterestDeadline() == overdue.loanInterestNext &&
                 prepareWorldSchedule(content, restoredInterest, false).worldSchedule == overdueOpening.worldSchedule,
             "Opening retimed or lost an overdue interest entry");
     const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
@@ -250,8 +250,13 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
         const auto random = initial.randomSeed;
         const auto messages = initial.messages.size();
         Test::setInterestDeadline(initial, due);
+        const auto &events = initial.worldSchedule->events;
+        const auto interest = std::ranges::find_if(events, isLoanInterestEvent);
+        require(interest != events.end() && isStatelessPackEvent(*interest, "hacker-elite", "loan-interest") &&
+                    worldEventKind(*interest) == WorldEventKind::Pack,
+                "Live loan interest did not use a named pack event");
         for (auto &event : initial.worldSchedule->events)
-            if (worldEventKind(event) != kind) event.date = due + 3 * period;
+            if (!isLoanInterestEvent(event)) event.date = due + 3 * period;
         std::ranges::sort(initial.worldSchedule->events, [](const auto &a, const auto &b) {
             return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
         });
@@ -262,7 +267,7 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
             const auto expected = *f.session.state();
             if (legacy) {
                 for (auto &event : f.session.state()->worldSchedule->events) {
-                    if (worldEventKind(event) != kind) continue;
+                    if (!isLoanInterestEvent(event)) continue;
                     event.kind = kind;
                     event.pack.reset();
                 }

@@ -1362,7 +1362,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     for (auto &event : world.worldSchedule->events) {
         if (event.plotScene() || event.date >= afterLaunch) continue;
         event.date = afterLaunch;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -4561,7 +4561,7 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
     for (auto &event : events) {
         if (event == deadline || event.date > deadline.date + 10) continue;
         event.date = deadline.date + 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) checkpoint.loanInterestNext = event.date;
     }
     std::ranges::sort(events, {}, [](const WorldEvent &event) { return std::pair{event.date, event.sequence}; });
 
@@ -5072,7 +5072,7 @@ void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader 
     for (auto &event : checkpoint.worldSchedule->events) {
         if (event.plotScene() || event.date > deadline + 7 * 86400) continue;
         event.date = deadline + 7 * 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) checkpoint.loanInterestNext = event.date;
     }
     std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -5679,7 +5679,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
     // Advance directly to campaign deadlines while preserving ordinary scheduled work in the save.
     for (auto &event : schedule.events) {
         event.date += 20 * 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) checkpoint.loanInterestNext = event.date;
     }
     const auto warning = checkpoint.date + 1;
     schedule.insertPlotScene(warning, {5, 1});
@@ -9031,7 +9031,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     auto &queue = *saved.worldSchedule;
     for (auto &event : queue.events) {
         if (!event.plotScene()) event.date = original.date + 16 * 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) saved.loanInterestNext = event.date;
     }
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
     const auto openingSequence = queue.nextSequence;
@@ -9436,7 +9436,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     // The campaign clock jumps span several weeks. Keep ordinary deadlines past the ending.
     for (auto &event : world.worldSchedule->events) {
         if (!event.plotScene()) event.date = deadline.date + 90 * 86400;
-        if (worldEventKind(event) == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        if (isLoanInterestEvent(event)) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -10389,7 +10389,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             ++menuWorld.date;
             auto &schedule = *menuWorld.worldSchedule;
             std::erase_if(schedule.events, [](const auto &event) {
-                return worldEventKind(event) == WorldEventKind::LoanInterest;
+                return isLoanInterestEvent(event);
             });
             schedule.insert(WorldEventKind::LoanInterest, *menuWorld.loanInterestNext);
             const auto reader = shared->resources->reader();
