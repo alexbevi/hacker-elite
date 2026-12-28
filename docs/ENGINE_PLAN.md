@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool initial and reset fill into Lua.**
-Let the pack set a bar's resting fill on opening and reset. Keep checked width
-conversion and clipping in C++. Replay the empty Defrag bar and the full bars
-on the targetable tools, with a replacement policy through reload.
+**Move file-tool work width conversion selection into Lua.**
+Let the pack select the checked arithmetic used to convert work counters to
+a width. Preserve the bundled integer and x87 results, including signed
+width and zero-divisor cases. Replay live work across a replacement policy.
 
 ## Desktop and core simulation priorities
 

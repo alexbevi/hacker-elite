@@ -949,7 +949,7 @@ For catalog fallback the delay is 50 ms per grapheme unless the view calls
 [caption rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_captions.lua).
 
 With `work_progress_policy()`, call `update_progress()` to display the current
-observation's counters or `reset_progress()` to restore the initial bar.
+observation's counters or `reset_progress()` to restore the resting fill.
 Supply at most one request per observation. Leaving both out retains the
 previous counters. Layouts without that declaration use the
 [compatibility progress view](../../packs/hacker-elite/src/ui/tasks/file_tool_legacy_work_progress.lua).
@@ -957,10 +957,16 @@ Its `handle(capability, ...)` takes the tool capability and the same work
 observation. Return `update`, `reset` or `retain`. Both paths share the bundled
 [progress rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_progress.lua).
 
-C++ validates the target and translates counters into bar widths. Defrag
-starts empty and uses integer proportion. The other tools start full and
-apply the native x87 conversion, including the integer-indefinite result for
-a zero divisor. The renderer clips the bar.
+The [resting fill view](../../packs/hacker-elite/src/ui/tasks/file_tool_resting_fill.lua)
+exports `fill(capability) -> integer` from 0 to 100. The bundled policy starts
+Defrag empty and the other tools full. C++ scales the percentage by the authored
+width and rounds down. Reload retains any displayed work counters and
+uses the replacement fill when the bar is resting or resets.
+
+C++ validates the target and translates work counters into bar widths. Defrag
+uses integer proportion. The other tools apply the native x87 conversion,
+including the integer-indefinite result for a zero divisor. The renderer
+clips the bar.
 
 The adapter validates each requested caption in order, including intermediate
 captions in a batched update. The last successful request becomes visible on

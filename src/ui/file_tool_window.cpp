@@ -596,6 +596,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<FileToolAction> requestedAction;
     std::array<std::shared_ptr<Button>, 4> controls;
     int progressExtent = 120;
+    int restingFill = 0;
     std::optional<WorkProgress> workProgress;
     std::array<SDL_Point, 4> movementOffsets{};
     std::array<bool, 4> fitSprites{};
@@ -814,11 +815,24 @@ struct FileToolWindow::State final : FileToolPresentation,
         return prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
                                {0, 0, extent, 13}, FontRole::Small);
     }
-    int progressWidth(const std::optional<WorkProgress> &progress, int extent) const {
-        if (!isDefrag())
-            return progress ? fileTaskProgressWidth(progress->required, progress->completed, extent) : extent;
-        if (!progress) return 0;
+    int progressWidth(const std::optional<WorkProgress> &progress, int extent, int fill) const {
+        if (!progress) return extent * fill / 100;
+        if (!isDefrag()) return fileTaskProgressWidth(progress->required, progress->completed, extent);
         return progress->required ? int(std::int64_t(progress->completed) * extent / progress->required) : extent;
+    }
+    int progressWidth(const std::optional<WorkProgress> &progress) const {
+        return progressWidth(progress, progressExtent, restingFill);
+    }
+    int prepareRestingFill(const ContentSet &views) const {
+        auto policy = views.activateView("hacker-elite:file-tool-resting-fill");
+        static const std::array<std::string, 1> exports{"fill"};
+        policy->requireExports(exports);
+        const std::array<ScriptValue, 1> args{std::string(profile(values.kind).catalogs)};
+        const auto decision = policy->invoke("fill", args);
+        const auto *fill = std::get_if<std::int64_t>(&decision);
+        if (!fill || *fill < 0 || *fill > 100)
+            throw std::runtime_error("Invalid file tool resting progress fill");
+        return static_cast<int>(*fill);
     }
     std::optional<WorkProgress> prepareModifierProgress(const LogModifierState &next,
                                                          const LogModifierState *previous = nullptr) const {
@@ -953,7 +967,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             const FileCopierObservation sample{change.after, change.kind, change.action};
             *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
-        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+        return prepareWindow(std::move(next),
                              change.sourcePosition, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileDeleterChange &change) override {
@@ -964,7 +978,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             const FileDeleterObservation sample{change.after};
             *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
-        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+        return prepareWindow(std::move(next),
                              change.target, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const DecrypterChange &change) override {
@@ -975,7 +989,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             const DecrypterObservation sample{change.after, change.sourceMissing, change.work};
             *next = prepareWorkPresentation(std::span(&sample, 1), change.before, values.version, progress);
         }
-        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+        return prepareWindow(std::move(next),
                              change.target, change.pickup, change.retired, progress);
     }
     template<class Work>
@@ -1066,7 +1080,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
-        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+        return prepareWindow(std::move(next),
                              position, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) override {
@@ -1080,7 +1094,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         std::optional<FileTargetPosition> position;
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
-        return prepareWindow(std::move(next), progressWidth(progress, progressExtent),
+        return prepareWindow(std::move(next),
                              position, change.pickup, change.retired, progress);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const LogModifierState &next,
@@ -1095,8 +1109,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (phase != current)
             *preview = prepareModifierCaption(current, phase);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
-        auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview),
-            progressWidth(progress, progressExtent), destination, false, false, progress));
+        auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview), destination, false, false, progress));
         return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next), show]() mutable {
             base->publish();
             self->values.modifier = std::move(accepted);
@@ -1119,7 +1132,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const DefragObservation sample{{finished ? DefragPhase::Finished : DefragPhase::Working, total, done}};
         *next = prepareWorkPresentation(std::span(&sample, 1), previous, values.version, progress);
         return std::make_unique<Commit>([self = shared_from_this(), next, progress, done] {
-            self->controls[2]->bounds.w = self->progressWidth(progress, self->progressExtent);
+            self->controls[2]->bounds.w = self->progressWidth(progress);
             self->workProgress = progress;
             self->defragCompleted = done;
             if (*next) self->caption = std::move(*next);
@@ -1155,10 +1168,12 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::array<SDL_Point, 4> offsets{};
         std::array<bool, 4> fitSprites{};
         int extent = 120;
+        int restingFill;
         std::optional<std::uint32_t> moveDuration;
     };
     Chrome prepareChrome(const ContentSet &views, const FileToolLayout &layout, std::optional<SDL_Point> origin = {}) {
         Chrome next;
+        next.restingFill = prepareRestingFill(views);
         next.moveDuration = layout.travel.duration;
         const auto tool = profile(values.kind);
         const std::string prefix(tool.controls);
@@ -1236,13 +1251,14 @@ struct FileToolWindow::State final : FileToolPresentation,
         borders = std::move(next.borders);
         borderOutline = next.borderOutline;
         progressExtent = next.extent;
+        restingFill = next.restingFill;
         movementOffsets = next.offsets;
         moveDuration = next.moveDuration;
         fitSprites = next.fitSprites;
     }
-    std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
-        std::optional<FileTargetPosition> position, bool pickup, bool retired,
-        std::optional<WorkProgress> progress = {}) {
+    std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next,
+        std::optional<FileTargetPosition> position, bool pickup, bool retired, std::optional<WorkProgress> progress) {
+        const int width = progressWidth(progress);
         auto motion = movement;
         if (position) {
             const auto to = *position;
@@ -1256,9 +1272,10 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
-            [self = shared_from_this(), next, width, extent = progressExtent, progress, motion, retired]() mutable {
-                self->controls[2]->bounds.w = self->progressExtent == extent
-                    ? width : self->progressWidth(progress, self->progressExtent);
+            [self = shared_from_this(), next, width, extent = progressExtent, fill = restingFill,
+             progress, motion, retired]() mutable {
+                self->controls[2]->bounds.w = self->progressExtent == extent && self->restingFill == fill
+                    ? width : self->progressWidth(progress);
                 self->workProgress = progress;
                 self->movement = motion;
                 if (*next) self->caption = std::move(*next);
@@ -1294,10 +1311,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.workProgressPolicy = prepared.workProgressPolicy;
     s.modifierCaptions = std::move(prepared.modifierCaptions);
     s.progressFills = std::move(prepared.palette.progressFills);
-    if (s.isDefrag()) {
-        s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
-        s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
-    }
+    if (s.isDefrag()) s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
     s.caption = s.prepareInitialCaption();
     s.controls[2]->caption = s.caption->text;
     if (s.values.modifier) {
@@ -1305,9 +1319,9 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         if (progress.phase != LogModifierPhase::Target)
             s.caption = s.prepareInitialCaption(progress.phase);
         s.workProgress = s.prepareModifierProgress(progress);
-        s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         if (s.showEditor(viewContent, progress)) s.createEditor(progress.draft.value());
     }
+    s.controls[2]->bounds.w = s.progressWidth(s.workProgress);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }
@@ -1350,7 +1364,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
             suspended = s.editorDraft();
         }
     }
-    next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent);
+    next.controls[2]->bounds.w = s.progressWidth(s.workProgress, next.extent, next.restingFill);
     next.controls[2]->caption = s.caption->text;
     std::optional<TextBox> shaped;
     if (!s.caption->legacy) shaped = s.shape(*s.caption, next.extent);

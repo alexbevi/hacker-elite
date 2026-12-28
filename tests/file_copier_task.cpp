@@ -627,8 +627,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto bar = changed.buttons().get("filecopier_progress " + std::to_string(next.instance));
             const auto error = changed.takeError();
             if (error) throw std::runtime_error("Reopened copier: " + *error);
-            require(bar && bar->bounds.w == 90 && bar->caption == "Choose a source",
-                    "Reopened copier lost the accepted layout or initial caption");
+            require(bar && bar->bounds.w == 22 && bar->caption == "Choose a source",
+                    "Reopened copier lost the accepted resting fill or initial caption");
         }
     }
     {

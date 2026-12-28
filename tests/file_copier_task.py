@@ -231,8 +231,24 @@ return {open = empty, handle = empty, compose = compose}
     (live / "bad-tooltips.lua").write_text(
         tooltips.replace("copier-live-layout:progress-tip", "copier-live-layout:missing-tip"), encoding="utf-8"
     )
+    manifest["views"]["resting-fill"] = {
+        "script": "resting-fill.lua", "replaces": "hacker-elite:file-tool-resting-fill",
+    }
+    (live / "resting-fill.lua").write_text('''local function fill(capability)
+    assert(capability == "file-copier")
+    return 25
+end
+
+return {fill = fill}
+''', encoding="utf-8")
     view["script"] = "replacement.lua"
     write_json(live / "replacement.json", manifest)
+    manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
+    (live / "bad-resting-fill.lua").write_text(
+        "return {fill = function() return 101 end}", encoding="utf-8"
+    )
+    write_json(live / "bad-resting-fill.json", manifest)
+    del manifest["views"]["resting-fill"]
     manifest["views"]["travel"] = {
         "script": "bad-travel.lua", "replaces": "hacker-elite:file-tool-travel",
     }

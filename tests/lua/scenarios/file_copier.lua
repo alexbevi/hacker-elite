@@ -86,7 +86,7 @@ local function reload()
     local title, progress, close = "filecopier_title 1", "filecopier_progress 1", "filecopier_close 1"
     local pack, border = "copier-live-layout", "filecopier_border 1"
     local hud = host.control("hud_memory")
-    assert(host.caption(progress) == "Select source")
+    assert(host.caption(progress) == "Select source" and host.bounds(progress, "w") == 120)
     default_palette(border)
     host.mouse(progress, false)
     host.bind_source()
@@ -129,6 +129,14 @@ local function reload()
     assert(host.control(progress) == prior and host.progress() == work)
     host.dismiss()
 
+    host.select_manifest(pack, "bad-resting-fill")
+    host.move(progress)
+    host.key("F5", false)
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid file tool resting progress fill"), diagnostic)
+    assert(host.control(progress) == prior and host.progress() == work)
+    host.dismiss()
+
     host.select_manifest(pack, "replacement")
     local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5
     host.down_at(px, py)
@@ -166,7 +174,8 @@ local function reload()
     assert(host.bounds(progress, "w") == ready_width)
     host.tick(1000)
     host.tick(1000)
-    assert(host.caption(progress) == "Select source" and host.bounds(progress, "w") == 90)
+    assert(host.caption(progress) == "Select source" and host.bounds(progress, "w") == 22,
+        "Reset did not use the quarter fill of the accepted layout")
     host.mouse(close, false)
     assert(not host.exists(title) and host.diagnostic() == "")
     return nil
