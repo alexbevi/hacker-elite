@@ -389,4 +389,48 @@ local function reload_devices()
   return nil
 end
 
-return {play = play, campaign_programs = campaign_programs, reload_devices = reload_devices}
+local function deferred_campaign_order(rejected)
+  if host.exists("okbutton 0 0 127.0.0.1") then
+    click("okbutton 0 0 127.0.0.1")
+    host.tick(1000)
+  end
+  host.set_speed(1)
+  assert(host.install_program("Revelation", 2.5, 3, 10) ~= 0)
+  assert(host.install_program("Faith", 2.5, 1, 10) ~= 0)
+  local gateway = host.gateway_snapshot()
+  local revelation = launch_campaign("Revelation")
+  local reset_at = deadline(11)
+  local faith = launch_campaign("Faith")
+  host.tick(reset_at - host.millis())
+  assert(host.task_live(revelation) and host.task_live(faith) and host.gateway_snapshot() == gateway,
+         "The competing observations did not defer together")
+  assert(faith_cues(false) == 0)
+  local cursor = host.make_world_due()
+  host.tick(0)
+  assert(host.world_cursor() > cursor, "The world did not publish before the deferred pass")
+  assert(host.gateway_snapshot() == gateway, "A deferred Revelation reset escaped its selected order")
+  if rejected then
+    assert(host.task_live(revelation) and host.task_live(faith) and faith_cues(false) == 0)
+    assert(host.contains(host.diagnostic(), "Deferred campaign task dispatch failed"))
+  else
+    assert(not host.task_live(revelation) and not host.task_live(faith) and faith_cues(false) == 1)
+    assert(host.modal() and host.diagnostic() == "", "The retired Revelation slot was not skipped")
+  end
+  return nil
+end
+
+local function faith_first()
+  return deferred_campaign_order(false)
+end
+
+local function duplicate_deferred()
+  return deferred_campaign_order(true)
+end
+
+return {
+  play = play,
+  campaign_programs = campaign_programs,
+  reload_devices = reload_devices,
+  faith_first = faith_first,
+  duplicate_deferred = duplicate_deferred,
+}

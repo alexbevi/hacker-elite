@@ -1726,10 +1726,13 @@ CampaignTaskKind GameSession::pendingCampaignTaskKind(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry ? pendingCampaignTaskKind(*entry->task) : CampaignTaskKind::None;
 }
-bool GameSession::hasPendingCampaignTasks() const {
-    return _tasks && std::ranges::any_of(_tasks->_entries, [](const auto &entry) {
-        return pendingCampaignTaskKind(*entry->task) != CampaignTaskKind::None;
-    });
+std::vector<TaskHandle> GameSession::pendingCampaignTasks() const {
+    std::vector<TaskHandle> pending;
+    if (_tasks)
+        for (const auto &entry : _tasks->_entries)
+            if (pendingCampaignTaskKind(*entry->task) != CampaignTaskKind::None)
+                pending.push_back(entry->record.handle);
+    return pending;
 }
 std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(TaskHandle handle, const ContentSet &content) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

@@ -622,7 +622,7 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
-    bool hasPendingCampaignTasks() const;
+    std::vector<TaskHandle> pendingCampaignTasks() const;
     CampaignTaskKind pendingCampaignTaskKind(TaskHandle handle) const;
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);

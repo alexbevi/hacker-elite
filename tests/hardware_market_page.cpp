@@ -44,7 +44,8 @@ struct WorkCounter final : Task {
 };
 
 void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-                              GameSession &session, const std::filesystem::path &root, bool custom, bool reload = false) {
+                              GameSession &session, const std::filesystem::path &root, bool custom,
+                              std::string_view singleScenario = {}) {
     using namespace Test::Scenario;
     auto &state = *session.state();
     const auto &gateway = state.gateway;
@@ -111,6 +112,11 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
             state.speed = number(args[0]);
             return {};
         }},
+        {"make_world_due", {}, Integer, [&](Args) {
+            state.worldNextUpdate = state.date - 1;
+            return std::int64_t(state.worldNextUpdate);
+        }},
+        {"world_cursor", {}, Integer, [&](Args) { return std::int64_t(state.worldNextUpdate); }},
         {"speed", {}, Integer, [&](Args) { return std::int64_t(state.speed); }},
         {"set_proximity", {Integer}, Nil, [&](Args args) -> ScriptValue {
             state.gateway.proximity = number(args[0]);
@@ -170,8 +176,8 @@ void installedProgramsJourney(SDL_Window &window, SDL_Renderer &renderer, const 
             return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state);
         }},
     };
-    if (reload) {
-        scenario("reload_devices", desktop, shared, 1000, bindings);
+    if (!singleScenario.empty()) {
+        scenario(std::string(singleScenario), desktop, shared, 1000, bindings);
     } else {
         const auto now = scenario("play", desktop, shared, 1000, bindings);
         scenario("campaign_programs", desktop, shared, now, bindings);
@@ -953,12 +959,26 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         GameSession reloaded;
         restore(reloaded);
         shared->developmentPacks = {base, root / "device-reload"};
-        installedProgramsJourney(window, renderer, *shared, reloaded, root, false, true);
+        installedProgramsJourney(window, renderer, *shared, reloaded, root, false, "reload_devices");
         shared->developmentPacks.clear();
     }
     GameSession devices;
     restore(devices);
     installedProgramsJourney(window, renderer, *shared, devices, root, custom);
+    if (!custom) {
+        auto original = std::move(shared->content);
+        for (const std::string_view name : {"faith-first", "duplicate-deferred"}) {
+            shared->content = std::make_unique<const ContentSet>(
+                ContentSet::load({base, root / "defer-both", root / name}, &shared->data));
+            const auto &selected = *shared->content;
+            auto opening = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
+            GameSession deferred;
+            deferred.publish(opening, selected);
+            installedProgramsJourney(window, renderer, *shared, deferred, root, false,
+                                     name == "faith-first" ? "faith_first" : "duplicate_deferred");
+        }
+        shared->content = std::move(original);
+    }
     gatewayLossJourney(window, renderer, *shared, profile, custom);
 }
 } // namespace

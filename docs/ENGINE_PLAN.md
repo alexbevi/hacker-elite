@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move deferred campaign task dispatch into Lua.**
-Give the pack the pending task observations and let it choose the service
-order before the next CPU cycle. Keep live handles and session authority
-inside checked host commands. Verify ordered delivery, task retirement and
-deferred work across a world publication.
+**Move the per-task campaign routing rule into the gameplay selection.**
+Faith purge and Revelation reset affect the simulation. Give their
+[per-task router](content/tasks.md#campaign-task-routing) a gameplay
+contract and include selected routing in the gameplay fingerprint.
+Preserve the world-publication gate, live CPU cursor, and cue order.
 
 ## Desktop and core simulation priorities
 

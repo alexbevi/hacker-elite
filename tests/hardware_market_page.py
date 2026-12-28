@@ -72,6 +72,36 @@ end}
         .replace("if world_pending or terminal then", 'if world_pending or terminal or (after_tick and kind == "revelation") then'),
         encoding="utf-8",
     )
+    defer_both = view_pack(root, model["version"], "defer-both", routing)
+    (defer_both / "layout.lua").write_text(
+        source.replace("handle(kind, world_pending, terminal)", "handle(kind, world_pending, terminal, after_tick)")
+        .replace("if world_pending or terminal then", "if world_pending or terminal or after_tick then"),
+        encoding="utf-8",
+    )
+    order_target = "tasks.campaign-deferred"
+    for name, last_slot in (("faith-first", 1), ("duplicate-deferred", 2)):
+        folder = root / name
+        order = gameplay_pack(folder)
+        order["id"] = "org.example." + name
+        order["requires"].append("campaign-deferred-v1")
+        order["dependencies"] = {"hacker-elite": model["version"]}
+        declaration = dict(model["behaviors"][order_target], script="scripts/flow.lua")
+        order["behaviors"] = {"dispatch": declaration}
+        order["replacements"] = {"hacker-elite:" + order_target: "dispatch"}
+        write_json(folder / "manifest.json", order)
+        (folder / declaration["script"]).write_text(f"""
+return {{dispatch = function(count)
+    if count == 2 then
+        assert(host.kind(1) == "revelation" and host.kind(2) == "faith")
+        host.visit(2)
+        host.visit({last_slot})
+    else
+        assert(count == 1)
+        host.visit(1)
+    end
+    return nil
+end}}
+""", encoding="utf-8")
     router_id = "task-window-routing"
     routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
     router = view_pack(root, model["version"], "device-router", router_id)

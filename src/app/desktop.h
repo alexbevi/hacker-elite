@@ -361,7 +361,8 @@ private:
     void serviceRevelationRelease();
     bool publishRevelationRelease();
     void serviceDeferredCampaignTasks();
-    void serviceCampaignTask(const TaskRecord &task, bool afterTick);
+    void serviceCampaignTask(TaskHandle task, bool afterTick);
+    bool _deferredCampaignFailed = false;
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);

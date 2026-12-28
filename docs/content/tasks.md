@@ -426,8 +426,9 @@ The selected [campaign task router](../../packs/hacker-elite/src/app/campaign_ta
 receives `handle(kind, world_pending, terminal, after_tick)` for live Faith
 and Revelation tasks with a pending observation. The inputs describe the
 checked task type, a pending background world update, an obituary, and
-whether the callback follows a CPU tick. The other call site visits the live
-task snapshot before CPU dispatch.
+whether the callback follows a CPU tick. The
+[deferred pass](#deferred-campaign-task-order) services pending observations
+before CPU dispatch.
 
 Return an empty string to defer, `apply-faith-tick` for `faith`, or
 `check-revelation-reset` for `revelation`. The default defers while the
@@ -436,6 +437,24 @@ before the next CPU cycle after world publication. The router has no host
 operations. C++ rejects incompatible or blocked operations and owns pending
 observations, task lifetime and checked publication. An invalid route reports
 a task failure and retires the task when the world gate is open.
+
+### Deferred campaign task order
+
+The selected
+[`hacker-elite:tasks.campaign-deferred`](../../packs/hacker-elite/src/game/software/campaign_deferred.lua)
+behavior requires `campaign-deferred-v1` and has no persistent schema.
+`dispatch(count) -> nil` receives a snapshot of pending observations
+as one-based slots in registry order. Before visiting a slot, the provider
+can read its `faith` or `revelation` kind with `host.kind(slot)`.
+Call `host.visit(slot)` once per slot to declare the complete service order.
+The bundled rule visits slots in snapshot order.
+
+Desktop validates the full order before servicing any task. It resolves
+each handle again because Faith can retire both itself and its target.
+Retired slots are skipped. The per-task router still decides whether each
+offered observation can run while world publication is pending. A rejected
+batch reports one task error and disables its deferred pass for this Desktop.
+The normal CPU callbacks still use the per-task router.
 
 ## Campaign task feedback
 

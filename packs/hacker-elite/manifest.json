@@ -70,6 +70,7 @@
     "gateway-revelation-v1",
     "revelation-launch-v1",
     "revelation-clock-v1",
+    "campaign-deferred-v1",
     "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
@@ -937,6 +938,14 @@
         "host_calls": 32768,
         "instructions": 500000,
         "heap_bytes": 8388608
+      }
+    },
+    "tasks.campaign-deferred": {
+      "script": "src/game/software/campaign_deferred.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 512 },
+      "exports": {
+        "dispatch": { "function": "dispatch", "arguments": ["integer"], "result": "nil" }
       }
     },
     "tasks.revelation-launch": {

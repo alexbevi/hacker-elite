@@ -4262,7 +4262,7 @@ void Desktop::update(std::uint32_t now) {
 
 void Desktop::tickTasks() {
     try {
-        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task, true); };
+        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task.handle, true); };
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
         else _session->updateTasks([this] { return _now; }, tutorialObservation(), afterTick);
     } catch (Debug::DiagnosticError &error) {
@@ -4366,13 +4366,55 @@ void Desktop::serviceRevelationRelease() {
 }
 
 void Desktop::serviceDeferredCampaignTasks() {
-    auto *tasks = live() ? _session->tasks() : nullptr;
-    if (!tasks || !_session->hasPendingCampaignTasks() || !tasks->active()) return;
-    for (const auto &task : tasks->snapshot()) serviceCampaignTask(task, false);
+    if (!live() || _deferredCampaignFailed) return;
+    auto pending = _session->pendingCampaignTasks();
+    if (pending.empty() || !_session->tasks()->active()) return;
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:tasks.campaign-deferred";
+    std::vector<TaskHandle> ordered;
+    ordered.reserve(pending.size());
+    try {
+        const auto &content = *_shared->content;
+        const auto rule = content.behavior(target);
+        if (!rule.requirements.contains("campaign-deferred-v1") || rule.declaration.stateSchema ||
+            !_session->usesGameplay(content))
+            throw std::runtime_error("Invalid deferred campaign task contract");
+        const auto slot = [&](auto args) -> TaskHandle & {
+            const auto index = std::get<std::int64_t>(args[0]);
+            if (index < 1 || std::uint64_t(index) > pending.size() || !pending[index - 1])
+                throw std::runtime_error("Invalid deferred campaign task slot");
+            return pending[index - 1];
+        };
+        const auto dispatcher = content.activate(target, {
+            {"kind", {Integer}, String, [&](auto args) -> ScriptValue {
+                const auto kind = _session->pendingCampaignTaskKind(slot(args));
+                return std::string(kind == CampaignTaskKind::Faith ? "faith" : "revelation");
+            }},
+            {"visit", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                ordered.push_back(std::exchange(slot(args), {}));
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{std::int64_t(pending.size())};
+        (void)std::get<std::monostate>(dispatcher->invoke("dispatch", args));
+        if (ordered.size() != pending.size())
+            throw std::runtime_error("Incomplete deferred campaign task order");
+    } catch (const std::exception &) {
+        record(target, "Deferred campaign task dispatch failed");
+        _taskFailure = true;
+        _deferredCampaignFailed = true;
+        return;
+    }
+
+    for (auto task : ordered) {
+        if (!live() || !_session->tasks()->active()) break;
+        serviceCampaignTask(task, false);
+    }
 }
-void Desktop::serviceCampaignTask(const TaskRecord &task, bool afterTick) {
+void Desktop::serviceCampaignTask(TaskHandle task, bool afterTick) {
     if (!live()) return;
-    const auto kind = _session->pendingCampaignTaskKind(task.handle);
+    const auto kind = _session->pendingCampaignTaskKind(task);
     if (kind == CampaignTaskKind::None) return;
     auto *tasks = _session->tasks();
     if (!tasks->active()) return;
@@ -4393,19 +4435,19 @@ void Desktop::serviceCampaignTask(const TaskRecord &task, bool afterTick) {
 
         if (operation == "check-revelation-reset") {
             diagnostic = "desktop.revelation-release";
-            if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
+            if (auto change = _session->prepareRevelationDestruction(task, *_shared->content)) {
                 publishGatewayDestruction(*change);
-                if (live()) tasks->remove(task.handle, TaskRetirement::Finished);
+                if (live()) tasks->remove(task, TaskRetirement::Finished);
             }
         } else {
             diagnostic = "desktop.faith";
-            faith = _session->applyFaithTick(task.handle);
+            faith = _session->applyFaithTick(task);
         }
     } catch (const std::exception &error) {
         record(diagnostic, error.what());
         _taskFailure = true;
         if (!worldPending && !terminal && tasks->active()) {
-            try { tasks->remove(task.handle, TaskRetirement::Failed); }
+            try { tasks->remove(task, TaskRetirement::Failed); }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
     }
