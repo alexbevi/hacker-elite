@@ -113,12 +113,11 @@ std::optional<PublicServicePage::ConnectionLanding> PublicServicePage::connectio
     case PublicServiceKind::Protovision:
     case PublicServiceKind::PlotPersonal: return {};
     }
-    if (!welcome.empty() && (requested == welcome || requested == "public-welcome")) {
-        if (requested == "public-welcome" && topicSite(kind))
-            return ConnectionLanding{Entry::Welcome, {}};
+    if (requested == "public-welcome" && topicSite(kind))
+        return ConnectionLanding{Entry::Welcome, {}};
+    if (!welcome.empty() && requested == welcome)
         return ConnectionLanding{Entry::Welcome, welcome};
-    }
-    if (!menu.empty() && (requested == menu || requested == "public-menu"))
+    if (!menu.empty() && requested == menu)
         return ConnectionLanding{kind == PublicServiceKind::Bank ? Entry::BankMenu : Entry::Menu, menu};
     return {};
 }

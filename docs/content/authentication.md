@@ -2202,7 +2202,8 @@ invoke admission and remains available after a rule failure. A rejected candidat
 never creates an active principal or a briefly visible connected target.
 
 An admitted map or quick-link dial asks the [game entry](runtime.md#game-entry)
-for its first screen. The [rejected dial policy](../../packs/hacker-elite/src/app/rejected_dial.lua)
+for its requested screen and resolves it through the selected landing view.
+The [rejected dial policy](../../packs/hacker-elite/src/app/rejected_dial.lua)
 instead receives `handle(outcome)` with `offline` or `private`, including
 on the account shortcut. It returns a registered form operation with no data
 source or parent. Desktop prepares the form, header and map before committing

@@ -88,16 +88,13 @@ RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession
                                                               std::string_view requested) {
     const auto site = requireSite(session, snapshot);
     const auto prefix = remoteSiteName(site) + ".";
-    const bool legacy = requested == "welcome" || requested == "userid";
-    auto operation = legacy ? prefix + std::string(requested) : std::string(requested);
-    const std::string_view route = operation;
-    const auto form = route.starts_with(prefix) ? route.substr(prefix.size()) : std::string_view{};
+    const auto form = requested.starts_with(prefix) ? requested.substr(prefix.size()) : std::string_view{};
     if (form != "welcome" && form != "userid")
         throw std::runtime_error("Unsupported connection landing for " + remoteSiteName(site));
     const auto entry = form == "welcome" ? Entry::Welcome : Entry::UserId;
     if (entry == Entry::UserId && session.highSecurityRequirements(snapshot))
         throw std::runtime_error("Cannot skip a required security challenge");
-    return {entry, site, std::move(operation)};
+    return {entry, site, std::string(requested)};
 }
 
 RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const GameSession &session, const SessionState &snapshot) {

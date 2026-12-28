@@ -344,6 +344,7 @@
     "userid-landing": {"script": "src/app/userid_landing.lua"},
     "authentication-return": {"script": "src/app/authentication_return.lua", "imports": ["challenge_list"]},
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
+    "remote-landing": {"script": "src/app/remote_landing.lua", "imports": ["remote_landings"]},
     "remote-landing-audio": {"script": "src/app/remote_landing_audio.lua"},
     "disconnect-notice": {"script": "src/app/disconnect_notice.lua"},
     "rejected-dial": {"script": "src/app/rejected_dial.lua"},

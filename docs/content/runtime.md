@@ -246,37 +246,37 @@ are private to the game pack.
 
 The site describes the dialled host. For example, `company-public` opens
 `company.public-welcome`, while `company` identifies its internal server.
-The choice grants no access. UserID cannot bypass a required challenge.
-Desktop prepares the page before committing the connection. Empty,
-incompatible or failed choices leave the previous page and route intact.
-Continuing or reloading a page never asks for a new landing. Rejected dials
-use the [rejection policy](authentication.md#connection-admission). An admitted
-account shortcut uses its own checked bank transition. Older entry packs may
-still return `about` or `menu` for `public-server`. Desktop resolves those
-names within the public-server form family. Older computer entry packs may
-still return `welcome` or `userid`. Desktop resolves either short name under
-the admitted site's key and rejects full operations for a different site.
-Older public service entry packs may still return `public-welcome` or
-`public-menu` when the admitted service supports the corresponding form.
-A direct public service operation stays selected when the page reloads.
-Protected sites also accept the short `password` token. The Mainframe accepts
-`challenges` through the [challenge selector](software.md#high-security-challenge-view).
-Gateway and phone entry replacements can still return `links` and `call`,
-respectively.
+After the entry returns a choice, the selected
+[landing view](../../packs/hacker-elite/src/app/remote_landing.lua) receives
+`handle(site, requested, legacy_challenges)`. The boolean reports whether
+the default entry has a replacement for the older Mainframe challenge
+selector. The selected view returns an empty string and calls
+`host.present(adapter, operation, audio)` exactly once to propose a landing.
 
-Once Desktop validates a map or quick-link landing, the
+The adapters are `computer`, `public-service`, `public-server`, `links`,
+`phone`, `password` and `challenges`. The bundled resolver expresses the
+site-scoped aliases for older entry packs, including `about`, `menu`,
+`welcome`, `userid`, `public-welcome`, `public-menu`, `links`, `call` and
+`password`. Topic sites use the `public-welcome` operation to delegate
+form selection. The `challenges` operation invokes the
+[legacy challenge selector](software.md#high-security-challenge-view).
+Full operation IDs select the registered form directly.
+
+Desktop checks the adapter and operation against the admitted destination.
+UserID requires that no challenge be pending. The selected form must
+prepare successfully before the connection is committed. An empty,
+incompatible or failed choice preserves the previous page and route.
+Rejected dials use the [rejection policy](authentication.md#connection-admission).
+An admitted account shortcut uses its own checked bank transition.
+
+After validation, the
 [landing audio policy](../../packs/hacker-elite/src/app/remote_landing_audio.lua)
-receives `handle(site, landing)`. It can request `host.cache(file)` with a
-canonical relative WAV name under `sounds/`, then returns an empty string.
-The audio policy receives the landing category even when the entry returns a
-registered operation ID. For example, `gateway.links` passes `links`,
-`phone.call` passes `call` and `mainframe.challenges` passes `challenges`.
-The default preloads `login.wav` for Welcome, UserID and Challenges.
-Desktop releases the staged requests after the connection and view publish.
-A rejected dial, invalid choice or failed view publishes no landing preloads.
-Continuing or reloading the page does not run the policy again. The audio
-policy receives the short `about` or `menu` name for public-server forms and
-`welcome` or `userid` for computer forms.
+receives `handle(site, landing)`, where `landing` is the selected audio
+category. It can request `host.cache(file)` with a canonical relative WAV
+name under `sounds/`, then returns an empty string. The default preloads
+`login.wav` for Welcome, UserID and Challenges. Desktop releases the staged
+requests after the connection and view publish. Continuing or reloading a
+page uses the published form's operation.
 
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.

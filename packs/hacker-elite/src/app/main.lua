@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
-local landings = (...).remote_landings
+local landings = (...).remote_landings.defaults
 local topics = (...).service_topics
 local startup = (...).startup
 local escape_only = { Escape = "escape" }

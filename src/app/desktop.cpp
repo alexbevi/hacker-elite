@@ -1826,82 +1826,85 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         return;
     }
     const auto site = connection.site;
-    const auto first = GameEntry::handle(*_shared->content, "connect", {"site", std::string(site.key)}, false);
-    const auto prepareLanding = [&](bool supported, std::string_view audioLanding = {}) {
-        if (!supported)
-            throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
-        const std::array<ScriptValue, 2> args{
-            std::string(site.key), audioLanding.empty() ? first : std::string(audioLanding),
-        };
-        const auto result = _shared->content->invokeView("hacker-elite:remote-landing-audio", "handle", args,
-                                                        {ViewAudio::cache(_sounds)});
-        if (!result.empty())
-            throw std::runtime_error("Remote landing audio must return an empty string");
+    const auto &content = *_shared->content;
+    const auto requested = GameEntry::handle(content, "connect", {"site", std::string(site.key)}, false);
+    const auto requireLanding = [&](bool valid) {
+        if (!valid) throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
+    };
+    constexpr std::string_view legacyPolicy = "hacker-elite:high-security-entry";
+    const auto &views = content.views();
+    const auto policy = views.find(legacyPolicy);
+    const bool legacyChallenges = site.kind == Destination::Mainframe &&
+        views.find(GameEntry::target)->second == GameEntry::target && policy != views.end() && policy->second != legacyPolicy;
+
+    struct Landing {
+        std::string adapter, operation, audio;
+    };
+    std::optional<Landing> landing;
+    const std::array<ScriptValue, 3> input{std::string(site.key), requested, legacyChallenges};
+    auto policyView = content.activateView("hacker-elite:remote-landing", {
+        {"present", {ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+         [&](std::span<const ScriptValue> args) -> ScriptValue {
+            if (landing) throw std::runtime_error("Connection requires exactly one landing");
+            landing = Landing{std::get<std::string>(args[0]), std::get<std::string>(args[1]), std::get<std::string>(args[2])};
+            return {};
+        }},
+    });
+    const auto result = std::get<std::string>(policyView->invoke("handle", input));
+    requireLanding(result.empty() && landing.has_value());
+
+    const auto &[adapter, operation, audio] = *landing;
+    const auto prepareAudio = [&] {
+        const std::array<ScriptValue, 2> args{std::string(site.key), audio};
+        const auto status = content.invokeView("hacker-elite:remote-landing-audio", "handle", args,
+                                               {ViewAudio::cache(_sounds)});
+        if (!status.empty()) throw std::runtime_error("Remote landing audio must return an empty string");
         _sounds.preparePublication();
     };
-    switch (site.kind) {
-    case Destination::VoicePhone: {
-        const auto operation = first == "call" ? VoicePhonePage::call : std::string_view(first);
-        prepareLanding(operation == VoicePhonePage::call, "call");
+    if (adapter == "phone") {
+        requireLanding(site.kind == Destination::VoicePhone && operation == VoicePhonePage::call);
+        prepareAudio();
         installVoicePhone(connection, operation);
-        return;
-    }
-    case Destination::Protovision:
-    case Destination::PlotPersonal: {
-        const auto operation = std::string(site.key) + ".password";
-        prepareLanding(first == operation || first == "password", "password");
+    } else if (adapter == "password") {
+        requireLanding((site.kind == Destination::Protovision || site.kind == Destination::PlotPersonal) &&
+                       operation == std::string(site.key) + ".password");
+        prepareAudio();
         installPasswordScreen(now, PreparedConnection{connection}, operation);
-        return;
-    }
-    case Destination::BankPublic:
-    case Destination::InterNic:
-    case Destination::StockMarket:
-    case Destination::PublicService: {
+    } else if (adapter == "public-service") {
         const auto kind = publicServiceKind(connection.candidate, connection.candidate.route.back());
-        const auto landing = kind ? PublicServicePage::connectionLanding(*kind, first) : std::nullopt;
-        if (!landing)
-            throw std::runtime_error("Unsupported connection landing for " + std::string(site.key));
-        prepareLanding(true, landing->entry == PublicServicePage::Entry::Welcome ? "public-welcome" : "public-menu");
-        installPublicService(now, {.entry = landing->entry, .operation = landing->operation, .transition = &connection});
-        return;
-    }
-    case Destination::Gateway: {
-        const auto operation = first == "links" ? LinkSource::saved : std::string_view(first);
-        prepareLanding(operation == LinkSource::saved, "links");
+        const bool admitted = site.kind == Destination::BankPublic || site.kind == Destination::InterNic ||
+                              site.kind == Destination::StockMarket || site.kind == Destination::PublicService;
+        const auto form = admitted && kind ? PublicServicePage::connectionLanding(*kind, operation) : std::nullopt;
+        requireLanding(form.has_value());
+        prepareAudio();
+        installPublicService(now, {.entry = form->entry, .operation = form->operation, .transition = &connection});
+    } else if (adapter == "links") {
+        requireLanding(site.kind == Destination::Gateway && operation == LinkSource::saved);
+        prepareAudio();
         installPublic(GatewayLinks{operation}, now, &connection);
-        return;
-    }
-    case Destination::PublicServer: {
-        constexpr std::string_view prefix = "public-server.";
-        auto operation = first.starts_with(prefix) ? first : std::string(prefix) + first;
-        prepareLanding(operation == PublicServerForm::about || operation == PublicServerForm::menu,
-                       std::string_view(operation).substr(prefix.size()));
-        installPublic(PublicServerForm::Route{std::move(operation)}, now, &connection);
-        return;
-    }
-    case Destination::Unavailable:
-    case Destination::LanMainServer:
-        throw std::runtime_error("Unknown connection destination");
-    case Destination::Mainframe: {
-        constexpr std::string_view operation = "mainframe.challenges";
-        constexpr std::string_view legacyPolicy = "hacker-elite:high-security-entry";
-        prepareLanding(first == operation || first == "challenges", "challenges");
-        const auto &views = _shared->content->views();
-        const auto policy = views.find(legacyPolicy);
-        const bool hasLegacyReplacement = views.find(GameEntry::target)->second == GameEntry::target &&
-            policy != views.end() && policy->second != legacyPolicy;
-        HighSecurityPage::FormRoute formRoute = operation;
-        if (first == "challenges" || hasLegacyReplacement)
-            formRoute = HighSecurityPage::ChallengeEntry::Connection;
-        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection}, formRoute);
-        return;
-    }
-    default: {
-        auto screen = RemoteComputerPage::Screen::connect(*_session, connection.candidate, first);
-        prepareLanding(true, screen.entry == RemoteComputerPage::Entry::Welcome ? "welcome" : "userid");
+    } else if (adapter == "public-server") {
+        requireLanding(site.kind == Destination::PublicServer &&
+                       (operation == PublicServerForm::about || operation == PublicServerForm::menu));
+        prepareAudio();
+        installPublic(PublicServerForm::Route{operation}, now, &connection);
+    } else if (adapter == "challenges") {
+        requireLanding(site.kind == Destination::Mainframe &&
+                       (operation == "mainframe.challenges" || operation == "challenges"));
+        HighSecurityPage::FormRoute route = operation == "challenges"
+            ? HighSecurityPage::FormRoute{HighSecurityPage::ChallengeEntry::Connection}
+            : HighSecurityPage::FormRoute{std::string_view(operation)};
+        prepareAudio();
+        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection}, route);
+    } else if (adapter == "computer") {
+        constexpr std::array loginSites{Destination::InternalServices, Destination::CompanyInternal, Destination::TestMachine,
+                                       Destination::FileServer, Destination::Academic, Destination::SocialSecurity,
+                                       Destination::Criminal};
+        requireLanding(std::ranges::find(loginSites, site.kind) != loginSites.end());
+        auto screen = RemoteComputerPage::Screen::connect(*_session, connection.candidate, operation);
+        prepareAudio();
         installComputer(now, std::move(screen), &connection);
-        return;
-    }
+    } else {
+        requireLanding(false);
     }
 }
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;

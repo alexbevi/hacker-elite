@@ -47,6 +47,19 @@ def fixtures(root, base):
             source.read_text(encoding="utf-8").replace('return "internic.public-menu"', f'return "{operation}"'),
             encoding="utf-8",
         )
+    for name, adapter, operation, audio in (
+        ("pack-landing-menu", "public-server", "public-server.menu", "menu"),
+        ("pack-landing-cross-site", "public-service", "bank.public-menu", "public-menu"),
+    ):
+        pack = view_pack(root, "0.1.0", name, "remote-landing")
+        (pack / "layout.lua").write_text(f"""
+local function select_landing(site, requested, legacy)
+  assert(site == "public-server" and requested == "public-server.about" and not legacy)
+  host.present("{adapter}", "{operation}", "{audio}")
+  return ""
+end
+return {{handle = select_landing}}
+""", encoding="utf-8")
     for name, site, landing, invalid in (
         ("arrival-audio", "public-server", "about", False),
         ("arrival-bad-audio", "public-server", "about", True),

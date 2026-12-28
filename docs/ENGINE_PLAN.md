@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move dial completion's landing selection into Lua.**
-Use the accepted destination facts and the registered landing operation to
-select the presentation. Keep connection admission and publication checks in
-the host. Exercise a changed landing and verify that an invalid selection
-preserves the previous connection and controls.
+**Move authenticated computer menu route selection into Lua.**
+Let the pack choose a registered menu operation from the current site and
+menu role. Preserve the checked source, principal and administration grant
+through publication. Exercise a replacement and a cross-site rejection.
 
 ## Desktop and core simulation priorities
 
