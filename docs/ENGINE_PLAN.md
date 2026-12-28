@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Give Lua music policy the published screen operation.**
-Pass the registered operation alongside the existing Frontend screen category.
-Let two pack-declared standalone startup forms choose different playlist
-behavior with pack edits alone. Retain native audio servicing, preserve the
-default cues and skip music decisions for rejected destinations.
+**Give Lua input policy the published screen operation.**
+Use the same operation identity as music so two forms in one category can
+choose different input routing. Keep SDL event delivery, focus and close
+enforcement in the host. Verify that a pack can change routing for one form
+without changing its sibling.
 
 ## Desktop and core simulation priorities
 

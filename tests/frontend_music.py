@@ -63,6 +63,21 @@ return {request = function(previous, current)
   return previous == "login" and current == "loading"
 end}
 """, encoding="utf-8")
+        tests = Path(__file__).parent
+        shutil.copytree(tests / "fixtures/view-packs/startup-form", root / "startup-form")
+        shutil.copyfile(tests / "lua/scenarios/frontend_music.lua", root / "frontend_music.lua")
+        by_operation = view_pack(root, "0.1.0", "operation-music", "frontend-music-request")
+        (by_operation / "layout.lua").write_text("""
+return {request = function(previous, current, previous_operation, operation)
+  assert(current == "menu")
+  if previous == "startup" then
+    assert(previous_operation == "" and (operation == "welcome" or operation == "notice"))
+    return operation == "notice"
+  end
+  assert(previous == "menu" and previous_operation == "welcome" and operation == "notice")
+  return true
+end}
+""", encoding="utf-8")
         reject = view_pack(root, "0.1.0", "reject-loading", "initial-loading")
         (reject / "layout.lua").write_text('error("rejected loading screen")', encoding="utf-8")
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}

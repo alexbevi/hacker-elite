@@ -206,7 +206,9 @@ void Frontend::reportMusicRequestFailure() {
 std::optional<Frontend::Screen> Frontend::pendingMusicScreen() const {
     if (!_musicRequestView) return {};
     const auto screen = activeScreen();
-    if (screen == _musicScreen || (screen == Screen::Login && !_loginPublished)) return {};
+    if (screen == Screen::Login && !_loginPublished) return {};
+    if (_musicScreen && screen == _musicScreen->category &&
+        screenOperation(screen) == _musicScreen->operation) return {};
     return screen;
 }
 
@@ -215,12 +217,15 @@ void Frontend::serviceMusic() {
     if (const auto screen = pendingMusicScreen()) {
         bool request = false;
         try {
-            const std::array<ScriptValue, 2> args{
-                std::string(_musicScreen ? screenName(*_musicScreen) : "startup"),
-                std::string(screenName(*screen)),
+            MusicScreen current{*screen, std::string(screenOperation(*screen))};
+            const std::array<ScriptValue, 4> args{
+                std::string(_musicScreen ? screenName(_musicScreen->category) : "startup"),
+                std::string(screenName(current.category)),
+                _musicScreen ? _musicScreen->operation : std::string{},
+                current.operation,
             };
             request = std::get<bool>(_musicRequestView->invoke("request", args));
-            _musicScreen = screen;
+            _musicScreen = std::move(current);
         } catch (const std::exception &) {
             reportMusicRequestFailure();
         }
@@ -1819,6 +1824,21 @@ Frontend::Screen Frontend::activeScreen() const {
     if (_loading) return Loading;
     if (_publicScreen) return Public;
     throw std::logic_error("Frontend has no active screen");
+}
+
+std::string_view Frontend::screenOperation(Screen screen) const {
+    using enum Screen;
+    switch (screen) {
+    case Terminal: return _terminal->form.operation();
+    case Desktop: return {};
+    case Boot: return _boot->operation();
+    case Menu: return _menu->form.operation();
+    case Login: return "login";
+    case Connection: return _connection->operation();
+    case Public: return _publicScreen->form.operation();
+    case Loading: return _loading->operation();
+    }
+    throw std::logic_error("Unknown frontend screen");
 }
 
 void Frontend::reportInputFailure() {

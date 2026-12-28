@@ -5,19 +5,25 @@ local function cases()
   return nil
 end
 
+local function request(previous, current, previous_operation, current_operation)
+  return host.music_request(previous, current, previous_operation or "", current_operation or "")
+end
+
 local function transitions()
-  assert(host.music_request("startup", "login"))
-  assert(host.music_request("startup", "loading"))
-  assert(host.music_request("loading", "login"))
-  assert(host.music_request("login", "loading"))
-  assert(host.music_request("desktop", "terminal"))
-  assert(host.music_request("login", "terminal"))
+  assert(request("startup", "login"))
+  assert(request("startup", "loading"))
+  assert(request("loading", "login"))
+  assert(request("login", "loading"))
+  assert(request("desktop", "terminal"))
+  assert(request("login", "terminal"))
   for _, screen in ipairs({"connection", "public", "boot", "desktop"}) do
-    assert(host.music_request("login", screen))
-    assert(host.music_request("startup", screen))
-    assert(not host.music_request("loading", screen))
+    assert(request("login", screen))
+    assert(request("startup", screen))
+    assert(not request("loading", screen))
   end
-  assert(not host.music_request("login", "menu"))
+  assert(not request("login", "menu", "login", "credits"))
+  assert(not request("menu", "menu", "welcome", "notice"))
+  assert(not request("terminal", "terminal", "ending", "report"))
   return nil
 end
 

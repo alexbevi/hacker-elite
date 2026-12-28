@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <atomic>
 #include <iostream>
@@ -155,6 +156,39 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         require(f.failed() && f.login() && !f.loading() && !f.menuMusic().selection() &&
                     f.audioOutput().musicFinished(),
                 "Recovery Login placeholder requested music after rejected startup");
+    }
+    for (const bool returning : {false, true}) {
+        auto custom = shared({"startup-form", "operation-music"});
+        const auto preferences = root / (returning ? "notice-preferences" : "welcome-preferences");
+        fs::create_directory(preferences);
+        custom->preferences.emplace(preferences);
+        if (returning) custom->preferences->setFirstTime(false);
+
+        Frontend frontend(*window, *renderer, *custom, 0);
+        const auto bytes = Detail::readFile(root / "frontend_music.lua", 65536);
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "frontend_music.lua", {
+            {"screen", {}, String, [&](Args) -> std::string {
+                return frontend.menu() ? std::string(frontend.menu()->form.operation()) : "";
+            }},
+            {"playing", {}, Boolean, [&](Args) {
+                return frontend.menuMusic().selection().has_value() && !frontend.audioOutput().musicFinished();
+            }},
+            {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
+            {"dialog", {}, Boolean, [&](Args) { return frontend.menu() && frontend.menu()->messages.visible(); }},
+            {"click", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+                require(frontend.menu(), "No music fixture form");
+                click(frontend, frontend.menu()->buttons, std::get<std::string>(args[0]).c_str(),
+                      static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+                return {};
+            }},
+            {"update", {Integer}, Nil, [&](Args args) -> ScriptValue {
+                frontend.update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+        });
+        std::get<std::monostate>(suite.invoke(returning ? "notice" : "welcome"));
     }
     const auto song = root / "music/bluevalley.uni", parked = root / "music/bluevalley.parked";
     const auto bytes = shared()->resources->read("music/bluevalley.uni");

@@ -77,6 +77,7 @@ private:
     };
     static std::string_view screenName(Screen screen);
     Screen activeScreen() const;
+    std::string_view screenOperation(Screen screen) const;
     InputRoute selectInputRoute(InputKind kind, Screen screen);
     void reportInputFailure();
     void deliverInput(Screen screen, const SDL_Event &event, std::uint32_t now);
@@ -187,7 +188,11 @@ private:
     OptionsPreferences _optionsPreferences;
     bool _audioPreferencesReady = false;
     bool _loginPublished = false;
-    std::optional<Screen> _musicScreen;
+    struct MusicScreen {
+        Screen category;
+        std::string operation;
+    };
+    std::optional<MusicScreen> _musicScreen;
     std::unique_ptr<ScriptProgram> _musicRequestView;
     GameSession _session;
     struct AutosaveResult {
