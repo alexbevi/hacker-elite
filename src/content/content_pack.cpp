@@ -206,7 +206,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     for (const auto &[id, entry] : behaviors.items()) {
         const auto label = context + " behavior '" + id + "'";
         if (!identifier(id, false)) fail(label, "invalid local behavior id");
-        fields(entry, {"script", "exports", "state_schema"}, label, {"limits"});
+        fields(entry, {"script", "exports", "state_schema"}, label, {"limits", "one_shot"});
         const auto script = text(entry.at("script"), label + " script", 240);
         if (!declaredScripts.insert(script).second) continue;
         if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
@@ -256,6 +256,13 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         }
         const auto &state = entry.at("state_schema");
         if (!state.is_null()) declaration.stateSchema = static_cast<std::uint32_t>(unsignedValue(state, UINT32_MAX, label + " state_schema"));
+        if (entry.contains("one_shot")) {
+            if (!entry.at("one_shot").is_boolean()) fail(label, "one_shot must be boolean");
+            declaration.oneShot = entry.at("one_shot").get<bool>();
+            if (declaration.oneShot && (declaration.stateSchema || declaration.exports.size() != 2 ||
+                !declaration.exports.contains("accepts") || !declaration.exports.contains("dispatch")))
+                fail(label, "one_shot requires a stateless event handler");
+        }
         if (entry.contains("limits")) {
             const auto &limits = entry.at("limits");
             fields(limits, {"heap_bytes", "instructions", "host_calls"}, label + " limits");
@@ -266,6 +273,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         if (!declaration.limits.valid()) fail(label, "limits exceed the supported ScriptProgram ranges");
         normalized[id] = {{"script", declaration.script}, {"exports", std::move(publicExports)}, {"state_schema", state},
             {"limits", {{"heap_bytes", declaration.limits.heapBytes}, {"instructions", declaration.limits.instructions}, {"host_calls", declaration.limits.hostCalls}}}};
+        if (declaration.oneShot) normalized[id]["one_shot"] = true;
         result.behaviors.emplace(id, std::move(declaration));
     }
     const auto &replacements = manifest.at("replacements");

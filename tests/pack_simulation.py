@@ -390,7 +390,7 @@ def follow_up(root):
         assert all(event.get("pack", {}).get("owner") != "dispatch-test" for event in queue["events"])
 
 
-def opening_pack(folder, owner, seed):
+def opening_pack(folder, owner, seed, *, one_shot=False):
     manifest = json.loads((delivery / "manifest.json").read_text())
     manifest.update(id=owner, title="Stateless opening fixture")
     manifest["requires"].append("pack-opening-events-v1")
@@ -409,6 +409,8 @@ def opening_pack(folder, owner, seed):
             },
         },
     }
+    if one_shot:
+        manifest["behaviors"]["events.pulse"]["one_shot"] = True
     folder.mkdir()
     (folder / "manifest.json").write_text(json.dumps(manifest))
     (folder / "seed.lua").write_text("return {seed=function(now) " + seed + "; return nil end}")
@@ -428,7 +430,7 @@ def opening_pack(folder, owner, seed):
 def opening_events(root):
     home = root / "stateless-opening"
     home.mkdir()
-    first = opening_pack(root / "open-first", "open-first", 'host.schedule("pulse", "once", now + 60)')
+    first = opening_pack(root / "open-first", "open-first", 'host.schedule("pulse", "once", now + 60)', one_shot=True)
     second = opening_pack(root / "open-second", "open-second", 'host.schedule("pulse", "repeat", now + 60)')
 
     def pending():
@@ -457,6 +459,12 @@ def opening_events(root):
     assert successor["sequence"] > repeated["sequence"]
     run(home, "save", second)
     assert pending() == [successor]
+
+    reject_home = root / "one-shot-profile"
+    reject_home.mkdir()
+    one_shot = opening_pack(root / "one-shot", "one-shot", 'host.schedule("pulse", "repeat", now + 60)', one_shot=True)
+    run(reject_home, "new", one_shot)
+    run(reject_home, "reject", one_shot)
 
     for name, statement in (
         ("invalid-payload", 'host.schedule("pulse", "invalid", now)'),

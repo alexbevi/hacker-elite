@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move one-shot event completion policy into the pack contract.**
-Start with hardware delivery and Gateway exchange. Let their event
-declarations specify consumption while the host verifies that the handler
-applied its required effect. Keep legacy handler and save compatibility.
-Check successful delivery, attempted recurrence and rollback of incomplete
-effects.
+**Declare one-shot completion for remaining native event families.**
+Apply the pack contract to Gateway seizure, person-legal events, bank robbery
+and plot scenes. Keep the checked effects and saved payload validation in
+C++. Verify that replacements cannot recur a consumed event or publish a
+candidate with an incomplete effect.
 
 ## Desktop and core simulation priorities
 

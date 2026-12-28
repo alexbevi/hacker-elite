@@ -24,6 +24,7 @@ struct BehaviorDeclaration {
     std::map<std::string, BehaviorExport, std::less<>> exports;
     std::optional<std::uint32_t> stateSchema;
     ScriptLimits limits;
+    bool oneShot = false;
 };
 
 struct ScriptSnapshot {

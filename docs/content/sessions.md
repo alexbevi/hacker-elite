@@ -2791,8 +2791,14 @@ declared target across provider changes. The behavior exports
 payload. Dispatch checks it again in a separate VM before invoking the
 handler. The handler may request one successor with
 `host.reschedule(date)`, which retains the owner, name and payload with a
-later deadline and a new insertion sequence. One-shot events consume their
-entry with the checked effect. Gateway delivery payloads have a 32 KiB JSON
+later deadline and a new insertion sequence. A stateless event declaration
+with `"one_shot": true` omits the reschedule operation. Replacements inherit
+the owning declaration's policy and may omit the field. Hardware warning,
+hardware installation, and Gateway exchange use this policy. Their checked
+effects must still complete before the due entry can be consumed. Save
+records keep the same event fields.
+
+Gateway delivery payloads have a 32 KiB JSON
 limit to fit the purchased definition. Bank robbery payloads have a 4 KiB limit to preserve escaped keys.
 Other event payloads retain the 1 KiB limit. Body 149 adds a structured
 `seizure` field to gateway seizure pack events. Body 150 adds a structured

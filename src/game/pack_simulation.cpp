@@ -83,7 +83,7 @@ std::string scheduledTarget(const PackEvent &event) {
     return event.owner + ":events." + event.name;
 }
 
-void checkScheduledEvent(const ContentSet &content, const PackEvent &event,
+bool checkScheduledEvent(const ContentSet &content, const PackEvent &event,
                          ScriptCancellation cancellation) {
     const auto target = scheduledTarget(event);
     const auto selected = content.behavior(target);
@@ -97,6 +97,7 @@ void checkScheduledEvent(const ContentSet &content, const PackEvent &event,
     auto rule = content.activate(target, {}, cancellation);
     const std::array<ScriptValue, 1> args{event.payload};
     require(std::get<bool>(rule->invoke("accepts", args, cancellation)));
+    return content.oneShotEvent(target);
 }
 
 struct SchedulingBehavior {
@@ -195,14 +196,15 @@ std::optional<std::uint32_t> dispatchPackEvent(
     }
     std::optional<std::uint32_t> successor;
     using enum ScriptKind;
-    actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
-        const auto date = std::get<std::int64_t>(args[0]);
-        require(!successor && date > event.date && date <= UINT32_MAX);
-        successor = static_cast<std::uint32_t>(date);
-        return {};
-    }});
     try {
-        checkScheduledEvent(content, *event.pack, cancellation);
+        if (!checkScheduledEvent(content, *event.pack, cancellation)) {
+            actions.push_back({"reschedule", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto date = std::get<std::int64_t>(args[0]);
+                require(!successor && date > event.date && date <= UINT32_MAX);
+                successor = static_cast<std::uint32_t>(date);
+                return {};
+            }});
+        }
         auto rule = content.activate(scheduledTarget(*event.pack), std::move(actions), cancellation);
         const std::array<ScriptValue, 3> args{event.pack->payload, std::int64_t(event.date), std::int64_t(now)};
         rule->invoke("dispatch", args, cancellation);

@@ -2498,7 +2498,8 @@
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "one_shot": true
     },
     "events.hardware-warning": {
       "script": "src/game/hardware/delivery_event.lua",
@@ -2506,7 +2507,8 @@
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "one_shot": true
     },
     "events.hardware-install": {
       "script": "src/game/hardware/delivery_event.lua",
@@ -2514,7 +2516,8 @@
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "one_shot": true
     },
     "events.mission-deadline": {
       "script": "src/game/missions/assignment_deadline_event.lua",

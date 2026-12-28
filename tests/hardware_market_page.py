@@ -241,7 +241,8 @@ end}}
         end
     }''', encoding="utf-8")
     for name, body in {
-        "install-handler-legacy": "host.apply()",
+        "install-handler-legacy": "assert(host.reschedule == nil); host.apply()",
+        "install-handler-recur": "host.apply(); host.reschedule(deadline + 60)",
         "install-handler-price": "host.install_hardware_order(host.order_kind(), host.order_amount(), host.order_price() + 1)",
         "install-handler-phase": "host.warn_hardware_order(host.order_kind(), host.order_amount(), host.order_price())",
         "install-handler-missing-notice": (
@@ -255,12 +256,13 @@ end}}
             replacement["requires"].append("hardware-install-notice-v1")
         event = "events.hardware-install"
         declaration = dict(base_manifest["behaviors"][event], script="scripts/flow.lua")
+        declaration.pop("one_shot", None)
         replacement["behaviors"] = {"event": declaration}
         replacement["replacements"] = {f"hacker-elite:{event}": "event"}
         write_json(pack / "manifest.json", replacement)
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
-            f'dispatch=function() {body}; return nil end}}', encoding="utf-8")
+            f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
     device_script = behavior_script(base, "gateway.devices").read_text()
     behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")

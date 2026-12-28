@@ -67,6 +67,7 @@ public:
     const std::string &canonical() const { return _canonical; }
     const std::string &sha256() const { return _sha256; }
     ResolvedBehavior behavior(std::string_view target) const;
+    bool oneShotEvent(std::string_view target) const;
     // Plain text in the selected provider's namespace or a direct dependency.
     CatalogSelection lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const;
     // Plain owner text for raw compatibility fields, before translation contributions.

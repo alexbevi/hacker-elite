@@ -877,7 +877,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             const auto checkpoint = shared->sessions->load(profile, content);
             require(checkpoint.has_value(), "Paid installation checkpoint is missing");
             for (const auto *handler : {"install-handler-legacy", "install-handler-price", "install-handler-phase",
-                                        "install-handler-missing-notice"}) {
+                                        "install-handler-missing-notice", "install-handler-recur"}) {
                 const auto replacement = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, replacement, profile, {}, {}, nullptr,
                                              shared->resources->reader());

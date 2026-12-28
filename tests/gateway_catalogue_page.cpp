@@ -655,7 +655,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto saved = diskSnapshot(home);
             for (const std::string_view handler : {"exchange-handler-legacy", "exchange-handler-observe",
                                                   "exchange-handler-mismatch", "exchange-handler-error",
-                                                  "exchange-handler-authored", "exchange-handler-foreign"}) {
+                                                  "exchange-handler-authored", "exchange-handler-foreign",
+                                                  "exchange-handler-recur", "exchange-handler-incomplete"}) {
                 const auto selected = ContentSet::load({base, root / handler}, &shared->data);
                 auto opened = prepareSession(*shared->sessions, selected, profile, {}, {}, nullptr, shared->resources->reader());
                 GameSession replay;

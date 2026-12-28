@@ -120,6 +120,8 @@ def variants(root, base):
         "exchange-handler-observe": "assert(host.exchange_cpu_limit() == 3 and host.exchange_memory_limit() == 40 "
                                     "and host.exchange_security_limit() == 2 and host.exchange_value() == 19000); " + deliver,
         "exchange-handler-mismatch": 'host.deliver_gateway_exchange(host.exchange_definition() .. " different")',
+        "exchange-handler-recur": deliver + "; host.reschedule(deadline + 60)",
+        "exchange-handler-incomplete": "",
         "exchange-handler-error": deliver + '; error("Ready interrupted")',
         "exchange-handler-authored": authored_delivery,
         "exchange-handler-foreign": authored_delivery.replace("org.example.flow:", "undeclared:"),
@@ -134,12 +136,14 @@ def variants(root, base):
             entries["messages"]["exchange.ready.subject"] = message("Your gateway is ready to exchange")
             write_json(catalog, entries)
         event = "events.gateway-exchange"
-        manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
+        declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
+        declaration.pop("one_shot", None)
+        manifest["behaviors"] = {"event": declaration}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
-            f'dispatch=function() {body}; return nil end}}', encoding="utf-8")
+            f'dispatch=function(_, deadline)\n{body}\nreturn nil end}}', encoding="utf-8")
     for name, entries in {
         "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
         "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},

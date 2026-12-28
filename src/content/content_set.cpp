@@ -16,6 +16,7 @@ namespace {
 }
 
 bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &provider) {
+    if (provider.oneShot && !target.oneShot) return false;
     for (const auto &[name, operation] : provider.exports) {
         (void)operation;
         if (!target.exports.contains(name)) return false;
@@ -201,6 +202,17 @@ ResolvedBehavior ContentSet::behavior(std::string_view target) const {
     const auto &pack = *providerPack(target).gameplay();
     const auto &provider = _providers.find(target)->second;
     return {provider, pack.behaviors.at(provider.substr(provider.find(':') + 1)), pack.requirements};
+}
+
+bool ContentSet::oneShotEvent(std::string_view target) const {
+    const auto colon = target.find(':');
+    const auto owner = _catalogs._packs.find(target.substr(0, colon));
+    if (owner == _catalogs._packs.end() || !owner->second.gameplay())
+        fail("unknown event owner for '" + std::string(target) + "'");
+    const auto &behaviors = owner->second.gameplay()->behaviors;
+    const auto event = behaviors.find(target.substr(colon + 1));
+    if (event == behaviors.end()) fail("unknown event '" + std::string(target) + "'");
+    return event->second.oneShot;
 }
 
 void ContentSet::authorizeCatalog(std::string_view target, std::string_view qualifiedId) const {
