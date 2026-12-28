@@ -21,7 +21,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Bank customer menu onto the shared form host](ENGINE_PLAN.md#next-checkpoint).
+- [Move Bank transfer and loan dialogs onto shared forms](ENGINE_PLAN.md#next-checkpoint).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

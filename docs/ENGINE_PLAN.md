@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Bank customer menu onto the shared form host.**
-Let the Lua menu choose the registered account, statement, transfer and
-public return destinations. Keep the current customer grant, permitted
-operations and atomic page handoff in the host. Exercise denied actions,
-replacement layouts and reload before removing the dedicated menu controller.
+**Move Bank transfer and loan dialogs onto shared forms.**
+Reuse editor, focus and replacement mechanics for transfers, borrowing and
+repayment. Give Lua the dialog routes and keep amount parsing and checked
+world transactions behind explicit commands. Check failed publication, F5
+with draft input and the return to the customer menu.
 
 ## Desktop and core simulation priorities
 

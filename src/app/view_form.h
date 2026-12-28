@@ -33,6 +33,7 @@ public:
         bool desktopForm = false;
         std::string snapshot{};
         Surface surface = Surface::Form;
+        std::function<std::vector<ScriptValue>(const ContentSet &)> values{};
     };
     struct Event {
         Engine::Input input;

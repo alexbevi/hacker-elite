@@ -16,6 +16,8 @@
 
 namespace HackerElite {
 namespace {
+constexpr std::string_view bankCustomerMenu = "bank.customer-menu";
+
 bool ownsConnectionAnalysis(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
 }
@@ -123,60 +125,103 @@ struct Desktop::HostedForm final : PanePresentation {
 
     Desktop &desktop;
     std::optional<Registration> registration;
+    std::optional<BankMenuAccess> bank;
     std::vector<std::string> route;
     std::uint64_t revision = 0, access = 0;
     bool started = false;
     std::optional<ViewForm::Event> pending;
+    std::optional<BankNavigation> bankRequest;
     std::optional<std::string> error;
     ViewForm form;
     std::optional<ViewForm::Model> returnTo;
     bool failed = false;
 
     HostedForm(Desktop &owner, const ContentSet &content, ViewForm::Model model,
-               std::optional<Registration> scope = {})
-        : desktop(owner), registration(scope),
+               std::optional<Registration> scope = {}, std::optional<BankMenuAccess> menu = {})
+        : desktop(owner), registration(scope), bank(menu),
           route(scope ? owner._session->state()->route : std::vector<std::string>{}),
           revision(scope ? owner._session->revision() : 0),
           form(*owner._renderer, *owner._shared, content, owner._buttons, owner._messages,
                std::move(model), [this](ViewForm::Event event) {
-                   if (!registration || interactive()) pending = std::move(event);
+                   if (bank) activateBank(event);
+                   else if (!registration || interactive()) pending = std::move(event);
                }) {}
 
     void start() noexcept {
         access = desktop._session->remoteAccessEpoch();
         started = true;
     }
-    bool current() const {
+    bool scoped() const { return registration || bank; }
+    bool authorized() const {
+        if (bank) return started && (!bank->customer || desktop.bankAvailable());
         if (!registration) return true;
         const auto &session = *desktop._session;
         const auto *state = session.state();
         return started && state && state->connected && state->route == route &&
-            session.revision() == revision && session.remoteAccessEpoch() == access &&
-            std::ranges::all_of(form.registrations(), [this](const auto &button) {
-                return desktop._buttons.contains(button);
-            });
+            session.revision() == revision && session.remoteAccessEpoch() == access;
     }
-    bool interactive() const { return current() && !desktop._messages.visible() && !pending; }
+    bool registered() const {
+        return std::ranges::all_of(form.registrations(), [this](const auto &button) {
+            return desktop._buttons.contains(button);
+        });
+    }
+    bool current() const { return authorized() && (!scoped() || registered()); }
+    bool interactive() const { return current() && !failed && !desktop._messages.visible() && !pending && !bankRequest; }
+    bool activateBank(const ViewForm::Event &event) {
+        if (!interactive()) return false;
+        try {
+            const auto result = form.handle(event, {bank->customer, bank->manageAccount, bank->readAccount, bank->readStatement});
+            if (result.command) bankRequest = Desktop::bankMenuAction(*bank, *result.command);
+            return result.handled;
+        } catch (const std::exception &why) {
+            error = why.what();
+            return true;
+        }
+    }
+    bool bankKey(const SDL_Event &event) {
+        return event.type == SDL_EVENT_KEY_DOWN &&
+            event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer)) &&
+            activateBank({{"key", SDL_GetKeyName(event.key.key)}, event.key.repeat});
+    }
+    std::optional<BankNavigation> takeBankRequest() {
+        auto request = std::exchange(bankRequest, {});
+        return current() && !failed ? std::move(request) : std::nullopt;
+    }
+    void showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+        form.showError(title, body, now);
+    }
     void event(const SDL_Event &event) {
         if (interactive()) form.event(event);
         else desktop._buttons.event(*desktop._renderer, event);
     }
     void update(std::uint32_t now) {
-        if (!registration || !current()) return;
+        if (!scoped() || failed || !authorized()) return;
+        if (!registered()) {
+            if (bank) {
+                failed = true;
+                bankRequest.reset();
+                error = "Bank registrations changed";
+            }
+            return;
+        }
         try { form.update(now); }
         catch (const std::exception &why) { error = why.what(); }
     }
     void reload(const ContentSet &content, std::uint32_t now) {
-        if (registration && !interactive()) throw std::logic_error("Registration is unavailable");
+        if (scoped() && !interactive()) throw std::logic_error("Form is unavailable");
         form.reload(content, now);
     }
     std::optional<ViewForm::Event> takeRequest() {
         auto event = std::exchange(pending, {});
         return current() ? std::move(event) : std::nullopt;
     }
-    std::vector<std::shared_ptr<Button>> registrations() const override { return form.registrations(); }
+    std::vector<std::shared_ptr<Button>> registrations() const override {
+        auto controls = form.registrations();
+        std::erase_if(controls, [this](const auto &button) { return !desktop._buttons.contains(button); });
+        return controls;
+    }
     bool animating() const override { return !failed && current() && form.animating(); }
-    void draw() override { if (current()) form.draw(); }
+    void draw() override { if (current() && !(bank && failed)) form.draw(); }
 };
 struct Desktop::Disconnection {
     SessionState candidate;
@@ -487,7 +532,7 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
         return;
     _navigationFailed = true;
     retireDialler();
-    if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration) gateway->failed = true;
+    if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->scoped()) gateway->failed = true;
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"),
@@ -981,7 +1026,7 @@ void Desktop::prepareAccountRegistration(HostedForm &registration, const ViewCom
     };
     if (command.name == "continue" && scope.confirmed) {
         if (bank) {
-            destination(BankMenu::operation);
+            destination(bankCustomerMenu);
             installCustomerBank(_now);
         } else {
             const auto route = destination("stock-market.menu");
@@ -1252,7 +1297,11 @@ void Desktop::handleAction(const FinanceAccountAction &action, FailureRoute &fai
     }
 }
 void Desktop::handleAction(BankAction action, FailureRoute &failure) {
+    handleAction(BankNavigation{action}, failure);
+}
+void Desktop::handleAction(const BankNavigation &navigation, FailureRoute &failure) {
     using enum BankAction;
+    const auto action = navigation.action;
     failure = FailureRoute::Bank;
     if (!bankAvailable()) {
         showNavigationMessage("desktop.destination.unavailable", MessageOwner::Bank);
@@ -1261,20 +1310,20 @@ void Desktop::handleAction(BankAction action, FailureRoute &failure) {
     switch (action) {
     case Leave:
         if (_bankCustomer) {
-            installPublicService(_now);
+            installPublicService(_now, {.operation = navigation.operation});
             return;
         }
         break;
     case Account:
     case ReturnToMenu:
-        installBankPage(action, _now);
+        installBankPage(action, _now, navigation.operation);
         return;
     case Statement:
     case Transfer:
     case Borrow:
     case Repay:
         if (_bankCustomer) {
-            installBankPage(action, _now);
+            installBankPage(action, _now, navigation.operation);
             return;
         }
         break;
@@ -1448,17 +1497,41 @@ bool Desktop::BankCustomerAccess::current(GameSession &session) const {
            session.remoteAccessEpoch() == epoch && !model->route.empty() && model->route.back() == bank &&
            identity && *identity == principal;
 }
-BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
-                                            SessionAuthentication *pending) {
+Desktop::BankMenuAccess Desktop::customerMenuAccess(SessionAuthentication *pending) {
     const auto permits = [&](RemoteOperation operation) {
         return pending ? _session->permitsRemote(*pending, operation) : _session->permitsRemote(operation);
     };
     return {permits(RemoteOperation::ReadBankAccount), permits(RemoteOperation::ManageBankAccount),
-            permits(RemoteOperation::ReadBankStatement), [session = _session, scope] { return scope->current(*session); }};
+            permits(RemoteOperation::ReadBankStatement), true};
 }
-std::unique_ptr<BankMenu> Desktop::prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access) {
-    return std::make_unique<BankMenu>(*_renderer, *_shared, _buttons, _messages, bank, now, std::move(access),
-                                      selectedView(BankMenu::operation));
+Desktop::BankNavigation Desktop::bankMenuAction(const BankMenuAccess &access, const ViewCommand &command) {
+    using enum BankAction;
+    const auto matches = [&](std::string_view operation) {
+        return command.argument.empty() || command.argument == operation;
+    };
+    if (access.manageAccount) {
+        if (command.name == "unavailable" && command.argument.empty()) return {Unavailable};
+        if (command.name == "account" && access.readAccount && matches(bankOverviewOperation))
+            return {Account, command.argument};
+        if (access.customer) {
+            if (command.name == "statement" && access.readStatement && matches("bank.statement.read"))
+                return {Statement, command.argument};
+            if (command.name == "transfer" && matches(BankTransferPage::operation))
+                return {Transfer, command.argument};
+            if (command.name == "done" && matches("bank.public-menu"))
+                return {Leave, command.argument};
+        }
+    }
+    throw std::runtime_error("Invalid bank menu destination");
+}
+std::unique_ptr<Desktop::HostedForm> Desktop::prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access) {
+    ViewForm::Model model{std::string(bankCustomerMenu), bank.address, {}, {}, now};
+    model.values = [label = bank.owner, locale = _shared->locale, access](const ContentSet &content) -> std::vector<ScriptValue> {
+        return {formatSessionText(content, locale, label), access.customer, access.manageAccount,
+                access.readAccount, access.readStatement};
+    };
+    const auto *views = selectedView(bankCustomerMenu);
+    return std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model), std::nullopt, access);
 }
 void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
     prepareNavigationPublication();
@@ -1481,7 +1554,7 @@ void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *auth
 
     auto scope = std::make_shared<BankCustomerAccess>(
         BankCustomerAccess{_session->state()->route.back(), *principal, _session->revision()});
-    auto access = customerMenuAccess(scope, authentication);
+    auto access = customerMenuAccess(authentication);
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -1517,7 +1590,7 @@ bool Desktop::bankAvailable() const {
     const auto &model = *_session->state();
     return model.connected && !model.route.empty() && model.route.back() == _bankAccess->bank;
 }
-void Desktop::installBankPage(BankAction action, std::uint32_t now) {
+void Desktop::installBankPage(BankAction action, std::uint32_t now, std::string_view operation) {
     prepareNavigationPublication();
     if (!bankAvailable())
         throw std::runtime_error("Bank grant changed before page publication");
@@ -1535,7 +1608,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    std::unique_ptr<BankMenu> menu;
+    std::unique_ptr<HostedForm> menu;
     std::unique_ptr<SnapshotForm> account;
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
@@ -1546,12 +1619,12 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
         transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                                       selectedView(BankTransferPage::operation));
+                                                       selectedView(operation.empty() ? BankTransferPage::operation : operation));
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
                                                     LogScreenSource::BankStatement, nullptr, nullptr,
-                                                    [this](std::string_view route) { return selectedView(route); });
+                                                    [this](std::string_view route) { return selectedView(route); }, operation);
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
@@ -1561,10 +1634,10 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
             remote = snapshot->reference;
         }
         account = prepareBankOverview(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(bankOverviewOperation));
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(operation.empty() ? bankOverviewOperation : operation));
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
-                               customer ? customerMenuAccess(customer) : BankMenuAccess{});
+                               customer ? customerMenuAccess() : BankMenuAccess{});
     }
     clearRemote();
     _bankAccess = std::move(access);
@@ -1656,8 +1729,7 @@ void Desktop::installBank(Connection &connection, std::uint32_t now) {
     if (const auto *identity = connection.change.bankIdentity()) {
         customer = std::make_shared<BankCustomerAccess>(
             BankCustomerAccess{access.bank, identity->principal, _session->revision()});
-        permissions = {identity->readAccount, identity->manageAccount, identity->readStatement,
-                       [session = _session, customer] { return customer->current(*session); }};
+        permissions = {identity->readAccount, identity->manageAccount, identity->readStatement, true};
     }
     auto menu = prepareBankMenu(*host, now, std::move(permissions));
     _session->commitConnection(connection.change);
@@ -1854,6 +1926,10 @@ Desktop::HostedForm *Desktop::ActiveRemotePage::registration() const {
     auto *form = get<HostedForm>();
     return form && form->registration ? form : nullptr;
 }
+Desktop::HostedForm *Desktop::ActiveRemotePage::bankMenu() const {
+    auto *form = get<HostedForm>();
+    return form && form->bank ? form : nullptr;
+}
 std::string_view Desktop::ActiveRemotePage::kind() const {
     return std::visit([](const auto &page) -> std::string_view {
         using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
@@ -1872,9 +1948,12 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, RemoteComputerPage>) return "remote-computer";
         else if constexpr (std::is_same_v<Page, PublicServicePage>) return page->isContact() ? "company-contacts" : "public-service";
         else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
-        else if constexpr (std::is_same_v<Page, BankMenu>) return "bank-menu";
         else if constexpr (std::is_same_v<Page, SnapshotForm>) return "bank-account";
-        else if constexpr (std::is_same_v<Page, HostedForm>) return page->registration ? "account-registration" : "gateway-form";
+        else if constexpr (std::is_same_v<Page, HostedForm>) {
+            if (page->registration) return "account-registration";
+            if (page->bank) return "bank-menu";
+            return "gateway-form";
+        }
         else if constexpr (std::is_same_v<Page, PublicServerForm>) return "public-form";
         else {
             static_assert(std::is_same_v<Page, std::monostate>);
@@ -1901,6 +1980,8 @@ void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     }, _page);
 }
 Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(const SDL_Event &event, std::uint32_t now) {
+    if (auto *bank = bankMenu())
+        return bank->bankKey(event) ? EventResult::Handled : EventResult::Unhandled;
     if (auto *service = get<PublicServicePage>(); service && service->isContact() && event.type == SDL_EVENT_KEY_DOWN)
         return service->event(event, now) ? EventResult::Handled : EventResult::Unhandled;
     auto *page = dynamic_cast<RemotePageInput *>(presentation<PanePresentation>(_page));
@@ -2710,6 +2791,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *gateway = _remotePage.get<HostedForm>()) {
+            if (gateway->bank && !bankAvailable()) return false;
             reload(*gateway, gateway->registration ? gateway->registration->entry() : gateway->form.operation());
         } else if (auto *page = publicPage()) {
             reload(*page, page->form.operation());
@@ -2719,8 +2801,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*password, password->routeName());
         } else if (auto *service = publicService(); service && !service->routeName().empty()) {
             reload(*service, service->routeName());
-        } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
-            reload(*bank, BankMenu::operation);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
             reload(*account, bankOverviewOperation);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
@@ -3301,7 +3381,7 @@ void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
 void Desktop::updateGatewayForm(std::uint32_t now) {
     if (_navigationFailed) return;
     try {
-        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration) gateway->form.update(now);
+        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->scoped()) gateway->form.update(now);
     } catch (const std::exception &why) {
         navigationFailure(why, now);
     }
@@ -3326,7 +3406,7 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
     static constexpr DesktopOperation<RequestDelivery> operations[]{
         {"gateway-form", [](Desktop &d, std::uint32_t now) {
             auto *gateway = d._remotePage.get<HostedForm>();
-            if (!gateway || gateway->registration) return;
+            if (!gateway || gateway->scoped()) return;
             if (auto event = gateway->takeRequest()) d.request(*event, now);
         }},
         {"voice-analysis", [](Desktop &d, std::uint32_t now) {
@@ -3571,10 +3651,13 @@ void Desktop::prepareRequestOrder(const ContentSet &content) {
         }},
         {"bank-menu", [](Desktop &d, std::uint32_t now) {
             if (auto *bank = d.bankMenu()) {
-                if (auto error = bank->takeError(now))
+                if (auto error = std::exchange(bank->error, {})) {
+                    const auto &catalogs = d._shared->content->catalogs();
+                    bank->showMessage(catalogs.lookup(d._shared->locale, "hacker-elite:ui.action.failed.title"),
+                                      catalogs.lookup(d._shared->locale, "hacker-elite:ui.action.failed.body"), now);
                     d.record("desktop.bank-menu", *error);
-                if (auto action = bank->takeRequest())
-                    d.request(*action, now);
+                }
+                if (auto action = bank->takeBankRequest()) d.request(*action, now);
             }
         }},
         {"bank-account", [](Desktop &d, std::uint32_t now) {
@@ -4126,7 +4209,7 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
 
     switch (slot) {
     case EarlyRemoteForm::PublicForm:
-        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->registration)
+        if (auto *gateway = _remotePage.get<HostedForm>(); gateway && !gateway->scoped())
             return deliver("gateway-form", [&] {
                 gateway->form.event(event);
                 return true;
@@ -5200,8 +5283,6 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = service->observation();
     } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
         page = phone->tutorialObservation();
-    } else if (const auto *bank = bankMenu()) {
-        page = bank->observation();
     } else if (const auto *account = bankAccount()) {
         page = account->observation();
     } else if (const auto *payment = _remotePage.get<BankTransferPage>()) {

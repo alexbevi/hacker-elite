@@ -3,6 +3,12 @@ local menu = (...).menu
 local prefix = "hacker-elite:desktop.bank.menu."
 local options = {"account", "statement", "transfer", "loans", "done"}
 local controls = {title = "bank_maintitle", subtitle = "bank_subtitle"}
+local operations = {
+  account = "bank.account-overview",
+  statement = "bank.statement.read",
+  transfer = "bank.payment",
+  done = "bank.public-menu",
+}
 
 function controls.row(address, row, index)
   return "bank_icon" .. index, "bank_option" .. index
@@ -25,7 +31,7 @@ end
 local function handle(state, action, customer, manage, account, statement)
   local target = destination(action, customer, manage, account, statement)
   if not target then return "" end
-  host.command(target, "")
+  host.command(target, operations[target] or "")
   return state
 end
 

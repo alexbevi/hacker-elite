@@ -8,7 +8,6 @@
 #include "game/game_session.h"
 #include "app/bank_account.h"
 #include "app/bank_transfer_page.h"
-#include "app/bank_menu.h"
 #include "app/voice_phone_page.h"
 #include "app/voice_analysis_page.h"
 #include "ui/button_flash.h"
@@ -134,18 +133,26 @@ private:
         std::uint64_t revision, epoch = 0;
         bool current(GameSession &session) const;
     };
+    enum class BankAction { Account, Statement, Transfer, Unavailable, Leave, ReturnToMenu, Borrow, Repay };
+    struct BankMenuAccess {
+        bool readAccount = true, manageAccount = true, readStatement = true, customer = false;
+    };
+    struct BankNavigation {
+        BankAction action;
+        std::string operation{};
+    };
+    static BankNavigation bankMenuAction(const BankMenuAccess &access, const ViewCommand &command);
     bool accountAvailable() const;
     bool bankAvailable() const;
-    void installBankPage(BankAction action, std::uint32_t now);
+    void installBankPage(BankAction action, std::uint32_t now, std::string_view operation = {});
     bool matchesAccount(const AccountIdentity &identity) const;
     Connection prepareDialDisconnect();
     void startAccountDial(FailureRoute &failure);
     Connection prepareAccountConnection();
     void installBank(Connection &connection, std::uint32_t now);
     void installCustomerBank(std::uint32_t now, SessionAuthentication *authentication = nullptr);
-    BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
-                                      SessionAuthentication *pending = nullptr);
-    std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
+    BankMenuAccess customerMenuAccess(SessionAuthentication *pending = nullptr);
+    std::unique_ptr<HostedForm> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
     void preparePresentationUpdate(const ContentSet &content);
     bool remoteUpdatesFirst();
@@ -209,7 +216,7 @@ private:
                                            PublicServicePage::Request,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            OpenUserId, AgentRegistration,
-                                           RemoteOperation, RemoteMenuReturn, BankAction, FinanceAccountAction>;
+                                           RemoteOperation, RemoteMenuReturn, BankAction, BankNavigation, FinanceAccountAction>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
@@ -229,6 +236,7 @@ private:
     void handleAction(RemoteOperation operation, FailureRoute &failure);
     void handleAction(RemoteMenuReturn action, FailureRoute &failure);
     void handleAction(BankAction action, FailureRoute &failure);
+    void handleAction(const BankNavigation &navigation, FailureRoute &failure);
     void handleAction(const FinanceAccountAction &action, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void stageAuthenticationCue(std::string_view method, std::string_view site);
@@ -502,6 +510,7 @@ private:
             return {};
         }
         HostedForm *registration() const;
+        HostedForm *bankMenu() const;
         void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
@@ -528,7 +537,7 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
+                     std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>,
                      std::unique_ptr<SnapshotForm>,
                      std::unique_ptr<HostedForm>, std::unique_ptr<PublicServerForm>> _page;
     };
@@ -540,7 +549,7 @@ private:
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     FilteredList *linksPage() const { return _remotePage.get<FilteredList>(); }
-    BankMenu *bankMenu() const { return _remotePage.get<BankMenu>(); }
+    HostedForm *bankMenu() const { return _remotePage.bankMenu(); }
     SnapshotForm *bankAccount() const { return _remotePage.get<SnapshotForm>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;

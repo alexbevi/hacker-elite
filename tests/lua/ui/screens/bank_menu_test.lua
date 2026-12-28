@@ -8,11 +8,18 @@ local function cases()
   return nil
 end
 
-local function expect(action, target, customer, manage, account, statement)
+local operations = {
+  account = "bank.account-overview",
+  statement = "bank.statement.read",
+  transfer = "bank.payment",
+  done = "bank.public-menu",
+}
+
+local function expect(action, target, customer, manage, account, statement, operation)
   local state = host.open()
   local result = host.permissions(state, action, customer, manage, account, statement)
   if target then
-    assert(result == state and host.command() == target and host.argument() == "")
+    assert(result == state and host.command() == target and host.argument() == (operation or operations[target] or ""))
   else
     assert(result == "" and host.command() == "")
   end
@@ -49,7 +56,7 @@ local function legacy()
 end
 
 local function replacement()
-  expect("history", "statement", true, true, false, true)
+  expect("history", "statement", true, true, false, true, "")
   expect("statement", nil, true, true, false, true)
   return nil
 end

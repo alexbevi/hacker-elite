@@ -480,11 +480,15 @@ carry the three selected permissions. Login preflights the menu before
 publishing authentication.
 
 `handle(state, action, customer, manage, account, statement)` can request
-`account`, `statement`, `transfer`, `done` or `unavailable` with an empty argument.
-The [adapter](../../src/app/bank_menu.cpp) checks each command against the
-prepared permissions and live grant. Manage gates the whole menu. Account and
-Statement also require their respective read permissions. A denied row has
-dimmed text and icon with no action. Loans gives unavailable feedback. The
+`account`, `statement`, `transfer`, `done` or `unavailable`. The default
+menu sends `bank.account-overview`, `bank.statement.read`, `bank.payment`
+or `bank.public-menu` for the first four commands. It sends an empty argument
+for `unavailable`. Older views can still use empty arguments.
+
+The [shared form host](../../src/app/desktop.cpp) checks each command against
+the prepared permissions, the requested operation and the live grant. Manage
+gates the whole menu. Account and Statement also require their respective
+read permissions. A denied row has dimmed text and icon with no action. Loans gives unavailable feedback. The
 legacy route opens only Account and gives the same feedback for other rows.
 F5 preserves the grant, permissions and elapsed slide time. The last accepted
 provider is used again when a child page closes.

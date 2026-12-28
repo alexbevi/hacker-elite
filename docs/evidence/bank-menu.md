@@ -60,7 +60,7 @@ canonical credentials, the legacy current-account path and grant lifetime.
 The [menu](../../packs/hacker-elite/src/ui/screens/bank_menu.lua) formats the
 bank heading and chooses the five rows, tooltips and actions. The
 [shared widget](../../packs/hacker-elite/src/ui/widgets/menu.lua) reproduces
-the icon states and motion above. The [adapter](../../src/app/bank_menu.cpp)
+the icon states and motion above. The [Desktop form host](../../src/app/desktop.cpp)
 checks commands and prepares replacement controls before retiring the old
 page. Dialogs created by the menu retire with it. Desktop-owned dialogs
 remain independent.

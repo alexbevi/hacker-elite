@@ -113,7 +113,8 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     form.layout = ViewList::Layout::Form;
     if (initial) form = std::move(*initial);
     if (!_display) form.images = _model.retainedImages;
-    if (!_model.extra.empty()) form.extra = _model.extra;
+    if (_model.values) form.extra = _model.values(content);
+    else if (!_model.extra.empty()) form.extra = _model.extra;
     form.timed = _model.timed;
     form.diagram = _model.diagram;
     form.reservedPrefix = _model.reservedPrefix;

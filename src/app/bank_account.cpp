@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_account.h"
-#include "app/bank_menu.h"
 
 namespace HackerElite {
 namespace {
@@ -64,7 +63,7 @@ public:
     std::string_view address() const { return _account.bank; }
     std::vector<ScriptValue> input() const { return {_session.state()->speed > 0, _repay, _borrow}; }
     void validate(const ViewCommand &command) const {
-        if (command.name == "menu" && (command.argument.empty() || command.argument == BankMenu::operation))
+        if (command.name == "menu" && (command.argument.empty() || command.argument == "bank.customer-menu"))
             return;
         if (command.argument.empty() &&
             ((command.name == "repay" && _repay) || (command.name == "borrow" && _borrow)))
