@@ -136,6 +136,7 @@
     "plot-outbreak-release-v1",
     "membership-fee-v1",
     "membership-fee-notice-v1",
+    "membership-fee-effects-v1",
     "company-stock-v1",
     "company-growth-v1",
     "initialized-computers-v3",
@@ -2376,6 +2377,7 @@
     },
     "events.membership-fee": {
       "script": "src/game/world/membership_fee_event.lua",
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 2048},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}

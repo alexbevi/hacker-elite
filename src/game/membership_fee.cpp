@@ -73,8 +73,8 @@ std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t dat
     return static_cast<std::uint32_t>(next);
 }
 
-void collectMembershipFee(const ContentSet &content, SessionState &candidate,
-                          ScriptCancellation cancellation) {
+MembershipFeePlan::MembershipFeePlan(const ContentSet &content, const SessionState &candidate,
+                                     ScriptCancellation cancellation) {
     candidate.validate(content);
     require(candidate.actorWorld && candidate.financial && candidate.mail);
     const auto actors = candidate.actorWorld->order;
@@ -110,15 +110,12 @@ void collectMembershipFee(const ContentSet &content, SessionState &candidate,
     const auto debit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
         require(!settled[i].debited && hasAccount(i));
         settled[i].debited = true;
-        if (std::holds_alternative<PlayerActor>(actors[i]))
-            applyPlayerBalanceChange(content, candidate, -fee, receipt, cancellation);
-        else
-            debitPerson(candidate, std::get<PersonActor>(actors[i]).person, -fee, std::move(rawReceipt));
+        _effects.push_back({actors[i], Debit{fee, receipt, std::move(rawReceipt)}});
     };
     const auto notify = [&](std::size_t i, MailResponse notice) {
         require(!settled[i].notified);
         settled[i].notified = true;
-        appendActorNotice(candidate, actors[i], std::move(notice));
+        _effects.push_back({actors[i], std::move(notice)});
     };
 
     using enum ScriptKind;
@@ -177,6 +174,25 @@ void collectMembershipFee(const ContentSet &content, SessionState &candidate,
     invoking = true;
     const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
     (void)rule->invoke("collect", args, cancellation);
-    candidate.validate(content);
+}
+
+void MembershipFeePlan::applyNext(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    require(!finished());
+    const auto &effect = _effects[_next];
+    if (const auto *debit = std::get_if<Debit>(&effect.action)) {
+        if (std::holds_alternative<PlayerActor>(effect.actor))
+            applyPlayerBalanceChange(content, candidate, -debit->fee, debit->receipt, cancellation);
+        else
+            debitPerson(candidate, std::get<PersonActor>(effect.actor).person, -debit->fee, debit->rawReceipt);
+    } else {
+        appendActorNotice(candidate, effect.actor, std::get<MailResponse>(effect.action));
+    }
+    ++_next;
+    if (finished()) candidate.validate(content);
+}
+
+void collectMembershipFee(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    MembershipFeePlan plan(content, candidate, cancellation);
+    while (!plan.finished()) plan.applyNext(content, candidate, cancellation);
 }
 }

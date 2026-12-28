@@ -85,6 +85,21 @@ if __name__ == "__main__":
         replacement(root / "membership-split-error", model, fee_rule(duplicate, cadence=0), notice=True)
         replacement(root / "membership-error", model,
                     fee_rule(legacy_charge(125), 'error("private membership fixture failure")'))
+        partial = root / "membership-partial-event"
+        manifest = gameplay_pack(partial)
+        manifest["requires"].extend(["membership-fee-v1", "membership-fee-effects-v1"])
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        handler = copy.deepcopy(model["behaviors"]["events.membership-fee"])
+        handler["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"event": handler}
+        manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
+        write_json(partial / "manifest.json", manifest)
+        (partial / handler["script"]).write_text(
+            'return {accepts=function(payload) return payload == "" end, '
+            'dispatch=function(_, date) assert(host.prepare_membership_fee() > 1); '
+            'host.apply_membership_fee_effect(); host.reschedule(host.membership_fee_deadline(date)) end}',
+            encoding="utf-8",
+        )
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",
             "membership-fee.receipt": "Localized membership receipt",

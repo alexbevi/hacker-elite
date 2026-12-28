@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "game/mail_response.h"
 #include "game/session_state.h"
 
 namespace HackerElite {
@@ -8,7 +9,27 @@ inline constexpr std::string_view membershipFeeTarget = "hacker-elite:world.memb
 bool membershipFeeFactsKnown(const SessionState &state);
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation = {});
-// The world update owns the candidate and discards it on failure.
+class MembershipFeePlan {
+public:
+    MembershipFeePlan(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation);
+    std::size_t size() const { return _effects.size(); }
+    bool finished() const { return _next == _effects.size(); }
+    void applyNext(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);
+
+private:
+    struct Debit {
+        std::int32_t fee;
+        SessionText receipt;
+        std::string rawReceipt;
+    };
+    struct Effect {
+        SessionActorReference actor;
+        std::variant<Debit, MailResponse> action;
+    };
+
+    std::vector<Effect> _effects;
+    std::size_t _next = 0;
+};
 void collectMembershipFee(const ContentSet &content, SessionState &candidate,
                           ScriptCancellation cancellation = {});
 }

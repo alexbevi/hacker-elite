@@ -7,7 +7,9 @@ end
 
 local function collect_and_reschedule()
   local deadline, successor = 3661, 2595661
-  host.expect_call("collect_membership_fee")
+  host.expect_count("prepare_membership_fee", 2)
+  host.expect_call("apply_membership_fee_effect")
+  host.expect_call("apply_membership_fee_effect")
   host.stub_index_integer("membership_fee_deadline", deadline, successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 10)

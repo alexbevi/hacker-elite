@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move membership-fee settlement orchestration into the Lua event handler.**
-Let the pack choose the charge and notification using the prepared account
-facts. Preserve atomic balance, mail and recurring deadline publication
-through save and restore.
+**Move offer-expiry effects into the Lua event handler.**
+Let the pack apply the prepared board and housekeeping effects through
+checked operations. Preserve effect order, queue deadlines and rollback
+when a rule or successor fails.
 
 ## Desktop and core simulation priorities
 

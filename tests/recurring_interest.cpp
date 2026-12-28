@@ -647,6 +647,15 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             require(duplicate.encoded() == beforeDuplicate && disk(insolvent.home) == saved,
                     "A duplicate notice published a debit, notice or successor");
 
+            Fixture partial(*shared, {base, root / "membership-partial-event"}, insolvent.home, false);
+            auto &incomplete = *partial.session->state();
+            incomplete.date = due + 1;
+            incomplete.worldNextUpdate = due;
+            const auto beforePartial = partial.encoded();
+            rejects([&] { (void)partial.session->prepareWorldUpdate(); });
+            require(partial.encoded() == beforePartial && disk(insolvent.home) == saved,
+                    "An incomplete fee settlement published an effect or successor");
+
             insolvent.save();
             insolvent.restart();
         } else {

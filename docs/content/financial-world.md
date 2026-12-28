@@ -579,12 +579,14 @@ account-name check and Agent bank codes.
 
 The [stateless pack event](sessions.md#stateless-pack-events) `membership-fee`
 dispatches through [its Lua handler](../../packs/hacker-elite/src/game/world/membership_fee_event.lua).
-The handler can call `host.collect_membership_fee()` once and query
-`host.membership_fee_deadline(date)` independently. Both operations use the
-selected `hacker-elite:world.membership-fee` behavior. Other stateless
-handlers can request these operations with `membership-fee-v1`. Replacements
-of the original handler can still use `host.apply()` followed by
-`host.next_deadline()`. The fee behavior requires
+The default handler uses `membership-fee-effects-v1`.
+`host.prepare_membership_fee()` runs the selected
+`hacker-elite:world.membership-fee` behavior once and returns its effect count.
+Each `host.apply_membership_fee_effect()` consumes the next requested debit or
+notice. A prepared event must consume every effect before returning.
+`host.membership_fee_deadline(date)` queries the selected behavior independently.
+Existing handlers can still use `host.collect_membership_fee()` or the original
+event's `host.apply()` and `host.next_deadline()`. The fee behavior requires
 `membership-fee-v1` and declares no provider state.
 `next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
