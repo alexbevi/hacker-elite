@@ -118,12 +118,25 @@ RNG, identity exhaustion, known and unknown restore, and read-only inspection.
 
 ### Mission contribution offer preparation
 
+After base offers and opening warm-up, new-game preparation activates
+`hacker-elite:missions.contribution-selection`. The stateless provider declares
+`board-contribution-selection-v1` and selects from the registered definitions.
+
+```text
+select(definition_count, date, free_board_slots: integer) -> nil
+definition_id(index: integer) -> string
+select_definition(index: integer) -> nil
+```
+
+The definitions are indexed from 1 in qualified ID order. The bundled policy
+selects all of them in that order. A replacement can omit definitions and
+choose the evaluation order by requesting each chosen index once.
+The host completes selection before evaluating any offer. Free slots are
+advisory because a selected definition may decline to add an offer.
+
 A [registered mission](manifest.md#mission-declarations) exports
-`offer(date: integer) -> nil`. New-game preparation activates its selected
-behavior after base offers and opening warm-up. Definitions run in qualified ID
-order. Contributed jobs belong to the Player board and are skipped by NPC
-dispatch. The
-callback may add one file job and must explicitly return nil.
+`offer(date: integer) -> nil`. The selected behavior may add one file job.
+Contributed jobs belong to the Player board.
 
 ```text
 file_offer(target, file, contact, employer_key, title_key, public_key, briefing_key: string,
@@ -135,8 +148,9 @@ are authorized through the selected behavior. The briefing receives `contact`
 and `target_file`. The board assigns the instance ID and current date, retains
 the qualified definition and links the target. Contact terms are captured
 with the offer using the selected Contact facts rule. Errors, cancellation
-and capacity limits discard the candidate board. Restore retains saved offers
-without invoking this callback.
+and capacity limits discard the candidate board. Restore reuses the saved
+offer records and their IDs. The selector and offer callbacks run during
+new-game preparation.
 
 An optional `deadline(accepted_at: integer) -> integer` export chooses an
 absolute game date when the Player accepts the assignment. Zero declines

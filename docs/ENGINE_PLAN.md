@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move authored board offer selection into Lua.**
-Let the pack choose which registered mission definitions to evaluate and in
-what order. Preserve existing offer identities and checked file references.
-Exercise changed ordering and selection through a save and reopen.
+**Move authenticated remote return destinations into Lua.**
+Use the current page, site and available grant to choose a parent menu or
+service page. Keep source and access checks in the host. Exercise a changed
+return route and verify rollback for an incompatible choice.
 
 ## Desktop and core simulation priorities
 

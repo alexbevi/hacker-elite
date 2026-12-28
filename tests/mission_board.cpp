@@ -109,6 +109,47 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
         rejects([&] { prepareMissionContributions(broken, seed); });
         require(encodeSessionRecord(seed, content) == before, "A failed contributor published an earlier offer");
 
+        const auto selector = [&](std::string_view name) {
+            return ContentSet::load({base, root / "survey-a", root / "survey-b", root / "invalid-survey", root / name},
+                                    &data);
+        };
+        for (const auto &[name, reason] : {std::pair{"selector-duplicate", "Duplicate mission contribution selection"},
+                                           std::pair{"selector-unknown", "Mission-board argument is out of range"},
+                                           std::pair{"selector-failed", "Selection failed"}}) {
+            const auto invalid = selector(name);
+            rejects([&] { prepareMissionContributions(invalid, seed); }, reason);
+            require(encodeSessionRecord(seed, content) == before, "A failed selector changed the board");
+        }
+
+        const auto curated = selector("selector-curated");
+        const auto curatedHome = root / "curated-profiles";
+        fs::create_directory(curatedHome);
+        auto checkpoint = profile;
+        checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+        const OnboardingProfiles curatedProfiles(curatedHome);
+        require(curatedProfiles.create(checkpoint).succeeded() && curatedProfiles.complete(checkpoint).succeeded(),
+                "Cannot create curated board profile");
+        const SessionStorage curatedStorage(curatedHome);
+        auto opening = prepareSession(curatedStorage, curated, profile, [&](ScriptCancellation) {
+            auto value = seed;
+            value.generation = 0;
+            return value;
+        });
+        const auto &curatedOffers = opening.state()->missionBoard->offers;
+        require(curatedOffers.size() == 3 && curatedOffers.front() == seed.missionBoard->offers.front() &&
+                    curatedOffers[1].mission.id == native.id + 1 && curatedOffers[2].mission.id == native.id + 2 &&
+                    curatedOffers[1].mission.definition == "org.example.survey-b:relay" &&
+                    curatedOffers[2].mission.definition == "org.example.survey-a:relay",
+                "The opening did not apply the selected definitions and order");
+        GameSession curatedSession;
+        curatedSession.publish(opening, curated);
+        const auto curatedBoard = curatedSession.state()->missionBoard;
+        const auto beforeReopen = files(curatedHome);
+        const auto brokenSelector = selector("selector-restore");
+        const auto reopened = prepareSession(curatedStorage, brokenSelector, profile, {});
+        require(reopened.state()->missionBoard == curatedBoard && files(curatedHome) == beforeReopen,
+                "Reopening changed saved offer identities or ran selection");
+
         auto full = seed;
         while (full.missionBoard->offers.size() < 255) {
             auto next = full.missionBoard->offers.front();

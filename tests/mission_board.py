@@ -56,6 +56,36 @@ if __name__ == "__main__":
         mission_pack(root / "survey-a", "survey-a")
         mission_pack(root / "survey-b", "survey-b")
         mission_pack(root / "invalid-survey", "zzz-invalid", "absent-host")
+        base_manifest = json.loads((base / "manifest.json").read_text())
+        selector = "missions.contribution-selection"
+        choices = {
+            "selector-curated": """
+return {select = function(count, date, slots)
+    assert(count == 3 and date > 0 and slots > 0)
+    local by_id = {}
+    for index = 1, count do by_id[host.definition_id(index)] = index end
+    assert(by_id["org.example.zzz-invalid:relay"])
+    host.select_definition(by_id["org.example.survey-b:relay"])
+    host.select_definition(by_id["org.example.survey-a:relay"])
+    return nil
+end}
+""",
+            "selector-duplicate": "return {select=function() host.select_definition(1); host.select_definition(1) end}",
+            "selector-unknown": "return {select=function(count) host.select_definition(count + 1) end}",
+            "selector-failed": 'return {select=function() host.select_definition(1); error("Selection failed") end}',
+            "selector-restore": 'error("Restore evaluated the contribution selector")',
+        }
+        for name, script in choices.items():
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["id"] = "org.example.survey-selection"
+            manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
+            manifest["requires"].append("board-contribution-selection-v1")
+            manifest["behaviors"] = {"select": dict(base_manifest["behaviors"][selector], script="scripts/flow.lua")}
+            manifest["replacements"] = {"hacker-elite:" + selector: "select"}
+            write_json(folder / "manifest.json", manifest)
+            (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
+
         source = (example / "scripts/board.lua").read_text()
         changes = {
             "deletion": source.replace("2, 3, 1, 1, 25", "2, 3, 2, 1, 25"),

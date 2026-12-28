@@ -58,6 +58,7 @@
     "all-file-theft-v1",
     "world-mail-v20",
     "mission-board-v6",
+    "board-contribution-selection-v1",
     "gateway-catalogue-v1",
     "gateway-exchange-v1",
     "gateway-exchange-v2",
@@ -1686,6 +1687,18 @@
         "instructions": 1000000,
         "host_calls": 32768
       }
+    },
+    "missions.contribution-selection": {
+      "script": "src/game/missions/contribution_selection.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {
+          "function": "select",
+          "arguments": ["integer", "integer", "integer"],
+          "result": "nil"
+        }
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536}
     },
     "missions.board": {
       "script": "src/game/missions/board.lua",

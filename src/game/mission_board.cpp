@@ -55,6 +55,55 @@ std::uint64_t firstUnusedId(const SessionState &state) {
                 reserve(claim.mission);
     return next;
 }
+struct Contribution {
+    std::string_view id, behavior;
+    bool requested = false;
+};
+
+std::vector<Contribution> selectContributions(const ContentSet &content, const SessionState &state,
+                                              const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr std::string_view target = "hacker-elite:missions.contribution-selection";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    require(selected.requirements.contains("board-contribution-selection-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && select != exports.end() && select->second.result == Nil &&
+                std::ranges::equal(select->second.arguments, std::array{Integer, Integer, Integer}),
+            "Invalid mission contribution selector");
+    std::vector<Contribution> definitions;
+    definitions.reserve(content.missions().size());
+    for (const auto &[id, behavior] : content.missions()) definitions.push_back({id, behavior});
+
+    bool selecting = false;
+    std::vector<Contribution> requested;
+    const auto definition = [&](const ScriptValue &value) -> Contribution & {
+        require(selecting, "Mission contribution hosts require an active selection");
+        const auto index = integer(value, static_cast<std::uint32_t>(definitions.size()), false);
+        return definitions[index - 1];
+    };
+    auto rule = content.activate(target, {
+        {"definition_id", {Integer}, String, [&](auto args) -> ScriptValue {
+            return std::string(definition(args[0]).id);
+        }},
+        {"select_definition", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            auto &entry = definition(args[0]);
+            require(!std::exchange(entry.requested, true), "Duplicate mission contribution selection");
+            requested.push_back(entry);
+            return {};
+        }},
+    }, cancellation);
+
+    const auto offers = state.missionBoard->offers.size();
+    require(offers <= 256, "Mission board exceeds offer capacity");
+    const std::array<ScriptValue, 3> args{
+        std::int64_t(definitions.size()), std::int64_t(state.date), std::int64_t(256 - offers),
+    };
+    selecting = true;
+    rule->invoke("select", args, cancellation);
+    selecting = false;
+    return requested;
+}
 } // namespace
 SessionState prepareMissionBoard(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation) {
@@ -261,9 +310,14 @@ SessionState prepareMissionContributions(const ContentSet &content, const Sessio
                                          ScriptCancellation cancellation) {
     if (content.missions().empty()) return state;
     require(state.missionBoard.has_value(), "Mission contributions require a prepared board");
+    const auto requested = selectContributions(content, state, cancellation);
+    if (requested.empty()) return state;
+
     auto candidate = state;
     auto &board = *candidate.missionBoard;
-    for (const auto &[id, behavior] : content.missions()) {
+    for (const auto &entry : requested) {
+        const auto &id = entry.id;
+        const std::string behavior(entry.behavior);
         const auto offer = evaluateAuthoredOffer(content, behavior, state.date, cancellation);
         if (!offer) continue;
         require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
@@ -281,7 +335,7 @@ SessionState prepareMissionContributions(const ContentSet &content, const Sessio
         mission.data = offer->file;
         mission.displayFile = offer->file;
         mission.links = {offer->target};
-        mission.definition = id;
+        mission.definition = std::string(id);
         board.offers.push_back({std::move(mission), state.date, {behavior, offer->publicDetails, {}},
                                offer->visibleRank, offer->acceptRank});
     }
