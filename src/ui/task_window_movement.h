@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <SDL3/SDL_rect.h>
+#include "ui/panel_motion.h"
 #include <optional>
 #include <utility>
 
@@ -41,7 +41,7 @@ public:
         if (dragging())
             return SDL_Point{pointer->x - _offset.x, pointer->y - _offset.y};
         if (_following)
-            return SDL_Point{pointer->x + 3, pointer->y};
+            return taskPickupOrigin(*pointer);
         return {};
     }
 

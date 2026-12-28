@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/decypher_window.h"
+#include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
 #include "math/extended_float.h"
 #include <algorithm>
@@ -14,18 +15,6 @@ struct Commit final : DecypherPresentationCommit {
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
 };
-struct Movement {
-    SDL_Point from, to;
-    std::uint32_t started;
-    float xRate, yRate;
-};
-SDL_Point translated(SDL_Point point, SDL_Point offset) {
-    const auto x = std::int64_t(point.x) + offset.x;
-    const auto y = std::int64_t(point.y) + offset.y;
-    if (x < INT32_MIN || x > INT32_MAX || y < INT32_MIN || y > INT32_MAX)
-        throw std::runtime_error("Decypher movement exceeds control coordinates");
-    return {int(x), int(y)};
-}
 } // namespace
 std::int32_t decypherProgressWidth(const DecypherState &state) {
     if (!state.required)
@@ -52,7 +41,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
     TaskWindowActionHandler routeAction;
     std::array<SDL_Point, ControlCount> offsets;
-    std::optional<std::array<Movement, ControlCount>> movement;
+    std::optional<std::array<PanelMotion, ControlCount>> movement;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
           const Resources &assets, ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time,
           bool local, std::string view, std::function<std::shared_ptr<DecypherGrid>()> resolve,
@@ -107,13 +96,11 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
             before[i] = panel->controls()[i]->bounds;
         if (change.position) {
             const auto &p = *change.position;
-            motion = std::array<Movement, ControlCount>{};
+            motion = std::array<PanelMotion, ControlCount>{};
             for (unsigned i = 0; i < ControlCount; ++i) {
-                const auto to = translated({p.x, p.y}, offsets[i]);
-                const auto dx = std::int64_t(to.x) - before[i].x, dy = std::int64_t(to.y) - before[i].y;
-                if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
-                    throw std::runtime_error("Decypher movement displacement exhausted");
-                (*motion)[i] = {{before[i].x, before[i].y}, to, now, float(dx) / 1000.f, float(dy) / 1000.f};
+                const auto to = offsetPanelPoint({p.x, p.y}, offsets[i].x, offsets[i].y);
+                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, 1000,
+                                           PanelMotion::Sampling::FloatRate);
             }
         }
         const auto expected = serial;
@@ -201,15 +188,11 @@ void DecypherWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
             const SDL_Point delta{offsets[i].x - s.offsets[i].x - anchorDelta.x,
                                   offsets[i].y - s.offsets[i].y - anchorDelta.y};
             const auto previous = s.panel->controls()[i]->bounds;
-            const auto position = translated({previous.x, previous.y}, delta);
+            const auto position = offsetPanelPoint({previous.x, previous.y}, delta.x, delta.y);
             auto &bounds = next->controls()[i]->bounds;
             bounds.x = position.x;
             bounds.y = position.y;
-            if (movement) {
-                auto &motion = (*movement)[i];
-                motion.from = translated(motion.from, delta);
-                motion.to = translated(motion.to, delta);
-            }
+            if (movement) (*movement)[i].translate(delta);
         }
     }
 
@@ -249,24 +232,18 @@ void DecypherWindow::update(std::uint32_t now, bool blocked) {
             raise();
         }
         if (s.movement) {
-            bool done = true;
             for (unsigned i = 0; i < ControlCount; ++i) {
-                const auto &m = (*s.movement)[i];
-                const auto elapsed = std::min(now - m.started, 1000u);
-                const auto p = elapsed == 1000 ? m.to
-                                               : SDL_Point{m.from.x + int(double(m.xRate) * elapsed),
-                                                           m.from.y + int(double(m.yRate) * elapsed)};
+                const auto p = (*s.movement)[i].position(now);
                 s.panel->controls()[i]->bounds.x = p.x;
                 s.panel->controls()[i]->bounds.y = p.y;
-                done = done && elapsed == 1000;
             }
-            if (done)
-                s.movement.reset();
+            if (s.movement->front().finished(now)) s.movement.reset();
         }
         if (!blocked && s.session.state()->speed && s.session.tasks()->selected() == s.handle) {
             if (const auto p = s.buttons.pointerPosition()) {
+                const auto origin = taskPickupOrigin(*p);
                 s.movement.reset();
-                s.moveTo({p->x + 3, p->y});
+                s.moveTo(origin);
                 raise();
             }
         }

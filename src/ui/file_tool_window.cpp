@@ -7,6 +7,7 @@
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/login_input.h"
+#include "ui/panel_motion.h"
 #include "ui/text_box.h"
 #include "ui/view_image.h"
 #include <algorithm>
@@ -33,11 +34,6 @@ struct Caption {
 };
 constexpr std::uint32_t legacyMoveDuration = 1000;
 
-struct Movement {
-    SDL_Point from, to;
-    std::uint32_t started, duration;
-    float xRate, yRate;
-};
 struct ToolProfile {
     std::string_view controls, catalogs;
 };
@@ -498,7 +494,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<Caption> caption;
     std::array<std::unique_ptr<Caption>, 2> labels;
     std::optional<std::int32_t> defragCompleted;
-    std::optional<Movement> movement;
+    std::optional<PanelMotion> movement;
     std::uint32_t moveDuration = legacyMoveDuration;
     struct EditorView {
         EditorLayout layout;
@@ -1120,12 +1116,8 @@ struct FileToolWindow::State final : FileToolPresentation,
                 to.y < INT32_MIN + yMargin || to.y > INT32_MAX - yMargin)
                 throw std::runtime_error("File tool movement exceeds control coordinates");
             const auto &from = controls[0]->bounds;
-            const auto dx = std::int64_t(to.x) - from.x, dy = std::int64_t(to.y) - from.y;
-            if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
-                throw std::runtime_error("File tool movement exceeds native displacement range");
-            const auto duration = static_cast<float>(moveDuration);
-            motion = Movement{{from.x, from.y}, {to.x, to.y}, now, moveDuration,
-                              static_cast<float>(dx) / duration, static_cast<float>(dy) / duration};
+            motion = PanelMotion({from.x, from.y}, {to.x, to.y}, now, moveDuration,
+                                 PanelMotion::Sampling::FloatRate);
         }
         if (pickup) motion.reset();
         return std::make_unique<Commit>(
@@ -1289,24 +1281,14 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.values.interaction.selected = true;
         }
         if (s.movement) {
-            const auto move = *s.movement;
-            const auto elapsed = std::min(now - move.started, move.duration);
-            const auto interpolate = [elapsed](int from, int to, float rate) {
-                const auto value = from + static_cast<std::int64_t>(static_cast<double>(rate) * elapsed);
-                const auto [low, high] = std::minmax(from, to);
-                return static_cast<int>(std::clamp(value, std::int64_t(low), std::int64_t(high)));
-            };
-            const SDL_Point position =
-                elapsed == move.duration ? move.to
-                                        : SDL_Point{interpolate(move.from.x, move.to.x, move.xRate),
-                                                    interpolate(move.from.y, move.to.y, move.yRate)};
-            s.moveTo(position);
-            if (elapsed == move.duration) s.movement.reset();
+            s.moveTo(s.movement->position(now));
+            if (s.movement->finished(now)) s.movement.reset();
         }
         if (!s.isDefrag() && !blocked && s.values.interaction.running && s.values.interaction.selected) {
             if (const auto pointer = s.buttons.pointerPosition()) {
+                const auto origin = taskPickupOrigin(*pointer);
                 s.movement.reset();
-                s.moveTo({pointer->x + 3, pointer->y});
+                s.moveTo(origin);
                 raise();
             }
         }

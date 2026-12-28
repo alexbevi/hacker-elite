@@ -118,10 +118,9 @@ void SecurityBypassWindow::position(SDL_Point origin) {
 }
 
 void SecurityBypassWindow::anchor(SDL_Rect device, std::uint32_t now) {
-    _from = _origin;
-    _to = {device.x, device.y + device.h - _view->offsets.front().h};
-    _started = now;
-    _moving = true;
+    const auto destination = offsetPanelPoint({device.x, device.y}, 0,
+                                              std::int64_t(device.h) - _view->offsets.front().h);
+    _movement.emplace(_origin, destination, now, 1000, PanelMotion::Sampling::IntegerOffset);
 }
 
 SecurityBypassWindow::PlacementFacts SecurityBypassWindow::placementFacts(
@@ -166,18 +165,17 @@ void SecurityBypassWindow::update(std::uint32_t now, bool analysisVisible) {
         place(*_view, _origin);
         return;
     }
-    if (_moving) {
-        const int elapsed = std::min<std::uint32_t>(now - _started, 1000);
-        position({_from.x + (_to.x - _from.x) * elapsed / 1000,
-                  _from.y + (_to.y - _from.y) * elapsed / 1000});
-        _moving = elapsed < 1000;
+    if (_movement) {
+        position(_movement->position(now));
+        if (_movement->finished(now)) _movement.reset();
     } else {
         position(_origin);
     }
     if (_view->placement == Placement::Follow) {
         if (const auto point = _buttons.pointerPosition()) {
-            _moving = false;
-            position({point->x + 3, point->y});
+            const auto origin = taskPickupOrigin(*point);
+            _movement.reset();
+            position(origin);
         }
     }
 }

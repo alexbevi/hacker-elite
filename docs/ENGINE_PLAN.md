@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share native task panel movement.**
-Use one checked interpolation and pointer-offset primitive for panels that
-already choose placement independently. Keep timing and destination selection
-with the caller. Replay task anchoring, drag capture and reload during movement.
+**Move Security Bypass movement timing and pickup offsets into the pack.**
+Let the placement view supply bounded movement parameters. Keep interpolation
+and coordinate checks in the shared native primitive. Verify replacement
+timing and offsets, including a reload during an existing move.
 
 ## Desktop and core simulation priorities
 

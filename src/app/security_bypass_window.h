@@ -2,6 +2,7 @@
 #pragma once
 #include "app/view_canvas.h"
 #include "game/security_bypass_task.h"
+#include "ui/panel_motion.h"
 #include "ui/task_window.h"
 
 namespace HackerElite {
@@ -60,8 +61,7 @@ private:
     TaskHandle _task;
     std::string _target;
     std::unique_ptr<Presentation> _view;
-    SDL_Point _origin{}, _from{}, _to{};
-    std::uint32_t _started = 0;
-    bool _moving = false;
+    SDL_Point _origin{};
+    std::optional<PanelMotion> _movement;
 };
 } // namespace HackerElite

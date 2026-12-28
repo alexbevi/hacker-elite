@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/progress_tool_window.h"
+#include "ui/panel_motion.h"
 #include "ui/task_progress_view.h"
 #include "math/extended_float.h"
 #include <algorithm>
@@ -39,8 +40,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     bool alive = true, go = false, closeRequested = false;
     bool lanScan = false, lanProbe = false, lanNode = false;
     std::vector<SoundCommand> *sounds = nullptr;
-    struct Movement { SDL_Point from, to; std::uint32_t start; };
-    std::optional<Movement> movement;
+    std::optional<PanelMotion> movement;
     bool positioned = false;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
     TaskWindowActionHandler routeAction;
@@ -127,18 +127,18 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             if (placement) {
                 self->positioned = true;
                 const auto origin = self->panel->controls()[Title]->bounds;
-                self->movement = Movement{{origin.x, origin.y}, {placement->x, placement->y}, self->now};
+                self->movement.emplace(SDL_Point{origin.x, origin.y}, SDL_Point{placement->x, placement->y},
+                                       self->now, 300, PanelMotion::Sampling::Absolute);
             }
         });
     }
     void advanceMovement() {
         if (!movement) return;
-        const auto elapsed = std::min(now - movement->start, 300U);
-        const auto x = std::lerp(double(movement->from.x), double(movement->to.x), elapsed / 300.0);
-        const auto y = std::lerp(double(movement->from.y), double(movement->to.y), elapsed / 300.0);
-        const int dx = int(x) - panel->controls()[Title]->bounds.x, dy = int(y) - panel->controls()[Title]->bounds.y;
+        const auto point = movement->position(now);
+        const int dx = point.x - panel->controls()[Title]->bounds.x;
+        const int dy = point.y - panel->controls()[Title]->bounds.y;
         for (const auto &control : panel->controls()) { control->bounds.x += dx; control->bounds.y += dy; }
-        if (elapsed == 300) movement.reset();
+        if (movement->finished(now)) movement.reset();
     }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
         if (!active() || !world) throw std::runtime_error("Security Disable world presentation is inactive");

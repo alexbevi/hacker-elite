@@ -27,14 +27,17 @@ native evidence comes from read-only decompilation.
 
 [The prior task recovery](tutorial-task-lifecycle.md) establishes positive-speed
 Game::Update gating, task identity, teardown and target lifetime. The sampled
-other task classes establish the shared interaction pattern. Tutorial is the
-current standalone implementation of a movable task window.
+other task classes establish the shared interaction pattern.
 
 ## C++ mapping and held-drag extension
 
 [TaskWindowMovement](../../src/ui/task_window_movement.h) owns only gesture
 state and computes a requested origin. TutorialDaemon validates the session
 revision, registry and task handle, then moves the controls and shaped text.
+[PanelMotion](../../src/ui/panel_motion.h) samples movement for Bypass, file
+tools, Voice Analyser, Decypher and LAN progress. Its callers keep their
+existing rounding, duration, target and reload semantics. Panels that follow
+the pointer use the same checked pickup offset.
 
 Native click pickup retains x+3/y and recovered MoveTo offsets, including chapter
 controls. The [bundled pointer policy](../content/runtime.md#desktop-pointer-release-policy)
