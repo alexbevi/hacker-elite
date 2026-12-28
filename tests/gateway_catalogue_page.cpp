@@ -817,6 +817,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Stock restore did not stage its removal notice");
             checkDowngrade(*stock.state(), defaultItems);
 
+            const auto incomplete = ContentSet::load({base, root / "exchange-install-incomplete"}, &shared->data);
+            bool incompleteRejected = false;
+            try {
+                (void)prepareSession(*shared->sessions, incomplete, profile, {}, {}, nullptr,
+                                     shared->resources->reader());
+            } catch (const std::runtime_error &error) {
+                incompleteRejected = std::string_view(error.what()).find("Gateway install returned without completing the exchange") !=
+                                     std::string_view::npos;
+            }
+            require(incompleteRejected && diskSnapshot(home) == ready, "Incomplete install changed the saved Ready exchange");
+
             const auto invalid = ContentSet::load({base, root / "exchange-removals-invalid"}, &shared->data);
             bool rejected = false;
             try {

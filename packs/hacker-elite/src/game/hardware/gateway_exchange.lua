@@ -31,6 +31,8 @@ local function install(cpus, memory, security, max_cpus, max_memory, max_securit
             index = index + 1
         end
     end
+    host.prepare_gateway_removal_notice()
+    host.complete_gateway_install()
     return nil
 end
 

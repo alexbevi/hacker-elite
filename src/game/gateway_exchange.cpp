@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <exception>
 #include <type_traits>
 
 namespace HackerElite {
@@ -152,13 +153,21 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (!candidate.gateway.readyExchange) return;
     const auto order = *candidate.gateway.readyExchange;
     auto &gateway = candidate.gateway;
+    const bool scriptedInstall = content.behavior(gatewayExchangeTarget).requirements.contains("gateway-install-effects-v1");
     std::vector<RemovedHardware> removed;
+    std::optional<MailResponse> removalNotice;
+    std::exception_ptr removalFailure;
     bool running = false;
+    bool prepared = false;
+    bool completed = false;
+    const auto requireFitting = [&] {
+        require(running && !prepared && !removalFailure, "Gateway exchange hardware changes require an active fit");
+    };
     const auto cpu = [&](auto args) {
-        require(running, "Gateway exchange CPU host requires an active install");
+        requireFitting();
         return index(args[0], gateway.cpus.size());
     };
-    auto rule = activate(content, {
+    std::vector<ScriptHostFunction> hosts{
         {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
             return std::int64_t(gateway.cpus[cpu(args)]);
         }},
@@ -170,38 +179,74 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
             return {};
         }},
         {"trim_memory", {}, Kind::Nil, [&](auto) -> ScriptValue {
-            require(running && gateway.memory > order.maxMemory, "Gateway exchange cannot remove memory that fits");
+            requireFitting();
+            require(gateway.memory > order.maxMemory, "Gateway exchange cannot remove memory that fits");
             removed.push_back({"memory", {{"amount", std::int64_t(gateway.memory - order.maxMemory)}}});
             gateway.files.shrink(order.maxMemory);
             gateway.memory = order.maxMemory;
             return {};
         }},
         {"remove_security", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
-            require(running, "Gateway exchange security host requires an active install");
+            requireFitting();
             const auto slot = index(args[0], gateway.security.size());
             removed.push_back({"security", {{"name", gateway.security[slot]}}});
             gateway.security.erase(gateway.security.begin() + slot);
             return {};
         }}
-    }, cancellation);
-    const std::array<ScriptValue,6> args{std::int64_t(gateway.cpus.size()), std::int64_t(gateway.memory),
+    };
+    const auto prepare = [&] {
+        require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
+                    gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
+        removalNotice = composeRemovalNotice(content, removed, cancellation);
+        prepared = true;
+    };
+    const auto complete = [&] {
+        gateway.definition = order.definition;
+        gateway.definitionValue = order.value;
+        gateway.snapshot = order.snapshot;
+        gateway.selfDestructed = false;
+        gateway.proximity = 0;
+        if (gateway.instanceId)
+            gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
+        gateway.readyExchange.reset();
+        completed = true;
+    };
+    if (scriptedInstall) {
+        hosts.push_back({"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
+            requireFitting();
+            try {
+                prepare();
+            } catch (...) {
+                removalFailure = std::current_exception();
+                throw;
+            }
+            return {};
+        }});
+        hosts.push_back({"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
+            require(running && prepared && !completed, "Gateway installation requires one prepared completion");
+            complete();
+            return {};
+        }});
+    }
+    auto rule = activate(content, std::move(hosts), cancellation);
+    const std::array<ScriptValue, 6> args{std::int64_t(gateway.cpus.size()), std::int64_t(gateway.memory),
         std::int64_t(gateway.security.size()), std::int64_t(order.maxCpus), std::int64_t(order.maxMemory),
         std::int64_t(order.maxSecurity)};
     running = true;
-    rule->invoke("install", args, cancellation);
+    try {
+        rule->invoke("install", args, cancellation);
+    } catch (...) {
+        if (removalFailure) std::rethrow_exception(removalFailure);
+        throw;
+    }
     running = false;
+    if (removalFailure) std::rethrow_exception(removalFailure);
     stopped(cancellation);
-    require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
-                gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
-    auto removalNotice = composeRemovalNotice(content, removed, cancellation);
-    gateway.definition = order.definition;
-    gateway.definitionValue = order.value;
-    gateway.snapshot = order.snapshot;
-    gateway.selfDestructed = false;
-    gateway.proximity = 0;
-    if (gateway.instanceId)
-        gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
-    gateway.readyExchange.reset();
+    if (!scriptedInstall) {
+        prepare();
+        complete();
+    }
+    require(completed, "Gateway install returned without completing the exchange");
     if (removalNotice)
         candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
 }

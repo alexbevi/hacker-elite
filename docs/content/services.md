@@ -690,10 +690,16 @@ records the precedence used by the bundled rule.
 
 `install(cpu_count, memory, security_count, max_cpus, max_memory, max_security)`
 may inspect and remove CPUs by one-based index, trim memory to the captured
-capacity and remove security by one-based index. Only
-`cpu_speed`, `remove_cpu`, `trim_memory` and `remove_security` are available
-during that phase. The default removes the slowest CPUs first and preserves the
-positions and identities of files that fit.
+capacity and remove security by one-based index. The default removes the
+slowest CPUs first and preserves the positions and identities of files that fit.
+A provider declaring `gateway-install-effects-v1` uses
+`host.prepare_gateway_removal_notice()` once after the devices fit, then
+`host.complete_gateway_install()` once to transfer the captured definition.
+The device operations close when notice preparation succeeds. The completed
+transfer and any removal mail stay on the private restore candidate until
+publication. A provider that returns before completion causes restore to fail.
+Earlier providers use the same device operations, with preparation and
+completion performed by the host after the rule returns.
 
 If hardware was removed, the selected
 [`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)

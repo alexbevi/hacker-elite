@@ -17,7 +17,8 @@ from tiff_probe import tiff
 
 def variants(root, base):
     for name, version in (("exchange-custom", 1), ("exchange-retry", 2), ("exchange-install-error", 1),
-                          ("exchange-order-authored", 2), ("exchange-order-invalid", 2)):
+                          ("exchange-order-authored", 2), ("exchange-order-invalid", 2),
+                          ("exchange-install-incomplete", 2)):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append(f"gateway-exchange-v{version}")
@@ -31,6 +32,13 @@ def variants(root, base):
         else:
             declaration["exports"]["deliver"].pop("optional")
             script = behavior_script(base, "gateway.exchange").read_text()
+            if name == "exchange-install-incomplete":
+                manifest["requires"].append("gateway-install-effects-v1")
+                script = script.replace("    host.complete_gateway_install()\n", "")
+            else:
+                script = "\n".join(line for line in script.splitlines()
+                                   if "host.prepare_gateway_removal_notice(" not in line
+                                   and "host.complete_gateway_install(" not in line) + "\n"
             if name == "exchange-retry":
                 script = script.replace(
                     "local function deliver()\n    return true",

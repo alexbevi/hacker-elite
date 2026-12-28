@@ -336,6 +336,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "gateway-exchange-v2",
     "gateway-ready-notice-v1",
     "gateway-ready-effects-v1",
+    "gateway-install-effects-v1",
     "gateway-order-notice-v1",
     "gateway-removal-notice-v1",
     "gateway-restore-v1",
@@ -799,6 +800,9 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"security-bypass-v1", "gateway-devices-v1"});
     if (features.contains("gateway-revelation-v1") && !features.contains("gateway-devices-v1"))
         fail(context, "gateway-revelation-v1 requires gateway-devices-v1");
+    if (features.contains("gateway-install-effects-v1") && !features.contains("gateway-exchange-v2") &&
+        !features.contains("gateway-exchange-v1"))
+        fail(context, "gateway-install-effects-v1 requires a Gateway exchange feature");
     if (features.contains("gateway-ready-effects-v1") && !features.contains("gateway-ready-notice-v1"))
         fail(context, "gateway-ready-effects-v1 requires gateway-ready-notice-v1");
     requireGameplay({
@@ -810,6 +814,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "faith-target-v1",
         "gateway-exchange-v1",
         "gateway-exchange-v2",
+        "gateway-install-effects-v1",
         "gateway-ready-notice-v1",
         "gateway-order-notice-v1",
         "gateway-removal-notice-v1",
@@ -837,7 +842,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"starter-missions-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v933";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v934";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
