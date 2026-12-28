@@ -7,16 +7,16 @@ local function cases()
 end
 
 local function queue_order()
-  host.expect_integer("append_event", 1)
-  host.expect_integer("append_event", 2)
-  host.expect_integer("append_event", 3)
+  host.expect_integer("dispatch_event", 1)
+  host.expect_integer("dispatch_event", 2)
+  host.expect_integer("dispatch_event", 3)
   host.order(3)
   return nil
 end
 
 local function full_batch()
   for index = 1, 260 do
-    host.expect_integer("append_event", index)
+    host.expect_integer("dispatch_event", index)
   end
   host.order(260)
   return nil

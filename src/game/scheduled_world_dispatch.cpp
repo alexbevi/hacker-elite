@@ -417,6 +417,7 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void sequenceBatches(std::span<const WorldEvent> firstBatch);
     void dispatchDue(std::span<const WorldEvent> due);
+    void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
     void addLoanInterestBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, bool available, bool staged,
                                  std::optional<BankLoanInterest::Settlement> &pending,
@@ -455,11 +456,12 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
     return schedule;
 }
 
-namespace {
-std::vector<std::size_t> prepareDueOrder(const ContentSet &content, std::span<const WorldEvent> due,
-                                         ScriptCancellation cancellation) {
+void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
+    if (due.empty()) return;
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:world.scheduler-order";
+    const auto &content = *_security._content;
+    const auto cancellation = _security._cancellation;
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto operation = exports.find("order");
@@ -473,9 +475,11 @@ std::vector<std::size_t> prepareDueOrder(const ContentSet &content, std::span<co
             throw std::runtime_error("Due world-event order index is out of range");
         return static_cast<std::size_t>(index - 1);
     };
-    std::vector<std::size_t> order;
-    order.reserve(due.size());
-    std::vector<bool> added(due.size(), false);
+    const bool direct = selected.requirements.contains("world-scheduler-dispatch-v1");
+    std::vector<std::size_t> legacyOrder;
+    std::vector<bool> visited(due.size(), false);
+    std::size_t count = 0;
+    std::exception_ptr failure;
     auto rule = content.activate(target, {
         {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
             const auto &event = due[indexOf(args)];
@@ -485,41 +489,50 @@ std::vector<std::size_t> prepareDueOrder(const ContentSet &content, std::span<co
         {"event_deadline", {Integer}, Integer, [&](auto args) -> ScriptValue {
             return std::int64_t(due[indexOf(args)].date);
         }},
-        {"append_event", {Integer}, Nil, [&](auto args) -> ScriptValue {
+        {direct ? "dispatch_event" : "append_event", {Integer}, Nil, [&](auto args) -> ScriptValue {
             const auto index = indexOf(args);
-            if (added[index]) throw std::runtime_error("Due world-event order repeats an index");
-            added[index] = true;
-            order.push_back(index);
+            if (visited[index]) throw std::runtime_error("Due world-event order repeats an index");
+            visited[index] = true;
+            ++count;
+            if (!direct) {
+                legacyOrder.push_back(index);
+                return {};
+            }
+            try {
+                dispatchEvent(due[index]);
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
             return {};
         }},
     }, cancellation);
     const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(due.size())};
-    rule->invoke("order", args, cancellation);
-    if (order.size() != due.size()) throw std::runtime_error("Due world-event order omits an event");
-    return order;
-}
+    try {
+        rule->invoke("order", args, cancellation);
+    } catch (const ScriptError &) {
+        if (failure) std::rethrow_exception(failure);
+        throw;
+    }
+    if (count != due.size()) throw std::runtime_error("Due world-event order omits an event");
+    for (const auto index : legacyOrder) dispatchEvent(due[index]);
 }
 
-void SessionSecurity::ScheduledDispatch::dispatchDue(std::span<const WorldEvent> due) {
-    if (due.empty()) return;
-    const auto order = prepareDueOrder(*_security._content, due, _security._cancellation);
-    for (const auto index : order) {
-        const auto &event = due[index];
-        const auto kind = worldEventKind(event);
-        const WorldDispatchTiming timing(worldEventKindName(kind));
-        try {
-            evaluate(event);
-        } catch (const ComputerDestructionNewsError &) {
-            throw;
-        } catch (const AllDeletionNewsError &) {
-            throw;
-        } catch (const ScriptError &error) {
-            if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
-            throw ScriptError(error.reason, "Scheduled world event evaluation failed");
-        } catch (...) {
-            if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
-            throw std::runtime_error("Scheduled world event evaluation failed");
-        }
+void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
+    const auto kind = worldEventKind(event);
+    const WorldDispatchTiming timing(worldEventKindName(kind));
+    try {
+        evaluate(event);
+    } catch (const ComputerDestructionNewsError &) {
+        throw;
+    } catch (const AllDeletionNewsError &) {
+        throw;
+    } catch (const ScriptError &error) {
+        if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+        throw ScriptError(error.reason, "Scheduled world event evaluation failed");
+    } catch (...) {
+        if (kind == WorldEventKind::NpcMissionAttempt || kind == WorldEventKind::NpcMissionDispatch) throw;
+        throw std::runtime_error("Scheduled world event evaluation failed");
     }
 }
 

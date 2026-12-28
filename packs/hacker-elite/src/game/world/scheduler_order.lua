@@ -2,7 +2,7 @@
 
 local function order(count)
   for index = 1, count do
-    host.append_event(index)
+    host.dispatch_event(index)
   end
   return nil
 end

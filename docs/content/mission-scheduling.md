@@ -159,12 +159,17 @@ its callbacks. For a nonempty batch, the selected
 `hacker-elite:world.scheduler-order` exports
 `order(count: integer) -> nil` with a null state schema. The provider can read `host.event_key(index)`
 as an `owner:name` string and `host.event_deadline(index)` as an integer date.
-Call `host.append_event(index)` exactly once for every one-based index in the
-batch. The bundled behavior uses the detached queue order, including
-equal-date insertion order and a head shifted in place by the fast clock.
-The engine checks the full permutation before invoking any callback in the
-batch. The rule sees only admitted events and cannot add, skip or duplicate
-any of them.
+A provider declaring `world-scheduler-dispatch-v1` calls
+`host.dispatch_event(index)` exactly once for every one-based index in the
+batch. Each call executes the event against the private world candidate.
+The bundled behavior visits the detached queue order, including equal-date
+insertion order and a head shifted in place by the fast clock. C++ rejects
+out-of-range or repeated indexes at the call and checks completeness when
+the behavior returns. A failed handler or malformed sequence discards every
+staged effect and queue change from the update.
+
+Older ordering providers call `host.append_event(index)` instead. C++ checks
+their full permutation before executing the selected sequence.
 
 For a nonempty due prefix, the selected
 [`hacker-elite:world.scheduler-flow`](../../packs/hacker-elite/src/game/world/scheduler_flow.lua)

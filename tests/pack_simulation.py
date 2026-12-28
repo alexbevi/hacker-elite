@@ -162,9 +162,11 @@ def upgrade(root):
     assert latest(home)["state"]["world_schedule"]["records"] == records
 
 
-def scheduler_policy(folder, operation, source):
+def scheduler_policy(folder, operation, source, *, dispatch=False):
     manifest = json.loads((delivery / "manifest.json").read_text())
     manifest["id"] = f"scheduler-{operation}-test"
+    if dispatch:
+        manifest["requires"].append("world-scheduler-dispatch-v1")
     model = json.loads((base / "manifest.json").read_text())
     target = f"world.scheduler-{operation}"
     declaration = model["behaviors"][target]
@@ -202,7 +204,7 @@ def batch_order(root):
           end
         }
     """)
-    reverse = scheduler_policy(root / "reverse-order", "order", """
+    reverse_order = """
         return {order = function(count)
           local rows = {}
           for index = 1, count do
@@ -215,9 +217,14 @@ def batch_order(root):
           for _, row in ipairs(rows) do host.append_event(row.index) end
           return nil
         end}
-    """)
+    """
+    reverse = scheduler_policy(root / "reverse-order", "order", reverse_order)
+    direct = scheduler_policy(root / "reverse-dispatch", "order",
+                              reverse_order.replace("append_event", "dispatch_event"), dispatch=True)
     run(home, "new", pack)
-    for name, policy, order in (("bundled", (), "abc"), ("reverse", (reverse,), "cba")):
+    for name, policy, order in (
+        ("bundled", (), "abc"), ("reverse", (reverse,), "cba"), ("direct", (direct,), "cba"),
+    ):
         profile = root / (name + "-order-profile")
         shutil.copytree(home, profile)
         run(profile, "later", pack, *policy)
@@ -322,7 +329,7 @@ def follow_up(root):
         ("missing", "return nil"),
         ("foreign", "host.append_event(count + 1)"),
     ):
-        invalid_order = scheduler_policy(root / (name + "-order"), "order", f"""
+        source = f"""
             return {{order = function(count)
               for index = 1, count do
                 if host.event_key(index) == "dispatch-test:finish" then {invalid} end
@@ -330,8 +337,12 @@ def follow_up(root):
               end
               return nil
             end}}
-        """)
-        run(home, "reject-order", pack, invalid_order)
+        """
+        legacy = scheduler_policy(root / (name + "-order"), "order", source)
+        direct = scheduler_policy(root / (name + "-dispatch"), "order",
+                                  source.replace("append_event", "dispatch_event"), dispatch=True)
+        for policy in (legacy, direct):
+            run(home, "reject-order", pack, policy)
 
     for name, body in (
         ("no-batch", ""),

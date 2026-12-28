@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move due world-event batch dispatch into Lua.**
-Let the scheduler script drive the ordered sequence of checked event
-invocations. Keep the detached due prefix, candidate transaction and
-completeness checks in C++. Preserve the current scheduler replacement
-contract and verify tie order, follow-up dispatch and failure rollback.
+**Move one-shot event completion policy into the pack contract.**
+Start with hardware delivery and Gateway exchange. Let their event
+declarations specify consumption while the host verifies that the handler
+applied its required effect. Keep legacy handler and save compatibility.
+Check successful delivery, attempted recurrence and rollback of incomplete
+effects.
 
 ## Desktop and core simulation priorities
 
