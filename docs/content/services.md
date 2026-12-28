@@ -640,7 +640,8 @@ notice recipe. C++ assigns the gateway service sender identity. An accepted
 purchase publishes the signed account change, RNG, scheduled definition and
 purchase mail together. A rejected, stale or invalid candidate leaves them intact.
 
-On a world update strictly after the deadline, the
+On a world update strictly after the deadline, the shared queue dispatches
+the order by pack and event name. The
 [Lua handler](../../packs/hacker-elite/src/game/hardware/gateway_exchange_event.lua)
 for `hacker-elite:events.gateway-exchange` requests one checked Ready transition.
 The handler reads the saved name with `host.exchange_definition()`, the

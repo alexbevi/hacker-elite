@@ -129,7 +129,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 const bool legal = isPersonLegalEvent(packedKind);
                 fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr,
                     legal ? "legal" : nullptr);
-                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(packedKind));
+                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(event));
                 if (seizure) {
                     require(version >= attachedEventRecordVersion);
                     event.seizure = seizureValue(item.at("seizure"), version, packedKind == WorldEventKind::GatewaySeizureWarning);
@@ -147,7 +147,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool robbery = kind == "bank-robbery";
             const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
             const bool plot = kind == "plot-scene";
-            const bool exchange = kind == "gateway-exchange";
+            const bool exchange = kind == gatewayExchangeEventName;
             const bool missionDeadline = kind == missionDeadlineEventName;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,

@@ -106,7 +106,9 @@ constexpr bool isPersonLegalEvent(WorldEventKind kind) {
 }
 HardwareOrder hardwareEventOrder(const WorldEvent &event);
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
-std::size_t packPayloadLimit(WorldEventKind kind);
+std::size_t packPayloadLimit(const WorldEvent &event);
+inline constexpr std::string_view gatewayExchangeEventName = "gateway-exchange";
+bool isGatewayExchangeEvent(const WorldEvent &event);
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
 inline constexpr std::string_view npcAttemptEventName = "npc-attempt";
 bool isNpcAttemptEvent(const WorldEvent &event);
@@ -139,7 +141,6 @@ struct WorldSchedule {
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
-    void insertGatewayExchange(std::uint32_t date, GatewayExchange order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);

@@ -9,6 +9,7 @@ inline constexpr std::string_view gatewayExchangeTarget = "hacker-elite:gateway.
 enum class GatewayPurchaseOutcome { Ordered, Credits, Pending, QuoteChanged, Denied };
 
 std::optional<GatewayExchange> pendingGatewayExchange(const SessionState &state);
+void queueGatewayExchange(WorldSchedule &schedule, std::uint32_t date, const GatewayExchange &order);
 void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                           ScriptCancellation cancellation);
 void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);

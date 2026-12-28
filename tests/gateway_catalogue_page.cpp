@@ -2,6 +2,7 @@
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "game/gateway_catalogue.h"
+#include "game/gateway_exchange.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -525,8 +526,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         click("changegateway_close");
         session.save(*shared->sessions, *shared->content);
         const auto &queue = *session.state()->worldSchedule;
-        const auto orderEvent = std::ranges::find(queue.events, WorldEventKind::GatewayExchange, worldEventKind);
-        require(orderEvent != queue.events.end() && orderEvent->pack && orderEvent->pack->stateless,
+        const auto orderEvent = std::ranges::find_if(queue.events, isGatewayExchangeEvent);
+        require(orderEvent != queue.events.end() && worldEventKind(*orderEvent) == WorldEventKind::Pack &&
+                    isStatelessPackEvent(*orderEvent, "hacker-elite", "gateway-exchange"),
                 "Purchased gateway was not scheduled as a pack event");
         const auto sequence = orderEvent->sequence;
         if (dynamic) {
@@ -538,10 +540,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             large.snapshot->memory.assign(1024, GatewayPoint{32767, 32767});
             large.maxMemory = 8192;
             auto &largeQueue = *maximum.worldSchedule;
-            std::erase_if(largeQueue.events, [](const WorldEvent &event) {
-                return worldEventKind(event) == WorldEventKind::GatewayExchange;
-            });
-            largeQueue.insertGatewayExchange(deadline, large);
+            std::erase_if(largeQueue.events, isGatewayExchangeEvent);
+            queueGatewayExchange(largeQueue, deadline, large);
             const auto largeRecord = encodeSessionRecord(maximum, *shared->content);
             require(pendingGatewayExchange(decodeSessionRecord(largeRecord, profile, *shared->content)) == large,
                     "Maximum supported gateway memory snapshot did not round-trip");
@@ -574,7 +574,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             "Your gateway purchase is confirmed",
                     "Restoring the paid order lost the selected confirmation");
         for (auto &event : world.worldSchedule->events) {
-            if (worldEventKind(event) == WorldEventKind::GatewayExchange) {
+            if (isGatewayExchangeEvent(event)) {
                 require(event.pack && event.pack->stateless && event.date == deadline && event.sequence == sequence,
                         "Reopening lost the pack event, purchased deadline or insertion sequence");
                 continue;

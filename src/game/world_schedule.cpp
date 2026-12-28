@@ -19,7 +19,6 @@ constexpr std::size_t reservedSlots = 4;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr std::string_view attachedEventPayload = "v1";
 constexpr std::array statelessKinds{
-    WorldEventKind::GatewayExchange,
     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
     WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
     WorldEventKind::ArrestWarning, WorldEventKind::Arrest, WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds,
@@ -142,7 +141,7 @@ void validateEvent(const WorldEvent &event) {
             validateText(event.pack->payload, 127);
         } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
             require(missionDeadlineAssignment(event).has_value());
-        } else if (kind == WorldEventKind::GatewayExchange) {
+        } else if (isGatewayExchangeEvent(event)) {
             (void)gatewayExchangeOrder(event);
         } else if (isHardwareEvent(kind)) {
             hardwareEventOrder(event).validate();
@@ -152,7 +151,7 @@ void validateEvent(const WorldEvent &event) {
             const auto scene = event.plotScene().value();
             require(scene.act && scene.scene);
         } else {
-            validateText(event.pack->payload, packPayloadLimit(kind));
+            validateText(event.pack->payload, packPayloadLimit(event));
         }
         break;
     }
@@ -209,7 +208,7 @@ bool usesStatelessPackEvent(WorldEventKind kind) {
         kind == WorldEventKind::OfferExpiry || kind == WorldEventKind::MissionGeneration ||
         kind == WorldEventKind::NpcMissionDispatch || kind == WorldEventKind::MissionDueCheck ||
         kind == WorldEventKind::LoanInterest || kind == WorldEventKind::NpcMissionAttempt ||
-        kind == WorldEventKind::MissionDeadline ||
+        kind == WorldEventKind::MissionDeadline || kind == WorldEventKind::GatewayExchange ||
         std::ranges::find(statelessKinds, kind) != statelessKinds.end();
 }
 
@@ -237,22 +236,20 @@ std::optional<PlotScene> WorldEvent::plotScene() const {
     if (worldEventKind(*this) != WorldEventKind::PlotScene) return std::nullopt;
     if (legacyPlot) return legacyPlot;
     const auto &payload = pack.value().payload;
-    require(payload.size() <= packPayloadLimit(WorldEventKind::PlotScene));
+    require(payload.size() <= packPayloadLimit(*this));
     return SessionRecordCodec::plotSceneValue(SessionRecordCodec::packPayloadValue(payload));
 }
 
-std::size_t packPayloadLimit(WorldEventKind kind) {
-    switch (kind) {
-    case WorldEventKind::GatewayExchange: return 32768;
-    case WorldEventKind::BankRobbery: return 4096;
-    default: return PackRecord::maxTextBytes;
-    }
+std::size_t packPayloadLimit(const WorldEvent &event) {
+    if (isGatewayExchangeEvent(event)) return 32768;
+    if (worldEventKind(event) == WorldEventKind::BankRobbery) return 4096;
+    return PackRecord::maxTextBytes;
 }
 
 HardwareOrder hardwareEventOrder(const WorldEvent &event) {
     if (event.hardware) return *event.hardware;
     const auto &payload = event.pack.value().payload;
-    require(payload.size() <= packPayloadLimit(worldEventKind(event)));
+    require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::hardwareValue(SessionRecordCodec::packPayloadValue(payload),
                                              SessionRecordCodec::statelessEventRecordVersion);
 }
@@ -261,14 +258,19 @@ std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event
     if (worldEventKind(event) != WorldEventKind::BankRobbery) return std::nullopt;
     if (event.robbery) return event.robbery;
     const auto &payload = event.pack.value().payload;
-    require(payload.size() <= packPayloadLimit(WorldEventKind::BankRobbery));
+    require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::robberyValue(SessionRecordCodec::packPayloadValue(payload));
 }
 
+bool isGatewayExchangeEvent(const WorldEvent &event) {
+    return event.kind == WorldEventKind::GatewayExchange || isStatelessPackEvent(event, baseOwner, gatewayExchangeEventName);
+}
+
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event) {
+    require(isGatewayExchangeEvent(event));
     if (event.exchange) return *event.exchange;
     const auto &payload = event.pack.value().payload;
-    require(payload.size() <= packPayloadLimit(WorldEventKind::GatewayExchange));
+    require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::exchangeValue(SessionRecordCodec::packPayloadValue(payload),
                                              SessionRecordCodec::statelessEventRecordVersion);
 }
@@ -308,7 +310,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MembershipFee: return "membership-fee";
     case WorldEventKind::CompanyGrowth: return "company-growth";
     case WorldEventKind::PlotScene: return "plot-scene";
-    case WorldEventKind::GatewayExchange: return "gateway-exchange";
+    case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
@@ -431,10 +433,6 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     left._insertion.swap(right._insertion);
 }
 
-void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
-    require(!firstDeadline(WorldEventKind::GatewayExchange));
-    insertPack(date, statelessEvent(WorldEventKind::GatewayExchange, SessionRecordCodec::exchangeJson(order).dump()));
-}
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     if (usesStatelessPackEvent(kind)) {
         require(agent.has_value() == (kind == WorldEventKind::NpcMissionAttempt));
@@ -609,7 +607,7 @@ void WorldSchedule::validate() const {
                 validateText(*text, PackRecord::maxTextBytes);
         }
     }
-    require(std::ranges::count(events, WorldEventKind::GatewayExchange, worldEventKind) <= 1);
+    require(std::ranges::count_if(events, isGatewayExchangeEvent) <= 1);
     const auto total = events.size() + pendingPlots.size();
     require(nextSequence && total <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;

@@ -14,13 +14,13 @@ binary, data, base = (Path(item).resolve() for item in sys.argv[1:])
 delivery = Path(__file__).parent.resolve() / "fixtures/rule-packs/dispatch-test"
 
 
-def run(home, mode, *packs, reject=False):
+def run(home, mode, *packs, reject=False, base_pack=base):
     def snapshot():
         return {path.name: path.read_bytes() for path in home.iterdir() if path.is_file()}
 
     before = snapshot()
     result = subprocess.run(
-        [binary, data, home, mode, base, *packs], capture_output=True, text=True, timeout=30
+        [binary, data, home, mode, base_pack, *packs], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
@@ -564,6 +564,33 @@ def interest_events(root):
         before, custom = state, successor
 
 
+def gateway_order_admission(root):
+    authored = root / "gateway-order-pack"
+    shutil.copytree(base, authored)
+    manifest_file = authored / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    manifest["requires"].append("pack-opening-events-v1")
+    manifest["behaviors"]["opening-events"] = {
+        "script": "src/gateway_order_test.lua",
+        "state_schema": None,
+        "exports": {"seed": {"function": "seed", "arguments": ["integer"], "result": "nil"}},
+    }
+    manifest_file.write_text(json.dumps(manifest))
+    script = authored / "src/gateway_order_test.lua"
+    script.write_text("return {seed=function() return nil end}\n")
+    valid = root / "gateway-order-admitted-opening"
+    valid.mkdir()
+    run(valid, "new", base_pack=authored)
+
+    payload = json.dumps({"cpus": 1, "definition": "Gateway", "memory": 8, "security": 0, "value": 1000})
+    script.write_text(
+        f"return {{seed=function(now) host.schedule('gateway-exchange', {json.dumps(payload)}, now + 86400); return nil end}}\n"
+    )
+    rejected = root / "gateway-order-rejected-opening"
+    rejected.mkdir()
+    run(rejected, "new", reject=True, base_pack=authored)
+
+
 with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     restart(Path(directory))
     upgrade(Path(directory))
@@ -571,3 +598,4 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     follow_up(Path(directory))
     opening_events(Path(directory))
     interest_events(Path(directory))
+    gateway_order_admission(Path(directory))

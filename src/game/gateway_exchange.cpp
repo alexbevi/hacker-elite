@@ -6,6 +6,7 @@
 #include "game/player_balance_change.h"
 #include "game/player_financial.h"
 #include "game/session_random.h"
+#include "game/session_record_codec.h"
 #include "debug/log.h"
 #include "i18n/utf8.h"
 #include <algorithm>
@@ -128,9 +129,15 @@ std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u 
 std::optional<GatewayExchange> pendingGatewayExchange(const SessionState &state) {
     if (!state.worldSchedule) return std::nullopt;
     const auto &events = state.worldSchedule->events;
-    const auto order = std::ranges::find(events, WorldEventKind::GatewayExchange, worldEventKind);
+    const auto order = std::ranges::find_if(events, isGatewayExchangeEvent);
     if (order == events.end()) return std::nullopt;
     return gatewayExchangeOrder(*order);
+}
+
+void queueGatewayExchange(WorldSchedule &schedule, std::uint32_t date, const GatewayExchange &order) {
+    require(std::ranges::none_of(schedule.events, isGatewayExchangeEvent), "Gateway exchange already queued");
+    schedule.insertPack(date, {"hacker-elite", std::string(gatewayExchangeEventName),
+                              SessionRecordCodec::exchangeJson(order).dump(), true});
 }
 
 void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
@@ -300,7 +307,7 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         auto rule = activate(content, std::move(hosts), cancellation);
         const auto balance = after->financial && after->financial->playerAccounts ?
             playerBalance(content, *after, cancellation) : after->account.balance;
-        const bool pending = after->worldSchedule->firstDeadline(WorldEventKind::GatewayExchange).has_value();
+        const bool pending = std::ranges::any_of(after->worldSchedule->events, isGatewayExchangeEvent);
         const std::array<ScriptValue,4> args{std::int64_t(quote), std::int64_t(balance),
             std::int64_t(after->date), pending};
         running = true;
@@ -316,7 +323,7 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
             require(date > after->date, "Gateway exchange deadline must follow the order");
             after->randomSeed = random.state();
             *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
-            after->worldSchedule->insertGatewayExchange(std::uint32_t(date), std::move(order));
+            queueGatewayExchange(*after->worldSchedule, std::uint32_t(date), order);
             auto confirmation = orderNotice ? std::move(*orderNotice) : legacyExchangeNotice("ordered");
             *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(confirmation), cancellation);
             outcome = GatewayPurchaseOutcome::Ordered;

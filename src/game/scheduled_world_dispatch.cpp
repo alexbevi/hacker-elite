@@ -600,6 +600,7 @@ private:
                                      std::optional<HardwareDeliveryText> &deliveryText, bool &installStaged,
                                      std::optional<PreparedHardwareDelivery> &preparedDelivery);
     void addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                    const ResolvedBehavior &handler, const std::string &target,
                                     std::optional<bool> &requiredEffect, bool &exchangeStaged);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
@@ -956,12 +957,11 @@ void SessionSecurity::ScheduledDispatch::addHardwareDeliveryBindings(std::vector
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, std::optional<bool> &requiredEffect, bool &exchangeStaged) {
+    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
+    std::optional<bool> &requiredEffect, bool &exchangeStaged) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto order = gatewayExchangeOrder(event);
-    const auto target = event.pack->owner + ":events." + event.pack->name;
-    const auto handler = _security._content->behavior(target);
     const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
     const auto stage = [this, &event] {
         stageGatewayExchange(*_security._content, _after, event, _security._cancellation);
@@ -1179,6 +1179,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<HardwareDeliveryText> deliveryText;
     bool installStaged = false;
     bool exchangeStaged = false;
+    std::optional<bool> requiredEffect;
     std::optional<GatewaySeizureOutcome> seizureOutcome;
     std::optional<PreparedHardwareDelivery> preparedDelivery;
     if (event.pack->stateless) {
@@ -1229,6 +1230,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
+        if (isGatewayExchangeEvent(event))
+            addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1466,7 +1469,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             }});
         }
     }
-    std::optional<bool> requiredEffect;
     std::optional<PreparedPlotScene> pendingPlotScene;
     const auto kind = worldEventKind(event);
     if (kind == WorldEventKind::PlotScene) {
@@ -1511,8 +1513,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
     } else if (isHardwareEvent(kind)) {
         addHardwareDeliveryBindings(actions, event, requiredEffect, deliveryText, installStaged, preparedDelivery);
-    } else if (kind == WorldEventKind::GatewayExchange) {
-        addGatewayExchangeBindings(actions, event, requiredEffect, exchangeStaged);
     } else if (isGatewaySeizureEvent(kind)) {
         addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
     } else if (kind == WorldEventKind::BankRobbery) {

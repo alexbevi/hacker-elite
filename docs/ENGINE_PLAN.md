@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway delivery onto shared pack dispatch.**
-Route gateway exchanges by pack and event name. Preserve saved order details,
-delivery and notification order, and rollback on failure.
+**Move hardware warnings and deliveries onto shared pack dispatch.**
+Route both events by pack and event name. Preserve saved order details, delivery
+or refund, notice order, and rollback on failure.
 
 ## Desktop and core simulation priorities
 

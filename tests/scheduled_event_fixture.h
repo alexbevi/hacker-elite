@@ -9,7 +9,8 @@ inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
                            WorldEventKind::CompanyGrowth, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
                            WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch,
                            WorldEventKind::MissionDueCheck, WorldEventKind::LoanInterest,
-                           WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline}) {
+                           WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline,
+                           WorldEventKind::GatewayExchange}) {
         if (isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind))) return kind;
     }
     return worldEventKind(event);
