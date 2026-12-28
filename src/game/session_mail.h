@@ -31,7 +31,8 @@ struct MailRecipientOrder {
     std::vector<MailRecipient> recipients;
     std::size_t beforePlayer = 0;
 };
-MailRecipientOrder captureMailRecipientOrder(const SessionState &state);
+MailRecipientOrder captureMailRecipientOrder(const ContentSet &content, const SessionState &state,
+                                             const ScriptCancellation &cancellation);
 using MissionCompletionCallback = std::function<TraceAdmissionCandidate(const SessionState &, const SessionMission &)>;
 using TraceUserCompletionCallback = std::function<SessionState(const SessionState &, const SessionMission &)>;
 enum class MailAdmission { Queued, Delivered, Bounced, MissionAbandoned };

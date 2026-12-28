@@ -466,8 +466,20 @@ without another reward, while unmatched mail to a known employer is silent.
 Full, half and already-paid statuses retain their existing numeric semantics.
 Raw sender identity and producer-authorized employer text remain separate.
 
-Saved company mailboxes and queued IDs persist without a Lua heap or new field.
-Cross-recipient dispatch visits the saved actor cohort in raw-name tree preorder.
+The selected
+[`world.mail-recipient-order`](../../packs/hacker-elite/src/game/world/mail_recipient_order.lua)
+exports `order(actor_count, recipient_count, player_index: integer) -> nil`
+with a null state schema. The captured list starts with actors in saved insertion
+order, including the Player. It ends with distinct queued mailbox keys without
+a matching non-Player actor, in first queued occurrence order. Indices
+are one-based and `player_index` is zero when the cohort has no Player.
+`host.recipient_name(index)` reads the raw key and `host.compare_names(a, b)`
+returns its bytewise ordering as -1, 0 or 1. The flow must call
+`host.append_recipient(index)` once for every index. C++ validates the full
+order before dispatch. The bundled flow visits the saved actor tree in preorder
+and appends legacy keys in byte order. Saved mailboxes and queue IDs retain
+their existing format.
+
 On an admitted connected tick with world-security-v11, the Player node
 separates recipient work before and after the Player's monitor, pursuit and
 physical trace. Both batches use the same captured actor order and private
@@ -480,9 +492,8 @@ replacement can hold a batch for a later tick. The default delivers each
 available batch once and runs due events after the second batch. A provider
 failure discards both batches and the Player update and reports a generic
 sweep error with the original failure kind.
-The sweep skips the Player's inbox. Pending mail without a captured
-actor follows in raw mailbox-key order. Per-recipient head, mission scan and
-removal order retain the recovered behavior.
+The sweep uses the Player position as a boundary and skips its inbox.
+Per-recipient head, mission scan and removal order retain the recovered behavior.
 [Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)
 · [Connected recipient sweep](../evidence/session-start-date.md#recipient-inboxes-around-a-live-trace-hop)
 

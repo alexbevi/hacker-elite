@@ -1292,6 +1292,14 @@
         "position": { "function": "position", "arguments": ["integer", "integer"], "result": "integer" }
       }
     },
+    "world.mail-recipient-order": {
+      "script": "src/game/world/mail_recipient_order.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 1000000, "host_calls": 65536 },
+      "exports": {
+        "order": { "function": "order", "arguments": ["integer", "integer", "integer"], "result": "nil" }
+      }
+    },
     "world.scheduler-flow": {
       "script": "src/game/world/scheduler_flow.lua",
       "state_schema": null,

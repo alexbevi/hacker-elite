@@ -1676,7 +1676,7 @@ void recipientPreorder(const ContentSet &content, SessionState state) {
     require(mail.prepare(restored).state.sameWorld(ordered.state), "Saved reports changed recipient order on reopening");
 }
 
-enum class TraceMailCase { Ordered, HeldPrefix, Rejected };
+enum class TraceMailCase { Ordered, Reversed, HeldPrefix, Rejected };
 void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, TraceMailCase scenario) {
     auto input = seed;
     input.generation = 0;
@@ -1725,15 +1725,18 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
     }
     SessionRandom random(before.randomSeed);
     const bool held = scenario == TraceMailCase::HeldPrefix;
-    const auto early = held ? 0 : random.draw(100000, 199999);
+    const bool reversed = scenario == TraceMailCase::Reversed;
+    const auto firstRange = reversed ? 200000 : 100000;
+    const auto secondRange = reversed ? 100000 : 200000;
+    const auto first = held ? 0 : random.draw(firstRange, firstRange + 99999);
     for (int i = 0; i < 12; ++i) random.draw(0, INT32_MAX);
-    const auto late = random.draw(200000, 299999);
+    const auto second = random.draw(secondRange, secondRange + 99999);
     auto update = game.prepareLiveWorldUpdate();
     require(world.sameWorld(before), "Connected recipient work published before commit");
     game.commitSecurity(update);
     require(game.security()->progress.cursor == 1 && world.randomSeed == random.state() &&
-                world.news->size() == (held ? 1 : 2) && world.news->front().type == late &&
-                (held || world.news->back().type == early) &&
+                world.news->size() == (held ? 1 : 2) && world.news->front().type == second &&
+                (held || world.news->back().type == first) &&
                 (*world.findIncomingMail(mailbox))->messages.size() == (held ? 1 : 0) &&
                 (*world.findIncomingMail(person))->messages.empty(),
             "Selected recipient callbacks did not preserve the captured batches around the Player trace hop");
@@ -1769,6 +1772,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         known, root / "trace-mail-held", TraceMailCase::HeldPrefix);
     recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "failed-connected-sweep"}, &icu),
         known, root / "trace-sweep-failure", TraceMailCase::Rejected);
+    recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / "reverse-recipients"}, &icu),
+        known, root / "trace-mail-reverse", TraceMailCase::Reversed);
+    for (const auto *name : {"repeat-recipient", "missing-recipient", "foreign-recipient"})
+        recipientTraceOrder(ContentSet::load({base, root / "trace-mail-order", root / name}, &icu),
+            known, root / (std::string(name) + "-profile"), TraceMailCase::Rejected);
     const auto broken = selected("module");
     require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
     auto projection = known;

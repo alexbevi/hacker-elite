@@ -2071,7 +2071,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const auto &recipientSource = data->after ? *data->after : source;
         if (worldDeadline && *worldDeadline != source.worldNextUpdate && recipientSource.actorWorld &&
             hasRecipientMail(recipientSource)) {
-            recipientOrder = captureMailRecipientOrder(recipientSource);
+            recipientOrder = captureMailRecipientOrder(*owner->_content, recipientSource, owner->_cancellation);
             runWorldSweep(*owner->_content, connectedSweep, owner->_cancellation, {
                 .hasMail = [&] { return recipientOrder->beforePlayer != 0; },
                 .deliverMail = [&] {

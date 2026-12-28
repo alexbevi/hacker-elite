@@ -229,6 +229,28 @@ def other_fixtures(root, base, model):
             end
         }}""")
 
+    target = 'world.mail-recipient-order'
+    for name, body in [
+        ('reverse-recipients', 'for index = count, 1, -1 do host.append_recipient(index) end'),
+        ('repeat-recipient', 'host.append_recipient(player); host.append_recipient(player)'),
+        ('missing-recipient', 'for index = 1, count do if index ~= player then host.append_recipient(index) end end'),
+        ('foreign-recipient', 'host.append_recipient(count + 1)'),
+    ]:
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack['id'] = f'org.example.{name}'
+        pack['dependencies'] = {'hacker-elite': model['version']}
+        declaration = dict(model['behaviors'][target], script='scripts/order.lua')
+        pack['behaviors'] = {'order': declaration}
+        pack['replacements'] = {'hacker-elite:' + target: 'order'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / declaration['script']).write_text(f"""
+            return {{order = function(actors, count, player)
+                {body}
+                return nil
+            end}}
+        """)
+
     for name, query, failure in [
         ('plot-reply', '', ''), ('plot-reply-error', '', 'error("incoming-private-marker")'),
         ('tracer-reply', 'if host.tracer_address() ~= "10.20.30.41" then return false end', ''),

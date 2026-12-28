@@ -58,7 +58,7 @@ struct RuleCalls {
         ScriptValue result{};
     };
     std::deque<Effect> expected;
-    std::map<std::string, std::map<ScriptValue, ScriptValue>> answers;
+    std::map<std::string, std::map<std::vector<ScriptValue>, ScriptValue>> answers;
 
     auto expect() {
         return [this](Args args) -> ScriptValue {
@@ -69,7 +69,8 @@ struct RuleCalls {
 
     auto stub() {
         return [this](Args args) -> ScriptValue {
-            answers[std::get<std::string>(args[0])][args.size() == 2 ? ScriptValue{} : args[1]] = args.back();
+            std::vector<ScriptValue> inputs(args.begin() + 1, args.end() - 1);
+            answers[std::get<std::string>(args.front())][std::move(inputs)] = args.back();
             return {};
         };
     }
@@ -84,11 +85,10 @@ struct RuleCalls {
         for (const auto &[name, values] : answers) {
             const auto result = static_cast<ScriptKind>(values.begin()->second.index());
             std::vector<ScriptKind> signature;
-            const auto &key = values.begin()->first;
-            if (!std::holds_alternative<std::monostate>(key))
-                signature.push_back(static_cast<ScriptKind>(key.index()));
+            for (const auto &input : values.begin()->first)
+                signature.push_back(static_cast<ScriptKind>(input.index()));
             hosts.push_back({name, std::move(signature), result, [&values](Args args) {
-                return values.at(args.empty() ? ScriptValue{} : args[0]);
+                return values.at(std::vector<ScriptValue>(args.begin(), args.end()));
             }});
         }
         std::set<std::string> names;
@@ -371,6 +371,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_two_integers_string", {String, Integer, Integer, String}, Nil, expect},
         {"expect_notice_recipe", {String, Integer, String, String, String, String, String, Integer}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
+        {"stub_binary_integer", {String, Integer, Integer, Integer}, Nil, stub},
         {"stub_index_string", {String, Integer, String}, Nil, stub},
         {"expect_index_key_text", {String, Integer, String, String}, Nil, [&](Args args) -> ScriptValue {
             calls.expected.push_back({std::get<std::string>(args[0]), {args[1], args[2]}, args[3]});

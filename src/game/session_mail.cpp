@@ -9,7 +9,6 @@
 #include "game/mission_contribution.h"
 #include <array>
 #include "game/session_creation.h"
-#include "game/world_name_index.h"
 #include <algorithm>
 #include <bit>
 #include <set>
@@ -240,31 +239,76 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
-MailRecipientOrder captureMailRecipientOrder(const SessionState &state) {
-    MailRecipientOrder result;
-    std::set<std::string, std::less<>> legacyRecipients;
-    if (state.mail)
-        for (const auto &queued : state.mail->pending) legacyRecipients.emplace(queued.mailbox);
+MailRecipientOrder captureMailRecipientOrder(const ContentSet &content, const SessionState &state,
+                                             const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    std::vector<MailRecipient> captured;
+    std::size_t player = 0;
+    std::set<std::string_view> known;
     if (state.actorWorld) {
-        const auto &actors = state.actorWorld->order;
-        const auto order = namePreorder(actors.size(), [&](std::size_t index) -> std::string_view {
-            const auto facts = state.actorFacts(actors[index]);
+        for (const auto &actor : state.actorWorld->order) {
+            const auto facts = state.actorFacts(actor);
             if (!facts) throw std::runtime_error("Missing actor in recipient order");
-            return facts->name;
-        });
-        for (const auto index : order) {
-            const auto &actor = actors[index];
-            if (std::holds_alternative<PlayerActor>(actor)) {
-                result.beforePlayer = result.recipients.size();
-                continue;
-            }
-            const auto name = std::string(state.actorFacts(actor)->name);
-            result.recipients.push_back({name, actor});
-            legacyRecipients.erase(name);
+            captured.push_back({std::string(facts->name), actor});
+            if (std::holds_alternative<PlayerActor>(actor))
+                player = captured.size();
+            else
+                known.insert(facts->name);
         }
     }
-    // Unattributed older submissions retain their raw-key traversal after the actor tree.
-    for (const auto &name : legacyRecipients) result.recipients.push_back({name, std::nullopt});
+    const auto actorCount = captured.size();
+    if (state.mail)
+        for (const auto &queued : state.mail->pending)
+            if (known.insert(queued.mailbox).second)
+                captured.push_back({queued.mailbox, std::nullopt});
+    if (captured.empty()) return {};
+
+    constexpr auto target = "hacker-elite:world.mail-recipient-order";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto operation = exports.find("order");
+    if (selected.declaration.stateSchema || exports.size() != 1 || operation == exports.end() ||
+        operation->second.arguments != std::vector{Integer, Integer, Integer} || operation->second.result != Nil)
+        throw std::runtime_error("Invalid mail recipient order contract");
+
+    const auto indexOf = [&](const ScriptValue &value) {
+        const auto index = std::get<std::int64_t>(value);
+        if (index < 1 || index > static_cast<std::int64_t>(captured.size()))
+            throw std::runtime_error("Mail recipient order index is out of range");
+        return static_cast<std::size_t>(index - 1);
+    };
+    MailRecipientOrder result;
+    result.recipients.reserve(captured.size() - (player != 0));
+    std::vector<bool> seen(captured.size(), false);
+    std::size_t ordered = 0;
+    auto rule = content.activate(target, {
+        {"recipient_name", {Integer}, String, [&](auto args) -> ScriptValue {
+            return captured[indexOf(args[0])].mailbox;
+        }},
+        {"compare_names", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto order = captured[indexOf(args[0])].mailbox.compare(captured[indexOf(args[1])].mailbox);
+            return std::int64_t((order > 0) - (order < 0));
+        }},
+        {"append_recipient", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto index = indexOf(args[0]);
+            if (seen[index]) throw std::runtime_error("Mail recipient order repeats an index");
+            seen[index] = true;
+            ++ordered;
+            if (index + 1 == player)
+                result.beforePlayer = result.recipients.size();
+            else
+                result.recipients.push_back(captured[index]);
+            return {};
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 3> args{
+        std::int64_t(actorCount), std::int64_t(captured.size()), std::int64_t(player)};
+    try {
+        rule->invoke("order", args, cancellation);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Mail recipient order evaluation failed");
+    }
+    if (ordered != captured.size()) throw std::runtime_error("Mail recipient order omits an index");
     return result;
 }
 ContributionEvaluation evaluateMissionContribution(const ContentSet &content, const SessionMission &mission,
@@ -310,7 +354,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         MailDispatch prepared{state, 0};
         auto &after = prepared.state;
         const auto mailboxes = companyMailboxes(after);
-        const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(after);
+        const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(*_content, after, _cancellation);
         std::optional<IncomingMailRule> incomingRule;
         const bool plotReply = hasPlotReply(*_content);
         const bool orderedPlot = _rule.supportsCampaignAssignments() && hasOrderedPlotReplies(*_content);
