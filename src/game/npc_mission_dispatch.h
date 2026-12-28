@@ -75,6 +75,12 @@ struct NpcDispatchObservation {
 // Operates on a private world owned by the calling transaction.
 void prepareNpcInvestigator(const ContentSet &content, SessionState &candidate, const CompanyWorldSource &source,
                             NpcDispatchObservation &observed, ScriptCancellation cancellation = {});
+NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &candidate,
+    const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
+    ScriptCancellation cancellation);
+void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
+                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation);
+
 struct NpcMissionDispatchCandidate {
     SessionState state;
     WorldSchedule schedule;

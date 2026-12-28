@@ -1132,8 +1132,9 @@ one export, `run() -> nil`. It uses three checked operations:
 - `host.prepare_investigator() -> nil` invokes the existing investigator selection.
 - `host.choose_mission() -> boolean` requires a prepared investigator and reports
   whether the selected rule assigned an offer.
-- `host.queue_attempt() -> nil` requires an assignment and uses its selected
-  date and investigator name. An assignment must leave exactly one queued attempt.
+- `host.queue_attempt() -> nil` requires an assignment and requests an attempt
+  with its selected date and investigator identity. Each assignment must
+  request exactly one attempt.
 
 Each operation is available at most once per run. The default prepares an
 investigator and chooses a mission, then queues the attempt if assigned.
@@ -1187,13 +1188,16 @@ assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 A later `npc-attempt` resolves the current queue head by the saved investigator
 name.
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_dispatch_event.lua)
-runs as `hacker-elite:events.npc-dispatch`. It can request the selected uptake
-attempt once with `host.dispatch_npc_mission()` and independently ask
-`host.npc_dispatch_deadline(date)` to evaluate the selected cadence.
-The default requeues from the prior notification date. The dispatch
-observation records the consumed event sequence and the deadline actually
-queued. Legacy handlers can still use `host.apply()` followed by
-`host.next_deadline()`. Each callback in a batch sees
+runs as `hacker-elite:events.npc-dispatch`. With `npc-dispatch-effects-v1`,
+`host.prepare_npc_dispatch()` runs the selected uptake flow once and reports
+whether it assigned a mission. After an assignment, the handler must call
+`host.queue_npc_dispatch_attempt()` exactly once. Every prepared dispatch
+then calls `host.complete_npc_dispatch()`, including when no offer is assigned.
+`host.npc_dispatch_deadline(date)` queries the selected cadence independently.
+The default requeues from the prior notification date. The dispatch observation
+records the consumed event sequence and the deadline actually queued. Earlier
+handlers can still use `host.dispatch_npc_mission()` or the original event's
+`host.apply()` followed by `host.next_deadline()`. Each callback in a batch sees
 the board, assignments and payments left by earlier callbacks.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.

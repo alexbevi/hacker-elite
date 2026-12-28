@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move NPC mission dispatch completion into the Lua event handler.**
-Let the pack complete the selected uptake attempt before scheduling its
-successor. Preserve the attempt's deadline, mission identity, grants and RNG
+**Move NPC attempt completion into the Lua event handler.**
+Let the pack complete the saved investigator's pending attempt through checked
+operations. Preserve queue-head selection, caught outcomes and rollback
 across save and restore.
 
 ## Desktop and core simulation priorities

@@ -558,7 +558,8 @@ private:
     void addBankRobberyBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event, std::optional<bool> &requiredEffect);
     bool missionExpiryAllowed(const SessionMission &mission, std::uint32_t deadline) const;
-    void applyNpcMission(const WorldEvent &event);
+    NpcDispatchObservation stageNpcMission(const WorldEvent &event);
+    void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
     void applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator);
     void warnGatewaySeizure(const GatewaySeizureEventData &payload);
     void resolveGatewaySeizure(const GatewaySeizureEventData &payload);
@@ -972,6 +973,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     bool resetApplied = false;
     std::optional<PreparedReset> pendingReset;
     bool npcDispatchApplied = false;
+    bool npcAttemptQueued = false;
+    std::optional<NpcDispatchObservation> pendingNpcDispatch;
     EventNotice notice;
     std::optional<HardwareDeliveryText> warningText;
     bool installStaged = false;
@@ -1171,10 +1174,36 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         addRecurringEventBindings(actions, event,
             {"npc-dispatch", false, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
-             [this, &event] { applyNpcMission(event); },
+             [this, &event, &content, cancellation] {
+                 auto observed = stageNpcMission(event);
+                 if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
+                 completeNpcMission(event, std::move(observed));
+             },
              [&content, cancellation](auto date) {
                  return NpcMissionDispatchRule(content, cancellation).nextDeadline(date);
              }});
+        if (handler.requirements.contains("npc-dispatch-effects-v1") &&
+            event.pack->owner == "hacker-elite" && event.pack->name == "npc-dispatch") {
+            using enum ScriptKind;
+            actions.push_back({"prepare_npc_dispatch", {}, Boolean, [this, &event, &npcDispatchApplied, &pendingNpcDispatch](auto) -> ScriptValue {
+                if (std::exchange(npcDispatchApplied, true)) throw std::runtime_error("Duplicate NPC dispatch preparation");
+                pendingNpcDispatch.emplace(stageNpcMission(event));
+                return pendingNpcDispatch->mission != 0;
+            }});
+            actions.push_back({"queue_npc_dispatch_attempt", {}, Nil, [this, &content, &npcAttemptQueued, &pendingNpcDispatch, cancellation](auto) -> ScriptValue {
+                if (!pendingNpcDispatch || npcAttemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
+                queueNpcDispatchAttempt(content, _after, _schedule, *pendingNpcDispatch, cancellation);
+                npcAttemptQueued = true;
+                return {};
+            }});
+            actions.push_back({"complete_npc_dispatch", {}, Nil, [this, &event, &npcAttemptQueued, &pendingNpcDispatch](auto) -> ScriptValue {
+                if (!pendingNpcDispatch || npcAttemptQueued != (pendingNpcDispatch->mission != 0))
+                    throw std::runtime_error("NPC dispatch completion requires its scheduled attempt");
+                completeNpcMission(event, std::move(*pendingNpcDispatch));
+                pendingNpcDispatch.reset();
+                return {};
+            }});
+        }
     }
     std::optional<bool> requiredEffect;
     bool npcAttempted = false;
@@ -1247,6 +1276,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (pendingNpcDispatch)
+        throw ScriptError(ScriptFailure::Runtime, "Prepared NPC dispatch was not completed");
     if (pendingReset) throw std::runtime_error("Prepared security reset was not completed");
     if (generationPeopleBefore) throw std::runtime_error("Prepared mission generation was not completed");
     if (companyGrowth && !companyGrowth->finished()) throw std::runtime_error("Prepared company growth was not completed");
@@ -1335,16 +1366,17 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
     actions.push_back({"apply", {}, Nil, [apply, &payload](auto) { return apply(payload.name); }});
 }
 
-void SessionSecurity::ScheduledDispatch::applyNpcMission(const WorldEvent &event) {
-    auto dispatched = prepareNpcMissionDispatch(*_security._content, _after, _schedule, event.date, _source,
-                                                _security._cancellation);
-    _after = std::move(dispatched.state);
-    _schedule = std::move(dispatched.schedule);
-    dispatched.observation.eventSequence = event.sequence;
-    dispatched.observation.scheduledDate = event.date;
-    _effects.npcBorn = _effects.npcBorn || dispatched.observation.created;
-    _effects.generated = _effects.generated || dispatched.observation.created;
-    _effects.npcDispatches.push_back(std::move(dispatched.observation));
+NpcDispatchObservation SessionSecurity::ScheduledDispatch::stageNpcMission(const WorldEvent &event) {
+    return stageNpcMissionDispatch(*_security._content, _after, _schedule, event.date, _source,
+                                   _security._cancellation);
+}
+
+void SessionSecurity::ScheduledDispatch::completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation) {
+    observation.eventSequence = event.sequence;
+    observation.scheduledDate = event.date;
+    _effects.npcBorn |= observation.created;
+    _effects.generated |= observation.created;
+    _effects.npcDispatches.push_back(std::move(observation));
 }
 
 void SessionSecurity::ScheduledDispatch::applyNpcMissionAttempt(const WorldEvent &event, std::string_view investigator) {

@@ -57,6 +57,10 @@ end}'''),
         'event-error': {'events.npc-dispatch': (None,
             'return {accepts=function(p)return p=="" end,'
             'dispatch=function()host.dispatch_npc_mission();error("npc-uptake-private")end}')},
+        'incomplete-event': {'events.npc-dispatch': ('npc-dispatch-effects-v1',
+            'return {accepts=function(p)return p=="" end,'
+            'dispatch=function(_, date) if host.prepare_npc_dispatch() then host.queue_npc_dispatch_attempt() end; '
+            'host.reschedule(host.npc_dispatch_deadline(date)); return nil end}')},
         'skip-flow': {'missions.npc-dispatch-flow': (None, 'return {run=function() return nil end}')},
         'early-selection': {'missions.npc-dispatch-flow': (None,
             'return {run=function() host.choose_mission(); return nil end}')},
@@ -84,6 +88,8 @@ end}'''),
         for index, (target, (feature, code)) in enumerate(replacements.items()):
             if feature:
                 pack['requires'].append(feature)
+                if feature == 'npc-dispatch-effects-v1':
+                    pack['requires'].append('npc-mission-dispatch-v3')
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration

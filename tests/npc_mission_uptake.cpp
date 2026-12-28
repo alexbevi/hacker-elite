@@ -323,11 +323,25 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                 require(replayed.state().sameWorld(change.state()),
                         "NPC dispatch changed the selected actors, follow-up events or RNG after reopening");
 
-                for (const std::string_view provider : {"handler-legacy", "handler-cadence"}) {
+                for (const std::string_view provider : {"handler-legacy", "handler-cadence", "incomplete-event"}) {
                     const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
                     auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
                     GameSession replacement;
                     replacement.publish(restored, selected);
+                    if (provider == "incomplete-event") {
+                        const auto before = hash(*replacement.state(), selected);
+                        std::string failure;
+                        try {
+                            (void)replacement.prepareWorldUpdate();
+                        } catch (const ScriptError &error) {
+                            if (error.reason == ScriptFailure::Runtime) failure = error.what();
+                        }
+                        if (failure != "Prepared NPC dispatch was not completed")
+                            throw std::runtime_error("Unexpected incomplete NPC dispatch outcome: " + failure);
+                        require(hash(*replacement.state(), selected) == before,
+                                "Incomplete NPC dispatch published an assignment, attempt, successor or RNG draw");
+                        continue;
+                    }
                     auto expected = change.state();
                     if (provider == "handler-cadence") {
                         auto &events = expected.worldSchedule->events;

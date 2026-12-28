@@ -317,7 +317,7 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &after, cons
         observed.investigator = person->person;
     }
 }
-NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content, const SessionState &state,
+NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &after,
         const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
         ScriptCancellation cancellation) {
     using enum ScriptKind;
@@ -331,16 +331,14 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
     };
     try {
         stopped();
-        state.validate(content);
+        after.validate(content);
         schedule.validate();
-        require(!state.worldSchedule && state.population && state.npcWorld && state.actorWorld &&
-                state.companyWorld && state.missionBoard && notificationDate);
+        require(!after.worldSchedule && after.population && after.npcWorld && after.actorWorld &&
+                after.companyWorld && after.missionBoard && notificationDate);
 
-        NpcMissionDispatchCandidate result{state, schedule, {}};
-        auto &after = result.state;
-        auto &observed = result.observation;
+        NpcDispatchObservation observed;
         bool missionSelected = false;
-        bool attemptQueued = false;
+        bool attemptRequested = false;
         stage = "dispatch-flow";
         const auto selected = content.behavior(flowTarget);
         provider = selected.provider;
@@ -410,21 +408,17 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
                 return mission.mission != 0;
             })},
             {"queue_attempt", {}, Nil, phase([&]() -> ScriptValue {
-                require(observed.mission && !std::exchange(attemptQueued, true));
-                stage = "attempt-scheduling";
-                result.schedule.insert(WorldEventKind::NpcMissionAttempt, observed.attemptDate,
-                                       after.findPerson(observed.investigator)->name);
+                require(observed.mission && !std::exchange(attemptRequested, true));
                 return {};
             })},
         }, cancellation);
         flow->invoke("run", {}, cancellation);
-        require(attemptQueued == (observed.mission != 0));
+        require(attemptRequested == (observed.mission != 0));
         stage = "validation";
         stopped();
         after.validate(content);
-        result.schedule.validate();
         stopped();
-        return result;
+        return observed;
     } catch (const ScriptError &error) {
         throw ScriptError(childFailure.value_or(error.reason),
                           std::string("NPC mission dispatch failed: ") + stage + " provider=" +
@@ -434,5 +428,43 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
                           std::string("NPC mission dispatch failed: ") + stage + " provider=" +
                               (provider.empty() ? "none" : provider));
     }
+}
+
+void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
+                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation) {
+    const auto diagnostic = [&] {
+        return "NPC mission dispatch failed: attempt-scheduling provider=" +
+            content.behavior("hacker-elite:missions.npc-dispatch-flow").provider;
+    };
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "NPC dispatch cancelled");
+    };
+    try {
+        stopped();
+        const auto *person = candidate.findPerson(observation.investigator);
+        require(person && candidate.npcWorld && observation.mission && observation.attemptDate);
+        const auto &people = candidate.npcWorld->people;
+        const auto owner = std::ranges::find(people, observation.investigator, &SessionNpcPerson::person);
+        require(owner != people.end() &&
+                std::ranges::find(owner->missions, observation.mission, &SessionMission::id) != owner->missions.end());
+        schedule.insert(WorldEventKind::NpcMissionAttempt, observation.attemptDate, person->name);
+        schedule.validate();
+        stopped();
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, diagnostic());
+    } catch (...) {
+        throw ScriptError(ScriptFailure::Runtime, diagnostic());
+    }
+}
+
+NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content, const SessionState &state,
+        const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
+        ScriptCancellation cancellation) {
+    NpcMissionDispatchCandidate result{state, schedule, {}};
+    result.observation = stageNpcMissionDispatch(content, result.state, result.schedule, notificationDate, source, cancellation);
+    if (result.observation.mission)
+        queueNpcDispatchAttempt(content, result.state, result.schedule, result.observation, cancellation);
+    return result;
 }
 } // namespace HackerElite
