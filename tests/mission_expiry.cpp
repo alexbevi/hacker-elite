@@ -433,7 +433,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
             const auto before = encodeSessionRecord(*session.state(), selected);
             rejects([&] { (void)session.prepareWorldUpdate(); });
             require(encodeSessionRecord(*session.state(), selected) == before,
-                    "Invalid housekeeping successor published the staged effects");
+                    "Failed housekeeping handler published staged effects");
         } else {
             auto update = session.prepareWorldUpdate();
             session.commitSecurity(update);
@@ -459,7 +459,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
                 deferred.messages == reference.messages && deferred.missionBoard == tied.missionBoard &&
                 deferred.news == tied.news && logComputer(deferred).logs == logComputer(tied).logs,
             "Deferring expiry lost the tied interest or ran housekeeping");
-    (void)replay(ContentSet::load({base, root / "offer-handler-error"}, &data), true);
+    for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered"})
+        (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;
     storage.save(initial, content);

@@ -962,6 +962,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<BankLoanInterest::Settlement> pendingInterest;
     std::optional<std::uint32_t> interestDeadline;
     bool offerExpiryApplied = false;
+    std::optional<MissionExpiryPlan> offerExpiry;
     bool generationApplied = false;
     bool fineExpiryApplied = false;
     std::optional<FineExpiryPlan> fineExpiry;
@@ -1051,6 +1052,31 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                  _after = std::move(expiry.state);
              },
              [this](auto date) { return _security._expiry.nextDeadline(date); }});
+        if (handler.requirements.contains("offer-expiry-effects-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"prepare_offer_expiry", {}, Nil, [this, &offerExpiry, &offerExpiryApplied](auto) -> ScriptValue {
+                if (std::exchange(offerExpiryApplied, true)) throw std::runtime_error("Duplicate offer expiry preparation");
+                offerExpiry.emplace(_security._expiry.prepare(_after));
+                return {};
+            }});
+            const auto prepared = [&offerExpiry]() -> MissionExpiryPlan & {
+                if (!offerExpiry) throw std::runtime_error("Offer expiry effects require preparation");
+                return *offerExpiry;
+            };
+            actions.push_back({"prune_offer_expiry_logs", {}, Nil, [this, prepared](auto) -> ScriptValue {
+                _effects.agedComputerLogs |= prepared().pruneLogs(_after);
+                return {};
+            }});
+            actions.push_back({"prune_offer_expiry_news", {}, Nil, [this, prepared](auto) -> ScriptValue {
+                prepared().pruneNews(_after);
+                return {};
+            }});
+            actions.push_back({"remove_expired_offers", {}, Nil, [this, prepared](auto) -> ScriptValue {
+                prepared().removeOffers(_after);
+                _after.validate(*_security._content);
+                return {};
+            }});
+        }
         addRecurringEventBindings(actions, event,
             {"mission-generation", missionGenerationVersion(handler.requirements) != 0,
              "generate_mission_offer", "mission_generation_deadline", generationApplied,
@@ -1168,6 +1194,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
+    if (offerExpiry && !offerExpiry->finished()) throw std::runtime_error("Prepared offer expiry was not completed");
     if (membershipFee && !membershipFee->finished()) throw std::runtime_error("Prepared membership fee was not completed");
     if (pendingInterest) throw std::runtime_error("Prepared loan interest was not settled");
     if (fineExpiry && !fineExpiry->finished()) throw std::runtime_error("Prepared fine expiry was not completed");

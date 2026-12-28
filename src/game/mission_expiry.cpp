@@ -2,7 +2,6 @@
 #include "game/mission_expiry.h"
 #include <algorithm>
 #include <array>
-#include <set>
 
 namespace HackerElite {
 namespace {
@@ -39,16 +38,13 @@ std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial) {
         return static_cast<std::uint32_t>(next);
     } catch (...) { cancel(); throw; }
 }
-MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
+MissionExpiryPlan MissionExpiry::prepare(const SessionState &state) {
     require(checkActive(), "Mission expiry is inactive");
     try {
         state.validate(*_content);
         require(state.missionBoard.has_value(), "Mission expiry requires a prepared board");
         const auto &offers = state.missionBoard->offers;
-        std::set<std::uint32_t> removals;
-        std::optional<std::int64_t> logCutoff;
-        struct NewsRetention { std::int64_t cutoff; bool keepFirst; };
-        std::optional<NewsRetention> newsRetention;
+        MissionExpiryPlan plan;
         bool invoking = false;
         const auto active = [&] {
             require(checkActive() && invoking, "Mission expiry hosts require an active command");
@@ -72,7 +68,7 @@ MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
                 const auto id = std::get<std::int64_t>(a[0]);
                 require(id >= 1 && id <= UINT32_MAX && std::ranges::any_of(offers,
                             [&](const auto &value) { return value.mission.id == id; }) &&
-                            removals.insert(static_cast<std::uint32_t>(id)).second,
+                            plan._removals.insert(static_cast<std::uint32_t>(id)).second,
                         "Unknown or duplicate captured offer removal");
                 return {};
             }}
@@ -81,15 +77,15 @@ MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
             hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> args) -> ScriptValue {
                     active();
-                    require(!logCutoff, "Duplicate log housekeeping request");
-                    logCutoff = std::get<std::int64_t>(args[0]);
+                    require(!plan._logCutoff, "Duplicate log housekeeping request");
+                    plan._logCutoff = std::get<std::int64_t>(args[0]);
                     return {};
                 }});
             hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> args) -> ScriptValue {
                     active();
-                    require(!newsRetention, "Duplicate news housekeeping request");
-                    newsRetention = NewsRetention{std::get<std::int64_t>(args[0]), std::get<bool>(args[1])};
+                    require(!plan._newsRetention, "Duplicate news housekeeping request");
+                    plan._newsRetention = MissionExpiryPlan::NewsRetention{std::get<std::int64_t>(args[0]), std::get<bool>(args[1])};
                     return {};
                 }});
         }
@@ -99,18 +95,49 @@ MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
         instance->invoke("expire", args, _cancellation);
         invoking = false;
         require(checkActive(), "Mission expiry is inactive");
+        return plan;
+    } catch (...) { cancel(); throw; }
+}
+
+bool MissionExpiryPlan::pruneLogs(SessionState &state) {
+    require(_step == Step::Logs, "Offer expiry log housekeeping is out of order");
+    bool changed = false;
+    if (_logCutoff && state.companyWorld) {
+        for (auto &computer : state.companyWorld->computers)
+            if (computer.logs) changed |= computer.logs->compactBefore(*_logCutoff);
+    }
+    _step = Step::News;
+    return changed;
+}
+
+void MissionExpiryPlan::pruneNews(SessionState &state) {
+    require(_step == Step::News, "Offer expiry news housekeeping is out of order");
+    if (_newsRetention && state.news && !state.news->empty()) {
+        auto &news = *state.news;
+        const auto first = news.begin() + _newsRetention->keepFirst;
+        news.erase(std::remove_if(first, news.end(), [&](const SessionNews &story) {
+            return story.date < _newsRetention->cutoff;
+        }), news.end());
+    }
+    _step = Step::Offers;
+}
+
+void MissionExpiryPlan::removeOffers(SessionState &state) {
+    require(_step == Step::Offers && state.missionBoard, "Offer expiry removal is out of order or missing its board");
+    const auto removed = std::erase_if(state.missionBoard->offers, [&](const auto &value) {
+        return _removals.contains(value.mission.id);
+    });
+    require(removed == _removals.size(), "Prepared offer expiry no longer matches its board");
+    _step = Step::Done;
+}
+
+MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
+    auto plan = prepare(state);
+    try {
         MissionExpiryResult result{state};
-        if (logCutoff && result.state.companyWorld)
-            for (auto &computer : result.state.companyWorld->computers)
-                if (computer.logs && computer.logs->compactBefore(*logCutoff)) result.logsChanged = true;
-        if (newsRetention && result.state.news && !result.state.news->empty()) {
-            auto &news = *result.state.news;
-            const auto first = news.begin() + newsRetention->keepFirst;
-            news.erase(std::remove_if(first, news.end(), [&](const SessionNews &story) {
-                return story.date < newsRetention->cutoff;
-            }), news.end());
-        }
-        std::erase_if(result.state.missionBoard->offers, [&](const auto &value) { return removals.contains(value.mission.id); });
+        result.logsChanged = plan.pruneLogs(result.state);
+        plan.pruneNews(result.state);
+        plan.removeOffers(result.state);
         result.state.validate(*_content);
         require(checkActive(), "Mission expiry is inactive");
         return result;

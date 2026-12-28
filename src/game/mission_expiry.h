@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_state.h"
 #include "content/content_set.h"
+#include <set>
 
 namespace HackerElite {
 inline constexpr std::string_view missionExpiryTarget = "hacker-elite:missions.expire";
@@ -9,6 +10,29 @@ struct MissionExpiryResult {
     SessionState state;
     bool logsChanged = false;
 };
+class MissionExpiryPlan {
+public:
+    bool pruneLogs(SessionState &state);
+    void pruneNews(SessionState &state);
+    void removeOffers(SessionState &state);
+    bool finished() const { return _step == Step::Done; }
+
+private:
+    friend class MissionExpiry;
+    MissionExpiryPlan() = default;
+
+    struct NewsRetention {
+        std::int64_t cutoff;
+        bool keepFirst;
+    };
+    enum class Step { Logs, News, Offers, Done };
+
+    std::set<std::uint32_t> _removals;
+    std::optional<std::int64_t> _logCutoff;
+    std::optional<NewsRetention> _newsRetention;
+    Step _step = Step::Logs;
+};
+
 // Content outlives this owner. Commands use fresh VMs and stage world changes;
 // cancellation/provider failure retires the owner until the next session.
 class MissionExpiry {
@@ -16,6 +40,7 @@ class MissionExpiry {
     explicit MissionExpiry(const ContentSet &content, ScriptCancellation cancellation = {});
     MissionExpiry(const MissionExpiry &) = delete;
     MissionExpiry &operator=(const MissionExpiry &) = delete;
+    MissionExpiryPlan prepare(const SessionState &state);
     MissionExpiryResult expire(const SessionState &state);
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();

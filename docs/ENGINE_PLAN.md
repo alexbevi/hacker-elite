@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move offer-expiry effects into the Lua event handler.**
-Let the pack apply the prepared board and housekeeping effects through
-checked operations. Preserve effect order, queue deadlines and rollback
-when a rule or successor fails.
+**Move the monthly company-growth effects into the Lua event handler.**
+Let the pack apply prepared company and stock updates through checked
+operations. Preserve company order, the RNG stream and deadline publication
+through save and restore.
 
 ## Desktop and core simulation priorities
 
