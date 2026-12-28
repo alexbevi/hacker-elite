@@ -265,9 +265,29 @@ local function rejected()
   return nil
 end
 
+local function scheduled_refresh(defer)
+  tick(1)
+  local pane, row, caption = host.control(title), host.control(first), host.caption(total)
+  local loan = host.loan()
+  host.interest_due()
+  host.tick(1)
+  local why = host.diagnostic()
+  if defer then
+    assert(host.loan() > loan and not host.modal() and why == "", why)
+  else
+    assert(host.modal() and host.contains(why, "Rejected scheduled Finance refresh"), why)
+    assert(host.loan() == loan and host.world_unchanged())
+  end
+  assert(host.control(title) == pane and host.control(first) == row and host.caption(total) == caption)
+  assert(host.save_unchanged())
+  return nil
+end
+
 return {
   rejected = rejected, capacity = capacity, selected_form = selected_form,
   poll = poll, transitions = transitions, retained = retained, replacement = replacement, reload = reload,
+  scheduled_deferred = function() return scheduled_refresh(true) end,
+  scheduled_rejected = function() return scheduled_refresh(false) end,
   linked = function() return accounts(3750) end,
   custom_total = function() return accounts(7777) end,
 }

@@ -165,6 +165,33 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     };
+    for (const std::string name : {"refresh-deferred", "refresh-rejected"}) {
+        auto shared = sharedData(name);
+        GameSession session;
+        prepare(*shared, session, true);
+        auto &state = *session.state();
+        state.account.loan = 3000;
+        session.save(*shared->sessions, *shared->content);
+        Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto files = snapshot(root / "active");
+        std::vector<std::uint8_t> before;
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        scenario(name == "refresh-deferred" ? "scheduled_deferred" : "scheduled_rejected", desktop, *shared, 1001, {
+            {"interest_due", {}, Nil, [&](Args) -> ScriptValue {
+                Test::setInterestDeadline(state, state.date - 1);
+                state.worldNextUpdate = state.date - 1;
+                before = encodeSessionRecord(state, *shared->content);
+                return {};
+            }},
+            {"loan", {}, Integer, [&](Args) -> ScriptValue { return std::int64_t(state.account.loan); }},
+            {"world_unchanged", {}, Boolean, [&](Args) -> ScriptValue {
+                return before == encodeSessionRecord(state, *shared->content);
+            }},
+            {"save_unchanged", {}, Boolean, [&](Args) -> ScriptValue { return files == snapshot(root / "active"); }},
+        });
+    }
     const auto row = [&](Desktop &desktop) {
         auto b = desktop.buttons().get("finance_account 0");
         require(bool(b), "Finance row is absent");

@@ -1645,16 +1645,23 @@ discards staged audio.
 ### Desktop world refresh
 
 The selected [world refresh view](../../packs/hacker-elite/src/app/desktop_world_refresh.lua)
-receives `handle(notifications, finance, status)` before Desktop commits a
-candidate that changes any of those views. Each boolean identifies a required
-preflight. Finance and Status are offered only when open and affected.
+receives `handle(notifications, finance, status, current_account, financial_state)`
+before Desktop commits a candidate. The first three booleans identify
+offered preflights. The last two identify a changed current-account record
+or broader financial state for an open Finance pane. Existing policies
+can continue using the combined `finance` flag.
 
-Call `prepare_notifications()`, `prepare_finance()` and `prepare_status()`
-once for each offered preflight, in the order the view chooses, and return
-`"prepared"`. A failed, duplicate or omitted preflight rejects the candidate
-and discards temporary presentation work. C++ owns the world commit and
-installs the accepted notification rows with it. Finance keeps its native
-polling cadence, and Status retains its entry snapshot until reopened.
+Call `prepare_notifications()` and `prepare_status()` once for each offer.
+For Finance, call `prepare_finance()` and return `"prepared"`, or return
+`"finance-poll"` with the Finance offer still pending. The bundled policy
+previews Finance for either financial change. Deferral leaves the open
+Finance controls, previous balances and timer in place. Its next running
+poll reads the committed world.
+
+A failed, duplicate or omitted required preflight rejects the candidate
+and discards temporary presentation work. The host owns the world commit
+and installs the prepared notification rows with it. Status retains its
+entry snapshot until reopened.
 
 ### Remote world refresh
 

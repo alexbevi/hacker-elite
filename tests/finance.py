@@ -14,7 +14,7 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
-from view_fixture import reload_fixture
+from view_fixture import reload_fixture, view_pack
 
 
 def fixtures(root, base):
@@ -43,6 +43,24 @@ return {
 """)
     manifest = json.loads((base / "manifest.json").read_text())
     selected_form_fixture(root, base, manifest, failure)
+    for name, decision in (
+        ("refresh-deferred", 'return "finance-poll"'),
+        ("refresh-rejected", 'host.prepare_finance(); error("Rejected scheduled Finance refresh")'),
+    ):
+        pack = view_pack(root, manifest["version"], "finance-" + name, "desktop-world-refresh")
+        (pack / "layout.lua").write_text(f"""
+local function empty() return "" end
+local function handle(notifications, finance, status, current_account, financial_state)
+    if notifications then host.prepare_notifications() end
+    if status then host.prepare_status() end
+    if finance then
+        assert(current_account, "Expected a current account change")
+        {decision}
+    end
+    return "prepared"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))["messages"]
     cases = [
         ("translation", {"desktop.finance.title": "Compte e\u0301",

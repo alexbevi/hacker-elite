@@ -4746,10 +4746,12 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
     auto *finance = financePane();
     auto *status = localFormPane();
     bool needsNotifications = !sameHudNotifications(_notifications->published(), after);
-    bool needsFinance = finance && (before.account != after.account || before.financial != after.financial);
+    const bool currentAccountChanged = finance && before.account != after.account;
+    const bool financialStateChanged = finance && before.financial != after.financial;
+    bool financeOffered = currentAccountChanged || financialStateChanged;
     bool needsStatus = status && status->isStatus() &&
         (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating);
-    if (!needsNotifications && !needsFinance && !needsStatus) return {};
+    if (!needsNotifications && !financeOffered && !needsStatus) return {};
 
     std::optional<HudNotifications::Change> notifications;
     const auto prepare = [](bool &needed, auto action) {
@@ -4760,19 +4762,22 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
             return {};
         };
     };
-    const std::array<ScriptValue, 3> args{needsNotifications, needsFinance, needsStatus};
+    const std::array<ScriptValue, 5> args{
+        needsNotifications, financeOffered, needsStatus, currentAccountChanged, financialStateChanged,
+    };
     using enum ScriptKind;
     const auto result = _shared->content->invokeView("hacker-elite:desktop-world-refresh", "handle", args, {
         {"prepare_notifications", {}, Nil, prepare(needsNotifications, [&] {
             notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
             _notificationView->preflight(*notifications);
         })},
-        {"prepare_finance", {}, Nil, prepare(needsFinance, [&] { finance->preflight(after); })},
+        {"prepare_finance", {}, Nil, prepare(financeOffered, [&] { finance->preflight(after); })},
         {"prepare_status", {}, Nil, prepare(needsStatus, [&] {
             status->preflight({after.uplinkRating, after.neuromancerRating});
         })},
     });
-    if (result != "prepared" || needsNotifications || needsFinance || needsStatus)
+    const auto expected = financeOffered ? "finance-poll" : "prepared";
+    if (result != expected || needsNotifications || needsStatus)
         throw std::runtime_error("Incomplete world refresh preparation");
     return notifications;
 }
