@@ -77,7 +77,7 @@ void vectors(const ContentSet &content, const fs::path &root) {
         if (test.value("agent",false)) state.population->people[0].agent = SessionAgentFacts{"CapturedAlias"};
         if (test.value("full",false)) {
             while (state.worldSchedule->events.size()<255)
-                state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,state.date,{"Saved unrelated",state.messages.front().from,{},{}});
+                state.worldSchedule->insertLegal(shootingEventName,state.date,{"Saved unrelated",state.messages.front().from,{},{}});
         }
         if (test.value("last_sequence",false)) state.worldSchedule->nextSequence = UINT64_MAX-1;
         const auto original = state;

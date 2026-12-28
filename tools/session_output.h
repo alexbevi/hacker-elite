@@ -182,11 +182,11 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         for (const auto &event : state.worldSchedule->events) if (event.legal) {
             const auto &value = *event.legal;
             Json payload{{"name", value.name}, {"reason", text(value.reason)}};
-            const auto kind = worldEventKind(event);
-            if (isArrestEvent(kind))
+            const auto name = event.pack ? std::string_view(event.pack->name) : worldEventKindName(event.kind);
+            if (isArrestEvent(event) || isArrestWarningEvent(event))
                 payload["address"] = value.address ? Json(*value.address) : Json(nullptr);
             if (value.wrappedDate) payload["wrapped_date"] = *value.wrappedDate;
-            events.push_back({{"kind", worldEventKindName(kind)}, {"date", event.date},
+            events.push_back({{"kind", name}, {"date", event.date},
                 {"sequence", event.sequence}, {"legal", std::move(payload)}});
         }
         if (!events.empty()) result["legal_events"] = std::move(events);

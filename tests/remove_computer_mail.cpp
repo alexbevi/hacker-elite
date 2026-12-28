@@ -159,7 +159,7 @@ struct Fixture {
         if (test.value("scheduled_arrest", false)) {
             auto &world = *game.state();
             const auto due = world.date;
-            world.worldSchedule->insertLegal(WorldEventKind::Arrest, due, {mission.data,
+            world.worldSchedule->insertLegal(arrestEventName, due, {mission.data,
                 {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", std::string("Fixture arrest")}}},
                 Test::companyInternal});
             world.date = due + 1;

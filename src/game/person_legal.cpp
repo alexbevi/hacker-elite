@@ -139,14 +139,12 @@ SessionState prepareLegalNews(const ContentSet &content, const SessionState &sta
     after.validate(content); stopped(cancellation); return after;
 }
 SessionState preparePersonLegal(const ContentSet &content, const SessionState &state,
-    const CompanyWorldSource &source, WorldEventKind kind, const PersonLegalEventData &payload,
+    const CompanyWorldSource &source, std::string_view name, const PersonLegalEventData &payload,
     ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content);
-    WorldSchedule check; check.insertLegal(kind, state.date, payload);
+    WorldSchedule check; check.insertLegal(name, state.date, payload);
     (void)formatSessionText(content, "en", payload.reason);
-    require(kind == WorldEventKind::Arrest || kind == WorldEventKind::ArrestWarning ||
-        kind == WorldEventKind::ShotByFeds || kind == WorldEventKind::ShotByFedsWarning);
-    const bool warning = kind == WorldEventKind::ArrestWarning || kind == WorldEventKind::ShotByFedsWarning;
+    const bool warning = isPersonLegalWarningEvent(check.events.front());
     std::optional<SessionActorReference> actor;
     if (!warning) actor = resolve(state, payload.name);
     auto after = state;
@@ -160,14 +158,14 @@ SessionState preparePersonLegal(const ContentSet &content, const SessionState &s
             catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
             return {};
         }});
-    if (kind == WorldEventKind::Arrest) hosts.push_back({"arrest_news", {}, ScriptKind::Nil,
+    if (name == arrestEventName) hosts.push_back({"arrest_news", {}, ScriptKind::Nil,
         [&](std::span<const ScriptValue>) -> ScriptValue {
             stopped(cancellation); require(running && !published); published = true;
             try { after = arrestNews(content, after, payload, cancellation); }
             catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
             return {};
         }});
-    const std::array<ScriptValue, 1> args{std::string(worldEventKindName(kind))};
+    const std::array<ScriptValue, 1> args{std::string(name)};
     invoke(content, "resolve", args, std::move(hosts), running, cancellation, nestedFailure);
     after.validate(content); stopped(cancellation); return after;
 }

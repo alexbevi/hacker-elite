@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -66,10 +67,10 @@ void exercise(const ContentSet &rules, const fs::path &home, Resources::Reader r
     GameSession game; open(game,rules,home,read,fallback);
     auto &state = *game.state();
     auto warning = payload(state,"Unresolved warning"); warning.wrappedDate = state.date+10;
-    state.worldSchedule->insertLegal(WorldEventKind::ShotByFedsWarning,state.date-3,warning);
-    state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,state.date-2,payload(state));
-    state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date-1,payload(state));
-    state.worldSchedule->insertLegal(WorldEventKind::ArrestWarning,state.date-1,warning);
+    state.worldSchedule->insertLegal(shootingWarningEventName,state.date-3,warning);
+    state.worldSchedule->insertLegal(shootingEventName,state.date-2,payload(state));
+    state.worldSchedule->insertLegal(arrestEventName,state.date-1,payload(state));
+    state.worldSchedule->insertLegal(arrestWarningEventName,state.date-1,warning);
     const auto before = state;
     const auto record = encodeSessionRecord(state,rules);
     auto &world = *state.companyWorld;
@@ -83,7 +84,7 @@ void exercise(const ContentSet &rules, const fs::path &home, Resources::Reader r
         require(encodeSessionRecord(state,rules) == record, "Failed due legal evaluation published partial effects");
         return;
     }
-    state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date-1,payload(state,"Missing legal target"));
+    state.worldSchedule->insertLegal(arrestEventName,state.date-1,payload(state,"Missing legal target"));
     const auto missing = state;
     rejects([&] { (void)game.prepareWorldUpdate(); });
     require(state.sameWorld(missing), "Later missing person published earlier legal effects");
@@ -149,7 +150,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         auto failedOpening = prepareSession(storage, late, profile(late), {}, {}, nullptr, read);
         auto expectedQueue = *archived->state.worldSchedule;
         require(std::ranges::any_of(expectedQueue.events, [](const WorldEvent &event) {
-                    return isPersonLegalEvent(event.kind) && event.legal;
+                    return !event.pack && isPersonLegalEvent(event) && event.legal;
                 }), "The saved legacy legal fixture was not selected");
         expectedQueue.migrateLegacyPackEvents();
         require(failedOpening.state()->worldSchedule == expectedQueue,
@@ -212,8 +213,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         GameSession game; open(game,rules,root/"strict",read);
         auto &state = *game.state();
         auto warning = payload(state,"Unresolved warning"); warning.address = ""; warning.wrappedDate = state.date+100;
-        state.worldSchedule->insertLegal(WorldEventKind::ArrestWarning,state.date-1,warning);
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,state.date,payload(state));
+        state.worldSchedule->insertLegal(arrestWarningEventName,state.date-1,warning);
+        state.worldSchedule->insertLegal(shootingEventName,state.date,payload(state));
         auto change = game.prepareWorldUpdate();
         require(change.state().worldSchedule->events.size() == state.worldSchedule->events.size()-1 && change.state().actorFacts(PersonActor{7})->status == 0 &&
             change.state().news == state.news && change.state().randomSeed == state.randomSeed,
@@ -227,7 +228,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         GameSession game; open(game,rules,root/(player ? "player" : "mailbox"),read);
         auto &state = *game.state();
         const auto actor = player ? SessionActorReference(PlayerActor{}) : SessionActorReference(MailboxActor{"Fixture Company"});
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,state.date-1,
+        state.worldSchedule->insertLegal(shootingEventName,state.date-1,
             payload(state,std::string(state.actorFacts(actor)->name)));
         auto change = game.prepareWorldUpdate(); const auto expected = change.state(); game.commitSecurity(change);
         require(state.sameWorld(expected) && state.actorFacts(actor)->status == 2 && state.news->empty(),
@@ -237,7 +238,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         stage = "publication cancellation";
         auto token = std::make_shared<std::atomic_bool>(false);
         GameSession game; open(game,rules,root/"cancelled",read,false,token);
-        auto &state = *game.state(); state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date-1,payload(state));
+        auto &state = *game.state(); state.worldSchedule->insertLegal(arrestEventName,state.date-1,payload(state));
         const auto before = state; auto change = game.prepareWorldUpdate(); token->store(true);
         rejects([&] { game.commitSecurity(change); }); require(state.sameWorld(before), "Cancellation published legal effects");
     }
@@ -247,15 +248,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         auto &state = *game.state();
         auto warning = payload(state, "Unresolved warning");
         warning.wrappedDate = state.date + 10;
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFedsWarning, state.date - 3, warning);
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds, state.date - 2, payload(state));
-        state.worldSchedule->insertLegal(WorldEventKind::Arrest, state.date - 1, payload(state));
-        state.worldSchedule->insertLegal(WorldEventKind::ArrestWarning, state.date - 1, warning);
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds, state.date, payload(state));
-        state.worldSchedule->insertLegal(WorldEventKind::Arrest, *warning.wrappedDate, payload(state));
+        state.worldSchedule->insertLegal(shootingWarningEventName, state.date - 3, warning);
+        state.worldSchedule->insertLegal(shootingEventName, state.date - 2, payload(state));
+        state.worldSchedule->insertLegal(arrestEventName, state.date - 1, payload(state));
+        state.worldSchedule->insertLegal(arrestWarningEventName, state.date - 1, warning);
+        state.worldSchedule->insertLegal(shootingEventName, state.date, payload(state));
+        state.worldSchedule->insertLegal(arrestEventName, *warning.wrappedDate, payload(state));
         for (auto &event : state.worldSchedule->events) {
             if (!event.legal) continue;
-            event.kind = worldEventKind(event);
+            event.kind = Test::legacyFixtureEventKind(event);
             event.pack.reset();
         }
         SessionStorage storage(root/"pending");

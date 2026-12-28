@@ -438,7 +438,7 @@ struct CriminalRecordPage::State {
             const auto &events = arrest.state()->worldSchedule->events;
             const auto sequence = session.state()->worldSchedule->nextSequence;
             const auto due = std::ranges::find(events, sequence, &WorldEvent::sequence);
-            if (due == events.end() || worldEventKind(*due) != WorldEventKind::Arrest)
+            if (due == events.end() || !isArrestEvent(*due))
                 throw std::logic_error("Arrest candidate has no scheduled deadline");
             const auto scheduled = formatGameDate(shared.content->catalogs(), shared.locale, GameDate(due->date))
                                        .longText.message.text;

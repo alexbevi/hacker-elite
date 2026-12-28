@@ -1482,9 +1482,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         if (isGatewaySeizureEvent(event))
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
-    }
-    if (isPersonLegalEvent(worldEventKind(event))) {
-        addPersonLegalBindings(actions, event, requiredEffect);
+        if (isPersonLegalEvent(event))
+            addPersonLegalBindings(actions, event, requiredEffect);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
                                              _security._cancellation, std::move(actions));
@@ -1602,19 +1601,19 @@ void SessionSecurity::ScheduledDispatch::addPersonLegalBindings(std::vector<Scri
                                                                 const WorldEvent &event, std::optional<bool> &requiredEffect) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
-    const auto kind = worldEventKind(event);
+    const auto &name = event.pack->name;
     const auto &payload = event.legal.value();
-    const bool warning = kind == WorldEventKind::ArrestWarning || kind == WorldEventKind::ShotByFedsWarning;
-    const auto apply = [this, kind, &payload, &applied](std::string_view subject) -> ScriptValue {
+    const bool warning = isPersonLegalWarningEvent(event);
+    const auto apply = [this, &name, &payload, &applied](std::string_view subject) -> ScriptValue {
         if (subject != payload.name) throw std::runtime_error("Person legal event requires the saved subject");
         if (applied) throw std::runtime_error("Duplicate pack event effect");
-        _after = preparePersonLegal(*_security._content, _after, _source, kind, payload, _security._cancellation);
+        _after = preparePersonLegal(*_security._content, _after, _source, name, payload, _security._cancellation);
         _effects.legal = true;
         applied = true;
         return {};
     };
-    actions.push_back({"legal_event_kind", {}, String, [kind](auto) -> ScriptValue {
-        return std::string(worldEventKindName(kind));
+    actions.push_back({"legal_event_kind", {}, String, [&name](auto) -> ScriptValue {
+        return name;
     }});
     actions.push_back({"legal_subject", {}, String, [&payload](auto) -> ScriptValue { return payload.name; }});
     actions.push_back({warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [apply](auto args) {

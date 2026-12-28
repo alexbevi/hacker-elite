@@ -70,7 +70,7 @@ void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root
 
     for (const auto &event : schedule.events) {
         if (!isPlotSceneEvent(event)) continue;
-        require(worldEventKind(event) == WorldEventKind::Pack &&
+        require(event.kind == WorldEventKind::Pack &&
                     isStatelessPackEvent(event, "hacker-elite", "plot-scene"),
                 "A promoted campaign scene did not use named pack dispatch");
     }

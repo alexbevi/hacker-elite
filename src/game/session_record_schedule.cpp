@@ -77,7 +77,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
         if (event.agent) item["agent"] = *event.agent;
         if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
-        if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(worldEventKind(event)));
+        if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
         if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
@@ -124,9 +124,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 require(item.at("sequence").is_number_unsigned());
                 WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
                 event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
-                const auto packedKind = worldEventKind(event);
                 const bool seizure = isGatewaySeizureEvent(event);
-                const bool legal = isPersonLegalEvent(packedKind);
+                const bool legal = isPersonLegalEvent(event);
                 fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr,
                     legal ? "legal" : nullptr);
                 event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(event));
@@ -135,14 +134,14 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     event.seizure = seizureValue(item.at("seizure"), version, isGatewaySeizureWarningEvent(event));
                 } else if (legal) {
                     require(version >= personLegalEventRecordVersion);
-                    const bool warning = packedKind == WorldEventKind::ArrestWarning || packedKind == WorldEventKind::ShotByFedsWarning;
-                    event.legal = legalValue(item.at("legal"), version, isArrestEvent(packedKind), warning);
+                    const bool warning = isPersonLegalWarningEvent(event);
+                    event.legal = legalValue(item.at("legal"), version, isArrestEvent(event) || isArrestWarningEvent(event), warning);
                 }
                 return event;
             }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
-            const bool arrest = kind == "arrest" || kind == "arrest-warning";
-            const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
+            const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
+            const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
             const bool legal = arrest || shooting;
             const bool robbery = kind == bankRobberyEventName;
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;

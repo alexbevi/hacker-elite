@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move arrest and shooting events onto shared pack dispatch.**
-Route warnings and outcomes by pack and event name. Preserve the captured
-subject, arrest address, reason, ordering and rollback, and remove the remaining
-projection of named events onto native event kinds.
+**Move the Criminal Records page into the pack.**
+Use a pack view for search, record selection, editing and arrest prompts.
+Keep record access and save publication behind checked commands. Verify a
+pack-only layout edit during development reload and exercise a confirmed
+arrest through save and restore.
 
 ## Desktop and core simulation priorities
 

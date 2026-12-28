@@ -72,7 +72,7 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
             schedule.insert(WorldEventKind::OfferExpiry, 4000000003u);
         }
         if (test.value("capacity", false)) while (schedule.events.size() < 256)
-            schedule.insertLegal(WorldEventKind::Arrest, 4000000004u, {"Captured", ordinary.details, {}, {}});
+            schedule.insertLegal(arrestEventName, 4000000004u, {"Captured", ordinary.details, {}, {}});
         if (test.value("last_sequence", false)) schedule.nextSequence = UINT64_MAX-1;
         if (test.value("paid", false)) {
             const auto &mission = initial.missions.front(); const auto claim = formatSessionText(content,"en",mission.description);

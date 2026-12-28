@@ -390,7 +390,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         std::optional<SessionState> pendingSeizure;
         if (ending == LiveEnding::Seizure) recoverySnapshot.emplace(*seed.state());
         const auto legalPerson = seed.state()->population->people.front().id;
-        seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
+        seed.state()->worldSchedule->insertLegal(shootingEventName,seed.state()->date-2,
             {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
         std::optional<PlotScene> terminalScene;
         std::optional<std::uint32_t> releaseDeadline;

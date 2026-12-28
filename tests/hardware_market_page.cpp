@@ -721,7 +721,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         for (std::size_t i = 0; i < count; ++i) {
             const auto &warning = pending[i];
             const auto &install = pending[i + count];
-            require(worldEventKind(warning) == WorldEventKind::Pack && worldEventKind(install) == WorldEventKind::Pack &&
+            require(warning.kind == WorldEventKind::Pack && install.kind == WorldEventKind::Pack &&
                         isStatelessPackEvent(warning, "hacker-elite", "hardware-warning") && warning.date == date + warningDelay &&
                         isStatelessPackEvent(install, "hacker-elite", "hardware-install") && install.date == date + installDelay &&
                         hardwareEventOrder(warning) == hardwareEventOrder(install),

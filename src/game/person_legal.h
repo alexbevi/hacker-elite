@@ -11,6 +11,6 @@ SessionState prepareLegalNews(const ContentSet &content, const SessionState &sta
 // Returns a complete private candidate. The caller owns due-event detachment,
 // presentation preflight and publication; this query removes no queue entry.
 SessionState preparePersonLegal(const ContentSet &content, const SessionState &state,
-    const CompanyWorldSource &source, WorldEventKind kind, const PersonLegalEventData &payload,
+    const CompanyWorldSource &source, std::string_view name, const PersonLegalEventData &payload,
     ScriptCancellation cancellation = {});
 }

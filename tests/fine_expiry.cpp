@@ -43,7 +43,7 @@ SessionState fixture(const ContentSet &content,const Json &test) {
     if(test.value("agent",false))state.population->people[0].agent=SessionAgentFacts{"Captured alias"};
     if(test.value("no_schedule",false))state.worldSchedule.reset();
     if(test.value("full",false)||test.contains("capacity"))while(state.worldSchedule->events.size()<test.value("capacity",255u))
-        state.worldSchedule->insertLegal(WorldEventKind::ShotByFeds,1,{"Saved unrelated",ordinary.description,{},{}});
+        state.worldSchedule->insertLegal(shootingEventName,1,{"Saved unrelated",ordinary.description,{},{}});
     if(test.value("last_sequence",false))state.worldSchedule->nextSequence=UINT64_MAX-1;
     if(test.value("receipt",false)||test.value("malformed_receipt",false)) {
         auto &bank=state.financial->banks.front().accounts;auto entries=bank.entries();

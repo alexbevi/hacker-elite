@@ -79,7 +79,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         }
         for (const auto &queued : seed.worldSchedule->events) {
             if (!isBankRobberyEvent(queued)) continue;
-            require(worldEventKind(queued) == WorldEventKind::Pack &&
+            require(queued.kind == WorldEventKind::Pack &&
                         isStatelessPackEvent(queued, "hacker-elite", "bank-robbery"),
                     "Live bank consequence did not use a named pack event");
         }

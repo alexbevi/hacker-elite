@@ -506,7 +506,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto recent = std::ranges::find_if(openingEvents, [](const auto &event) {
             return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
         });
-        require(worldEventKind(scheduledEvent(state, isMembershipFee)) == Pack &&
+        require(scheduledEvent(state, isMembershipFee).kind == Pack &&
                     due == expected && recent != openingEvents.end() && recent->date == due &&
                     recent->sequence < scheduledEvent(state, isMembershipFee).sequence,
                 "Membership fee has the wrong initial date or equal-date order");
@@ -872,7 +872,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         fresh.worldSchedule.reset();
         const auto initial = prepareWorldSchedule(*fixture.content, fresh, true);
         require(isCompanyGrowth(initial.worldSchedule->events.front()) &&
-                    worldEventKind(initial.worldSchedule->events.front()) == Pack &&
+                    initial.worldSchedule->events.front().kind == Pack &&
                     initial.worldSchedule->events.front().date == state.date && initial.randomSeed == state.randomSeed,
                 "New session did not queue growth before generation");
         auto older = state;

@@ -133,7 +133,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     require(deadlines(world) == ids, "Lua deadline lost assignment identity or equal-time insertion order");
     for (const auto &event : world.worldSchedule->events) {
         if (!missionDeadlineAssignment(event)) continue;
-        require(worldEventKind(event) == WorldEventKind::Pack &&
+        require(event.kind == WorldEventKind::Pack &&
                     isStatelessPackEvent(event, "hacker-elite", "mission-deadline") && event.date == due,
                 "Authored deadline did not use the selected date and pack event name");
     }
@@ -418,7 +418,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     initial.worldSchedule->insertStatelessPackEvent(WorldEventKind::OfferExpiry, due + 1);
     auto expected = *initial.worldSchedule;
     require(isStatelessPackEvent(expected.events.front(), "hacker-elite", "offer-expiry") &&
-                worldEventKind(expected.events.front()) == WorldEventKind::Pack,
+                expected.events.front().kind == WorldEventKind::Pack,
             "Offer expiry must start as a pack event before testing older typed rows");
     for (auto &event : initial.worldSchedule->events) {
         if (!isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) continue;

@@ -117,7 +117,7 @@ void useLegacyScheduleRows(SessionState &state) {
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
         else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&
-                 !isGatewaySeizureKind(kind) && !isPersonLegalEvent(kind))
+                 !isGatewaySeizureKind(kind) && !isPersonLegalEvent(event))
             continue;
         event.kind = kind;
         event.pack.reset();
@@ -162,7 +162,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     const auto originalQueue = queue;
     for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::GatewaySeizure, WorldEventKind::ShotByFeds}) {
         bool failed = false;
-        try { queue.insertLegal(kind, state.date, *events[0].legal); } catch (...) { failed = true; }
+        try { queue.insertLegal(worldEventKindName(kind), state.date, *events[0].legal); } catch (...) { failed = true; }
         require(failed && queue == originalQueue, "Invalid legal insertion changed the queue or sequence");
     }
     auto changed = state; changed.worldSchedule->events[0].legal->reason = state.missions.at(0).details;
@@ -3058,7 +3058,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     auto packed = decodeSessionRecord(encoded, state.profile, content);
     packed.worldSchedule->migrateLegacyPackEvents();
     auto &packedWarning = packed.worldSchedule->events.front();
-    require(isGatewaySeizureWarningEvent(packedWarning) && worldEventKind(packedWarning) == WorldEventKind::Pack &&
+    require(isGatewaySeizureWarningEvent(packedWarning) && packedWarning.kind == WorldEventKind::Pack &&
                 packedWarning.seizure == events.front().seizure && packedWarning.sequence == events.front().sequence &&
                 packedWarning.date == events.front().date,
             "Migration lost the captured warning or its queue identity");

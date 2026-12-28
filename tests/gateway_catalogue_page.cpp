@@ -527,7 +527,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         session.save(*shared->sessions, *shared->content);
         const auto &queue = *session.state()->worldSchedule;
         const auto orderEvent = std::ranges::find_if(queue.events, isGatewayExchangeEvent);
-        require(orderEvent != queue.events.end() && worldEventKind(*orderEvent) == WorldEventKind::Pack &&
+        require(orderEvent != queue.events.end() && orderEvent->kind == WorldEventKind::Pack &&
                     isStatelessPackEvent(*orderEvent, "hacker-elite", "gateway-exchange"),
                 "Purchased gateway was not scheduled as a pack event");
         const auto sequence = orderEvent->sequence;

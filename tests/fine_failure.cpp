@@ -68,7 +68,7 @@ void vectors(const ContentSet &content,const fs::path &root) {
         if(test.contains("gateway"))state.gateway.instanceId=test["gateway"].get<std::int32_t>();
         if(test.value("agent",false))state.population->people[0].agent=SessionAgentFacts{"Other alias"};
         if(test.contains("capacity"))while(state.worldSchedule->events.size()<test["capacity"].get<std::size_t>())
-            state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date,{"Unrelated saved actor",state.messages.front().from,{},{}});
+            state.worldSchedule->insertLegal(arrestEventName,state.date,{"Unrelated saved actor",state.messages.front().from,{},{}});
         if(test.value("last_sequence",false))state.worldSchedule->nextSequence=UINT64_MAX-1;
         if(test.value("unknown_queue",false)){state.worldSchedule.reset();state.loanInterestNext.reset();}
         const auto original=state;const auto token=std::make_shared<std::atomic_bool>(test.value("cancelled",false));

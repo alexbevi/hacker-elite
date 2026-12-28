@@ -54,13 +54,6 @@ SessionState fixture(const ContentSet &content, const Json &test) {
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
     state.validate(content); return state;
 }
-WorldEventKind event(std::string_view name) {
-    if (name == "arrest") return WorldEventKind::Arrest;
-    if (name == "arrest-warning") return WorldEventKind::ArrestWarning;
-    if (name == "shot-by-feds") return WorldEventKind::ShotByFeds;
-    if (name == "shot-by-feds-warning") return WorldEventKind::ShotByFedsWarning;
-    return WorldEventKind::LoanInterest;
-}
 Json observe(const ContentSet &content, const SessionState &before, const SessionState &after, const Json &test) {
     require(after.worldSchedule == before.worldSchedule && after.date == before.date && after.generation == before.generation,
             "Legal candidate changed queue ownership, clock or storage generation");
@@ -231,9 +224,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         const auto provider = test.value("provider", "default");
         const auto &source = provider == "factory" || provider == "factory-limit" || provider == "birth-late-error" ? factorySource : unavailable;
         try {
-            auto after = preparePersonLegal(selected, state, source, event(test.value("event", "arrest")), payload, token);
+            auto after = preparePersonLegal(selected, state, source, test.value("event", "arrest"), payload, token);
             require(state.sameWorld(before), "Successful legal preparation mutated its input");
-            auto again = preparePersonLegal(selected, state, source, event(test.value("event", "arrest")), payload, token);
+            auto again = preparePersonLegal(selected, state, source, test.value("event", "arrest"), payload, token);
             require(after.sameWorld(again), "Legal query retained VM state between calls");
             output.push_back(observe(selected, before, after, test));
             if (test.contains("save")) {

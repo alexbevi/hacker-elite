@@ -557,7 +557,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"deadline", {String}, Integer, [&](Args a) -> std::int64_t {
                 for (const auto &event : world().worldSchedule.value().events)
-                    if (worldEventKindName(worldEventKind(event)) == text(a[0])) return event.date;
+                    if (isStatelessPackEvent(event, "hacker-elite", text(a[0])) ||
+                        worldEventKindName(event.kind) == text(a[0])) return event.date;
                 throw std::invalid_argument("No such event");
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
@@ -615,13 +616,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"reschedule", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 auto &schedule = world().worldSchedule.value();
-                const auto event = std::ranges::find_if(schedule.events, [&](const auto &item) {
-                    return worldEventKindName(worldEventKind(item)) == text(a[0]);
-                });
+                const auto matches = [&](const WorldEvent &event) {
+                    return isStatelessPackEvent(event, "hacker-elite", text(a[0]));
+                };
+                const auto event = std::ranges::find_if(schedule.events, matches);
                 require(event != schedule.events.end(), "Missing event to reschedule");
-                const auto kind = worldEventKind(*event);
-                std::erase_if(schedule.events, [kind](const auto &item) { return worldEventKind(item) == kind; });
-                schedule.insert(kind, number(a[1]));
+                auto pack = *event->pack;
+                auto candidate = schedule;
+                std::erase_if(candidate.events, matches);
+                candidate.insertPack(number(a[1]), std::move(pack));
+                schedule = std::move(candidate);
                 world().worldNextUpdate = number(a[1]);
                 return {};
             }},

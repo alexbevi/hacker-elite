@@ -208,7 +208,7 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(checkpoint.has_value(), "Named attempt replay checkpoint is missing");
     const auto &queue = *checkpoint->state.worldSchedule;
     const auto savedAttempt = std::ranges::find_if(queue.events, isNpcAttemptEvent);
-    require(savedAttempt != queue.events.end() && worldEventKind(*savedAttempt) == WorldEventKind::Pack &&
+    require(savedAttempt != queue.events.end() && savedAttempt->kind == WorldEventKind::Pack &&
                 isStatelessPackEvent(*savedAttempt, "hacker-elite", "npc-attempt"),
             "Named attempt replay requires a saved pack event");
     const auto replay = [&](const ContentSet &selected, std::string_view failure = {}) {

@@ -87,7 +87,6 @@ struct WorldEvent {
     std::optional<PlotScene> plotScene() const;
     bool operator==(const WorldEvent &) const = default;
 };
-WorldEventKind worldEventKind(const WorldEvent &event);
 inline constexpr std::string_view loanInterestEventName = "loan-interest";
 bool isLoanInterestEvent(const WorldEvent &event);
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name);
@@ -104,12 +103,14 @@ PackEvent plotScenePackEvent(PlotScene scene);
 constexpr bool isHardwareEvent(WorldEventKind kind) {
     return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
 }
-constexpr bool isArrestEvent(WorldEventKind kind) {
-    return kind == WorldEventKind::Arrest || kind == WorldEventKind::ArrestWarning;
-}
-constexpr bool isPersonLegalEvent(WorldEventKind kind) {
-    return isArrestEvent(kind) || kind == WorldEventKind::ShotByFeds || kind == WorldEventKind::ShotByFedsWarning;
-}
+inline constexpr std::string_view arrestEventName = "arrest";
+inline constexpr std::string_view arrestWarningEventName = "arrest-warning";
+inline constexpr std::string_view shootingEventName = "shot-by-feds";
+inline constexpr std::string_view shootingWarningEventName = "shot-by-feds-warning";
+bool isArrestEvent(const WorldEvent &event);
+bool isArrestWarningEvent(const WorldEvent &event);
+bool isPersonLegalEvent(const WorldEvent &event);
+bool isPersonLegalWarningEvent(const WorldEvent &event);
 inline constexpr std::string_view hardwareWarningEventName = "hardware-warning";
 inline constexpr std::string_view hardwareInstallEventName = "hardware-install";
 bool isHardwareWarningEvent(const WorldEvent &event);
@@ -150,7 +151,7 @@ struct WorldSchedule {
     void insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date);
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
-    void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
+    void insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);

@@ -37,7 +37,7 @@ Json run(const ContentSet &content,const fs::path &root) {
         if(test.value("unknown_gateway",false))state.gateway.instanceId.reset();
         if(test.value("no_schedule",false))state.worldSchedule.reset();
         if(test.value("full_queue",false))while(state.worldSchedule->events.size()<256)
-            state.worldSchedule->insertLegal(WorldEventKind::Arrest,state.date+100000,{"Captured",mission.details,{},{}});
+            state.worldSchedule->insertLegal(arrestEventName,state.date+100000,{"Captured",mission.details,{},{}});
         if(test.value("last_sequence",false))state.worldSchedule->nextSequence=UINT64_MAX;
         if(test.value("full_inbox",false))while(state.messages.size()<256){auto m=state.messages.front();m.id=state.mail->nextMessageId++;state.messages.push_back(std::move(m));}
         if(test.value("last_message",false))state.mail->nextMessageId=UINT32_MAX;

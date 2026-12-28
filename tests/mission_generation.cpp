@@ -103,7 +103,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
 void clockSchedule(const ContentSet &content, const SessionState &initial) {
     const auto seeded = prepareWorldSchedule(content, initial, true);
     require(isStatelessPackEvent(seeded.worldSchedule->events.front(), "hacker-elite", "mission-generation") &&
-                worldEventKind(seeded.worldSchedule->events.front()) == WorldEventKind::Pack &&
+                seeded.worldSchedule->events.front().kind == WorldEventKind::Pack &&
                 seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
             "New-world generation did not use selected opening phase");
     auto older = initial;

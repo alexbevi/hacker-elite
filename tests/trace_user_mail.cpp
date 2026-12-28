@@ -311,13 +311,13 @@ void checkResult(const Json &test, const Json &texts, const SessionState &before
     if (caught) {
         require(std::ranges::any_of(after.worldSchedule->events,
                                     [&](const auto &event) {
-                                        return worldEventKind(event) == WorldEventKind::Arrest &&
+                                        return isArrestEvent(event) &&
                                                event.date == before.date + 180 * 60;
                                     }),
                 "Trace arrest timing differs");
         require(std::ranges::any_of(after.worldSchedule->events,
                                     [&](const auto &event) {
-                                        return worldEventKind(event) == WorldEventKind::ArrestWarning &&
+                                        return isArrestWarningEvent(event) &&
                                                event.date == before.date + 178 * 60;
                                     }),
                 "Trace arrest-warning timing differs");

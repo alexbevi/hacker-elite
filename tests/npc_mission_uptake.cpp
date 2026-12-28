@@ -238,7 +238,7 @@ void skipUptake(const ContentSet &content, const Resources::Reader &reader, cons
     auto &schedule = *expected.worldSchedule;
     const auto due = schedule.detachDue(expected.date);
     require(due.size() == 1 && isStatelessPackEvent(due.front(), "hacker-elite", "npc-dispatch") &&
-                worldEventKind(due.front()) == WorldEventKind::Pack,
+                due.front().kind == WorldEventKind::Pack,
             "Skip-flow fixture did not admit its uptake event");
     schedule.insert(WorldEventKind::NpcMissionDispatch, fixture.notified + 28800);
 

@@ -253,7 +253,7 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
         const auto &events = initial.worldSchedule->events;
         const auto interest = std::ranges::find_if(events, isLoanInterestEvent);
         require(interest != events.end() && isStatelessPackEvent(*interest, "hacker-elite", "loan-interest") &&
-                    worldEventKind(*interest) == WorldEventKind::Pack,
+                    interest->kind == WorldEventKind::Pack,
                 "Live loan interest did not use a named pack event");
         for (auto &event : initial.worldSchedule->events)
             if (!isLoanInterestEvent(event)) event.date = due + 3 * period;

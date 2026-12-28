@@ -212,9 +212,10 @@ This captures the new world's empty constructor state before the opening
 warm-up. Native initial dynamic and plot news remain open. A custom old-history
 capture is explicit policy, not evidence that an old native list was empty.
 
-[preparePersonLegal](../../src/game/person_legal.h) takes a captured person-legal
-kind/payload and returns a complete private SessionState candidate. It validates
-the [saved payload contract](sessions.md#saved-person-legal-events-and-news).
+The scheduler selects arrest and shooting handlers by pack and event name.
+[preparePersonLegal](../../src/game/person_legal.h) receives that name and the
+[captured payload](sessions.md#saved-person-legal-events-and-news). It validates
+the payload and returns a private SessionState candidate.
 Non-warning events resolve the raw person name before invoking resolve, including
 the native PLAYER special case. Warnings perform no person lookup. resolve
 receives arrest, shot-by-feds, arrest-warning or shot-by-feds-warning. Its hosts are:

@@ -12,15 +12,17 @@ inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
                            WorldEventKind::NpcMissionAttempt, WorldEventKind::MissionDeadline,
                            WorldEventKind::GatewayExchange, WorldEventKind::HardwareWarning,
                            WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
-                           WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure}) {
+                           WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
+                           WorldEventKind::ArrestWarning, WorldEventKind::Arrest,
+                           WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds}) {
         if (isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind))) return kind;
     }
-    return worldEventKind(event);
+    return event.kind;
 }
 
 inline auto matchesScheduledEvent(WorldEventKind kind) {
     return [kind](const WorldEvent &event) {
-        return worldEventKind(event) == kind ||
+        return event.kind == kind ||
             isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind));
     };
 }

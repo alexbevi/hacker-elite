@@ -967,7 +967,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Missing recent-hack event lost the selected opening calendar phase");
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
-    require(recentHackEvent(state).date == first && worldEventKind(recentHackEvent(state)) == WorldEventKind::Pack,
+    require(recentHackEvent(state).date == first && recentHackEvent(state).kind == WorldEventKind::Pack,
             "The initial recent-hack deadline must belong to a pack event on the first of the following month");
     auto fullLegacy = state;
     std::erase_if(fullLegacy.worldSchedule->events, isRecentHack);
@@ -1192,7 +1192,7 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
 
         reopen(true);
         const auto &equal = advance(due);
-        require(equal.worldSchedule == queue && worldEventKind(resetEvent(equal)) == WorldEventKind::Pack &&
+        require(equal.worldSchedule == queue && resetEvent(equal).kind == WorldEventKind::Pack &&
                     computer(equal) == before && equal.randomSeed == seed,
                 "Paired resets ran at equality");
         if (gap) {
