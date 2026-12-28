@@ -338,6 +338,10 @@ void AudioOutput::update() {
     _state->rethrowFailure();
     _state->pump();
 }
+bool AudioOutput::needsService() const {
+    std::lock_guard lock(_state->mutex);
+    return _state->failure || _state->hasStreams();
+}
 void AudioOutput::setEffectGain(float gain) {
     std::lock_guard lock(_state->mutex);
     validateGain(gain);

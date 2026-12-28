@@ -203,16 +203,21 @@ void Frontend::reportMusicRequestFailure() {
     std::fputs("Hacker Elite: Frontend music request policy failed\n", stderr);
 }
 
+std::optional<Frontend::Screen> Frontend::pendingMusicScreen() const {
+    if (!_musicRequestView) return {};
+    const auto screen = activeUpdateScreen();
+    if (screen == _musicScreen || (screen == Screen::Login && !_loginPublished)) return {};
+    return screen;
+}
+
 void Frontend::serviceMusic() {
     if (!_audioPreferencesReady) return;
-    const auto screen = activeUpdateScreen();
-    const bool published = screen != Screen::Login || _loginPublished;
-    if (published && _musicRequestView && _musicScreen != screen) {
+    if (const auto screen = pendingMusicScreen()) {
         bool request = false;
         try {
             const std::array<ScriptValue, 2> args{
                 std::string(_musicScreen ? screenName(*_musicScreen) : "startup"),
-                std::string(screenName(screen)),
+                std::string(screenName(*screen)),
             };
             request = std::get<bool>(_musicRequestView->invoke("request", args));
             _musicScreen = screen;
@@ -1661,16 +1666,18 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) {
     constexpr int serviceDelay = 16;
     const bool animation = animating();
     const bool openingClock = _opening && _opening->runningInMenus() && _opening->state()->speed;
-    const bool music = _music.active();
+    const bool music = _audioPreferencesReady && _music.needsService();
+    const bool audio = _audioPreferencesReady && (music || pendingMusicScreen() || _audio.needsService());
     const bool saving = autosavePending();
     const bool autosave = _session.autosaveRunning();
     const bool worldHeld = _desktop && _desktop->worldClockHeld();
-    const bool servicePoll = music || saving || worldHeld;
+    const bool servicePoll = audio || saving || worldHeld;
     std::optional<int> timeout;
     if (_wakeView) {
         try {
-            const std::array<ScriptValue, 7> args{
+            const std::array<ScriptValue, 8> args{
                 std::int64_t(now), animation, openingClock, music, saving, autosave, worldHeld,
+                std::int64_t(audio ? serviceDelay : 0),
             };
             const auto request = _wakeView->invoke("wake", args);
             if (!std::holds_alternative<std::monostate>(request))

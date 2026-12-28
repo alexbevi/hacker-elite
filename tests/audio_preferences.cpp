@@ -343,6 +343,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         Frontend f(*window, *renderer, *shared, 0);
         require(f.login() && !f.failed() && !f.menuMusic().selection() && f.audioOutput().musicFinished(),
                 "Disabled startup decoded or started music");
+        require(!f.waitTimeout(0), "Disabled music left an idle Login deadline");
         require(Detail::readFile(directory / "preferences.json", 4096) == before, "Startup rewrote saved audio");
         std::ofstream restore(song, std::ios::binary);
         restore.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());

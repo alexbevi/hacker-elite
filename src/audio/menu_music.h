@@ -30,6 +30,7 @@ public:
     void update();
     void cancel();
     bool active() const { return !_closed; }
+    bool needsService() const { return active() && _requested && _enabled; }
     // Last successfully applied selection, cleared by stop/failure/cancel.
     const std::optional<MusicStart> &selection() const { return _selection; }
 

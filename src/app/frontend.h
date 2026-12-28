@@ -88,6 +88,7 @@ private:
     void reportRedrawFailure();
     void updateClock(std::uint32_t now);
     void updateScreen(std::uint32_t now);
+    std::optional<Screen> pendingMusicScreen() const;
     void serviceMusic();
     void reportMusicRequestFailure();
     void serviceSounds(std::vector<SoundCommand> commands);

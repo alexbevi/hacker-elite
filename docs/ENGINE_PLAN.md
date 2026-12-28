@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Separate audio service deadlines from frontend redraw timing.**
-Only offer an audio wake when playback or a pending request needs service.
-Let Lua combine that deadline with view work while the SDL pump keeps
-input ordering and native callbacks intact. Check idle silence, resumed
-playback and ongoing effects.
+**Reload the Login screen from its source pack.**
+Reuse the checked view replacement path so Lua layout and catalog edits are
+visible without relaunching. Preserve the name, code, focus and selected
+roster entry. Check held input and invalid candidate rollback.
 
 ## Desktop and core simulation priorities
 

@@ -7,15 +7,18 @@ end
 
 local function intervals()
   local wake = host.frontend_wake
-  assert(wake(0, false, false, false, false, false, false) == -1)
-  assert(wake(0, true, false, false, false, false, false) == 16)
-  assert(wake(0, false, true, false, false, false, false) == 16)
-  assert(wake(0, false, false, true, false, false, false) == 16)
-  assert(wake(0, false, false, false, true, false, false) == 16)
-  assert(wake(0, false, false, false, false, false, true) == 16)
-  assert(wake(12000, false, false, false, false, true, false) == 1000)
-  assert(wake(12999, false, false, false, false, true, false) == 1)
-  assert(wake(12999, true, false, false, false, true, false) == 16)
+  assert(wake(0, false, false, false, false, false, false, 0) == -1)
+  assert(wake(0, true, false, false, false, false, false, 0) == 16)
+  assert(wake(0, false, true, false, false, false, false, 0) == 16)
+  assert(wake(0, false, false, true, false, false, false, 16) == 16)
+  assert(wake(0, false, false, false, true, false, false, 0) == 16)
+  assert(wake(0, false, false, false, false, false, true, 0) == 16)
+  assert(wake(12000, false, false, false, false, true, false, 0) == 1000)
+  assert(wake(12999, false, false, false, false, true, false, 0) == 1)
+  assert(wake(12999, true, false, false, false, true, false, 0) == 1)
+  assert(wake(0, false, false, false, false, false, false, 7) == 7)
+  assert(wake(0, true, false, false, false, false, false, 24) == 16)
+  assert(wake(12999, false, false, true, false, true, false, 16) == 1)
   return nil
 end
 

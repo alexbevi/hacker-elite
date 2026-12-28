@@ -23,6 +23,7 @@ public:
     void start();
     void pause();
     void update();
+    bool needsService() const;
     void loadEffect(std::string name, std::span<const std::uint8_t> wav);
     bool hasEffect(std::string_view name) const;
     // Finite 0..1 sample gain multiplies the independent effects master gain.

@@ -123,6 +123,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         Frontend f(*window, *renderer, *custom, 0);
         require(f.login() && !f.failed() && f.audioOutput().musicFinished() && !f.menuMusic().selection(),
                 "Replacement request policy did not suppress startup playback");
+        require(!f.waitTimeout(0), "Silent Login scheduled an audio wake");
+        auto &output = f.audioOutput();
+        output.loadEffect("test-tone", custom->resources->read("music-packs/game/sounds/tone.wav"));
+        const auto voice = output.playEffect("test-tone");
+        require(voice && f.waitTimeout(1) == 16 && !f.redrawOnTimeout(),
+                "Effect-only wake was omitted or forced a Login redraw");
+        output.stopEffect(*voice);
+        require(!f.waitTimeout(2), "Stopped effect retained a frontend wake");
         click(f, f.login()->controls.buttons, "newgame", 100);
         f.update(101);
         require(f.loading() && f.menuMusic().selection() && !f.audioOutput().musicFinished(),

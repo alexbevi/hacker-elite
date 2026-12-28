@@ -1506,19 +1506,22 @@ ICU data file and enabled pack directories in its usage order.
 ### Frontend wake policy
 
 The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend_wake.lua)
-receives `wake(now, animation, opening_clock, music, saving, autosave, world_held)`.
-The inputs are the SDL millisecond tick and activity flags for the screen,
-opening clock, music owner, in-flight save, autosave scheduler and held world
-update. Return a positive SDL timeout in milliseconds, or nil when no wake
-is needed. An active animation, opening clock or autosave requires a wake
-unless a native poll already covers it.
+receives `wake(now, animation, opening_clock, music, saving, autosave, world_held, audio_delay)`.
+The inputs are the SDL millisecond tick, activity flags and a native audio
+service deadline. `music` indicates an enabled playlist request.
+`audio_delay` is zero when no audio service is due. An enabled request,
+a pending music decision, a live stream or a queued audio failure supplies
+a positive delay. Return a positive timeout in milliseconds, or nil when
+the frontend can wait for input. Animation, an opening clock or autosave
+requires a wake unless a native poll already covers it.
 
-The default requests 16 ms during active work and the next whole-second
-boundary for idle autosave. C++ caps native music, pending-save and held-world
-polls at 16 ms and takes the earlier pending phone cue when present. SDL owns
-the wait and handles input in order. On wake policy failure, the frontend
-retires that instance, reports the failure once and uses the previous native
-cadence while keeping input and checked close available.
+The default takes the earliest of the audio delay, the 16 ms active-work
+cadence and the next whole-second autosave boundary. The host caps audio,
+pending-save and held-world waits at 16 ms and takes the earlier pending
+phone cue when present. The [redraw policy](#frontend-redraw-policy)
+decides separately whether a timeout needs a frame. On wake policy failure,
+the frontend retires the policy and uses native timing. SDL owns the wait
+and handles input in order.
 
 ### Frontend redraw policy
 
