@@ -149,6 +149,8 @@ private:
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
     bool live() const;
     void preparePresentationUpdate(const ContentSet &content);
+    bool remoteUpdatesFirst();
+    void reportRemotePriorityFailure();
     void updateLocalForm(std::string_view expectedKind = {});
     void prepareServiceUpdate(const ContentSet &content);
     void prepareFrameUpdate(const ContentSet &content);
@@ -470,7 +472,7 @@ private:
         void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
-        bool updatesBeforeRetainedLan() const;
+        std::string_view kind() const;
         bool animating() const;
         void update(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
@@ -614,6 +616,8 @@ private:
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;
     std::unique_ptr<ScriptProgram> _presentationUpdate;
+    std::unique_ptr<ScriptProgram> _remotePriority;
+    std::optional<std::pair<std::string_view, bool>> _remotePriorityResult;
     std::unique_ptr<ScriptProgram> _serviceUpdate;
     std::unique_ptr<ScriptProgram> _frameUpdate;
     std::uint32_t _frameOperationsUsed = 0;

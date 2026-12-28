@@ -322,6 +322,7 @@
     "desktop-fallback-input": {"script": "src/app/desktop_fallback_input.lua"},
     "desktop-input-followup": {"script": "src/app/desktop_input_followup.lua"},
     "desktop-requests": {"script": "src/app/desktop_requests.lua"},
+    "desktop-remote-presentation": {"script": "src/app/desktop_remote_presentation.lua"},
     "desktop-remote-requests": {"script": "src/app/desktop_remote_requests.lua"},
     "desktop-shell-requests": {"script": "src/app/desktop_shell_requests.lua"},
     "frontend-update": {"script": "src/app/frontend_update.lua"},

@@ -674,6 +674,37 @@ def service_cases(command, root, modes, secrets, *, fresh_only=()):
     return completed
 
 
+def lan_priority_fixtures(root, base):
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    modules = {"update": base / "src/app/desktop_update.lua"}
+    for name, result in (("lan-update-priority", "true"), ("lan-invalid-priority", '"invalid"')):
+        pack = view_pack(root, version, name, "desktop-update", modules=modules)
+        (pack / "layout.lua").write_text("""
+local default = (...).update
+return {update = function(running, expanded, layout, remote_first)
+    if remote_first then
+        host.remote()
+        host.lan()
+        return "updated"
+    end
+    return default.update(running, expanded, layout, remote_first)
+end}
+""", encoding="utf-8")
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["views"]["priority"] = {
+            "script": "priority.lua",
+            "replaces": "hacker-elite:desktop-remote-presentation",
+        }
+        write_json(manifest_path, manifest)
+        (pack / "priority.lua").write_text(f"""
+return {{remote_first = function(kind)
+    if kind == "file-server" then return {result} end
+    return false
+end}}
+""", encoding="utf-8")
+
+
 def menu_scenarios(command, root, script):
     reload_fixture(root, "shortcuts", routing=True)
     desktop_scenarios(command, root, script)
@@ -694,6 +725,7 @@ if __name__ == '__main__':
                               restore=("password-default", "password-custom"))
             sys.exit(0)
         if '--lan-menu' in sys.argv:
+            lan_priority_fixtures(root, base)
             menu_scenarios(command, root, "lan_menu.lua")
             sys.exit(0)
         if '--mainframe-menu' in sys.argv:

@@ -21,6 +21,8 @@ local function cases()
         local reload = name == "reload" or name == "logs" or name == "files" or name == "console"
         host.scenario(name, "en", "", "", reload and "shortcuts" or "", 12345, false)
     end
+    host.scenario("update-priority", "en", "lan-update-priority", "", "", 12345, false)
+    host.scenario("invalid-priority", "en", "lan-invalid-priority", "", "", 12345, false)
     return nil
 end
 
@@ -172,6 +174,33 @@ local function replace(files)
     assert(host.fact("lanNode") == 15 and host.permitted("files.list") and host.record() == before)
 end
 
+local function priority_handoff(address, services, connection, invalid)
+    click(services[1].row)
+    local close = "fileserverscreen_click 3 " .. address
+    assert(host.exists(close))
+
+    local date, header = host.fact("date"), host.caption("hud_date")
+    host.set("speed", 1)
+    host.clock(5000)
+    host.tick(1)
+    assert(host.fact("date") > date)
+    local diagnostic = host.diagnostic()
+    if invalid then
+        assert(host.contains(diagnostic, "Invalid Desktop remote presentation priority"), diagnostic)
+        assert(host.caption("hud_date") ~= header)
+    else
+        assert(diagnostic == "" and host.caption("hud_date") == header, diagnostic)
+    end
+
+    host.tick(1)
+    assert(host.diagnostic() == "" and not host.modal())
+    click(close)
+    host.tick(1)
+    assert(host.exists(services[1].row) and not host.exists(close))
+    assert(host.caption("hud_date") ~= header and host.diagnostic() == "")
+    guest(connection, services)
+end
+
 local function run(name)
     local level = name == "limited" and 2 or 1
     local address = dial(level)
@@ -193,6 +222,11 @@ local function run(name)
     end
     if name == "reload" then replace(selected.row) end
     hop(connection, services)
+    if name == "update-priority" or name == "invalid-priority" then
+        priority_handoff(address, services, connection, name == "invalid-priority")
+        assert(host.disk() == disk)
+        return nil
+    end
     if name == "reload" then
         local retained = host.control(selected.row)
         host.key("F5", false)

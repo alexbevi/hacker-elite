@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Choose remote and retained LAN presentation priority in Lua.**
-Expose the active remote page's kind so the pack decides which view updates
-first. Preserve timing relative to local forms and game pause, and verify
-the retained LAN view through a remote page handoff.
+**Move remote form input eligibility into Lua.**
+Expose the current form and input facts through the checked delivery
+mechanism. Preserve modal and pause rules, native editing and focus,
+and the order of remote input relative to local forms and captured pointers.
 
 ## Desktop and core simulation priorities
 

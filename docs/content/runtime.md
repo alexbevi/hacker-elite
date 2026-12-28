@@ -1551,6 +1551,14 @@ All operations use the current frame's monotonic tick. The arguments
 describe the current game speed, open map or layout, and whether the remote
 page is updated ahead of the retained LAN view.
 
+The selected
+[remote presentation view](../../packs/hacker-elite/src/app/desktop_remote_presentation.lua)
+provides the fourth argument by returning a boolean from
+`remote_first(kind)`. The kind identifies the active native remote page,
+such as `file-server`, `remote-view` or `public-service`. Empty means no
+page. Desktop reuses the priority while the kind stays the same. On failure
+Desktop retires the priority policy and passes `false` to the update view.
+
 The view updates the HUD, the open map and the launcher before scheduling the
 active local form. `active_local_form()` returns `finance`, `inspection`,
 `connection-analysis`, `notification`, `composer`, `memory`, `registered`

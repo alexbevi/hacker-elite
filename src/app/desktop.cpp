@@ -1713,10 +1713,35 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
 Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
-bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
-    return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
-           get<VoicePhonePage>() || get<PasswordScreenPage>() || get<RemoteComputerPage>() ||
-           get<PublicServicePage>() || get<BankMenu>();
+std::string_view Desktop::ActiveRemotePage::kind() const {
+    return std::visit([](const auto &page) -> std::string_view {
+        using Page = std::remove_cvref_t<decltype(*pageTarget(page))>;
+        if constexpr (std::is_same_v<Page, RemoteView>) return "remote-view";
+        else if constexpr (std::is_same_v<Page, FileServerPage>) return "file-server";
+        else if constexpr (std::is_same_v<Page, LogScreenPage>) return "log-screen";
+        else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
+        else if constexpr (std::is_same_v<Page, PersonRecordPage>) return "person-record";
+        else if constexpr (std::is_same_v<Page, CriminalRecordPage>) return "criminal-record";
+        else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
+        else if constexpr (std::is_same_v<Page, AccountRegistrationPage>) return "account-registration";
+        else if constexpr (std::is_same_v<Page, BankTransferPage>) return "bank-transfer";
+        else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
+        else if constexpr (std::is_same_v<Page, PasswordScreenPage>) return "password";
+        else if constexpr (std::is_same_v<Page, VoiceAnalysisPage>) return "voice-analysis";
+        else if constexpr (std::is_same_v<Page, VoicePhonePage>) return "voice-phone";
+        else if constexpr (std::is_same_v<Page, CompanyContactPage>) return "company-contacts";
+        else if constexpr (std::is_same_v<Page, RemoteComputerPage>) return "remote-computer";
+        else if constexpr (std::is_same_v<Page, PublicServicePage>) return "public-service";
+        else if constexpr (std::is_same_v<Page, FilteredList>) return "links";
+        else if constexpr (std::is_same_v<Page, BankMenu>) return "bank-menu";
+        else if constexpr (std::is_same_v<Page, BankAccountPage>) return "bank-account";
+        else if constexpr (std::is_same_v<Page, GatewayForm>) return "gateway-form";
+        else if constexpr (std::is_same_v<Page, PublicServerForm>) return "public-form";
+        else {
+            static_assert(std::is_same_v<Page, std::monostate>);
+            return "";
+        }
+    }, _page);
 }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() const {
     if (const auto *page = presentation<const PanePresentation>(_page))
@@ -3911,7 +3936,42 @@ void Desktop::updateLocalForm(std::string_view expectedKind) {
     }
 }
 
+namespace {
+constexpr auto remotePriorityTarget = "hacker-elite:desktop-remote-presentation";
+}
+
+void Desktop::reportRemotePriorityFailure() {
+    _remotePriority.reset();
+    _remotePriorityResult.reset();
+    record(remotePriorityTarget, "Invalid Desktop remote presentation priority; updating retained LAN first");
+}
+
+bool Desktop::remoteUpdatesFirst() {
+    if (!_remotePriority) return false;
+    const auto kind = _remotePage.kind();
+    if (_remotePriorityResult && _remotePriorityResult->first == kind)
+        return _remotePriorityResult->second;
+
+    const std::array<ScriptValue, 1> facts{std::string(kind)};
+    try {
+        const auto result = std::get<bool>(_remotePriority->invoke("remote_first", facts));
+        _remotePriorityResult.emplace(kind, result);
+        return result;
+    } catch (const std::exception &) {
+        reportRemotePriorityFailure();
+        return false;
+    }
+}
+
 void Desktop::preparePresentationUpdate(const ContentSet &content) {
+    try {
+        _remotePriority = content.activateView(remotePriorityTarget);
+        static const std::array<std::string, 1> exports{"remote_first"};
+        _remotePriority->requireExports(exports);
+    } catch (const std::exception &) {
+        reportRemotePriorityFailure();
+    }
+
     const auto update = [this](auto action) {
         return [this, action](auto) -> ScriptValue {
             if (!_updatingFrame) throw std::logic_error("Desktop presentation update is inactive");
@@ -4040,7 +4100,7 @@ void Desktop::invokeFrameUpdate(std::unique_ptr<ScriptProgram> &program, std::st
 
 void Desktop::updatePresentation() {
     const std::array<ScriptValue, 4> facts{
-        _session->state()->speed != 0, _expandedActive, bool(_layout), _remotePage.updatesBeforeRetainedLan(),
+        _session->state()->speed != 0, _expandedActive, bool(_layout), remoteUpdatesFirst(),
     };
     _localFormScheduledByView = false;
     invokeFrameUpdate(_presentationUpdate, "desktop-update", "Desktop presentation update failed", facts);
