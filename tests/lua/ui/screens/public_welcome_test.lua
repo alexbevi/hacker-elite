@@ -11,7 +11,7 @@ local function destinations()
   local state = host.open()
   for _, action in ipairs({"ok", "return"}) do
     assert(host.resolve(state, action, true, "company") == state)
-    assert(host.command() == "contacts" and host.argument() == "")
+    assert(host.command() == "company.contacts" and host.argument() == "")
     assert(host.resolve(state, action, true, "introversion") == state)
     assert(host.command() == "introversion.password" and host.argument() == "")
     for _, site in ipairs({"internic", "stock-market", "andromeda"}) do

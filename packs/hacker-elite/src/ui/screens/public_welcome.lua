@@ -2,7 +2,7 @@
 local service = (...).service_message
 local welcome = (...).welcome
 local sites = {
-  company = {destination = "contacts"},
+  company = {destination = "company.contacts"},
   internic = {destination = "menu"},
   ["stock-market"] = {destination = "menu"},
   andromeda = {destination = "menu", wide = true},

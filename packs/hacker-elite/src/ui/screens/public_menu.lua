@@ -3,13 +3,13 @@ local menu = (...).menu
 
 local menus = {
   bank = {
-    {name = "about", page = 1, destination = "contacts"},
+    {name = "about", page = 1, destination = "contacts", operation = "bank.contacts"},
     {name = "create", page = 4, destination = "open-account", operation = "bank.registration"},
     {name = "manage", page = 2, destination = "customer", operation = "bank.userid"},
     {name = "admin", page = 6, destination = "administration"},
   },
   internic = {
-    {name = "browse", page = 2, destination = "directory"},
+    {name = "browse", page = 2, destination = "directory", operation = "internic.directory"},
     {name = "admin", page = 3, destination = "password", operation = "internic.password"},
   },
   ["stock-market"] = {

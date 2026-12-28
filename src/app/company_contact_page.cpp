@@ -31,11 +31,11 @@ struct CompanyContactPage::State {
     }
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &game,
-          const SessionState &snapshot, const GameEntry::SelectView &select)
+          const SessionState &snapshot, std::string_view operation, const GameEntry::SelectView &select)
         : renderer(r), shared(s), buttons(b), messages(m), session(game), route(snapshot.route),
           contacts(companyContacts(snapshot, route.empty() ? "" : route.back())), revision(game.revision()),
           bank(isBank(snapshot, contacts.address)),
-          form(*s.content, select, bank ? "bank.contacts" : "company.contacts", "", "Company contacts") {}
+          form(*s.content, select, operation, "", "Company contacts") {}
 
     bool registered() const {
         return std::ranges::all_of(view->registrations(), [&](const auto &b) { return buttons.contains(b); });
@@ -71,8 +71,8 @@ struct CompanyContactPage::State {
 
 CompanyContactPage::CompanyContactPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
     const GameSession &game, const SessionState &snapshot, std::uint32_t now, std::optional<AddButtons> retained,
-    const GameEntry::SelectView &select)
-    : _state(std::make_shared<State>(r, s, b, m, game, snapshot, select)) {
+    std::string_view operation, const GameEntry::SelectView &select)
+    : _state(std::make_shared<State>(r, s, b, m, game, snapshot, operation, select)) {
     auto &state = *_state;
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
@@ -106,7 +106,7 @@ void CompanyContactPage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.live() || s.messages.visible() || s.request) throw std::logic_error("Contact page is unavailable");
     ButtonManager::Replacement replacement(s.buttons, registrations());
-    CompanyContactPage next(s.renderer, s.shared, s.buttons, s.messages, s.session, *s.session.state(), now, s.adds,
+    CompanyContactPage next(s.renderer, s.shared, s.buttons, s.messages, s.session, *s.session.state(), now, s.adds, s.form.operation,
                             [&content](std::string_view) { return &content; });
     if (next.contacts() != contacts()) throw std::runtime_error("Company contacts changed");
     next.draw();

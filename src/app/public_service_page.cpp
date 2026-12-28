@@ -585,7 +585,10 @@ struct PublicServicePage::State {
         if (staticNotice()) return {};
         using enum PublicServiceRequest;
         if (welcome) {
-            if (kind == PublicServiceKind::Company && name == "contacts") return About;
+            if (kind == PublicServiceKind::Company) {
+                if (name == "contacts") return About;
+                if (name == "company.contacts") return Request{About, std::string(name)};
+            }
             if (kind == PublicServiceKind::Introversion) {
                 if (name == "password") return Password;
                 if (name == "introversion.password") return Request{Password, std::string(name)};
@@ -608,6 +611,7 @@ struct PublicServicePage::State {
             return Unavailable;
         } else if (kind == PublicServiceKind::Bank) {
             if (name == "contacts") return About;
+            if (name == "bank.contacts") return Request{About, std::string(name)};
             if (bankOpening) {
                 if (name == "open-account") return BankOpen;
                 if (name == "bank.registration") return Request{BankOpen, std::string(name)};
@@ -619,6 +623,7 @@ struct PublicServicePage::State {
             if (name == "administration" && bankAdministration) return Administration;
         } else if (kind == PublicServiceKind::InterNic) {
             if (name == "directory") return Browse;
+            if (name == "internic.directory") return Request{Browse, std::string(name)};
             if (passwordAvailable) {
                 if (name == "password") return Password;
                 if (name == "internic.password") return Request{Password, std::string(name)};

@@ -160,10 +160,12 @@ Reconnecting starts a fresh call with new facts and timing.
 
 ### Company contact discovery
 
-The [game entry](runtime.md#game-entry) selects `bank.contacts` for About Us
-and `company.contacts` for an ordinary public server. Each operation has its
-own reload selection. The default entry forwards button actions and maps
-Escape to `escape` only at a bank.
+The [Bank menu](#public-service-menus) requests `bank.contacts` and the
+[Company welcome](#public-welcome-view) requests `company.contacts`. The
+adapter checks the source before the [game entry](runtime.md#game-entry)
+resolves the requested form. Each operation has its own reload selection.
+The default entry forwards button actions and maps Escape to `escape` only at
+a bank.
 
 The selected [company-contacts view](../../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 chooses the layout,
@@ -1184,7 +1186,7 @@ use fixed catalog messages.
 
 | Site | Allowed command | Button bounds (x, y, width, height) |
 | --- | --- | --- |
-| `company` | `contacts` | 300, 370, 40, 20 |
+| `company` | `company.contacts` (legacy `contacts`) | 300, 370, 40, 20 |
 | `internic`, `stock-market` | `menu` | 300, 370, 40, 20 |
 | [`introversion`](#introversion-notebook) | `introversion.password` (legacy `password`) | 288, 365, 134, 27 |
 | [`andromeda`](#andromeda-bulletin) | `menu` | 288, 365, 134, 27 |
@@ -1272,9 +1274,9 @@ icon states, row spacing and staggered slides with [remote menus](#remote-comput
 
 | Site | Public destinations | Administrator destinations |
 | --- | --- | --- |
-| `bank` | `contacts`, `open-account`, `customer`, `administration` | `records.read`, `logs.read`, `menu` |
-| `internic` | `directory`, `password` | `logs.read`, `menu` |
-| `stock-market` | `login`, `register`, `information` | [Authenticated remote menu](#stock-market-administration) |
+| `bank` | `bank.contacts`, `bank.registration`, `bank.userid`, `administration` | `records.read`, `logs.read`, `menu` |
+| `internic` | `internic.directory`, `internic.password` | `logs.read`, `menu` |
+| `stock-market` | `stock-market.userid`, `stock-market.registration`, `information` | [Authenticated remote menu](#stock-market-administration) |
 
 During composition, `host.permitted(destination)` checks prepared access.
 Public rows without an available destination still respond with `unavailable`.
@@ -1284,12 +1286,12 @@ label use the same action. Native page numbers identify controls only.
 `handle(state, action, running, site, admin)` requests
 `host.command("select", destination)`. [PublicServicePage](../../src/app/public_service_page.cpp)
 checks the destination against the current site and access before Desktop
-prepares navigation. Bank Manage, Stock Market Login and InterNIC Admin select
-`bank.userid`, `stock-market.userid` and `internic.password`, respectively.
-Older views can still return `customer`, `login` and `password`. Administrator
-views can still return `logs` and, at Bank, `records`. The host checks the live
-grant again before opening either form. Bank About requires a canonical company. Manage
-requires a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
+prepares navigation. Older public views can still return `contacts`,
+`open-account`, `customer`, `directory`, `password`, `login` and `register`
+for their corresponding sites. Administrator views can still return `logs` and,
+at Bank, `records`. The host checks the live grant again before opening either
+form. Bank About requires a canonical company. Manage requires a financial bank.
+[Create](financial-world.md#opening-an-additional-bank-account)
 checks that the bank can open another account. InterNIC Admin needs a known
 password challenge. A failed transition keeps the current menu and connection.
 F5 preserves elapsed motion and the administrator grant. Returning from a child uses the last accepted menu provider.

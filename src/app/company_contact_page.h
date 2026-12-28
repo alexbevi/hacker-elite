@@ -14,7 +14,7 @@ public:
     // Shared services, renderer and session outlive this embedded page.
     CompanyContactPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
         MessageBox &messages, const GameSession &session, const SessionState &snapshot, std::uint32_t now,
-        std::optional<AddButtons> retainedButtons, const GameEntry::SelectView &select);
+        std::optional<AddButtons> retainedButtons, std::string_view operation, const GameEntry::SelectView &select);
     ~CompanyContactPage() override;
     CompanyContactPage(const CompanyContactPage &) = delete;
     CompanyContactPage &operator=(const CompanyContactPage &) = delete;

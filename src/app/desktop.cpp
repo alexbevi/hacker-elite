@@ -408,7 +408,7 @@ void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &fai
     failure = FailureRoute::CompanyContact;
     if (!companyContacts || !companyContacts->current())
         throw std::runtime_error("Company contact source retired");
-    if (action.add) installCompanyContacts(_now, action.add);
+    if (action.add) installCompanyContacts(_now, companyContacts->routeName(), action.add);
     else installPublicService(_now);
 }
 void Desktop::handleAction(const PasswordSubmission &action, FailureRoute &failure) {
@@ -575,7 +575,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case Browse:
         if (kind != PublicServiceKind::InterNic || service->isWelcome() || service->isAdministration())
             break;
-        installRemoteLinks();
+        installRemoteLinks(request.operation);
         return;
     case Password:
         if ((kind == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
@@ -634,7 +634,8 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
         if (!service->isAdministration() &&
             ((kind == PublicServiceKind::Bank && !service->isWelcome()) ||
              (kind == PublicServiceKind::Company && service->isWelcome()))) {
-            installCompanyContacts(_now);
+            const std::string_view legacy = kind == PublicServiceKind::Bank ? "bank.contacts" : "company.contacts";
+            installCompanyContacts(_now, request.operation.empty() ? legacy : request.operation);
             return;
         }
         break;
@@ -1871,7 +1872,8 @@ void Desktop::clearRemote() {
     _bankAccess.reset();
     _bankCustomer.reset();
 }
-void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
+void Desktop::installCompanyContacts(std::uint32_t now, std::string_view operation,
+                                     std::optional<CompanyContactRole> role) {
     prepareNavigationPublication();
     auto *service = publicService();
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
@@ -1888,7 +1890,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     }
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        change ? change->state() : *_session->state(), now, retained,
+        change ? change->state() : *_session->state(), now, retained, operation,
         [this](std::string_view operation) { return selectedView(operation); });
     next->draw();
     if (change) _session->commitLinkDiscovery(*change, *_shared->content);
@@ -2078,7 +2080,7 @@ void Desktop::reloadLinks(FilteredList &previous) {
     accepted = std::move(candidate);
     remotePagePublished("reload");
 }
-void Desktop::installRemoteLinks() {
+void Desktop::installRemoteLinks(std::string_view operation) {
     prepareNavigationPublication();
     const auto *menu = _remotePage.get<RemoteView>();
     auto *service = publicService();
@@ -2088,6 +2090,9 @@ void Desktop::installRemoteLinks() {
         destination() == Destination::CompanyInternal;
     if (!live() || (!directory && !company))
         throw std::logic_error("Remote Links requires its current menu");
+    const auto expected = directory ? LinkSource::directory : LinkSource::company;
+    if (operation.empty()) operation = expected;
+    if (operation != expected) throw std::logic_error("Remote Links operation does not match its current menu");
 
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2100,7 +2105,7 @@ void Desktop::installRemoteLinks() {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = prepareLinks(*_session->state(), directory ? LinkSource::directory : LinkSource::company);
+    auto next = prepareLinks(*_session->state(), operation);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();

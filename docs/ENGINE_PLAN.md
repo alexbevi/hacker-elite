@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move public Contact and Directory form selection into Lua.**
-Let Company and Bank pages select their registered Contact form and let
-InterNIC select Directory. Preserve discovery authority, legacy menu
-destinations and atomic pane replacement. Check that a mismatched operation
-leaves the source pane, route and saved links intact.
+**Move the Stock Market Information return route into Lua.**
+Let Information select the registered Stock Market welcome and let Continue
+select the registered public menu. Keep legacy destinations and verify the round
+trip on the same connection, including rollback if form preparation fails.
 
 ## Desktop and core simulation priorities
 

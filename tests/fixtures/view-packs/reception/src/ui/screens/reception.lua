@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local exits = {company = "contacts", introversion = "password", andromeda = "menu"}
 
+local invalid_exits = {company = "bank.contacts", introversion = "menu", andromeda = "password"}
+
 local function open()
   return "reception"
 end
@@ -9,7 +11,7 @@ local function handle(state, action, running, site)
   if action == "visit" then
     host.command(assert(exits[site]), "")
   elseif action == "invalid" then
-    host.command(site == "andromeda" and "password" or "menu", "")
+    host.command(assert(invalid_exits[site]), "")
   else
     return ""
   end

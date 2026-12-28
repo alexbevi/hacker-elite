@@ -289,10 +289,10 @@ private:
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
     std::unique_ptr<FilteredList> prepareLinks(const SessionState &state, std::string_view operation = LinkSource::saved,
                                                const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
-    void installRemoteLinks();
+    void installRemoteLinks(std::string_view operation = {});
     void reloadLinks(FilteredList &previous);
     void installVoicePhone(Connection &connection, std::string_view operation);
-    void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
+    void installCompanyContacts(std::uint32_t now, std::string_view operation, std::optional<CompanyContactRole> role = {});
     struct CurrentRemotePage {};
     struct PreparedConnection {
         Connection &connection;
