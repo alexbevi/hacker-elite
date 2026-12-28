@@ -406,16 +406,13 @@ bool isMembershipFee(const WorldEvent &event) {
     return isStatelessPackEvent(event, "hacker-elite", "membership-fee");
 }
 
-const WorldEvent &membershipFeeEvent(const SessionState &state) {
-    const auto &events = state.worldSchedule->events;
-    const auto at = std::ranges::find_if(events, isMembershipFee);
-    require(at != events.end(), "Expected membership fee is absent");
-    return *at;
+bool isCompanyGrowth(const WorldEvent &event) {
+    return isStatelessPackEvent(event, "hacker-elite", "company-growth");
 }
 
-const WorldEvent &scheduledEvent(const SessionState &state, WorldEventKind kind) {
+const WorldEvent &scheduledEvent(const SessionState &state, bool (*matches)(const WorldEvent &)) {
     const auto &events = state.worldSchedule->events;
-    const auto at = std::ranges::find(events, kind, worldEventKind);
+    const auto at = std::ranges::find_if(events, matches);
     require(at != events.end(), "Expected fixture event is absent");
     return *at;
 }
@@ -486,7 +483,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto cadence = period + (custom ? 19 : 0);
         Fixture fixture(*shared, packs, home, !resume, seedMembershipWorld);
         auto &state = *fixture.session->state();
-        const auto due = membershipFeeEvent(state).date;
+        const auto due = scheduledEvent(state, isMembershipFee).date;
         const auto random = state.randomSeed;
         const auto advance = [&](std::uint32_t now) {
             state.date = now;
@@ -509,9 +506,9 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto recent = std::ranges::find_if(openingEvents, [](const auto &event) {
             return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
         });
-        require(worldEventKind(membershipFeeEvent(state)) == Pack &&
+        require(worldEventKind(scheduledEvent(state, isMembershipFee)) == Pack &&
                     due == expected && recent != openingEvents.end() && recent->date == due &&
-                    recent->sequence < membershipFeeEvent(state).sequence,
+                    recent->sequence < scheduledEvent(state, isMembershipFee).sequence,
                 "Membership fee has the wrong initial date or equal-date order");
         if (!custom) {
             auto older = state;
@@ -526,7 +523,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             while (older.worldSchedule->events.size() < 257)
                 older.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, due + 3 * period, order);
             const auto migrated = prepareWorldSchedule(*fixture.content, older, false);
-            require(migrated.worldSchedule->events.size() == 258 && membershipFeeEvent(migrated).date == due &&
+            require(migrated.worldSchedule->events.size() == 258 && scheduledEvent(migrated, isMembershipFee).date == due &&
                         decodeSessionRecord(encodeSessionRecord(migrated, *fixture.content), state.profile,
                                             *fixture.content).sameWorld(migrated),
                     "Membership migration could not retain a full body-81 queue");
@@ -548,7 +545,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         state.loanInterestNext = due + 3 * period;
         // Isolate the second month after checking the initial type-5/7 tie.
         advance(due);
-        require(state.account.balance == 1000 && membershipFeeEvent(state).date == due, "Membership fee ran at equality");
+        require(state.account.balance == 1000 && scheduledEvent(state, isMembershipFee).date == due, "Membership fee ran at equality");
         state.date = due + 1;
         state.worldNextUpdate = due;
         const auto before = fixture.encoded();
@@ -558,7 +555,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         fixture.session->commitSecurity(accepted);
         rejects([&] { fixture.session->commitSecurity(stale); });
         checkMembershipWorld(state, charge, 1, random, initialMessages, custom);
-        require(membershipFeeEvent(state).date == due + cadence, "Fee recurrence used the processing date");
+        require(scheduledEvent(state, isMembershipFee).date == due + cadence, "Fee recurrence used the processing date");
         for (auto &event : state.worldSchedule->events)
             if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) event.date = due + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
@@ -678,7 +675,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             auto &player = *broken.session->state();
             player.worldSchedule = state.worldSchedule;
             player.loanInterestNext = state.loanInterestNext;
-            player.date = membershipFeeEvent(player).date + 1;
+            player.date = scheduledEvent(player, isMembershipFee).date + 1;
             player.worldNextUpdate = player.date - 1;
             const auto snapshot = broken.encoded();
             rejects([&] { broken.session->prepareWorldUpdate(); });
@@ -707,7 +704,7 @@ void seedGrowthWorld(SessionState &state, bool withFee = false) {
 
 void checkGrowth(const SessionState &state, const nlohmann::json &expected) {
     require(state.randomSeed == expected.at("seed").get<std::uint32_t>() &&
-                scheduledEvent(state, WorldEventKind::CompanyGrowth).date == expected.at("next").get<std::uint32_t>(),
+                scheduledEvent(state, isCompanyGrowth).date == expected.at("next").get<std::uint32_t>(),
             "Company growth shifted the draw tape or scheduled from processing time");
     for (const auto &entry : expected.at("companies")) {
         const auto company = std::ranges::find(state.companyWorld->companies, entry.at("name").get<std::string>(),
@@ -726,11 +723,10 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     auto &state = *fixture.session->state();
     state.randomSeed = 12345;
     const auto deadline = expected.at("deadline").get<std::uint32_t>();
-    require(scheduledEvent(state, CompanyGrowth).date == deadline, "Tied growth fixture seeded the wrong date");
+    require(scheduledEvent(state, isCompanyGrowth).date == deadline, "Tied growth fixture seeded the wrong date");
     for (auto &event : state.worldSchedule->events) {
-        const auto kind = worldEventKind(event);
         if (isMembershipFee(event)) event.date = deadline;
-        else if (kind != CompanyGrowth) event.date = deadline + 3 * period;
+        else if (!isCompanyGrowth(event)) event.date = deadline + 3 * period;
     }
     std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
@@ -741,9 +737,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     state.worldNextUpdate = deadline - 1;
     const auto pending = *state.worldSchedule;
     for (auto &event : state.worldSchedule->events) {
-        const auto kind = worldEventKind(event);
-        if (kind != CompanyGrowth && !isMembershipFee(event)) continue;
-        event.kind = kind == CompanyGrowth ? CompanyGrowth : MembershipFee;
+        if (!isCompanyGrowth(event) && !isMembershipFee(event)) continue;
+        event.kind = isCompanyGrowth(event) ? CompanyGrowth : MembershipFee;
         event.pack.reset();
     }
     const auto before = state.companyWorld->companies;
@@ -765,8 +760,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     require(restored.account.balance == balance - 300 && restored.messages.size() == messages + 1,
             "Tied membership fee did not publish its balance change and notice");
     const auto &events = restored.worldSchedule->events;
-    require(events.size() == pending.events.size() && worldEventKind(events[0]) == CompanyGrowth &&
-                isMembershipFee(events[1]) && worldEventKind(events[2]) == CompanyGrowth &&
+    require(events.size() == pending.events.size() && isCompanyGrowth(events[0]) &&
+                isMembershipFee(events[1]) && isCompanyGrowth(events[2]) &&
                 events[1].date == events[0].date && events[2].date == events[0].date &&
                 events[0].sequence == pending.nextSequence && events[1].sequence == pending.nextSequence + 1 &&
                 events[2].sequence == pending.nextSequence + 2 &&
@@ -789,8 +784,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     verifyReplacement("growth-handler-defer", [&](const SessionState &loaded) {
         require(loaded.randomSeed == 12345 && loaded.companyWorld->companies == before &&
                     loaded.account.balance == balance - 300 && loaded.messages.size() == messages + 1 &&
-                    scheduledEvent(loaded, CompanyGrowth).date == events.front().date + 45 &&
-                    std::ranges::count(loaded.worldSchedule->events, CompanyGrowth, worldEventKind) == 2,
+                    scheduledEvent(loaded, isCompanyGrowth).date == events.front().date + 45 &&
+                    std::ranges::count_if(loaded.worldSchedule->events, isCompanyGrowth) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
     verifyReplacement("fee-handler-legacy", [&](const SessionState &loaded) {
@@ -799,8 +794,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     verifyReplacement("fee-handler-defer", [&](const SessionState &loaded) {
         checkGrowth(loaded, expected);
         require(loaded.account.balance == balance && loaded.messages.size() == messages &&
-                    membershipFeeEvent(loaded).date == events[1].date + 45 &&
-                    membershipFeeEvent(loaded).sequence == events[1].sequence,
+                    scheduledEvent(loaded, isMembershipFee).date == events[1].date + 45 &&
+                    scheduledEvent(loaded, isMembershipFee).sequence == events[1].sequence,
                 "The replacement handler could not defer collection while both tied growth events ran");
     });
     fixture.save();
@@ -857,7 +852,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         Fixture fixture(*shared, packs, home, !resume, [](SessionState &state) { seedGrowthWorld(state); });
         auto &state = *fixture.session->state();
         if (!resume) state.randomSeed = 12345;
-        const auto deadline = scheduledEvent(state, CompanyGrowth).date;
+        const auto deadline = scheduledEvent(state, isCompanyGrowth).date;
         const auto advance = [&](std::uint32_t now) {
             state.date = now;
             state.worldNextUpdate = now - 1;
@@ -876,11 +871,12 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         auto fresh = state;
         fresh.worldSchedule.reset();
         const auto initial = prepareWorldSchedule(*fixture.content, fresh, true);
-        require(worldEventKind(initial.worldSchedule->events.front()) == CompanyGrowth &&
+        require(isCompanyGrowth(initial.worldSchedule->events.front()) &&
+                    worldEventKind(initial.worldSchedule->events.front()) == Pack &&
                     initial.worldSchedule->events.front().date == state.date && initial.randomSeed == state.randomSeed,
                 "New session did not queue growth before generation");
         auto older = state;
-        std::erase_if(older.worldSchedule->events, [](const auto &event) { return worldEventKind(event) == CompanyGrowth; });
+        std::erase_if(older.worldSchedule->events, isCompanyGrowth);
         auto incomplete = older;
         incomplete.companyWorld->companies.front().stock.reset();
         if (name == "default") {
@@ -902,13 +898,13 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                 "Loading an unknown past quote history inferred its state or activated growth");
         require(deadline == expected.at(0).at("deadline").get<std::uint32_t>(), "Restored growth phase seeded the wrong date");
         for (auto &event : state.worldSchedule->events)
-            if (worldEventKind(event) != CompanyGrowth) event.date = deadline + 3 * period;
+            if (!isCompanyGrowth(event)) event.date = deadline + 3 * period;
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
             return std::pair{event.date, event.sequence};
         });
         state.loanInterestNext = deadline + 3 * period;
         advance(deadline);
-        require(state.randomSeed == 12345 && scheduledEvent(state, CompanyGrowth).date == deadline, "Growth ran at equality");
+        require(state.randomSeed == 12345 && scheduledEvent(state, isCompanyGrowth).date == deadline, "Growth ran at equality");
         state.date = deadline + 1;
         state.worldNextUpdate = deadline;
         const auto before = fixture.encoded();
@@ -921,7 +917,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         require(identity == &state.companyWorld->companies.front(), "Growth moved the existing company owner");
         checkGrowth(state, expected.at(0));
         fixture.save();
-        advance(scheduledEvent(state, CompanyGrowth).date + 1);
+        advance(scheduledEvent(state, isCompanyGrowth).date + 1);
         checkGrowth(state, expected.at(1));
         const auto bytes = fixture.encoded();
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
@@ -943,7 +939,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
 
             Fixture partial(*shared, {base, root / "growth-handler-partial"}, home, false);
             auto &partialState = *partial.session->state();
-            partialState.date = scheduledEvent(partialState, CompanyGrowth).date + 1;
+            partialState.date = scheduledEvent(partialState, isCompanyGrowth).date + 1;
             partialState.worldNextUpdate = partialState.date - 1;
             const auto saved = disk(home);
             const auto beforePartial = partial.encoded();
@@ -955,7 +951,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
             auto &brokenState = *broken.session->state();
             brokenState.worldSchedule = state.worldSchedule;
             brokenState.loanInterestNext = state.loanInterestNext;
-            brokenState.date = scheduledEvent(brokenState, CompanyGrowth).date + 1;
+            brokenState.date = scheduledEvent(brokenState, isCompanyGrowth).date + 1;
             brokenState.worldNextUpdate = brokenState.date - 1;
             const auto snapshot = broken.encoded();
             rejects([&] { broken.session->prepareWorldUpdate(); });

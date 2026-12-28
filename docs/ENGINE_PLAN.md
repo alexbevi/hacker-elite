@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move monthly company growth onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route live growth entries
-by pack and name. Preserve older rows, stock history, RNG publication and
-equal-date ordering with membership fees.
+**Move periodic security reset onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route live reset entries
+by pack and name. Preserve legacy schedules, paired resets, and the order of
+saved changes to accounts and computer security.
 
 ## Desktop and core simulation priorities
 

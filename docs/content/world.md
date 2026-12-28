@@ -344,10 +344,11 @@ to apply growth and requeue from the saved deadline. With
 `hacker-elite:world.company-growth` behavior and returns the number of updates.
 The handler consumes them in order with `host.apply_company_growth()` and
 publishes their RNG state with `host.publish_company_growth_rng()`. The host
-rejects incomplete settlement. `host.company_growth_deadline(date)` queries
-the selected behavior independently. Earlier handlers can still call
-`host.grow_companies()` or the original event's `host.apply()` and
-`host.next_deadline()`. The behavior requires
+rejects incomplete settlement. The default handler uses the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("world.company-growth")`. Earlier handlers can use
+`host.grow_companies()` and `host.company_growth_deadline(date)` or the
+original event's `host.apply()` and `host.next_deadline()`. The behavior requires
 `company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
@@ -375,8 +376,10 @@ The default visits every index in order, grows for 30 days, and varies the
 prior rate by 20 percent. Older providers can still use
 `advance(growth) -> integer` and `host.grow_company(days)` once per company.
 
-Opening converts legacy `company-growth` rows in place to stateless events
-with empty payloads. The first pending event uses the reserved growth slot. Additional growth events use ordinary queue capacity.
+The live scheduler identifies growth by pack and event name. Opening converts
+older typed rows in place to `hacker-elite:company-growth` with an empty payload.
+The first pending event uses the reserved growth slot. Additional growth events
+use ordinary queue capacity.
 Tied events each update the candidate history in order and schedule their
 own successor from the saved deadline. Size, growth rate, history and the
 successor are staged with the RNG and other due work. A failed or stale

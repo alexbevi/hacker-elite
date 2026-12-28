@@ -379,7 +379,9 @@ struct Fixture {
         if (!restore && name == "stock-trading-custom") {
             auto &world = *session.state();
             auto &queue = world.worldSchedule.value();
-            std::erase_if(queue.events, [](const auto &event) { return worldEventKind(event) == WorldEventKind::CompanyGrowth; });
+            std::erase_if(queue.events, [](const auto &event) {
+                return isStatelessPackEvent(event, "hacker-elite", "company-growth");
+            });
             queue.insertStatelessPackEvent(WorldEventKind::CompanyGrowth, world.date + 86400);
         }
         if(restore) {

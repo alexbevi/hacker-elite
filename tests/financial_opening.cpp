@@ -1224,7 +1224,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Financial phase prevented initial offers or recurring schedule preparation");
         if (std::string_view(name) == "default") {
             const auto &events = prepared.worldSchedule->events;
-            const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, worldEventKind);
+            const auto growth = std::ranges::find_if(events, [](const auto &event) {
+                return isStatelessPackEvent(event, "hacker-elite", "company-growth");
+            });
             const auto recent = std::ranges::find_if(events, [](const auto &event) {
                 return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
             });

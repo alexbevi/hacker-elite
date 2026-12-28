@@ -10507,7 +10507,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     std::ranges::count(state.links, state.account.bank) == 1,
                 "The first save omitted the allocated bank cursor, current account or bank link");
         const auto &events = state.worldSchedule->events;
-        const auto growth = std::ranges::find(events, WorldEventKind::CompanyGrowth, worldEventKind);
+        const auto growth = std::ranges::find_if(events, [](const auto &event) {
+            return isStatelessPackEvent(event, "hacker-elite", "company-growth");
+        });
         require(growth != events.end() && growth->date > openingDate &&
                     std::ranges::any_of(state.missionBoard->offers, [openingDate](const auto &offer) {
                         return offer.date > openingDate;

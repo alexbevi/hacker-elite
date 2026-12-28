@@ -338,17 +338,22 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool membershipData = membershipFeeFactsKnown(state);
     const bool growthData = companyGrowthFactsKnown(state);
     const bool finePhaseKnown = queue.missionDueEnabled.has_value();
+    const auto hasPackEvent = [&](std::string_view name) {
+        return std::ranges::any_of(queue.events, [&](const auto &event) {
+            return isStatelessPackEvent(event, "hacker-elite", name);
+        });
+    };
     std::optional<bool> growthAllowed;
     const auto growthSeedAllowed = [&] {
         if (!growthAllowed)
-            growthAllowed = !queue.firstDeadline(Kind::CompanyGrowth) &&
+            growthAllowed = !hasPackEvent("company-growth") &&
                 companyGrowthSeedAllowed(content, state, cancellation);
         return *growthAllowed;
     };
     const std::array registrations{
-        Registration{Kind::CompanyGrowth, growthData,
+        Registration{std::nullopt, growthData,
                      [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); },
-                     "world-schedule-stateless-v1"},
+                     "world-schedule-stateless-v1", "company-growth"},
         Registration{Kind::MissionGeneration, companyWorld, [&](bool initial) {
             return MissionGeneration(content, cancellation).nextDeadline(state.date, initial);
         }, "world-schedule-stateless-v3"},
@@ -389,11 +394,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const auto usesStatelessSeed = [&](const Registration &registration) {
         return selected.requirements.contains(std::string(registration.statelessFeature));
     };
-    const auto hasPackEvent = [&](std::string_view name) {
-        return std::ranges::any_of(queue.events, [&](const auto &event) {
-            return isStatelessPackEvent(event, "hacker-elite", name);
-        });
-    };
     if (!selectsFromFacts) (void)growthSeedAllowed();
     std::map<std::string_view, const Registration *> missing;
     for (const auto &registration : registrations) {
@@ -410,7 +410,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
 
     const auto canRegister = [&](const Registration &registration) {
         return registration.hasInputs &&
-            (selectsFromFacts || registration.kind != Kind::CompanyGrowth || growthSeedAllowed());
+            (selectsFromFacts || registration.name() != "company-growth" || growthSeedAllowed());
     };
     const std::map<std::string_view, bool> facts{
         {"company-world", companyWorld},
