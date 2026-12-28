@@ -193,7 +193,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         auto robberies = Json::array();
         for (const auto &event : state.worldSchedule->events) if (const auto payload = bankRobberyEventData(event)) {
             const auto &request = payload->transfer;
-            robberies.push_back({{"kind", worldEventKindName(WorldEventKind::BankRobbery)}, {"date", event.date}, {"sequence", event.sequence},
+            robberies.push_back({{"kind", bankRobberyEventName}, {"date", event.date}, {"sequence", event.sequence},
                 {"robbery", {{"source_bank", request.source.bank}, {"source_account", request.source.account},
                     {"destination_bank", request.destination.bank}, {"destination_account", request.destination.account},
                     {"amount", request.amount}, {"attempt_date", payload->attemptDate}}}});

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "player_financial_fixture.h"
+#include "game/bank_robbery_admission.h"
 #include "game/bank_transfer.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -60,7 +61,7 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
         if(test.value("unknown_links",false)) state.financial->playerAccounts.reset();
         if(test.value("unknown_world",false)) state.financial.reset();
         if(test.value("full_queue",false)) while(state.worldSchedule->events.size()<256)
-            state.worldSchedule->insertBankRobbery(state.date+100,{request,state.date});
+            queueBankRobberyAttempt(*state.worldSchedule, state.date + 100, {request, state.date});
         if(test.value("full_current",false) || test.contains("current_slots"))
             while(state.account.logs.size()<test.value("current_slots",SessionAccountLogBank::maxSlots))
             state.account.logs.appendRaw({state.date,"unknown","Captured",1,0,{}});
@@ -93,7 +94,7 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
                     const auto captured = bankRobberyEventData(*entry);
                     require(captured && captured->transfer == request && captured->attemptDate == state.date,
                             "Attempt lost captured raw keys, amount or original date");
-                    expected.worldSchedule->insertBankRobbery(entry->date, *captured);
+                    queueBankRobberyAttempt(*expected.worldSchedule, entry->date, *captured);
                     scheduled = true;
                     observation["deadline_delta"]=std::int64_t(entry->date)-state.date;
                 }

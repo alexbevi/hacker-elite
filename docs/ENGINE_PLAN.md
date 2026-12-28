@@ -185,9 +185,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move bank robbery consequences onto shared pack dispatch.**
-Route the consequence by pack and event name. Preserve the captured transfer,
-attempt date, outcome order and rollback on failure.
+**Move campaign scenes onto shared pack dispatch.**
+Route runnable scenes by pack and event name. Preserve act and scene identity,
+retained deadlines, tie order, and rollback on failure.
 
 ## Desktop and core simulation priorities
 

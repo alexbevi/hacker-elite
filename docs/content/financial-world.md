@@ -945,7 +945,8 @@ This private composition grants no transfer authority. Captured events use the
 ### Live bank robbery dispatch
 
 Playable opening retains pending attempts and prepares missing history without
-executing outcomes. The [stateless pack event](sessions.md#stateless-pack-events)
+executing outcomes. The shared queue dispatches by pack and event name.
+The [stateless pack handler](sessions.md#stateless-pack-events)
 `hacker-elite:events.bank-robbery` passes its saved transfer and attempt date
 payload to `host.resolve_bank_robbery(payload)` after queued recipient mail.
 The host checks the original payload and evaluates the selected

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "game/bank_robbery_admission.h"
 #include "game/session_creation.h"
 #include "game/company_world.h"
 #include "game/plot.h"
@@ -403,7 +404,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                         {state.account.bank,std::to_string(state.account.number)},500};
                     bank.accounts.appendLog(account.number,{state.date-100,"unknown","Captured actor",6,0,
                         {request.destination.bank+" "+request.destination.account,"500",{}}});
-                    state.worldSchedule->insertBankRobbery(state.date-1,{request,state.date-120});
+                    queueBankRobberyAttempt(*state.worldSchedule, state.date - 1, {request, state.date - 120});
                     found=true; break;
                 }
                 if(found) break;

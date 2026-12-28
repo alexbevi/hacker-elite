@@ -13,6 +13,7 @@
 #include "actor_world_fixture.h"
 #include "seizure_state_fixture.h"
 #include "legal_news_state_fixture.h"
+#include "game/bank_robbery_admission.h"
 #include "game/account_change_mission.h"
 #include "game/all_file_theft.h"
 #include "game/session_record.h"
@@ -3565,10 +3566,10 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     useLegacyScheduleRows(state);
     const auto before = state;
     BankRobberyEventData payload{{{"Captured retired bank", "0012"}, {"", "+012"}, INT32_MIN}, UINT32_MAX};
-    state.worldSchedule->insertBankRobbery(state.date + 5, payload);
+    queueBankRobberyAttempt(*state.worldSchedule, state.date + 5, payload);
     const std::string escapedKey(127, char(1));
     const BankRobberyEventData second{{{escapedKey, escapedKey}, {escapedKey, escapedKey}, INT32_MAX}, 1};
-    state.worldSchedule->insertBankRobbery(state.date + 5, second);
+    queueBankRobberyAttempt(*state.worldSchedule, state.date + 5, second);
     const auto bytes = encodeSessionRecord(state, content);
     const auto body = Json::parse(bytes.begin()+8, bytes.end()-4);
     const auto restored = decodeSessionRecord(bytes, state.profile, content);
@@ -3599,10 +3600,10 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     require(changed.sameWorld(before), "Robbery storage changed unrelated world facts");
     auto queue = *state.worldSchedule; const auto saved = queue;
     payload.attemptDate = 0;
-    bool failed = false; try { queue.insertBankRobbery(state.date, payload); } catch (...) { failed = true; }
+    bool failed = false; try { queueBankRobberyAttempt(queue, state.date, payload); } catch (...) { failed = true; }
     require(failed && queue == saved, "Invalid robbery insertion changed the queue or sequence");
     payload.attemptDate = 1; payload.transfer.source.account = std::string(1, char(0xff));
-    failed = false; try { queue.insertBankRobbery(state.date, payload); } catch (...) { failed = true; }
+    failed = false; try { queueBankRobberyAttempt(queue, state.date, payload); } catch (...) { failed = true; }
     require(failed && queue == saved, "Malformed robbery key entered the queue");
     std::cout << "Saved robbery raw keys, signed amount, independent dates, ordering and world authority passed\n";
 }

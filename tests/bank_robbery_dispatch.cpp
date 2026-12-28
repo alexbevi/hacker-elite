@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
+#include "game/bank_robbery_admission.h"
 #include "game/bank_robbery_outcome.h"
 #include "game/game_session.h"
 #include "game/npc_mission_dispatch.h"
@@ -63,18 +64,24 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         if (receipt) seed.financial->banks[0].accounts.appendLog(50,{seed.date-100,"unknown","Captured",6,0,
             {request.destination.bank+" "+request.destination.account,"500",{}}});
         const BankRobberyEventData event{request,seed.date-120};
-        seed.worldSchedule->insertBankRobbery(seed.date-1,event);
+        queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, event);
         // Equal and later dates must survive the due-prefix pass unchanged.
-        seed.worldSchedule->insertBankRobbery(seed.date,event);
-        seed.worldSchedule->insertBankRobbery(seed.date+5,event);
+        queueBankRobberyAttempt(*seed.worldSchedule, seed.date, event);
+        queueBankRobberyAttempt(*seed.worldSchedule, seed.date + 5, event);
         if (receipt || scenario == Scenario::Failure) {
             auto second = event; second.transfer.source.account = "050"; second.transfer.amount = 2;
-            seed.worldSchedule->insertBankRobbery(seed.date-1,second);
+            queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, second);
         }
         if (scenario == Scenario::Repeated) {
             BankRobberyEventData last{{request.destination,{Test::companyInternal,"3"},777},seed.date-60};
             seed.account.logs.appendRaw({seed.date-50,"unknown","Captured",6,0,{std::string(Test::companyInternal)+" 3","777",{}}});
-            seed.worldSchedule->insertBankRobbery(seed.date-1,last);
+            queueBankRobberyAttempt(*seed.worldSchedule, seed.date - 1, last);
+        }
+        for (const auto &queued : seed.worldSchedule->events) {
+            if (!isBankRobberyEvent(queued)) continue;
+            require(worldEventKind(queued) == WorldEventKind::Pack &&
+                        isStatelessPackEvent(queued, "hacker-elite", "bank-robbery"),
+                    "Live bank consequence did not use a named pack event");
         }
         const auto queue = seed.worldSchedule;
         if (scenario == Scenario::Failure) {

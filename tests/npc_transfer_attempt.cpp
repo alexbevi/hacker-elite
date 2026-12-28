@@ -121,7 +121,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     }
     require(expected.findPerson(actor)->connection==SessionActorConnection{0,0,{person->localHost}}&&expected.findPerson(actor)->remoteHost==person->localHost,
         "NPC bank attempt omitted disconnect/reset");
-    require(std::ranges::none_of(expected.worldSchedule->events,[](const auto &event){return worldEventKind(event) == WorldEventKind::BankRobbery;}),"NPC settlement admitted Player robbery");
+    require(std::ranges::none_of(expected.worldSchedule->events, isBankRobberyEvent),"NPC settlement admitted Player robbery");
     auto stale=f.game.prepareWorldUpdate();++state.creditRating;bool rejected=false;try{f.game.commitSecurity(stale);}catch(...){rejected=true;}--state.creditRating;
     require(rejected,"Stale NPC transfer was accepted");f.game.commitSecurity(prepared);require(state.sameWorld(expected),"NPC transfer publication omitted staged effects");
     require(state.findHost(request.source.bank)==host&&state.findPerson(actor)==person&&state.findComputer(request.source.bank)==bank,"NPC transfer moved borrowed owners");

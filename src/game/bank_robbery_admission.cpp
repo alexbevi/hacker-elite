@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_robbery_admission.h"
+#include "game/session_record_codec.h"
 #include <algorithm>
 
 namespace HackerElite {
+void queueBankRobberyAttempt(WorldSchedule &schedule, std::uint32_t date, const BankRobberyEventData &data) {
+    schedule.insertPack(date, {"hacker-elite", std::string(bankRobberyEventName),
+                               SessionRecordCodec::robberyJson(data).dump(), true});
+}
+
 std::optional<WorldSchedule> prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,
         const SessionActorReference &actor, const BankTransferSubmission &request, ScriptCancellation cancellation) {
     const auto selected = content.behavior(bankRobberyAdmissionTarget);
@@ -58,7 +64,7 @@ std::optional<WorldSchedule> prepareBankRobberyAdmission(const ContentSet &conte
                     check(!result && state.worldSchedule && date > 0 && std::uint64_t(date) <= UINT32_MAX);
                     try {
                         auto schedule = *state.worldSchedule;
-                        schedule.insertBankRobbery(std::uint32_t(date), {request, state.date});
+                        queueBankRobberyAttempt(schedule, std::uint32_t(date), {request, state.date});
                         result = std::move(schedule);
                     }
                     catch (...) { failed = true; throw; }

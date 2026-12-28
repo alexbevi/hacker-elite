@@ -42,7 +42,7 @@ void run(const ContentSet &content, const fs::path &root) {
         if (test.value("unknown_world", false)) state.financial.reset();
         if (test.value("unknown_queue", false)) state.worldSchedule.reset();
         if (test.value("full_queue", false)) while (state.worldSchedule->events.size() < 256)
-            state.worldSchedule->insertBankRobbery(state.date + 100, {request, state.date});
+            queueBankRobberyAttempt(*state.worldSchedule, state.date + 100, {request, state.date});
         if (test.contains("now")) state.date = test.at("now").get<std::uint32_t>();
         state.validate(content);
         const auto before = encodeSessionRecord(state, content); const auto beforeRequest = request;
@@ -71,7 +71,7 @@ void run(const ContentSet &content, const fs::path &root) {
                 const auto captured = bankRobberyEventData(*event);
                 require(captured && captured->transfer == request && captured->attemptDate == state.date,
                     "Admission lost captured keys, signed amount or attempt date");
-                auto expected = state; expected.worldSchedule->insertBankRobbery(event->date, {request, state.date});
+                auto expected = state; queueBankRobberyAttempt(*expected.worldSchedule, event->date, {request, state.date});
                 require(expected.sameWorld(after), "Admission changed another queue entry or its identity");
                 result["date"] = event->date;
             } else require(after.sameWorld(state), "Declined admission changed state");

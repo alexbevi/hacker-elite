@@ -144,7 +144,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool arrest = kind == "arrest" || kind == "arrest-warning";
             const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
             const bool legal = arrest || shooting;
-            const bool robbery = kind == "bank-robbery";
+            const bool robbery = kind == bankRobberyEventName;
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == "plot-scene";
             const bool exchange = kind == gatewayExchangeEventName;

@@ -1235,6 +1235,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (isHardwareOrderEvent(event))
             addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
                                         installStaged, preparedDelivery);
+        if (isBankRobberyEvent(event))
+            addBankRobberyBindings(actions, event, requiredEffect);
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
@@ -1516,8 +1518,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
     } else if (isGatewaySeizureEvent(kind)) {
         addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
-    } else if (kind == WorldEventKind::BankRobbery) {
-        addBankRobberyBindings(actions, event, requiredEffect);
     } else if (isPersonLegalEvent(kind)) {
         addPersonLegalBindings(actions, event, requiredEffect);
     }

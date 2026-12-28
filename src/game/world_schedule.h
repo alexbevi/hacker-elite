@@ -109,6 +109,8 @@ inline constexpr std::string_view hardwareInstallEventName = "hardware-install";
 bool isHardwareWarningEvent(const WorldEvent &event);
 bool isHardwareOrderEvent(const WorldEvent &event);
 HardwareOrder hardwareEventOrder(const WorldEvent &event);
+inline constexpr std::string_view bankRobberyEventName = "bank-robbery";
+bool isBankRobberyEvent(const WorldEvent &event);
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event);
 std::size_t packPayloadLimit(const WorldEvent &event);
 inline constexpr std::string_view gatewayExchangeEventName = "gateway-exchange";
@@ -143,7 +145,6 @@ struct WorldSchedule {
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
-    void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);
