@@ -864,10 +864,20 @@ pointer following under a modal. The adapter reuses the decision while these
 facts match and preflights a replacement at reload. A later policy failure
 disables following for that window until a successful reload.
 
-Views with work captions select recipes through the work handler. Older views
-use the adapter's phase mapping and catalog defaults. Reference English stays
-unclipped. Localized captions clip horizontally at the authored progress edge
-and reveal whole graphemes.
+The [opening caption view](../../packs/hacker-elite/src/ui/tasks/file_tool_initial_caption.lua)
+exports `initial(capability, phase, layout_recipe) -> string`. A new window
+passes `target`. A restored Log Modifier also passes its restored phase and
+the recipe declared for that phase. Ordinary tools pass an empty layout
+recipe. Return a recipe declared by the layout or the compatibility recipes
+`status.source` and `status.target`. The bundled policy uses the supplied recipe
+when present and otherwise selects `status.source` for File Copier and
+`status.target` for other tools. C++ validates and resolves the recipe before
+publishing the window. An invalid result rejects the opening.
+
+Views with work captions select subsequent recipes through the work handler.
+Older views use the adapter's phase mapping and catalog defaults. Reference
+English stays unclipped. Localized captions clip horizontally at the authored
+progress edge and reveal whole graphemes.
 
 In [development mode](runtime.md#development-reload), point at a file tool
 window and press **F5**. The replacement can update selection and close policy
@@ -880,7 +890,7 @@ Modifier also reloads from any editor control and retains its draft and input
 controls. Failed layout or art
 preparation keeps the accepted controls.
 A successful reload discards the held release and keeps that tool's
-accepted layout for later openings.
+accepted layout and opening caption policy for later openings.
 
 
 #### File tool work presentation
@@ -891,8 +901,6 @@ opt in during composition. C++ calls
 once per ordered work observation using one VM for the prepared update. Return
 a declared caption recipe name or an empty string to keep the caption. Call
 `caption_percent(integer)` once if the recipe needs a percent argument.
-`status.source` supplies File Copier's initial caption. The other tools use
-`status.target`.
 
 - File Copier phases are `source`, `downloading`, `destination` and `stored`.
   Its outcome is the checked action, one of `none`, `bind-source`, `store`,

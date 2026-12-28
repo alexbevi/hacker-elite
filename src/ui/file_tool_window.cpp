@@ -728,6 +728,20 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         return next;
     }
+    std::unique_ptr<Caption> prepareInitialCaption(LogModifierPhase phase = LogModifierPhase::Target) {
+        const auto index = static_cast<std::size_t>(phase);
+        const std::array<ScriptValue, 3> facts{
+            std::string(profile(values.kind).catalogs), std::string(logModifierPhaseNames.at(index)),
+            modifierCaptions.at(index),
+        };
+        auto policy = viewContent().activateView("hacker-elite:file-tool-initial-caption");
+        static const std::array<std::string, 1> exports{"initial"};
+        policy->requireExports(exports);
+        const auto recipe = std::get<std::string>(policy->invoke("initial", facts));
+        if (!phaseCaptions.contains(recipe) && recipe != "status.target" && recipe != "status.source")
+            throw std::runtime_error("Unknown file tool initial caption recipe");
+        return prepareCaption(recipe);
+    }
     std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase phase) {
         return prepareCaption(modifierCaptions.at(static_cast<std::size_t>(phase)), true);
     }
@@ -1225,16 +1239,15 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
     }
-    s.caption = s.values.modifier ? s.prepareModifierCaption(LogModifierPhase::Target) :
-                                   s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
+    s.caption = s.prepareInitialCaption();
     s.controls[2]->caption = s.caption->text;
     if (s.values.modifier) {
         const auto &progress = *s.values.modifier;
         if (progress.phase == LogModifierPhase::Editing) {
-            s.caption = s.prepareModifierCaption(progress.phase);
+            s.caption = s.prepareInitialCaption(progress.phase);
             s.createEditor(*progress.draft);
         } else if (progress.phase == LogModifierPhase::Working || progress.phase == LogModifierPhase::Finished) {
-            s.caption = s.prepareModifierCaption(progress.phase);
+            s.caption = s.prepareInitialCaption(progress.phase);
             s.workProgress = WorkProgress{progress.required, progress.required - progress.remaining};
             s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
         }

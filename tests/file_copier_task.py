@@ -15,6 +15,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from extended_float import rounded
 from gameplay_pack_fixture import behavior_script, gameplay_pack
+from view_fixture import view_pack
 
 
 def widths():
@@ -99,13 +100,14 @@ return {open = empty, compose = compose, handle = empty}
     write_json(live / "en.json", {
         "format_version": 1,
         "locale": "en",
-        "messages": {"ready": message("Copy ready")},
+        "messages": {"ready": message("Copy ready"), "initial": message("Choose a source")},
     })
     source = source.replace('    return "window"', """
     host.work_captions()
     host.work_progress_policy()
     host.caption("status.source", "hacker-elite:file-copier.ui.status.source", 50)
     host.caption("status.ready", "copier-live-layout:ready", 0)
+    host.caption("status.initial", "copier-live-layout:initial", 0)
     return "window"
 """.rstrip())
     source = source.replace("handle = empty", "handle = handle")
@@ -120,6 +122,15 @@ return {open = empty, compose = compose, handle = empty}
     return ""
 end
 return {open""")
+    manifest["views"]["initial"] = {
+        "script": "initial.lua", "replaces": "hacker-elite:file-tool-initial-caption",
+    }
+    (live / "initial.lua").write_text("""
+return {initial = function(capability, phase, recipe)
+  assert(capability == "file-copier" and phase == "target" and recipe == "")
+  return "status.initial"
+end}
+""", encoding="utf-8")
     for name, script in (
         ("replacement", source),
         ("invalid", source.replace("close_c.tif", "missing-copier-close.tif")),
@@ -153,6 +164,10 @@ if __name__ == "__main__":
             resources = root
         write_json(root / "widths.json", widths())
         layout_packs(root, base)
+        invalid_initial = view_pack(root, "0.1.0", "copier-bad-initial", "file-tool-initial-caption")
+        (invalid_initial / "layout.lua").write_text(
+            'return {initial = function() return "status.unknown" end}', encoding="utf-8"
+        )
         shutil.copyfile(repository / "tests/lua/scenarios/file_copier.lua", root / "file_copier.lua")
         manifest, _ = translation_fixture(
             root / "bad-caption",

@@ -585,9 +585,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto bar = changed.buttons().get("filecopier_progress " + std::to_string(next.instance));
             const auto error = changed.takeError();
             if (error) throw std::runtime_error("Reopened copier: " + *error);
-            require(bar && bar->bounds.w == 90 && bar->caption == "Select source",
-                    "Reopened copier lost the accepted layout");
+            require(bar && bar->bounds.w == 90 && bar->caption == "Choose a source",
+                    "Reopened copier lost the accepted layout or initial caption");
         }
+    }
+    {
+        auto invalid = fixture(root / "copier-bad-initial");
+        auto &session = invalid->session;
+        Desktop changed(*renderer, *invalid->shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        changed.start(0);
+        changed.update(0);
+        const Test::InspectionScenario scenario(*renderer, *window, root, "file_copier.lua");
+        scenario("invalid_initial", changed, *invalid->shared, 0);
+        require(!session.tasks()->first("File_Copier"), "Rejected initial caption left a live copier");
     }
     {
         auto invalid = fixture(root / "copier-bad-layout");

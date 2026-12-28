@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move initial file-tool caption selection into Lua.**
-Pass the admitted task capability and presentation phase to the pack.
-Keep catalog validation and reveal timing in the native adapter.
-Replay launch, reopen and rejected caption preparation.
+**Move legacy file-tool work caption selection into Lua.**
+Pass checked work observations to a compatibility view when a layout omits
+the work handler. Keep catalog validation and reveal timing in the native
+adapter. Replay a working task with an older layout and check its captions
+across progress and completion.
 
 ## Desktop and core simulation priorities
 

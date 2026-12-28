@@ -40,6 +40,7 @@ local function reload()
     local title, progress, close = "filecopier_title 1", "filecopier_progress 1", "filecopier_close 1"
     local pack, border = "copier-live-layout", "filecopier_border 1"
     local hud = host.control("hud_memory")
+    assert(host.caption(progress) == "Select source")
     host.mouse(progress, false)
     host.bind_source()
     host.tick(100)
@@ -94,4 +95,20 @@ local function reload()
     return nil
 end
 
-return {replacement = replacement, reload = reload}
+local function invalid_initial()
+    host.mouse("hud_software", false)
+    host.tick(600)
+    host.point_at("hud_swmenu 1")
+    host.tick(600)
+    local row = host.find_control("hud_software ", "File_Copier")
+    assert(row ~= "", "The installed copier was absent from Software")
+    host.sounds("sounds/runsoftware.wav", -1)
+    host.mouse(row, false)
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, "Unknown file tool initial caption recipe"), diagnostic)
+    assert(host.modal() and not host.exists("filecopier_progress 1") and not host.exists("svb_priority 0"))
+    assert(host.sounds("sounds/runsoftware.wav", -1) == 0)
+    return nil
+end
+
+return {replacement = replacement, reload = reload, invalid_initial = invalid_initial}
