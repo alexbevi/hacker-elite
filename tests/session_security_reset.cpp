@@ -885,7 +885,8 @@ void checkRecentHackNews(GameSession &session, std::string_view occurrence) {
     session.commitSecurity(sweep);
 }
 
-void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
+void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart,
+                    bool sourceEdit = false) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     const auto home = root / "recent-hacks-saved";
@@ -915,6 +916,17 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             require(state.worldSchedule == stored->state.worldSchedule && state.hosts == stored->state.hosts,
                     "Opening ran the saved recent-hack event");
             advance(session, date(4, 1) + 1);
+            if (sourceEdit) {
+                require(recentHackEvent(state).date == date(4, 8) + 90 &&
+                            counters(state, Test::companyInternal) == RecentHacks{41, 0, 0} &&
+                            state.randomSeed == stored->state.randomSeed,
+                        "The source edit changed saved counters or failed to change the successor");
+                advance(session, date(4, 8) + 91);
+                require(recentHackEvent(state).date == date(4, 15) + 180 &&
+                            counters(state, Test::companyInternal) == RecentHacks{41, 0, 0},
+                        "The edited cadence did not use its new saved deadline for the next occurrence");
+                return;
+            }
             if (custom) {
                 require(recentHackEvent(state).date == date(4, 1) + 17 &&
                             counters(state, Test::companyInternal) == RecentHacks{2, 0, 0} &&
@@ -1653,8 +1665,8 @@ int main(int argc,char **argv) {
         else if(mode=="deletion-live"||mode=="deletion-logged"||mode=="deletion-restart")runDeletionNews(argv[1],argv[2],argv[3],mode=="deletion-restart",mode=="deletion-logged");
         else if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
         else if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
-        else if (mode == "recent-hacks" || mode == "recent-hacks-restart")
-            runRecentHacks(argv[1], argv[2], argv[3], mode == "recent-hacks-restart");
+        else if (mode == "recent-hacks" || mode == "recent-hacks-restart" || mode == "recent-hacks-source-edit")
+            runRecentHacks(argv[1], argv[2], argv[3], mode != "recent-hacks", mode == "recent-hacks-source-edit");
         else run(argv[1],argv[2],argv[3],argc==5);
         return 0;
     }

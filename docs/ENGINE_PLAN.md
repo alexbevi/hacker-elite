@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route a base-game recurring consequence through pack-defined scheduling.**
-Choose a consequence whose facts can stay in pack records. Preserve its deadline
-and effects across restore, and exercise a changed handler from the source pack
-without rebuilding. Use the result to identify which native dispatch entries can
-be removed.
+**Remove recent-hack dispatch's dependency on a native event kind.**
+Keep older typed rows readable and keep their deadline and sequence through
+conversion. Let the live scheduler identify the event by its pack and name,
+including its reserved queue slot.
 
 ## Desktop and core simulation priorities
 

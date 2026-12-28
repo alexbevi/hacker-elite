@@ -18,7 +18,7 @@ local function successor()
   host.expect_count("prepare_recent_hack_updates", 2)
   host.expect_call("apply_recent_hack_update")
   host.expect_call("apply_recent_hack_update")
-  host.stub_index_integer("recent_hack_deadline", 100, 600)
+  host.stub_integer("event_deadline", "world.recent-hacks", 600)
   host.expect_integer("reschedule", 600)
   host.dispatch("", 100, 110)
   return nil

@@ -2816,6 +2816,19 @@ Stateless handlers can use [loan-interest preparation and settlement](banking.md
 through the selected provider's declared capabilities. Settlement uses the
 active event's deadline and leaves other queue entries intact.
 
+#### Recurring cadence
+
+A stateless handler declaring `pack-event-cadence-v1` can call
+`host.event_deadline(name)` with a local behavior name in the event's owning
+pack, such as `world.recent-hacks`. The selected stateless behavior exports
+`next_deadline(date, initial) -> integer` or
+`next_deadline(date, year, month, day, initial) -> integer`. The host passes the
+queued deadline and `initial = false`. The calendar signature can use
+`host.date(year, month, day, hour, minute, second)`. The result must be later
+than the queued deadline and within the saved game calendar. The handler
+passes the result to `host.reschedule(date)` to queue its successor.
+The same signatures supply cadence during [opening registration](mission-scheduling.md#opening-registration).
+
 #### Event inbox notices
 
 Stateless handlers declaring `pack-event-notice-v1` can call

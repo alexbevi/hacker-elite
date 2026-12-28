@@ -1699,12 +1699,13 @@ within an event.
 With `recent-hack-effects-v1`, the bundled handler runs the selected rule
 through `host.prepare_recent_hack_updates()`, which returns the number of
 staged writes. It applies each write in order with
-`host.apply_recent_hack_update()` and queries `host.recent_hack_deadline(date)`
-for its successor. An incomplete batch or a changed counter rejects the event.
-Handlers declaring
-`recent-hacks-v1` can still use `host.update_recent_hacks()` once per event and
-query that deadline independently. Existing built-in event replacements can
-also call `host.apply()` followed by `host.next_deadline()`.
+`host.apply_recent_hack_update()`. The bundled handler gets its successor
+from the [shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("world.recent-hacks")`. An incomplete batch or a changed
+counter rejects the event. Earlier handlers declaring `recent-hacks-v1` can
+still use `host.update_recent_hacks()` once per event and query
+`host.recent_hack_deadline(date)` independently. Existing built-in event
+replacements can also call `host.apply()` followed by `host.next_deadline()`.
 
 The rule requires `recent-hacks-v1` and has no provider state.
 `next_deadline(date, year, month, day, initial) -> integer` receives the current

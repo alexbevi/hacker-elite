@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -237,5 +238,13 @@ if __name__ == '__main__':
                   for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
         assert before
         run([*command, f'{mode}-restart' if mode else 'restart'])
+        if recent_hacks:
+            source_pack = shutil.copytree(base, root / 'edited-source-pack')
+            cadence = behavior_script(source_pack, 'world.recent-hacks')
+            source = cadence.read_text(encoding='utf-8')
+            original = 'return date + 7 * 86400 end'
+            assert source.count(original) == 1
+            cadence.write_text(source.replace(original, 'return date + 7 * 86400 + 90 end'), encoding='utf-8')
+            run([str(binary), str(data), str(source_pack), str(root), 'recent-hacks-source-edit'])
         assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                           for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}, 'Reset restore saved implicitly'
