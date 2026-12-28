@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/menu_music.h"
+#include "content/content_set.h"
+#include "i18n/icu_data.h"
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_timer.h>
 #include <iostream>
@@ -13,20 +15,24 @@ int main(int argc, char **argv) {
     using namespace HackerElite;
     namespace fs = std::filesystem;
     try {
-        if (argc != 3 || (fs::path(argv[1]) != "windows-linux" && fs::path(argv[1]) != "macos")) {
-            std::cerr << "Usage: hacker-elite-menu-music-probe windows-linux|macos RESOURCE_DIR\n";
+        if (argc < 5 || (fs::path(argv[1]) != "windows-linux" && fs::path(argv[1]) != "macos")) {
+            std::cerr << "Usage: hacker-elite-menu-music-probe windows-linux|macos RESOURCE_DIR ICU_DATA BASE_PACK [PACK ...]\n";
             return 2;
         }
         Resources resources;
         resources.load(fs::path(argv[2]),
                        fs::path(argv[1]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux);
+        const IcuData data{fs::path(argv[3])};
+        std::vector<fs::path> packs;
+        for (int i = 4; i < argc; ++i) packs.emplace_back(argv[i]);
+        const auto content = ContentSet::load(packs, &data);
         nlohmann::json result;
         {
             AudioOutput output;
             // This validation probe is silent; the stream gain remains observable.
             if (!SDL_SetAudioDeviceGain(output.deviceId(), 0))
                 throw std::runtime_error("Probe device mute failed");
-            MenuMusic music(resources, output);
+            MenuMusic music(content, resources, output);
             music.request();
             output.start();
             const auto start = SDL_GetTicks();

@@ -1476,6 +1476,24 @@ audio output, and checked autosave and preference writes. An invalid view
 or sequence reports an error once and keeps the native recovery order and
 current screen usable.
 
+### Menu music
+
+The [`hacker-elite:menu-music` view](../../packs/hacker-elite/src/app/menu_music.lua)
+chooses the next track when enabled music has been requested and no stream is
+active. `handle(state)` receives a private cursor string, empty at startup
+or after disabling music. Request one
+`host.start(resource, gain, repeat)` and return the next cursor string.
+The resource is a canonical key in the mounted dataset, gain is a number
+from 0 to 1, and repeat is a boolean for looping the current track.
+
+[MenuMusic](../../src/audio/menu_music.cpp) reads and decodes the selected
+resource only after the Lua call succeeds. It accepts the new cursor after
+playback starts. A failed policy or resource leaves music stopped and
+effects active. Repeated requests leave a playing stream alone. The
+frontend retains its selected policy until restart. The
+[menu music probe](../../tools/menu_music_probe.cpp) accepts the dataset,
+ICU data file and enabled pack directories in its usage order.
+
 ### Frontend wake policy
 
 The retained [frontend wake view](../../packs/hacker-elite/src/app/frontend_wake.lua)

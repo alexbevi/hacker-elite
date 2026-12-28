@@ -194,7 +194,7 @@ subprocess.run([sys.executable, str(audio_checks), str(audio_probe), str(audio_c
 menu_music_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-menu-music-probe.exe" if os.name == "nt" else "hacker-elite-menu-music-probe")
 menu_music_contract = contract_dir / ("menu-music-contract.exe" if os.name == "nt" else "menu-music-contract")
 menu_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "menu_music.py"
-subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe)], check=True, timeout=150)
+subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe), str(icu_data), str(base_pack)], check=True, timeout=150)
 audio_preferences_contract = contract_dir / ("audio-preferences-contract.exe" if os.name == "nt" else "audio-preferences-contract")
 audio_preferences_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-preferences-probe.exe" if os.name == "nt" else "hacker-elite-preferences-probe")
 audio_preferences_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "audio_preferences.py"
@@ -243,7 +243,7 @@ assert not (base_pack / "scripts" / "desktop_finance.lua").exists()
 assert not (base_pack / "scripts" / "bank_menu.lua").exists()
 assert not (base_pack / "scripts" / "desktop_navigation.lua").exists()
 assert not (base_pack / "scripts" / "session_autosave.lua").exists()
-assert not (base_pack / "scripts" / "menu_music.lua").exists()
+assert (base_pack / "src" / "app" / "menu_music.lua").is_file()
 assert not (base_pack / "scripts" / "click_sound.lua").exists()
 assert not (base_pack / "scripts" / "bank_account.lua").exists()
 assert not (base_pack / "scripts" / "desktop_links.lua").exists()

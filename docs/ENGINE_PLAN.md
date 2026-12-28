@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move menu music selection into Lua.**
-Let the pack choose the track, repeat mode and gain. Keep resource reads,
-decoding and playback in C++. Use synthetic tracks to check pack-only
-selection changes, preference toggles and failure handling.
+**Move menu music request timing into Lua.**
+Let the frontend flow decide when to request the playlist during startup,
+login and ending transitions. Check that rejected transitions and disabled
+music never start playback, and that repeated requests keep the current
+stream.
 
 ## Desktop and core simulation priorities
 

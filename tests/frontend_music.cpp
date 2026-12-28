@@ -38,7 +38,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto shared = [&] {
+    const auto shared = [&](const std::string &audioPack = {}) {
         std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
                                       utf8(data), utf8(base), "--profiles", utf8(root / "active")};
         std::vector<char *> argv;
@@ -46,6 +46,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             argv.push_back(s.data());
         auto result = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         std::vector<fs::path> packs{base, root / "quiet-help"};
+        if (!audioPack.empty()) packs.push_back(root / audioPack);
         result->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &result->data));
         return result;
     };
@@ -99,6 +100,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     }
     require(!(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO), "Frontend leaked audio subsystem");
     common.reset();
+    {
+        auto custom = shared("choose-music");
+        Frontend f(*window, *renderer, *custom, 0);
+        const auto &selection = f.menuMusic().selection();
+        require(selection && selection->resource == "music/myst2.uni" &&
+                    selection->gain == 0.25f && selection->repeat == MusicRepeat::once,
+                "Frontend did not use the replacement music policy");
+    }
+    {
+        auto invalid = shared("broken-music");
+        bool rejected = false;
+        try {
+            Frontend f(*window, *renderer, *invalid, 0);
+        } catch (const std::exception &) {
+            rejected = true;
+        }
+        require(rejected, "Frontend accepted a staged selection from a failing Lua policy");
+    }
     const auto song = root / "music/bluevalley.uni", parked = root / "music/bluevalley.parked";
     const auto bytes = shared()->resources->read("music/bluevalley.uni");
     for (const bool missing : {false, true}) {

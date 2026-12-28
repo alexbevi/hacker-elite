@@ -3,12 +3,13 @@
 #include "audio/audio_output.h"
 #include "resources/resources.h"
 #include <atomic>
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
 
 namespace HackerElite {
+class ContentSet;
+
 struct MusicStart {
     std::string resource;
     float gain;
@@ -19,7 +20,7 @@ struct MusicStart {
 // Create a fresh owner for explicit retry.
 class MenuMusic {
 public:
-    MenuMusic(const Resources &resources, AudioOutput &output,
+    MenuMusic(const ContentSet &content, const Resources &resources, AudioOutput &output,
               std::shared_ptr<const std::atomic_bool> cancellation = {});
     ~MenuMusic();
     MenuMusic(const MenuMusic &) = delete;
@@ -34,11 +35,12 @@ public:
 
 private:
     bool checkActive();
+    const ContentSet &_content;
     const Resources &_resources;
     AudioOutput &_output;
     std::shared_ptr<const std::atomic_bool> _cancellation;
     std::optional<MusicStart> _selection;
-    std::size_t _nextTrack = 0;
+    std::string _playlistState;
     bool _requested = false, _enabled = true, _closed = false;
 };
 } // namespace HackerElite

@@ -141,7 +141,7 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
                    AutosaveWriter autosaveWriter, OpeningRandom openingRandom)
     : _window(&window), _renderer(&renderer), _shared(&shared),
-      _music(frontendResources(shared), _audio),
+      _music(*shared.content, frontendResources(shared), _audio),
       _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
       _writeAutosave(std::move(autosaveWriter)),

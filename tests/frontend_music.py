@@ -14,6 +14,7 @@ from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 from menu_music import fixtures as music_fixtures
+from view_fixture import view_pack
 
 if __name__ == "__main__":
     contract, app, data, base = [str(Path(x).resolve()) for x in sys.argv[1:5]]
@@ -39,6 +40,23 @@ if __name__ == "__main__":
             (root / "music" / path.name).write_bytes(path.read_bytes())
         for name in ["retired-feature", "retired-target"]:
             shutil.copytree(music / name, root / name)
+        for name, source in {
+            "choose-music": """
+return {handle = function(state)
+  assert(state == "")
+  host.start("music/myst2.uni", 0.25, false)
+  return "selected"
+end}
+""",
+            "broken-music": """
+return {handle = function()
+  host.start("music/myst2.uni", 0.25, false)
+  error("rejected selection")
+end}
+""",
+        }.items():
+            folder = view_pack(root, "0.1.0", name, "menu-music")
+            (folder / "layout.lua").write_text(source, encoding="utf-8")
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}
         result = subprocess.run(
             [contract, str(root), data, base],

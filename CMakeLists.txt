@@ -186,7 +186,8 @@ target_link_libraries(hacker-elite-sound-probe PRIVATE hacker-elite-audio hacker
 
 add_library(hacker-elite-audio-content STATIC src/audio/menu_music.cpp src/audio/click_sound.cpp src/audio/effect_playback.cpp)
 target_include_directories(hacker-elite-audio-content PUBLIC src)
-target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-resources SDL3::SDL3-static PRIVATE hacker-elite-debug)
+target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-resources SDL3::SDL3-static
+    PRIVATE hacker-elite-content-runtime hacker-elite-debug)
 
 add_executable(hacker-elite-menu-music-probe tools/menu_music_probe.cpp)
 target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-audio-content nlohmann_json::nlohmann_json)
@@ -2011,7 +2012,7 @@ if(BUILD_TESTING)
     set_tests_properties(frontend-music-contract PROPERTIES TIMEOUT 120
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME menu-music-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_music.py"
-        "$<TARGET_FILE:menu-music-contract>" "$<TARGET_FILE:hacker-elite-menu-music-probe>")
+        "$<TARGET_FILE:menu-music-contract>" "$<TARGET_FILE:hacker-elite-menu-music-probe>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(menu-music-contract PROPERTIES TIMEOUT 150
         ENVIRONMENT "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME audio-output-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_output.py"

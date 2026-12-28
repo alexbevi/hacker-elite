@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""C++ main music and real dummy playback with authored resources."""
+"""Pack-selected music and real dummy playback with authored resources."""
 
 import json
 import os
@@ -51,13 +51,13 @@ def fixtures(root):
 
 
 if __name__ == "__main__":
-    contract, probe = [str(Path(x).resolve()) for x in sys.argv[1:3]]
+    contract, probe, data, base = [str(Path(x).resolve()) for x in sys.argv[1:5]]
     with tempfile.TemporaryDirectory(prefix="hacker élite menu music ") as temp:
         root = Path(temp)
         game = fixtures(root)
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}
         result = subprocess.run(
-            [contract, str(root)],
+            [contract, str(root), data, base],
             cwd=root,
             env=env,
             capture_output=True,
@@ -67,7 +67,7 @@ if __name__ == "__main__":
         )
         assert result.returncode == 0, result.stderr
         print(result.stdout, end="")
-        result = subprocess.run([probe, "windows-linux", str(game)], cwd=root, env=env,
+        result = subprocess.run([probe, "windows-linux", str(game), data, base], cwd=root, env=env,
                                 capture_output=True, text=True, timeout=20, check=False)
         assert result.returncode == 0, result.stderr
         info = json.loads(result.stdout)
@@ -76,8 +76,8 @@ if __name__ == "__main__":
         song = game / "music/bluevalley.uni"
         original = song.read_bytes()
         song.write_bytes(b"invalid module")
-        result = subprocess.run([probe, "windows-linux", str(game)], cwd=root, env=env,
+        result = subprocess.run([probe, "windows-linux", str(game), data, base], cwd=root, env=env,
                                 capture_output=True, text=True, timeout=20, check=False)
         assert result.returncode == 1 and result.stderr == "Menu music probe failed\n", result.stderr
         song.write_bytes(original)
-        print("Built/installed music probe, fixed selection/repeat and bounded decoder failure passed")
+        print("Built/installed music probe, pack selection/repeat and bounded decoder failure passed")

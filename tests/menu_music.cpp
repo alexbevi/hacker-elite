@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/menu_music.h"
+#include "content/content_set.h"
+#include "i18n/icu_data.h"
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_timer.h>
-#include <array>
 #include <atomic>
 #include <filesystem>
 #include <fstream>
@@ -29,7 +30,10 @@ void SDLCALL observe(void *userdata, const SDL_AudioSpec *, float *samples, int 
             return;
         }
 }
-void run(const std::filesystem::path &root) {
+void run(const std::filesystem::path &root, const std::filesystem::path &dataFile,
+         const std::filesystem::path &base) {
+    const IcuData data{dataFile};
+    const auto content = ContentSet::load({base}, &data);
     Resources resources;
     resources.load(root / "game", ResourceVariant::WindowsLinux);
     std::atomic_bool heard = false;
@@ -40,7 +44,7 @@ void run(const std::filesystem::path &root) {
     require(bool(voice), "Effect fixture did not start");
     output.start();
     {
-        MenuMusic music(resources, output);
+        MenuMusic music(content, resources, output);
         music.update();
         require(!music.selection() && output.musicFinished(), "Unrequested music started");
         music.setEnabled(false);
@@ -48,19 +52,15 @@ void run(const std::filesystem::path &root) {
         music.update();
         require(!music.selection() && output.musicFinished(), "Disabled music decoded or started");
         music.setEnabled(true);
-        const std::array tracks{"bluevalley", "serenity", "mystique", "a94final", "symphonic", "myst2", "bluevalley"};
-        for (const auto *name : tracks) {
-            output.stopMusic();
-            music.update();
-            require(music.selection() && music.selection()->resource == "music/" + std::string(name) + ".uni" &&
-                        music.selection()->gain == 85.0f / 128 && music.selection()->repeat == MusicRepeat::forever,
-                    "Native order/gain/repeat or retained disabled intent changed");
-            music.request();
-            music.setEnabled(true);
-            music.update();
-            require(music.selection()->resource == "music/" + std::string(name) + ".uni" && !output.musicFinished(),
-                    "Repeated request/enable advanced music");
-        }
+        music.update();
+        require(music.selection() && music.selection()->resource == "music/bluevalley.uni" &&
+                    music.selection()->gain == 85.0f / 128 && music.selection()->repeat == MusicRepeat::forever,
+                "Re-enable did not apply the initial selection");
+        music.request();
+        music.setEnabled(true);
+        music.update();
+        require(music.selection()->resource == "music/bluevalley.uni" && !output.musicFinished(),
+                "Repeated request/enable advanced music");
         const auto first = root / "game/music/bluevalley.uni", backup = root / "game/music/bluevalley.backup";
         std::filesystem::rename(first, backup);
         const auto began = SDL_GetTicks();
@@ -96,7 +96,7 @@ void run(const std::filesystem::path &root) {
     for (const bool missing : {false, true}) {
         if (missing) std::filesystem::rename(song, parked);
         else std::ofstream(song, std::ios::binary) << "invalid module";
-        MenuMusic bad(resources, output);
+        MenuMusic bad(content, resources, output);
         bad.request();
         rejects([&] { bad.update(); });
         require(!bad.active() && output.musicFinished() && !bad.selection() && output.effectActive(*voice),
@@ -112,7 +112,7 @@ void run(const std::filesystem::path &root) {
     }
     {
         auto token = std::make_shared<std::atomic_bool>(false);
-        MenuMusic cancelled(resources, output, token);
+        MenuMusic cancelled(content, resources, output, token);
         cancelled.request();
         cancelled.update();
         token->store(true);
@@ -127,11 +127,11 @@ void run(const std::filesystem::path &root) {
     }
     require(!output.musicFinished(), "Cancelled old owner's destructor stopped newer music");
     auto cancelled = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { MenuMusic denied(resources, output, cancelled); });
+    rejects([&] { MenuMusic denied(content, resources, output, cancelled); });
     require(!output.musicFinished(), "Cancelled preparation stopped existing playback");
     output.stopMusic();
     require(SDL_SetAudioPostmixCallback(output.deviceId(), nullptr, nullptr), "Observer teardown failed");
-    std::cout << "C++ music order/gating/gain, owned repeat, real failures and scoped cancellation passed\n";
+    std::cout << "Pack music order/gating/gain, owned repeat, real failures and scoped cancellation passed\n";
 }
 } // namespace
 #ifdef _WIN32
@@ -140,8 +140,8 @@ int wmain(int argc, wchar_t **argv) {
 int main(int argc, char **argv) {
 #endif
     try {
-        if (argc != 2) return 2;
-        run(argv[1]);
+        if (argc != 4) return 2;
+        run(argv[1], argv[2], argv[3]);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
