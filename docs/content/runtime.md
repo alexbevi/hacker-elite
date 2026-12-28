@@ -1545,6 +1545,19 @@ frame view discards pending work, releases the worker hold, stops
 session-clock advancement and reports a generic view error. During that
 condition, native dialog updates keep the error and exit path usable.
 
+### World-update presentation
+
+For a nonterminal world proposal with a refresh, cue, or forced disconnect,
+the [presentation policy](../../packs/hacker-elite/src/app/world_update_presentation.lua)
+receives `handle(refresh, cues, memory, disconnect)`. Call
+`host.prepare_refresh()` and `host.prepare_cues()` once for each respective
+offer. The policy can choose their order. Return `disconnect` for a forced
+disconnect, `memory-and-remote` when an open Memory pane must refresh with
+the remote view, or `remote` otherwise. The disconnect path prepares its own
+affected panes. The host validates the requests before publishing the world
+and installing the prepared views. Rejection keeps the live panes and
+discards staged audio.
+
 ### Desktop world refresh
 
 The selected [world refresh view](../../packs/hacker-elite/src/app/desktop_world_refresh.lua)

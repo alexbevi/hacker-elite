@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world-update presentation sequencing into Lua.**
-Let the pack compose the notification, Memory and remote view refresh for an
-admitted world update. Keep candidate validation and commit in C++. Verify
-that multiple affected views refresh together and preparation failure leaves
-the previous controls, world and audio intact.
+**Move world-update remote page replacement selection into Lua.**
+Let the pack select the notice or sign-in operation when an update closes a
+site or revokes authentication. Keep the detected transition and authority
+checks in C++. Verify that a mismatched or unregistered form rolls back the
+world update and preserves the current controls.
 
 ## Desktop and core simulation priorities
 

@@ -4724,12 +4724,12 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         throw std::runtime_error("Invalid remote world refresh route");
 }
 
-void Desktop::publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after) {
+void Desktop::publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after,
+                                LocalFormPane *memory) {
     const std::function<void()> accept = [&] { acceptWorldUpdate(id); };
     const auto mailDeliveries = change.personalMailDeliveries();
     const auto publishRemote = [&] { publishRemoteWorld(change, after, mailDeliveries, accept); };
-    if (auto *memory = memoryPane();
-        change.dispatchesWorld() && memory && _session->state()->gateway.files != after.gateway.files)
+    if (memory)
         memory->publishWorld(after, publishRemote);
     else
         publishRemote();
@@ -4759,27 +4759,51 @@ void Desktop::serviceSecurity() {
         }
 
         stage = "world-presentation";
-        auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(*after) : std::nullopt;
-        stage = "world-cues";
+        const bool disconnect = change.outcome() == SecurityCaughtOutcome::Disconnect;
+        bool refreshPending = change.dispatchesWorld();
+        auto *memory = !disconnect && refreshPending && _session->state()->gateway.files != after->gateway.files
+            ? memoryPane() : nullptr;
         const auto completed = change.completedMissions();
         const bool alarm = change.lanAlarm();
-        if (completed || alarm) {
-            const std::array<ScriptValue, 2> args{std::int64_t(completed), alarm};
-            const auto result = _shared->content->invokeView("hacker-elite:world-update-audio", "handle", args,
-                                                            {ViewAudio::play(_sounds)});
-            if (!result.empty())
-                throw std::runtime_error("World-update audio must return an empty string");
+        bool cuesPending = completed || alarm;
+        std::optional<HudNotifications::Change> notifications;
+        std::string route = "remote";
+        if (refreshPending || cuesPending || disconnect) {
+            const std::array<ScriptValue, 4> args{refreshPending, cuesPending, bool(memory), disconnect};
+            route = _shared->content->invokeView("hacker-elite:world-update-presentation", "handle", args, {
+                {"prepare_refresh", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+                    if (!std::exchange(refreshPending, false))
+                        throw std::runtime_error("Duplicate or unavailable world-update refresh");
+                    if (auto prepared = prepareWorldPresentation(*after))
+                        notifications.emplace(std::move(*prepared));
+                    return {};
+                }},
+                {"prepare_cues", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+                    if (!std::exchange(cuesPending, false))
+                        throw std::runtime_error("Duplicate or unavailable world-update cues");
+                    const std::array<ScriptValue, 2> cueArgs{std::int64_t(completed), alarm};
+                    const auto result = _shared->content->invokeView("hacker-elite:world-update-audio", "handle", cueArgs,
+                                                                    {ViewAudio::play(_sounds)});
+                    if (!result.empty())
+                        throw std::runtime_error("World-update audio must return an empty string");
+                    return {};
+                }},
+            });
+            if (refreshPending || cuesPending)
+                throw std::runtime_error("Incomplete world-update presentation");
+            if (route != (disconnect ? "disconnect" : memory ? "memory-and-remote" : "remote"))
+                throw std::runtime_error("Invalid world-update presentation route");
         }
         _sounds.preparePublication();
 
-        if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
+        if (route == "disconnect") {
             stage = "disconnect-presentation";
             auto disconnect = prepareDisconnect(after, change.lostLogins());
             stage = "disconnect-publication";
             installDisconnection(disconnect, [&] { acceptWorldUpdate(id); });
         } else {
             stage = "world-publication";
-            publishWorldViews(id, change, *after);
+            publishWorldViews(id, change, *after, memory);
         }
 
         if (notifications)

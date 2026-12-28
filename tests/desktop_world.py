@@ -105,6 +105,17 @@ end }
     ):
         view = view_pack(root, manifest["version"], "world-cues-" + mode, audio_target)
         (view / "layout.lua").write_text(source)
+    presentation_target = "world-update-presentation"
+    presentation = (base / manifest["views"][presentation_target]["script"]).read_text()
+    refresh = "  if refresh then host.prepare_refresh() end"
+    cues = "  if cues then host.prepare_cues() end"
+    for mode, source in (
+        ("cues-first", presentation.replace(refresh + "\n" + cues, cues + "\n" + refresh)),
+        ("omitted", presentation.replace(refresh, "")),
+        ("wrong-route", presentation.replace('return "remote"', 'return "disconnect"')),
+    ):
+        view = view_pack(root, manifest["version"], "world-presentation-" + mode, presentation_target)
+        (view / "layout.lua").write_text(source, encoding="utf-8")
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"

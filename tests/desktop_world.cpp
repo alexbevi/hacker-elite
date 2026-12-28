@@ -55,9 +55,10 @@ struct Fixture {
             name == "duplicate-service" || name == "omitted-world-update" || name.starts_with("world-refresh-"))
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
-        if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
+        if (name == "npc-program-disconnect" || name == "npc-program-refresh")
+            packs.push_back(root / "program-disconnect");
         if (name == "npc-bad-notice" || name == "remote-refresh-rejected" || name.starts_with("world-cues-") ||
-            name == "error-notices-clock-first" || name == "error-notices-invalid")
+            name.starts_with("world-presentation-") || name == "error-notices-clock-first" || name == "error-notices-invalid")
             packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
@@ -597,22 +598,25 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         check(SDL_RenderPresent(&renderer));
     }
 }
-void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
-                       const fs::path &font, const fs::path &example) {
-    Fixture f(root, data, base, font, example, "npc-program-disconnect");
+void programDelivery(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+                     const fs::path &font, const fs::path &example, bool disconnect) {
+    Fixture f(root, data, base, font, example, disconnect ? "npc-program-disconnect" : "npc-program-refresh");
     Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
     open(desktop, renderer);
     click(desktop, renderer, "hud_memory", 1001);
     const auto pane = desktop.buttons().get("memory_title");
     require(pane && !desktop.takeError(), "Could not open Memory for a pending program");
 
-    auto connection = f.session.prepareConnection({"127.0.0.1", Test::npcTraceTarget}, true, *f.shared->content);
-    f.session.commitConnection(connection);
+    if (disconnect) {
+        auto connection = f.session.prepareConnection({"127.0.0.1", Test::npcTraceTarget}, true, *f.shared->content);
+        f.session.commitConnection(connection);
+    }
     auto &state = *f.session.state();
     state.setCampaignProgramVersion("faith", 0.0f);
     state.worldNextUpdate = 0;
     state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
-    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, state.population->people[1].name);
+    if (disconnect)
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, state.population->people[1].name);
     const FileData program{"Survey tool", 2, 2, 0, 0, 1.25f, 24};
     const auto position = state.gateway.files.findPlacement(program);
     require(position && *position < 48, "The program must fit in the visible memory rows");
@@ -622,12 +626,12 @@ void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::p
     const auto hasProgram = [](const SessionMessage &notice) {
         return notice.attachment && notice.attachment->title.starts_with("Survey ");
     };
-    require(!candidate.state().connected, "The fixture did not prepare a disconnect");
+    require(!candidate.state().connected, "The world update left the Player connected");
     require(std::ranges::count_if(candidate.state().messages, hasProgram) == 1,
             "The fixture did not prepare a program notice");
     desktop.takeSoundCommands();
     desktop.update(1002);
-    require(f.encoded() == before && disk(root / "active") == files && state.connected &&
+    require(f.encoded() == before && disk(root / "active") == files && state.connected == disconnect &&
                 desktop.buttons().contains(pane) && !desktop.buttons().get("disconnectedscreen_loginslost") &&
                 desktop.takeSoundCommands().empty() && desktop.takeError().has_value(),
             "Memory rejected the incoming program after the disconnect or notice was published");
@@ -640,8 +644,9 @@ void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::p
     const auto notice = std::ranges::find_if(state.messages, hasProgram);
     require(notice != state.messages.end() && notice->attachment == program && stored && stored->data == program,
             "Retry did not deliver and install the program");
-    require(!state.connected && desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),
-            "Retry did not publish the disconnect");
+    require(!state.connected &&
+                bool(desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1")) == disconnect,
+            "Retry published the wrong remote pane");
     require(desktop.buttons().contains(pane) &&
                 desktop.buttons().get("hud_message " + std::to_string(notice - state.messages.begin())) &&
                 !desktop.takeError(),
@@ -709,7 +714,8 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
                              std::string_view(name) == "npc-connected" ? "remote-preview" : "remote");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
-    programDisconnect(renderer, root, data, base, font, example);
+    programDelivery(renderer, root, data, base, font, example, true);
+    programDelivery(renderer, root, data, base, font, example, false);
 }
 void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, bool rejectsRefresh) {
     auto &state = *f.session.state();
@@ -1130,7 +1136,8 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     }
     for (const auto name : {"collision", "bad-status", "bad-finance", "cue-capacity", "caught", "caught-collision",
                             "caught-gateway-collision", "world-refresh-reversed", "world-refresh-omitted",
-                            "world-refresh-duplicate", "world-cues-custom", "world-cues-rejected"}) {
+                            "world-refresh-duplicate", "world-cues-custom", "world-cues-rejected",
+                            "world-presentation-cues-first", "world-presentation-omitted", "world-presentation-wrong-route"}) {
         const std::string_view scenario(name);
         Fixture f(root, data, base, font, example, scenario, scenario == "bad-finance");
         if (scenario == "cue-capacity") {
@@ -1170,6 +1177,8 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.update(6002);
         if (scenario == "world-cues-custom") {
             completed(f, desktop, false, {"sounds/runsoftware.wav", .75f});
+        } else if (scenario == "world-presentation-cues-first") {
+            completed(f, desktop, false);
         } else if (scenario == "world-refresh-reversed") {
             completed(f, desktop, false);
             require(caption(desktop, "status_uplinkrating") == local,
@@ -1194,6 +1203,12 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
             if (scenario == "world-cues-rejected")
                 require(error->find("World-update audio must return an empty string") != std::string::npos,
                         "Rejected cue selection did not reject the world candidate");
+            if (scenario == "world-presentation-omitted")
+                require(error->find("Incomplete world-update presentation") != std::string::npos,
+                        "Omitted refresh did not reject the world candidate");
+            if (scenario == "world-presentation-wrong-route")
+                require(error->find("Invalid world-update presentation route") != std::string::npos,
+                        "Incompatible pane did not reject the world candidate");
             if (scenario == "world-refresh-omitted")
                 require(error->find("Incomplete world refresh preparation") != std::string::npos,
                         "Missing preflight did not reject the world candidate");
