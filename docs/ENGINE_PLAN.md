@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Bind desktop reload targets to their owners.**
-Register each live target with its controls and reload operation together.
-Lua chooses among the offered targets. Check that reload respects the owner
-of a held press, keeps the visible screen active if the candidate fails, and
-applies the pack edit only to the selected view.
+**Move menu music selection into Lua.**
+Let the pack choose the track, repeat mode and gain. Keep resource reads,
+decoding and playback in C++. Use synthetic tracks to check pack-only
+selection changes, preference toggles and failure handling.
 
 ## Desktop and core simulation priorities
 

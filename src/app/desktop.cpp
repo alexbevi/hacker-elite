@@ -2659,98 +2659,54 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         if (found != windows.end()) taskWindow = *found;
     }
 
-    const std::array<std::pair<std::string_view, bool>, 13> candidates{{
-        {"quicksaves", _quicksaves.composed()},
-        {"cpu", bool(_cpu)},
-        {"header", !_expandedActive && bool(_header)},
-        {"toolbar", bool(_toolbar)},
-        {"notices", bool(_notifications)},
-        {"compact-map", !_expandedActive && !_layout && bool(_map)},
-        {"task", taskWindow != nullptr},
-        {"launcher", _software && _software->visible()},
-        {"gateway", bool(_layout)},
-        {"inspection", inspection},
-        {"pane", formPane && !inspection},
-        {"expanded-map", _expandedActive && bool(_expanded)},
-        {"page", !_expandedActive},
-    }};
-    const auto reportReloadFailure = [&](const std::exception &error) {
-        record("desktop.reload", error.what());
-        const auto &catalogs = _shared->content->catalogs();
-        _messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-                            catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), _now);
-    };
-
-    std::string selected;
-    try {
-        std::vector<ScriptValue> args{
-            (modifiers & SDL_KMOD_SHIFT) != 0,
-            (modifiers & SDL_KMOD_CTRL) != 0,
-            (modifiers & SDL_KMOD_ALT) != 0,
-        };
-        for (const auto &[id, available] : candidates)
-            if (available) args.emplace_back(std::string(id));
-        selected = _shared->content->invokeView("hacker-elite:desktop-reload", "handle", args, {});
-        if (selected.empty()) return false;
-        if (std::ranges::none_of(candidates, [&](const auto &candidate) {
-                return candidate.second && candidate.first == selected;
-            })) throw std::runtime_error("Selected desktop reload target is unavailable");
-    } catch (const std::exception &error) {
-        reportReloadFailure(error);
-        return true;
-    }
-
-    if (_reload.pointerDown()) {
-        const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
-        const auto ownsPress = [&] {
-            if (selected == "quicksaves") return std::ranges::any_of(_quicksaves.registrations(), pressed);
-            if (selected == "cpu") return std::ranges::any_of(_cpu->registrations(), pressed);
-            if (selected == "toolbar") return std::ranges::any_of(_toolbar->registrations(), pressed);
-            if (selected == "header") return std::ranges::any_of(_header->registrations(), pressed);
-            if (selected == "notices") return std::ranges::any_of(_notifications->registrations(), pressed);
-            if (selected == "compact-map") return std::ranges::any_of(_map->registrations(), pressed);
-            if (selected == "task") return pressed(taskControl);
-            if (selected == "launcher") return std::ranges::any_of(_software->registrations(), pressed);
-            if (selected == "gateway") return std::ranges::any_of(_layout->registrations(), pressed);
-            if (selected == "inspection") return std::ranges::any_of(formPane->registrations(), pressed);
-            if (selected == "pane") return std::ranges::any_of(_localPane.registrations(), pressed);
-            if (selected == "expanded-map") return std::ranges::any_of(_expanded->registrations(), pressed);
-            return std::ranges::any_of(_remotePage.registrations(), pressed);
-        };
-        if (!ownsPress()) return false;
-    }
-
-    const auto reload = [&](auto &page, std::string_view target) {
-        auto &accepted = _viewSources[std::string(target)];
+    const auto publish = [&](std::string_view operation, auto apply) {
+        auto &accepted = _viewSources[std::string(operation)];
         auto candidate = reloadViews();
-        page.reload(*candidate, _now);
+        apply(candidate);
         accepted = std::move(candidate);
+        return true;
     };
-    try {
-        if (selected == "quicksaves") {
-            reload(_quicksaves, QuicksaveBar::operation);
-        } else if (selected == "cpu") {
-            auto &accepted = _viewSources[std::string(HudCpu::operation)];
-            auto candidate = reloadViews();
+    const auto reload = [&](auto &page, std::string_view operation) {
+        return publish(operation, [&](const auto &candidate) { page.reload(*candidate, _now); });
+    };
+    const auto pressed = [&](const auto &button) { return _buttons.state(button) == ButtonState::Pressed; };
+    const auto ownsPress = [&](const auto &owner) {
+        return std::ranges::any_of(owner.registrations(), pressed);
+    };
+
+    struct ReloadTarget {
+        std::string_view id;
+        std::function<bool()> ownsPress;
+        std::function<bool()> replace;
+    };
+    std::vector<ReloadTarget> targets;
+    const auto offer = [&](bool available, ReloadTarget target) {
+        if (available) targets.push_back(std::move(target));
+    };
+
+    offer(_quicksaves.composed(), {"quicksaves", [&] { return ownsPress(_quicksaves); },
+        [&] { return reload(_quicksaves, QuicksaveBar::operation); }});
+    offer(bool(_cpu), {"cpu", [&] { return ownsPress(*_cpu); }, [&] {
+        return publish(HudCpu::operation, [&](const auto &candidate) {
             auto *tasks = _session->tasks();
             if (!tasks || !tasks->active()) throw std::runtime_error("CPU HUD requires an active task registry");
             _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
-            accepted = std::move(candidate);
-        } else if (selected == "toolbar") {
-            auto &accepted = _viewSources[std::string(HudToolbar::operation)];
-            auto candidate = reloadViews();
+        });
+    }});
+    offer(!_expandedActive && bool(_header), {"header", [&] { return ownsPress(*_header); }, [&] {
+        return publish(HudHeader::operation, [&](const auto &candidate) {
+            _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
+        });
+    }});
+    offer(bool(_toolbar), {"toolbar", [&] { return ownsPress(*_toolbar); }, [&] {
+        return publish(HudToolbar::operation, [&](const auto &candidate) {
             const auto &world = *_session->state();
             _toolbar->reload(*_renderer, ViewSource(*_shared, *candidate), _now, ownsConnectionAnalysis(world),
                              ownsLanView(world), _session->lanPursuit().hudHighlighted);
-            accepted = std::move(candidate);
-        } else if (selected == "header") {
-            auto &accepted = _viewSources[std::string(HudHeader::operation)];
-            auto candidate = reloadViews();
-            _header->reload(*_renderer, ViewSource(*_shared, *candidate), sessionHudHeader(*_session->state()), _now);
-            accepted = std::move(candidate);
-        } else if (selected == "notices") {
-            auto &accepted = _viewSources[std::string(HudNotifications::operation)];
-            auto candidate = reloadViews();
+        });
+    }});
+    offer(bool(_notifications), {"notices", [&] { return ownsPress(*_notifications); }, [&] {
+        return publish(HudNotifications::operation, [&](const auto &candidate) {
             using Replacement = ButtonManager::Replacement;
             Replacement replacement(_buttons, _notifications->registrations());
             auto next = _notifications->prepareReload(*candidate, *_shared->resources, _now);
@@ -2759,35 +2715,37 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _notificationView = std::move(view);
             _notifications = std::move(next);
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
-            accepted = std::move(candidate);
-        } else if (selected == "compact-map") {
-            auto &accepted = _viewSources[std::string(_map->routeName())];
-            auto candidate = reloadViews();
+        });
+    }});
+    offer(!_expandedActive && !_layout && bool(_map), {"compact-map", [&] { return ownsPress(*_map); }, [&] {
+        return publish(_map->routeName(), [&](const auto &candidate) {
             _mapView = _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
-            accepted = std::move(candidate);
-        } else if (selected == "task") {
-            auto &accepted = _viewSources[std::string(taskWindow->layoutView())];
-            auto candidate = reloadViews();
-            taskWindow->reload(candidate, _now);
-            accepted = std::move(candidate);
-        } else if (selected == "launcher") {
-            auto &accepted = _viewSources[std::string(_software->routeName())];
-            auto candidate = reloadViews();
+        });
+    }});
+    offer(taskWindow != nullptr, {"task", [&] { return pressed(taskControl); }, [&] {
+        return publish(taskWindow->layoutView(), [&](const auto &candidate) { taskWindow->reload(candidate, _now); });
+    }});
+    offer(_software && _software->visible(), {"launcher", [&] { return ownsPress(*_software); }, [&] {
+        return publish(_software->routeName(), [&](const auto &candidate) {
             SoftwareLauncher::reload(_software, ViewSource(*_shared, *candidate), _now);
-            accepted = std::move(candidate);
-        } else if (selected == "gateway") {
-            reload(*_layout, _layout->operation());
-        } else if (selected == "inspection") {
-            reload(*formPane, formPane->operation());
-        } else if (selected == "pane") {
-            reload(*formPane, formPane->operation());
-            if (formPane->isComposer()) formPane->synchronizeInput();
-        } else if (selected == "expanded-map") {
-            auto &accepted = _viewSources[std::string(_expanded->routeName())];
-            auto candidate = reloadViews();
+        });
+    }});
+    offer(bool(_layout), {"gateway", [&] { return ownsPress(*_layout); },
+        [&] { return reload(*_layout, _layout->operation()); }});
+    offer(inspection, {"inspection", [&] { return ownsPress(*formPane); },
+        [&] { return reload(*formPane, formPane->operation()); }});
+    offer(formPane && !inspection, {"pane", [&] { return ownsPress(_localPane); }, [&] {
+        reload(*formPane, formPane->operation());
+        if (formPane->isComposer()) formPane->synchronizeInput();
+        return true;
+    }});
+    offer(_expandedActive && bool(_expanded), {"expanded-map", [&] { return ownsPress(*_expanded); }, [&] {
+        return publish(_expanded->routeName(), [&](const auto &candidate) {
             _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
-            accepted = std::move(candidate);
-        } else if (_lanNavigation && !_lanNavigation->routeName().empty()) {
+        });
+    }});
+    offer(!_expandedActive, {"page", [&] { return ownsPress(_remotePage); }, [&] {
+        if (_lanNavigation && !_lanNavigation->routeName().empty()) {
             reload(*_lanNavigation, _lanNavigation->routeName());
         } else if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
@@ -2823,9 +2781,28 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         } else if (auto *menu = computer()) {
             reload(*menu, menu->routeName());
         } else return false;
+        return true;
+    }});
+
+    try {
+        std::vector<ScriptValue> args{
+            (modifiers & SDL_KMOD_SHIFT) != 0,
+            (modifiers & SDL_KMOD_CTRL) != 0,
+            (modifiers & SDL_KMOD_ALT) != 0,
+        };
+        for (const auto &target : targets) args.emplace_back(std::string(target.id));
+        const auto selected = _shared->content->invokeView("hacker-elite:desktop-reload", "handle", args, {});
+        if (selected.empty()) return false;
+        const auto target = std::ranges::find(targets, selected, &ReloadTarget::id);
+        if (target == targets.end()) throw std::runtime_error("Selected desktop reload target is unavailable");
+        if (_reload.pointerDown() && !target->ownsPress()) return false;
+        if (!target->replace()) return false;
         _reload.published();
     } catch (const std::exception &error) {
-        reportReloadFailure(error);
+        record("desktop.reload", error.what());
+        const auto &catalogs = _shared->content->catalogs();
+        _messages.showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                            catalogs.lookup(_shared->locale, "hacker-elite:desktop.reload.failed"), _now);
     }
     return true;
 }

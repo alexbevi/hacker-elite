@@ -2538,8 +2538,9 @@ The shortcut runs on the SDL thread between input events. The running
 offered ID or an empty string to leave the view alone. IDs cover `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,
 `launcher`, `gateway`, `inspection`, `pane`, `expanded-map`, and the active
-`page`. The host checks that the selected view owns any held press before
-reloading it. Relaunch to change the policy itself.
+`page`. Each offered target pairs a reload operation with the controls that
+can hold its press. During a held press, only that target can reload. Relaunch
+to change the policy itself.
 
 Desktop resolves the enabled pack roots again for the selected view and
 requires the running session's gameplay fingerprint.
