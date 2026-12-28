@@ -86,7 +86,7 @@ struct Fixture {
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
             mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             mode == "agent-directory-view" || mode == "agent-directory-invalid-view" ||
-            mode.starts_with("agent-directory-projection") ||
+            mode.starts_with("agent-directory-projection") || mode.starts_with("agent-directory-startup-") ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         if (developmentViews())
             args.insert(args.end(), {"--pack", (root / "reception").string(), "--dev-pack", base.string()});
@@ -2519,6 +2519,35 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;
+    if (f.name.starts_with("agent-directory-startup-")) {
+        const auto prior = game.startTutorial(*f.shared->content, f.shared->locale);
+        t.desktop.takeSoundCommands();
+        t.clickSoftware(agentDirectoryProgram, 10);
+        t.frame(false);
+        const auto error = t.desktop.takeError();
+        const auto handle = game.tasks()->first(agentDirectoryProgram);
+        const bool rejected = f.name == "agent-directory-startup-invalid";
+        require(game.tasks()->selected() == prior && game.tasks()->contains(prior) &&
+                    *state.worldSchedule == before && state.randomSeed == random &&
+                    t.desktop.buttons().get("svb_priority 0"),
+                "Directory startup changed the previous selection or the world");
+        require(bool(handle) != rejected && bool(t.desktop.buttons().get("svb_priority 1")) != rejected,
+                "Directory startup published an unexpected task or CPU row");
+        if (rejected) {
+            require(error && error->find("Unknown task startup selection") != std::string::npos &&
+                        std::ranges::none_of(t.desktop.buttons().drawing(), [](const auto &row) {
+                            return row.button->id().starts_with("agent_directory_");
+                        }) && std::ranges::none_of(t.desktop.takeSoundCommands(), [](const auto &sound) {
+                            const auto *cue = std::get_if<PlaySound>(&sound);
+                            return cue && cue->resource == "sounds/runsoftware.wav";
+                        }),
+                    "Rejected startup published a directory window or launch cue");
+        } else {
+            const auto title = "agent_directory_title " + std::to_string(handle.instance);
+            require(!error && t.desktop.buttons().get(title), "Skipping startup did not publish the directory");
+        }
+        return;
+    }
     if (f.name == "agent-directory-failure" || f.name == "agent-directory-invalid-view" ||
         f.name == "agent-directory-projection-player" || f.name == "agent-directory-projection-incomplete") {
         t.clickSoftware(agentDirectoryProgram, 10);

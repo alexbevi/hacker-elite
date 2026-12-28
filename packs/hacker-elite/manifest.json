@@ -379,6 +379,7 @@
     "revelation-tracker-window": { "script": "src/ui/tasks/revelation_tracker.lua" },
     "campaign-task-routing": { "script": "src/app/campaign_task_routing.lua" },
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
+    "task-startup": { "script": "src/ui/tasks/startup.lua" },
     "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua" },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
     "task-window-routing": { "script": "src/ui/tasks/window_routing.lua" },

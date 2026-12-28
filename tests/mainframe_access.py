@@ -107,6 +107,18 @@ host.row(player, "readable")
                      'return {project=function(count) ' + body + '; return nil end}'),
                 ])
             model = json.loads((base / 'manifest.json').read_text())
+            for name, effect, selection in (
+                ('agent-directory-startup-skip', '', 'keep-previous'),
+                ('agent-directory-startup-invalid', 'host.command("open-directory", "")', 'invalid'),
+            ):
+                folder = view_pack(root, model['version'], name, 'task-startup')
+                (folder / 'layout.lua').write_text(f"""
+return {{handle = function(title, has_previous, opens_directory)
+  assert(title == "Uplink_Agent_List" and has_previous and opens_directory)
+  {effect}
+  return "{selection}"
+end}}
+""", encoding='utf-8')
             target = 'agent-directory-window'
             layout = (base / model['views'][target]['script']).read_text()
             for name, candidate in (
@@ -131,6 +143,7 @@ host.row(player, "readable")
             shutil.copyfile(Path(__file__).parent / 'lua/scenarios/agent_directory.lua', root / 'agent_directory.lua')
             for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many',
                          'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy',
+                         'agent-directory-startup-skip', 'agent-directory-startup-invalid',
                          'agent-directory-view', 'agent-directory-invalid-view', 'agent-directory-projection',
                          'agent-directory-projection-player', 'agent-directory-projection-incomplete'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],

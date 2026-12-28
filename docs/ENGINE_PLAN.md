@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task startup effects into Lua.**
-Expose checked operations for selecting a newly launched task and starting
-its post-launch work. Let the pack choose the effects by capability.
-Verify the Agent Directory startup, Security Bypass selection and rollback
-when a startup effect fails.
+**Move task targeting decisions from Connection Analysis into Lua.**
+Pass the selected task's capability and the live device reference to a pack
+policy. Keep endpoint and task identity checks, typed target application and
+window anchoring in C++. Replay accepted and rejected targets, selection
+cleanup and a replacement policy.
 
 ## Desktop and core simulation priorities
 
