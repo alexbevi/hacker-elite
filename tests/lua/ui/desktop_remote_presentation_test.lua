@@ -14,7 +14,7 @@ local function priority()
   end
   for _, kind in ipairs({
     "", "remote-view", "file-server", "log-screen", "console", "person-record",
-    "criminal-record", "stock-market", "account-registration", "bank-transfer",
+    "stock-market", "account-registration", "bank-transfer",
     "links", "bank-account", "gateway-form", "public-form", "future-page",
   }) do
     assert(not host.desktop_remote_first(kind), kind)

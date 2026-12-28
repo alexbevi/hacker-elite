@@ -18,8 +18,8 @@ struct ViewForm::Display {
 
     Display(const ContentSet &content, const Model &model, std::vector<ScriptHostFunction> open)
         : form(model.desktopForm ? GameEntry::Form(content, model.operation, GameEntry::Form::Direct::Desktop, model.snapshot)
-                                 : GameEntry::Form(content, model.operation, "", model.surface == Surface::Document ? "Notification" : "Editable form",
-                                                   "form", model.snapshot, std::move(open))) {}
+                                 : GameEntry::Form(content, model.operation, model.collection, model.surface == Surface::Document ? "Notification" : "Editable form",
+                                                   "form", model.snapshot, std::move(open), model.initialPage)) {}
 
     Display(const GameEntry::Form &current, std::string page) : form(current) {
         form.page = std::move(page);

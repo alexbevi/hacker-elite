@@ -124,7 +124,11 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     const auto bank = [&]() -> RecordBank & { return game.state()->companyWorld->computers[1].records; };
     const auto history = [&](RecordId id) { return bank().find(id)->field("Convictions"); };
     const auto reset = [&] {
-        return std::make_unique<CriminalRecordPage>(renderer, shared, buttons, messages, game, 9000);
+        constexpr auto operation = RemoteOperation::ReadRecords;
+        RemoteBranch branch{"criminal.records", {}};
+        auto route = RemoteView::lookup(*shared.content, operation, branch.name);
+        return std::make_unique<RemoteView>(renderer, ViewSource(shared, *shared.content), buttons, messages,
+            game, 9000, operation, std::move(route), nullptr, std::nullopt, std::move(branch));
     };
     auto page = reset();
     page->start();

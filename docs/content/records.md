@@ -838,8 +838,11 @@ The [pack view](../../packs/hacker-elite/src/ui/screens/criminal_records.lua)
 lays out the query and result forms, selects captions and portraits, and maps
 actions to checked requests. Cancel, Done or an unconsumed Escape returns to the
 [pack menu](software.md#criminal-entry-presentation). The
-[native adapter](../../src/app/criminal_record_page.cpp) owns the captured
-bank and validates the publication of edits and arrest orders. The view
+[shared remote host](../../src/app/remote_view.cpp) manages focused input, page
+transitions and reload. Its [record adapter](../../src/app/remote_record_form.cpp)
+owns the captured bank and validates the publication of edits and arrest orders.
+The `criminal.records` route requests the `criminal-records` collection, which
+requires current Read Records permission on the criminal database. The view
 selects the scan cursor and requests the transition from search to results.
 Press F5 during development to recompose the active form with the displayed
 record, draft and focus intact. Catalog-only changes retain gameplay identity.
@@ -874,7 +877,7 @@ cannot publish either. Page navigation reveals hidden task windows before later
 task work. Restore rebuilds disconnected without grants, tasks, search or draft;
 saved history appears after a new connection/search.
 
-[The controller check](../../tests/criminal_record_page.py) covers default/custom
+[The remote form check](../../tests/criminal_record_page.py) covers default/custom
 policy and captions, actual Proxy work, preflight rollback, hidden/retired views,
 clipping pixels, pack-only layout reload and separate-process saved captions.
 Its entry fixture locks cypher cells through the existing C++ mechanism; the

@@ -34,6 +34,8 @@ public:
         std::string snapshot{};
         Surface surface = Surface::Form;
         std::function<std::vector<ScriptValue>(const ContentSet &)> values{};
+        std::string collection{};
+        std::string initialPage{};
     };
     struct Event {
         Engine::Input input;

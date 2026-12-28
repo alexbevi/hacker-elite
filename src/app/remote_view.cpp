@@ -3,6 +3,7 @@
 #include "app/game_entry.h"
 #include "app/remote_rows.h"
 #include "app/remote_computer.h"
+#include "app/remote_record_form.h"
 #include "content/view_action.h"
 #include <algorithm>
 #include <utility>
@@ -21,6 +22,10 @@ struct RemoteView::State final : RemotePanels {
     MessageBox *messages;
     std::weak_ptr<State> self;
     std::shared_ptr<ViewList> frame, rootFrame;
+    std::shared_ptr<ViewForm> form;
+    std::unique_ptr<RemoteRecordForm> recordForm;
+    std::shared_ptr<Button> reloadFocus;
+    std::string formCollection;
     SoundCommandQueue sounds;
     std::optional<RemoteSnapshot> snapshot;
     std::string page;
@@ -47,7 +52,7 @@ struct RemoteView::State final : RemotePanels {
     std::optional<std::string> error;
     std::optional<PreparedSessionCommand> request;
     std::uint64_t requestFrame = 0;
-    bool started = false, returning = false, failed = false;
+    bool started = false, returning = false, failed = false, revealTasks = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, RemoteRoute dest, ViewRoute view, const State *previous,
           std::optional<RemoteActions> purchases, RemoteBranch child, const SessionAuthentication *login)
@@ -56,8 +61,9 @@ struct RemoteView::State final : RemotePanels {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const bool records = operation && *operation == RemoteOperation::ReadRecords;
-        if (records && (view.snapshot != "record" || branch.open))
-            throw std::runtime_error("Expected a record snapshot");
+        const bool editableRecords = records && view.collection == RemoteRecordForm::collection;
+        if (records && (branch.open || (view.snapshot != "record" && !editableRecords)))
+            throw std::runtime_error("Expected a record source");
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
             state->route.size() < 2 || (operation && !devices && !records && !state->isInternalServices(state->route.back())) ||
@@ -89,8 +95,8 @@ struct RemoteView::State final : RemotePanels {
             if (previous->session != session || previous->destination != destination ||
                 previous->principal != principal || !previous->scope())
                 throw std::logic_error("Cannot reload a stale view");
-            if (previous->snapshot.has_value() != wantsSnapshot)
-                throw std::runtime_error("Cannot change a snapshot during reload");
+            if (previous->snapshot.has_value() != wantsSnapshot || bool(previous->recordForm) != editableRecords)
+                throw std::runtime_error("Cannot change a data source during reload");
         }
         if (!operation) {
             menuSite = connectedRemoteComputerKind(game, *state);
@@ -101,6 +107,10 @@ struct RemoteView::State final : RemotePanels {
                 !game.permitsRemote(RemoteOperation::AdministerHost))
                 throw std::logic_error("Administration requires current administrator access");
             if (view.collection != "operations" || branch.open) throw std::runtime_error("Expected a service menu");
+            return;
+        }
+        if (editableRecords) {
+            formCollection = std::move(view.collection);
             return;
         }
         if (branch.open) {
@@ -130,6 +140,7 @@ struct RemoteView::State final : RemotePanels {
     bool scope() const {
         const auto *state = session->state();
         if (!state || !state->bootComplete || !state->connected || (rows && !rows->available()) ||
+            (recordForm && !recordForm->available()) ||
             session->revision() != revision || state->route != route || state->profile.registration != registration)
             return false;
         if (lan) {
@@ -141,9 +152,9 @@ struct RemoteView::State final : RemotePanels {
         return session->remoteAccessEpoch() == access && active && *active == principal;
     }
     bool current() const {
-        return scope() && frame && std::ranges::all_of(frame->registrations(), [&](const auto &b) {
-                   return buttons->contains(b);
-               });
+        if (!scope() || (!frame && !form)) return false;
+        const auto &controls = form ? form->registrations() : frame->registrations();
+        return std::ranges::all_of(controls, [&](const auto &b) { return buttons->contains(b); });
     }
     bool interactive() const { return started && !returning && current() && !messages->visible(); }
     Button::Callback hover(std::uint64_t token) {
@@ -302,6 +313,51 @@ struct RemoteView::State final : RemotePanels {
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
 
+    void prepareForm(std::string state, const State *previous = nullptr) {
+        if (!scope() || !session->permitsRemote(RemoteOperation::ReadRecords))
+            throw std::logic_error("Editable form access is stale");
+        const auto token = nextToken();
+        auto data = std::make_unique<RemoteRecordForm>(*renderer, shared, *buttons, *messages, *session,
+                                                       previous ? previous->recordForm.get() : nullptr);
+        ViewForm::Model model{std::string(routeName(destination, branch.name)), route.back(), {}, {}, now};
+        model.collection = formCollection;
+        model.initialPage = state;
+        ViewList::Model layout{0, false, false, {}, {}};
+        layout.layout = ViewList::Layout::Form;
+        data->configure(state, model, layout);
+
+        std::optional<std::string> focus;
+        if (previous) {
+            const auto &old = *previous->form;
+            for (auto &editor : model.editors) {
+                if (std::ranges::find(old.model().editors, editor.role, &ViewForm::Editor::role) ==
+                    old.model().editors.end()) continue;
+                const auto &field = old.field(editor.role);
+                if (editor.retainOnReload && !editor.password) editor.initial = field->caption;
+                if (buttons->highlighted() == field) focus = editor.role;
+            }
+        }
+
+        ButtonManager::Replacement replacement(*buttons, form ? form->registrations()
+                                                               : std::vector<std::shared_ptr<Button>>{});
+        auto next = std::make_shared<ViewForm>(*renderer, shared, shared.content, *buttons, *messages,
+            std::move(model), [weak = self, token](const ViewForm::Event &event) {
+                if (auto owner = weak.lock()) owner->dispatch(event.input, token, 0, event.repeated);
+            }, std::vector<ScriptHostFunction>{}, std::move(layout));
+        data->prepare(*next, state, form.get());
+        next->draw();
+        auto nextFocus = focus ? next->field(*focus) : nullptr;
+        const bool transitioned = bool(form);
+        observation = next->observation();
+        form = std::move(next);
+        recordForm = std::move(data);
+        reloadFocus = std::move(nextFocus);
+        page = std::move(state);
+        generation = token;
+        revealTasks = transitioned;
+        replacement.commit(previous ? Interaction::Retain : Interaction::Reset);
+    }
+
     void dispatchSnapshot(const ViewCommand &command) {
         if (command.name == "browse") {
             auto candidate = snapshot->browse(*session, command.argument);
@@ -320,6 +376,8 @@ struct RemoteView::State final : RemotePanels {
     bool dispatch(const Engine::Input &input, std::uint64_t token, int value = 0, bool repeated = false) {
         if (token != generation || !interactive()) return false;
         const bool refresh = rows && input.kind == "action" && input.key == "refresh";
+        // A successful form transition replaces the callback's owning view.
+        const auto activeForm = form;
         try {
             const auto event = GameEntry::handle(shared.content, routeName(destination, branch.name), input, repeated);
             if (event.empty()) return false;
@@ -330,6 +388,19 @@ struct RemoteView::State final : RemotePanels {
             }
             if (snapshot) snapshot->arguments(args);
             auto [next, command] = handleView(shared.content, target, args);
+            if (recordForm) {
+                if (next == "closed") returning = true;
+                else if (command) {
+                    if (page == "search") throw std::runtime_error("Edit command requires a result form");
+                    recordForm->apply(*activeForm, *command, now, [this, token] {
+                        return token == generation && current();
+                    });
+                } else if (!next.empty() && next != page) {
+                    prepareForm(std::move(next));
+                    return true;
+                }
+                return !next.empty() || command.has_value();
+            }
             if (command) {
                 request.reset();
                 if (parent && command->name == "close" && command->argument.empty()) {
@@ -357,7 +428,8 @@ struct RemoteView::State final : RemotePanels {
                 prepare(std::move(next));
             }
         } catch (const std::exception &why) {
-            failure(why);
+            if (recordForm) error = "Editable record form action failed";
+            else failure(why);
             if (refresh) return false;
         }
         return true;
@@ -380,6 +452,11 @@ RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, destination, std::move(route),
                                      previous ? previous->_state.get() : nullptr, std::move(checkout), std::move(branch), login)) {
     _state->self = _state;
+    if (!_state->formCollection.empty()) {
+        _state->prepareForm(previous ? previous->_state->page : _state->initial(),
+                            previous ? previous->_state.get() : nullptr);
+        return;
+    }
     if (std::holds_alternative<RemoteMenu>(destination)) {
         _state->prepareMenu(*session.state(), login);
         return;
@@ -417,23 +494,40 @@ void RemoteView::start() noexcept {
     if (std::holds_alternative<RemoteMenu>(_state->destination)) _state->access = _state->session->remoteAccessEpoch();
     _state->started = true;
 }
+bool RemoteView::editableForm() const { return bool(_state->form); }
+void RemoteView::restoreFocus() {
+    if (_state->reloadFocus) _state->buttons->highlight(std::exchange(_state->reloadFocus, {}));
+}
+bool RemoteView::takeTaskRevealRequest() { return std::exchange(_state->revealTasks, false); }
+
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.interactive()) return false;
+    if (auto form = s.form; form && form->input() && form->input()->event(event)) return true;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
         return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation, 0, event.key.repeat);
     if (s.world() && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
         event.button.button == SDL_BUTTON_LEFT)
         s.world()->pointer(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
-    auto frame = s.frame;
-    frame->event(event);
+    if (auto frame = s.frame) frame->event(event);
     return false;
 }
 void RemoteView::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.started || !s.current() || s.failed || (s.rows && s.rows->suspended())) return;
+    if (s.recordForm) {
+        if (s.returning) return;
+        try {
+            s.form->update(now);
+            const auto token = s.generation;
+            s.recordForm->update(*s.form, now, [&s, token] { return token == s.generation && s.current(); });
+        } catch (const std::exception &) {
+            s.error = "Editable record form update failed";
+        }
+        return;
+    }
     try {
         if (s.frame->queued() && !s.frame->animating()) return s.prepare(s.page);
         s.frame->update(now);
@@ -456,9 +550,13 @@ void RemoteView::update(std::uint32_t now) {
     }
 }
 void RemoteView::draw() {
-    if (_state->current()) _state->frame->draw();
+    if (!_state->current()) return;
+    if (_state->form) _state->form->draw();
+    else _state->frame->draw();
 }
 bool RemoteView::animating() const {
+    if (_state->form)
+        return !_state->returning && _state->current() && (_state->form->animating() || _state->recordForm->scanning());
     if (_state->rows && _state->rows->suspended()) return false;
     return !_state->failed && _state->current() && (_state->frame->animating() || _state->frame->queued());
 }
@@ -488,6 +586,7 @@ std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
 }
 std::optional<std::string> RemoteView::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> RemoteView::registrations() const {
+    if (_state->form) return _state->form->registrations();
     return _state->frame ? _state->frame->registrations() : std::vector<std::shared_ptr<Button>>{};
 }
 } // namespace HackerElite

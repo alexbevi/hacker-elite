@@ -50,9 +50,10 @@ struct Form {
 
     Form(const ContentSet &views, std::string_view name, std::string_view collection, std::string_view label,
          const std::string &role = "form", std::string_view snapshot = {},
-         std::vector<ScriptHostFunction> openBindings = {})
+         std::vector<ScriptHostFunction> openBindings = {}, std::string_view initialPage = {})
         : content(views), operation(name), target(formTarget(content, operation, collection, label, snapshot)),
-          page(content.invokeView(target, "open", {}, std::move(openBindings))) {
+          page(initialPage.empty() ? content.invokeView(target, "open", {}, std::move(openBindings))
+                                   : std::string(initialPage)) {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
         observation = observe(content, operation, role);
     }

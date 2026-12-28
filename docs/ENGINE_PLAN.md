@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Retire the Criminal Records controller.**
-Host editable record views in the shared remote form path. Give that path
-captured record commands, focused input and timed updates so it can replace
-the dedicated controller. A failed edit or reload must retain the live record,
-draft and pending queue.
+**Move Academic and Social Security records into shared remote forms.**
+Reuse the editor and timed update path from Criminal Records. Verify that
+search, photos and qualification edits preserve each database's distinct
+cursor and access rules through navigation and save restore.
 
 ## Desktop and core simulation priorities
 

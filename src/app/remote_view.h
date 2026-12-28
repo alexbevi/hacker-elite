@@ -58,6 +58,9 @@ class RemoteView final : public RemotePageInput {
     std::optional<RemoteTransition> takeTransition();
     const RemoteBranch &branch() const;
     void start() noexcept;
+    bool editableForm() const;
+    void restoreFocus();
+    bool takeTaskRevealRequest();
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;

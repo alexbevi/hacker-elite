@@ -48,7 +48,7 @@ local function record(can_edit, can_arrest)
     button("criminal_close", "record.done", "close", 30, 355, 128)
 end
 
-local function compose(state, address, initial, count, selected, changed, page, computer, can_edit, can_arrest)
+local function compose(page, address, initial, count, selected, changed, computer, can_edit, can_arrest)
     local heading = page == "search" and "dialogscreen" or "criminalscreen"
     host.string_arg("computer", computer)
     host.text(heading .. "_maintitle", host.format(prefix .. "title"), "title", 80, 60, 350, 25, "", "")

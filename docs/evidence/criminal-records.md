@@ -179,13 +179,11 @@ width and draws DefaultText at x+10,y+10 with 15-pixel line steps, clipping
 overflow and retaining the TextBorder. The new input uses the same border.
 These exact-program reads use analyzed revision 1792877132011:770c9b27:4.
 
-The standalone [CriminalRecordPage](../../src/app/criminal_record_page.h) maps
-these presentation contracts to C++ and the remote.criminal.* catalog IDs.
-Its view/input preflight surrounds the checked edit kernel without adding Lua
-UI hosts or saved state. Requiring the original registrations and captured bank
-is a standalone stale-view guard. The integer frame-clock bridge and Unicode
-layout are explicit adaptations described in the
-[controller contract](../content/records.md#criminal-record-presentation).
+The standalone [remote form](../content/records.md#criminal-record-presentation)
+maps these presentation contracts to the pack view and remote.criminal.* catalog
+IDs. Requiring the original registrations and captured bank is a standalone
+stale-view guard. The integer frame-clock bridge and Unicode layout are explicit
+adaptations.
 The [UI check](../../tests/criminal_record_page.py) covers native scan/cursor and
 Add/Clear differences, real installed Proxy work, custom permissions/text,
 rollback, retired controls, clipping pixels and disconnected saved views without

@@ -1238,9 +1238,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     case Console:
         current = connected() && _remotePage.get<ConsolePage>();
         break;
-    case Criminal:
-        current = connected() && _remotePage.get<CriminalRecordPage>() && destination() == Destination::Criminal;
-        break;
     case Academic:
     case SocialSecurity:
         current = connected() && _remotePage.get<PersonRecordPage>() && destination() == (action == Academic ? Destination::Academic : Destination::SocialSecurity);
@@ -1939,7 +1936,6 @@ std::string_view Desktop::ActiveRemotePage::kind() const {
         else if constexpr (std::is_same_v<Page, LogScreenPage>) return "log-screen";
         else if constexpr (std::is_same_v<Page, ConsolePage>) return "console";
         else if constexpr (std::is_same_v<Page, PersonRecordPage>) return "person-record";
-        else if constexpr (std::is_same_v<Page, CriminalRecordPage>) return "criminal-record";
         else if constexpr (std::is_same_v<Page, StockMarketPage>) return "stock-market";
         else if constexpr (std::is_same_v<Page, DialogForm>) return "bank-transfer";
         else if constexpr (std::is_same_v<Page, HighSecurityPage>) return "challenges";
@@ -1989,7 +1985,8 @@ Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(con
     if (!page)
         return EventResult::Unhandled;
 
-    const auto handled = get<CriminalRecordPage>() ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
+    const auto *view = get<RemoteView>();
+    const auto handled = view && view->editableForm() ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
     return page->event(event, now) ? handled : EventResult::Unhandled;
 }
 bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter) {
@@ -2499,8 +2496,10 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     replacement.publish(std::move(next));
 }
 void Desktop::installRecords(std::uint32_t now, std::string_view operation) {
-    if (destination() == Destination::BankPublic || destination() == Destination::CompanyInternal) {
-        if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = {std::string(operation), {}}}))
+    const auto site = destination();
+    if (site == Destination::BankPublic || site == Destination::CompanyInternal || site == Destination::Criminal) {
+        const auto route = site == Destination::Criminal ? "criminal.records" : operation;
+        if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = {std::string(route), {}}}))
             throw std::runtime_error("No record browser registered");
         return;
     }
@@ -2512,23 +2511,14 @@ void Desktop::installRecords(std::uint32_t now, std::string_view operation) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    std::unique_ptr<CriminalRecordPage> criminal;
-    std::unique_ptr<PersonRecordPage> next;
-    if (destination()==Destination::Criminal) {
-        criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
-            selectedView(CriminalRecordPage::operation));
-        criminal->draw();
-    } else {
-        next=std::make_unique<PersonRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-            destination()==Destination::SocialSecurity?PersonRecordKind::SocialSecurity:PersonRecordKind::Academic,now,
-            destination()==Destination::SocialSecurity?_socialScanTick:_academicScanTick);
-        next->draw();
-    }
+    auto next = std::make_unique<PersonRecordPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        site == Destination::SocialSecurity ? PersonRecordKind::SocialSecurity : PersonRecordKind::Academic,
+        now, site == Destination::SocialSecurity ? _socialScanTick : _academicScanTick);
+    next->draw();
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote();
-    if (criminal) _remotePage.install(std::move(criminal)).start();
-    else _remotePage.install(std::move(next)).start();
+    _remotePage.install(std::move(next)).start();
     commitRemotePage(replacement);
 }
 void Desktop::installStockQuotes() {
@@ -2634,7 +2624,8 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     else if (transition && transition->preview) next->publishWorld(*transition->preview, transition->publish);
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
-    replacement.publish(std::move(next), previous ? "reload" : "navigation");
+    replacement.publish(std::move(next), candidate ? "reload" : "navigation");
+    if (candidate) _remotePage.get<RemoteView>()->restoreFocus();
     if (notifications) _notifications->publishChange(*notifications);
     if (candidate) accepted = std::move(candidate);
     return true;
@@ -2771,8 +2762,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::operation());
-        } else if (auto *records = _remotePage.get<CriminalRecordPage>()) {
-            reload(*records, CriminalRecordPage::operation);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::operation);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -3445,6 +3434,7 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
             }
         }},
         {"view-return", [](Desktop &d, std::uint32_t now) {
+            if (d._remotePage.take(&RemoteView::takeTaskRevealRequest)) d._attachTaskViews = true;
             if (d._remotePage.take(&RemoteView::takeMenuRequest))
                 d.request(RemoteMenuReturn::View, now);
         }},
@@ -3458,16 +3448,6 @@ void Desktop::prepareRemoteRequestOrder(const ContentSet &content) {
                     d.record("desktop.remote.transition", error.what());
                     d._viewFailure = true;
                 }
-            }
-        }},
-        {"criminal-records", [](Desktop &d, std::uint32_t now) {
-            if (auto *records = d._remotePage.get<CriminalRecordPage>()) {
-                if (auto error = records->takeError()) {
-                    d.record("desktop.criminal-records", *error);
-                    d._fileFailure = true;
-                }
-                if (records->takeTaskRevealRequest()) d._attachTaskViews = true;
-                if (records->takeMenuRequest()) d.request(RemoteMenuReturn::Criminal, now);
             }
         }},
         {"person-records", [](Desktop &d, std::uint32_t now) {

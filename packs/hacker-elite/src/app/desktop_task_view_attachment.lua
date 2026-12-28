@@ -5,7 +5,6 @@ local navigation_attachments = {
   ["remote-computer"] = true,
   password = true,
   ["voice-analysis"] = true,
-  ["criminal-record"] = true,
   ["person-record"] = true,
 }
 

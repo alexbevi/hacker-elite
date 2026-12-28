@@ -72,7 +72,7 @@ return {
 local value = "hacker-elite:remote.criminal.value"
 return {
     open = function() return "test-record" end,
-    compose = function(_, _, _, _, _, _, page)
+    compose = function(page)
         assert(page == "record")
         host.surface("criminal_photo", 440, 130, 128, 160, "", "")
         host.string_arg("value", "")
