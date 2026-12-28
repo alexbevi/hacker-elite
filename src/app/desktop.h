@@ -359,6 +359,7 @@ private:
                             std::span<const PlotMailDelivery> mailDeliveries, const std::function<void()> &accept);
     void serviceSecurity();
     void serviceRevelationRelease();
+    bool publishRevelationRelease();
     void serviceDeferredCampaignTasks();
     void serviceCampaignTask(const TaskRecord &task, bool afterTick);
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);

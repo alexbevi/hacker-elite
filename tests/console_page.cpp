@@ -1368,20 +1368,29 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
         if (count == 20) {
             auto originalSelection = std::move(fixture.shared->content);
             struct ReleaseCase {
+                const char *name;
                 const char *outbreak;
                 const char *feedback;
                 bool emits;
-                bool invalid;
+                bool startsTask;
+                unsigned cues;
+                std::string_view diagnostic{};
             };
             for (const auto &test : {
-                    ReleaseCase{"outbreak-release", "campaign-feedback", true, false},
-                    ReleaseCase{"outbreak-silent", "campaign-feedback", false, false},
-                    ReleaseCase{"outbreak-release", "invalid-campaign-feedback", true, true},
+                    ReleaseCase{"valid", "outbreak-release", "campaign-feedback", true, true, 1},
+                    ReleaseCase{"silent", "outbreak-silent", "campaign-feedback", false, false, 0},
+                    ReleaseCase{"invalid-feedback", "outbreak-release", "invalid-campaign-feedback", true, true, 0,
+                                "fixture rejected automatic release feedback"},
+                    ReleaseCase{"failed-registration", "outbreak-release", "campaign-feedback", true, false, 0,
+                                "Revelation release has no campaign version"},
+                    ReleaseCase{"extra-release", "outbreak-release", "campaign-feedback", true, true, 1,
+                                "desktop-revelation-releases: Revelation release dispatch failed"},
                 }) {
-                fixture.shared->content = std::make_unique<const ContentSet>(
-                    ContentSet::load({base, root / test.outbreak, root / test.feedback}, &fixture.shared->data));
+                std::vector<fs::path> packs{base, root / test.outbreak, root / test.feedback};
+                if (std::string_view(test.name) == "extra-release") packs.push_back(root / "extra-release");
+                fixture.shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &fixture.shared->data));
                 const auto &selected = *fixture.shared->content;
-                const auto dir = root / (std::string(test.outbreak) + "-" + test.feedback + "-profile");
+                const auto dir = root / (std::string(test.name) + "-release-profile");
                 fs::copy(fixture.home, dir, fs::copy_options::recursive);
                 const SessionStorage selectedStorage(dir);
                 auto checkpoint = launched;
@@ -1395,13 +1404,14 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 view.takeSoundCommands();
                 auto command = prepareInfection(custom, target, selected);
                 custom.commitConsole(command);
+                if (test.emits && !test.startsTask) custom.state()->campaignPrograms->erase("revelation");
                 view.update(now + 1);
                 const auto diagnostic = view.takeError();
-                require(test.invalid ? diagnostic && diagnostic->find("fixture rejected automatic release feedback") !=
-                                                          std::string::npos : !diagnostic,
-                        "Unexpected campaign feedback diagnostic");
-                require(releaseCues(view, .60f) == (test.emits && !test.invalid ? 1 : 0) &&
-                            bool(custom.tasks()->first("Revelation")) == test.emits &&
+                require(test.diagnostic.empty() ? !diagnostic :
+                            diagnostic && diagnostic->find(test.diagnostic) != std::string::npos,
+                        "Unexpected campaign release diagnostic");
+                require(releaseCues(view, .60f) == test.cues &&
+                            std::ranges::count(custom.tasks()->snapshot(), "Revelation", &TaskRecord::title) == test.startsTask &&
                             std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
                                 return event.plotScene() == PlotScene{5, test.emits ? 5u : 7u} && event.date == deadline;
                             }),
@@ -1437,11 +1447,19 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                     "The release required an ARC affiliation or a GrandTour assignment");
             auto second = prepareInfection(outbreak, "30.50.60.21", content);
             outbreak.commitConsole(second);
-            require(outbreak.takeRevelationReleases() == 2 && outbreak.takeRevelationReleases() == 0 &&
-                        std::ranges::count_if(pending.worldSchedule->events, [&](const auto &event) {
-                            return victoryEvent(event) && event.date == deadline;
-                        }) == 2,
-                    "Two committed releases at the same deadline collapsed or replayed");
+            {
+                Desktop releaseView(renderer, *fixture.shared, outbreak, pending, now, Desktop::Entry::Restored);
+                releaseView.start(now);
+                releaseView.takeSoundCommands();
+                releaseView.update(now + 1);
+                require(!releaseView.takeError() && releaseCues(releaseView) == 2 &&
+                            std::ranges::count(outbreak.tasks()->snapshot(), "Revelation", &TaskRecord::title) == 2 &&
+                            outbreak.takeRevelationReleases() == 0 &&
+                            std::ranges::count_if(pending.worldSchedule->events, [&](const auto &event) {
+                                return victoryEvent(event) && event.date == deadline;
+                            }) == 2,
+                        "Two committed releases at the same deadline collapsed or replayed");
+            }
             outbreak.save(unalignedStorage, content);
             auto savedRelease = prepareSession(unalignedStorage, content, pending.profile, {}, {}, nullptr,
                                                fixture.shared->resources->reader());

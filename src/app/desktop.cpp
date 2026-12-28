@@ -4315,30 +4315,56 @@ std::string_view faithFeedbackEvent(FaithOutcome outcome) {
 }
 }
 
-void Desktop::serviceRevelationRelease() {
-    if (!live()) return;
-    const auto releases = _session->takeRevelationReleases();
-    if (_session->state()->obituary) return;
-    for (std::size_t i = 0; i < releases; ++i) {
-        try {
-            auto feedback = campaignFeedback(*_shared, "revelation-release");
-            if (feedback.cue) _sounds.stage(std::move(*feedback.cue));
-            _sounds.preparePublication();
-        } catch (const std::exception &error) {
-            _sounds.discardStaged();
-            record("desktop.campaign-feedback", error.what());
-            _viewFailure = true;
-        }
-        try {
-            _session->startRevelationRelease(_taskClock ? _taskClock() : _now);
-            _sounds.publish();
-        } catch (const std::exception &error) {
-            _sounds.discardStaged();
-            record("desktop.revelation-release", error.what());
-            break;
-        }
+bool Desktop::publishRevelationRelease() {
+    try {
+        auto feedback = campaignFeedback(*_shared, "revelation-release");
+        if (feedback.cue) _sounds.stage(std::move(*feedback.cue));
+        _sounds.preparePublication();
+    } catch (const std::exception &error) {
+        _sounds.discardStaged();
+        record("desktop.campaign-feedback", error.what());
+        _viewFailure = true;
+    }
+    try {
+        _session->startRevelationRelease(_taskClock ? _taskClock() : _now);
+        _sounds.publish();
+        return true;
+    } catch (const std::exception &error) {
+        _sounds.discardStaged();
+        record("desktop.revelation-release", error.what());
+        return false;
     }
 }
+
+void Desktop::serviceRevelationRelease() {
+    if (!live()) return;
+    auto pending = _session->takeRevelationReleases();
+    if (!pending) return;
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:desktop-revelation-releases";
+    const bool terminal = bool(_session->state()->obituary);
+    const std::array<ScriptValue, 2> args{std::int64_t(pending), terminal};
+    try {
+        auto view = _shared->content->activateView(target, {
+            {"start_next", {}, Boolean, [&](auto) -> ScriptValue {
+                if (!pending || terminal || !live())
+                    throw std::logic_error("No authorized Revelation release");
+                --pending;
+                if (publishRevelationRelease()) return true;
+                pending = 0;
+                return false;
+            }},
+        });
+        const auto result = std::get<std::string>(view->invoke("handle", args));
+        if (result != "handled" || (pending && !terminal))
+            throw std::runtime_error("Incomplete Revelation release dispatch");
+    } catch (const std::exception &) {
+        record(target, "Revelation release dispatch failed");
+        _viewFailure = true;
+    }
+}
+
 void Desktop::serviceDeferredCampaignTasks() {
     auto *tasks = live() ? _session->tasks() : nullptr;
     if (!tasks || !_session->hasPendingCampaignTasks() || !tasks->active()) return;

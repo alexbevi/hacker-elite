@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move deferred Revelation release sequencing into Lua.**
-Drive accepted [release requests](content/tasks.md#revelation-release) from a
-pack policy. Preserve request order, terminal suppression and the distinction
-between a rejected presentation cue and a failed task registration. Verify
-that only a registered release publishes its cue.
+**Move the automatic Revelation task launch definition into Lua.**
+Let pack data select the saved campaign program version and task identity
+for a committed [release](content/tasks.md#revelation-release). Keep task
+registration and live-session checks in the host. Verify that the automatic
+launch uses the saved version and that a failed launch publishes no cue.
 
 ## Desktop and core simulation priorities
 

@@ -68,6 +68,17 @@ end
 return {open = empty, compose = empty, handle = handle}
 """, encoding="utf-8")
 
+        extra_release = view_pack(root, model["version"], "extra-release", "desktop-revelation-releases")
+        (extra_release / "layout.lua").write_text("""
+local function handle(pending, terminal)
+    assert(pending == 1 and not terminal)
+    assert(host.start_next())
+    host.start_next()
+    return "handled"
+end
+return {handle = handle}
+""", encoding="utf-8")
+
         for name, enabled in (("outbreak-release", True), ("outbreak-silent", False)):
             pack = root / name
             manifest = gameplay_pack(pack)

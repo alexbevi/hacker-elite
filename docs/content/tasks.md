@@ -349,11 +349,21 @@ no release. The committed outcomes are transient and are cleared when the
 session is replaced or restored. Equal deadlines can publish separate
 outcomes.
 
-Desktop consumes each committed release, starts a transient Revelation task
-at the saved campaign version and selects its CPU row. The bundled
+The selected
+[release dispatcher](../../packs/hacker-elite/src/app/desktop_revelation_releases.lua)
+receives `handle(pending, terminal)` for a nonempty batch of committed
+requests and returns `"handled"`. Call `host.start_next()` once per request
+while nonterminal. Stop when it returns false. This discards the remainder
+of the batch after a registration failure. The host rejects starts outside
+the accepted batch or after the session ends. A failed dispatcher reports
+an error and discards unstarted requests. Published tasks stay active.
+
+Each checked start registers a transient Revelation task at the saved
+campaign version and selects its CPU row. The bundled
 [campaign feedback view](#campaign-task-feedback) chooses
-`sounds/revelation.wav` for the automatic release. Other scheduled scenes do
-not start a task.
+`sounds/revelation.wav` for the automatic release. The cue is staged before
+registration and published upon success. If cue selection fails, registration
+still runs. Other scheduled scenes do not start a task.
 The CPU label uses `hacker-elite:revelation-release.ui.task.title`.
 The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
