@@ -417,17 +417,26 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::vector<Request> requests;
     std::set<std::string, std::less<>> seededEvents;
+    struct ScheduleId {
+        std::string_view owner, name;
+    };
+    const auto providerOwner = std::string_view(selected.provider).substr(0, selected.provider.find(':'));
+    const auto resolveScheduleId = [&](std::string_view id) -> std::optional<ScheduleId> {
+        const auto separator = id.find(':');
+        const auto owner = separator == id.npos ? baseOwner : id.substr(0, separator);
+        const auto name = separator == id.npos ? id : id.substr(separator + 1);
+        if ((owner != baseOwner && owner != providerOwner) || name.empty() || name.find(':') != name.npos)
+            return {};
+        return ScheduleId{owner, name};
+    };
     struct SeedTarget {
         std::string_view owner, name;
         std::string handler;
     };
-    const auto providerOwner = std::string_view(selected.provider).substr(0, selected.provider.find(':'));
     const auto missingStateless = [&](std::string_view id) -> std::optional<SeedTarget> {
-        const auto separator = id.find(':');
-        const auto owner = separator == id.npos ? baseOwner : id.substr(0, separator);
-        const auto name = separator == id.npos ? id : id.substr(separator + 1);
-        if (!seedsStateless || (owner != baseOwner && owner != providerOwner) || !validStateKey(name))
-            return {};
+        const auto resolved = resolveScheduleId(id);
+        if (!seedsStateless || !resolved || !validStateKey(resolved->name)) return {};
+        const auto [owner, name] = *resolved;
         if (owner == baseOwner) {
             const auto event = findEvent(name);
             if (event != events.end() && !usesStatelessSeed(*event)) return {};
@@ -488,7 +497,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, bool initializesPhase) -> ScriptValue {
             verifyPhase();
-            const auto target = "hacker-elite:" + std::get<std::string>(args[0]);
+            const auto id = resolveScheduleId(std::get<std::string>(args[0]));
+            if (!id) throw std::runtime_error("Unavailable opening cadence");
+            const auto target = std::string(id->owner) + ":" + std::string(id->name);
             try {
                 return eventCadence(content, target, state.date, std::get<bool>(args[1]),
                                     supportsCalendarCadence, initializesPhase, cancellation);

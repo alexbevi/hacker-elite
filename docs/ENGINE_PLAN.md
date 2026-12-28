@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let the opening schedule select qualified cadence rules.**
-Allow replacement schedules to ask for deadlines from their own declared
-cadence behaviors. Preserve phase flags, the base calendar contract and
-ownership checks. Verify the chosen deadline through save, restore and dispatch.
+**Let replacement event handlers select their own recurring cadence.**
+Keep bare cadence names scoped to the saved event's owner. Allow an explicit
+behavior ID from the selected replacement provider and verify a replacement
+successor's deadline across restore. Keep foreign cadence rules unavailable.
 
 ## Desktop and core simulation priorities
 

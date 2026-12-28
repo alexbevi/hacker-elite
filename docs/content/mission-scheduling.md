@@ -115,10 +115,13 @@ fine phase. Registration order determines insertion order on the private queue.
 Cancellation, a failed provider or a queue without interest discards the candidate.
 
 Providers declaring `world-schedule-stateless-v1` can also seed a missing
-stateless base-pack event. `host.event_deadline(behavior, initial)` invokes
-the selected base-pack behavior's `next_deadline(date, initial)` with the
-opening date and no effect bindings. It must return a nonzero uint32 date.
-An initial deadline may equal the opening date. A later phase must advance.
+stateless event. `host.event_deadline(behavior, initial)` invokes the
+selected behavior's `next_deadline(date, initial)` using the opening date,
+with no effect bindings. Both `host.event_deadline` and `host.event_initial_date`
+accept a bare base-pack behavior name or a `pack-id:behavior` from the base pack
+or the selected schedule provider's pack. A cadence must return a nonzero
+uint32 date. An initial deadline may equal the opening date with the
+two-argument signature. A later or calendar deadline must advance.
 `host.seed_event(name, payload, date)` stages the named event for a positive
 date at or after opening. A bare name refers to `hacker-elite`. Both
 `host.missing` and `host.seed_event` accept `pack-id:event-name` for the base

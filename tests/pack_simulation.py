@@ -482,10 +482,37 @@ def qualified_schedule_events(root):
     owner = "qualified-schedule"
     foreign = opening_pack(root / "other-opening-owner", "other-opening-owner", "")
     pack = opening_pack(root / owner, owner, "")
+    cadence = {
+        "script": "cadence.lua",
+        "state_schema": None,
+        "exports": {
+            "next_deadline": {"function": "next_deadline", "arguments": ["integer"] * 4 + ["boolean"],
+                              "result": "integer"},
+            "initialize": {"function": "initialize", "arguments": ["integer", "boolean"], "result": "integer"},
+        },
+    }
+    cadence_source = """
+        local function next_deadline(date, year, month, day, initial)
+          local midnight = host.date(year, month, day, 0, 0, 0)
+          assert(midnight <= date and date < midnight + 86400)
+          return date + (initial and 95 or 180)
+        end
+        local function initialize(date, initial)
+          return initial and date + 95 or 0
+        end
+        return {next_deadline = next_deadline, initialize = initialize}
+    """
+    for folder in (foreign, pack):
+        path = folder / "manifest.json"
+        provider = json.loads(path.read_text())
+        provider["behaviors"]["cadence"] = cadence
+        path.write_text(json.dumps(provider))
+        (folder / "cadence.lua").write_text(cadence_source)
+
     manifest_path = pack / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     manifest["requires"].remove("pack-opening-events-v1")
-    manifest["requires"].extend(["world-schedule-facts-v1", "world-schedule-deadlines-v1"])
+    manifest["requires"].extend(["world-schedule-facts-v1", "world-schedule-deadlines-v1", "pack-event-cadence-v1"])
     manifest["requires"].extend(f"world-schedule-stateless-v{n}" for n in range(1, 9))
     del manifest["behaviors"]["opening-events"]
     manifest["behaviors"]["schedule"] = {
@@ -498,7 +525,11 @@ def qualified_schedule_events(root):
     manifest["behaviors"]["events.mission-due-check"] = {
         **manifest["behaviors"]["events.offer-expiry"], "script": "fine-name.lua",
     }
-    (pack / "fine-name.lua").write_text((pack / "pulse.lua").read_text())
+    event_script = pack / "pulse.lua"
+    original_handler = event_script.read_text()
+    (pack / "fine-name.lua").write_text(original_handler)
+    event_script.write_text(original_handler.replace(
+        "host.reschedule(deadline + 180)", 'host.reschedule(host.event_deadline("cadence"))'))
     manifest_path.write_text(json.dumps(manifest))
 
     interest = """
@@ -511,7 +542,11 @@ def qualified_schedule_events(root):
     body = """
         assert(not host.missing("other-opening-owner:pulse"))
         if not host.fact("new-world") then return nil end
-        local deadline = host.date() + 60
+        local initial = host.fact("new-world")
+        local cadence = "qualified-schedule:cadence"
+        local deadline = host.event_deadline(cadence, initial)
+        assert(host.event_initial_date(cadence, initial) == deadline)
+        assert(host.event_initial_date(cadence, false) == 0)
         host.seed_event("offer-expiry", "", deadline)
         assert(not host.missing("hacker-elite:offer-expiry"))
         assert(host.missing("qualified-schedule:offer-expiry"))
@@ -533,7 +568,7 @@ def qualified_schedule_events(root):
         dict(owner=owner, name="offer-expiry", payload="repeat"),
         dict(owner=owner, name="mission-due-check", payload="once"),
     ]
-    deadline = latest(home)["state"]["date"] + 60
+    deadline = latest(home)["state"]["date"] + 95
     assert [event["date"] for event in new_events] == [deadline] * 3
     assert [event["sequence"] for event in new_events] == [2, 3, 4]
     assert "mission_due_enabled" not in queue
@@ -550,6 +585,8 @@ def qualified_schedule_events(root):
 
     for case, statement in (
         ("foreign", 'host.seed_event("other-opening-owner:pulse", "once", host.date())'),
+        ("foreign-cadence", 'host.event_deadline("other-opening-owner:cadence", true)'),
+        ("foreign-initial-date", 'host.event_initial_date("other-opening-owner:cadence", true)'),
         ("duplicate-alias", 'host.seed_event("loan-interest", "", host.interest_deadline())'),
         ("missing-handler", 'host.seed_event("qualified-schedule:missing", "once", host.date())'),
         ("invalid-payload", 'host.seed_event("qualified-schedule:offer-expiry", "invalid", host.date())'),
