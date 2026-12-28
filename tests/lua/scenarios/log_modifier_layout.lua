@@ -1,5 +1,31 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local function draft_check(suffix)
+  local panel = "logmodifier_editor" .. suffix
+  local editor = host.control(panel)
+  local fields = {"logmodifier_fromip" .. suffix, "logmodifier_data1" .. suffix, "logmodifier_type" .. suffix}
+  local original = {}
+  for _, id in ipairs(fields) do
+    original[id] = {control = host.control(id), text = host.caption(id)}
+  end
+  return function()
+    assert(host.control(panel) == editor)
+    for id, prior in pairs(original) do
+      assert(host.control(id) == prior.control and host.caption(id) == prior.text)
+    end
+  end
+end
+
+local function cycle(kind, labels)
+  assert(host.caption(kind) == "Connection routed")
+  for _, label in ipairs(labels) do
+    host.mouse(kind, true)
+    host.mouse(kind, false)
+    local current = host.caption(kind)
+    assert(current == label, "Unexpected log type after cycling: " .. current)
+  end
+end
+
 local function reload()
   local suffix = " " .. host.instance()
   local panel = "logmodifier_editor" .. suffix
@@ -7,33 +33,16 @@ local function reload()
   local submit = "logmodifier_commit" .. suffix
   local kind = "logmodifier_type" .. suffix
   local progress = "logmodifier_progress" .. suffix
-  local fields = {source, "logmodifier_data1" .. suffix, kind}
-  local original = {}
-  for _, id in ipairs(fields) do
-    original[id] = {control = host.control(id), text = host.caption(id)}
-  end
-  local editor = host.control(panel)
   local chrome = host.control(progress)
+  local draft_is_intact = draft_check(suffix)
 
-  local function draft_is_intact()
-    assert(host.control(panel) == editor)
-    for id, prior in pairs(original) do
-      assert(host.control(id) == prior.control and host.caption(id) == prior.text)
-    end
-  end
-
-  local function cycle(first, second)
-    assert(host.caption(kind) == "Connection routed")
-    for _, label in ipairs({first, second, "Deleted", "Other", "Action", "Connection established",
-                            "Connection closed", "Connection opened", "Connection routed"}) do
-      host.mouse(kind, true)
-      host.mouse(kind, false)
-      assert(host.caption(kind) == label)
-    end
+  local function cycle_forward(first, second)
+    cycle(kind, {first, second, "Deleted", "Other", "Action", "Connection established",
+                 "Connection closed", "Connection opened", "Connection routed"})
     draft_is_intact()
   end
 
-  cycle("Transfer sent", "Transfer received")
+  cycle_forward("Transfer sent", "Transfer received")
 
   local function reject(manifest, diagnostic)
     host.select_manifest("modifier-layout", manifest)
@@ -48,6 +57,7 @@ local function reload()
   reject("invalid", "Incomplete file editor layout")
   reject("missing-route", "Missing file editor caption route or recipe")
   reject("missing-caption-export", "declared export 'caption' is missing")
+  reject("incomplete-types", "Incomplete file editor type traversal")
   local caption = host.caption(progress)
 
   host.select_manifest("modifier-layout", "replacement")
@@ -60,7 +70,27 @@ local function reload()
   assert(host.bounds(panel, "w") == 300 and host.bounds(source, "x") == x + 90)
   assert(host.caption(submit) == "Apply draft")
   assert(host.rgb(x + 4, y + 4) == 0x23365a)
-  cycle("Transfer received", "Transfer sent")
+  cycle_forward("Transfer received", "Transfer sent")
+  return nil
+end
+
+local function reload_policies()
+  local suffix = " " .. host.instance()
+  local source = "logmodifier_fromip" .. suffix
+  local submit = "logmodifier_commit" .. suffix
+  local kind = "logmodifier_type" .. suffix
+  local progress = "logmodifier_progress" .. suffix
+  local draft_is_intact = draft_check(suffix)
+
+  host.select_manifest("modifier-layout", "reverse-types")
+  host.move(source)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  draft_is_intact()
+  cycle(kind, {"Connection opened", "Connection closed", "Connection established", "Action", "Other",
+               "Deleted", "Transfer sent", "Transfer received", "Connection routed"})
+  draft_is_intact()
+
   host.select_manifest("modifier-layout", "restricted-input")
   host.move(source)
   host.key("F5", false)
@@ -231,6 +261,7 @@ end
 
 return {
   reload = reload,
+  reload_policies = reload_policies,
   opening = opening,
   visibility = visibility,
   working = working,

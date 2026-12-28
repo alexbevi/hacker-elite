@@ -466,7 +466,14 @@ and checked submission.
 | `editor_panel(dx, dy, w, h, background, field, active, ink)` | Panel offset from the task title and four packed RGB colors. |
 | `editor_control(role, x, y, w, h)` | One rectangle for each of `from`, `data`, `type`, and `submit`, relative to the editor. |
 | `editor_label(role, x, baseline, width, key)` | Declare `from`, `details`, `to`, `type`, `type-value`, and `submit`. Supply qualified catalog keys or an empty key for the dynamic `type-value` label. |
-| `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. Next Type follows declaration order and wraps to the first entry. The boolean chooses whether the second field uses the `to` or `details` label. |
+| `editor_type(value, key, destination_label)` | Declare each type ID from −1 through 7 once. The boolean chooses whether the second field uses the `to` or `details` label. |
+
+The [editor type view](../../packs/hacker-elite/src/ui/tasks/log_modifier_editor_types.lua)
+receives all nine type IDs in layout declaration order through `compose`. It
+calls `host.next_type(current, successor)` once for each current ID and returns
+`"type-cycle"`. Both IDs must be declared types. The bundled view follows
+declaration order and wraps to the first entry. C++ validates the complete
+mapping before accepting the editor layout and uses it on each Next Type click.
 
 The [phase caption view](../../packs/hacker-elite/src/ui/tasks/log_modifier_phase_caption.lua)
 exports `caption(previous, phase, layout_recipe) -> string` and selects a
@@ -511,9 +518,9 @@ policy and preserves the draft for a later reload.
 
 Development reload can move, restyle or reorder the live form while preserving
 field values and the selected type ID. The next click follows the newly accepted
-order. Reload keeps the current caption. The next phase change uses the accepted
-route and preflights its caption before publishing the transition. A rejected
-replacement leaves the prior form and draft available.
+type mapping. Reload keeps the current caption. The next phase change uses the
+accepted route and preflights its caption before publishing the transition.
+A rejected replacement leaves the prior form and draft available.
 
 ### Live log tools
 

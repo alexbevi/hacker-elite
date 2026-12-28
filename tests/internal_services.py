@@ -351,6 +351,27 @@ return {caption = caption}
     invalid_caption_manifest["views"]["caption"]["script"] = "missing-caption-export.lua"
     write_json(modifier / "missing-caption-export.json", invalid_caption_manifest)
     (modifier / "missing-caption-export.lua").write_text("return {}", encoding="utf-8")
+    type_manifest = json.loads((modifier / "replacement.json").read_text())
+    reverse_types = """local function empty() return "" end
+local function compose(...)
+  local order = {...}
+  for index, current in ipairs(order) do
+    host.next_type(current, order[(index - 2) % #order + 1])
+  end
+  return "type-cycle"
+end
+return {open = empty, handle = empty, compose = compose}
+"""
+    for name, policy in (
+        ("reverse-types", reverse_types),
+        ("incomplete-types", reverse_types.replace("host.next_type(current, order[(index - 2) % #order + 1])",
+                                                    "if current ~= 5 then host.next_type(current, current) end")),
+    ):
+        type_manifest["views"]["editor-types"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:log-modifier-editor-types",
+        }
+        write_json(modifier / (name + ".json"), type_manifest)
+        (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
     editor_policy_manifest = json.loads((modifier / "replacement.json").read_text())
     for name, policy in (
         ("restricted-input", """

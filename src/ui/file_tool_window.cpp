@@ -306,6 +306,22 @@ struct EditorLayout {
     std::array<bool, 9> destinationLabel{};
     std::array<int, 9> nextType{};
     Rgb background{}, field{}, active{}, ink{};
+
+    void prepareTypeTraversal(const ContentSet &content, std::span<const ScriptValue> order) {
+        using enum ScriptKind;
+        constexpr int missing = -2;
+        nextType.fill(missing);
+        const auto result = content.invokeView("hacker-elite:log-modifier-editor-types", "compose", order, {
+            {"next_type", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                auto &next = nextType[ViewArguments::number(args[0], -1, 7) + 1];
+                if (next != missing) throw std::runtime_error("Duplicate file editor type successor");
+                next = ViewArguments::number(args[1], -1, 7);
+                return {};
+            }},
+        });
+        if (result != "type-cycle" || std::ranges::find(nextType, missing) != nextType.end())
+            throw std::runtime_error("Incomplete file editor type traversal");
+    }
 };
 
 struct FileToolLayout {
@@ -339,7 +355,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     using enum ScriptKind;
     using namespace ViewArguments;
     FileToolLayout layout;
-    std::vector<int> typeOrder;
+    std::vector<ScriptValue> typeOrder;
     const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
     std::vector<ScriptHostFunction> bindings{
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
@@ -448,7 +464,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
                 throw std::runtime_error("Invalid file editor type label");
             key = string(values[1]);
             layout.editor.destinationLabel[index] = std::get<bool>(values[2]);
-            typeOrder.push_back(type);
+            typeOrder.emplace_back(std::int64_t(type));
             return {};
         }},
     };
@@ -513,8 +529,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             !std::ranges::all_of(editor.labels, fits) ||
             std::ranges::any_of(editor.typeKeys, [](const auto &key) { return key.empty(); }))
             throw std::runtime_error("Incomplete file editor layout");
-        for (std::size_t i = 0; i < typeOrder.size(); ++i)
-            layout.editor.nextType[typeOrder[i] + 1] = typeOrder[(i + 1) % typeOrder.size()];
+        layout.editor.prepareTypeTraversal(content, typeOrder);
     }
     if (!layout.travel.complete(!defrag)) {
         FileToolTravel defaults;

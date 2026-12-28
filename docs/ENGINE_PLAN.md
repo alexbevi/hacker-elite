@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Log Modifier type traversal into Lua.**
-Let the editor choose the next type from its authored type list. Keep input
-focus, checked draft submission and catalog rendering in C++. Exercise type
-wrapping, replacement policy and draft retention on reload in the Lua scenario.
+**Move Log Modifier editor command routing into Lua.**
+Let the editor map normalized controls and Enter requests to checked draft
+commands. Preserve focus, IME completion, modal handling and commit ordering.
+Verify accepted and declined edits and draft retention in the Lua scenario.
 
 ## Desktop and core simulation priorities
 
