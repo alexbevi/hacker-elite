@@ -50,7 +50,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
          {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "alternate-analysis", "analysis-reload", "dictionary",
           "bypass-window-default", "bypass-window-replacement", "bypass-window-reload", "bypass-target-policy",
-          "bypass-window-placement-default", "bypass-window-placement-custom"}) {
+          "bypass-window-placement-default", "bypass-window-placement-custom", "bypass-window-motion"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const bool bypassWindows = test.starts_with("bypass-window-");
@@ -70,7 +70,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
             test == "overdraft" || test == "bad-fine-row" || test == "bypass-custom" || test == "alternate-analysis" ||
             test == "bypass-window-replacement" || test == "bypass-target-policy" ||
-            test == "bypass-window-placement-custom")
+            test == "bypass-window-placement-custom" || test == "bypass-window-motion")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         if (test == "bypass-window-replacement")
             arguments.insert(arguments.end(), {"--pack", utf8(root / "bypass-panel")});
@@ -78,7 +78,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         for (auto &value : arguments)
             argv.push_back(value.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (test == "analysis-reload" || test == "bypass-window-reload") shared->developmentPacks = {base, root / test};
+        if (test == "analysis-reload" || test == "bypass-window-reload" || test == "bypass-window-motion")
+            shared->developmentPacks = {base, root / test};
         OnboardingProfile profile{{"Agent", "market-page-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -376,7 +377,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 continue;
             }
             if (bypassWindows) {
-                if (test.starts_with("bypass-window-placement-")) inspect("placement_policy");
+                if (test == "bypass-window-motion") inspect("motion_reload");
+                else if (test.starts_with("bypass-window-placement-")) inspect("placement_policy");
                 else inspect(test == "bypass-window-reload" ? "window_reload" : "window_policy");
                 require(diskSnapshot(home) == disk, "Task window routing wrote storage implicitly");
                 continue;

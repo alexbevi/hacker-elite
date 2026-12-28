@@ -195,7 +195,18 @@ end}
         (reload_panel / "bad-placement.lua").write_text(
             'return {placement = function() return "invalid" end}', encoding="utf-8"
         )
+        motion_manifest = json.loads((reload_panel / "moved.json").read_text(encoding="utf-8"))
+        for name, parameters in (("motion", "400, 12, -8"), ("bad-motion", "0, 12, -8")):
+            motion_manifest["views"]["motion"] = {
+                "script": name + ".lua", "replaces": "hacker-elite:security-bypass-motion",
+            }
+            write_json(reload_panel / (name + ".json"), motion_manifest)
+            (reload_panel / (name + ".lua")).write_text(
+                f'return {{motion = function(kind) assert(kind == 1); host.motion({parameters}); return nil end}}',
+                encoding="utf-8",
+            )
         shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
+        shutil.copytree(reload_panel, root / "bypass-window-motion")
         shutil.copyfile(repository / "tests/lua/scenarios/connection_analysis.lua", root / "connection_analysis.lua")
         shutil.copytree(repository / "tests/fixtures/view-packs/alternate-analysis", root / "alternate-analysis")
         analysis_reload_fixture(root, repository)

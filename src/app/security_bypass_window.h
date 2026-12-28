@@ -36,6 +36,10 @@ private:
         bool analysisVisible = false;
         bool operator==(const PlacementFacts &) const = default;
     };
+    struct MotionSettings {
+        std::uint32_t duration;
+        SDL_Point pickupOffset;
+    };
     struct Presentation {
         std::shared_ptr<const ContentSet> accepted;
         std::shared_ptr<std::optional<Request>> request = std::make_shared<std::optional<Request>>();
@@ -43,12 +47,14 @@ private:
         std::vector<SDL_Rect> offsets;
         SDL_Point origin{};
         PlacementFacts facts;
+        MotionSettings motion;
         Placement placement = Placement::Fixed;
         bool placementFailed = false;
     };
     std::unique_ptr<Presentation> compose(std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
                                           bool analysisVisible);
     PlacementFacts placementFacts(const SecurityBypassState &device, bool analysisVisible) const;
+    static MotionSettings resolveMotion(const ContentSet &content, std::int32_t kind);
     static Placement resolvePlacement(const ContentSet &content, const PlacementFacts &facts);
     static void place(Presentation &view, SDL_Point origin);
     void position(SDL_Point origin);

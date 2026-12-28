@@ -30,6 +30,7 @@ std::unique_ptr<SecurityBypassWindow::Presentation> SecurityBypassWindow::compos
     const auto &content = next->accepted ? *next->accepted : _source.content;
     next->facts = placementFacts(*device, analysisVisible);
     next->placement = resolvePlacement(content, next->facts);
+    next->motion = resolveMotion(content, device->kind);
     auto source = ViewSource(_source.data, content, _source.assets, _source.resources, _source.locale, _source.localized);
     next->canvas = std::make_unique<ViewCanvas>(_renderer, std::move(source), _buttons, _messages, _target, now,
         [owner = std::weak_ptr(next->request), messages = &_messages](const auto &button, std::string action) {
@@ -120,12 +121,32 @@ void SecurityBypassWindow::position(SDL_Point origin) {
 void SecurityBypassWindow::anchor(SDL_Rect device, std::uint32_t now) {
     const auto destination = offsetPanelPoint({device.x, device.y}, 0,
                                               std::int64_t(device.h) - _view->offsets.front().h);
-    _movement.emplace(_origin, destination, now, 1000, PanelMotion::Sampling::IntegerOffset);
+    _movement.emplace(_origin, destination, now, _view->motion.duration, PanelMotion::Sampling::IntegerOffset);
 }
 
 SecurityBypassWindow::PlacementFacts SecurityBypassWindow::placementFacts(
         const SecurityBypassState &device, bool analysisVisible) const {
     return {device.phase, _session.tasks()->selected() == _task, _session.state()->speed, analysisVisible};
+}
+
+SecurityBypassWindow::MotionSettings SecurityBypassWindow::resolveMotion(const ContentSet &content, std::int32_t kind) {
+    using enum ScriptKind;
+    using ViewArguments::number;
+    std::optional<MotionSettings> settings;
+    auto policy = content.activateView("hacker-elite:security-bypass-motion", {
+        {"motion", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (settings) throw std::runtime_error("Duplicate Security Bypass motion settings");
+            settings = MotionSettings{std::uint32_t(number(args[0], 1, 60000)),
+                                      {number(args[1], -1024, 1024), number(args[2], -768, 768)}};
+            return {};
+        }},
+    });
+    static const std::array<std::string, 1> exports{"motion"};
+    policy->requireExports(exports);
+    const std::array<ScriptValue, 1> args{std::int64_t(kind)};
+    if (!std::holds_alternative<std::monostate>(policy->invoke("motion", args)) || !settings)
+        throw std::runtime_error("Incomplete Security Bypass motion settings");
+    return *settings;
 }
 
 SecurityBypassWindow::Placement SecurityBypassWindow::resolvePlacement(
@@ -173,7 +194,8 @@ void SecurityBypassWindow::update(std::uint32_t now, bool analysisVisible) {
     }
     if (_view->placement == Placement::Follow) {
         if (const auto point = _buttons.pointerPosition()) {
-            const auto origin = taskPickupOrigin(*point);
+            const auto offset = _view->motion.pickupOffset;
+            const auto origin = offsetPanelPoint(*point, offset.x, offset.y);
             _movement.reset();
             position(origin);
         }

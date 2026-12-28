@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Security Bypass movement timing and pickup offsets into the pack.**
-Let the placement view supply bounded movement parameters. Keep interpolation
-and coordinate checks in the shared native primitive. Verify replacement
-timing and offsets, including a reload during an existing move.
+**Move Security Bypass pause and resume decisions into Lua.**
+Pass the live task phase to a pack rule and let it choose the transition.
+Keep temporary device flags and validation in the native adapter.
+Verify default pause/resume, a replacement rule and connection teardown.
 
 ## Desktop and core simulation priorities
 

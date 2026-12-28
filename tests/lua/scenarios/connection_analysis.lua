@@ -381,6 +381,65 @@ local function placement_policy()
   return nil
 end
 
+local function motion_reload()
+  assert(host.buy("proxy-bypass", 5))
+  local task = bypass("Proxy_Bypass")
+  local main = "sbypass_main " .. task
+  local pack = "bypass-window-motion"
+  local destination = host.bounds(proxy, "x")
+  local function x() return host.bounds(main, "x") end
+  local function reselect()
+    task_button(task, "main")
+    host.move_at(120, 330)
+    host.tick(1)
+    assert(host.selected() == task)
+  end
+  local function begin_move()
+    host.activate(proxy)
+    host.tick(1)
+    assert(host.selected() == 0 and host.bypassed(0))
+  end
+
+  host.move_at(120, 330)
+  host.tick(1)
+  local origin = x()
+  assert(origin == 123 and host.bounds(main, "y") == 330)
+  begin_move()
+  host.tick(250)
+  local previous = host.control(main)
+  host.select_manifest(pack, "motion")
+  host.point_at(main)
+  local midway = x()
+  assert(midway > origin and midway < destination)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "" and host.control(main) ~= previous)
+  assert(x() == midway and host.task("Proxy_Bypass") == task and host.bypassed(0))
+
+  host.tick(500)
+  assert(x() > midway and x() < destination, "Reload sped up the existing move")
+  host.tick(300)
+  assert(x() == destination, "The original move missed its destination")
+
+  reselect()
+  assert(x() == 132 and host.bounds(main, "y") == 322, "Replacement pickup offset was ignored")
+  begin_move()
+  host.tick(200)
+  assert(x() == 132 + (destination - 132) // 2, "Replacement duration did not reach its midpoint")
+  host.tick(200)
+  assert(x() == destination, "Replacement duration did not land at its deadline")
+
+  local accepted = host.control(main)
+  host.select_manifest(pack, "bad-motion")
+  host.point_at(main)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "View value outside supported range"))
+  assert(host.control(main) == accepted and x() == destination and host.bypassed(0))
+  host.dismiss()
+  reselect()
+  assert(x() == 132 and host.bounds(main, "y") == 322, "Rejected reload replaced the accepted pickup offset")
+  return nil
+end
+
 local function window_reload()
   assert(host.buy("proxy-bypass", 5))
   local first = bypass("Proxy_Bypass")
@@ -498,6 +557,6 @@ end
 return {
   purchase = purchase, scan = scan, upgrades = upgrades, devices = devices,
   report = report, target_policy = target_policy, placement_policy = placement_policy,
-  window_policy = window_policy, window_reload = window_reload,
+  window_policy = window_policy, window_reload = window_reload, motion_reload = motion_reload,
   disconnect = disconnect, restored = restored, replacement = replacement, reload = reload, custom = custom
 }

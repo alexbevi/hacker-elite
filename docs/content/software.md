@@ -274,6 +274,14 @@ A bad policy rejects a launch or reload during preparation. A later failure
 keeps the last published controls and position until a successful reload or
 task retirement.
 
+The [panel motion view](../../packs/hacker-elite/src/ui/tasks/security_bypass_motion.lua)
+supplies `motion(kind) -> nil` during panel preparation. It declares
+`host.motion(duration_ms, pickup_x, pickup_y)` once. The integer duration
+is 1–60,000 ms. Integer pointer offsets are −1024 to 1024 pixels horizontally
+and −768 to 768 vertically. The base uses a 1,000 ms move and a (3, 0)
+pickup offset. Reload accepts new parameters for subsequent input. A move
+already in progress retains its original destination and deadline.
+
 `hacker-elite:tasks.security-bypass` declares `security-bypass-v1` and a
 stateless `target(kind, device, level, version)` export with integer kind,
 device and level plus a numeric version. It returns 0 to ignore the device,
