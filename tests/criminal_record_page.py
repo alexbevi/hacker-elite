@@ -13,6 +13,7 @@ from criminal_entry import entry_assets
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def packs(root, base):
@@ -46,6 +47,40 @@ def packs(root, base):
         write_json(folder/'manifest.json', m)
 
 
+def layout_fixture(root, base):
+    version = json.loads((base/'manifest.json').read_text())['version']
+    pack = view_pack(root, version, 'criminal-layout', 'criminal-records')
+    manifest = json.loads((pack/'manifest.json').read_text())
+    write_json(pack/'replacement.json', manifest)
+    del manifest['views']['window']['replaces']
+    write_json(pack/'original.json', manifest)
+    write_json(pack/'manifest.json', manifest)
+    (pack/'layout.lua').write_text("""
+local value = "hacker-elite:remote.criminal.value"
+return {
+    open = function() return "test-record" end,
+    compose = function(_, _, _, _, _, _, page)
+        assert(page == "record")
+        host.surface("criminal_photo", 440, 130, 128, 160, "", "")
+        host.string_arg("value", "")
+        host.text("criminal_name", host.format(value), "clipped-title", 600, 146, 190, 38, "", "")
+        host.string_arg("value", "")
+        host.text("criminal_history", host.format(value), "clipped-body", 600, 215, 210, 140, "", "")
+        host.region("criminal_newconvictiontext", 600, 354, 180, 16, "edit", "")
+        host.editor("conviction", "criminal_newconvictiontext", "boxed")
+        host.inputs("", "criminal_history")
+        return "form"
+    end,
+    handle = function(state, action, index)
+        if action == "scan-delay" then host.command("delay", "101")
+        elseif action == "photo" then host.command("image", "photos/image" .. index .. ".tif")
+        elseif action == "value" then host.command("text", value) end
+        return state
+    end,
+}
+""")
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal page ') as directory:
@@ -57,6 +92,7 @@ if __name__ == '__main__':
             theme = archive.read('graphics/theme.txt').decode()
         (root/'graphics/theme.txt').write_text(theme+'\nMenuText 1 1 1\nTextBorder 1 1 1\n')
         packs(root, base)
+        layout_fixture(root, base)
         (root/'graphics/photos').mkdir()
         (root/'graphics/photos/image0.tif').write_bytes(tiff(128,160,3,bytes([40,90,130])*128*160))
         command = [str(binary), str(root), str(data), str(base),

@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Criminal Records page into the pack.**
-Use a pack view for search, record selection, editing and arrest prompts.
-Keep record access and save publication behind checked commands. Verify a
-pack-only layout edit during development reload and exercise a confirmed
-arrest through save and restore.
+**Retire the Criminal Records controller.**
+Expose captured record browsing and checked mutations to the shared remote
+form path. Let Lua select the scan cursor and own page transitions. A failed
+edit or reload must retain the live record, draft and pending queue.
 
 ## Desktop and core simulation priorities
 

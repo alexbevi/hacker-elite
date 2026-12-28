@@ -2515,7 +2515,8 @@ void Desktop::installRecords(std::uint32_t now, std::string_view operation) {
     std::unique_ptr<CriminalRecordPage> criminal;
     std::unique_ptr<PersonRecordPage> next;
     if (destination()==Destination::Criminal) {
-        criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+        criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
+            selectedView(CriminalRecordPage::operation));
         criminal->draw();
     } else {
         next=std::make_unique<PersonRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,
@@ -2770,6 +2771,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::operation());
+        } else if (auto *records = _remotePage.get<CriminalRecordPage>()) {
+            reload(*records, CriminalRecordPage::operation);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::operation);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {

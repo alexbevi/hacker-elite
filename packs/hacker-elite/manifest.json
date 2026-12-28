@@ -501,6 +501,7 @@
     "disconnected": { "script": "src/ui/screens/disconnected.lua", "imports": ["gateway_notice"] },
     "links": { "script": "src/ui/screens/links.lua" },
     "host-records": { "script": "src/ui/screens/host_records.lua" },
+    "criminal-records": { "script": "src/ui/screens/criminal_records.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },

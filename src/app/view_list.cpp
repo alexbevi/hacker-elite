@@ -42,6 +42,17 @@ std::string ViewList::composeCanvas(Args args, std::uint32_t now, std::optional<
     return role;
 }
 
+ViewCanvas::Caption ViewList::prepareLabel(std::string_view id, const CatalogSelection &value) {
+    const auto &items = _canvas._items;
+    const auto item = std::ranges::find_if(items, [&](const auto &entry) { return entry.control->id() == id; });
+    if (item == items.end() || !item->text || item->duration || item->caption)
+        throw std::runtime_error("Expected a stationary label");
+    auto caption = _canvas.prepareCaption(static_cast<std::size_t>(item - items.begin()), value, item->text->style);
+    caption.label.ink = item->text->ink;
+    _canvas._painter.draw(caption.label, 0);
+    return caption;
+}
+
 ViewCanvas::Caption ViewList::alternateCaption(const std::string &key) const {
     const auto &items = _canvas._items;
     if (items.empty() || !items.back().button || !items.back().text ||

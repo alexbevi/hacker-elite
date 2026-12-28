@@ -9,9 +9,10 @@
 namespace HackerElite {
 class CriminalRecordPage final : public RemotePageInput {
   public:
+    static constexpr std::string_view operation = "criminal.records";
     // Services/session outlive this page; its native scan clock starts at zero.
     CriminalRecordPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                       MessageBox &messages, GameSession &session, std::uint32_t now);
+                       MessageBox &messages, GameSession &session, std::uint32_t now, const ContentSet *views = nullptr);
     ~CriminalRecordPage() override;
     CriminalRecordPage(const CriminalRecordPage &) = delete;
     CriminalRecordPage &operator=(const CriminalRecordPage &) = delete;
@@ -19,6 +20,7 @@ class CriminalRecordPage final : public RemotePageInput {
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
+    void reload(const ContentSet &views, std::uint32_t now);
     bool animating() const override;
     bool takeMenuRequest();
     bool takeTaskRevealRequest();

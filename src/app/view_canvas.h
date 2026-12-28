@@ -52,7 +52,7 @@ public:
 private:
     friend class ViewList;
     friend class ViewDiagram;
-    enum class Shape { None, Button, ButtonFrame, Icon, Panel, PanelLabel, Up, Down, Frame, TextFrame, Highlight };
+    enum class Shape { None, Button, ButtonFrame, Icon, Panel, PanelLabel, Up, Down, Frame, MenuFrame, TextFrame, Highlight };
     struct SamplePlot {
         float height, colorRange;
         std::array<float, 3> base, slope;

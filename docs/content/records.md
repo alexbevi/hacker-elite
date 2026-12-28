@@ -834,19 +834,18 @@ use missions.generate.
 
 ### Criminal record presentation
 
-[CriminalRecordPage](../../src/app/criminal_record_page.h) owns the query dialog,
-record scan, photos, history and the Add, Clear and Authorise Arrest controls.
-Cancel, Done or an unconsumed Escape returns to the
-[pack menu](software.md#criminal-entry-presentation). C++ handles input and drawing
-inside the record page. Lua supplies `can_edit` and checked change outcomes.
-The scan cursor stays local to the page.
-Catalog IDs remote.criminal.search.*, record.*, proxy.* and value supply text.
-The value message takes a named string argument. Catalog-only changes retain
-the gameplay selection and VM contract.
+The [pack view](../../packs/hacker-elite/src/ui/screens/criminal_records.lua)
+lays out the query and result forms, selects captions and portraits, and maps
+actions to checked requests. Cancel, Done or an unconsumed Escape returns to the
+[pack menu](software.md#criminal-entry-presentation). The
+[native adapter](../../src/app/criminal_record_page.cpp) owns the captured
+bank and cursor and validates the publication of edits and arrest orders.
+Press F5 during development to recompose the active form with the displayed
+record, draft and focus intact. Catalog-only changes retain gameplay identity.
 
-Each controller starts its scan timestamp at zero. An admitted presentation
-update requires an interval strictly greater than 100 ms and shows one record,
-including during game pause. ASCII case comparison follows display. A nonmatch
+The scan clock starts at zero. The default view requests a 101 ms interval
+and shows one record per admitted presentation update, even during game pause.
+The view compares names using ASCII case folding. A nonmatch
 advances the mutation cursor while retaining the shown record; Add/Clear use
 that cursor. No catch-up loop exists. The integer frame-clock bridge rejects
 negative signed-wrap intervals; it is not an equivalence claim for every native
@@ -868,7 +867,7 @@ saved history appears after a new connection/search.
 
 [The controller check](../../tests/criminal_record_page.py) covers default/custom
 policy and captions, actual Proxy work, preflight rollback, hidden/retired views,
-clipping pixels and separate-process saved captions without storage writes.
+clipping pixels, pack-only layout reload and separate-process saved captions.
 Its entry fixture locks cypher cells through the existing C++ mechanism; the
 separate purchased-Decypher check owns that tool's full entry workflow.
 

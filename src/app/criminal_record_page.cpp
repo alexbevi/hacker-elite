@@ -1,64 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/criminal_record_page.h"
+#include "app/view_form.h"
 #include "game/game_date_text.h"
-#include "ui/login_input.h"
-#include "ui/public_server_controls.h"
-#include "ui/remote_text.h"
+#include "ui/view_image.h"
 #include <algorithm>
 #include <array>
-#include <ctime>
+#include <charconv>
 #include <iterator>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect photoBounds{30, 130, 128, 160}, nameBounds{190, 146, 190, 38},
-    historyBounds{180, 215, 210, 140};
-constexpr std::string_view submit = "OK 15 -1", newText = "criminal_newconvictiontext";
-void check(bool value) {
-    if (!value)
-        throw std::runtime_error(SDL_GetError());
-}
-struct DrawState {
-    SDL_Renderer &renderer;
-    SDL_Rect clip{};
-    bool clipped;
-    SDL_BlendMode blend;
-    Uint8 r, g, b, a;
-    explicit DrawState(SDL_Renderer &value) : renderer(value), clipped(SDL_RenderClipEnabled(&value)) {
-        check(SDL_GetRenderClipRect(&renderer, &clip));
-        check(SDL_GetRenderDrawBlendMode(&renderer, &blend));
-        check(SDL_GetRenderDrawColor(&renderer, &r, &g, &b, &a));
-    }
-    ~DrawState() {
-        SDL_SetRenderClipRect(&renderer, clipped ? &clip : nullptr);
-        SDL_SetRenderDrawBlendMode(&renderer, blend);
-        SDL_SetRenderDrawColor(&renderer, r, g, b, a);
-    }
-    DrawState(const DrawState &) = delete;
-    DrawState &operator=(const DrawState &) = delete;
+struct RecordDisplay {
+    std::string name = " ";
+    std::string history;
+    std::int32_t photo = 0;
 };
-enum class Backdrop { None, Button, TextBox, NameBorder };
-struct Label {
-    std::shared_ptr<Button> control;
-    RemoteText text;
-    Backdrop backdrop;
-};
+
 struct Frame {
-    PublicServerControls controls;
-    std::vector<Label> labels;
-    std::unique_ptr<LoginInput> input;
+    RecordDisplay record;
     std::unique_ptr<ImageTexture> photo;
-    Frame(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages)
-        : controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale,
-                   shared.localized, {&buttons, &messages}) {}
+    std::unique_ptr<ViewForm> view;
+    std::string valueKey;
+    std::uint32_t scanDelay = 0;
+    bool search = true;
 };
-std::string lower(std::string value) {
-    for (auto &c : value)
-        if (c >= 'A' && c <= 'Z')
-            c += 'a' - 'A';
-    return value;
-}
+
 std::optional<RecordId> next(const RecordBank &bank, std::optional<RecordId> after) {
     bool eligible = !after;
     for (const auto &record : bank.entries()) {
@@ -82,10 +49,9 @@ struct CriminalRecordPage::State {
     ButtonManager &buttons;
     MessageBox &messages;
     GameSession &session;
-    RemoteTextPainter painter;
-    ButtonBackgrounds backgrounds;
+    PublicServerControls feedback;
     std::weak_ptr<State> self;
-    std::unique_ptr<Frame> frame;
+    std::shared_ptr<Frame> frame;
     std::vector<std::string> route;
     RemotePrincipal principal;
     std::uint64_t revision, access, generation = 0;
@@ -97,7 +63,7 @@ struct CriminalRecordPage::State {
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           std::uint32_t time)
         : renderer(r), shared(s), buttons(b), messages(m), session(g),
-          painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
+          feedback(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           revision(g.revision()), access(g.remoteAccessEpoch()), now(time) {
         const auto *state = g.state();
         const auto *account = g.remotePrincipal();
@@ -110,6 +76,7 @@ struct CriminalRecordPage::State {
     }
     void retire() noexcept {
         alive = false;
+        feedback.cancel();
         frame.reset();
     }
     bool scope() const {
@@ -121,239 +88,141 @@ struct CriminalRecordPage::State {
     }
     bool live() const {
         return started && !returning && scope() && frame &&
-               std::ranges::all_of(frame->controls.registrations(),
+               std::ranges::all_of(frame->view->registrations(),
                                    [&](const auto &b) { return buttons.contains(b); });
     }
     bool interactive() const { return live() && !messages.visible(); }
     const RecordBank &bank() const { return session.state()->findComputer(route.back())->records; }
-    CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id = "hacker-elite:remote.criminal." + std::string(key);
-        return args.empty() ? shared.content->catalogs().lookup(shared.locale, id)
-                            : shared.content->catalogs().format(shared.locale, id, args);
+    static std::optional<ViewCommand> command(const ViewForm &view, std::string action,
+                                              std::vector<ScriptValue> args = {}) {
+        args.insert(args.begin(), {view.page(), std::move(action)});
+        return handleView(view.content(), view.target(), args).command;
     }
-    RemoteText text(const CatalogSelection &value, RemoteTextStyle style, SDL_Rect bounds) const {
-        return prepareRemoteText(shared.data, shared.assets->fonts, value, style, bounds,
-                                 !shared.localized && shared.locale == "en");
+
+    void dispatch(const ViewForm::Event &event) {
+        const auto result = frame->view->handle(event, {});
+        if (!result.command) return;
+        const auto &name = result.command->name;
+        if (!result.command->argument.empty()) throw std::runtime_error("Invalid criminal page command");
+        if (name == "close") returning = true;
+        else if (name == "search" && frame->search) search();
+        else if (name == "add" && !frame->search && frame->view->input()) change(CriminalEditAction::Add);
+        else if (name == "clear" && !frame->search && frame->view->input()) change(CriminalEditAction::Clear);
+        else if (name == "arrest" && !frame->search) authoriseArrest();
+        else throw std::runtime_error("Invalid criminal page action");
     }
-    Label &part(std::string_view id) const {
-        const auto found =
-            std::ranges::find_if(frame->labels, [&](const auto &label) { return label.control->id() == id; });
-        if (found == frame->labels.end())
-            throw std::logic_error("Criminal presentation is missing a field");
-        return *found;
+
+    std::unique_ptr<ImageTexture> photo(ViewForm &view, std::int32_t index) {
+        const auto selected = command(view, "photo", {std::int64_t(index)});
+        if (!selected || selected->name != "image") throw std::runtime_error("Expected a view image");
+        std::size_t bytes = 0;
+        return std::make_unique<ImageTexture>(renderer, loadViewImage(*shared.resources, selected->argument, -1, 0, bytes));
     }
-    std::shared_ptr<Button> label(Frame &f, std::string id, const CatalogSelection &value,
-                                  RemoteTextStyle style, SDL_Rect bounds,
-                                  Backdrop backdrop = Backdrop::None) {
-        auto prepared = text(value, style, bounds);
-        auto b = f.controls.add(std::move(id), bounds);
-        b->caption = prepared.text;
-        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-            b->on(action, {});
-        f.labels.push_back({b, std::move(prepared), backdrop});
-        return b;
+
+    CatalogSelection recordValue(const Frame &display, const std::string &value) const {
+        return display.view->content().viewText(display.view->target(), shared.locale, display.valueKey,
+                                                {{"value", value}});
     }
-    void action(const std::shared_ptr<Button> &b, std::uint64_t token, Button::Callback callback) {
-        b->on(PointerAction::Up, std::move(callback));
-        b->on(PointerAction::Down, [weak = self, token](Button &button) {
-            if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                s->buttons.press(s->buttons.get(button.id()));
-        });
-        b->on(PointerAction::Move, [weak = self, token](Button &button) {
-            if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                s->buttons.hover(s->buttons.get(button.id()), s->now);
-        });
-    }
-    void tip(const std::shared_ptr<Button> &b, std::string_view key) {
-        b->tooltip = catalog(key).message.text;
-        buttons.validateTooltip(b->tooltip);
-    }
-    void input(Frame &f, InputConfiguration config) {
-        f.input = std::make_unique<LoginInput>(
-            *SDL_GetRenderWindow(&renderer), renderer, shared.data, shared.assets->fonts, buttons, messages,
-            shared.content->catalogs(), shared.assets->theme, shared.locale,
-            !shared.localized && shared.locale == "en", std::move(config));
-    }
-    std::unique_ptr<ImageTexture> photo(const SessionState &state, const DataRecord *record = nullptr) {
-        std::int32_t index = 0;
-        if (record && state.population) {
-            const auto person =
-                std::ranges::find(state.population->people, *record->field("Name"), &SessionPerson::name);
-            if (person != state.population->people.end())
-                index = person->photo;
-        }
-        const auto path = "graphics/photos/image" + std::to_string(index) + ".tif";
-        return std::make_unique<ImageTexture>(renderer, decodeTiff(shared.resources->read(path), path));
-    }
-    void fill(SDL_Rect bounds, Rgb color) {
-        check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_NONE));
-        check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
-        const SDL_FRect box{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        check(SDL_RenderFillRect(&renderer, &box));
-    }
-    void border(SDL_Rect bounds, std::string_view color) {
-        const auto rgb = shared.assets->theme.color(color).rgb();
-        check(SDL_SetRenderDrawColor(&renderer, rgb.r, rgb.g, rgb.b, 255));
-        const SDL_FRect box{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        check(SDL_RenderRect(&renderer, &box));
-    }
-    void render(Frame &f) {
-        DrawState restore(renderer);
-        for (const auto &item : f.labels) {
-            check(SDL_SetRenderClipRect(&renderer, &item.control->bounds));
-            if (item.backdrop == Backdrop::Button)
-                backgrounds.button(item.control->bounds, buttons.state(item.control));
-            if (item.backdrop == Backdrop::TextBox)
-                fill(item.control->bounds, shared.assets->theme.color("Background").rgb());
-            painter.draw(item.text);
-            check(SDL_SetRenderClipRect(&renderer, &item.control->bounds));
-            if (item.backdrop == Backdrop::TextBox)
-                border(item.control->bounds, "TextBorder");
-            if (item.backdrop == Backdrop::NameBorder)
-                border(item.control->bounds, "MenuText");
-        }
-        if (f.photo) {
-            check(SDL_SetRenderClipRect(&renderer, &photoBounds));
-            f.photo->draw(30, 130, ImageDrawMode::Opaque);
-        }
-        check(SDL_SetRenderClipRect(&renderer, nullptr));
-        if (f.input)
-            f.input->draw(std::time(nullptr));
-    }
-    void prepare(bool search) {
+
+    void prepare(const ContentSet &views, bool search, bool retain = false) {
         if (!scope() || generation == UINT64_MAX)
             throw std::logic_error("Criminal page replacement is stale");
         const auto token = generation + 1;
-        ButtonManager::Replacement replacement(buttons, frame ? frame->controls.registrations()
-                                                              : std::vector<std::shared_ptr<Button>>{});
-        auto f = std::make_unique<Frame>(shared, buttons, messages);
-        const auto title =
-            catalog("title", {{"computer", session.state()->findComputer(route.back())->name}});
-        label(*f, search ? "dialogscreen_maintitle" : "criminalscreen_maintitle", title,
-              RemoteTextStyle::Title, {80, 60, 350, 25});
-        label(*f, search ? "dialogscreen_subtitle" : "criminalscreen_subtitle",
-              catalog(search ? "search.subtitle" : "record.subtitle"), RemoteTextStyle::Subtitle,
-              {80, 80, 350, 20});
-        if (search) {
-            const std::array bounds{SDL_Rect{120, 170, 260, 4}, SDL_Rect{120, 266, 260, 4},
-                                    SDL_Rect{120, 170, 4, 100}, SDL_Rect{380, 170, 4, 100}};
-            for (unsigned i = 0; i < bounds.size(); ++i)
-                label(*f, "border" + std::to_string(i + 1) + " 0 0",
-                      catalog("value", {{"value", std::string{}}}), RemoteTextStyle::Button, bounds[i],
-                      Backdrop::Button);
-            auto field = f->controls.add("name 0 0", {150, 200, 200, 15});
-            field->caption = catalog("search.placeholder").message.text;
-            tip(field, "search.tooltip");
-            buttons.makeEditable(field->id());
-            auto ok = label(*f, std::string(submit), catalog("search.ok"), RemoteTextStyle::Button,
-                            {150, 240, 80, 15}, Backdrop::Button);
-            tip(ok, "search.ok.tooltip");
-            action(ok, token, [weak = self, token](Button &) {
-                if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                    s->search();
-            });
-            auto cancel = label(*f, "Cancel 4 -1", catalog("search.cancel"), RemoteTextStyle::Button,
-                                {270, 240, 80, 15}, Backdrop::Button);
-            tip(cancel, "search.cancel.tooltip");
-            action(cancel, token, [weak = self, token](Button &) {
-                if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                    s->returning = true;
-            });
-            input(*f, {{{"name 0 0", InputFieldStyle::Text}}, std::string(submit)});
-        } else {
-            auto image = f->controls.add("criminal_photo", photoBounds);
-            tip(image, "record.photo.tooltip");
-            for (auto a : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                image->on(a, {});
-            f->photo = photo(*session.state());
-            label(*f, "criminal_nametitle", catalog("record.name"), RemoteTextStyle::Button,
-                  {180, 130, 210, 15}, Backdrop::Button);
-            label(*f, "criminal_name", catalog("value", {{"value", std::string(" ")}}),
-                  RemoteTextStyle::ClippedTitle, nameBounds);
-            label(*f, "criminal_nameborder", catalog("value", {{"value", std::string{}}}),
-                  RemoteTextStyle::Button, {180, 145, 210, 40}, Backdrop::NameBorder);
-            label(*f, "criminal_historytitle", catalog("record.history"), RemoteTextStyle::Button,
-                  {180, 200, 210, 15}, Backdrop::Button);
-            label(*f, "criminal_history", catalog("value", {{"value", std::string{}}}),
-                  RemoteTextStyle::ClippedBody, historyBounds, Backdrop::TextBox);
-            if (session.canEditCriminalRecords(*shared.content)) {
-                auto field = f->controls.add(std::string(newText), {180, 354, 180, 16});
-                tip(field, "record.conviction.tooltip");
-                buttons.makeEditable(field->id());
-                input(*f, {{{std::string(newText), InputFieldStyle::BoxedText}}, "criminal_noop"});
-                const auto mutation = [&](const char *id, const char *key, SDL_Rect bounds,
-                                          CriminalEditAction kind) {
-                    auto b = label(*f, id, catalog(key), RemoteTextStyle::Button, bounds, Backdrop::Button);
-                    tip(b, std::string(key) + ".tooltip");
-                    action(b, token, [weak = self, token, kind](Button &) {
-                        if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                            s->change(kind);
-                    });
-                };
-                mutation("criminal_newconvictionadd", "record.add", {360, 355, 30, 15},
-                         CriminalEditAction::Add);
-                mutation("criminal_clear", "record.clear", {30, 315, 128, 15}, CriminalEditAction::Clear);
-            }
-            if (session.canAuthoriseArrest(*shared.content)) {
-                auto arrest = label(*f, "criminal_arrest", catalog("record.arrest"), RemoteTextStyle::Button,
-                                    {30, 335, 128, 15}, Backdrop::Button);
-                tip(arrest, "record.arrest.tooltip");
-                action(arrest, token, [weak = self, token](Button &) {
-                    if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                        s->authoriseArrest();
-                });
-            }
-            auto done = label(*f, "criminal_close", catalog("record.done"), RemoteTextStyle::Button,
-                              {30, 355, 128, 15}, Backdrop::Button);
-            tip(done, "record.done.tooltip");
-            action(done, token, [weak = self, token](Button &) {
-                if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                    s->returning = true;
-            });
+        const bool canEdit = !search && session.canEditCriminalRecords(*shared.content);
+        const bool canArrest = !search && session.canAuthoriseArrest(*shared.content);
+        const std::string editor = search ? "query" : "conviction";
+        std::optional<std::string> draft;
+        bool focused = false;
+        if (retain && frame->view->input() && (search || canEdit)) {
+            const auto &field = frame->view->field(editor);
+            draft = field->caption;
+            focused = buttons.highlighted() == field;
         }
-        render(*f);
+        auto f = std::make_shared<Frame>();
+        f->search = search;
+        ViewForm::Model model{std::string(CriminalRecordPage::operation), route.back(),
+            {std::string(search ? "search" : "record"), session.state()->findComputer(route.back())->name,
+             canEdit, canArrest}, {}, now};
+        if (search || canEdit) model.editors.push_back({editor, false, std::move(draft)});
+        ViewList::Model layout{0, false, false, {}, {}};
+        layout.layout = ViewList::Layout::Form;
+        if (!search) {
+            layout.surface = [display = f.get()](SDL_Rect bounds, ButtonState) {
+                if (display->photo) display->photo->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+            };
+        }
+
+        ButtonManager::Replacement replacement(buttons, frame ? frame->view->registrations()
+                                                              : std::vector<std::shared_ptr<Button>>{});
+        f->view = std::make_unique<ViewForm>(renderer, shared, views, buttons, messages, std::move(model),
+            [weak = self, token](const ViewForm::Event &event) {
+                if (auto s = weak.lock(); s && token == s->generation && s->interactive()) {
+                    // Search can replace the form while this callback is running.
+                    const auto current = s->frame;
+                    try { s->dispatch(event); }
+                    catch (...) { s->error = "Criminal view action failed"; }
+                }
+            }, std::vector<ScriptHostFunction>{}, std::move(layout));
+        if (!search) {
+            if (retain) f->record = frame->record;
+            const auto delay = command(*f->view, "scan-delay");
+            if (!delay || delay->name != "delay") throw std::runtime_error("Expected a scan delay");
+            const auto &value = delay->argument;
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), f->scanDelay);
+            if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
+                f->scanDelay == 0 || f->scanDelay >= 0x80000000U)
+                throw std::runtime_error("Invalid scan delay");
+            const auto key = command(*f->view, "value");
+            if (!key || key->name != "text") throw std::runtime_error("Expected a record caption format");
+            f->valueKey = key->argument;
+            auto name = f->view->prepareLabel("criminal_name", recordValue(*f, f->record.name));
+            auto history = f->view->prepareLabel("criminal_history", recordValue(*f, f->record.history));
+            f->photo = photo(*f->view, f->record.photo);
+            f->view->publishCaption(std::move(name));
+            f->view->publishCaption(std::move(history));
+            f->view->draw();
+        }
         frame = std::move(f);
         generation = token;
-        replacement.commit();
+        replacement.commit(ButtonManager::Replacement::Interaction::Reset,
+                           retain ? ButtonManager::Replacement::Placement::PreviousLayer
+                                  : ButtonManager::Replacement::Placement::Front);
+        if (focused) buttons.highlight(frame->view->field(editor));
     }
+
     struct Preview {
-        Label *nameTarget, *historyTarget;
-        RemoteText name, history;
-        std::string nameCaption, historyCaption;
+        ViewCanvas::Caption name, history;
         std::unique_ptr<ImageTexture> photo;
+        RecordDisplay record;
     };
+
     Preview preview(const SessionState &state, RecordId id) {
         const auto *record = state.findComputer(route.back())->records.find(id);
         if (!record || !record->field("Name"))
             throw std::runtime_error("Criminal presentation record is unavailable");
-        auto name = text(catalog("value", {{"value", *record->field("Name")}}), RemoteTextStyle::ClippedTitle,
-                         nameBounds);
-        auto history = record->field("Convictions")
-                           ? text(catalog("value", {{"value", *record->field("Convictions")}}),
-                                  RemoteTextStyle::ClippedBody, historyBounds)
-                           : part("criminal_history").text;
-        DrawState restore(renderer);
-        painter.draw(name, 0);
-        painter.draw(history, 0);
-        Preview result{&part("criminal_name"), &part("criminal_history"), std::move(name),
-                       std::move(history),     *record->field("Name"),    {},
-                       photo(state, record)};
-        result.historyCaption = result.history.text;
-        return result;
+        RecordDisplay display{*record->field("Name"), frame->record.history};
+        if (const auto *history = record->field("Convictions")) display.history = *history;
+        if (state.population) {
+            const auto person = std::ranges::find(state.population->people, display.name, &SessionPerson::name);
+            if (person != state.population->people.end()) display.photo = person->photo;
+        }
+        auto &view = *frame->view;
+        return {view.prepareLabel("criminal_name", recordValue(*frame, display.name)),
+                view.prepareLabel("criminal_history", recordValue(*frame, display.history)),
+                photo(view, display.photo), std::move(display)};
     }
+
     void publish(Preview &value) noexcept {
-        auto &name = *value.nameTarget, &history = *value.historyTarget;
-        name.control->caption.swap(value.nameCaption);
-        std::swap(name.text, value.name);
-        history.control->caption.swap(value.historyCaption);
-        std::swap(history.text, value.history);
+        frame->view->publishCaption(std::move(value.name));
+        frame->view->publishCaption(std::move(value.history));
         frame->photo.swap(value.photo);
+        frame->record = std::move(value.record);
     }
     void search() {
         try {
             if (!session.permitsRemote(RemoteOperation::ReadRecords))
                 throw std::runtime_error("Criminal search denied");
-            auto value = buttons.get("name 0 0")->caption;
+            auto value = frame->view->field("query")->caption;
             if (value.size() > 127) {
                 const TextBuffer valid(shared.data, value);
                 const auto &ends = valid.byteOffsets();
@@ -361,11 +230,10 @@ struct CriminalRecordPage::State {
             }
             auto bankCopy = bank();
             const auto first = next(bankCopy, {});
-            auto requested = lower(std::move(value));
-            prepare(false);
+            prepare(frame->view->content(), false);
             captured = std::move(bankCopy);
             cursor = first;
-            query = first ? std::optional(std::move(requested)) : std::nullopt;
+            query = first ? std::optional(std::move(value)) : std::nullopt;
             reveal = true;
         } catch (...) {
             error = "Criminal search preparation failed";
@@ -375,7 +243,7 @@ struct CriminalRecordPage::State {
         if (!live() || !query)
             return;
         const auto elapsed = now - scanTick;
-        if (elapsed <= 100 || elapsed >= 0x80000000U)
+        if (elapsed < frame->scanDelay || elapsed >= 0x80000000U)
             return;
         try {
             if (bank() != captured)
@@ -388,7 +256,10 @@ struct CriminalRecordPage::State {
             if (!record || !record->field("Name"))
                 throw std::runtime_error("Criminal scan record changed");
             auto shown = preview(*session.state(), *cursor);
-            const bool found = *query == lower(*record->field("Name"));
+            const auto match = command(*frame->view, "compare", {*query, *record->field("Name")});
+            if (!match || (match->name != "match" && match->name != "advance") || !match->argument.empty())
+                throw std::runtime_error("Invalid scan decision");
+            const bool found = match->name == "match";
             const auto following = found ? cursor : next(captured, cursor);
             if (!live())
                 throw std::runtime_error("Criminal scan was retired during preparation");
@@ -407,15 +278,18 @@ struct CriminalRecordPage::State {
         bool opened = false;
         try {
             ButtonManager::Replacement rollback(buttons, std::span<const std::shared_ptr<Button>>{});
-            const auto title = catalog(std::string(key) + ".title");
-            const auto body = catalog(std::string(key) + ".body", args);
-            if (publish) frame->controls.show(title, body, now);
-            else frame->controls.showError(title, body, now);
+            const auto &view = *frame->view;
+            const auto choice = command(view, "feedback", {std::string(key)});
+            if (!choice || choice->name != "notice") throw std::runtime_error("Expected criminal record feedback");
+            const auto title = view.content().viewText(view.target(), shared.locale, choice->argument + ".title");
+            const auto body = view.content().viewText(view.target(), shared.locale, choice->argument + ".body", args);
+            if (publish) feedback.show(title, body, now);
+            else feedback.showError(title, body, now);
             opened = messages.visible();
             if (!opened)
                 throw std::runtime_error("Criminal result dialog unavailable");
-            MessageBoxView view(renderer, shared.assets->fonts, shared.assets->theme);
-            view.draw(messages);
+            MessageBoxView dialog(renderer, shared.assets->fonts, shared.assets->theme);
+            dialog.draw(messages);
             if (publish) publish();
             rollback.commit(ButtonManager::Replacement::Interaction::Retain);
         } catch (...) {
@@ -431,7 +305,7 @@ struct CriminalRecordPage::State {
             const auto record = *cursor;
             auto arrest = session.prepareCriminalArrest(record, *shared.content);
             if (arrest.outcome() != RecordEditAccess::Allowed) {
-                modal(arrest.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "arrest.denied");
+                modal(arrest.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "arrest-denied");
                 return;
             }
             const auto token = generation;
@@ -442,7 +316,7 @@ struct CriminalRecordPage::State {
                 throw std::logic_error("Arrest candidate has no scheduled deadline");
             const auto scheduled = formatGameDate(shared.content->catalogs(), shared.locale, GameDate(due->date))
                                        .longText.message.text;
-            modal("arrest.approved", [&] {
+            modal("arrest-allowed", [&] {
                 if (!live() || generation != token || cursor != record || bank() != captured)
                     throw std::logic_error("Criminal arrest record changed during presentation");
                 session.commitCriminalEdit(arrest, *shared.content);
@@ -460,7 +334,7 @@ struct CriminalRecordPage::State {
             const auto selected = *cursor;
             const auto token = generation;
             const auto conviction =
-                action == CriminalEditAction::Add ? buttons.get(newText)->caption : std::string{};
+                action == CriminalEditAction::Add ? frame->view->field("conviction")->caption : std::string{};
             auto edit = session.prepareCriminalEdit(selected, action, conviction, *shared.content);
             if (edit.outcome() != RecordEditAccess::Allowed) {
                 modal(edit.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "denied");
@@ -470,8 +344,8 @@ struct CriminalRecordPage::State {
             auto shown = preview(*edit.state(), selected);
             std::unique_ptr<InputFieldPublication> inputChange;
             if (action == CriminalEditAction::Add) {
-                const std::array values{InputFieldReplacement{std::string(newText), {}}};
-                inputChange = frame->input->prepareReplacements(values);
+                const std::array values{InputFieldReplacement{frame->view->field("conviction")->id(), {}}};
+                inputChange = frame->view->input()->prepareReplacements(values);
             }
             if (!interactive() || generation != token || cursor != selected ||
                 (inputChange && !inputChange->current()))
@@ -488,10 +362,10 @@ struct CriminalRecordPage::State {
 };
 CriminalRecordPage::CriminalRecordPage(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                        ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                                       std::uint32_t now)
+                                       std::uint32_t now, const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
     _state->self = _state;
-    _state->prepare(true);
+    _state->prepare(views ? *views : *shared.content, true);
 }
 CriminalRecordPage::~CriminalRecordPage() { _state->retire(); }
 void CriminalRecordPage::start() noexcept { _state->started = true; }
@@ -500,13 +374,14 @@ bool CriminalRecordPage::event(const SDL_Event &event, std::uint32_t now) {
     s.now = now;
     if (!s.live())
         return false;
-    if (s.frame->input && s.frame->input->event(event))
+    if (s.frame->view->input() && s.frame->view->input()->event(event))
         return true;
     if (event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
         event.key.key == SDLK_ESCAPE && !s.messages.visible()) {
-        s.returning = true;
-        return true;
+        try { s.dispatch({{"key", "Escape"}, event.key.repeat}); }
+        catch (...) { s.error = "Criminal view action failed"; }
+        return s.returning;
     }
     return false;
 }
@@ -514,19 +389,25 @@ void CriminalRecordPage::update(std::uint32_t now) {
     _state->now = now;
     _state->update();
 }
+void CriminalRecordPage::reload(const ContentSet &views, std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.interactive()) throw std::logic_error("Criminal page reload is stale");
+    s.now = now;
+    s.prepare(views, s.frame->search, true);
+}
 void CriminalRecordPage::draw() {
     auto &s = *_state;
     if (s.scope())
-        s.render(*s.frame);
+        s.frame->view->draw();
 }
 bool CriminalRecordPage::animating() const {
     auto &s = *_state;
-    return s.live() && (s.query || (s.frame->input && s.frame->input->animating()));
+    return s.live() && (s.query || (s.frame->view->animating()));
 }
 bool CriminalRecordPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 bool CriminalRecordPage::takeTaskRevealRequest() { return std::exchange(_state->reveal, false); }
 std::optional<std::string> CriminalRecordPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> CriminalRecordPage::registrations() const {
-    return _state->frame->controls.registrations();
+    return _state->frame->view->registrations();
 }
 } // namespace HackerElite

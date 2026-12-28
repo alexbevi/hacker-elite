@@ -68,6 +68,7 @@ public:
     void show(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
     void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);
+    ViewCanvas::Caption prepareLabel(std::string_view id, const CatalogSelection &value);
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     void publishCaption(ViewCanvas::Caption caption);
     std::string composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const;

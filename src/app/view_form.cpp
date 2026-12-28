@@ -292,6 +292,10 @@ void ViewForm::showError(const CatalogSelection &title, const CatalogSelection &
     _display->view->showError(title, body, now);
 }
 
+ViewCanvas::Caption ViewForm::prepareLabel(std::string_view id, const CatalogSelection &value) {
+    return _display->view->prepareLabel(id, value);
+}
+
 ViewCanvas::Caption ViewForm::alternateCaption(const std::string &key) const {
     return _display->view->alternateCaption(key);
 }

@@ -379,6 +379,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       utf8(font)};
         if (custom || name == "bad-result")
             args.insert(args.end(), {"--pack", utf8(root / name)});
+        if (name == "default" && !restart)
+            args.insert(args.end(), {"--dev-pack", utf8(base), "--pack", utf8(root / "criminal-layout")});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -444,6 +446,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!game.remoteIdentity() && !game.state()->connected &&
                         !game.tasks()->first("Proxy_Disable"),
                     "Restore recreated access or tasks");
+        if (restart && custom) {
+            const auto &events = game.state()->worldSchedule->events;
+            const auto arrest = std::ranges::find_if(events, isArrestEvent);
+            const auto warning = std::ranges::find_if(events, isArrestWarningEvent);
+            require(arrest != events.end() && warning != events.end() &&
+                        arrest->legal->name == "Agent" && warning->legal->name == "Agent" &&
+                        warning->date + 120 == arrest->date && warning->legal->wrappedDate == arrest->date &&
+                        warning->sequence == arrest->sequence + 1,
+                    "Restore lost the arrest requested by the pack form or its independent warning");
+        }
         auto desktop =
             std::make_unique<Desktop>(*renderer, *shared, game, *game.state(), 0, Desktop::Entry::Restored);
         desktop->start(0);
@@ -495,6 +507,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             continue;
         }
         t.text("criminal_newconvictiontext", "Charge é");
+        if (name == "default") {
+            const auto state = *game.state();
+            const auto layout = root / "criminal-layout";
+            const auto reload = [&](const char *manifest) {
+                fs::copy_file(layout / manifest, layout / "manifest.json", fs::copy_options::overwrite_existing);
+                t.key(SDLK_F5);
+            };
+            const auto before = t.button("criminal_newconvictiontext");
+            reload("replacement.json");
+            const auto field = t.button("criminal_newconvictiontext");
+            require(field != before && field->bounds.x == 600 && field->caption == "Charge é" &&
+                        desktop->buttons().highlighted() == field &&
+                        t.button("criminal_name")->caption == "Agent" && game.state()->sameWorld(state),
+                    "Layout reload lost the selected record, draft, or editor focus");
+            reload("original.json");
+            require(t.button("criminal_newconvictiontext")->bounds.x == 180 &&
+                        t.button("criminal_newconvictiontext")->caption == "Charge é" &&
+                        game.state()->sameWorld(state),
+                    "Restoring the original layout lost the draft or changed world state");
+        }
         const auto before = bank;
         t.key(SDLK_RETURN);
         require(bank == before && t.button("criminal_newconvictiontext")->caption == "Charge é",

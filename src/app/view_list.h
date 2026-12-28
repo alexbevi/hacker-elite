@@ -55,6 +55,7 @@ public:
     Label takeLabel(std::string_view id);
     void draw(int selectedRow = 0, std::span<const int> samples = {});
     bool hasSamplePlot() const;
+    ViewCanvas::Caption prepareLabel(std::string_view id, const CatalogSelection &value);
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     ScriptHostFunction captionRegionBinding(std::optional<std::size_t> &index);
     ViewCanvas::Caption prepareCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style) const {
