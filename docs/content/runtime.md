@@ -1893,6 +1893,16 @@ source or parent menu. An empty entry result delegates to the selected
 [`hacker-elite:task-window-routing`](../../packs/hacker-elite/src/ui/tasks/window_routing.lua)
 view, so existing entry replacements can keep their other routes.
 
+For an eligible task without a window, `host.registered_view()` asks the
+selected [registration view](../../packs/hacker-elite/src/ui/tasks/window_registration.lua)
+to `resolve(presenter)`. The presenter is the admitted binding, including
+the specific Gateway device kind when applicable. Return the qualified
+layout view ID, or an empty string to leave the task without a window.
+The default router uses the registration result for its show command.
+A replacement can change registration independently or issue a show command
+with an explicit compatible target. F5 continues to reload the opened
+window's chosen view.
+
 The router receives `handle(capability, phase, visible)` and returns
 `capability`. The phase is `launch` from Software or `reopen` from the CPU
 panel or an automatic attachment. Desktop offers `host.attaching()` only

@@ -470,6 +470,7 @@ def task_presenter_fixtures(root):
     from view_fixture import view_pack
 
     for name, route in (
+        ("presenter-registered", 'return offered'),
         ("presenter-reopen", 'return phase == "reopen" and offered or ""'),
         ("presenter-attach", 'return phase == "attach" and offered or ""'),
         ("presenter-invalid", 'return "trace-tracker"'),
@@ -487,12 +488,19 @@ end}}
             "script": "attachment.lua",
             "replaces": "hacker-elite:desktop-task-view-attachment",
         }
-        if name == "presenter-reopen":
-            manifest["views"]["sensor"] = {
-                "script": "sensor.lua",
-                "replaces": "hacker-elite:motion-sensor-window",
+        if name != "presenter-invalid":
+            manifest["views"]["sensor"] = {"script": "sensor.lua"}
+            manifest["views"]["registration"] = {
+                "script": "registration.lua",
+                "replaces": "hacker-elite:task-window-registration",
             }
-            (pack / "sensor.lua").write_text("""
+            (pack / "registration.lua").write_text(f"""
+return {{resolve = function(presenter)
+    assert(presenter == "motion-sensor")
+    return "{name}:sensor"
+end}}
+""", encoding="utf-8")
+            sensor = """
 local function compose(_, instance)
     host.region("motionsensor_main " .. instance, 303, 24, 40, 5, "cancel", "")
     host.paint_box("active-outline", 0x88ffff)
@@ -507,7 +515,13 @@ local function handle(state, phase)
     return state
 end
 return { open = function() return "sensor" end, compose = compose, handle = handle }
-""", encoding="utf-8")
+"""
+            (pack / "sensor.lua").write_text(sensor, encoding="utf-8")
+            if name == "presenter-reopen":
+                (pack / "sensor_reload.lua").write_text(sensor.replace("303, 24", "312, 24"), encoding="utf-8")
+                manifest["views"]["sensor"]["script"] = "sensor_reload.lua"
+                write_json(pack / "reload.json", manifest)
+                manifest["views"]["sensor"]["script"] = "sensor.lua"
         write_json(manifest_path, manifest)
         (pack / "attachment.lua").write_text(
             'return {attach = function(kind) return kind == "links" and "attach" or "keep" end}',

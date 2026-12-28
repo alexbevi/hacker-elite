@@ -41,6 +41,14 @@ ViewAction taskWindowRoute(const ContentSet &content, std::span<const ScriptValu
 ViewAction taskWindowRoute(const ContentSet &content, std::string_view capability, std::string_view phase,
                            bool visible, std::string_view deviceKind = {}) {
     std::vector<ScriptHostFunction> bindings;
+    if (!visible && (phase == "launch" || phase == "reopen" || phase == "attach")) {
+        const auto presenter = deviceKind.empty() ? capability : deviceKind;
+        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, presenter](auto) -> ScriptValue {
+            auto registry = content.activateView("hacker-elite:task-window-registration");
+            const std::array<ScriptValue, 1> args{std::string(presenter)};
+            return registry->invoke("resolve", args);
+        }});
+    }
     if (phase == "attach") {
         bindings.push_back({"attaching", {}, ScriptKind::Boolean, [](auto) -> ScriptValue { return true; }});
         phase = "reopen";

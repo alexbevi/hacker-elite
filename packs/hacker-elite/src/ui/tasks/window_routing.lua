@@ -1,30 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local layouts = {
-  ["trace-tracker"] = "hacker-elite:trace-tracker-window",
-  ["security-bypass"] = "hacker-elite:security-bypass-window",
-  ["progress-tool"] = "hacker-elite:progress-tool-window",
-  decypher = "hacker-elite:decypher-window",
-  decrypter = "hacker-elite:decrypter-window",
-  ["log-modifier"] = "hacker-elite:log-modifier-window",
-  ["log-deleter"] = "hacker-elite:log-deleter-window",
-  ["log-undeleter"] = "hacker-elite:log-undeleter-window",
-  tutorial = "hacker-elite:tutorial-window",
-  ["password-breaker"] = "hacker-elite:password-panel",
-  ["voice-analyser"] = "hacker-elite:voice-analyser-window",
-  ["ip-lookup"] = "hacker-elite:ip-lookup-window",
-  ["file-copier"] = "hacker-elite:file-copier-window",
-  ["file-deleter"] = "hacker-elite:file-deleter-window",
-  defrag = "hacker-elite:defrag-window",
-  ["agent-directory"] = "hacker-elite:agent-directory-window",
-  ["revelation-tracker"] = "hacker-elite:revelation-tracker-window",
-}
-
-local device_layouts = {
-  ["motion-sensor"] = "hacker-elite:motion-sensor-window",
-  ["self-destruct"] = "hacker-elite:gateway-confirmation-window",
-}
-
 local raise_on_reopen = {
   ["voice-analyser"] = true,
   ["ip-lookup"] = true,
@@ -60,11 +35,8 @@ local function handle(capability, phase, visible, following, running, device_kin
     end
   elseif phase == "launch" or phase == "reopen" or phase == "attach" then
     if not visible then
-      local target = layouts[capability]
-      if capability == "gateway.device" then
-        target = device_layouts[device_kind]
-      end
-      host.command("show", target or "")
+      local target = host.registered_view()
+      if target ~= "" then host.command("show", target) end
     elseif phase ~= "launch" and raise_on_reopen[capability] then
       host.command("raise", "")
     end

@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function cases()
-  host.scenario("presenter_reopen", "en", "presenter-reopen", "", "", 12345, false)
+  host.scenario("presenter_registered", "en", "presenter-registered", "", "", 12345, false)
+  host.scenario("presenter_reopen", "en", "", "", "presenter-reopen", 12345, false)
   host.scenario("presenter_attach", "en", "presenter-attach", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   return nil
@@ -52,17 +53,25 @@ local function run(name)
   local task = host.instance(program)
   local control = "motionsensor_main " .. task
   assert(task > 0, "Software did not launch: " .. host.diagnostic())
-  assert(not host.exists(control), "Presenter opened on launch")
+  assert(host.exists(control) == (name == "presenter_registered"), "Unexpected launch presentation")
   assert(host.exists("svb_priority 0"), "CPU row missing after launch")
   click("okbutton 0 0 127.0.0.1")
   assert(host.exists("linksscreen_link 0"))
-  assert(host.exists(control) == (name == "presenter_attach"))
+  assert(host.exists(control) == (name ~= "presenter_reopen"))
   reopen()
   assert(host.instance(program) == task and host.exists(control))
-  assert(host.bounds(control, "x") == (name == "presenter_reopen" and 303 or 280))
+  assert(host.bounds(control, "x") == 303)
   local window = host.control(control)
   reopen()
   assert(host.control(control) == window and host.diagnostic() == "" and not host.modal())
+  if name == "presenter_reopen" then
+    host.select_manifest("presenter-reopen", "reload")
+    host.point_at(control)
+    host.key("F5", false)
+    assert(host.bounds(control, "x") == 312 and host.control(control) ~= window,
+      "Registered view did not reload: " .. host.diagnostic())
+    assert(host.instance(program) == task and host.diagnostic() == "" and not host.modal())
+  end
   return nil
 end
 

@@ -135,6 +135,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         action = handleView(content, test.target, args);
         return action.state;
     };
+    const auto handleWithBindings = [&](Args args) {
+        action = handleView(content, test.target, args, cues.bindings());
+        cues.verify();
+        return action.state;
+    };
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
         {"open_with_hosts", {}, String, [&](Args) {
@@ -156,9 +161,10 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"observe", {String, String}, String, [&](Args args) { return content.invokeView(test.target, "compose", args, {}); }},
         {"transition", {String, String}, String, handle},
         {"handle", {String, String, Boolean}, String, handle},
+        {"handle_with_bindings", {String, String, Boolean}, String, handleWithBindings},
         {"handle_with_flags", {String, String, Boolean, Boolean, Boolean}, String, handle},
         {"handle_site_flags", {String, Boolean, Boolean, Boolean}, String, handle},
-        {"handle_with_kind", {String, String, Boolean, Boolean, Boolean, String}, String, handle},
+        {"handle_with_kind", {String, String, Boolean, Boolean, Boolean, String}, String, handleWithBindings},
         {"flags", {String, String, Boolean, Boolean}, String, handle},
         {"settings", {String, String, Integer, Integer, Boolean, Boolean, Boolean, Integer}, String, handle},
         {"item_action", {String, String, Boolean, String, Integer, Boolean}, String, handle},
@@ -207,6 +213,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         }},
         {"desktop_remote_first", {String}, Boolean, [&](Args args) {
             return content.activateView(test.target, {})->invoke("remote_first", args);
+        }},
+        {"task_window_registration", {String}, String, [&](Args args) {
+            return callRetainedView("resolve", args);
         }},
         {"task_window_presenter", {String, String, Boolean, String}, String, [&](Args args) {
             return callRetainedView("select", args);

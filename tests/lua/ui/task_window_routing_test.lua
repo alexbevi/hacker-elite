@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("presenter", "hacker-elite:task-window-presenter", "")
+  host.test("registration", "hacker-elite:task-window-registration", "")
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
   host.test("foreground", "hacker-elite:task-window-routing", "")
@@ -18,6 +19,16 @@ local function presenter()
   return nil
 end
 
+local function registration()
+  local resolve = host.task_window_registration
+  assert(resolve("file-copier") == "hacker-elite:file-copier-window")
+  assert(resolve("ip-lookup") == "hacker-elite:ip-lookup-window")
+  assert(resolve("motion-sensor") == "hacker-elite:motion-sensor-window")
+  assert(resolve("self-destruct") == "hacker-elite:gateway-confirmation-window")
+  assert(resolve("unknown") == "")
+  return nil
+end
+
 local function route()
   assert(host.lookup("desktop.task-window") == "hacker-elite:task-window-routing")
   assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
@@ -25,7 +36,8 @@ local function route()
 end
 
 local function expect(capability, phase, visible, action, target)
-  assert(host.handle(capability, phase, visible) == capability)
+  if action == "show" then host.stub_text("registered_view", target) end
+  assert(host.handle_with_bindings(capability, phase, visible) == capability)
   assert(host.command() == action and host.argument() == target)
 end
 
@@ -83,6 +95,7 @@ end
 
 local function devices()
   local function expect_route(kind, phase, visible, action, target)
+    if action == "show" then host.stub_text("registered_view", target) end
     assert(host.handle_with_kind("gateway.device", phase, visible, false, false, kind) == "gateway.device")
     assert(host.command() == action and host.argument() == target)
   end
@@ -97,4 +110,7 @@ local function devices()
   return nil
 end
 
-return {cases = cases, presenter = presenter, route = route, windows = windows, foreground = foreground, devices = devices}
+return {
+  cases = cases, presenter = presenter, registration = registration, route = route,
+  windows = windows, foreground = foreground, devices = devices,
+}

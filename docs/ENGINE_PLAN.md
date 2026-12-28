@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move task-window presenter registration into the pack.**
-Start with a presenter that already uses pack-owned composition. Let the
-pack register its view against the supported host capability, and remove
-the corresponding hard-coded view mapping. Verify launch, attachment and
-reload with an alternate registered view.
+**Share task-panel presentation setup.**
+Move the Trace Tracker's task-panel binding setup out of the Desktop
+controller. Keep the registered view in the pack and attach its driver through
+the shared task-panel path. Verify observer lifetime, audio controls and reload.
 
 ## Desktop and core simulation priorities
 

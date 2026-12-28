@@ -452,6 +452,7 @@
     "task-startup": { "script": "src/ui/tasks/startup.lua" },
     "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua" },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
+    "task-window-registration": { "script": "src/ui/tasks/window_registration.lua" },
     "task-window-routing": { "script": "src/ui/tasks/window_routing.lua" },
     "hardware-pane": { "script": "src/ui/panes/hardware.lua", "imports": ["inspection", "gateway"], "desktop_form": true, "desktop_snapshot": "gateway-hardware" },
     "gateway-layout": { "script": "src/ui/panes/gateway_layout.lua", "imports": ["inspection", "gateway"], "desktop_form": true, "desktop_snapshot": "gateway-layout" },
