@@ -40,6 +40,7 @@ constexpr auto actionTarget = "hacker-elite:file-tool-action";
 constexpr auto defragStartTarget = "hacker-elite:defrag-start";
 constexpr auto followTarget = "hacker-elite:file-tool-follow";
 constexpr auto releaseTarget = "hacker-elite:file-tool-release";
+constexpr auto progressEligibilityTarget = "hacker-elite:file-tool-progress-eligibility";
 
 struct ToolProfile {
     std::string_view controls, catalogs;
@@ -585,6 +586,9 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
     return layout;
 }
 
+constexpr std::size_t workPhaseArgument = 2;
+constexpr std::size_t workSlotArgument = 4;
+
 std::array<ScriptValue, 11> workPresentationArgs(float version, const LogDeletionWork &before, const LogDeletionSample &sample) {
     constexpr std::array phases{"target", "removing", "shifting", "finished"};
     return {double(version), std::string(phases.at(static_cast<std::size_t>(before.phase))),
@@ -753,6 +757,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     bool reference, alive = true;
     std::optional<FileToolAction> requestedAction;
     std::unique_ptr<ScriptProgram> releasePolicy;
+    std::unique_ptr<ScriptProgram> progressEligibility;
     std::array<std::shared_ptr<Button>, 4> controls;
     ProgressBarMetrics progressBar;
     SDL_Point captionOffset{};
@@ -1243,13 +1248,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         return prepareWindow(std::move(next),
                              change.target, change.pickup, change.retired, progress);
     }
-    template<class Work>
-    static bool canPresentProgress(const Work &work) { return work.slot >= 0; }
+    std::unique_ptr<ScriptProgram> prepareProgressEligibility(const ContentSet &views) const {
+        if (values.kind == FileToolKind::LogModifier) return {};
+        return activateControlPolicy(views, progressEligibilityTarget, "eligible");
+    }
 
-    static bool canPresentProgress(const FileCopierState &work) { return work.phase != FileCopierPhase::Source; }
-    static bool canPresentProgress(const FileDeleterState &work) { return work.phase != FileDeleterPhase::Target; }
-    static bool canPresentProgress(const DecrypterState &work) { return work.phase != DecrypterPhase::Target; }
-    static bool canPresentProgress(const DefragWork &work) { return work.phase != DefragPhase::Target; }
+    bool allowsProgress(const ScriptValue &capability, std::span<const ScriptValue> observation) {
+        const std::array<ScriptValue, 3> facts{capability, observation[workPhaseArgument], observation[workSlotArgument]};
+        const auto decision = progressEligibility->invoke("eligible", facts);
+        const auto *eligible = std::get_if<bool>(&decision);
+        if (!eligible) throw std::runtime_error("Expected a file tool progress eligibility decision");
+        return *eligible;
+    }
 
     template<class Sample, class Work>
     std::unique_ptr<Caption> prepareWorkPresentation(std::span<const Sample> samples, Work previous, float version,
@@ -1287,6 +1297,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         std::unique_ptr<ScriptProgram> legacyProgress;
         if (!workProgressPolicy)
             legacyProgress = viewContent().activateView("hacker-elite:file-tool-legacy-work-progress");
+        const ScriptValue capability = std::string(profile(values.kind).catalogs);
         std::unique_ptr<Caption> next;
         for (const auto &sample : samples) {
             percent.reset();
@@ -1295,12 +1306,12 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto facts = workPresentationArgs(version, previous, sample);
             std::array<ScriptValue, facts.size() + 1> legacyFacts;
             if (legacyProgress) {
-                legacyFacts.front() = std::string(profile(values.kind).catalogs);
+                legacyFacts.front() = capability;
                 std::ranges::copy(facts, legacyFacts.begin() + 1);
                 action = progressAction(legacyProgress->invoke("handle", legacyFacts));
             }
             const auto result = workCaptions ? view->invoke("handle", facts) : view->invoke("handle", legacyFacts);
-            const auto candidate = canPresentProgress(sample.work)
+            const auto candidate = action == ProgressAction::Update && allowsProgress(capability, facts)
                 ? std::optional(WorkProgress{sample.work.required, sample.work.completed}) : std::nullopt;
             applyProgress(action, progress, candidate);
             const auto *recipe = std::get_if<std::string>(&result);
@@ -1556,6 +1567,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     auto prepared = prepareLayout(viewContent, target, s.values.kind);
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
     s.releasePolicy = activateControlPolicy(viewContent, releaseTarget, "replace");
+    s.progressEligibility = s.prepareProgressEligibility(viewContent);
     s.startPolicy = s.prepareStartPolicy(viewContent);
     s.followPolicy = s.prepareFollowPolicy(viewContent);
     s.installChrome(s.prepareChrome(viewContent, prepared));
@@ -1604,6 +1616,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
     auto editor = s.prepareEditor(*content, layout.editor);
     auto release = activateControlPolicy(*content, releaseTarget, "replace");
+    auto progressEligibility = s.prepareProgressEligibility(*content);
     auto start = s.prepareStartPolicy(*content);
     auto follow = s.prepareFollowPolicy(*content);
     const bool show = s.values.modifier && s.showEditor(*content, *s.values.modifier);
@@ -1631,6 +1644,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.progressFills = std::move(layout.palette.progressFills);
     s.editorView = std::move(editor);
     s.releasePolicy = std::move(release);
+    s.progressEligibility = std::move(progressEligibility);
     s.startPolicy = std::move(start);
     s.followPolicy = std::move(follow);
     if (s.input && !suspended) {

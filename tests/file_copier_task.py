@@ -134,6 +134,15 @@ return {open = empty, handle = handle, compose = empty}
         encoding="utf-8",
     )
     manifest["views"]["fallback"]["script"] = "fallback-after-reload.lua"
+    manifest["views"]["progress"]["script"] = "progress-after-reload.lua"
+    manifest["views"]["eligibility"] = {
+        "script": "eligibility.lua", "replaces": "hacker-elite:file-tool-progress-eligibility",
+    }
+    (legacy / "eligibility.lua").write_text("""return {eligible = function(capability, phase, slot)
+  assert(capability == "file-copier" and phase == "source" and slot == -1)
+  return true
+end}
+""", encoding="utf-8")
     write_json(legacy / "new-caption.json", manifest)
 
     invalid = root / "copier-bad-fallback"
@@ -149,7 +158,7 @@ return {open = empty, handle = handle, compose = empty}
                          'return "unlisted:source"'),
         encoding="utf-8",
     )
-    (legacy / "progress.lua").write_text('''local function handle(capability, version, previous, phase, action,
+    progress_policy = '''local function handle(capability, version, previous, phase, action,
                       slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
     assert(capability == "file-copier")
     if action == "clear-source" then return "reset" end
@@ -159,7 +168,12 @@ return {open = empty, handle = handle, compose = empty}
     return "retain"
 end
 return {handle = handle}
-''', encoding="utf-8")
+'''
+    (legacy / "progress.lua").write_text(progress_policy, encoding="utf-8")
+    (legacy / "progress-after-reload.lua").write_text(
+        progress_policy.replace('then return "reset" end', 'then return "update" end'),
+        encoding="utf-8",
+    )
     (legacy / "work.lua").write_text('''local function handle(capability, version, previous, phase, action,
                       slot, previous_cursor, cursor, extent, previous_completed, required, completed, event)
     assert(capability == "file-copier")
@@ -318,6 +332,12 @@ return {open = empty, handle = empty, compose = compose}
         encoding="utf-8",
     )
     write_json(live / "bad-requirements.json", requirements_manifest)
+    requirements_manifest["views"]["caption-requirements"]["script"] = "caption-requirements.lua"
+    requirements_manifest["views"]["eligibility"] = {
+        "script": "bad-eligibility.lua", "replaces": "hacker-elite:file-tool-progress-eligibility",
+    }
+    (live / "bad-eligibility.lua").write_text("return {}", encoding="utf-8")
+    write_json(live / "bad-eligibility.json", requirements_manifest)
     manifest["views"]["resting-fill"]["script"] = "bad-resting-fill.lua"
     (live / "bad-resting-fill.lua").write_text(
         "return {fill = function() return 101 end}", encoding="utf-8"

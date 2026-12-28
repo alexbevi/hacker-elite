@@ -1018,6 +1018,15 @@ Its `handle(capability, ...)` takes the tool capability and the same work
 observation. Return `update`, `reset` or `retain`. Both paths share the bundled
 [progress rules](../../packs/hacker-elite/src/ui/tasks/file_tool_work_progress.lua).
 
+The [progress eligibility view](../../packs/hacker-elite/src/ui/tasks/file_tool_progress_eligibility.lua)
+exports `eligible(capability, phase, slot) -> boolean`. Both work-progress paths
+consult it when they request an update. The bundled view admits File Copier
+outside `source`, Log Deleter and Log Undeleter with a nonnegative slot, and
+the other tools outside `target`. Log Modifier uses its editor progress policy.
+A false or invalid decision rejects the proposed update before publication.
+The window resolves the export on open and reload and uses the accepted view
+for future observations. C++ still validates the counters used for width conversion.
+
 The [resting fill view](../../packs/hacker-elite/src/ui/tasks/file_tool_resting_fill.lua)
 exports `fill(capability) -> integer` from 0 to 100. The bundled policy starts
 Defrag empty and the other tools full. C++ scales the percentage by the authored

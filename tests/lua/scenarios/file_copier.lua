@@ -96,7 +96,9 @@ local function replacement(destination_caption, caption_wait, legacy)
     host.store()
     host.tick(1000)
     host.tick(1000)
-    assert(host.caption(progress) == source_caption and host.bounds(progress, "w") == 90)
+    assert(host.caption(progress) == source_caption)
+    local idle_width = legacy and -2147483648 or 90
+    assert(host.bounds(progress, "w") == idle_width, "The idle bar did not use the selected progress policy")
 
     host.mouse(close, false)
     assert(not host.exists(title) and not host.exists(progress) and not host.exists(close))
@@ -160,20 +162,20 @@ local function reload()
     assert(host.control(progress) == prior and host.progress() == work)
     host.dismiss()
 
-    local function reject_requirements(manifest, recipe)
+    local function reject_policy(manifest, message)
         local caption = host.caption(progress)
         host.select_manifest(pack, manifest)
         host.move(progress)
         host.key("F5", false)
         local error_message = host.diagnostic()
-        assert(host.modal() and host.contains(error_message, "Missing file window caption '" .. recipe .. "'"),
-            error_message)
+        assert(host.modal() and host.contains(error_message, message), error_message)
         assert(host.control(progress) == prior and host.progress() == work and host.caption(progress) == caption)
         host.dismiss()
     end
 
-    reject_requirements("missing-source", "status.source")
-    reject_requirements("bad-requirements", "status.extra")
+    reject_policy("missing-source", "Missing file window caption 'status.source'")
+    reject_policy("bad-requirements", "Missing file window caption 'status.extra'")
+    reject_policy("bad-eligibility", "declared export 'eligible' is missing")
 
     host.select_manifest(pack, "alternate-requirements")
     local px, py = host.bounds(border, "x") + 5, host.bounds(border, "y") + 5

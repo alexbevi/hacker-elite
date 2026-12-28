@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool progress eligibility into Lua.**
-Let the pack decide when a work observation can supply counters for display.
-Keep counter validation and signed width arithmetic in C++. Check target,
-working and completion observations through both layout and legacy policies.
+**Move file-tool draw order into Lua.**
+Let the pack order the artwork, progress, captions and editor layers.
+Keep rendering and control lifetime in C++. Verify the bundled overlap order,
+a replacement order and rollback after an invalid reload.
 
 ## Desktop and core simulation priorities
 
