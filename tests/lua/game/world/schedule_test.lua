@@ -20,9 +20,16 @@ local function set_missing(missing)
   end
 end
 
+local stateless_cadences = {
+  ["company-growth"] = "world.company-growth",
+  ["membership-fee"] = "world.membership-fee",
+  ["offer-expiry"] = "missions.expire",
+}
+
 local function expect_event(kind, initial, deadline)
-  if kind == "membership-fee" or kind == "company-growth" then
-    host.expect_string_flag_integer("event_deadline", "world." .. kind, initial, deadline)
+  local cadence = stateless_cadences[kind]
+  if cadence then
+    host.expect_string_flag_integer("event_deadline", cadence, initial, deadline)
     if kind == "membership-fee" then host.stub_count("date", 1201) end
     host.expect_string_string_integer("seed_event", kind, "", deadline)
   else

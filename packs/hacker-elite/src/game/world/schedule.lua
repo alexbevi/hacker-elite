@@ -8,7 +8,7 @@ local recurring = {
   { kind = "recent-hack-check", fact = "company-world", calendar_start = true },
   { kind = "npc-dispatch", fact = "npc-world" },
   { kind = "membership-fee", fact = "membership-data", calendar_start = true, cadence = "world.membership-fee" },
-  { kind = "offer-expiry" },
+  { kind = "offer-expiry", cadence = "missions.expire" },
   { kind = "loan-interest" },
 }
 

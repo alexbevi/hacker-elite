@@ -65,6 +65,9 @@ def fixtures(root, base):
 
     registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
                                           "world-schedule-stateless-v1"), {
+        "stateless-v1-expiry": 'local initial = host.fact("new-world"); '
+        'for _, kind in ipairs({"loan-interest", "offer-expiry"}) do '
+        'if host.missing(kind) then host.register(kind, host.deadline(kind, initial)) end end',
         "stateless-interest-bypass": 'host.seed_event("loan-interest", "", host.date() + 200)',
         "stateless-unknown-membership": f'host.register("loan-interest", {prepared_interest}); '
         'host.seed_event("membership-fee", "", host.date() + 60)',

@@ -272,8 +272,6 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{Kind::NpcMissionDispatch, npcWorld, [&](bool initial) {
             return NpcMissionDispatchRule(content, cancellation).nextDeadline(state.date, initial);
         }},
-        Registration{Kind::OfferExpiry, true,
-                     [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); }},
         Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; }},
     };
 
@@ -288,6 +286,10 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     const bool selectsFromFacts = selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selected.requirements.contains("world-schedule-deadlines-v1");
     const bool seedsStateless = selected.requirements.contains("world-schedule-stateless-v1");
+    const bool seedsOfferExpiry = selected.requirements.contains("world-schedule-stateless-v2");
+    const Registration legacyOfferExpiry{Kind::OfferExpiry, true, [&](bool initial) {
+        return MissionExpiry(content, cancellation).nextDeadline(state.date, initial);
+    }};
     const std::array legacyRegistrations{
         Registration{Kind::CompanyGrowth, growthData,
                      [&](bool initial) { return companyGrowthDeadline(content, state.date, initial, cancellation); }},
@@ -302,6 +304,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     std::ranges::for_each(registrations, addMissing);
     if (!seedsStateless) std::ranges::for_each(legacyRegistrations, addMissing);
+    if (!seedsOfferExpiry) addMissing(legacyOfferExpiry);
 
     const auto canRegister = [&](const Registration &registration) {
         return registration.hasInputs &&
@@ -324,6 +327,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (!seedsStateless || !validStateKey(name) || seededEvents.contains(name) ||
             !content.providers().contains("hacker-elite:events." + std::string(name)))
             return false;
+        if (!seedsOfferExpiry && name == worldEventKindName(Kind::OfferExpiry)) return false;
         if (std::ranges::any_of(registrations, [&](const auto &registration) {
                 return worldEventKindName(registration.kind) == name;
             })) return false;

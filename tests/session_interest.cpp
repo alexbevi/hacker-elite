@@ -111,6 +111,11 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     require(factOpening.worldSchedule == opened.worldSchedule &&
                 prepareWorldSchedule(factBased, factOpening, false).worldSchedule == opened.worldSchedule,
             "Fact-based registration changed equal-date order or restored deadlines");
+    const auto statelessV1 = ContentSet::load({base, root / "stateless-v1-expiry"}, &data);
+    const auto v1Opening = prepareWorldSchedule(statelessV1, seed, true);
+    require(v1Opening.worldSchedule == opened.worldSchedule &&
+                prepareWorldSchedule(statelessV1, v1Opening, false).worldSchedule == opened.worldSchedule,
+            "The original stateless API lost its offer expiry registration");
     const auto chosen = ContentSet::load({base, root / "chosen-opening-date"}, &data);
     const auto chosenOpening = prepareWorldSchedule(chosen, seed, true);
     auto expected = *opened.worldSchedule;
