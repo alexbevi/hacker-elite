@@ -604,6 +604,7 @@ private:
                                     const ResolvedBehavior &handler, const std::string &target,
                                     std::optional<bool> &requiredEffect, bool &exchangeStaged);
     void addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                   const ResolvedBehavior &handler, const std::string &target,
                                    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared);
     void addPlotSceneBindings(std::vector<ScriptHostFunction> &actions, PlotScene scene, bool staged,
                               std::optional<bool> &requiredEffect, std::optional<PreparedPlotScene> &pendingPlotScene);
@@ -1027,13 +1028,13 @@ void SessionSecurity::ScheduledDispatch::addGatewayExchangeBindings(std::vector<
 }
 
 void SessionSecurity::ScheduledDispatch::addGatewaySeizureBindings(std::vector<ScriptHostFunction> &actions,
-    const WorldEvent &event, std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared) {
+    const WorldEvent &event, const ResolvedBehavior &handler, const std::string &target,
+    std::optional<bool> &requiredEffect, std::optional<GatewaySeizureOutcome> &prepared) {
     auto &applied = requiredEffect.emplace(false);
     using enum ScriptKind;
     const auto &payload = event.seizure.value();
-    const bool warning = worldEventKind(event) == WorldEventKind::GatewaySeizureWarning;
-    const auto target = event.pack->owner + ":events." + event.pack->name;
-    const bool scriptedEffects = _security._content->behavior(target).requirements.contains("gateway-seizure-effects-v1");
+    const bool warning = isGatewaySeizureWarningEvent(event);
+    const bool scriptedEffects = handler.requirements.contains("gateway-seizure-effects-v1");
     const auto checkIdentity = [&payload](auto args) {
         if (std::get<std::string>(args[0]) != payload.name || std::get<std::int64_t>(args[1]) != payload.gatewayId)
             throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
@@ -1479,11 +1480,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
+        if (isGatewaySeizureEvent(event))
+            addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
     }
-    const auto kind = worldEventKind(event);
-    if (isGatewaySeizureEvent(kind)) {
-        addGatewaySeizureBindings(actions, event, requiredEffect, seizureOutcome);
-    } else if (isPersonLegalEvent(kind)) {
+    if (isPersonLegalEvent(worldEventKind(event))) {
         addPersonLegalBindings(actions, event, requiredEffect);
     }
     const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "active_caught_fixture.h"
 #include "game/session_creation.h"
@@ -272,7 +273,7 @@ void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
         rejects([&] { s.prepareWorldUpdate(); }, "Scheduled world event evaluation failed");
         require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
             "Unsupported seizure execution published earlier due work or consumed saved evidence");
-        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return worldEventKind(event) == kind; });
+        std::erase_if(s.state()->worldSchedule->events, Test::matchesScheduledEvent(kind));
         s.state()->gateway.proximity = proximity;
     }
 }

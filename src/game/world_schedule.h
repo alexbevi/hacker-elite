@@ -91,7 +91,11 @@ WorldEventKind worldEventKind(const WorldEvent &event);
 inline constexpr std::string_view loanInterestEventName = "loan-interest";
 bool isLoanInterestEvent(const WorldEvent &event);
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name);
-constexpr bool isGatewaySeizureEvent(WorldEventKind kind) {
+inline constexpr std::string_view gatewaySeizureEventName = "gateway-seizure";
+inline constexpr std::string_view gatewaySeizureWarningEventName = "gateway-seizure-warning";
+bool isGatewaySeizureEvent(const WorldEvent &event);
+bool isGatewaySeizureWarningEvent(const WorldEvent &event);
+constexpr bool isGatewaySeizureKind(WorldEventKind kind) {
     return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
 }
 inline constexpr std::string_view plotSceneEventName = "plot-scene";

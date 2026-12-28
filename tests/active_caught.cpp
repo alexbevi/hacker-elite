@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
@@ -68,7 +69,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     const auto convictions=*expected.findComputer("criminal")->records.first("Name","Agent")->field("Convictions");
     require(convictions==(scenario.action>=4?"Unauthorised systems access\n":"None"),"Active prefix lost the criminal-record branch");
     const auto countKind = [&](WorldEventKind kind) {
-        return std::ranges::count(expected.worldSchedule->events, kind, worldEventKind);
+        return std::ranges::count_if(expected.worldSchedule->events, Test::matchesScheduledEvent(kind));
     };
     const auto requests=int(bool(scenario.action&8))+int(bool(scenario.action&16));
     require(countKind(WorldEventKind::GatewaySeizure)==requests && countKind(WorldEventKind::GatewaySeizureWarning)==requests,

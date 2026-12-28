@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
 #include "game/caught_legal.h"
 #include "game/game_session.h"
@@ -55,7 +56,7 @@ Json observe(const ContentSet &content, const SessionState &before, const Sessio
         require(reason.behavior == caughtLegalTarget && std::get<std::string>(reason.arguments.at("computer")) == "Fixture Internal",
                 "Legal reason lost its producer or captured raw computer name");
         const auto wrapped = event.legal ? event.legal->wrappedDate : event.seizure->wrappedDate;
-        result.push_back({{"kind",worldEventKindName(worldEventKind(event))}, {"date",event.date}, {"sequence",event.sequence},
+        result.push_back({{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))}, {"date",event.date}, {"sequence",event.sequence},
             {"name",event.legal ? event.legal->name : event.seizure->name}, {"reason",formatSessionText(content,"en",reason)},
             {"wrapped",wrapped ? Json(*wrapped) : Json(nullptr)},
             {"address",event.legal && event.legal->address ? Json(*event.legal->address) : Json(nullptr)},

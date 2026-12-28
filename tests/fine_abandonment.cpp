@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -61,7 +62,7 @@ Json run(const ContentSet &content,const fs::path &root) {
             if(after.worldSchedule)for(const auto &event:after.worldSchedule->events)
                 if(event.sequence>=before.worldSchedule->nextSequence) {
                     require(event.seizure.has_value(),"Unexpected default refusal kind");
-                    events.push_back({{"kind",worldEventKindName(worldEventKind(event))}, {"offset",event.date-before.date},
+                    events.push_back({{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))}, {"offset",event.date-before.date},
                         {"gateway",event.seizure->gatewayId},{"name",event.seizure->name},
                         {"amount",std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"))}});
                 }

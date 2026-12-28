@@ -117,7 +117,7 @@ void useLegacyScheduleRows(SessionState &state) {
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
         else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&
-                 !isGatewaySeizureEvent(kind) && !isPersonLegalEvent(kind))
+                 !isGatewaySeizureKind(kind) && !isPersonLegalEvent(kind))
             continue;
         event.kind = kind;
         event.pack.reset();
@@ -3058,7 +3058,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     auto packed = decodeSessionRecord(encoded, state.profile, content);
     packed.worldSchedule->migrateLegacyPackEvents();
     auto &packedWarning = packed.worldSchedule->events.front();
-    require(packedWarning.pack && worldEventKind(packedWarning) == WorldEventKind::GatewaySeizureWarning &&
+    require(isGatewaySeizureWarningEvent(packedWarning) && worldEventKind(packedWarning) == WorldEventKind::Pack &&
                 packedWarning.seizure == events.front().seizure && packedWarning.sequence == events.front().sequence &&
                 packedWarning.date == events.front().date,
             "Migration lost the captured warning or its queue identity");

@@ -185,9 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move gateway seizure warnings and outcomes onto shared pack dispatch.**
-Route both events by pack and event name. Preserve the captured gateway and
-reason, warning and terminal ordering, and rollback on failure.
+**Move arrest and shooting events onto shared pack dispatch.**
+Route warnings and outcomes by pack and event name. Preserve the captured
+subject, arrest address, reason, ordering and rollback, and remove the remaining
+projection of named events onto native event kinds.
 
 ## Desktop and core simulation priorities
 

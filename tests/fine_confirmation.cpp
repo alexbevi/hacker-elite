@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/fine_generation.h"
 #include "game/game_session.h"
@@ -166,9 +167,9 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
         require(isStatelessPackEvent(daily, "hacker-elite", "mission-due-check") && daily.date == expiry + 86400,
                 "Confirmation changed the daily check recurrence");
         if (!paid) {
-            require(worldEventKind(events[0]) == WorldEventKind::GatewaySeizureWarning &&
+            require(isGatewaySeizureWarningEvent(events[0]) &&
                         events[0].date == before.date + 178 * 60 &&
-                        worldEventKind(events[1]) == WorldEventKind::GatewaySeizure &&
+                        Test::matchesScheduledEvent(WorldEventKind::GatewaySeizure)(events[1]) &&
                         events[1].date == before.date + 180 * 60,
                     "Unpaid confirmation did not leave the warning and seizure in order");
         }

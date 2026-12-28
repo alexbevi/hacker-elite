@@ -256,8 +256,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     "Fine abandonment lost its raw employer, subject or fine-specific body");
         } else require(after.messages==before.messages && after.mail==before.mail,"Fine expiry added ordinary failure mail or rating effects");
         require(!t.buttons().get("hud_mission 0"),"Expired fine retained its HUD assignment");
-        const auto warning=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,worldEventKind);
-        const auto terminal=std::ranges::find(after.worldSchedule->events,WorldEventKind::GatewaySeizure,worldEventKind);
+        const auto warning=std::ranges::find_if(after.worldSchedule->events, isGatewaySeizureWarningEvent);
+        const auto terminal=std::ranges::find_if(after.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::GatewaySeizure));
         require(
             warning != after.worldSchedule->events.end() && terminal != after.worldSchedule->events.end() &&
                 warning->date == failureDate + (reselected          ? 181
@@ -295,7 +295,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         t.until([&]{return t.front.session() && t.front.session()->gateway.proximity!=proximity;},"Fine warning never ran",10);
         t.click("hud_speed 0");
         require(t.front.session()->gateway.proximity==proximity+2 && !t.front.session()->obituary &&
-                std::ranges::none_of(t.front.session()->worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::GatewaySeizureWarning;}),
+                std::ranges::none_of(t.front.session()->worldSchedule->events,isGatewaySeizureWarningEvent),
                 "Fine warning repeated or reached terminal before its own event");
         result["warned"]=facts(*t.front.session(),content);
         if(continuous) {
@@ -312,10 +312,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 saved->state.obituary->money == expected.value("total", expected.at("balance").get<int>()) &&
                 saved->state.speed == 0 && saved->state.missions.empty() &&
                 std::ranges::none_of(saved->state.worldSchedule->events,
-                                     [](const auto &e) {
-                                         return worldEventKind(e) == WorldEventKind::GatewaySeizureWarning ||
-                                                worldEventKind(e) == WorldEventKind::GatewaySeizure;
-                                     }),
+                                     isGatewaySeizureEvent),
             "Fine terminal was not saved with consumed assignment and legal requests");
     const auto terminalState=facts(saved->state,content);result["terminal"]=terminalState;
     const auto terminalFiles=files(home);

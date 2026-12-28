@@ -123,7 +123,7 @@ void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, s
             std::string(behavior.owner), std::get<std::string>(args[0]), std::get<std::string>(args[1]), true}};
         require(worldEventKind(event) == WorldEventKind::Pack &&
                 !isGatewayExchangeEvent(event) && !isHardwareOrderEvent(event) &&
-                !isBankRobberyEvent(event) && !isPlotSceneEvent(event));
+                !isBankRobberyEvent(event) && !isPlotSceneEvent(event) && !isGatewaySeizureEvent(event));
         schedule.insertPack(static_cast<std::uint32_t>(date), *event.pack);
         checkScheduledEvent(content, *event.pack, cancellation);
         return {};

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "administrator_world_fixture.h"
 #include "game/fine_failure.h"
 #include "game/game_session.h"
@@ -50,7 +51,7 @@ Json observe(const ContentSet &content,const SessionState &before,const SessionS
         const auto &reason=event.legal?event.legal->reason:event.seizure->reason;
         require(reason.behavior==fineFailureTarget,"Fine reason lost its producer");
         const auto wrapped=event.legal?event.legal->wrappedDate:event.seizure->wrappedDate;
-        result.push_back({{"kind",worldEventKindName(worldEventKind(event))},{"date",event.date},{"sequence",event.sequence},
+        result.push_back({{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))},{"date",event.date},{"sequence",event.sequence},
             {"name",event.legal?event.legal->name:event.seizure->name},{"reason",formatSessionText(content,"en",reason)},
             {"wrapped",wrapped?Json(*wrapped):Json(nullptr)},
             {"address",event.legal&&event.legal->address?Json(*event.legal->address):Json(nullptr)},

@@ -467,8 +467,10 @@ save/reload/UI acceptance or live seizure execution is established here.
 ## Pending seizure execution and ordinary endings
 
 The [Lua handler](../../packs/hacker-elite/src/game/security/gateway_seizure_event.lua)
-for `hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`
-reads the event stage, subject and gateway with `host.seizure_warning()`,
+is selected by the queued pack and event name for
+`hacker-elite:events.gateway-seizure-warning` and `hacker-elite:events.gateway-seizure`.
+Restoring an older typed row preserves the attached payload and promotes it to
+the same named event before dispatch. The handler reads the event stage, subject and gateway with `host.seizure_warning()`,
 `host.seizure_subject()` and `host.seizure_gateway_id()`. The warning calls
 `host.warn_gateway_seizure(subject, gateway_id)` once with the captured identity.
 With `gateway-seizure-effects-v1`, resolution calls

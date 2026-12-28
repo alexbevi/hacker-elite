@@ -145,7 +145,7 @@ void dispatch(const ContentSet &content,const fs::path &root,bool fail,bool cust
     state.gateway.instanceId=INT32_MIN+1;game.save(storage,content);
     if(custom)return;
     run(game,start+1+178*60); // Equality leaves both warnings queued.
-    require(std::ranges::count(state.worldSchedule->events,WorldEventKind::GatewaySeizureWarning,worldEventKind)==2,"Warning ran at equality");
+    require(std::ranges::count_if(state.worldSchedule->events, isGatewaySeizureWarningEvent)==2,"Warning ran at equality");
     run(game,start+1+178*60+1);
     run(game,start+1+180*60+1);
     require(!state.obituary&&state.worldSchedule->events.size()==before.worldSchedule->events.size(),

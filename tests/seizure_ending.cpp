@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "app/frontend.h"
 #include "game/bank_robbery_admission.h"
 #include "game/session_creation.h"
@@ -82,7 +83,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         if (failed) {
             for (auto &event : seed.worldSchedule->events) {
                 if (!event.seizure) continue;
-                event.kind = worldEventKind(event);
+                event.kind = Test::legacyFixtureEventKind(event);
                 event.pack.reset();
             }
         }

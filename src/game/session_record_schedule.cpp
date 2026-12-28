@@ -125,14 +125,14 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
                 event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
                 const auto packedKind = worldEventKind(event);
-                const bool seizure = isGatewaySeizureEvent(packedKind);
+                const bool seizure = isGatewaySeizureEvent(event);
                 const bool legal = isPersonLegalEvent(packedKind);
                 fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr,
                     legal ? "legal" : nullptr);
                 event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(event));
                 if (seizure) {
                     require(version >= attachedEventRecordVersion);
-                    event.seizure = seizureValue(item.at("seizure"), version, packedKind == WorldEventKind::GatewaySeizureWarning);
+                    event.seizure = seizureValue(item.at("seizure"), version, isGatewaySeizureWarningEvent(event));
                 } else if (legal) {
                     require(version >= personLegalEventRecordVersion);
                     const bool warning = packedKind == WorldEventKind::ArrestWarning || packedKind == WorldEventKind::ShotByFedsWarning;
@@ -140,7 +140,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 }
                 return event;
             }
-            const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
+            const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == "arrest" || kind == "arrest-warning";
             const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
             const bool legal = arrest || shooting;
