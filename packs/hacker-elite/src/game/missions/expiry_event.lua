@@ -4,12 +4,12 @@ local function accepts(payload)
   return payload == ""
 end
 
-local function dispatch(_, deadline)
+local function dispatch()
   host.prepare_offer_expiry()
   host.prune_offer_expiry_logs()
   host.prune_offer_expiry_news()
   host.remove_expired_offers()
-  host.reschedule(host.offer_expiry_deadline(deadline))
+  host.reschedule(host.event_deadline("missions.expire"))
   return nil
 end
 

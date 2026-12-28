@@ -256,7 +256,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
     tied.loanInterestNext = due;
     for (auto &event : tied.worldSchedule->events) {
         const auto kind = worldEventKind(event);
-        if (kind == OfferExpiry || kind == LoanInterest) event.date = due;
+        if (kind == LoanInterest || isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) event.date = due;
     }
     std::ranges::sort(tied.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};

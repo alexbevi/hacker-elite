@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move mission offer expiry onto shared pack scheduling.**
-Use the pack's cadence behavior for successors and route live expiry entries
-by pack and name. Preserve earlier schedules, offer lifetimes, and ordering
-with mission generation and NPC uptake.
+**Move recurring mission generation onto shared pack scheduling.**
+Use the pack's cadence behavior for successors and route live generation
+entries by pack and name. Preserve earlier schedules, generated offers,
+RNG and ordering with expiry and NPC uptake.
 
 ## Desktop and core simulation priorities
 

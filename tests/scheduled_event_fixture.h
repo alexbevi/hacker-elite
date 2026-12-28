@@ -6,7 +6,7 @@
 namespace HackerElite::Test {
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
     for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
-                           WorldEventKind::CompanyGrowth, WorldEventKind::SecurityReset}) {
+                           WorldEventKind::CompanyGrowth, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry}) {
         if (isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind))) return kind;
     }
     return worldEventKind(event);

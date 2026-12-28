@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/computer_activity.h"
 #include "game/game_session.h"
@@ -470,7 +471,7 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         const auto originalRecords = initial.findComputer(Test::npcTraceTarget)->records;
         quiet(content, initial, due);
         auto &schedule = *initial.worldSchedule;
-        std::erase_if(schedule.events, [](const auto &event) { return worldEventKind(event) == expiry || worldEventKind(event) == uptake; });
+        std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(expiry)(event) || worldEventKind(event) == uptake; });
         schedule.insert(expiryFirst ? expiry : uptake, due);
         schedule.insert(expiryFirst ? uptake : expiry, due);
         auto expected = schedule;

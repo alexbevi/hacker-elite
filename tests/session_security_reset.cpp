@@ -279,7 +279,7 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
             if(scheduled){resetCalendar(state,state.date-1);state.worldNextUpdate=0;}
             if(std::string_view(name)=="later-error") {
                 if(!scheduled)continue;
-                std::erase_if(state.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::OfferExpiry;});
+                std::erase_if(state.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
                 state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date-1);
             }
             const auto before=f.record();const auto prepare=[&]{return scheduled?f.session.prepareWorldUpdate():f.session.prepareSecurityReset();};
@@ -838,7 +838,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,2,{}});
         const auto first=state.date+100;resetCalendar(state,first);
         if(std::string_view(name)=="later-error") {
-            std::erase_if(state.worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::OfferExpiry;});
+            std::erase_if(state.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
             state.worldSchedule->insert(WorldEventKind::OfferExpiry,first);
         }
         state.date=first+1;state.worldNextUpdate=first-1;const auto original=f.record();
@@ -1366,7 +1366,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         const auto chosen=selected(name);Fixture f(chosen,root/(std::string("periodic-")+name),root,{.disabled=true});
         auto &s=f.session;const auto first=s.state()->date+1;resetCalendar(*s.state(),first);
         if(std::string_view(name)=="later-error") {
-            std::erase_if(s.state()->worldSchedule->events,[](const auto &e){return worldEventKind(e)==WorldEventKind::OfferExpiry;});
+            std::erase_if(s.state()->worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "offer-expiry");});
             s.state()->worldSchedule->insert(WorldEventKind::OfferExpiry,first);
         }
         s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});

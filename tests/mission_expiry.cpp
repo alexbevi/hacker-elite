@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/mission_expiry.h"
 #include "game/game_session.h"
 #include "game/game_date.h"
@@ -405,14 +406,17 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     initial = prepareWorldSchedule(content, initial, true);
     initial.loanInterestNext = due + 100 * week;
     for (auto &event : initial.worldSchedule->events)
-        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? due : *initial.loanInterestNext;
+        event.date = isStatelessPackEvent(event, "hacker-elite", "offer-expiry") ? due : *initial.loanInterestNext;
     std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
     initial.worldSchedule->insertStatelessPackEvent(WorldEventKind::OfferExpiry, due + 1);
     auto expected = *initial.worldSchedule;
+    require(isStatelessPackEvent(expected.events.front(), "hacker-elite", "offer-expiry") &&
+                worldEventKind(expected.events.front()) == WorldEventKind::Pack,
+            "Offer expiry must start as a pack event before testing older typed rows");
     for (auto &event : initial.worldSchedule->events) {
-        if (worldEventKind(event) != WorldEventKind::OfferExpiry) continue;
+        if (!isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) continue;
         event.kind = WorldEventKind::OfferExpiry;
         event.pack.reset();
     }
@@ -542,7 +546,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         seedHousekeeping(state, first + 2, name == "custom");
         std::ofstream phase(facts); phase << first; phase.close();
         for (auto &event : state.worldSchedule->events) {
-            if (worldEventKind(event) == WorldEventKind::OfferExpiry) event.date = first;
+            if (isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) event.date = first;
             else if (worldEventKind(event) != WorldEventKind::LoanInterest) event.date = first + 100 * week;
         }
         std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
@@ -602,7 +606,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
     } else nextBoundary(0);
     auto &state = *session.state();
     verifyHousekeeping(state, name == "custom", stage == 1);
-    const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::OfferExpiry, worldEventKind);
+    const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::OfferExpiry));
     require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
                 ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&
                 state.missions.size() == 1 && state.messages.size() == 1 && state.account.loan == 3000,

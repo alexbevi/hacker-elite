@@ -517,7 +517,8 @@ void SessionState::validate(const ContentSet &content) const {
             } else if (event.kind == WorldEventKind::CompanyGrowth ||
                        isStatelessPackEvent(event, "hacker-elite", "company-growth")) {
                 require(companyGrowthFactsKnown(*this));
-            } else if (kind == WorldEventKind::OfferExpiry) {
+            } else if (event.kind == WorldEventKind::OfferExpiry ||
+                       isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) {
                 require(missionBoard.has_value());
             } else if (kind == WorldEventKind::MissionDeadline) {
                 const auto id = missionDeadlineAssignment(event).value();

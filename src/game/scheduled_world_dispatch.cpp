@@ -372,9 +372,9 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         Registration{std::nullopt, membershipData,
                      [&](bool) { return membershipFeeDeadline(content, state.date, true, cancellation); },
                      "world-schedule-stateless-v1", "membership-fee"},
-        Registration{Kind::OfferExpiry, true,
+        Registration{std::nullopt, true,
                      [&](bool initial) { return MissionExpiry(content, cancellation).nextDeadline(state.date, initial); },
-                     "world-schedule-stateless-v2"},
+                     "world-schedule-stateless-v2", "offer-expiry"},
         Registration{Kind::LoanInterest, true, [&](bool) { return *state.loanInterestNext; },
                      "world-schedule-stateless-v8"},
     };

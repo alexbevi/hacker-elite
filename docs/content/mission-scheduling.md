@@ -324,10 +324,13 @@ With `offer-expiry-effects-v1`, the handler calls
 `host.prepare_offer_expiry()` to run the selected cleanup behavior once. It
 then calls `host.prune_offer_expiry_logs()`, `host.prune_offer_expiry_news()`
 and `host.remove_expired_offers()` once each in order before returning.
-`host.offer_expiry_deadline(date)` queries the selected behavior independently.
-Earlier handlers can still call `host.expire_offers()` or use the original
-event's `host.apply()` followed by `host.next_deadline()`. Opening converts typed expiry rows in
-place, retaining their deadlines and insertion sequences. The behavior exports
+The bundled handler obtains its successor through the
+[shared cadence operation](sessions.md#recurring-cadence) with
+`host.event_deadline("missions.expire")`. Earlier handlers can use
+`host.expire_offers()` and `host.offer_expiry_deadline(date)` or the original
+event's `host.apply()` and `host.next_deadline()`. The live scheduler routes
+expiry by pack and event name. Opening converts typed expiry rows in place,
+retaining their deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
 Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero
 uint32, at least date for initial preparation and strictly later otherwise.

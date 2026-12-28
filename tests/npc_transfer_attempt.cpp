@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "npc_trace_fixture.h"
 #include "app/catalog_login_options.h"
 #include "app/bank_account.h"
@@ -154,7 +155,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
     std::erase_if(schedule.events, [tied](const auto &event) {
-        return worldEventKind(event) == uptake || (tied && worldEventKind(event) == expiry);
+        return worldEventKind(event) == uptake || (tied && Test::matchesScheduledEvent(expiry)(event));
     });
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -248,7 +249,7 @@ void offerExpiry(const ContentSet &content, const fs::path &root) {
     board.offers.insert(board.offers.begin(), survivor);
     initial.loanInterestNext = deadline + 100 * week;
     for (auto &event : initial.worldSchedule->events)
-        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? deadline : *initial.loanInterestNext;
+        event.date = isStatelessPackEvent(event, "hacker-elite", "offer-expiry") ? deadline : *initial.loanInterestNext;
     std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
@@ -266,7 +267,7 @@ void offerExpiry(const ContentSet &content, const fs::path &root) {
     advance(boundary.session, deadline + 1);
     const auto &atCutoff = *boundary.session.state();
     require(atCutoff.missionBoard->offers == std::vector{survivor, candidate} &&
-                atCutoff.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == deadline + week,
+                Test::firstScheduledDeadline(*atCutoff.worldSchedule, WorldEventKind::OfferExpiry) == deadline + week,
             "The cutoff sweep changed the record offer or lost the next expiry");
     boundary.session.save(storage, content);
 

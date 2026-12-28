@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "software_market_world_fixture.h"
 #include <algorithm>
@@ -44,7 +45,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
     checkpoint.worldNextUpdate = cutoff - 1;
     checkpoint.loanInterestNext = cutoff + 2 * week;
     for (auto &event : checkpoint.worldSchedule->events)
-        event.date = worldEventKind(event) == WorldEventKind::OfferExpiry ? cutoff - 1 : *checkpoint.loanInterestNext;
+        event.date = isStatelessPackEvent(event, "hacker-elite", "offer-expiry") ? cutoff - 1 : *checkpoint.loanInterestNext;
     std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const WorldEvent &event) {
         return std::pair{event.date, event.sequence};
     });
@@ -57,7 +58,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
     atCutoff.commitSecurity(sweep);
     auto &afterCutoff = *atCutoff.state();
     check(afterCutoff.missionBoard->offers == std::vector{first, offer} &&
-                afterCutoff.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == cutoff - 1 + week,
+                Test::firstScheduledDeadline(*afterCutoff.worldSchedule, WorldEventKind::OfferExpiry) == cutoff - 1 + week,
             "The exact 30-day cutoff removed the generated offer or changed the expiry cadence");
     afterCutoff.date = cutoff + week;
     afterCutoff.worldNextUpdate = afterCutoff.date - 1;
@@ -78,7 +79,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
                 live.missionBoard->nextMissionId == before.missionBoard->nextMissionId &&
                 live.missions == before.missions && live.account == before.account &&
                 live.companyWorld == before.companyWorld && live.randomSeed == before.randomSeed &&
-                live.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == cutoff - 1 + 2 * week,
+                Test::firstScheduledDeadline(*live.worldSchedule, WorldEventKind::OfferExpiry) == cutoff - 1 + 2 * week,
             "The weekly sweep removed the wrong offer or changed unrelated state");
     const auto expired = live;
     bool stale = false;

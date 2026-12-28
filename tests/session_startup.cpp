@@ -4158,7 +4158,7 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
                     world.missions == before.missions && world.progress == before.progress &&
                     std::ranges::find(world.codes, contested.mission.codes.front()) == world.codes.end() &&
                     std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == expiry; }) &&
-                    world.worldSchedule->firstDeadline(housekeeping) == deadline + 7 * day,
+                    Test::firstScheduledDeadline(*world.worldSchedule, housekeeping) == deadline + 7 * day,
                 "The two expiry callbacks lost their control row or changed the saved assignment or access");
         const auto followup = std::ranges::find(events, std::optional{bulletin}, &WorldEvent::plotScene);
         if (plotFirst) {
@@ -8772,7 +8772,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
             firstLogs = logs;
         require(state.plotPhase == response && state.campaignProgramVersion("revelation") == 0.7f &&
                     campaignEvent(state, {1, 5}).date >= state.date + 7 * day &&
-                    state.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == deadline + 7 * day,
+                    Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::OfferExpiry) == deadline + 7 * day,
                 "The tied callbacks lost the inquiry response or a successor");
         const auto successor = campaignEvent(state, {1, 5});
         const auto &events = state.worldSchedule->events;

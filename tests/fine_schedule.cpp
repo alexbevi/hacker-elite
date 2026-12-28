@@ -59,11 +59,12 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
             if(fresh&&!options.initialDate) {
                 const std::vector<WorldEventKind> expected{WorldEventKind::MissionGeneration,WorldEventKind::Pack,
                     WorldEventKind::MissionDueCheck,WorldEventKind::NpcMissionDispatch,
-                    WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
+                    WorldEventKind::Pack,WorldEventKind::LoanInterest,
                     WorldEventKind::Pack};
                 std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(worldEventKind(e));
                 require(actual==expected &&
                         isStatelessPackEvent(after.worldSchedule->events[1], "hacker-elite", "security-reset") &&
+                        isStatelessPackEvent(after.worldSchedule->events[4], "hacker-elite", "offer-expiry") &&
                         isStatelessPackEvent(after.worldSchedule->events.back(), "hacker-elite", "recent-hack-check"),
                         "Opening type 2/3/4/6/8/9 order or deferred type 5 differs");
             }
