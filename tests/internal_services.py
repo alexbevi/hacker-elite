@@ -306,6 +306,21 @@ end}
         }
         write_json(modifier / (name + ".json"), editor_policy_manifest)
         (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
+    follow_manifest = json.loads((modifier / "replacement.json").read_text())
+    for name, policy in (
+        ("fixed-placement", """
+return {follow = function(capability, selected, running, editing, moving)
+  assert(capability == "log-modifier")
+  return selected and running and not editing and not moving
+end}
+"""),
+        ("bad-follow", 'return {follow = function() return "invalid" end}'),
+    ):
+        follow_manifest["views"]["follow"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:file-tool-follow",
+        }
+        write_json(modifier / (name + ".json"), follow_manifest)
+        (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
     shutil.copyfile(modifier / "replacement.json", modifier / "manifest.json")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_layout.lua", root / "log_modifier_layout.lua")
     router = "task-window-routing"

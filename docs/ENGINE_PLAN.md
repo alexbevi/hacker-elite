@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool pointer-follow decisions into Lua.**
-Use the live panel capability, selection and game speed to choose placement.
-Keep pointer coordinates and interpolation in the native movement primitive.
-Verify targeting and editor interactions across task-window reloads.
+**Move initial file-tool caption selection into Lua.**
+Pass the admitted task capability and presentation phase to the pack.
+Keep catalog validation and reveal timing in the native adapter.
+Replay launch, reopen and rejected caption preparation.
 
 ## Desktop and core simulation priorities
 

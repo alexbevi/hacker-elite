@@ -4994,8 +4994,8 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
         prepareSessionCommand(*_session, std::move(command)).commit(*_session);
     };
-    options.reportEditorInputFailure = [this](const std::string &error) {
-        record("log-modifier-editor-input", error);
+    options.reportViewFailure = [this](std::string_view view, const std::string &error) {
+        record(view, error);
         _viewFailure = true;
     };
     options.messages = &_messages;

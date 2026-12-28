@@ -33,6 +33,7 @@ struct Caption {
     std::optional<TextBox> shaped;
 };
 constexpr std::uint32_t legacyMoveDuration = 1000;
+constexpr auto followTarget = "hacker-elite:file-tool-follow";
 
 struct ToolProfile {
     std::string_view controls, catalogs;
@@ -495,6 +496,15 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::array<std::unique_ptr<Caption>, 2> labels;
     std::optional<std::int32_t> defragCompleted;
     std::optional<PanelMotion> movement;
+    struct FollowFacts {
+        bool selected, running, editing, moving;
+        bool operator==(const FollowFacts &) const = default;
+    };
+    struct FollowPolicy {
+        std::unique_ptr<ScriptProgram> program;
+        FollowFacts facts{};
+        bool follows = false;
+    } followPolicy;
     std::uint32_t moveDuration = legacyMoveDuration;
     struct EditorView {
         EditorLayout layout;
@@ -578,7 +588,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             return std::get<bool>(editorView->inputPolicy->invoke("accept", facts));
         } catch (const std::exception &error) {
             editorView->inputPolicy.reset();
-            options.reportEditorInputFailure(error.what());
+            options.reportViewFailure("log-modifier-editor-input", error.what());
             return false;
         }
     }
@@ -720,6 +730,39 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     std::unique_ptr<Caption> prepareModifierCaption(LogModifierPhase phase) {
         return prepareCaption(modifierCaptions.at(static_cast<std::size_t>(phase)), true);
+    }
+    FollowFacts followFacts() const {
+        const bool editing = values.modifier && values.modifier->phase == LogModifierPhase::Editing;
+        return {values.interaction.selected, values.interaction.running, editing, movement.has_value()};
+    }
+    bool followDecision(ScriptProgram &policy, const FollowFacts &facts) const {
+        const std::array<ScriptValue, 5> args{
+            std::string(profile(values.kind).catalogs), facts.selected, facts.running, facts.editing, facts.moving,
+        };
+        return std::get<bool>(policy.invoke("follow", args));
+    }
+    FollowPolicy prepareFollowPolicy(const ContentSet &views) const {
+        auto policy = views.activateView(followTarget);
+        static const std::array<std::string, 1> exports{"follow"};
+        policy->requireExports(exports);
+        const auto facts = followFacts();
+        const auto follows = followDecision(*policy, facts);
+        return {std::move(policy), facts, follows};
+    }
+    bool shouldFollow() {
+        if (!followPolicy.program) return false;
+        const auto facts = followFacts();
+        if (facts != followPolicy.facts) {
+            try {
+                followPolicy.follows = followDecision(*followPolicy.program, facts);
+                followPolicy.facts = facts;
+            } catch (const std::exception &error) {
+                followPolicy.program.reset();
+                options.reportViewFailure(followTarget, error.what());
+                return false;
+            }
+        }
+        return followPolicy.follows;
     }
     void moveTo(SDL_Point position) noexcept {
         for (std::size_t i = 0; i < controls.size(); ++i) {
@@ -1163,7 +1206,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.accepted = std::move(accepted);
     const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
-    if (!s.options.execute || !s.options.allowAction || !publisherReady)
+    if (!s.options.execute || !s.options.allowAction || !s.options.reportViewFailure || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
@@ -1171,6 +1214,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     if (target.empty()) throw std::invalid_argument("File tool requires a selected layout");
     auto prepared = prepareLayout(viewContent, target, s.values.kind);
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
+    s.followPolicy = s.prepareFollowPolicy(viewContent);
     s.installChrome(s.prepareChrome(viewContent, prepared));
     s.phaseCaptions = std::move(prepared.captions);
     s.workCaptions = prepared.workCaptions;
@@ -1224,6 +1268,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     Replacement replacement(s.buttons, s.controls);
     auto next = s.prepareChrome(*content, layout, SDL_Point{bounds.x, bounds.y});
     auto editor = s.prepareEditor(*content, layout.editor);
+    auto follow = s.prepareFollowPolicy(*content);
     std::string editedType, submit;
     if (s.input) {
         editedType = editor->types[s.editedType + 1];
@@ -1242,6 +1287,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.modifierCaptions = std::move(layout.modifierCaptions);
     s.progressFills = std::move(layout.progressFills);
     s.editorView = std::move(editor);
+    s.followPolicy = std::move(follow);
     if (s.input) {
         s.editor[Type]->caption.swap(editedType);
         s.editor[Submit]->caption.swap(submit);
@@ -1307,7 +1353,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.moveTo(s.movement->position(now));
             if (s.movement->finished(now)) s.movement.reset();
         }
-        if (!s.isDefrag() && !blocked && s.values.interaction.running && s.values.interaction.selected) {
+        if (!blocked && s.shouldFollow()) {
             if (const auto pointer = s.buttons.pointerPosition()) {
                 const auto origin = taskPickupOrigin(*pointer);
                 s.movement.reset();

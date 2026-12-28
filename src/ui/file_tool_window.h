@@ -16,7 +16,7 @@ struct FileToolWindowOptions {
     std::function<bool(const ContentSet &, TaskWindowAction)> allowAction;
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
     std::function<void(std::optional<std::string_view>, const FileBank &, const std::function<void()> &)> publishFileBank;
-    std::function<void(const std::string &)> reportEditorInputFailure;
+    std::function<void(std::string_view, const std::string &)> reportViewFailure;
     MessageBox *messages = nullptr;
     const Theme *theme = nullptr;
 };

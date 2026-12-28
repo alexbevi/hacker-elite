@@ -853,6 +853,17 @@ ignore selection and close requests. Defrag's start control submits the
 checked start command. Invalid composition or art retires candidate controls
 before the window can be published.
 
+The [file-tool placement view](../../packs/hacker-elite/src/ui/tasks/file_tool_follow.lua)
+exports `follow(capability, selected, running, editing, moving) -> boolean`.
+The capability identifies the native panel. The flags report task selection,
+positive game speed, an open Log Modifier draft phase, and an active move.
+The bundled rule follows a selected, running task except for Defrag.
+A true result follows the current pointer if available and ends the target
+move. A false result leaves native interpolation active. The Desktop excludes
+pointer following under a modal. The adapter reuses the decision while these
+facts match and preflights a replacement at reload. A later policy failure
+disables following for that window until a successful reload.
+
 Views with work captions select recipes through the work handler. Older views
 use the adapter's phase mapping and catalog defaults. Reference English stays
 unclipped. Localized captions clip horizontally at the authored progress edge
