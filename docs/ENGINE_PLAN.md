@@ -185,10 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Stock Market Information return route into Lua.**
-Let Information select the registered Stock Market welcome and let Continue
-select the registered public menu. Keep legacy destinations and verify the round
-trip on the same connection, including rollback if form preparation fails.
+**Move link discovery rules into Lua.**
+Give the pack ownership of how Company Contact, Company Links and InterNIC
+Directory add and reveal an entry. Keep source and target validation and
+atomic publication in C++. Check duplicate and hidden links, stale candidates
+and save/restore using the same link records.
 
 ## Desktop and core simulation priorities
 

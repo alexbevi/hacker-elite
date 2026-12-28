@@ -569,7 +569,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
                    (!service->isWelcome() && !service->isAdministration())) {
             break;
         }
-        installPublicService(_now, {.topic = std::move(access)});
+        installPublicService(_now, {.operation = request.operation, .topic = std::move(access)});
         return;
     }
     case Browse:
@@ -652,7 +652,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     case StockInformation:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
             break;
-        installPublicService(_now, {.entry = PublicServicePage::Entry::Welcome});
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Welcome, .operation = request.operation});
         return;
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())

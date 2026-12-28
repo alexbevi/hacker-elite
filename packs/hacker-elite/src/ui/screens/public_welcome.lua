@@ -4,7 +4,7 @@ local welcome = (...).welcome
 local sites = {
   company = {destination = "company.contacts"},
   internic = {destination = "menu"},
-  ["stock-market"] = {destination = "menu"},
+  ["stock-market"] = {destination = "stock-market.public-menu"},
   andromeda = {destination = "menu", wide = true},
   introversion = {destination = "introversion.password", wide = true},
 }

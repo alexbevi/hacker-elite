@@ -593,6 +593,8 @@ struct PublicServicePage::State {
                 if (name == "password") return Password;
                 if (name == "introversion.password") return Request{Password, std::string(name)};
             }
+            if (kind == PublicServiceKind::StockMarket && name == "stock-market.public-menu")
+                return Request{Menu, std::string(name)};
             const auto topics = topicSite(kind);
             if (name == "menu" && (kind == PublicServiceKind::InterNic || kind == PublicServiceKind::StockMarket ||
                                    (topics && !topics->permission)))
@@ -634,6 +636,7 @@ struct PublicServicePage::State {
             if (name == "register") return StockRegister;
             if (name == "stock-market.registration") return Request{StockRegister, std::string(name)};
             if (name == "information") return StockInformation;
+            if (name == "stock-market.public-welcome") return Request{StockInformation, std::string(name)};
         }
         return {};
     }

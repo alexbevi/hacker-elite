@@ -14,7 +14,9 @@ local function destinations()
     assert(host.command() == "company.contacts" and host.argument() == "")
     assert(host.resolve(state, action, true, "introversion") == state)
     assert(host.command() == "introversion.password" and host.argument() == "")
-    for _, site in ipairs({"internic", "stock-market", "andromeda"}) do
+    assert(host.resolve(state, action, true, "stock-market") == state)
+    assert(host.command() == "stock-market.public-menu" and host.argument() == "")
+    for _, site in ipairs({"internic", "andromeda"}) do
       assert(host.resolve(state, action, true, site) == state)
       assert(host.command() == "menu" and host.argument() == "")
     end

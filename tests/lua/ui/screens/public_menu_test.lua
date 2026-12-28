@@ -27,7 +27,7 @@ local function public()
   route("internic", false, "browse", "internic.directory")
   route("stock-market", false, "login", "stock-market.userid")
   route("stock-market", false, "register", "stock-market.registration")
-  route("stock-market", false, "information", "information")
+  route("stock-market", false, "information", "stock-market.public-welcome")
   route("stock-market", false, "admin")
   route("bank", false, "accounts")
   return nil

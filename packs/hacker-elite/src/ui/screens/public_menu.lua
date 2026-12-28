@@ -15,7 +15,7 @@ local menus = {
   ["stock-market"] = {
     {name = "login", page = 4, destination = "login", operation = "stock-market.userid"},
     {name = "register", page = 2, destination = "register", operation = "stock-market.registration"},
-    {name = "information", page = 0, destination = "information"},
+    {name = "information", page = 0, destination = "information", operation = "stock-market.public-welcome"},
   },
 }
 
