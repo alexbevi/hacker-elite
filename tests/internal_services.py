@@ -110,15 +110,12 @@ def variants(root, base, test_machine=False):
             .replace("host.move_duration(1000)", "host.move_duration(200)")
             .replace("            updateProgress(slot, previousCompleted, completed)",
                      "            if completed == required then updateProgress(slot, previousCompleted, completed) end")
-            .replace('host.border("normal", 0.2, 0.2, 0.4, 0.3, 0.3, 0.5)',
-                     'host.border("normal", 0.45, 0.1, 0.1, 0.95, 0.1, 0.1)')
-            .replace('host.border("hover", 0.2, 0.2, 0.5, 0.5, 0.5, 0.6)',
-                     'host.border("hover", 0.1, 0.45, 0.1, 0.1, 0.95, 0.1)')
-            .replace('host.border("pressed", 0.5, 0.5, 0.6, 0.7, 0.7, 0.6)',
-                     'host.border("pressed", 0.1, 0.1, 0.45, 0.1, 0.1, 0.95)')
-            .replace("host.border_outline(0.3, 0.3, 0.7)", "host.border_outline(1.0, 0.0, 1.0)")
-            .replace("return 0.0, clampColor(binary32(1.5 - shade)), clampColor(shade), 0.6",
-                     "return width > 0 and multiplier == 1 and 1.0 or 0.0, multiplier == 2 and 1.0 or 0.0, 0.0, 1.0")
+            .replace("        controls()", '''        controls()
+        host.border("normal", 0.45, 0.1, 0.1, 0.95, 0.1, 0.1)
+        host.border("hover", 0.1, 0.45, 0.1, 0.1, 0.95, 0.1)
+        host.border("pressed", 0.1, 0.1, 0.45, 0.1, 0.1, 0.95)
+        host.border_outline(1.0, 0.0, 1.0)
+        host.progress_fill(0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)''')
             .replace('ui .. "title"', '"' + tool + '-layout:title"')
             .replace('host.caption(key, ui .. key, phase[2])',
                      'host.caption(key, key == "status.ready" and "' + tool + '-layout:finished" or ui .. key, phase[2])')

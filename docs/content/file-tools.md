@@ -837,12 +837,16 @@ returns `"window"` and declares each control role once.
 | `move_duration(milliseconds)` | Optionally declare travel time once for a targetable panel. Use a positive signed 32-bit value. Existing views that omit it use 1,000 ms. |
 | `move_offset(role, x, y)` | Optionally replace a non-title control's offset from the title once. Signed offsets in −1023…1023 horizontally and −767…767 vertically apply after movement begins. Omitted offsets come from the initial rectangles. |
 
-Border and outline declarations are optional for existing custom views. Each
-omitted declaration uses the original palette entry. C++ builds the border
-textures from the accepted layout and blends them at the original alpha.
-Progress fills are sampled from the accepted view at composition and reused
-during drawing. Older views that omit them use the original formula. The actual
-signed width still determines the clipped rectangle.
+Bundled and custom layouts can omit border states, the outline, or the
+progress fill table. The
+[palette view](../../packs/hacker-elite/src/ui/tasks/file_tool_palette.lua)
+then fills those omissions. It exports `open`, `handle` and `compose`. The adapter
+calls only `compose()`, which must return `"palette"` and declare all three border
+states, an outline, and a consecutive fill table using the same bindings.
+Explicit layout declarations take precedence. The
+adapter validates the merged palette before publishing or reloading controls.
+It builds border textures, blends the accepted colors, and clips the bar using
+its signed width. Drawing reuses the composed palette.
 
 The title anchors movement. The Lua views declare travel time and offsets. C++
 interpolates the controls together while the selected task continues to work.

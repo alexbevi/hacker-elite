@@ -247,7 +247,7 @@ uses alpha 0.85 and the recovered opposed-corner palettes: normal
 (.5,.5,.6)/(.7,.7,.6). Only hover/pressed draw the .3,.3,.7 outline. Read-only
 reinspection at revision `1792877132011:0c9fe5fc:47` confirmed the same choices
 in FileCopier::BorderDraw and LogDeleter::BorderDraw. The
-[shared file-tool view](../content/file-tools.md#file-tool-window-bindings)
+[shared file-tool palette](../content/file-tools.md#file-tool-window-bindings)
 declares these colors. Texture alpha uses an 8-bit approximation. Native OpenGL
 raster parity remains unmeasured.
 

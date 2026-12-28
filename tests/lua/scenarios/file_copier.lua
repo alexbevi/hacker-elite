@@ -1,4 +1,38 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local function default_palette(border)
+    local x = host.bounds(border, "x") + 5
+    local y = host.bounds(border, "y")
+    host.interact("reset", border)
+    local normal = host.rgb(x, y)
+    for _, state in ipairs({"hover", "press"}) do
+        host.interact(state, border)
+        local outline = host.rgb(x, y)
+        local red, green, blue = outline >> 16, (outline >> 8) & 255, outline & 255
+        assert(outline ~= normal and red >= 76 and red <= 77 and red == green and blue >= 178 and blue <= 179,
+            "Default outline was missing in " .. state)
+    end
+    host.interact("reset", border)
+end
+
+local function replacement_palette(border, progress)
+    local x, y = host.bounds(border, "x") + 5, host.bounds(border, "y")
+    local fill_x, fill_y = host.bounds(progress, "x") + 2, host.bounds(progress, "y") + 2
+    host.interact("reset", border)
+    local normal = host.rgb(x, y)
+    assert(normal >> 16 > (normal & 255) + 40, "Explicit border lost precedence over the palette")
+    assert(host.bounds(progress, "w") > 2)
+    local fill = host.rgb(fill_x, fill_y)
+    assert(fill == 0xff0000, string.format("Replacement default fill was %06x", fill))
+    for _, state in ipairs({"hover", "press"}) do
+        host.interact(state, border)
+        assert(host.rgb(x, y) == 0xff00ff, "Replacement default outline did not render in " .. state)
+    end
+    host.interact("reset", progress)
+    host.interact("hover", progress)
+    assert(host.rgb(fill_x, fill_y) == 0x00ff00, "Replacement default hover fill did not render")
+    host.interact("reset", progress)
+end
+
 local function replacement(destination_caption, caption_wait, retain_progress)
     local title = "filecopier_title 1"
     local border = "filecopier_border 1"
@@ -8,6 +42,7 @@ local function replacement(destination_caption, caption_wait, retain_progress)
     assert(host.bounds(title, "x") == 245 and host.bounds(title, "y") == 420)
     assert(host.bounds(progress, "w") == 90 and host.caption(progress) == "Select source")
     assert(not host.selected())
+    default_palette(border)
     host.mouse(border, false)
     assert(not host.selected())
     host.mouse(title, false)
@@ -48,6 +83,7 @@ local function reload()
     local pack, border = "copier-live-layout", "filecopier_border 1"
     local hud = host.control("hud_memory")
     assert(host.caption(progress) == "Select source")
+    default_palette(border)
     host.mouse(progress, false)
     host.bind_source()
     host.tick(100)
@@ -59,7 +95,16 @@ local function reload()
     host.select_manifest(pack, "invalid")
     host.move(progress)
     host.key("F5", false)
-    assert(host.modal() and host.contains(host.diagnostic(), "missing-copier-close.tif"))
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "missing-copier-close.tif"), diagnostic)
+    assert(host.control(progress) == prior and host.progress() == work)
+    host.dismiss()
+
+    host.select_manifest(pack, "bad-palette")
+    host.move(progress)
+    host.key("F5", false)
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Incomplete default file tool palette"), diagnostic)
     assert(host.control(progress) == prior and host.progress() == work)
     host.dismiss()
 
@@ -87,6 +132,7 @@ local function reload()
     assert(host.progress() > work)
     local downloading_width = host.bounds(progress, "w")
     assert(downloading_width > 0 and downloading_width < 90)
+    replacement_palette(border, progress)
     host.complete_download()
     host.tick(1000)
     assert(host.caption(progress) == "Copy ready", "Replacement completion caption was skipped")

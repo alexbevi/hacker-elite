@@ -148,6 +148,7 @@ return {handle = handle}
     host.caption("status.source", "hacker-elite:file-copier.ui.status.source", 50)
     host.caption("status.ready", "copier-live-layout:ready", 0)
     host.caption("status.initial", "copier-live-layout:initial", 0)
+    host.border("normal", 1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
     return "window"
 """.rstrip())
     source = source.replace("handle = empty", "handle = handle")
@@ -178,7 +179,32 @@ end}
         view["script"] = name + ".lua"
         (live / view["script"]).write_text(script, encoding="utf-8")
         write_json(live / (name + ".json"), manifest)
+    manifest["views"]["palette"] = {
+        "script": "palette.lua", "replaces": "hacker-elite:file-tool-palette",
+    }
+    palette = '''local function compose()
+    host.border("normal", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
+    host.border("hover", 0.0, 1.0, 0.0, 0.0, 1.0, 0.0)
+    host.border("pressed", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
+    host.border_outline(1.0, 0.0, 1.0)
+    host.progress_fill(0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0)
+    return "palette"
+end
+local function empty()
+    return ""
+end
+
+return {open = empty, handle = empty, compose = compose}
+'''
+    (live / "palette.lua").write_text(palette, encoding="utf-8")
+    (live / "bad-palette.lua").write_text(
+        palette.replace("    host.border_outline(1.0, 0.0, 1.0)\n", ""), encoding="utf-8"
+    )
     view["script"] = "replacement.lua"
+    write_json(live / "replacement.json", manifest)
+    manifest["views"]["palette"]["script"] = "bad-palette.lua"
+    write_json(live / "bad-palette.json", manifest)
+    del manifest["views"]["palette"]
     del view["replaces"]
     write_json(live / "manifest.json", manifest)
 

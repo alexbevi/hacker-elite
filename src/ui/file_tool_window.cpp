@@ -12,6 +12,7 @@
 #include "ui/view_image.h"
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <map>
 #include <span>
 #include <vector>
@@ -65,12 +66,6 @@ constexpr std::array<std::string_view, 3> appearances{"normal", "hover", "presse
 struct BorderColors {
     ThemeColor low, high;
 };
-constexpr std::array<BorderColors, 3> legacyBorderColors{{
-    {{.2f, .2f, .4f}, {.3f, .3f, .5f}},
-    {{.2f, .2f, .5f}, {.5f, .5f, .6f}},
-    {{.5f, .5f, .6f}, {.7f, .7f, .6f}},
-}};
-constexpr ThemeColor legacyBorderOutline{.3f, .3f, .7f};
 
 float colorChannel(const ScriptValue &value) {
     const auto component = std::get<double>(value);
@@ -92,14 +87,56 @@ struct ProgressFills {
     std::vector<std::array<SDL_FColor, 2>> colors;
 
     SDL_FColor at(int width, bool hovered) const {
-        if (colors.empty()) {
-            float value = static_cast<float>(width) / 100.f;
-            if (hovered) value *= 2;
-            return {0, std::clamp(1.5f - value, 0.f, 1.f), std::clamp(value, 0.f, 1.f), .6f};
-        }
         const auto offset = std::int64_t(width) - firstWidth;
         const auto index = std::clamp(offset, std::int64_t{0}, std::int64_t(colors.size() - 1));
         return colors[index][hovered];
+    }
+};
+
+struct FileToolPalette {
+    std::array<std::optional<BorderColors>, 3> borderColors;
+    std::optional<ThemeColor> borderOutline;
+    ProgressFills progressFills;
+
+    bool complete() const {
+        return std::ranges::all_of(borderColors, [](const auto &color) { return color.has_value(); }) &&
+               borderOutline.has_value() && !progressFills.colors.empty();
+    }
+
+    void fillMissing(FileToolPalette defaults) {
+        for (std::size_t i = 0; i < borderColors.size(); ++i) {
+            if (!borderColors[i]) borderColors[i] = defaults.borderColors[i];
+        }
+        if (!borderOutline) borderOutline = defaults.borderOutline;
+        if (progressFills.colors.empty()) progressFills = std::move(defaults.progressFills);
+    }
+
+    std::vector<ScriptHostFunction> bindings() {
+        using enum ScriptKind;
+        using namespace ViewArguments;
+        return {
+            {"border", {String, Number, Number, Number, Number, Number, Number}, Nil, [this](auto values) -> ScriptValue {
+                auto &palette = borderColors[roleIndex(appearances, string(values[0]))];
+                if (palette) throw std::runtime_error("Duplicate file window border palette");
+                palette = BorderColors{borderColor(values.subspan(1, 3)), borderColor(values.subspan(4, 3))};
+                return {};
+            }},
+            {"border_outline", {Number, Number, Number}, Nil, [this](auto values) -> ScriptValue {
+                if (borderOutline) throw std::runtime_error("Duplicate file window border outline");
+                borderOutline = borderColor(values);
+                return {};
+            }},
+            {"progress_fill", {Integer, Number, Number, Number, Number, Number, Number, Number, Number},
+             Nil, [this](auto values) -> ScriptValue {
+                const auto width = number(values[0], INT32_MIN, INT32_MAX);
+                auto &fills = progressFills;
+                if (fills.colors.empty()) fills.firstWidth = width;
+                if (width != std::int64_t(fills.firstWidth) + std::int64_t(fills.colors.size()))
+                    throw std::runtime_error("File window progress fills must use consecutive widths");
+                fills.colors.push_back({fillColor(values.subspan(1, 4)), fillColor(values.subspan(5, 4))});
+                return {};
+            }},
+        };
     }
 };
 
@@ -144,9 +181,7 @@ struct FileToolLayout {
     bool workCaptions = false, workProgressPolicy = false;
     ModifierCaptions modifierCaptions;
     std::optional<std::uint32_t> moveDuration;
-    std::array<std::optional<BorderColors>, 3> borderColors;
-    std::optional<ThemeColor> borderOutline;
-    ProgressFills progressFills;
+    FileToolPalette palette;
     EditorLayout editor;
 };
 
@@ -167,7 +202,7 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
         return {};
     };
     const std::array<ScriptValue, 1> args{content.invokeView(target, "open", {}, {})};
-    const auto result = content.invokeView(target, "compose", args, {
+    std::vector<ScriptHostFunction> bindings{
         {"control", {String, Integer, Integer, Integer, Integer, String}, Nil, [&](auto values) -> ScriptValue {
             const auto role = roleIndex(controlRoles, string(values[0]));
             auto &control = layout.controls[role];
@@ -213,27 +248,6 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             if (sprite.name.empty()) throw std::runtime_error("File sprite style requires declared artwork");
             sprite.opacity = number(values[1], -1, 100);
             sprite.fit = std::get<bool>(values[2]);
-            return {};
-        }},
-        {"border", {String, Number, Number, Number, Number, Number, Number}, Nil, [&](auto values) -> ScriptValue {
-            auto &palette = layout.borderColors[roleIndex(appearances, string(values[0]))];
-            if (palette) throw std::runtime_error("Duplicate file window border palette");
-            palette = BorderColors{borderColor(values.subspan(1, 3)), borderColor(values.subspan(4, 3))};
-            return {};
-        }},
-        {"border_outline", {Number, Number, Number}, Nil, [&](auto values) -> ScriptValue {
-            if (layout.borderOutline) throw std::runtime_error("Duplicate file window border outline");
-            layout.borderOutline = borderColor(values);
-            return {};
-        }},
-        {"progress_fill", {Integer, Number, Number, Number, Number, Number, Number, Number, Number},
-         Nil, [&](auto values) -> ScriptValue {
-            const auto width = number(values[0], INT32_MIN, INT32_MAX);
-            auto &fills = layout.progressFills;
-            if (fills.colors.empty()) fills.firstWidth = width;
-            if (width != std::int64_t(fills.firstWidth) + std::int64_t(fills.colors.size()))
-                throw std::runtime_error("File window progress fills must use consecutive widths");
-            fills.colors.push_back({fillColor(values.subspan(1, 4)), fillColor(values.subspan(5, 4))});
             return {};
         }},
         {"tooltip", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -313,7 +327,9 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             typeOrder.push_back(type);
             return {};
         }},
-    });
+    };
+    std::ranges::move(layout.palette.bindings(), std::back_inserter(bindings));
+    const auto result = content.invokeView(target, "compose", args, std::move(bindings));
     const auto usableLabel = [&](std::size_t role) {
         const auto &control = layout.controls[role];
         return !control.label.empty() && control.bounds.w >= 6;
@@ -355,6 +371,13 @@ FileToolLayout prepareLayout(const ContentSet &content, std::string_view target,
             throw std::runtime_error("Incomplete file editor layout");
         for (std::size_t i = 0; i < typeOrder.size(); ++i)
             layout.editor.nextType[typeOrder[i] + 1] = typeOrder[(i + 1) % typeOrder.size()];
+    }
+    if (!layout.palette.complete()) {
+        FileToolPalette defaults;
+        const auto result = content.invokeView("hacker-elite:file-tool-palette", "compose", {}, defaults.bindings());
+        if (result != "palette" || !defaults.complete())
+            throw std::runtime_error("Incomplete default file tool palette");
+        layout.palette.fillMissing(std::move(defaults));
     }
     return layout;
 }
@@ -1053,11 +1076,11 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         const auto &border = next.controls[1]->bounds;
         for (std::size_t i = 0; i < next.borders.size(); ++i) {
-            const auto colors = layout.borderColors[i].value_or(legacyBorderColors[i]);
+            const auto colors = layout.palette.borderColors[i].value();
             next.borders[i] = std::make_unique<ImageTexture>(
                 renderer, makeButtonBackground(border.w, border.h, colors.high, colors.low));
         }
-        next.borderOutline = layout.borderOutline.value_or(legacyBorderOutline);
+        next.borderOutline = layout.palette.borderOutline.value();
         constexpr std::array<std::string_view, 4> tooltipKeys{"title", "", "progress.tooltip", "close.tooltip"};
         for (std::size_t i = 0; i < tooltipKeys.size(); ++i) {
             const auto &control = layout.controls[i];
@@ -1137,7 +1160,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.workCaptions = prepared.workCaptions;
     s.workProgressPolicy = prepared.workProgressPolicy;
     s.modifierCaptions = std::move(prepared.modifierCaptions);
-    s.progressFills = std::move(prepared.progressFills);
+    s.progressFills = std::move(prepared.palette.progressFills);
     if (s.isDefrag()) {
         s.labels = s.prepareLabels(viewContent, target, prepared, s.controls);
         s.controls[2]->bounds.w = s.progressWidth(s.workProgress, s.progressExtent);
@@ -1201,7 +1224,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     s.workCaptions = layout.workCaptions;
     s.workProgressPolicy = layout.workProgressPolicy;
     s.modifierCaptions = std::move(layout.modifierCaptions);
-    s.progressFills = std::move(layout.progressFills);
+    s.progressFills = std::move(layout.palette.progressFills);
     s.editorView = std::move(editor);
     s.followPolicy = std::move(follow);
     if (s.input) {

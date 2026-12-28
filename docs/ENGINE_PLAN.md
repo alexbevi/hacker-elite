@@ -185,10 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move file-tool palette defaults into Lua.**
-Use the pack's shared palette for layouts that omit border or progress colors.
-Keep blending, width clipping and texture allocation in C++. Compare bundled
-and older layouts at normal, hovered and pressed states.
+**Move the File Copier lifecycle assertions into Lua.**
+Exercise binding, hidden and visible work, completion, storage and retirement
+from a Lua scenario. Keep checked fixture operations in the native driver and
+remove the gameplay assertions superseded by the replay.
 
 ## Desktop and core simulation priorities
 
