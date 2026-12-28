@@ -41,6 +41,18 @@ def fixtures(root, base):
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")
+    for name, ready in (
+        ("hold-dial", 'if not running or modal then return "wait" end; return "complete"'),
+        ("bad-dial-flow", 'return "unavailable"'),
+    ):
+        pack = view_pack(root, "0.1.0", name, "desktop-dialler-completion")
+        (pack / "layout.lua").write_text(f"""
+local function handle(status, running, modal)
+    if status == "failed" then return "report-error" end
+    {ready}
+end
+return {{handle = handle}}
+""", encoding="utf-8")
     from navigation_fixture import translations
     translations(root, base, "connect-", [
         ("public-glyph", {"public-server.about.body": "\U0010ffff"}),

@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move Desktop dialler completion decisions into Lua.**
-Let the [dialler flow](content/runtime.md#desktop-dialler) select completion,
-waiting or error presentation from its current observations. Keep checked
-connection publication and control ownership in the host. Verify pause,
-completion under an existing dialog, and cleanup after a rejected route.
+**Move Desktop dial launch presentation into Lua.**
+Let the selected view choose whether a map, saved-link or account dial
+collapses the expanded map. Keep source validation, candidate controls and
+connection publication in the host. Verify both map modes and preserve the
+previous page when a replacement launch fails.
 
 ## Desktop and core simulation priorities
 

@@ -350,6 +350,7 @@ private:
     static bool deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
+    void retireDialler() noexcept;
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
     void acceptWorldUpdate(WorldUpdateId id);

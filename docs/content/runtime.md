@@ -2249,9 +2249,21 @@ shows a button group and schedules the first wait from tick zero.
 Both receive the original address and accept the same wait, sound and group
 operations as [connection sequences](#connection-sequences). Keep the group
 visible. Return a nonempty state of at most 256 bytes with each wait.
-Returning an empty string without a wait from `handle` signals completion
-once. The [desktop](../../src/app/desktop.cpp) routes the result before
-retiring the controls. See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
+Returning an empty string without a wait from `handle` signals completion.
+See the [single-key replacement](../../tests/fixtures/view-packs/relay/src/ui/screens/dial.lua).
+
+The selected
+[`hacker-elite:desktop-dialler-completion`](../../packs/hacker-elite/src/app/desktop_dialler_completion.lua)
+view receives `handle(status, running, modal)` when the keypad has a ready
+completion or a failure. Status is `ready` or `failed`. Return `complete`
+to route a ready completion at positive speed, `wait` to keep it pending,
+or `report-error` for a failed keypad. The bundled view completes at
+positive speed even while a modal is open.
+
+Desktop validates control ownership and consumes a completion once,
+routing it before retiring the keypad. An invalid completion choice
+retires the keypad and reports the generic error through the shared dialog.
+An existing modal keeps priority.
 
 ### Loading controls
 

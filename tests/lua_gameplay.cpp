@@ -249,6 +249,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             cues.expected.push_back({std::get<std::string>(args[0]), {}, args[1]});
             return {};
         }},
+        {"dialler_completion", {String, Boolean, Boolean}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }},
         {"session_destination", {Boolean, Boolean, Boolean}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }},

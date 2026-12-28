@@ -118,12 +118,17 @@ void DesktopDialler::draw() {
         _state->view.draw(_state->group, *_state->buttons);
 }
 bool DesktopDialler::active() const { return !_state->stopped() && !_state->failed && !_state->completed; }
-bool DesktopDialler::takeCompletion() {
+bool DesktopDialler::completionPending() {
     if (_state->stopped())
         _state->retire();
     if (_state->pending)
         _state->checkOwnership();
-    return std::exchange(_state->pending, false);
+    return _state->pending;
+}
+bool DesktopDialler::takeCompletion() {
+    if (!completionPending()) return false;
+    _state->pending = false;
+    return true;
 }
 std::vector<SoundCommand> DesktopDialler::takeSoundCommands() {
     if (_state->stopped() || _state->failed) {

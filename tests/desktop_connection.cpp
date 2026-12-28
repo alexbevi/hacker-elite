@@ -580,6 +580,47 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Retired Desktop completed a dial or delivered into the next agent");
     }
 
+    for (const std::string_view name : {"hold-dial", "bad-dial-flow"}) {
+        auto shared = sharedData();
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / name}, &shared->data));
+        GameSession session;
+        const auto host = prepare(*shared, session);
+        auto &model = *session.state();
+        model.speed = 1;
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        route(desktop, host, 200);
+        const auto planned = model.route;
+        const auto previous = desktop.buttons().get("linksscreen_link 0");
+        click(desktop, "worldmap_connect", 210);
+        const auto number = desktop.buttons().get("dialler.number");
+        require(bool(number), "Could not open the dialler for the completion policy");
+        const bool hold = name == "hold-dial";
+        if (hold) desktop.reportSaveFailure(211);
+        for (unsigned step = 0; step < 20; ++step)
+            desktop.update(1000 + step * 110);
+        require(!model.connected && model.route == planned && desktop.buttons().contains(previous) &&
+                    desktop.messages().visible(), "Dialler completion changed the connection or old page early");
+
+        if (hold) {
+            require(number->caption == "234.773.0.666" && desktop.buttons().get("dialler.number") == number &&
+                        !desktop.takeError(), "Waiting for the modal discarded completed dialler controls");
+            model.speed = 0;
+            desktop.messages().close();
+            desktop.update(4000);
+            require(!model.connected && desktop.buttons().get("dialler.number") == number,
+                    "Pending completion ran while paused");
+            model.speed = 1;
+            desktop.update(4001);
+            require(model.connected && !desktop.buttons().get("dialler.number") && !desktop.takeError(),
+                    "Held completion did not resume after modal dismissal and unpause");
+        } else {
+            require(!desktop.buttons().get("dialler.number") &&
+                        desktop.takeError() == "hacker-elite:desktop-dialler-completion: Dialler completion selection failed",
+                    "Invalid completion choice did not retire the dialler and report the error");
+        }
+    }
+
     {
         auto shared = sharedData();
         ButtonManager controls;

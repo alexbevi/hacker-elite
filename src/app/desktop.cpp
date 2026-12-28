@@ -430,10 +430,7 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     if (_navigationFailed)
         return;
     _navigationFailed = true;
-    _dialler.reset();
-    _dialTarget.clear();
-    _dialAccount.reset();
-    _dialMode = DialMode::Map;
+    retireDialler();
     if (auto *gateway = _remotePage.get<GatewayForm>()) gateway->failed = true;
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
@@ -2752,25 +2749,44 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
     replacement.commit();
     _dialler->raise();
 }
+void Desktop::retireDialler() noexcept {
+    _dialler.reset();
+    _dialTarget.clear();
+    _dialAccount.reset();
+    _dialMode = DialMode::Map;
+}
+
 void Desktop::updateDialler(std::uint32_t now) {
     if (!_dialler || _navigationFailed)
         return;
     const bool running = _session->state()->speed > 0;
     _dialler->update(now, running);
-    const bool complete = running && _dialler->takeCompletion();
-    if (auto error = _dialler->takeError()) {
-        record("desktop.dialler", *error);
-        _dialler.reset();
-        _dialTarget.clear();
-        _dialAccount.reset();
-        _dialMode = DialMode::Map;
-        _messages.showError(
-            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
+    const bool pending = _dialler->completionPending();
+    const auto error = _dialler->takeError();
+    if (!pending && !error) return;
+
+    constexpr auto target = "hacker-elite:desktop-dialler-completion";
+    const std::array<ScriptValue, 3> args{
+        std::string(error ? "failed" : "ready"), running, _messages.visible(),
+    };
+    std::string action;
+    try {
+        action = std::get<std::string>(_shared->content->activateView(target)->invoke("handle", args));
+        const bool valid = error ? action == "report-error" : action == "wait" || (running && action == "complete");
+        if (!valid) throw std::runtime_error("Invalid dialler completion action");
+    } catch (const std::exception &) {
+        record(target, "Dialler completion selection failed");
+        action = "report-error";
+    }
+    if (action == "wait") return;
+    if (action == "report-error") {
+        if (error) record("desktop.dialler", *error);
+        retireDialler();
+        showErrorNotice(now, "hacker-elite:ui.action.failed.body");
         return;
     }
-    if (!complete)
-        return;
+    if (!_dialler->takeCompletion()) return;
+
     const auto *finished = _dialler.get();
     _finishingDial = true;
     struct Completion {
@@ -2781,12 +2797,7 @@ void Desktop::updateDialler(std::uint32_t now) {
     } completion(*this);
     // A pending completion still routes beneath an existing Desktop-owned dialog.
     dispatch(DialCompletion{}, now);
-    if (_dialler.get() == finished) {
-        _dialler.reset();
-        _dialTarget.clear();
-        _dialAccount.reset();
-        _dialMode = DialMode::Map;
-    }
+    if (_dialler.get() == finished) retireDialler();
 }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveLocalPane::registrations() const {
     if (_pane) return _pane->registrations();
