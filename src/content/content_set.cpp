@@ -178,6 +178,17 @@ std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, 
         pack.scripts.at(selected.declaration.script), *_chunks.at(selected.provider), std::move(host), std::move(cancellation)));
 }
 
+ContentSet::BehaviorActivator ContentSet::retainBehavior(std::string_view target) const {
+    const auto selected = behavior(target);
+    const auto &pack = *providerPack(target).gameplay();
+    return [target = std::string(target), provider = selected.provider, declaration = selected.declaration,
+            source = pack.scripts.at(selected.declaration.script), chunk = _chunks.at(selected.provider)]
+           (std::vector<ScriptHostFunction> host, ScriptCancellation cancellation) {
+        return std::unique_ptr<BehaviorInstance>(
+            new BehaviorInstance(target, provider, declaration, source, *chunk, std::move(host), std::move(cancellation)));
+    };
+}
+
 const ContentPack &ContentSet::providerPack(std::string_view target) const {
     const auto found = _providers.find(target);
     if (found == _providers.end()) fail("unknown behavior '" + std::string(target) + "'");

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <variant>
 #include <string>
@@ -14,6 +15,8 @@
 #include <vector>
 
 namespace HackerElite {
+class ContentSet;
+
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
@@ -121,6 +124,7 @@ struct WorldSchedule {
     // Scenes without a selected handler retain their deadlines and insertion identities.
     std::vector<PlotSceneEvent> pendingPlots{};
     std::map<std::string, PackRecord, std::less<>> records{};
+    void selectInsertion(const ContentSet &content);
     void insertPack(std::uint32_t date, PackEvent event);
     void migrateLegacyPackEvents();
     void insertStatelessPackEvent(WorldEventKind kind, std::uint32_t date);
@@ -139,8 +143,10 @@ struct WorldSchedule {
     bool hasLegacyEventOrder() const;
     void validate() const;
     friend void swap(WorldSchedule &left, WorldSchedule &right) noexcept;
-    bool operator==(const WorldSchedule &) const = default;
+    bool operator==(const WorldSchedule &other) const;
 private:
+    struct InsertionRule;
+    std::shared_ptr<const InsertionRule> _insertion;
     void insert(WorldEvent event);
     void place(WorldEvent event);
     void requireRoom(WorldEventKind kind) const;

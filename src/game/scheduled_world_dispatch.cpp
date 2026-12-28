@@ -236,6 +236,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     auto &queue = *result.worldSchedule;
+    queue.selectInsertion(content);
     queue.migrateLegacyPackEvents();
     using Kind = WorldEventKind;
     using Deadline = std::function<std::optional<std::uint32_t>(bool)>;
@@ -405,7 +406,9 @@ public:
                       const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource &source,
                       LoanInterestAccounts interestAccounts)
         : _security(security), _after(after), _breaches(breaches), _disconnectPlayer(disconnectPlayer),
-          _interestAccounts(interestAccounts), _schedule(detachSchedule(after)), _source(source) {}
+          _interestAccounts(interestAccounts), _schedule(detachSchedule(after)), _source(source) {
+        _schedule.selectInsertion(*_security._content);
+    }
 
     EventEffects run();
 

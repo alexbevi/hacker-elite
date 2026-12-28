@@ -785,6 +785,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         origin = SessionOrigin::Created;
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
+    if (state->worldSchedule) state->worldSchedule->selectInsertion(content);
     const auto fine = [](const SessionMission &mission) { return mission.type == 20; };
     if ((state->missionBoard && std::ranges::any_of(state->missionBoard->offers,
             [&](const auto &offer) { return fine(offer.mission); })) ||

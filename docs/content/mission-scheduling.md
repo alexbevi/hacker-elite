@@ -35,14 +35,25 @@ their own dates and insertion sequences.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
 
-C++ inserts before the first row with a later date and uses insertion IDs
-to break ties. The fast clock can shift the head one second in place.
+New entries in prepared queues use the selected
+[insertion behavior](../../packs/hacker-elite/src/game/world/scheduler_insertion.lua)
+`hacker-elite:world.scheduler-insertion`. It has a null state schema and exports
+`position(date: integer, count: integer) -> integer`. Return a one-based
+insertion position from 1 through `count + 1`. Read existing dates with
+`host.queued_date(index)`. `host.queued_first_on_tie(index)` reports whether
+that row has a lower insertion sequence than the incoming entry.
+The default places the new entry before the first later date and breaks
+ties by insertion sequence. C++ checks the position and the queue's date
+bound before publishing the entry or consuming a sequence.
+
+The fast clock can shift the head one second in place.
 A subsequent insertion leaves existing rows in their original order. A new
 event at the old deadline can precede the shifted row, while the older tied
 event remains behind it. The scheduler detaches only the strictly due prefix,
 so the shifted row can hold back that older event. Validation allows a row
 to be at most one second earlier than the latest date preceding it.
 Known queues restore exactly, including overdue events and insertion identities.
+The prepared queue uses the active selection for future insertions.
 Their wire `loan_interest_next` is null. The decoder derives the C++
 `loanInterestNext` view from the first pending interest event in queue order,
 including when the clock has shifted the head. With `world_schedule` null,

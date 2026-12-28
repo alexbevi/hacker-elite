@@ -1276,6 +1276,14 @@
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }
       }
     },
+    "world.scheduler-insertion": {
+      "script": "src/game/world/scheduler_insertion.lua",
+      "state_schema": null,
+      "limits": { "heap_bytes": 1048576, "instructions": 20000, "host_calls": 2048 },
+      "exports": {
+        "position": { "function": "position", "arguments": ["integer", "integer"], "result": "integer" }
+      }
+    },
     "world.scheduler-order": {
       "script": "src/game/world/scheduler_order.lua",
       "state_schema": null,

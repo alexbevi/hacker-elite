@@ -111,8 +111,9 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
            version >= packRecordVersion && (version < statelessEventRecordVersion || value.contains("records")) ?
                "records" : nullptr);
     require(value.at("next_sequence").is_number_unsigned());
-    WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
-        array(value.at("events"), [version](const Json &item) {
+    WorldSchedule result;
+    result.nextSequence = value.at("next_sequence").get<std::uint64_t>();
+    result.events = array(value.at("events"), [version](const Json &item) {
             require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
             if (kind == "pack" || kind == "pack-stateless") {
@@ -185,7 +186,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
                 exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
                 missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
-        }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
+        }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);
     if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");
         require(records.is_object() && !records.empty() && records.size() <= PackRecord::maxOwners);

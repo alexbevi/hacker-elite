@@ -185,11 +185,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move world-event enqueue position into Lua.**
-Let the pack choose where a newly admitted event enters the queue. Keep
-sequence allocation, storage and valid queue bounds native. Preserve equal-date
-insertion order and the position of a nudged head. Verify a replacement and
-save/restore of the resulting queue.
+**Move retained campaign-scene ordering into Lua.**
+Let the pack place newly retained scenes while the engine preserves their dates
+and insertion identities. Verify that changing the rule preserves existing
+saved rows and that promoting a retained scene keeps its original identity.
 
 ## Desktop and core simulation priorities
 

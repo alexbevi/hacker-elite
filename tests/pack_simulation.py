@@ -25,7 +25,7 @@ def run(home, mode, *packs, reject=False):
     assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
     if reject and mode == "new":
         assert not list(home.glob("Agent.state*")), "Failed opening published a session slot"
-    elif reject or mode in ("inspect", "open", "reject", "reject-order"):
+    elif reject or mode in ("inspect", "open", "reject", "reject-order", "reject-insertion"):
         assert snapshot() == before, f"{mode} wrote the profile"
 
 
@@ -196,6 +196,7 @@ def batch_order(root):
           accepts = function(name, payload) return name == "record" and #payload == 1 end,
           dispatch = function(name, payload, deadline, now)
             assert(deadline < now)
+            if payload == "c" then host.schedule("record", "e", deadline + 118) end
             host.set_text("order", host.text("order") .. payload)
             return nil
           end
@@ -224,7 +225,43 @@ def batch_order(root):
         assert queue["records"]["dispatch-test"]["fields"]["order"] == order
         pending = [event["pack"]["payload"] for event in queue["events"]
                    if event.get("pack", {}).get("owner") == "dispatch-test"]
-        assert pending == ["d"], "A deadline at equality was included in the due batch"
+        assert pending == ["d", "e"], "A deadline at equality was included in the due batch"
+
+    first_on_tie = scheduler_policy(root / "first-on-tie", "insertion", """
+        return {position = function(date, count)
+          for index = 1, count do
+            if host.queued_date(index) >= date then return index end
+          end
+          return count + 1
+        end}
+    """)
+    bad_position = scheduler_policy(root / "bad-position", "insertion", """
+        return {position = function(date, count) return count + 2 end}
+    """)
+    bad_dates = scheduler_policy(root / "bad-dates", "insertion", """
+        return {position = function(date, count) return 1 end}
+    """)
+    for policy in (bad_position, bad_dates):
+        run(home, "reject-insertion", pack, policy)
+
+    def owned_rows(profile):
+        return [event for event in latest(profile)["state"]["world_schedule"]["events"]
+                if event.get("pack", {}).get("owner") == "dispatch-test"]
+
+    profile = root / "custom-insertion-profile"
+    profile.mkdir()
+    run(profile, "new", pack, first_on_tie)
+    opening = owned_rows(profile)
+    assert [event["pack"]["payload"] for event in opening] == list("bacd")
+    run(profile, "later", pack, first_on_tie)
+    successor = owned_rows(profile)
+    assert [event["pack"]["payload"] for event in successor] == ["e", "d"]
+    assert successor[0]["sequence"] > successor[1]["sequence"]
+    run(profile, "save", pack)
+    assert owned_rows(profile) == successor, "Restoring with the bundled rule reordered saved events"
+    run(profile, "later", pack)
+    fields = latest(profile)["state"]["world_schedule"]["records"]["dispatch-test"]["fields"]
+    assert fields["order"] == "baced"
 
     path = latest_path(home)
     saved = path.read_bytes()

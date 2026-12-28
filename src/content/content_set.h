@@ -4,6 +4,7 @@
 
 #include "content/catalog_set.h"
 #include "scripts/program.h"
+#include <functional>
 #include <utility>
 
 namespace HackerElite {
@@ -75,6 +76,10 @@ public:
     // A failed activation publishes no instance. Initialize a replacement before changing a live owner.
     std::unique_ptr<BehaviorInstance> activate(std::string_view target, std::vector<ScriptHostFunction> host = {},
                                              ScriptCancellation cancellation = {}) const;
+    using BehaviorActivator = std::function<std::unique_ptr<BehaviorInstance>(
+        std::vector<ScriptHostFunction>, ScriptCancellation)>;
+    // Retain only a selected behavior's source and compiled chunk, independently of this selection.
+    BehaviorActivator retainBehavior(std::string_view target) const;
 
 private:
     const std::string &viewProvider(std::string_view target) const;

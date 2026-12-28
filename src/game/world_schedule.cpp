@@ -3,6 +3,7 @@
 #include "game/session_record_codec.h"
 #include "engine/state_key.h"
 #include "content/content_pack.h"
+#include "content/content_set.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -283,6 +284,62 @@ void GatewayExchange::validate() const {
                 snapshot->security.size() == maxSecurity);
 }
 
+struct WorldSchedule::InsertionRule {
+    std::shared_ptr<const void> selection;
+    ContentSet::BehaviorActivator activate;
+
+    std::size_t position(std::span<const WorldEvent> events, const WorldEvent &incoming) const {
+        using enum ScriptKind;
+        const auto queued = [events](auto args) -> const WorldEvent & {
+            const auto index = std::get<std::int64_t>(args[0]);
+            if (index < 1 || index > static_cast<std::int64_t>(events.size()))
+                throw std::runtime_error("World-event insertion index is out of range");
+            return events[static_cast<std::size_t>(index - 1)];
+        };
+        auto rule = activate({
+            {"queued_date", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                return std::int64_t(queued(args).date);
+            }},
+            {"queued_first_on_tie", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+                return queued(args).sequence < incoming.sequence;
+            }},
+        }, {});
+        const auto count = static_cast<std::int64_t>(events.size());
+        const std::array<ScriptValue, 2> args{std::int64_t(incoming.date), count};
+        const auto result = std::get<std::int64_t>(rule->invoke("position", args));
+        if (result < 1 || result > count + 1)
+            throw std::runtime_error("World-event insertion position is out of range");
+
+        const auto index = static_cast<std::size_t>(result - 1);
+        const auto date = std::uint64_t(incoming.date);
+        if (std::ranges::any_of(events.first(index), [date](const auto &event) { return event.date > date + 1; }) ||
+            std::ranges::any_of(events.subspan(index), [date](const auto &event) { return date > std::uint64_t(event.date) + 1; }))
+            throw std::runtime_error("World-event insertion position violates date order");
+        return index;
+    }
+};
+
+void WorldSchedule::selectInsertion(const ContentSet &content) {
+    auto selection = content.selectionIdentity();
+    if (_insertion && _insertion->selection == selection) return;
+
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.scheduler-insertion";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto position = exports.find("position");
+    if (selected.declaration.stateSchema || exports.size() != 1 || position == exports.end() ||
+        position->second.arguments != std::vector{Integer, Integer} || position->second.result != Integer)
+        throw std::runtime_error("Invalid world-event insertion contract");
+    _insertion = std::make_shared<const InsertionRule>(
+        InsertionRule{std::move(selection), content.retainBehavior(target)});
+}
+
+bool WorldSchedule::operator==(const WorldSchedule &other) const {
+    return std::tie(nextSequence, events, missionDueEnabled, pendingPlots, records) ==
+           std::tie(other.nextSequence, other.events, other.missionDueEnabled, other.pendingPlots, other.records);
+}
+
 void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     using std::swap;
     swap(left.nextSequence, right.nextSequence);
@@ -291,6 +348,7 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     left.pendingPlots.swap(right.pendingPlots);
     // Moving the map can allocate on MSVC.
     left.records.swap(right.records);
+    left._insertion.swap(right._insertion);
 }
 
 void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
@@ -435,7 +493,9 @@ void WorldSchedule::place(WorldEvent event) {
     requireRoom(worldEventKind(event));
     validateEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
-    const auto at = std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
+    const auto at = _insertion
+        ? events.begin() + static_cast<std::ptrdiff_t>(_insertion->position(events, event))
+        : std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
     events.insert(at, std::move(event));
 }
 std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {

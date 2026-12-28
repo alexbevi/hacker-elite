@@ -18,19 +18,21 @@ void advance(GameSession &session, const fs::path &mode) {
     const auto pending = std::ranges::find_if(events, [](const auto &event) {
         return worldEventKind(event) == WorldEventKind::Pack;
     });
-    if (mode == "later" || mode == "reject-order") live.date += 120;
+    const bool rejectLater = mode == "reject-order" || mode == "reject-insertion";
+    if (mode == "later" || rejectLater) live.date += 120;
     else {
         require(pending != events.end());
         live.date = pending->date + (mode == "equal" ? 0 : 1);
     }
     live.worldNextUpdate = live.date - 1;
     const auto before = live;
-    if (mode == "reject" || mode == "reject-order") {
+    if (mode == "reject" || rejectLater) {
         try {
             session.prepareWorldUpdate();
         } catch (const std::exception &error) {
-            if (mode == "reject-order" && std::string_view(error.what()).find("Due world-event order") == std::string_view::npos)
-                throw;
+            const auto message = std::string_view(error.what());
+            if (mode == "reject-order" && message.find("Due world-event order") == message.npos) throw;
+            if (mode == "reject-insertion" && message.find("Scheduled world event evaluation failed") == message.npos) throw;
             require(live.sameWorld(before));
             return;
         }
@@ -109,7 +111,7 @@ int main(int argc, char *argv[]) {
             }
         }
         else if (mode != "save") advance(session, mode);
-        if (mode != "reject" && mode != "reject-order") session.save(storage, content);
+        if (mode != "reject" && mode != "reject-order" && mode != "reject-insertion") session.save(storage, content);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
